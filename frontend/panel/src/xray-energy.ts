@@ -113,7 +113,8 @@ export interface Placed {
  * that had nothing to give. `partOf` holds the meter each counts inside. A
  * room gets the rest of each of its meters, so a part counts in its own
  * room and only the rest at its parent. A rest below zero is zero, and the
- * meter and its room say `partsOver`.
+ * meter and its room say `partsOver`. A part with nothing to give makes its
+ * parent's rest not known: whatever it used is in there.
  */
 export const place = (
   meters: readonly Placeable[],
@@ -151,8 +152,9 @@ export const place = (
   const partsOver = new Set<string>();
   for (const meter of takingPart) {
     const value = values.get(meter.energy) ?? null;
-    const parts = inside.get(meter.energy)?.value ?? 0;
-    const rest = value === null ? null : Math.max(value - parts, 0);
+    const parts = inside.get(meter.energy) ?? nothingAdded();
+    const rest =
+      value === null || parts.atLeast ? null : Math.max(value - parts.value, 0);
     rests.set(meter.energy, rest);
 
     let room = rooms.get(meter.area);
@@ -162,7 +164,7 @@ export const place = (
     }
     add(room, rest);
 
-    if (value !== null && parts > value) {
+    if (value !== null && parts.value > value) {
       partsOver.add(meter.energy);
       room.partsOver = true;
     }

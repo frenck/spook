@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import TYPE_CHECKING, Any, override
 
 import probatio
@@ -53,22 +54,34 @@ _NEXT = (
 )
 
 
-def _covered(energy: EnergyMap, power: PowerNow, meter: Meter | None) -> bool:
-    """Return whether a meter above, on the same device, measures this one now."""
-    return meter is not None and covered_on_its_device(
-        energy,
-        meter,
-        lambda up: up.part_of_now,
-        lambda up: up.power is not None and power.watts.get(up.power) is not None,
-        # The device of its power: that is how `using_most` groups.
-        lambda up: _device_of(energy, up.power),
+def _covered(energy: EnergyMap, power: PowerNow, meters: list[Meter]) -> bool:
+    """Return whether a meter above, on the same device, measures this one now.
+
+    A power sensor can be the power of more than one meter, like a meter
+    and its tariff meter: it is covered only when every one of them is.
+    """
+    return bool(meters) and all(
+        covered_on_its_device(
+            energy,
+            meter,
+            lambda up: up.part_of_now,
+            lambda up: up.power is not None and power.watts.get(up.power) is not None,
+            # The device of its power: that is how `using_most` groups.
+            lambda up: _device_of(energy, up.power),
+        )
+        for meter in meters
     )
 
 
 def _device_of(energy: EnergyMap, entity_id: str | None) -> str | None:
-    """Return the device of a sensor, None for one on no device or not known."""
+    """Return the device a sensor counts on, None for no device or not known.
+
+    The twin that stands for its device: twins are one thing.
+    """
     sensor = energy.sensors.get(entity_id or "")
-    return sensor.device_id if sensor is not None else None
+    if sensor is None or sensor.device_id is None:
+        return None
+    return energy.stands_for(sensor.device_id)
 
 
 def _biggest(
@@ -76,25 +89,41 @@ def _biggest(
 ) -> list[JsonObjectType]:
     """Return the devices that use the most right now, with their own power.
 
-    The grid meter and the inverter measure where power comes from, so they
-    use nothing here.
+    The way the panel says it (`devicesNow`). Twins are one device. The grid
+    meter and the inverter measure where power comes from, so they use
+    nothing here. Only sensors the energy settings count add up: they say
+    which meters measure apart. A device none of whose sensors they count
+    shows the biggest one, which may be its total with its channels beside.
     """
-    meter_of = {meter.power: meter for meter in energy.meters.values() if meter.power}
-    found: list[tuple[float, JsonObjectType]] = []
+    meters_on: dict[str, list[Meter]] = defaultdict(list)
+    for meter in energy.meters.values():
+        if meter.power:
+            meters_on[meter.power].append(meter)
+
+    sensors_of: dict[str, list[str]] = defaultdict(list)
     for device_id, its_power in energy.its_power.items():
-        sensors = [
-            entity_id
-            for entity_id in its_power
-            if not energy.sensors[entity_id].source
-            and not _covered(energy, power, meter_of.get(entity_id))
-        ]
-        if not sensors or device_id not in model.devices:
+        sensors_of[energy.stands_for(device_id)].extend(its_power)
+
+    found: list[tuple[float, JsonObjectType]] = []
+    for device_id, its_power in sensors_of.items():
+        if device_id not in model.devices:
             continue
-        values = [power.watts.get(entity_id) for entity_id in sensors]
+        measuring = [
+            entity_id for entity_id in its_power if not energy.sensors[entity_id].source
+        ]
+        counted = [
+            entity_id for entity_id in measuring if energy.sensors[entity_id].counted
+        ]
+        values = [
+            power.watts.get(entity_id)
+            for entity_id in counted or measuring
+            if not _covered(energy, power, meters_on.get(entity_id, []))
+        ]
         known = [value for value in values if value is not None]
         if not known:
             continue
-        watts = sum(known)
+
+        watts = sum(known) if counted else max(known)
         found.append(
             (
                 watts,
@@ -102,9 +131,7 @@ def _biggest(
                     **device_row(model, device_id),
                     "watts": round(watts, 1),
                     "at_least": len(known) < len(values),
-                    "counted": all(
-                        energy.sensors[entity_id].counted for entity_id in sensors
-                    ),
+                    "counted": bool(counted),
                 },
             )
         )

@@ -654,6 +654,78 @@ async def test_a_new_bluetooth_twin_in_any_case_ticks_where_it_lands(
     assert (await xray.async_index()).devices[gateway.id].area_id == kitchen.id
 
 
+async def test_a_twin_of_a_twin_ticks_where_it_lands(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a sensor that joins the plug in the kitchen through a client ticks there.
+
+    The client shares the plug's MAC and the sensor's Bluetooth address, so
+    the three are one thing, in the kitchen: the way the model joins them.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    registry = dr.async_get(hass)
+    plug = _device(
+        hass, "shelly", "plug", connections={(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    )
+    registry.async_update_device(plug.id, area_id=kitchen.id)
+    _device(
+        hass,
+        "unifi",
+        "client",
+        connections={
+            (dr.CONNECTION_NETWORK_MAC, _MAC),
+            (dr.CONNECTION_BLUETOOTH, "AA:BB:CC:DD:EE:02"),
+        },
+    )
+    thermometer = _device(hass, "inkbird", "thermometer")
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(
+        thermometer.id,
+        new_connections={(dr.CONNECTION_BLUETOOTH, "AA:BB:CC:DD:EE:02")},
+    )
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, None})]
+    assert (await xray.async_index()).devices[thermometer.id].area_id == kitchen.id
+
+
+async def test_a_device_without_connections_ticks_only_where_it_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a device with no connections is its own only twin, coming and going.
+
+    Another device without connections, in the hall, is not one with it.
+    """
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    registry = dr.async_get(hass)
+    registry.async_update_device(_device(hass, "hue", "other").id, area_id=hall.id)
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    lamp = _device(hass, "hue", "lamp")
+    assert xray_module.async_twins(hass, lamp) == [lamp]
+    await _pass(hass, freezer)
+    assert ticks == [(["devices"], {None})]
+
+    ticks.clear()
+    registry.async_update_device(lamp.id, area_id=kitchen.id)
+    await _pass(hass, freezer)
+    assert ticks == [(["devices"], {kitchen.id, None})]
+
+    ticks.clear()
+    registry.async_remove_device(lamp.id)
+    await _pass(hass, freezer)
+    assert ticks == [(["devices"], {kitchen.id})]
+
+
 async def test_connections_are_not_mixed_up(hass: HomeAssistant) -> None:
     """Test connections that read the same when glued together stay apart."""
     one = _device(hass, "zha", "one", connections={("a", "b:c")})
@@ -1044,6 +1116,42 @@ async def test_one_twin_stands_for_the_thing(  # pylint: disable=too-many-locals
     rows = {row["id"]: row for row in overview["devices"]}
     assert rows[busy]["twin_of"] == in_kitchen
     assert rows[in_kitchen]["twin_of"] is None
+
+
+async def test_one_twin_stands_for_a_chain_of_twins(hass: HomeAssistant) -> None:
+    """Test a, b and c are one thing with one lead, when a and c share nothing.
+
+    A shares a MAC with b, and b a Bluetooth address with c. The one with
+    an area of its own leads all three, from either end.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    registry = dr.async_get(hass)
+    plug = _device(
+        hass, "shelly", "plug", connections={(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    ).id
+    client = _device(
+        hass,
+        "unifi",
+        "client",
+        connections={
+            (dr.CONNECTION_NETWORK_MAC, _MAC),
+            (dr.CONNECTION_BLUETOOTH, "AA:BB:CC:DD:EE:02"),
+        },
+    ).id
+    thermometer = _device(
+        hass,
+        "inkbird",
+        "thermometer",
+        connections={(dr.CONNECTION_BLUETOOTH, "AA:BB:CC:DD:EE:02")},
+    ).id
+    registry.async_update_device(thermometer, area_id=kitchen.id)
+
+    model = async_read_model(hass)
+
+    assert model.devices[thermometer].twin_of is None
+    assert model.devices[client].twin_of == thermometer
+    assert model.devices[plug].twin_of == thermometer
+    assert async_overview(hass, model)["counts"]["things"] == 1
 
 
 async def test_a_new_unit_reads_the_batteries_again(hass: HomeAssistant) -> None:

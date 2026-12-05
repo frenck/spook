@@ -7,9 +7,12 @@ today, with a recorder, in `tests/test_xray_energy_today.py`.
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
+import copy
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry
+
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 
 from custom_components.spook.xray import DATA_XRAY
@@ -19,6 +22,7 @@ from tests.xray_energy_home import (
     NOT_ON_THE_DASHBOARD,
     NOT_PLACED_WATTS,
     PLACED_WATTS,
+    PREFERENCES,
     async_set_energy_settings,
     async_set_up_home,
 )
@@ -33,11 +37,14 @@ if TYPE_CHECKING:
 POWER_NOW = "spook__xray_power_now"
 ENERGY_TODAY = "spook__xray_energy_today"
 
-# What the desk's two power sensors measure together.
-DESK_WATTS = 100.0
+# The biggest of the desk's two power sensors.
+DESK_WATTS = 70.0
 
 # What the kitchen group measures, its dishwasher in it.
 KITCHEN_GROUP_WATTS = 500.0
+
+# The kitchen group and the dishwasher, with a meter on its own as well.
+KITCHEN_GROUP_AND_DISHWASHER_WATTS = 800.0
 
 # What measures in the office with the media cabinet's power moved there.
 OFFICE_DEVICES = 4
@@ -83,7 +90,8 @@ async def test_power_now(
         "Kitchen group",
     ]
     desk = next(row for row in data["using_most"] if row["name"] == "Desk")
-    # Two power sensors, neither in the energy settings: both are its power.
+    # Two power sensors, neither in the energy settings: nothing says they
+    # measure apart, so the biggest is its power, like the panel says.
     assert desk["watts"] == DESK_WATTS
     assert not desk["counted"]
     assert data["not_on_energy_dashboard"] == NOT_ON_THE_DASHBOARD
@@ -207,3 +215,68 @@ async def test_power_now_a_meter_inside_its_own_by_its_power(
         row for row in result.data["using_most"] if row["name"] == "Kitchen group"
     )
     assert group["watts"] == KITCHEN_GROUP_WATTS
+
+
+@pytest.mark.parametrize("tariff_first", [True, False])
+async def test_power_now_a_power_sensor_of_two_meters(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    tariff_first: bool,  # noqa: FBT001
+) -> None:
+    """Test a power sensor of a meter inside its own and of one on its own.
+
+    The dishwasher's power hangs on the kitchen group's device, and is the
+    power of a second meter too, like one per tariff, that is in no other.
+    That one is not covered, so the dishwasher counts: in either order.
+    """
+    ids = async_set_up_home(hass)
+    er.async_get(hass).async_update_entity(
+        "sensor.dishwasher_power", device_id=ids["Kitchen group"]
+    )
+    preferences = copy.deepcopy(PREFERENCES)
+    tariff = {
+        "stat_consumption": "sensor.dishwasher_energy_low",
+        "stat_rate": "sensor.dishwasher_power",
+    }
+    devices = preferences["device_consumption"]
+    if tariff_first:
+        devices.insert(0, tariff)
+    else:
+        devices.append(tariff)
+    await async_set_energy_settings(hass, preferences)
+
+    result = await call(POWER_NOW, hass_admin_user)
+
+    group = next(
+        row for row in result.data["using_most"] if row["name"] == "Kitchen group"
+    )
+    assert group["watts"] == KITCHEN_GROUP_AND_DISHWASHER_WATTS
+
+
+async def test_power_now_a_meter_inside_its_own_on_a_twin(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a meter inside one on a twin of its device counts once.
+
+    The dishwasher's power hangs on a device of another integration that
+    shares the kitchen group's MAC: one thing, using what the kitchen group
+    measures.
+    """
+    ids = async_set_up_home(hass)
+    devices = dr.async_get(hass)
+    mac = (dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")
+    devices.async_update_device(ids["Kitchen group"], new_connections={mac})
+    other = MockConfigEntry(domain="other")
+    other.add_to_hass(hass)
+    twin = devices.async_get_or_create(
+        config_entry_id=other.entry_id, connections={mac}, name="Twin"
+    )
+    er.async_get(hass).async_update_entity("sensor.dishwasher_power", device_id=twin.id)
+    await async_set_energy_settings(hass)
+
+    result = await call(POWER_NOW, hass_admin_user)
+
+    using_most = {row["name"]: row["watts"] for row in result.data["using_most"]}
+    assert using_most["Kitchen group"] == KITCHEN_GROUP_WATTS
+    assert "Twin" not in using_most

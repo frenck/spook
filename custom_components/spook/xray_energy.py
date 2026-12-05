@@ -192,6 +192,13 @@ class EnergyMap:
     its_power: dict[str, tuple[str, ...]] = field(default_factory=dict)
     #: The energy sensors of each device, by device.
     its_energy: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    #: The twin that stands for each device that is a twin, by device: what
+    #: two devices of one thing use is that thing's (see `xray`).
+    twin_of: dict[str, str] = field(default_factory=dict)
+
+    def stands_for(self, device_id: str) -> str:
+        """Return the device a device stands for: its leading twin, or itself."""
+        return self.twin_of.get(device_id, device_id)
 
     @property
     def named(self) -> frozenset[str]:
@@ -461,6 +468,11 @@ def async_read_energy(
             device_id: tuple(found)
             for device_id, found in _by_device(sensors, KIND_ENERGY).items()
         },
+        twin_of={
+            device_id: device.twin_of
+            for device_id, device in model.devices.items()
+            if device.twin_of is not None
+        },
     )
 
 
@@ -674,9 +686,11 @@ def place(
     and the meter and its room say `parts_over`: the rooms then add up to
     more than the total.
 
-    A part with nothing to give leaves its parent's rest too high and its
-    own room short, so the part's room says "at least". The total stays
-    right: it is the meters at the top.
+    A part with nothing to give leaves its own room short, so that room
+    says "at least". Its parent's rest is not known then: whatever the part
+    used is in it. So the parent's room says "at least" over what it knows,
+    never a number that may be too high. The total stays right: it is the
+    meters at the top.
     """
     taking_part = [meter for meter in meters if meter.energy in values]
     inside: dict[str, Added] = defaultdict(Added)
@@ -696,7 +710,9 @@ def place(
     for meter in taking_part:
         value = values[meter.energy]
         parts = inside.get(meter.energy, Added())
-        rest = None if value is None else max(value - parts.value, 0.0)
+        rest = (
+            None if value is None or parts.at_least else max(value - parts.value, 0.0)
+        )
         rests[meter.energy] = rest
         rooms[meter.area_id].add(rest)
         if value is not None and parts.value > value:
@@ -1045,9 +1061,11 @@ def home_today(
     without a row today. None when no grid, sun or home meter tells it, or
     none of those has a row today.
 
-    A period is five minutes in an hour that has only those, and else the
-    hour: one statistic's hour can be compiled while another has only its
-    five minutes so far.
+    A period is an hour, the hour going on too: its five minutes so far
+    are added up first, to what its hour will say once it is compiled. So
+    today never goes down when an hour compiles, not even for a meter that
+    went down inside that hour, and one statistic's hour can be compiled
+    while another has only its five minutes so far.
     """
     parts = [
         (part, statistic_id)
@@ -1084,38 +1102,16 @@ def home_today(
 def _periods_of(
     statistic_ids: set[str], periods: Mapping[str, Mapping[Span, float]]
 ) -> list[dict[str, float]]:
-    """Return, period by period, what each statistic with a row there went up.
+    """Return, hour by hour, what each statistic with a row there went up.
 
-    By the hour the rows fall in. An hour where every row is shorter than
-    the hour is taken row by row, five minutes at a time; an hour with a
-    row of the whole hour is taken as one.
+    By the hour the rows fall in: the hour itself, or its five minutes so
+    far, added up.
     """
-    by_hour: dict[float, dict[str, dict[Span, float]]] = defaultdict(
-        lambda: defaultdict(dict)
-    )
+    by_hour: dict[float, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     for statistic_id in statistic_ids:
-        for (start, end), change in periods.get(statistic_id, {}).items():
-            by_hour[start - start % _AN_HOUR][statistic_id][start, end] = change
-
-    found: list[dict[str, float]] = []
-    for hour in by_hour.values():
-        whole = any(
-            end - start >= _AN_HOUR for rows in hour.values() for start, end in rows
-        )
-        if whole:
-            found.append(
-                {
-                    statistic_id: sum(rows.values())
-                    for statistic_id, rows in hour.items()
-                }
-            )
-            continue
-        by_start: dict[float, dict[str, float]] = defaultdict(dict)
-        for statistic_id, rows in hour.items():
-            for (start, _end), change in rows.items():
-                by_start[start][statistic_id] = change
-        found.extend(by_start.values())
-    return found
+        for (start, _end), change in periods.get(statistic_id, {}).items():
+            by_hour[start - start % _AN_HOUR][statistic_id] += change
+    return list(by_hour.values())
 
 
 async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyToday:
@@ -1199,19 +1195,27 @@ def _rounded(value: float | None, digits: int) -> float | None:
 
 
 def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
-    """Return what was used today the way the websocket command sends it."""
+    """Return what was used today the way the websocket command sends it.
+
+    The devices by the device they stand for: twins are one thing, so a
+    meter on one twin covers a part on the other.
+    """
     placed = today.placed
+
+    def device_of(meter: Meter) -> str | None:
+        return None if meter.device_id is None else energy.stands_for(meter.device_id)
+
     devices: dict[str, Added] = defaultdict(Added)
     for meter in energy.meters.values():
-        if meter.device_id is None or covered_on_its_device(
+        if (device_id := device_of(meter)) is None or covered_on_its_device(
             energy,
             meter,
             lambda up: up.part_of_today,
             lambda up: today.kwh.get(up.energy) is not None,
-            lambda up: up.device_id,
+            device_of,
         ):
             continue
-        devices[meter.device_id].add(today.kwh.get(meter.energy))
+        devices[device_id].add(today.kwh.get(meter.energy))
 
     return {
         "set_up": energy.set_up,

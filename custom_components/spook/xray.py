@@ -274,6 +274,21 @@ def _device_name(device: dr.DeviceEntry | dr.ChildDeviceEntry) -> str:
     return device.name_by_user or device.name or device.id
 
 
+def _twin_keys(device: dr.DeviceEntry) -> list[tuple[str, ...]]:
+    """Return what makes a device the same thing as another that has it too.
+
+    A connection, compared the way twins are, and the old device it was
+    split from.
+    """
+    keys = [
+        ("connection", *same_connection(kind, value))
+        for kind, value in device.connections
+    ]
+    if device.composite_device_id is not None:
+        keys.append(("composite", device.composite_device_id))
+    return keys
+
+
 def _same_things(devices: Iterable[dr.DeviceEntry]) -> dict[str, tuple[str, ...]]:
     """Return, per device, the other devices that are the same physical thing.
 
@@ -292,13 +307,7 @@ def _same_things(devices: Iterable[dr.DeviceEntry]) -> dict[str, tuple[str, ...]
     first_with: dict[tuple[str, ...], str] = {}
     for device in devices:
         parent.setdefault(device.id, device.id)
-        keys = [
-            ("connection", *same_connection(kind, value))
-            for kind, value in device.connections
-        ]
-        if device.composite_device_id is not None:
-            keys.append(("composite", device.composite_device_id))
-        for key in keys:
+        for key in _twin_keys(device):
             if (other := first_with.setdefault(key, device.id)) != device.id:
                 parent[root(device.id)] = root(other)
 
@@ -1329,23 +1338,30 @@ def async_twin_areas(hass: HomeAssistant, device: dr.DeviceEntry) -> set[str | N
 def async_twins(hass: HomeAssistant, device: dr.DeviceEntry) -> list[dr.DeviceEntry]:
     """Return the devices that are the same thing as this one now, and it.
 
-    Compared the way twins are, not the registry's exact lookup: a Bluetooth
-    address can come in another case.
+    The way the model joins them (`_same_things`): through the twins of its
+    twins too, so a shares a MAC with b and b one with c makes a, b and c
+    one. Compared the way twins are, not the registry's exact lookup: a
+    Bluetooth address can come in another case.
     """
-    registry = dr.async_get(hass)
-    connections = {same_connection(*connection) for connection in device.connections}
-    twins = [
-        other
-        for other in async_get_device_entries(registry)
-        if not connections.isdisjoint(
-            same_connection(*connection) for connection in other.connections
-        )
-    ]
-    if device.composite_device_id is not None:
-        twins += registry.async_get_devices_for_composite_device_id(
-            device.composite_device_id
-        )
-    return twins
+    with_key: dict[tuple[str, ...], list[dr.DeviceEntry]] = defaultdict(list)
+    for other in async_get_device_entries(dr.async_get(hass)):
+        for key in _twin_keys(other):
+            with_key[key].append(other)
+
+    found = {device.id: device}
+    looked_at: set[tuple[str, ...]] = set()
+    to_look_at = [device]
+    while to_look_at:
+        for key in _twin_keys(to_look_at.pop()):
+            # Each key once: a ring of twins ends where it started.
+            if key in looked_at:
+                continue
+            looked_at.add(key)
+            for twin in with_key[key]:
+                if twin.id not in found:
+                    found[twin.id] = twin
+                    to_look_at.append(twin)
+    return list(found.values())
 
 
 @callback

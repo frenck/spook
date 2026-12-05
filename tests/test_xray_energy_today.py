@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
+from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
@@ -21,7 +22,7 @@ from homeassistant.components.recorder.db_schema import (
 )
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.core import Context
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
@@ -443,6 +444,76 @@ async def test_a_device_with_a_meter_inside_its_own(
     )
 
 
+async def test_a_device_with_a_meter_inside_its_own_on_a_twin(
+    hass: HomeAssistant, midnight: datetime
+) -> None:
+    """Test a meter inside one on a twin of its device counts once too.
+
+    The dishwasher's meter hangs on a device of another integration that
+    shares the kitchen group's MAC: one thing, so it used what the kitchen
+    group measured, not that and the dishwasher's on top.
+    """
+    ids = async_set_up_home(hass)
+    devices = dr.async_get(hass)
+    mac = (dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")
+    devices.async_update_device(ids["Kitchen group"], new_connections={mac})
+    other = MockConfigEntry(domain="other")
+    other.add_to_hass(hass)
+    twin = devices.async_get_or_create(
+        config_entry_id=other.entry_id, connections={mac}, name="Twin"
+    )
+    er.async_get(hass).async_update_entity(
+        "sensor.dishwasher_energy", device_id=twin.id
+    )
+    await async_set_energy_settings(hass)
+    await _add_statistics(hass, midnight, midnight + timedelta(hours=13, minutes=15))
+
+    energy = await async_get_xray_energy(hass).async_map()
+    answer = today_answer(energy, await async_energy_today(hass, energy))
+
+    assert twin.id not in answer["devices"]
+    assert answer["devices"][ids["Kitchen group"]]["kwh"] == pytest.approx(
+        _kwh("sensor.kitchen_group_energy"), abs=0.001
+    )
+
+
+async def test_a_disabled_meter_is_missing_not_0_kwh(
+    hass: HomeAssistant, midnight: datetime
+) -> None:
+    """Test a meter or source whose energy sensor is disabled is said missing.
+
+    The energy settings still name it, and no statistics come today: its
+    room says at least, and the sun is in `home_missing`.
+    """
+    ids = async_set_up_home(hass)
+    entities = er.async_get(hass)
+    for entity_id in ("sensor.washer_energy", "sensor.solar_energy"):
+        entities.async_update_entity(
+            entity_id, disabled_by=er.RegistryEntryDisabler.USER
+        )
+    await async_set_energy_settings(hass)
+    await _add_statistics(
+        hass,
+        midnight,
+        midnight + timedelta(hours=13, minutes=15),
+        asleep=frozenset({"sensor.washer_energy", "sensor.solar_energy"}),
+    )
+
+    energy = await async_get_xray_energy(hass).async_map()
+    answer = today_answer(energy, await async_energy_today(hass, energy))
+
+    assert answer["meters"]["sensor.washer_energy"]["kwh"] is None
+    rooms = {room["area"]: room for room in answer["areas"]}
+    assert rooms[ids["Laundry"]] == {
+        "area": ids["Laundry"],
+        "value": None,
+        "at_least": True,
+        "parts_over": False,
+    }
+    assert answer["placed_at_least"]
+    assert answer["home_missing"] == ["sensor.solar_energy"]
+
+
 def test_rows_without_a_change(
     midnight: datetime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -547,10 +618,12 @@ def test_a_home_meter_with_an_hour_missing() -> None:
 
 
 def test_a_home_meter_with_five_minutes_missing() -> None:
-    """Test a home meter counts for the five minutes it has, in the hour going on.
+    """Test a home meter with some five minutes of the hour going on is its answer.
 
-    The grid has 13:00, 13:05 and 13:10, the home meter only 13:10: the
-    first two come from the grid, the last from the home meter.
+    The grid has 13:00, 13:05 and 13:10, the home meter only 13:10. Once
+    the hour compiles, the home meter's hour is the answer for all of it,
+    like the energy dashboard says it: so it is now already, or today goes
+    down when the hour compiles.
     """
     sources = [
         _source("grid", {"from_grid": "sensor.grid_import"}),
@@ -568,7 +641,35 @@ def test_a_home_meter_with_five_minutes_missing() -> None:
         },
     )
 
-    assert home == pytest.approx(0.4)
+    assert home == pytest.approx(0.2)
+
+
+def test_a_grid_meter_going_down_inside_the_hour_going_on() -> None:
+    """Test today does not go down when the hour of a meter going down compiles.
+
+    A grid meter with the state class `total` can go down: 0.3 kWh, then
+    0.1 less, then 0.2. The energy dashboard adds up the hour, 0.4 kWh. The
+    five minutes so far say the same, never 0.5 first and 0.4 after.
+    """
+    sources = [_source("grid", {"from_grid": "sensor.grid_import"})]
+    one = 13 * 3600.0
+    changes = (0.3, -0.1, 0.2)
+
+    by_five_minutes, _missing = home_today(
+        sources,
+        {
+            "sensor.grid_import": {
+                (one + 300 * step, one + 300 * (step + 1)): change
+                for step, change in enumerate(changes)
+            }
+        },
+    )
+    by_the_hour, _missing = home_today(
+        sources, {"sensor.grid_import": {(one, one + 3600): sum(changes)}}
+    )
+
+    assert by_five_minutes == pytest.approx(by_the_hour)
+    assert by_the_hour == pytest.approx(0.4)
 
 
 def test_a_home_meter_by_five_minutes_while_the_grid_has_the_hour() -> None:
@@ -896,3 +997,38 @@ async def test_energy_today_tool_before_the_first_statistics(
         "sensor.grid_import",
         "sensor.solar_energy",
     ]
+
+
+async def test_energy_today_tool_with_power_only(
+    hass: HomeAssistant, midnight: datetime
+) -> None:
+    """Test energy settings with power only: never "not compiled yet".
+
+    A grid with a power sensor and no energy sensor has no statistics to
+    wait for, so the tool says what is missing instead.
+    """
+    async_set_up_home(hass)
+    await async_set_energy_settings(
+        hass,
+        {
+            "energy_sources": [
+                {
+                    "type": "grid",
+                    "stat_energy_from": None,
+                    "stat_energy_to": None,
+                    "stat_rate": "sensor.grid_power",
+                }
+            ],
+            "device_consumption": [],
+            "device_consumption_water": [],
+            "device_consumption_gas": [],
+        },
+    )
+    await _add_statistics(hass, midnight, midnight + timedelta(hours=13, minutes=15))
+
+    result = await _call(hass, "spook__xray_energy_today")
+
+    assert result.data["set_up"]
+    assert "power only" in result.data["not_known"]
+    assert "not 0 kWh" not in result.data["not_known"]
+    assert "home" not in result.data

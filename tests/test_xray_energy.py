@@ -365,7 +365,12 @@ async def test_power_now(hass: HomeAssistant, energy_home: dict[str, str]) -> No
 async def test_power_now_with_a_meter_without_a_number(
     hass: HomeAssistant, energy_home: dict[str, str]
 ) -> None:
-    """Test a meter that says unknown: its room is at least, never 0 W."""
+    """Test a meter that says unknown: its room is at least, never 0 W.
+
+    So is the room of the meter it is part of: whatever the dishwasher uses
+    is in the kitchen group's 500 W, so what is left of it is not known.
+    The total stays right: it is the meters at the top.
+    """
     hass.states.async_set(
         "sensor.dishwasher_power",
         "unknown",
@@ -383,8 +388,14 @@ async def test_power_now_with_a_meter_without_a_number(
         "at_least": True,
         "parts_over": False,
     }
-    assert not rooms[energy_home["Meter cupboard"]]["at_least"]
-    assert sum(room["value"] or 0.0 for room in rooms.values()) == answer["placed"]
+    assert rooms[energy_home["Meter cupboard"]] == {
+        "area": energy_home["Meter cupboard"],
+        "value": None,
+        "at_least": True,
+        "parts_over": False,
+    }
+    assert answer["placed"] == PLACED_WATTS
+    assert not answer["placed_at_least"]
 
 
 @pytest.mark.parametrize("not_a_number", ["nan", "inf", "-inf"])
@@ -754,6 +765,46 @@ async def test_tick_when_a_new_device_is_a_twin_of_a_meter(
     assert any("energy" in changed for changed, _areas in heard)
     heard.clear()
     devices.async_update_device(client.id, area_id=attic.id)
+    await _settle(hass, freezer)
+
+    assert any("energy" in changed for changed, _areas in heard)
+
+
+async def test_tick_when_a_twin_of_a_twin_makes_a_meter_move(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device in a room that joins the plug through another twin ticks.
+
+    The router's client shares the plug's MAC and the hub's address, so the
+    three are one thing, in the attic: the way the map joins them. The hub
+    comes last, and only the client ties it to the plug.
+    """
+    devices = dr.async_get(hass)
+    attic = ar.async_get(hass).async_create("Attic")
+    mac = (dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")
+    bluetooth = (dr.CONNECTION_BLUETOOTH, "AA:BB:CC:DD:EE:02")
+    await async_get_xray_energy(hass).async_map()
+    router = MockConfigEntry(domain="router")
+    router.add_to_hass(hass)
+    devices.async_get_or_create(
+        config_entry_id=router.entry_id,
+        identifiers={("router", "client")},
+        connections={mac, bluetooth},
+        name="Router client",
+    )
+    devices.async_update_device(energy_home["Plug"], new_connections={mac})
+    hub_entry = MockConfigEntry(domain="hub")
+    hub_entry.add_to_hass(hass)
+    hub = devices.async_get_or_create(
+        config_entry_id=hub_entry.entry_id,
+        identifiers={("hub", "hub")},
+        name="Hub",
+    )
+    devices.async_update_device(hub.id, area_id=attic.id)
+    await _settle(hass, freezer)
+    heard = _ticks(hass)
+
+    devices.async_update_device(hub.id, new_connections={bluetooth})
     await _settle(hass, freezer)
 
     assert any("energy" in changed for changed, _areas in heard)

@@ -57,14 +57,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         settings (`set_up` false).
 
         `meters`: by energy statistic, `kwh` it measured and `rest`, what is
-        left after its parts, never below zero: `parts_over` is true when
-        its parts measured more than it did. `areas`: what the meters in
+        left after its parts, never below zero, and null when it or one of
+        its parts has no statistics today: `parts_over` is true when its
+        parts measured more than it did. `areas`: what the meters in
         each room place, by `area` (null for no room yet), `value` in kWh,
         `at_least` when a meter there has no statistics today, and
         `parts_over` when the parts of a meter there measured more than it:
         then the rooms add up to more than `placed`. `devices`: by device,
         what its meters measured in all (not their rest), a meter
-        inside another one of the same device once. A room, a device
+        inside another one of the same device once. Twins are one device,
+        by the twin that stands for them (`twin_of` in the overview). A room, a device
         or `placed` where not one meter has statistics today is null, never
         0 kWh. `sensors`: energy
         sensors the energy settings do not name, by entity, shown and never
