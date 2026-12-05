@@ -237,7 +237,7 @@
                 "name": "Tekst u govor"
             },
             "homeassistant_update": {
-                "name": "Ažuriranja"
+                "name": "Ažuriranjе"
             },
             "homeassistant_vacuum": {
                 "name": "Usisivači"
@@ -982,6 +982,243 @@
         },
         "input_select_needs_an_option": {
             "message": "Uklanjanje ovih opcija ostavilo bi {entity_id} bez ijedne opcije. Padajućoj listi je potrebna bar jedna opcija."
+        },
+        "lovelace_dashboard_without_title": {
+            "message": "Kontrolna tabla mora imati naziv."
+        },
+        "announce_not_supported": {
+            "message": "Nije moguće objaviti na {entity_id}: ne može da pušta medije."
+        },
+        "announce_unavailable": {
+            "message": "Nije moguće objaviti na {entity_id}: nije dostupan ili ne postoji."
+        },
+        "announce_not_a_media_player": {
+            "message": "Nije moguće objaviti na {entity_id}: samo medija plejeri mogu da puste objavu."
+        },
+        "announce_everything": {
+            "message": "Nije moguće objaviti na svim medija plejerima odjednom: navedite medija plejere, prostorije, uređaje, spratove ili oznake."
+        },
+        "lovelace_dashboard_not_created": {
+            "message": "Home Assistant nije kreirao kontrolnu tablu: {error}"
+        },
+        "lovelace_dashboards_not_put_back": {
+            "message": "Home Assistant nije obrisao kontrolnu tablu: {error}. One koje su pre toga bile obrisane ponovo su napravljene, osim {url_paths}: te nisu mogle biti vraćene."
+        },
+        "lovelace_dashboards_not_deleted": {
+            "message": "Home Assistant nije obrisao kontrolnu tablu: {error}. One koje su pre toga bile obrisane ponovo su napravljene, tako da nijedna od njih nije uklonjena."
+        },
+        "lovelace_dashboard_config_not_saved": {
+            "message": "Home Assistant nije sačuvao konfiguraciju nove kontrolne table, pa ni kontrolna tabla nije kreirana: {error}"
+        },
+        "lovelace_invalid_icon": {
+            "message": "{icon} nije ikona. Ikona ispred svog naziva ima naziv skupa, kao što je mdi:flower."
+        },
+        "assist_pipeline_name_ambiguous": {
+            "message": "Više od jednog Assist toka se zove {pipeline}. Koristite ID onog na koji mislite: {pipeline_ids}."
+        },
+        "assist_pipeline_preferred_not_picked": {
+            "message": "Nije izabran nijedan tok. Podrazumevani tok je onaj koji se trenutno koristi, a ne onaj koji birate ovde: izaberite tok koji želite da postavite kao podrazumevani."
+        },
+        "logbook_entities_required": {
+            "message": "Navedite za koje entitete želite da preuzmete stavke dnevnika."
+        },
+        "logbook_unreadable": {
+            "message": "Spook nije uspeo da preuzme stavke dnevnika: {error}"
+        },
+        "lovelace_dashboards_unreachable": {
+            "message": "Spook nije uspeo da pristupi kontrolnim tablama koje čuva Home Assistant."
+        },
+        "energy_device_counted_twice": {
+            "message": "{statistic_id} broji istu energiju kao {other}, koji je već na energetskoj kontrolnoj tabli. Ako bi i on bio na njoj, ta energija bi se računala dvaput."
+        },
+        "energy_device_not_energy": {
+            "message": "{statistic_id} ima klasu uređaja {device_class}, a pojedinačnom uređaju na energetskoj kontrolnoj tabli je potrebna klasa uređaja energija."
+        },
+        "energy_device_recorder_busy": {
+            "message": "{statistic_id} nema senzor, pa je njegova statistika jedino što može da se proveri, a zapisivač (recorder) nije odgovorio na vreme. Pokušajte ponovo za trenutak."
+        },
+        "energy_device_no_last_reset": {
+            "message": "{statistic_id} ima klasu stanja merenje (measurement) bez poslednjeg resetovanja, pa energetska kontrolna tabla ne može da zna kada počinje da broji iznova."
+        },
+        "energy_device_state_class": {
+            "message": "{statistic_id} ima klasu stanja {state_class}, a energetskoj kontrolnoj tabli je potrebna klasa ukupno (total) ili ukupno rastuće (total_increasing). To određuje integracija senzora."
+        },
+        "energy_device_not_a_sensor": {
+            "message": "{statistic_id} nije senzor. Energetska kontrolna tabla broji energiju senzora ili statistika."
+        },
+        "energy_device_elsewhere": {
+            "message": "{statistic_id} je već na energetskoj kontrolnoj tabli, ali ne kao pojedinačni uređaj. Ako bi i on bio tamo, ista energija bi se računala dvaput."
+        },
+        "energy_device_unavailable": {
+            "message": "{statistic_id} trenutno nije dostupan, pa se ne može proveriti šta meri. Pokušajte ponovo kada ga njegova integracija vrati."
+        },
+        "energy_device_unit": {
+            "message": "{statistic_id} meri u {unit}, što nije jedinica energije koju energetska kontrolna tabla prihvata."
+        },
+        "energy_device_power_sensor": {
+            "message": "{statistic_id} meri snagu, a energetska kontrolna tabla broji energiju. Prvo od njega napravite senzor energije pomoću pomoćnika za integral, pa dodajte taj senzor."
+        },
+        "energy_device_power_not_power": {
+            "message": "{stat_rate} ne meri snagu. Snaga pojedinačnog uređaja dolazi sa senzora koji ima klasu uređaja snaga."
+        },
+        "energy_device_power_taken": {
+            "message": "{stat_rate} je već senzor snage za {device}. Podešavanja energije dodeljuju svaki senzor snage jednom uređaju."
+        },
+        "energy_device_power_unit": {
+            "message": "{stat_rate} meri u {unit}, što nije jedinica snage."
+        },
+        "frontend_update_panel_invalid_icon": {
+            "message": "To nije ikona za {url_path}: navedite skup i naziv, kao što je mdi:hammer. Ništa nije izmenjeno."
+        },
+        "lovelace_config_not_a_dashboard": {
+            "message": "To nije konfiguracija kontrolne table. Kontrolna tabla ima svoje prikaze na listi pod views ili strategiju koja ih pravi."
+        },
+        "calendar_range_too_long": {
+            "message": "To je predugačak period za pretragu odjednom: najviše {days} dana."
+        },
+        "logbook_window_too_long": {
+            "message": "To je previše za čitanje odjednom: najviše {days} dana."
+        },
+        "would_leave_no_administrator": {
+            "message": "Time bi Home Assistant ostao bez aktivnog administratora."
+        },
+        "labs_backup_failed": {
+            "message": "Kreiranje rezervne kopije pre uključivanja probne funkcije {preview_feature} nije uspelo: {error}. Probna funkcija ostaje isključena."
+        },
+        "mqtt_clear_retained_not_checked": {
+            "message": "Zahtevi za brisanje {count} tema su poslati, ali MQTT broker nije na vreme potvrdio pretplatu na {topic}, pa nije bilo moguće proveriti da li ih je uklonio."
+        },
+        "lovelace_resources_unreachable": {
+            "message": "Resursi kontrolne table Home Assistanta nisu učitani."
+        },
+        "lovelace_resources_in_yaml": {
+            "message": "Resursi kontrolne table ovog doma su podešeni u YAML-u, pod lovelace: resources: u datoteci configuration.yaml. Samo to ih menja, a Spook ne dira ručno pisani YAML."
+        },
+        "lovelace_dashboard_unreadable": {
+            "message": "Nije bilo moguće pročitati kontrolnu tablu {url_path}: {error}"
+        },
+        "lovelace_dashboard_not_saved": {
+            "message": "Kontrolna tabla {url_path} nema sopstvenu konfiguraciju: Home Assistant je pravi svaki put kada se otvori. Dobija je tek kada neko preuzme kontrolu nad njom u meniju za uređivanje, ili kada je lovelace.save_config sačuva."
+        },
+        "lovelace_dashboard_in_yaml": {
+            "message": "Kontrolna tabla {url_path} je YAML kontrolna tabla, učitana iz {file}. Samo ta datoteka je menja ili uklanja, a Spook ne dira ručno pisani YAML."
+        },
+        "lovelace_dashboard_not_deletable": {
+            "message": "Kontrolna tabla {url_path} je ona koju je postavio sam Home Assistant, a ne ona kreirana na stranici kontrolnih tabli, pa nema opciju brisanja."
+        },
+        "lovelace_yaml_file_not_found": {
+            "message": "Kontrolna tabla {url_path} se učitava iz {file}, a ta datoteka ne postoji."
+        },
+        "logbook_window_backwards": {
+            "message": "Kraj perioda za čitanje mora biti posle njegovog početka."
+        },
+        "energy_devices_changed_meanwhile": {
+            "message": "Konfiguracija energije se promenila dok su se uređaji proveravali. Pokušajte ponovo."
+        },
+        "energy_device_not_taken": {
+            "message": "Energetska kontrolna tabla ne prihvata {statistic_id}: prijavljuje {issue}."
+        },
+        "logbook_not_ready": {
+            "message": "Dnevnik trenutno ne može da se pročita: snimač nije pokrenut ili je zauzet svojom bazom podataka."
+        },
+        "logbook_left_out_by_logbook": {
+            "message": "Dnevnik je podešen da izostavi {entity_id}, pa ne prikazuje ništa o njemu."
+        },
+        "logbook_left_out_measured": {
+            "message": "Dnevnik izostavlja {entity_id}: on meri neprekidno, poput temperature. Njegove vrednosti se umesto toga nalaze u njegovoj istoriji."
+        },
+        "mqtt_subscription_not_confirmed": {
+            "message": "MQTT broker nije na vreme potvrdio pretplatu na {topic}, pa nije poznato koje zadržane poruke sadrži. Ništa nije obrisano."
+        },
+        "lovelace_default_dashboard_kept": {
+            "message": "Pregled je kontrolna tabla koju Home Assistant podrazumevano otvara i čuva za sebe. Spook je ne briše."
+        },
+        "tag_id_taken": {
+            "message": "Već postoji oznaka sa ID-jem {tag_id}."
+        },
+        "logbook_left_out_by_recorder": {
+            "message": "Snimač je podešen da izostavi {entity_id}, pa se ništa o njemu ne čuva."
+        },
+        "energy_device_not_recorded": {
+            "message": "Snimač izostavlja {statistic_id}, a energetska kontrolna tabla crpi podatke iz onoga što snimač čuva. Prvo ga uklonite sa liste izuzeća snimača."
+        },
+        "assist_pipeline_not_found": {
+            "message": "Ne postoji Assist tok sa ID-jem ili nazivom {pipeline}. Podešavanja > Glasovni asistenti navodi postojeće tokove."
+        },
+        "lovelace_dashboard_not_found": {
+            "message": "Ne postoji kontrolna tabla {url_path}. Kontrolna tabla se navodi po svojoj URL putanji: ono što sledi posle adrese Home Assistanta kada je otvorena, kao dashboard-kitchen."
+        },
+        "lovelace_dashboard_not_exact": {
+            "message": "Ne postoji kontrolna tabla {url_path}, već samo {near}, napisana velikim slovima. Izmena se vrši tačno po napisanoj URL putanji."
+        },
+        "person_device_tracker_not_found": {
+            "message": "Ne postoji uređaj koji se prati {entity_id}."
+        },
+        "repairs_snooze_unknown_issue": {
+            "message": "Ne postoji otvoren problem {issue_id} iz domena {domain}. Akcija Lista problema navodi otvorene probleme, sa njihovim domenom i ID-jem."
+        },
+        "energy_device_power_not_found": {
+            "message": "Ne postoji senzor {stat_rate}."
+        },
+        "energy_device_not_found": {
+            "message": "Ne postoji {statistic_id}: nema senzora, niti statistike pod tim nazivom."
+        },
+        "todo_list_not_found": {
+            "message": "Ne postoji lista obaveza {entity_id}, ili trenutno nije dostupna."
+        },
+        "frontend_update_panel_fixed": {
+            "message": "Bočna traka uvek prikazuje {url_path} na isti način, pa se ne može izmeniti. Ništa nije izmenjeno."
+        },
+        "energy_device_no_sum": {
+            "message": "Statistika za {statistic_id} ne vodi tekući zbir, a energetska kontrolna tabla crpi taj zbir."
+        },
+        "mqtt_clear_retained_all_discovery": {
+            "message": "Filter tema {topic} obuhvata svaku temu za otkrivanje pod {prefix}: to bi uklonilo svaki MQTT uređaj dodat u Home Assistant. Navedite filter za ono što je uklonjeno, kao {prefix}/+/old_sensor/#."
+        },
+        "mqtt_clear_retained_system_topic": {
+            "message": "Filter tema {topic} odnosi se na sopstvene teme brokera, koje počinju sa $. Broker nikome ne dozvoljava da ih briše."
+        },
+        "mqtt_clear_retained_too_broad": {
+            "message": "Filter tema {topic} sadrži samo džoker znake: to bi obrisalo sve što svaki uređaj i program zadržavaju na MQTT brokeru. Navedite filter sa sopstvenim nivoom, kao zigbee2mqtt/old_sensor/#."
+        },
+        "lovelace_url_path_without_hyphen": {
+            "message": "URL putanja kontrolne table mora sadržati crticu između dva slova ili cifre, kao dashboard-furt_path, tako da nikada ne zauzme mesto stranice samog Home Assistanta."
+        },
+        "lovelace_url_path_taken": {
+            "message": "URL putanju {url_path} već koristi kontrolna tabla ili stranica Home Assistanta. Navedite drugu."
+        },
+        "default_code_wrong_format": {
+            "message": "Šifra ne odgovara entitetu {entity_id}, koji prihvata šifru u formatu {code_format}."
+        },
+        "lovelace_config_views_beside_strategy": {
+            "message": "Ova konfiguracija ima i strategiju i prikaze. Strategija pravi prikaze kada se kontrolna tabla otvori, pa se ti prikazi nikada ne bi prikazali. Izostavite jedno od ta dva."
+        },
+        "lovelace_config_strategy_without_type": {
+            "message": "Pod strategy, konfiguracija kontrolne table ima objekat sa tipom strategije, kao type: map."
+        },
+        "lovelace_config_views_not_a_list": {
+            "message": "Pod views, konfiguracija kontrolne table ima listu prikaza, od kojih je svaki objekat."
+        },
+        "lovelace_resource_not_a_url": {
+            "message": "{url} nije URL koji kontrolna tabla učitava. Resurs je datoteka: putanja na ovom Home Assistantu, kao /local/card.js, ili http ili https adresa."
+        },
+        "lovelace_resource_listed_twice": {
+            "message": "{url} je ista datoteka kao {other}, koji je već resurs: pregledač bi je učitao dvaput. Prvo uklonite taj resurs."
+        },
+        "lovelace_dashboard_ambiguous": {
+            "message": "{url_path} može biti bilo koja od {near}: razlikuju se samo po velikim i malim slovima. Unesite tačno napisanu URL putanju."
+        },
+        "lovelace_url_path_not_a_slug": {
+            "message": "{url_path} nije URL putanja koju Home Assistant prihvata: dozvoljena su samo slova, cifre, donje crte i crtice, kao {suggestion}."
+        },
+        "frontend_update_panel_shortcut": {
+            "message": "{url_path} je jedna od Spook-ovih prečica u bočnoj traci. Izmenite je na stranici Bočna traka u panelu Spook-a. Ništa nije izmenjeno."
+        },
+        "person_user_taken": {
+            "message": "{user} je već povezan sa osobom {person}. Korisnik je povezan samo sa jednom osobom."
+        },
+        "person_user_system_generated": {
+            "message": "{user} je korisnik kog je Home Assistant napravio za sebe, na kog se niko ne prijavljuje, pa osoba ne može biti povezana sa njim."
         }
     },
     "issues": {
@@ -1558,7 +1795,9 @@
                 "abort": {
                     "changed": "{integration} se ponovo koristi otkako je Spook pogledao, ili je Marketplace više ne navodi kao instaliranu. Zato nije dirana. Spook će sam ponovo pogledati i ažurirati ovu popravku.",
                     "ignored_entry": "{integration} i dalje ima ignorisanu stavku na stranici Integracije, a Marketplace zadržava integraciju koja ima stavku bilo koje vrste. Prvo obrišite tu ignorisanu stavku, pa pokušajte ponovo.",
-                    "marketplace": "Spook nije uspeo da pokrene deinstalaciju integracije {integration} preko Marketplace-a. Marketplace nije učitan, zauzet je ili je nije deinstalirao. Umesto toga je deinstalirajte sa njene stranice u Marketplace-u."
+                    "marketplace": "Spook nije uspeo da pokrene deinstalaciju integracije {integration} preko Marketplace-a. Marketplace nije učitan, zauzet je ili je nije deinstalirao. Umesto toga je deinstalirajte sa njene stranice u Marketplace-u.",
+                    "issue_ignored": "Spook od sada neće prijavljivati {integration}.",
+                    "gone": "Fascikla integracije {integration} već ne postoji, pa nema šta da se ukloni. Spook sam ponovo proverava i uklanja ovu popravku."
                 },
                 "step": {
                     "init": {
@@ -1567,8 +1806,12 @@
                             "manage": "Dozvoli mi da uradim to sam",
                             "remove": "Ukloni je preko Marketplace-a"
                         },
-                        "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nInstalirali ste je sa Marketplace-a. Više vam nije potrebna? Izaberite **Ukloni je preko Marketplace-a**. Spook će još jednom proveriti da je ništa ne koristi, a zatim će pokrenuti njenu deinstalaciju preko Marketplace-a, isto kao deinstalacija na [njenoj stranici u Marketplace-u](/marketplace/repository/{repository_id}).\n\nI dalje planirate da je koristite? Zadržite je i Spook neće dirati ovu integraciju.\n\nSpook 👻 Vaš pomoćnik."
+                        "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nInstalirali ste je sa Marketplace-a. Više vam nije potrebna? Izaberite **Ukloni je preko Marketplace-a**. Spook će još jednom proveriti da je ništa ne koristi, a zatim će pokrenuti njenu deinstalaciju preko Marketplace-a, isto kao deinstalacija na [njenoj stranici u Marketplace-u](/marketplace/repository/{repository_id}).\n\nI dalje planirate da je koristite? Zadržite je i Spook neće dirati ovu integraciju.\n\nSpook 👻 Vaš pomoćnik.",
+                        "title": "Nekorišćena prilagođena integracija: {integration}"
                     }
+                },
+                "create_entry": {
+                    "removed": "Marketplace je deinstalirao integraciju {integration}. Kada je Home Assistantu potrebno ponovno pokretanje da bi završio, Marketplace to traži pod Popravke.\n\nSpook 👻 Vaš pomoćnik."
                 }
             }
         },
@@ -1579,7 +1822,9 @@
                     "changed": "{integration} se ponovo koristi otkako je Spook pogledao, ili je sada instalirana sa Marketplace-a. Zato nije dirana. Spook će sam ponovo pogledati i ažurirati ovu popravku.",
                     "marketplace": "Spook nije mogao da pročita šta je Marketplace instalirao, a fascikla {folder} možda pripada Marketplace-u. Zato je Spook ne dira. Potražite {integration} na stranici Marketplace-a ili sami uklonite fasciklu.",
                     "failed": "Spook nije mogao da ukloni fasciklu {folder}. Zapisnik navodi razlog. Uklonite je sami i ponovo pokrenite Home Assistant.",
-                    "not_removable": "Spook ne uklanja {folder}: to nije fascikla direktno u custom_components vaše konfiguracije ili pripada Spook-u. Uklonite je sami ako mora da se obriše."
+                    "not_removable": "Spook ne uklanja {folder}: to nije fascikla direktno u custom_components vaše konfiguracije ili pripada Spook-u. Uklonite je sami ako mora da se obriše.",
+                    "issue_ignored": "Spook od sada neće prijavljivati {integration}.",
+                    "gone": "Fascikla integracije {integration} već ne postoji, pa nema šta da se ukloni. Spook sam ponovo proverava i uklanja ovu popravku."
                 },
                 "step": {
                     "init": {
@@ -1588,8 +1833,12 @@
                             "manage": "Dozvoli mi da uradim to sam",
                             "remove": "Ukloni ovu fasciklu"
                         },
-                        "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nNalazi se u fascikli `{folder}` vaše konfiguracije. Više vam nije potrebna? Izaberite **Ukloni ovu fasciklu**. Spook će još jednom proveriti da je ništa ne koristi, a zatim će ukloniti fasciklu. Ponovno pokretanje Home Assistanta završava posao.\n\nI dalje planirate da je koristite? Zadržite je i Spook neće dirati ovu integraciju.\n\nSpook 👻 Vaš pomoćnik."
+                        "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nNalazi se u fascikli `{folder}` vaše konfiguracije. Više vam nije potrebna? Izaberite **Ukloni ovu fasciklu**. Spook će još jednom proveriti da je ništa ne koristi, a zatim će ukloniti fasciklu. Ponovno pokretanje Home Assistanta završava posao.\n\nI dalje planirate da je koristite? Zadržite je i Spook neće dirati ovu integraciju.\n\nSpook 👻 Vaš pomoćnik.",
+                        "title": "Nekorišćena prilagođena integracija: {integration}"
                     }
+                },
+                "create_entry": {
+                    "removed": "Spook je uklonio fasciklu `{folder}`. Ponovo pokrenite Home Assistant da biste završili: do tada, Home Assistant i dalje navodi {integration} kao instaliranu.\n\nSpook 👻 Vaš pomoćnik."
                 }
             }
         },
@@ -2769,7 +3018,7 @@
                     "description": "Uslov koji se čeka."
                 },
                 "timeout": {
-                    "name": "Istek vremena",
+                    "name": "Vremensko ograničenje",
                     "description": "Koliko dugo čekati pre odustajanja. Ako se izostavi, čekaće se beskonačno."
                 }
             },
@@ -3330,6 +3579,10 @@
                 "uid": {
                     "description": "Identifikator događaja koji se menja, ako ga posedujete.",
                     "name": "UID"
+                },
+                "recurrence_id": {
+                    "description": "Samo ponavljanje događaja koji se ponavlja sa ovim ID-jem ponavljanja, onako kako ga vraća pretraga događaja. Svako ponavljanje ima isti uid.",
+                    "name": "ID ponavljanja"
                 }
             },
             "name": "Ažuriraj događaj"
@@ -3361,6 +3614,10 @@
                 "uid": {
                     "description": "Identifikator događaja koji se briše, ako ga posedujete.",
                     "name": "UID"
+                },
+                "recurrence_id": {
+                    "description": "Samo ponavljanje događaja koji se ponavlja sa ovim ID-jem ponavljanja, onako kako ga vraća pretraga događaja. Svako ponavljanje ima isti uid.",
+                    "name": "ID ponavljanja"
                 }
             }
         },
@@ -5086,13 +5343,20 @@
             "name": "Dodaj pojedinačni uređaj",
             "fields": {
                 "stat_consumption": {
-                    "name": "Potrošnja energije uređaja"
+                    "name": "Potrošnja energije uređaja",
+                    "description": "Senzori energije uređaja ili ID-jevi statistika energije koji nemaju senzor."
                 },
                 "stat_rate": {
-                    "name": "Snaga potrošnje uređaja"
+                    "name": "Snaga potrošnje uređaja",
+                    "description": "Senzor koji meri snagu uređaja, za jedan uređaj. Ako se izostavi pri dodavanju uređaja, senzor energije napravljen od senzora snage automatski ga donosi sa sobom. Null u YAML-u ako nema senzora snage."
                 },
                 "name": {
-                    "name": "Naziv za prikaz"
+                    "name": "Naziv za prikaz",
+                    "description": "Naziv koji prikazuje energetska kontrolna tabla, za jedan uređaj. Prazno, ili null u YAML-u, za naziv senzora."
+                },
+                "included_in_stat": {
+                    "description": "Pojedinačni uređaj čiji su ovi uređaji deo i koji već broji njihovu energiju, kao zasebno brojilo toplotne pumpe unutar glavnog brojila kuće. Mora biti na energetskoj kontrolnoj tabli kao pojedinačni uređaj. Null u YAML-u ako nema nadređenog uređaja.",
+                    "name": "Nadređeni uređaj"
                 }
             },
             "description": "Dodaje uređaje na energetsku kontrolnu tablu, pod pojedinačne električne uređaje, isto kao dodavanje u podešavanjima energije. Sve ostalo na njoj ostaje kakvo jeste. Uređaj koji je već na njoj ostaje gde jeste i dobija ono što mu navedete. Ako se zatraži ponovo, ništa se ne menja."
@@ -5106,13 +5370,16 @@
                     "name": "Opis"
                 },
                 "due_date": {
-                    "name": "Rok"
+                    "name": "Rok",
+                    "description": "Datum roka svake od ovih stavki."
                 },
                 "due_datetime": {
-                    "name": "Datum i vreme roka"
+                    "name": "Datum i vreme roka",
+                    "description": "Datum i vreme roka svake od ovih stavki."
                 },
                 "items": {
-                    "name": "Stavke"
+                    "name": "Stavke",
+                    "description": "Nazivi stavki koje treba dodati, redosledom kojim idu na listu."
                 },
                 "skip_existing": {
                     "description": "Izostavlja stavku koju lista već ima kao nezavršenu, pri čemu se zanemaruju velika i mala slova i okolni razmaci. Stavka koja je navedena dvaput dodaje se jednom.",
@@ -5125,7 +5392,8 @@
             "description": "Dodaje opcije u padajuće liste (input selects) napravljene u korisničkom interfejsu, na sam kraj, i one tu ostaju. Opcija koja već postoji ostaje na svom mestu.",
             "fields": {
                 "options": {
-                    "name": "Opcije"
+                    "name": "Opcije",
+                    "description": "Opcije koje treba dodati, redosledom kojim treba da se pojave."
                 }
             }
         },
@@ -5138,10 +5406,16 @@
                     "name": "Samo lokalni pristup"
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Njihovo novo ime. Njihova osoba zadržava svoje ime."
+                },
+                "user_id": {
+                    "description": "ID-jevi korisnika koje treba izmeniti.",
+                    "name": "ID korisnika"
                 }
             },
-            "description": "Menja ono što i dijalog korisnika: ime korisnika, da li je administrator i da li može da se prijavi samo sa kućne mreže."
+            "description": "Menja ono što i dijalog korisnika: ime korisnika, da li je administrator i da li može da se prijavi samo sa kućne mreže.",
+            "name": "Ažuriraj korisnika"
         },
         "frontend_update_panel": {
             "fields": {
@@ -5149,16 +5423,24 @@
                     "name": "Samo za administratore"
                 },
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Ikona koja se prikazuje u bočnoj traci. Prazno, ili null u YAML-u, za podrazumevanu ikonu sa kojom dolazi."
                 },
                 "url_path": {
-                    "name": "Panel"
+                    "name": "Panel",
+                    "description": "Paneli koje treba izmeniti, po putanji posle adrese Home Assistanta, kao energy, logbook ili dashboard-halloween."
                 },
                 "show_in_sidebar": {
-                    "name": "Prikaži u bočnoj traci"
+                    "name": "Prikaži u bočnoj traci",
+                    "description": "Da li se prikazuje u bočnoj traci. Kada je skrivena, njena stranica se i dalje otvara preko njene adrese. Null u YAML-u vraća podrazumevano ponašanje."
+                },
+                "title": {
+                    "description": "Naziv koji se prikazuje u bočnoj traci. Prazno, ili null u YAML-u, za podrazumevani naziv sa kojim dolazi.",
+                    "name": "Naslov"
                 }
             },
-            "description": "Menja stavku u bočnoj traci za sve korisnike: njen naziv, ikonicu, da li se prikazuje u bočnoj traci i da li je vide samo administratori. Navedite bar jednu od ovih stavki, ostale ostaju kakve jesu. Isto kao uređivanje u Podešavanja > Kontrolne table, ali iz automatizacije."
+            "description": "Menja stavku u bočnoj traci za sve korisnike: njen naziv, ikonicu, da li se prikazuje u bočnoj traci i da li je vide samo administratori. Navedite bar jednu od ovih stavki, ostale ostaju kakve jesu. Isto kao uređivanje u Podešavanja > Kontrolne table, ali iz automatizacije.",
+            "name": "Ažuriraj panel"
         },
         "input_select_update": {
             "fields": {
@@ -5167,16 +5449,20 @@
                     "name": "Opcije"
                 },
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Nova ikona padajuće liste."
                 },
                 "initial": {
-                    "name": "Početna opcija"
+                    "name": "Početna opcija",
+                    "description": "Opcija sa kojom počinje kada se Home Assistant pokrene, a koja mora biti jedna od postojećih opcija."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv padajuće liste. ID entiteta ostaje isti."
                 }
             },
-            "description": "Menja podešavanja padajućih lista napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti."
+            "description": "Menja podešavanja padajućih lista napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
+            "name": "Ažuriraj padajuću listu"
         },
         "counter_decrement": {
             "fields": {
@@ -5205,143 +5491,198 @@
                     "name": "Obrazac"
                 },
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Nova ikona tekstualnog polja."
                 },
                 "initial": {
-                    "name": "Početna vrednost"
+                    "name": "Početna vrednost",
+                    "description": "Tekst sa kojim počinje kada se Home Assistant pokrene."
                 },
                 "max": {
-                    "name": "Maksimalna dužina"
+                    "name": "Maksimalna dužina",
+                    "description": "Maksimalna dužina teksta."
                 },
                 "min": {
-                    "name": "Minimalna dužina"
+                    "name": "Minimalna dužina",
+                    "description": "Minimalna dužina teksta."
                 },
                 "mode": {
                     "name": "Režim",
                     "description": "Prikaži tekst kakav jeste ili ga sakrij kao lozinku."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv tekstualnog polja. ID entiteta ostaje isti."
+                },
+                "unit_of_measurement": {
+                    "description": "Jedinica mere koja se prikazuje pored teksta.",
+                    "name": "Jedinica mere"
                 }
             },
-            "description": "Menja podešavanja tekstualnih polja napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti."
+            "description": "Menja podešavanja tekstualnih polja napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
+            "name": "Ažuriraj tekstualno polje"
         },
         "person_update": {
             "description": "Menja osobe napravljene u korisničkom interfejsu, isto kao uređivanje na stranici Osobe, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "device_trackers": {
-                    "name": "Uređaji koji se prate"
+                    "name": "Uređaji koji se prate",
+                    "description": "Uređaji koji se prate i pokazuju gde se osoba nalazi. Ovi zamenjuju postojeće uređaje te osobe."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novo ime osobe. ID entiteta ostaje isti."
                 },
                 "picture": {
-                    "name": "Slika"
+                    "name": "Slika",
+                    "description": "URL slike osobe. Koristite null u YAML-u da je uklonite."
+                },
+                "user_id": {
+                    "description": "ID korisnika sa kojim se osoba povezuje. Korisnik je povezan samo sa jednom osobom. Koristite null u YAML-u da prekinete vezu sa korisnikom.",
+                    "name": "ID korisnika"
                 }
-            }
+            },
+            "name": "Ažuriraj osobu"
         },
         "tag_update": {
             "description": "Menja naziv ili opis oznaka, isto kao uređivanje na stranici Oznake, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta i ID oznake ostaju isti.",
             "fields": {
                 "description": {
-                    "name": "Opis"
+                    "name": "Opis",
+                    "description": "Čemu oznaka služi ili gde se nalazi. Koristite null u YAML-u da ispraznite polje."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv oznake. ID entiteta ostaje isti."
                 }
-            }
+            },
+            "name": "Ažuriraj oznaku"
         },
         "counter_update": {
             "description": "Menja podešavanja brojača napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "step": {
-                    "description": "Za koliko se brojač uvećava ili umanjuje svakog puta."
+                    "description": "Za koliko se brojač uvećava ili umanjuje svakog puta.",
+                    "name": "Korak"
                 },
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Nova ikona brojača."
                 },
                 "initial": {
-                    "name": "Početna vrednost"
+                    "name": "Početna vrednost",
+                    "description": "Vrednost od koje brojač počinje i na koju se vraća prilikom resetovanja."
                 },
                 "maximum": {
-                    "name": "Maksimum"
+                    "name": "Maksimum",
+                    "description": "Najveća vrednost do koje brojač može da ide."
                 },
                 "minimum": {
-                    "name": "Minimum"
+                    "name": "Minimum",
+                    "description": "Najmanja vrednost do koje brojač može da ide."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv brojača. ID entiteta ostaje isti."
                 },
                 "restore": {
                     "name": "Obnovi",
                     "description": "Vraća vrednost brojača kada se Home Assistant pokrene, umesto da kreće ispočetka od početne vrednosti."
                 }
-            }
+            },
+            "name": "Ažuriraj brojač"
         },
         "input_boolean_update": {
             "description": "Menja podešavanja logičkih prekidača napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Nova ikona logičkog prekidača."
                 },
                 "initial": {
-                    "name": "Početna vrednost"
+                    "name": "Početna vrednost",
+                    "description": "Vrednost sa kojom počinje kada se Home Assistant pokrene."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv logičkog prekidača. ID entiteta ostaje isti."
                 }
-            }
+            },
+            "name": "Ažuriraj logički prekidač"
         },
         "input_button_update": {
             "description": "Menja podešavanja tastera napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Nova ikona tastera."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv tastera. ID entiteta ostaje isti."
                 }
-            }
+            },
+            "name": "Ažuriraj taster"
         },
         "input_datetime_update": {
             "description": "Menja podešavanja datuma i vremena napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "has_date": {
-                    "name": "Ima datum"
+                    "name": "Ima datum",
+                    "description": "Da li sadrži datum. Najmanje jedna opcija (datum ili vreme) mora biti uključena."
                 },
                 "has_time": {
-                    "name": "Ima vreme"
+                    "name": "Ima vreme",
+                    "description": "Da li sadrži vreme. Najmanje jedna opcija (datum ili vreme) mora biti uključena."
                 },
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Nova ikona datuma i vremena."
                 },
                 "initial": {
-                    "name": "Početna vrednost"
+                    "name": "Početna vrednost",
+                    "description": "Datum i/ili vreme od kog počinje, kao 2026-12-31, 08:30:00 ili 2026-12-31 08:30:00."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv datuma i vremena. ID entiteta ostaje isti."
                 }
-            }
+            },
+            "name": "Ažuriraj datum i vreme"
         },
         "input_number_update": {
             "description": "Menja podešavanja brojeva napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "mode": {
-                    "name": "Način prikaza"
+                    "name": "Način prikaza",
+                    "description": "Režim prikaza numeričkog unosa, koji može biti klizač ili polje za unos."
                 },
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Nova ikona broja."
                 },
                 "max": {
-                    "name": "Maksimum"
+                    "name": "Maksimum",
+                    "description": "Maksimalna vrednost numeričkog unosa."
                 },
                 "min": {
-                    "name": "Minimum"
+                    "name": "Minimum",
+                    "description": "Minimalna vrednost numeričkog unosa."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv broja. ID entiteta ostaje isti."
+                },
+                "step": {
+                    "name": "Veličina koraka",
+                    "description": "Veličina koraka numeričkog unosa."
+                },
+                "unit_of_measurement": {
+                    "description": "Jedinica mere numeričkog unosa.",
+                    "name": "Jedinica mere"
                 }
-            }
+            },
+            "name": "Ažuriraj broj"
         },
         "timer_update": {
             "description": "Menja podešavanja tajmera napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti. Tajmer koji je pokrenut nastavlja sa radom.",
@@ -5351,16 +5692,19 @@
                     "description": "Koliko dugo tajmer radi kada se pokrene."
                 },
                 "icon": {
-                    "name": "Ikona"
+                    "name": "Ikona",
+                    "description": "Nova ikona tajmera."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Novi naziv tajmera. ID entiteta ostaje isti."
                 },
                 "restore": {
                     "name": "Obnovi",
                     "description": "Vraća stanje tajmera kada se Home Assistant pokrene, tako da tajmer koji je radio nastavlja da radi i nakon ponovnog pokretanja."
                 }
-            }
+            },
+            "name": "Ažuriraj tajmer"
         },
         "mqtt_clear_retained": {
             "name": "Obriši zadržane poruke",
@@ -5370,7 +5714,12 @@
                     "description": "Pronalazi zadržane poruke, ali ne briše ništa. Odgovor prikazuje koje bi teme bile obrisane."
                 },
                 "wait": {
-                    "description": "Koliko dugo treba osluškivati zadržane poruke nakon što broker potvrdi pretplatu. Broker ih šalje odmah, tako da je podrazumevane 2 sekunde sasvim dovoljno, osim ako je spor ili daleko. Najviše 30 sekundi."
+                    "description": "Koliko dugo treba osluškivati zadržane poruke nakon što broker potvrdi pretplatu. Broker ih šalje odmah, tako da je podrazumevane 2 sekunde sasvim dovoljno, osim ako je spor ili daleko. Najviše 30 sekundi.",
+                    "name": "Čekanje"
+                },
+                "topic": {
+                    "description": "Teme koje treba obrisati, kao filteri MQTT tema sa + i # kao džoker znacima, poput zigbee2mqtt/old_sensor/#. Odbijaju se: filter koji sadrži samo džoker znake, kao #, onaj koji obuhvata celo MQTT otkrivanje, kao homeassistant/#, i sopstvene teme brokera, koje počinju sa $.",
+                    "name": "Filter tema"
                 }
             },
             "description": "Pronalazi teme na MQTT brokeru koje sadrže zadržanu poruku pod određenim filterom tema, briše ih i proverava da li su uklonjene. Zadržane poruke mogu zaostati kada se uređaj ili integracija uklone, a MQTT otkrivanje zbog toga ponovo vraća uređaj. Brisanje teme za otkrivanje uklanja ono što ga ponovo pokreće iz Home Assistanta. Sopstvene teme Home Assistanta i sve teme vezane za Wi-Fi nikada se ne brišu."
@@ -5380,17 +5729,20 @@
             "name": "Kopiraj stavke",
             "fields": {
                 "to": {
-                    "name": "Odredišna lista"
+                    "name": "Odredišna lista",
+                    "description": "Lista obaveza na koju se kopije prenose."
                 },
                 "items": {
-                    "name": "Stavke"
+                    "name": "Stavke",
+                    "description": "Nazivi ili uid-ovi stavki koje treba kopirati. Izostavite ovo da biste kopirali svaku stavku."
                 },
                 "skip_existing": {
                     "description": "Izostavlja stavku koju druga lista već ima kao nezavršenu, pri čemu se zanemaruju velika i mala slova i okolni razmaci.",
                     "name": "Preskoči postojeće"
                 },
                 "status": {
-                    "description": "Kopira samo stavke sa ovim statusom. Izostavite da biste kopirali sve."
+                    "description": "Kopira samo stavke sa ovim statusom. Izostavite da biste kopirali sve.",
+                    "name": "Status"
                 }
             }
         },
@@ -5399,16 +5751,24 @@
             "description": "Kreira novu osobu, isto kao dodavanje na stranici Osobe. Vraća ID entiteta nove osobe.",
             "fields": {
                 "device_trackers": {
-                    "name": "Uređaji koji se prate"
+                    "name": "Uređaji koji se prate",
+                    "description": "Uređaji koji se prate i pokazuju gde se osoba nalazi."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Ime nove osobe."
                 },
                 "person_id": {
-                    "name": "ID entiteta osobe"
+                    "name": "ID entiteta osobe",
+                    "description": "ID entiteta za novu osobu. Prefiks person. se dodaje automatski. Ako se ne navede, ID entiteta će biti generisan na osnovu imena."
                 },
                 "picture": {
-                    "name": "Slika"
+                    "name": "Slika",
+                    "description": "URL slike osobe."
+                },
+                "user_id": {
+                    "description": "ID korisnika sa kojim se osoba povezuje, kako bi mogla da se prijavi kao ta osoba. Korisnik je povezan samo sa jednom osobom.",
+                    "name": "ID korisnika"
                 }
             }
         },
@@ -5417,10 +5777,16 @@
             "description": "Kreira novu oznaku, isto kao dodavanje na stranici Oznake. Vraća ID entiteta nove oznake i njen ID oznake.",
             "fields": {
                 "description": {
-                    "name": "Opis"
+                    "name": "Opis",
+                    "description": "Čemu oznaka služi ili gde se nalazi."
                 },
                 "name": {
-                    "name": "Naziv"
+                    "name": "Naziv",
+                    "description": "Naziv nove oznake."
+                },
+                "tag_id": {
+                    "name": "ID oznake",
+                    "description": "ID oznake, onaj koji telefon očitava sa nje. Ako se ne navede, generiše se nasumično."
                 }
             }
         },
@@ -5431,34 +5797,42 @@
                     "description": "Prvo kreira rezervnu kopiju sa podešavanjima za automatske rezervne kopije. Ako to ne uspe, probna funkcija ostaje isključena. Kao i svaka automatska rezervna kopija, prati ta podešavanja, pa najstarije automatske rezervne kopije preko broja koji čuvaju mogu biti obrisane."
                 },
                 "preview_feature": {
-                    "name": "Probna funkcija"
+                    "name": "Probna funkcija",
+                    "description": "Pun naziv probne funkcije: njena integracija, tačka i funkcija."
                 }
             },
-            "name": "Omogući probnu funkciju"
+            "name": "Omogući probnu funkciju",
+            "description": "Uključuje probnu funkciju Home Assistant laboratorije, isto kao njen prekidač na stranici Laboratorija. Ona koja je već uključena ostaje netaknuta."
         },
         "climate_decrease_humidity": {
             "name": "Smanji vlažnost",
             "fields": {
                 "step": {
-                    "description": "Za koliko procenata treba promeniti. Izostavite da bi se koristio sopstveni korak termostata, ili jedan procenat kada ga nema."
+                    "description": "Za koliko procenata treba promeniti. Izostavite da bi se koristio sopstveni korak termostata, ili jedan procenat kada ga nema.",
+                    "name": "Korak"
                 }
-            }
+            },
+            "description": "Smanjuje ciljnu vlažnost termostata za jedan korak, unutar njegovih granica. Termostat koji je isključen ostaje isključen."
         },
         "cover_decrease_tilt_position": {
             "name": "Smanji nagib",
             "fields": {
                 "step": {
-                    "description": "Za koliko procenata ih treba pomeriti. Deset procenata kada se izostavi. Dole je manji broj, što ne znači uvek zatvorenije: letvice koje se okrenu do kraja zatvorene su na oba kraja."
+                    "description": "Za koliko procenata ih treba pomeriti. Deset procenata kada se izostavi. Dole je manji broj, što ne znači uvek zatvorenije: letvice koje se okrenu do kraja zatvorene su na oba kraja.",
+                    "name": "Korak"
                 }
-            }
+            },
+            "description": "Spušta nagib letvica zastora za jedan korak, zaustavljajući se na 0."
         },
         "alarm_control_panel_set_default_code": {
             "fields": {
                 "default_code": {
-                    "name": "Podrazumevana šifra"
+                    "name": "Podrazumevana šifra",
+                    "description": "Šifra koja se koristi kada nijedna nije navedena. Prazno polje ili null je uklanja."
                 },
                 "entity_id": {
-                    "name": "Entitet"
+                    "name": "Entitet",
+                    "description": "Entitet ili entiteti kontrolnog panela alarma koje treba izmeniti."
                 }
             },
             "name": "Postavi podrazumevanu šifru",
@@ -5467,10 +5841,12 @@
         "lock_set_default_code": {
             "fields": {
                 "default_code": {
-                    "name": "Podrazumevana šifra"
+                    "name": "Podrazumevana šifra",
+                    "description": "Šifra koja se koristi kada nijedna nije navedena. Prazno polje ili null je uklanja."
                 },
                 "entity_id": {
-                    "name": "Entitet"
+                    "name": "Entitet",
+                    "description": "Entitet ili entiteti brave koje treba izmeniti."
                 }
             },
             "name": "Postavi podrazumevanu šifru",
@@ -5481,7 +5857,8 @@
             "description": "Briše osobe napravljene u korisničkom interfejsu ili akcijom za pravljenje osobe. Korisnik sa kojim je osoba povezana ostaje. Osobe podešene u YAML-u Spook ne može da obriše.",
             "fields": {
                 "entity_id": {
-                    "name": "ID entiteta"
+                    "name": "ID entiteta",
+                    "description": "Osoba ili osobe koje treba obrisati."
                 }
             }
         },
@@ -5490,24 +5867,28 @@
             "description": "Briše oznake, zajedno sa njihovim entitetima, isto kao njihovo brisanje na stranici Oznake.",
             "fields": {
                 "entity_id": {
-                    "name": "ID entiteta"
+                    "name": "ID entiteta",
+                    "description": "Oznaka ili oznake koje treba obrisati."
                 }
             }
         },
         "todo_move_items": {
             "fields": {
                 "to": {
-                    "name": "Odredišna lista"
+                    "name": "Odredišna lista",
+                    "description": "Lista obaveza na koju stavke prelaze."
                 },
                 "skip_existing": {
                     "description": "Ne dodaje stavku koju druga lista već ima kao nezavršenu, pri čemu se zanemaruju velika i mala slova i okolni razmaci. Stavka se i dalje uklanja sa liste sa koje je potekla.",
                     "name": "Preskoči postojeće"
                 },
                 "items": {
-                    "name": "Stavke"
+                    "name": "Stavke",
+                    "description": "Nazivi ili uid-ovi stavki koje treba premestiti. Izostavite ovo da biste premestili svaku stavku."
                 },
                 "status": {
-                    "description": "Premešta samo stavke sa ovim statusom. Izostavite da biste premestili sve."
+                    "description": "Premešta samo stavke sa ovim statusom. Izostavite da biste premestili sve.",
+                    "name": "Status"
                 }
             },
             "name": "Premesti stavke",
@@ -5516,30 +5897,40 @@
         "energy_remove_device": {
             "fields": {
                 "stat_consumption": {
-                    "name": "Potrošnja energije uređaja"
+                    "name": "Potrošnja energije uređaja",
+                    "description": "Senzori energije uređaja ili ID-jevi statistika pod kojima se nalaze na energetskoj kontrolnoj tabli."
                 }
             },
-            "name": "Ukloni pojedinačni uređaj"
+            "name": "Ukloni pojedinačni uređaj",
+            "description": "Uklanja uređaje sa energetske kontrolne table, iz pojedinačnih električnih uređaja, isto kao brisanje u podešavanjima energije. Njihova statistika ostaje. Uređaji koji su bili deo nekog ostaju na njoj i prestaju da se vode kao deo njega. Za uređaj koji nije na njoj nema promene."
         },
         "labs_disable_preview_feature": {
             "name": "Onemogući probnu funkciju",
             "fields": {
                 "preview_feature": {
-                    "name": "Probna funkcija"
+                    "name": "Probna funkcija",
+                    "description": "Pun naziv probne funkcije: njena integracija, tačka i funkcija."
                 }
-            }
+            },
+            "description": "Isključuje probnu funkciju Home Assistant laboratorije, isto kao njen prekidač na stranici Laboratorija. Ona koja je već isključena ostaje netaknuta."
         },
         "repairs_snooze": {
             "fields": {
                 "domain": {
-                    "name": "Domen"
+                    "name": "Domen",
+                    "description": "Integracija koja je prijavila problem. Daje je akcija Lista problema."
                 },
                 "duration": {
                     "name": "Trajanje",
                     "description": "Koliko dugo problem ostaje ignorisan. Navedite ovo ili „Do“, ne oba."
                 },
                 "issue_id": {
-                    "name": "ID problema"
+                    "name": "ID problema",
+                    "description": "ID problema. Daje ga akcija Lista problema."
+                },
+                "until": {
+                    "name": "Do",
+                    "description": "Kada se problem vraća. Navedite ovo ili Trajanje, ne oba."
                 }
             },
             "description": "Ignoriše problem na neko vreme i vraća ga kada vreme istekne. Navedite koliko dugo ili do kada, jedno od ta dva. Preživljava ponovno pokretanje Home Assistanta, pa odlaganje ne postaje trajno ignorisanje.",
@@ -5552,10 +5943,12 @@
                     "description": "Za koliko kasnije dospevaju, ili ranije kada je vrednost negativna. Stavka sa datumom bez vremena pomera se isključivo za cele dane."
                 },
                 "items": {
-                    "name": "Stavke"
+                    "name": "Stavke",
+                    "description": "Nazivi ili uid-ovi stavki. Izostavite ovo za svaku stavku koja ima rok."
                 },
                 "status": {
-                    "description": "Pomera rok samo stavkama sa ovim statusom. Podrazumevano su to nezavršene stavke kada se izostavi, tako da završene zadržavaju svoj datum."
+                    "description": "Pomera rok samo stavkama sa ovim statusom. Podrazumevano su to nezavršene stavke kada se izostavi, tako da završene zadržavaju svoj datum.",
+                    "name": "Status"
                 }
             },
             "description": "Pomera rok dospeća stavki na listama obaveza, za isti vremenski period unapred ili unazad.",
@@ -5564,10 +5957,12 @@
         "homeassistant_set_entity_device_class": {
             "fields": {
                 "entity_id": {
-                    "name": "Entitet"
+                    "name": "Entitet",
+                    "description": "Binarni senzori, zastori ili prekidači koje treba izmeniti."
                 },
                 "device_class": {
-                    "name": "Prikaži kao"
+                    "name": "Prikaži kao",
+                    "description": "Klasa uređaja pod kojom se prikazuju, kao utičnica ili garažna vrata. Null vraća na ono što određuje integracija."
                 }
             },
             "description": "Postavlja način na koji se prikazuju binarni senzori, zastori ili prekidači, kao opcija „Prikaži kao“ u njihovim podešavanjima. Postavite na null da biste se vratili na ono što određuje integracija.",
@@ -5576,7 +5971,12 @@
         "sensor_set_unit_of_measurement": {
             "fields": {
                 "entity_id": {
-                    "name": "Entitet"
+                    "name": "Entitet",
+                    "description": "Entitet ili entiteti senzora koje treba izmeniti."
+                },
+                "unit_of_measurement": {
+                    "description": "Jedinica koja se prikazuje, kao kW ili °F. Samo jedinica u koju Home Assistant pretvara ovaj senzor. Null vraća na jedinicu koju bira Home Assistant.",
+                    "name": "Jedinica mere"
                 }
             },
             "description": "Postavlja jedinicu u kojoj se prikazuje jedan ili više senzora, na isti način kao u podešavanjima entiteta. Postavite na null da biste se vratili na jedinicu koju bira Home Assistant.",
@@ -5585,13 +5985,27 @@
         "weather_set_units": {
             "fields": {
                 "entity_id": {
-                    "name": "Entitet"
+                    "name": "Entitet",
+                    "description": "Entitet ili entiteti vremenske prognoze koje treba izmeniti."
                 },
                 "precipitation_unit": {
-                    "name": "Jedinica za padavine"
+                    "name": "Jedinica za padavine",
+                    "description": "Jedinica za padavine koja se prikazuje. Null vraća na jedinicu koju bira Home Assistant."
                 },
                 "pressure_unit": {
-                    "name": "Jedinica za pritisak"
+                    "name": "Jedinica za pritisak",
+                    "description": "Jedinica za pritisak koja se prikazuje. Null vraća na jedinicu koju bira Home Assistant."
+                },
+                "temperature_unit": {
+                    "name": "Jedinica za temperaturu",
+                    "description": "Jedinica za temperaturu koja se prikazuje. Null vraća na jedinicu koju bira Home Assistant."
+                },
+                "visibility_unit": {
+                    "description": "Jedinica za vidljivost koja se prikazuje. Null vraća na jedinicu koju bira Home Assistant.",
+                    "name": "Jedinica za vidljivost"
+                },
+                "wind_speed_unit": {
+                    "description": "Jedinica za brzinu vetra koja se prikazuje. Null vraća na jedinicu koju bira Home Assistant."
                 }
             },
             "description": "Postavlja jedinice u kojima se prikazuje jedan ili više entiteta vremenske prognoze, na isti način kao u podešavanjima entiteta. Izostavite jedinicu da je zadržite, ili je postavite na null da biste se vratili na jedinicu koju bira Home Assistant.",
@@ -5600,7 +6014,12 @@
         "number_set_unit_of_measurement": {
             "fields": {
                 "entity_id": {
-                    "name": "Entitet"
+                    "name": "Entitet",
+                    "description": "Entitet ili entiteti broja koje treba izmeniti."
+                },
+                "unit_of_measurement": {
+                    "description": "Jedinica koja se prikazuje, kao kW ili °F. Samo jedinica u koju Home Assistant pretvara ovaj broj. Null vraća na jedinicu koju bira Home Assistant.",
+                    "name": "Jedinica mere"
                 }
             },
             "description": "Postavlja jedinicu u kojoj se prikazuje jedan ili više brojeva, na isti način kao u podešavanjima entiteta. Postavite na null da biste se vratili na jedinicu koju bira Home Assistant.",
@@ -5637,23 +6056,32 @@
         "climate_increase_humidity": {
             "fields": {
                 "step": {
-                    "description": "Za koliko procenata treba promeniti. Izostavite da bi se koristio sopstveni korak termostata, ili jedan procenat kada ga nema."
+                    "description": "Za koliko procenata treba promeniti. Izostavite da bi se koristio sopstveni korak termostata, ili jedan procenat kada ga nema.",
+                    "name": "Korak"
                 }
             },
-            "name": "Povećaj vlažnost"
+            "name": "Povećaj vlažnost",
+            "description": "Povećava ciljnu vlažnost termostata za jedan korak, unutar njegovih granica. Termostat koji je isključen ostaje isključen."
         },
         "cover_increase_tilt_position": {
             "fields": {
                 "step": {
-                    "description": "Za koliko procenata ih treba pomeriti. Deset procenata kada se izostavi. Gore je veći broj, što ne znači uvek otvorenije: letvice koje se okrenu do kraja zatvorene su na oba kraja."
+                    "description": "Za koliko procenata ih treba pomeriti. Deset procenata kada se izostavi. Gore je veći broj, što ne znači uvek otvorenije: letvice koje se okrenu do kraja zatvorene su na oba kraja.",
+                    "name": "Korak"
                 }
             },
-            "name": "Povećaj nagib"
+            "name": "Povećaj nagib",
+            "description": "Podiže nagib letvica zastora za jedan korak, zaustavljajući se na 100."
         },
         "todo_set_items_status": {
             "fields": {
                 "items": {
-                    "name": "Stavke"
+                    "name": "Stavke",
+                    "description": "Nazivi ili uid-ovi stavki. Izostavite ovo za svaku stavku na listi."
+                },
+                "status": {
+                    "name": "Status",
+                    "description": "Status koji stavke dobijaju."
                 }
             },
             "description": "Označava više stavki na listama obaveza kao završene, ili kao one koje ponovo zahtevaju radnju, odjednom.",
@@ -5662,7 +6090,12 @@
         "homeassistant_set_user_language": {
             "fields": {
                 "language": {
-                    "name": "Jezik"
+                    "name": "Jezik",
+                    "description": "Jezik na kom se prikazuje Home Assistant."
+                },
+                "user_id": {
+                    "description": "ID-jevi korisnika kojima se postavlja jezik.",
+                    "name": "ID korisnika"
                 }
             },
             "name": "Postavi jezik korisnika",
@@ -5671,11 +6104,180 @@
         "input_select_remove_options": {
             "fields": {
                 "options": {
-                    "name": "Opcije"
+                    "name": "Opcije",
+                    "description": "Opcije koje treba ukloniti."
                 }
             },
             "name": "Ukloni opcije",
             "description": "Uklanja opcije iz padajućih lista (input selects) kreiranih u korisničkom interfejsu, i one ostaju uklonjene. Opcija koja nije tamo se preskače. Padajuća lista zadržava bar jednu opciju."
+        },
+        "lovelace_add_resource": {
+            "name": "Dodaj resurs",
+            "description": "Dodaje datoteke u resurse kontrolne table, isto kao dodavanje na stranici Resursi pod Podešavanja > Kontrolne table: datoteku prilagođene kartice ili stilova. Ono što je već navedeno sa istim tipom se ne menja; ako je navedeno sa drugim tipom, dobija zadati tip. Ako se zatraži ponovo, ništa se ne menja. Resursi podešeni u YAML-u se odbijaju.",
+            "fields": {
+                "resource_type": {
+                    "description": "Kako ih kontrolna tabla učitava. Skoro svaka prilagođena kartica je JavaScript modul.",
+                    "name": "Tip"
+                },
+                "url": {
+                    "description": "URL-ovi datoteka: putanja na ovom Home Assistantu, kao /local/my-card.js, ili http ili https adresa.",
+                    "name": "URL"
+                }
+            }
+        },
+        "lovelace_create_dashboard": {
+            "fields": {
+                "require_admin": {
+                    "name": "Samo za administratore",
+                    "description": "Da li mogu da je otvore samo administratori."
+                },
+                "config": {
+                    "name": "Konfiguracija",
+                    "description": "Konfiguracija koja se odmah upisuje u nju, isto kao što je čuva izvorni uređivač konfiguracije: njeni prikazi na listi ili strategija."
+                },
+                "icon": {
+                    "name": "Ikona",
+                    "description": "Ikona koja se prikazuje u bočnoj traci. Ostavite prazno ako ne želite ikonu."
+                },
+                "show_in_sidebar": {
+                    "name": "Prikaži u bočnoj traci",
+                    "description": "Da li se prikazuje u bočnoj traci. Kada je skrivena, i dalje se otvara preko njene adrese."
+                },
+                "title": {
+                    "description": "Naziv koji se prikazuje u bočnoj traci.",
+                    "name": "Naslov"
+                },
+                "url_path": {
+                    "name": "URL putanja",
+                    "description": "Gde se otvara, posle adrese Home Assistanta: slova, cifre, donje crte i crtice, sa crticom između, kao dashboard-guest. Putanja koju već zauzima neka stranica Home Assistanta ili kontrolna tabla učitana iz YAML-a se odbija."
+                }
+            },
+            "name": "Kreiraj kontrolnu tablu",
+            "description": "Kreira novu kontrolnu tablu, isto kao dodavanje pod Podešavanja > Kontrolne table, i vraća je. Sa konfiguracijom, ona je odmah sačuvana; bez nje, Home Assistant je pravi svaki put kada se otvori, dok je neko ne preuzme. Ona koja već postoji se ne menja, pa ako se zatraži ponovo, ništa se ne menja."
+        },
+        "media_player_announce": {
+            "name": "Objavi",
+            "fields": {
+                "timeout": {
+                    "description": "Koliko sekundi treba čekati da plejer javi da je završio. Nakon toga, Spook svakako pokušava da vrati jačinu zvuka, osim ako je neko u međuvremenu nije promenio.",
+                    "name": "Vremensko ograničenje"
+                },
+                "media": {
+                    "name": "Mediji",
+                    "description": "Šta treba pustiti, kao zvuk iz vaših medija ili poruku pretvaranja teksta u govor."
+                },
+                "volume": {
+                    "description": "Jačina zvuka kojom se pušta, od nula do 1 za punu jačinu. Plejer koji obavlja objave dobija ovo kao jačinu objave integracije, gde to postoji, što je najtiše što pušta bez puštanja sopstvenom jačinom zvuka. Izostavite da biste puštali jačinom koju svaki plejer već ima.",
+                    "name": "Jačina zvuka"
+                }
+            },
+            "description": "Pušta zvučni signal ili izgovorenu poruku na medija plejerima sopstvenom jačinom zvuka, a zatim vraća jačinu zvuka svakog plejera kada završi."
+        },
+        "logbook_get_events": {
+            "fields": {
+                "limit": {
+                    "description": "Najviše ovoliko stavki, počevši od najnovijih.",
+                    "name": "Ograničenje"
+                },
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko daleko unazad treba čitati, umesto datuma i vremena završetka: unazad od sada, ili od početka kada je zadat. Najviše nedelju dana."
+                },
+                "end_date_time": {
+                    "name": "Datum i vreme završetka",
+                    "description": "Gde se čitanje završava. Podrazumevano je sadašnji trenutak."
+                },
+                "entity_id": {
+                    "name": "Entiteti",
+                    "description": "Entiteti za koje se preuzimaju stavke dnevnika."
+                },
+                "start_date_time": {
+                    "name": "Datum i vreme početka",
+                    "description": "Odakle počinje čitanje. Podrazumevano je dan pre završetka."
+                }
+            },
+            "name": "Preuzmi stavke dnevnika",
+            "description": "Preuzima ono što dnevnik prikazuje za entitete u određenom vremenskom rasponu, počevši od najnovijih, uključujući ko ili šta je izazvalo svaku stavku."
+        },
+        "lovelace_save_config": {
+            "fields": {
+                "config": {
+                    "name": "Konfiguracija",
+                    "description": "Cela konfiguracija kontrolne table, isto kao što je sadrži izvorni uređivač konfiguracije: njeni prikazi na listi ili strategija. Null u YAML-u za brisanje: Home Assistant je ponovo pravi kada se otvori."
+                },
+                "url_path": {
+                    "name": "Kontrolna tabla",
+                    "description": "Kontrolna tabla, po njenoj URL putanji: ono što sledi posle adrese Home Assistanta kada je otvorena, kao dashboard-christmas. Izostavite za Pregled."
+                }
+            },
+            "description": "Zamenjuje konfiguraciju kontrolne table kreirane u korisničkom interfejsu, isto kao čuvanje u njenom izvornom uređivaču konfiguracije, i vraća onu koju je zamenila kako bi se mogla kasnije vratiti. Svaka otvorena kontrolna tabla učitava novu. Kontrolna tabla učitana iz YAML-a se odbija.",
+            "name": "Sačuvaj konfiguraciju"
+        },
+        "lovelace_delete_dashboard": {
+            "fields": {
+                "url_path": {
+                    "name": "Kontrolna tabla",
+                    "description": "Kontrolne table, po njihovoj URL putanji: ono što sledi posle adrese Home Assistanta kada je jedna otvorena, kao dashboard-guest."
+                }
+            },
+            "name": "Obriši kontrolnu tablu",
+            "description": "Briše kontrolne table kreirane u korisničkom interfejsu, isto kao brisanje pod Podešavanja > Kontrolne table, i vraća ono što je obrisano, zajedno sa konfiguracijom, kako bi se moglo ponovo napraviti. Sve ili ništa: Pregled i kontrolne table učitane iz YAML-a se odbijaju. Ono čega nema je bez promene, pa ako se zatraži ponovo, ništa se ne menja."
+        },
+        "lovelace_get_config": {
+            "fields": {
+                "url_path": {
+                    "name": "Kontrolna tabla",
+                    "description": "Kontrolna tabla, po njenoj URL putanji: ono što sledi posle adrese Home Assistanta kada je otvorena, kao dashboard-kitchen. Izostavite za Pregled."
+                }
+            },
+            "name": "Preuzmi konfiguraciju",
+            "description": "Vraća konfiguraciju kontrolne table, isto kao njen izvorni uređivač konfiguracije kada se prikaže. Za kontrolnu tablu kreiranu u korisničkom interfejsu ili učitanu iz YAML-a. Kontrolna tabla koju još niko nije preuzeo nema konfiguraciju: Home Assistant je pravi svaki put kada se otvori."
+        },
+        "calendar_find_events": {
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko daleko unapred treba tražiti od početka, umesto datuma i vremena završetka. Najviše godinu dana."
+                },
+                "end_date_time": {
+                    "name": "Datum i vreme završetka",
+                    "description": "Gde se pretraga završava. Podrazumevano je nedelju dana posle početka, a najviše godinu dana posle njega."
+                },
+                "search": {
+                    "name": "Pretraga",
+                    "description": "Tekst koji se traži u nazivu, opisu ili mestu događaja, ne obazirući se na velika i mala slova. Izostavite za svaki događaj."
+                },
+                "start_date_time": {
+                    "name": "Datum i vreme početka",
+                    "description": "Odakle počinje pretraga. Podrazumevano je sadašnji trenutak."
+                }
+            },
+            "name": "Pronađi događaje",
+            "description": "Pronalazi događaje u kalendarima, po tekstu u nazivu, opisu ili mestu. Vraća svaki na isti način kao preuzimanje događaja, uz uid koji prihvataju ažuriranje i brisanje događaja."
+        },
+        "vacuum_get_segments": {
+            "name": "Preuzmi segmente",
+            "description": "Preuzima prostorije koje usisivač može da očisti, onako kako ih njegova mapa sadrži, zajedno sa prostorijama koje svaka od njih predstavlja."
+        },
+        "assist_pipeline_set_preferred": {
+            "description": "Postavlja Assist tok (pipeline) kao podrazumevani, kao ikonica sa zvezdicom na stranici glasovnih asistenata. Glasovni uređaji ostavljeni na podrazumevanom prate ovu promenu. Tok koji je već podrazumevani ostaje netaknut. Odgovor sadrži tok koji je ranije bio podrazumevani, kako biste mogli da se vratite na njega.",
+            "fields": {
+                "pipeline": {
+                    "name": "Tok",
+                    "description": "Tok koji treba postaviti kao podrazumevani: izaberite ga ili unesite njegov naziv onako kako ga prikazuje stranica glasovnih asistenata."
+                }
+            },
+            "name": "Postavi podrazumevani tok"
+        },
+        "lovelace_remove_resource": {
+            "name": "Ukloni resurs",
+            "description": "Uklanja datoteke iz resursa kontrolne table, isto kao brisanje na stranici Resursi pod Podešavanja > Kontrolne table. Ono čega nema je bez promene, pa ako se zatraži ponovo, ništa se ne menja. Resursi podešeni u YAML-u se odbijaju.",
+            "fields": {
+                "url": {
+                    "description": "URL-ovi datoteka, tačno onako kako ih navodi stranica Resursi.",
+                    "name": "URL"
+                }
+            }
         }
     },
     "conditions": {
@@ -5876,7 +6478,7 @@
                     "description": "Pokretači koji moraju da se dese redom. Aktivan je samo onaj pokretač koji se trenutno čeka, tako da se prevremeno izvršavanje nekog kasnijeg koraka neće smatrati pogotkom."
                 },
                 "timeout": {
-                    "name": "Istek vremena",
+                    "name": "Vremensko ograničenje",
                     "description": "Koliko ukupno može trajati ceo redosled, računajući od prvog koraka. Ako se izostavi, čekaće se beskonačno."
                 },
                 "reset": {
@@ -6219,13 +6821,24 @@
                 "shade": "Venecijaner",
                 "shutter": "Roletna",
                 "smoke": "Dim",
-                "sound": "Zvuk"
+                "sound": "Zvuk",
+                "switch": "Prekidač",
+                "tamper": "Neovlašćeno otvaranje",
+                "update": "Ažuriranje",
+                "vibration": "Vibracija"
             }
         },
         "todo_item_status": {
             "options": {
                 "completed": "Završeno",
                 "needs_action": "Nezavršeno"
+            }
+        },
+        "lovelace_resource_type": {
+            "options": {
+                "js": "JavaScript datoteka",
+                "module": "JavaScript modul",
+                "css": "Datoteka stilova (CSS)"
             }
         }
     },
@@ -6276,7 +6889,8 @@
             },
             "star_ask": {
                 "text": "Ako je Spook zaslužio svoje mesto ovde, zvezdica na GitHub-u pomaže drugim ljudima da ga pronađu.",
-                "no_thanks": "Ne, hvala"
+                "no_thanks": "Ne, hvala",
+                "star": "Daj zvezdicu na GitHub-u"
             }
         },
         "repairs": {
@@ -7463,11 +8077,15 @@
                     "name": "Ikona",
                     "unreadable": "Nisam uspeo da učitam tu sliku.",
                     "refused": "Nisam uspeo da postavim tu ikonu.",
-                    "types": "PNG, JPEG ili GIF"
+                    "types": "PNG, JPEG ili GIF",
+                    "wrong_shape": "Ta slika nije kvadratna ili je manja od 512 sa 512 piksela.",
+                    "too_large": "Ta slika je veća od 10 MB.",
+                    "wrong_type": "To nije PNG, JPEG ili GIF slika."
                 },
                 "title": "Kartica pregledača",
                 "tab_title": {
-                    "description": "Prikazuje se posle naziva stranice, umesto „Home Assistant“. Ako ostane prazno, zadržava se podrazumevani naziv Home Assistanta."
+                    "description": "Prikazuje se posle naziva stranice, umesto „Home Assistant“. Ako ostane prazno, zadržava se podrazumevani naziv Home Assistanta.",
+                    "name": "Naslov"
                 }
             },
             "discovery": {
@@ -7645,7 +8263,9 @@
                 "hub": "Čvorište",
                 "low": "Slaba baterija",
                 "unreachable": "Nije dostupan",
-                "hub_text": "drugi se povezuju preko njega"
+                "hub_text": "drugi se povezuju preko njega",
+                "off": "Isključeno",
+                "label": "Šta znače kvadrati"
             },
             "no_room": {
                 "twins_text": "Uređaj koji predstavlja istu stvar kao i onaj sa prostorijom već je prikazan u toj prostoriji, pa se ne nalazi na ovoj listi. Kada nijedan nema dodeljenu prostoriju, ta stavka se ovde prikazuje jednom.",
@@ -7670,7 +8290,11 @@
                 "part_of": "Deo uređaja {device}, koji se nalazi u prostoriji {area}.",
                 "parts_title": "Delovi prate celinu",
                 "twins_title": "Viđeno dvaput, nacrtano jednom",
-                "way_home": "Prikaži put do doma za {device}"
+                "way_home": "Prikaži put do doma za {device}",
+                "off": "Isključeno",
+                "off_many": "Isključeno: {count}. Dodelite im prostoriju ili ih ostavite tako.",
+                "side_title": "Gde se ovi nalaze?",
+                "where": "Gde se nalazite"
             },
             "focus": {
                 "tile": {
@@ -7698,7 +8322,8 @@
                     "alone": "Ništa se ne povezuje preko njega, nije deo ničega i ništa drugo ga ne vidi dvaput.",
                     "entity_settings": "Otvori njegova podešavanja",
                     "seen_by": "Vide ga",
-                    "show_in_room": "Prikaži u prostoriji {area}"
+                    "show_in_room": "Prikaži u prostoriji {area}",
+                    "way_home": "Put do doma"
                 },
                 "link": {
                     "through": "Povezuje se preko",
@@ -7718,7 +8343,8 @@
                     "first": "Vidim {device} preko {hub}, u prostoriji {area}.",
                     "first_no_room": "Vidim {device} preko {hub}, koji još uvek nema prostoriju.",
                     "no_device": "Ne pripada nijednom uređaju, tako da nema putanje kojom bi se moglo ići do doma.",
-                    "cut_off": "Nisu dostupni zajedno sa njim: {count}."
+                    "cut_off": "Nisu dostupni zajedno sa njim: {count}.",
+                    "steps": "Koraka do doma: {count}."
                 },
                 "walk": {
                     "picked": "{device}, u prostoriji {area}.",
@@ -7728,7 +8354,8 @@
                     "through_no_room": "Polazi od {from} i povezuje se preko {device}, koji još uvek nema prostoriju.",
                     "part_of": "Polazi od {from} i deo je uređaja {device}, u prostoriji {area}.",
                     "part_of_no_room": "Polazi od {from} i deo je uređaja {device}, koji još uvek nema prostoriju.",
-                    "home_short": "Home Assistant"
+                    "home_short": "Home Assistant",
+                    "label": "Put do doma uređaja {device}"
                 },
                 "since": {
                     "unknown": "Home Assistant ne može da mu pristupi. Još uvek ne znam od kada.",
@@ -7737,23 +8364,70 @@
                 },
                 "home_side": "Strana Home Assistanta",
                 "missing": {
-                    "text": "Pogledao sam kroz svaki zid i nema ga tamo. Možda je uklonjen."
+                    "text": "Pogledao sam kroz svaki zid i nema ga tamo. Možda je uklonjen.",
+                    "device_title": "Takav uređaj ne postoji",
+                    "entity_title": "Takav entitet ne postoji"
                 },
                 "entities": {
                     "in": "u prostoriji {area}",
                     "none": "Nema glavnih entiteta.",
                     "not_shown": "Nije prikazano ovde: {count}. Podešavanja, dijagnostika i skriveni entiteti nalaze se na njegovoj stranici u Home Assistantu.",
                     "title": "Na njemu: {count}",
-                    "elsewhere": "Smešteno u drugoj prostoriji: {count}"
+                    "elsewhere": "Smešteno u drugoj prostoriji: {count}",
+                    "label": "Entiteti uređaja {device}"
                 },
                 "beyond": {
                     "text_end": "{integration} takođe vidi {device}.",
-                    "text": "{integration} takođe vidi {device}. Tim putem ide dalje preko:"
+                    "text": "{integration} takođe vidi {device}. Tim putem ide dalje preko:",
+                    "title": "Zatim druga mreža"
                 },
                 "entity": {
                     "no_device": "Ne pripada nijednom uređaju, kao pomoćnik. Njegova podešavanja su u Home Assistantu.",
                     "on_device": "Na uređaju {device}"
-                }
+                },
+                "route": {
+                    "registry": {
+                        "both": "Oba su tačna. Home Assistant beleži kom čvorištu uređaj pripada; {integration} poznaje putanju kojom njegove poruke stižu dotle. Prikazujem oba i navodim koliko je ta putanja stara.",
+                        "title": "Šta Home Assistant kaže"
+                    },
+                    "home": "{device} se dalje povezuje sa Home Assistantom.",
+                    "intro_one": "{device} komunicira sa {next}, a {next} se dalje povezuje sa Home Assistantom.",
+                    "intro": "{device} komunicira sa {next}, i tako redom, sve do Home Assistanta.",
+                    "strength": {
+                        "none": "Nije stigao dotle",
+                        "unknown": "Nema očitavanja",
+                        "medium": "U redu",
+                        "strong": "Jak",
+                        "weak": "Slaba"
+                    },
+                    "say": {
+                        "none": "Nije stigao dotle: {count}.",
+                        "steps": "Koraka do doma, prema merenju: {count}.",
+                        "weak": "Slaba veza: {count}."
+                    },
+                    "not_home": "Od uređaja {device} nadalje ne znam putanju.",
+                    "hop_probably": "{from} verovatno komunicira sa {to}: to sam zaključio na osnovu toga ko koga čuje. {strength}",
+                    "hop": "{from} komunicira sa {to}. {strength}",
+                    "no_device": "Home Assistant nema uređaj za ovo. Njegova adresa: {address}.",
+                    "age": {
+                        "unknown": "Ne znam kada je ovo izmereno.",
+                        "at_least": "Izmereno najmanje {when}.",
+                        "exact": "Izmereno {when}."
+                    },
+                    "unknown": "Integracija {integration} mi nije rekla putanju uređaja {device}. Ispod je ono što Home Assistant kaže.",
+                    "unknown_no_name": "Njegova mreža mi nije rekla putanju uređaja {device}. Ispod je ono što Home Assistant kaže.",
+                    "probably": "verovatno",
+                    "said": {
+                        "none": "Poslednja poruka nije stigla dotle.",
+                        "medium": "Veza je u redu.",
+                        "strong": "Veza je jaka.",
+                        "weak": "Veza je slaba. Poruke se mogu izgubiti.",
+                        "unknown": "Nema očitavanja jačine veze."
+                    },
+                    "title": "Put do doma, prema merenju",
+                    "label": "Put do doma uređaja {device}, prema merenju"
+                },
+                "picked": "Šta ste izabrali"
             },
             "room": {
                 "device": {
@@ -7763,10 +8437,12 @@
                     "low": "Slaba baterija, na {level}%.",
                     "label": "{device}.",
                     "unreachable": "Nije dostupan.",
-                    "twin": "Vide ga {count} integracije."
+                    "twin": "Vide ga {count} integracije.",
+                    "off": "Isključeno."
                 },
                 "legend": {
-                    "link": "Spoljašnja veza"
+                    "link": "Spoljašnja veza",
+                    "link_text": "do vrata"
                 },
                 "groups": {
                     "appliances": "Kućni aparati",
@@ -7777,7 +8453,8 @@
                     "media": "Mediji",
                     "other": "Ostalo",
                     "security": "Bezbednost",
-                    "sensors": "Senzori"
+                    "sensors": "Senzori",
+                    "switches": "Prekidači"
                 },
                 "empty": {
                     "text": "{area} još uvek nema uređaja. Dodelite uređaju ovu prostoriju na njegovoj stranici u Home Assistantu i prikazaću ga ovde.",
@@ -7791,7 +8468,8 @@
                     "hub_many": "preko njega se povezuje {count}",
                     "unreachable": "nije dostupan",
                     "hub_one": "jedan se povezuje preko njega",
-                    "twin": "vide ga {count} integracije"
+                    "twin": "vide ga {count} integracije",
+                    "off": "isključeno"
                 },
                 "side": {
                     "battery": "Baterija na {level}%",
@@ -7826,7 +8504,13 @@
                     "twin_title": "Vide ga {count} integracije",
                     "intro": "Izaberite uređaj i reći ću vam šta znam o njemu.",
                     "services": "Servisi ovde: {count}. Poput vremenske prognoze, oni ne žive nigde, pa ih izostavljam sa slike.",
-                    "way_home": "Prikaži put do doma"
+                    "way_home": "Prikaži put do doma",
+                    "off_title": "Isključeno",
+                    "battery_low": "To je malo: bateriju smatram slabom kada je na {low}% ili manje.",
+                    "battery_low_itself": "Uređaj javlja da mu je baterija slaba.",
+                    "model": "Model je {model}.",
+                    "twins_many": "Stvari koje vidi više od jedne integracije: {count}. Svaku crtam jednom.",
+                    "what_i_know": "Šta znam"
                 },
                 "door": {
                     "part_of_many": "{count} uređaja odavde su deo uređaja {parent} tamo.",
@@ -7837,10 +8521,13 @@
                     "part_of_one": "{device} iz ove prostorije je deo uređaja {parent} tamo.",
                     "same_thing_one": "{device} iz ove prostorije predstavlja istu stvar kao {other} tamo.",
                     "there_through_one": "{device} se odatle povezuje preko {hub} ovde.",
-                    "no_room": "Još uvek bez prostorije"
+                    "no_room": "Još uvek bez prostorije",
+                    "step_in": "Uđi unutra",
+                    "label": "Uđi u prostoriju {area}, {text}"
                 },
                 "open": {
-                    "title": "28. {device}: glavni entiteti"
+                    "title": "28. {device}: glavni entiteti",
+                    "label": "Glavni entiteti uređaja {device}"
                 },
                 "devices": "Uređaji: {count}",
                 "loose": {
@@ -7849,8 +8536,11 @@
                 },
                 "group_label": "{group}: {count}",
                 "missing": {
-                    "text": "Pogledao sam kroz svaki zid i ova prostorija nije tamo. Možda je uklonjena."
-                }
+                    "text": "Pogledao sam kroz svaki zid i ova prostorija nije tamo. Možda je uklonjena.",
+                    "title": "Takva prostorija ne postoji"
+                },
+                "label": "Slika prostorije {area}. Prevucite je ili koristite tastere sa strelicama za pomeranje, plus i minus za zumiranje i nulu da je ponovo prilagodite ekranu.",
+                "where": "Gde se nalazite"
             },
             "list": {
                 "device": {
@@ -7862,7 +8552,9 @@
                     "room_from_twin": "Home Assistant ga drži bez prostorije. Smestio sam ga ovde, gde mu je i blizanac.",
                     "twin_without_room": "U Home Assistantu, njegova {integration} strana nema prostoriju. Vodim se ovom.",
                     "unreachable": "Trenutno nije dostupan.",
-                    "twin": "Jedna stvar, koju vide integracije: {integrations}."
+                    "twin": "Jedna stvar, koju vide integracije: {integrations}.",
+                    "off": "Isključeno.",
+                    "low_no_level": "Baterija je slaba."
                 },
                 "more": "i još {count}",
                 "branch": {
@@ -7872,7 +8564,8 @@
                     "unreachable_many": "Nisu dostupni: {count}.",
                     "low_one": "Jedna baterija je slaba.",
                     "unreachable_one": "Jedan uređaj nije dostupan.",
-                    "off_one": "Jedan uređaj je isključen."
+                    "off_one": "Jedan uređaj je isključen.",
+                    "off_many": "Isključeno: {count}."
                 },
                 "summary": "Uređaji: {devices}. Prostorije: {areas}.",
                 "intro": "Spratovi, zatim prostorije, pa uređaji. Isto što i slika, samo rečima, za čitač ekrana ili mali ekran.",
@@ -7913,7 +8606,8 @@
                 "no_room": "Još uvek bez prostorije: {count}",
                 "unreachable": "Nisu dostupni: {count}",
                 "services": "Servisi",
-                "services_text": "Servisi: {count}. Poput vremenske prognoze, oni ne žive nigde, pa ih izostavljam sa slike."
+                "services_text": "Servisi: {count}. Poput vremenske prognoze, oni ne žive nigde, pa ih izostavljam sa slike.",
+                "off": "Isključeno: {count}"
             },
             "loose": {
                 "house": "Prostorije bez sprata nalaze se izvan kuće. Dodelite im sprat i useliće se.",
@@ -7929,7 +8623,8 @@
             "by_spook": "od Spook-a",
             "floor_devices": "Uređaji: {count}",
             "picture": {
-                "fit": "Prilagodi dom ekranu"
+                "fit": "Prilagodi dom ekranu",
+                "label": "Slika vašeg doma. Prevucite je ili koristite tastere sa strelicama za pomeranje, plus i minus za zumiranje i nulu da je ponovo prilagodite ekranu."
             },
             "empty_floor_named": "{floor}, za sada nema prostorija na ovom spratu.",
             "no_floors": {
@@ -7943,7 +8638,8 @@
             },
             "problems": {
                 "not_set_up": "Home Assistant se još uvek pokreće. Nacrtaću vaš dom čim proradi.",
-                "failed": "Nisam uspeo da pitam Home Assistant za vaš dom."
+                "failed": "Nisam uspeo da pitam Home Assistant za vaš dom.",
+                "not_loaded": "Spook trenutno nije učitan. Ponovo ću nacrtati vaš dom čim se vrati."
             },
             "views": {
                 "label": "Način prikaza vašeg doma",
@@ -7959,12 +8655,32 @@
             "links": {
                 "problems": {
                     "could_not_read": "Integracija {integration} je učitana, ali nisam mogao da pročitam njene veze. Ažuriranje Home Assistanta ih je možda premestilo. Ažuriranje Spook-a bi moglo pomoći.",
-                    "not_loaded": "Integracija {integration} je podešena, ali trenutno nije učitana. Prikazaću njene veze kada bude učitana."
+                    "not_loaded": "Integracija {integration} je podešena, ali trenutno nije učitana. Prikazaću njene veze kada bude učitana.",
+                    "not_listening": "Integracija {integration} je učitana, ali trenutno ne mogu da osluškujem preko ovog skenera, poput Bluetooth proksija koji je van mreže. Prikazaću njene veze čim ponovo počne da osluškuje.",
+                    "server_too_old": "Integracija {integration} je učitana, ali je njen server suviše star da bi poznavao njene veze. Ažuriranje servera će pomoći.",
+                    "link_quality_off": "Integracija {integration} mi govori koliko dobro svaka poruka uređaja stiže, ali tek kada je uključen njegov entitet kvaliteta veze (Linkquality). Uključite ga u podešavanjima entiteta uređaja. Da biste znali i kada su poruke stigle, uključite last_seen u Zigbee2MQTT (Napredno: last_seen), a zatim entitet Last seen tog uređaja."
                 }
             },
             "empty_floor": "Još uvek nema prostorija na ovom spratu.",
             "open_spook": "Otvori Spook",
-            "open_sidebar": "Otvori bočnu traku"
+            "open_sidebar": "Otvori bočnu traku",
+            "search": {
+                "keys": {
+                    "close": "zatvori",
+                    "move": "pomeri",
+                    "open": "otvori"
+                },
+                "devices": "Uređaji",
+                "placeholder": "Pronađi uređaj ili prostoriju",
+                "no_room": "Još uvek bez prostorije",
+                "none_text": "Ni traga ni glasa. Pretražujem nazive vaših uređaja i prostorija, kao i spratove na kojima se nalaze.",
+                "none_title": "Ovde nema ničega pod tim nazivom.",
+                "rooms": "Prostorije",
+                "found": "Prostorije: {areas}. Uređaji: {devices}.",
+                "label": "Pretraži svoj dom",
+                "more": "Prvih {shown} od ukupno {total}. Kucajte još da suzite pretragu."
+            },
+            "try_again": "Pokušaj ponovo"
         }
     }
 }
