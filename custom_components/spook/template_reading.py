@@ -2291,8 +2291,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The defaults of `caller` and `returns` a call runs because it is
         # no call block or `as_function`: for the doubt only, by where.
         self._runs_for_doubt: defaultdict[_Context, set[_Context]] = defaultdict(set)
-        # The other names a `set` gives a name: `{% set run = m %}`.
+        # The other names a `set` gives a name: `{% set run = m %}`. And
+        # those it gives a macro turned into a function, which hand over
+        # `returns`.
         self._given_as: defaultdict[str, set[str]] = defaultdict(set)
+        self._function_names: set[str] = set()
         # The calls of call blocks, by identity: they hand over `caller`.
         self._block_calls: set[int] = set()
         # The names called that nothing in the template gives a value, where,
@@ -2498,6 +2501,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 )
                 if source is not None:
                     self._given_as[source].add(node.target.name)
+                if _as_function_of(given) is not None:
+                    self._function_names.add(node.target.name)
 
     def _collect_definitions(self, tree: nodes.Template) -> None:  # noqa: C901
         """Note every name the template gives a value, and its imports.
@@ -3126,8 +3131,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 and name not in self._stored
             ):
                 # Handed over by Jinja or Home Assistant, unless a call hands
-                # it a value of its own, declared as a parameter or not.
-                if self._handed_by_a_call(self._macro_names[-1], name):
+                # it a value of its own, declared as a parameter or not, or
+                # hands nothing over and its default runs.
+                macro = self._macro_names[-1]
+                if self._handed_by_a_call(macro, name) or self._own_default_runs(
+                    macro, name
+                ):
                     self._may_look_up(f"{name}()")
             elif self._may_be_own(name, env) and self._macro_named(name) is None:
                 self._may_look_up(f"{name}()")
@@ -3186,6 +3195,28 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 ):
                     return True
         return False
+
+    def _own_default_runs(self, macro: str, parameter: str) -> bool:
+        """Return whether a call may run the default a macro gives `caller` or `returns`.
+
+        A call that is no call block, or no call of the macro turned into
+        a function, hands nothing over: the default holds.
+        """
+        if not any(
+            argument.name == parameter
+            for definition in self._macros.get(macro, [])
+            for argument in definition.args
+        ):
+            return False
+        return any(
+            not self._hands_over(
+                parameter,
+                call,
+                isinstance(call.node, nodes.Name)
+                and call.node.name in self._function_names,
+            )
+            for call in self._calls_of(macro)
+        )
 
     def _calls_of(self, macro: str) -> list[nodes.Call]:
         """Return the calls of a macro, by its name or any other a `set` gives it."""
@@ -3434,8 +3465,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     ) -> list[tuple[nodes.Node, _Env | None]] | None:
         """Return what a mapping or list written here holds under a key.
 
-        `None` when it is neither. Lists joined with `+` hold the items of
-        both, at any place.
+        `None` when it is neither. Lists joined with `+`, or repeated with
+        `*`, hold the items of both sides, at any place.
         """
         if isinstance(value, nodes.Dict):
             return [
@@ -3447,7 +3478,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             ]
         if isinstance(value, (nodes.List, nodes.Tuple)):
             return [(item, env) for item in _items_at(value.items, _Key(key))]
-        if isinstance(value, nodes.Add) and not isinstance(key, str):
+        if isinstance(value, (nodes.Add, nodes.Mul)) and not isinstance(key, str):
             return [
                 held
                 for side in (value.left, value.right)
@@ -3473,17 +3504,20 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 written := self._held_in_written(value, key, where, keys=keys)
             ) is not None:
                 held.extend(written)
-            elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
-                if value.node.name in _CONTAINER_FUNCTIONS:
-                    given = [
-                        (keyword.value, where)
-                        for keyword in value.kwargs
-                        if key is None or keyword.key == key
-                    ]
-                    held.extend(given)
-                    # A key given by keyword goes over what it starts from.
-                    if key is None or not given:
-                        waiting.extend(self._mappings_handed(value, where))
+            elif (
+                isinstance(value, nodes.Call)
+                and isinstance(value.node, nodes.Name)
+                and value.node.name in _CONTAINER_FUNCTIONS
+            ):
+                given = [
+                    (keyword.value, where)
+                    for keyword in value.kwargs
+                    if key is None or keyword.key == key
+                ]
+                held.extend(given)
+                # A key given by keyword goes over what it starts from.
+                if key is None or not given:
+                    waiting.extend(self._mappings_handed(value, where))
             elif isinstance(value, nodes.Name) and id(value) not in seen:
                 seen.add(id(value))
                 waiting.extend(self._stands_for(value, where))
@@ -3684,6 +3718,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if node.args and name in _COMPARING_TESTS:
             self._compared(node.node, node.args[0], env)
+        elif (
+            _spread(node)
+            and name in _COMPARING_TESTS
+            and self._holds_entity_ids(node.node, env)
+        ):
+            # Held against what a spread hands it: `is eq(*wanted)`.
+            self._doubt(_COMPARED, f"is {name}(*)")
         self._unknown_name_at(node)
         return node.iter_child_nodes()
 
@@ -4096,15 +4137,18 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         group. `contains` on the entity ID itself asks for a piece of text,
         on the members whether one is among them.
         """
-        if len(node.args) < 3:  # noqa: PLR2004
+        if len(node.args) < 2:  # noqa: PLR2004
             return
 
         attribute, test = _string(node.args[0]), _string(node.args[1])
         compared = (attribute == _ENTITY_ID and test in _COMPARING_TESTS) or (
             attribute in _MEMBERS and test == _CONTAINS_TEST
         )
-        if compared:
+        if compared and len(node.args) >= 3:  # noqa: PLR2004
             self._reference(node.args[2], env, _COMPARED)
+        elif compared and _spread(node):
+            # What is held against it, a spread hands it: `*wanted`.
+            self._doubt(_COMPARED, f"| {node.name}(*)")
         elif attribute is None and (test in _COMPARING_TESTS or test == _CONTAINS_TEST):
             # The attribute is worked out when it renders: it may be the
             # entity ID, so what is held against it is a doubt.

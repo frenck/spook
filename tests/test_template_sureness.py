@@ -284,6 +284,11 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set f = {'a': 'B'}.copy() %}{{ f.a.lower() }}",
         "{{ items | selectattr('x', 'eq', c) | list }}",
         "{% macro run() %}{{ caller() }}{% endmacro %}{% call run(**d) %}x{% endcall %}",
+        "{{ (['A'] * 2)[0].lower() }}",
+        (
+            "{% macro m(returns=none) %}{{ returns(1) }}{% endmacro %}"
+            "{% set f = m | as_function %}{{ f() }}"
+        ),
         # A default no call runs.
         "{% macro m(f={}) %}{{ f.lower() }}{% endmacro %}{{ m('ABC') }}",
         "{% set f = iif(c, 'A', **{'if_false': 'B'}) %}{{ f.lower() }}",
@@ -600,6 +605,14 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
             "{% macro run() %}{{ caller() }}{% endmacro %}{{ run(caller=h) }}"
         ),
         "{% macro run() %}{{ caller() }}{% endmacro %}{{ run(**d) }}",
+        # A default of `caller` a plain call runs.
+        "{% macro m(caller=helper) %}{{ caller() }}{% endmacro %}{{ m() }}",
+        # Items of lists repeated, or picked from what `iif` hands back.
+        "{{ ([{'lower': is_state}] * 2)[0].lower(x) }}",
+        "{{ iif(c, [{'lower': is_state}], [])[0].lower(x) }}",
+        # An entity ID held against what a spread hands.
+        "{{ items | selectattr('entity_id', 'eq', *wanted) | list }}",
+        "{{ trigger.entity_id is eq(*wanted) }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.
