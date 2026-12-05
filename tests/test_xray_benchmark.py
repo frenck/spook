@@ -4,7 +4,9 @@ A made-up home, the same every time: 30 areas on three floors, 400 devices
 and 3,000 entities. Three Zigbee sticks with devices behind them, plugs the
 router sees too, a few devices without a room. And a Zigbee network of its
 own, for its links: 60 devices, 15 of them routers. And a Z-Wave network
-of 60 nodes, each with a route of its own. The numbers are printed,
+of 60 nodes, each with a route of its own. And a busy Bluetooth home: five
+proxies that each hear 400 addresses, 60 of them devices of Home
+Assistant, the rest the neighbours'. The numbers are printed,
 and held to ceilings well above them, so only a real slowdown fails.
 """
 
@@ -47,6 +49,7 @@ from custom_components.spook.xray_usage import (
 )
 from custom_components.spook.xray_links import XrayLinks
 from custom_components.spook.xray_links.link import route_known, route_of
+from tests.xray_bluetooth import Bluetooth
 from tests.xray_matter import Matter
 from tests.xray_zigbee import COORDINATOR, Zigbee
 from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
@@ -103,6 +106,12 @@ _LINKS_BYTES = 80_000
 _ROUTE_SECONDS = 0.002
 # A Z-Wave node names every hop of its own route.
 _ZWAVE_LINKS_BYTES = 160_000
+# Five proxies of 400 addresses each, read every five minutes.
+_BLUETOOTH_PROXIES = 5
+_BLUETOOTH_HEARD = 400
+_BLUETOOTH_DEVICES = 60
+_BLUETOOTH_SECONDS = 0.02
+_BLUETOOTH_BYTES = 200_000
 
 
 def _time(function: Callable[[], Any], rounds: int) -> float:
@@ -752,3 +761,56 @@ async def test_a_large_zwave_network(
     assert best < _LINKS_SECONDS, report
     assert links_bytes < _ZWAVE_LINKS_BYTES, report
     assert route < _ROUTE_SECONDS, report
+
+
+async def test_a_busy_bluetooth_home(  # pylint: disable=too-many-locals
+    hass: HomeAssistant, enable_bluetooth: None
+) -> None:
+    """Test a busy Bluetooth home is read fast, the way every five minutes does.
+
+    Five proxies, each hearing 400 addresses: the 60 devices of the home,
+    each by every proxy, and 340 of the neighbours' that are no link.
+    """
+    _ = enable_bluetooth
+    random_ = random.Random(2026)  # noqa: S311
+    home = Bluetooth(hass)
+    devices = [f"A4:C1:38:00:01:{number:02X}" for number in range(_BLUETOOTH_DEVICES)]
+    for number, address in enumerate(devices):
+        home.device(address, f"Sensor {number}")
+    for proxy_number in range(_BLUETOOTH_PROXIES):
+        proxy = await home.proxy(
+            f"AA:BB:CC:DD:EF:{proxy_number:02X}", f"Proxy {proxy_number}"
+        )
+        strangers = [
+            f"5C:F3:{proxy_number:02X}:00:{number // 256:02X}:{number % 256:02X}"
+            for number in range(_BLUETOOTH_HEARD - _BLUETOOTH_DEVICES)
+        ]
+        for address in (*devices, *strangers):
+            home.hears(proxy, address, random_.randint(-100, -40))
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    started = time.perf_counter()
+    found = await readers.async_read()
+    cold = time.perf_counter() - started
+    best = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        await readers.async_read()
+        best = min(best, time.perf_counter() - started)
+    links_bytes = len(json_bytes(found.as_dict()))
+    readers.async_stop()
+    home.stop()
+
+    report = (
+        f"{len(found.links)} Bluetooth links of "
+        f"{_BLUETOOTH_PROXIES * _BLUETOOTH_HEARD} heard: read "
+        f"{cold * 1000:.1f} ms cold, {best * 1000:.1f} ms again, "
+        f"{links_bytes:,} bytes"
+    )
+    print(report)  # noqa: T201
+
+    assert len(found.links) == _BLUETOOTH_PROXIES * _BLUETOOTH_DEVICES
+    assert sum(link.uses for link in found.links) == _BLUETOOTH_DEVICES
+    assert best < _BLUETOOTH_SECONDS, report
+    assert links_bytes < _BLUETOOTH_BYTES, report

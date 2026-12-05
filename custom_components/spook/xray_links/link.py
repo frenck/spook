@@ -51,11 +51,15 @@ PROBLEM_LINK_QUALITY_OFF: Final = "link_quality_off"
 # The server it reads from is too old to tell, like a Matter server before
 # it had the network topology.
 PROBLEM_SERVER_TOO_OLD: Final = "server_too_old"
+# It is loaded, but its radio is not there to hear anything right now. Like
+# a Bluetooth proxy that is offline.
+PROBLEM_NOT_LISTENING: Final = "not_listening"
 PROBLEMS: Final = (
     PROBLEM_NOT_LOADED,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_LINK_QUALITY_OFF,
     PROBLEM_SERVER_TOO_OLD,
+    PROBLEM_NOT_LISTENING,
 )
 
 # How a network knows a link. From its own routing table: the route `from`
