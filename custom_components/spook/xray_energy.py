@@ -1207,12 +1207,17 @@ def _covers_now(
 
     A source's sensor gives or takes: it covers nothing.
     """
-    sensor = energy.sensors.get(meter.power or "")
     return (
         meter.power is not None
         and watts.get(meter.power) is not None
-        and not (sensor is not None and sensor.source)
+        and not _of_a_source(energy, meter.power)
     )
+
+
+def _of_a_source(energy: EnergyMap, entity_id: str) -> bool:
+    """Return whether a sensor is a source's: it gives or takes, never uses."""
+    sensor = energy.sensors.get(entity_id)
+    return sensor is not None and sensor.source
 
 
 def devices_now(
@@ -1302,7 +1307,9 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
     """Return what was used today the way the websocket command sends it.
 
     The devices by the device they stand for: twins are one thing, so a
-    meter on one twin covers a part on the other.
+    meter on one twin covers a part on the other. A meter of a source's
+    statistic, like the grid set up as a device too, uses nothing and
+    covers nothing, the way it does now (`devices_now`).
     """
     placed = today.placed
 
@@ -1312,12 +1319,19 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
     devices: dict[str, Added] = defaultdict(Added)
     names: dict[str, list[str | None]] = defaultdict(list)
     for meter in energy.meters.values():
-        if (device_id := device_of(meter)) is None or covered_on_its_device(
-            energy,
-            meter,
-            lambda up: up.part_of_today,
-            lambda up: today.kwh.get(up.energy) is not None,
-            device_of,
+        if (
+            (device_id := device_of(meter)) is None
+            or _of_a_source(energy, meter.energy)
+            or covered_on_its_device(
+                energy,
+                meter,
+                lambda up: up.part_of_today,
+                lambda up: (
+                    today.kwh.get(up.energy) is not None
+                    and not _of_a_source(energy, up.energy)
+                ),
+                device_of,
+            )
         ):
             continue
         devices[device_id].add(today.kwh.get(meter.energy))
