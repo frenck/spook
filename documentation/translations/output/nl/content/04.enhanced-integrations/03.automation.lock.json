@@ -337,8 +337,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "7b8923c931249d22",
-      "source": "f1cb12c918355291",
+      "hash": "673dbf45d03c914e",
+      "source": "082c4e526cc29e10",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -349,8 +349,8 @@
         "repair": "reparatie",
         "template": "template"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-referenced-floors",
@@ -435,8 +435,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "730e242355ed72f4",
-      "source": "413dda64a470d1ae",
+      "hash": "e0756fe74fe08163",
+      "source": "f14a49d990ebe707",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -454,7 +454,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-template-functions",

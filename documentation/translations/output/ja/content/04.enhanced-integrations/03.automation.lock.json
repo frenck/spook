@@ -432,8 +432,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "2ff4844aae016332",
-      "source": "f1cb12c918355291",
+      "hash": "d882319f3b8fdbd3",
+      "source": "082c4e526cc29e10",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -448,8 +448,8 @@
         "known limitations": "既知の制限",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-referenced-floors",
@@ -545,8 +545,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "b210769682d10f73",
-      "source": "413dda64a470d1ae",
+      "hash": "eb4d52cbfc858fef",
+      "source": "f14a49d990ebe707",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -567,7 +567,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-template-functions",

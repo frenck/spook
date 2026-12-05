@@ -36,8 +36,8 @@
     },
     {
       "id": "actions",
-      "hash": "0ad451f36c65dca7",
-      "source": "7ecc796d156ee246",
+      "hash": "3b5e1b23bd3a8e3d",
+      "source": "8a559eba717aeaef",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -47,7 +47,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "run-in",
@@ -322,8 +322,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "7a54d7719d18aae6",
-      "source": "faf85b53374f71aa",
+      "hash": "2b092b06693931a8",
+      "source": "380903ce2ce7edaa",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -334,8 +334,8 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-referenced-floors",
