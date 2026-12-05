@@ -26,11 +26,11 @@ See also: [Idempotent automations](guide-idempotent.md), [Triggers](guide-trigge
 
 - **Write:** Give every automation an alias that says what it does, and a description that says why and which kind it is: "Idempotent. Keeps..." or "Event. When...".
 
-  **Not:** An alias like "Automation 3", and a YAML comment for the reason.
+  **Not:** An automation without an alias or a description, an alias like "Automation 3", and a YAML comment for the reason
 
-  **Why:** The alias is what people search for and what a trace shows. Home Assistant writes the file from the parsed data, so a comment is gone after the next save. A description stays.
+  **Why:** Without an alias, Home Assistant names the automation by its number, and that is what people search for and what a trace shows. Without a description, nobody knows why it is there. Home Assistant writes the file from the parsed data, so a YAML comment is gone after the next save. A description stays.
 
-  Documentation: https://www.home-assistant.io/docs/automation/yaml/
+  Rule `without_alias_or_description` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/docs/automation/yaml/
 
 - **Write:** Leave the id to spook__save_config for a new automation. In YAML written by hand, give each automation an id as text, in quotes when it is a number.
 

@@ -29,9 +29,18 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
 
-def _row(app: InstalledAddon, stats: AddonsStats) -> JsonObjectType:
+# Why the network of an app on the host network has no numbers.
+_HOST_NETWORK = (
+    "not measured: the app is on the host network, and its traffic is not "
+    "counted apart from the machine's"
+)
+
+
+def _row(
+    app: InstalledAddon, stats: AddonsStats, *, host_network: bool = False
+) -> JsonObjectType:
     """Return what an app uses, in units people read."""
-    return {
+    row: JsonObjectType = {
         "slug": app.slug,
         "name": app.name,
         "cpu_percent": round(stats.cpu_percent, 1),
@@ -43,6 +52,49 @@ def _row(app: InstalledAddon, stats: AddonsStats) -> JsonObjectType:
         "disk_read": human_bytes(stats.blk_read),
         "disk_written": human_bytes(stats.blk_write),
     }
+    # Zero there is no traffic counted, not no traffic.
+    if host_network:
+        row["network_received"] = None
+        row["network_sent"] = None
+        row["network_not_measured"] = _HOST_NETWORK
+    return row
+
+
+async def _async_on_host_network(
+    client: SupervisorClient, read: list[tuple[InstalledAddon, AddonsStats]]
+) -> set[str]:
+    """Return the apps without network numbers that are on the host network.
+
+    Only those with nothing counted are asked about: an app with traffic
+    counted is on a network of its own.
+    """
+    silent = [
+        app.slug
+        for app, stats in read
+        if stats.network_rx == 0 and stats.network_tx == 0
+    ]
+    infos = await asyncio.gather(
+        *(client.addons.addon_info(slug) for slug in silent),
+        return_exceptions=True,
+    )
+    on_host: set[str] = set()
+    for slug, info in zip(silent, infos, strict=True):
+        if isinstance(info, SupervisorError):
+            # Not known: the numbers as the Supervisor gave them.
+            continue
+        if isinstance(info, BaseException):
+            raise info
+        if info.host_network:
+            on_host.add(slug)
+    return on_host
+
+
+async def _async_rows(
+    client: SupervisorClient, page: list[tuple[InstalledAddon, AddonsStats]]
+) -> list[JsonObjectType]:
+    """Return the rows of a page of apps, network numbers only where measured."""
+    on_host = await _async_on_host_network(client, page)
+    return [_row(app, stats, host_network=app.slug in on_host) for app, stats in page]
 
 
 def _unreadable(app: InstalledAddon, err: SupervisorError) -> JsonObjectType:
@@ -78,7 +130,10 @@ class SpookTool(AbstractSpookAppTool):
         "machine right now: CPU, memory used against its limit, network "
         "received and sent, and disk read and written since the app "
         "started. The heaviest on memory first. For every running app, or "
-        "one named. An app the Supervisor could not read is listed as such."
+        "one named. An app on the host network has no network numbers: "
+        "those are null, with `network_not_measured` saying why. Never read "
+        "that as no traffic. An app the Supervisor could not read is listed "
+        "as such."
     )
     annotations = READ_ONLY
     doing = "read what the apps use"
@@ -163,7 +218,7 @@ class SpookTool(AbstractSpookAppTool):
         page = read[offset : offset + args["limit"]]
         data: JsonObjectType = {
             "total": len(running),
-            "apps": [_row(app, stats) for app, stats in page],
+            "apps": await _async_rows(client, page),
             "next": _next(offset + len(page), len(read)),
         }
         # Never cut by the limit: an app that could not be read is not one

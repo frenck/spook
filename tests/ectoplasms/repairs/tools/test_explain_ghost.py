@@ -20,6 +20,7 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.spook import llm_tools
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.ectoplasms.repairs.tools import explain_ghost
 from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
 import pytest
 
@@ -233,3 +234,25 @@ async def test_a_ui_helper_is_not_told_it_meant_itself(
 
     assert finding["reference"] == "sensor.daily_power_peak"
     assert finding["candidates"] == []
+
+
+def test_a_candidate_in_other_case_gets_no_swap() -> None:
+    """Test a candidate that differs in case only is not offered as a swap.
+
+    spook__replace_reference reads an entity ID in lower case, finds the two
+    the same, and refuses: the call offered would only be an error.
+    """
+    finding = {
+        "reference": "light.KITCHEN",
+        "status": "unknown",
+        "candidates": [
+            {
+                "entity_id": "light.kitchen",
+                "reason": "same_id_other_case",
+                "similarity": 1.0,
+            }
+        ],
+    }
+
+    # pylint: disable-next=protected-access
+    assert explain_ghost._with_a_fix(finding) == finding  # noqa: SLF001

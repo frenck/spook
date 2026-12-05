@@ -3,10 +3,24 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
+
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.components.recorder.common import (
+    async_wait_recording_done,
+)
 
 from homeassistant.components.recorder import get_instance
-from homeassistant.helpers import entity_registry as er
+from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.components.recorder.statistics import async_import_statistics
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.util import dt as dt_util
+
+from custom_components.spook import energy_device_gaps, next_steps
+from custom_components.spook.ectoplasms.energy.tools.energy_gaps import USED
+from custom_components.spook.recorder_questions import RecorderDidNotAnswer
 
 import pytest
 from tests.ectoplasms.energy.tools.conftest import (
@@ -14,6 +28,7 @@ from tests.ectoplasms.energy.tools.conftest import (
     ENERGY_TOOLS,
     POWER,
     add_powercalc_energy,
+    llm_context,
     offered,
     set_sensor,
 )
@@ -29,9 +44,51 @@ if TYPE_CHECKING:
 _NAME = "spook__energy_gaps"
 
 
-def _ids(rows: list[dict[str, object]]) -> list[object]:
+def _ids(rows: list[dict[str, Any]]) -> list[Any]:
     """Return the entity IDs of the rows, in their order."""
     return [row["entity_id"] for row in rows]
+
+
+def _by_id(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Return the rows by the sensor they are about."""
+    return {row["entity_id"]: row for row in rows}
+
+
+def _sensor_on_new_device(
+    hass: HomeAssistant,
+    object_id: str,
+    device_name: str,
+    unit: str,
+    attributes: dict[str, Any],
+    **device: Any,
+) -> str:
+    """Put a sensor on a device of its own, and return the device's ID."""
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    made = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("test", device_name)},
+        name=device_name,
+        **device,
+    )
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        object_id,
+        suggested_object_id=object_id,
+        config_entry=entry,
+        device_id=made.id,
+    )
+    set_sensor(hass, object_id, "1", unit, attributes)
+    return made.id
+
+
+def _device_of(hass: HomeAssistant, entity_id: str) -> str:
+    """Return the device of an entity."""
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry is not None
+    assert entry.device_id is not None
+    return entry.device_id
 
 
 @pytest.mark.usefixtures("recorder_mock")
@@ -48,67 +105,135 @@ def test_energy_integration_offers_its_tools(hass: HomeAssistant) -> None:
 
 @pytest.mark.usefixtures("energy")
 async def test_energy_gaps(hass_admin_user: MockUser, call: CallTool) -> None:
-    """Test what could be on the dashboard, by name, with device and area.
+    """Test one recommendation per device, with device and area.
 
-    Not what is on it in any way: the grid's meter and power sensor, and the
-    fridge. Not a power sensor in a unit that makes no energy unit either.
+    Not what is on the dashboard in any way: the grid's meter and power
+    sensor, and the fridge. Not a power sensor in a unit that makes no
+    energy unit either. The smart plug measures its own energy: that sensor,
+    and its power sensor is left out. Nothing used is known, so by name.
     """
     result = await call(_NAME, hass_admin_user)
 
     assert not result.error
-    assert result.data["power_sensors_total"] == 3  # noqa: PLR2004
-    assert result.data["power_sensors"] == [
-        {
-            "entity_id": "sensor.dishwasher_power",
-            "name": "Dishwasher power",
-            "device": "Dishwasher",
-            "area": "Kitchen",
-            "unit": "kW",
-            "energy_sensors_on_device": [],
-        },
-        {
-            "entity_id": "sensor.smart_plug_power",
-            "name": "Smart plug power",
-            "device": "Smart plug",
-            "area": "Office",
-            "unit": "W",
-            "energy_sensors_on_device": ["sensor.smart_plug_energy"],
-        },
-        {
-            "entity_id": "sensor.washing_machine_power",
-            "name": "Washing machine power",
-            "device": "Washing machine",
-            "area": "Laundry",
-            "unit": "W",
-            "energy_sensors_on_device": [],
-        },
+    assert result.data["devices_total"] == 4  # noqa: PLR2004
+    assert result.data["skipped_total"] == 0
+    rows = result.data["devices"]
+    assert _ids(rows) == [
+        "sensor.dishwasher_power",
+        "sensor.smart_plug_energy",
+        "sensor.solar_production",
+        "sensor.washing_machine_power",
     ]
-    assert result.data["energy_sensors_total"] == 2  # noqa: PLR2004
-    assert result.data["energy_sensors"] == [
-        {
-            "entity_id": "sensor.smart_plug_energy",
-            "name": "Smart plug energy",
-            "device": "Smart plug",
-            "area": "Office",
-            "made_from": None,
-            "estimate": False,
-        },
-        {
-            "entity_id": "sensor.solar_production",
-            "name": "Solar production",
-            "device": None,
-            "area": None,
-            "made_from": None,
-            "estimate": False,
-        },
-    ]
+    dishwasher, plug, solar, washer = rows
+    assert dishwasher == {
+        "entity_id": "sensor.dishwasher_power",
+        "name": "Dishwasher power",
+        "device": "Dishwasher",
+        "area": "Kitchen",
+        "recommendation": "create_integral",
+        "unit": "kW",
+        "power_entity_id": "sensor.dishwasher_power",
+        "included_in": None,
+        "estimate": False,
+        "production": False,
+        USED: None,
+        "reason": dishwasher["reason"],
+    }
+    assert "integral helper" in dishwasher["reason"]
+    assert plug["recommendation"] == "add_existing"
+    assert plug["power_entity_id"] is None
+    assert "measures its own energy" in plug["reason"]
+    assert washer["recommendation"] == "create_integral"
+
+    # Without a device, a name is all there is: a question, not a skip.
+    assert solar["recommendation"] == "add_existing"
+    assert solar["production"] is False
+    assert "sounds like energy made" in solar["ask"]
+    assert "ask" not in plug
 
 
 @pytest.mark.usefixtures("energy")
-async def test_a_power_sensor_with_an_energy_sensor_is_no_gap(
+async def test_ranked_by_what_was_used(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the device that used the most over the last 30 days comes first.
+
+    Read from the long-term statistics: the change of an energy meter, the
+    mean of a power sensor over its hours. Without statistics, by name after.
+    """
+    now = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    hours = range(1, 49)
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.NONE,
+            "has_sum": True,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": "sensor.smart_plug_energy",
+            "unit_class": "energy",
+            "unit_of_measurement": "kWh",
+        },
+        [
+            {"start": now - timedelta(hours=hour), "sum": 100 - hour * 0.1, "state": 0}
+            for hour in hours
+        ],
+    )
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": "sensor.dishwasher_power",
+            "unit_class": "power",
+            "unit_of_measurement": "kW",
+        },
+        [
+            {"start": now - timedelta(hours=hour), "mean": 2, "min": 2, "max": 2}
+            for hour in hours
+        ],
+    )
+    await async_wait_recording_done(hass)
+
+    result = await call(_NAME, hass_admin_user)
+
+    rows = result.data["devices"]
+    assert _ids(rows) == [
+        "sensor.dishwasher_power",
+        "sensor.smart_plug_energy",
+        "sensor.solar_production",
+        "sensor.washing_machine_power",
+    ]
+    dishwasher, plug, *rest = rows
+    assert dishwasher[USED] > plug[USED] > 0
+    assert all(row[USED] is None for row in rest)
+    assert "note" not in result.data
+
+
+@pytest.mark.usefixtures("energy")
+async def test_by_name_when_the_recorder_does_not_answer(
     hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test a power sensor an energy sensor is made from moves to the other list."""
+    """Test a recorder that does not answer in time leaves them by name, said."""
+    with patch.object(
+        energy_device_gaps,
+        "async_ask_in_time",
+        side_effect=RecorderDidNotAnswer("busy"),
+    ):
+        result = await call(_NAME, hass_admin_user)
+
+    assert not result.error
+    assert result.data["devices_total"] == 4  # noqa: PLR2004
+    assert "did not answer in time" in result.data["note"]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_power_sensor_with_an_energy_sensor_made_is_that_one(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a device with an integral made already gets that one added."""
     made = await call(
         "spook__create_energy_sensor",
         hass_admin_user,
@@ -117,20 +242,22 @@ async def test_a_power_sensor_with_an_energy_sensor_is_no_gap(
 
     result = await call(_NAME, hass_admin_user)
 
-    assert "sensor.washing_machine_power" not in _ids(result.data["power_sensors"])
-    (row,) = (
-        row
-        for row in result.data["energy_sensors"]
-        if row["entity_id"] == made.data["entity_id"]
-    )
-    assert row["made_from"] == "sensor.washing_machine_power"
+    rows = _by_id(result.data["devices"])
+    assert "sensor.washing_machine_power" not in rows
+    row = rows[made.data["entity_id"]]
+    assert row["recommendation"] == "add_existing"
+    assert row["power_entity_id"] == "sensor.washing_machine_power"
     assert row["device"] == "Washing machine"
 
 
 async def test_an_energy_sensor_on_the_dashboard_is_no_gap(
     hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
 ) -> None:
-    """Test a sensor that went on the dashboard is no longer listed."""
+    """Test a device that went on the dashboard is no longer listed.
+
+    Not with its energy sensor, and not with its power sensor either: that
+    one is counted with the energy on the dashboard.
+    """
     await energy.async_update(
         {
             "device_consumption": [
@@ -142,7 +269,149 @@ async def test_an_energy_sensor_on_the_dashboard_is_no_gap(
 
     result = await call(_NAME, hass_admin_user)
 
-    assert _ids(result.data["energy_sensors"]) == ["sensor.solar_production"]
+    assert "sensor.smart_plug_energy" not in _ids(result.data["devices"])
+    assert "sensor.smart_plug_power" not in _ids(result.data["devices"])
+    assert not result.data["skipped"]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_second_meter_of_a_device_on_the_dashboard_is_skipped(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test another energy sensor of the fridge is skipped, saying why.
+
+    The fridge is on the dashboard. A second meter counts it twice, unless
+    it measures a part: the person knows.
+    """
+    fridge = _device_of(hass, "sensor.fridge_energy")
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        "fridge_today",
+        suggested_object_id="fridge_today",
+        device_id=fridge,
+    )
+    set_sensor(hass, "fridge_today", "1", "kWh", ENERGY)
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        "fridge_power",
+        suggested_object_id="fridge_power",
+        device_id=fridge,
+    )
+    set_sensor(hass, "fridge_power", "80", "W", POWER)
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert "sensor.fridge_power" not in _ids(result.data["devices"])
+    (skipped,) = result.data["skipped"]
+    assert skipped["entity_id"] == "sensor.fridge_today"
+    assert skipped["recommendation"] == "skip"
+    assert "included_in sensor.fridge_energy" in skipped["reason"]
+
+
+async def test_production_is_skipped(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the power of an inverter that is a solar source is no consumer."""
+    inverter = _sensor_on_new_device(hass, "inverter_energy", "Inverter", "kWh", ENERGY)
+    er.async_get(hass).async_get_or_create(
+        "sensor", "test", "dc_power", suggested_object_id="dc_power", device_id=inverter
+    )
+    set_sensor(hass, "dc_power", "1500", "W", POWER)
+    await energy.async_update(
+        {
+            "energy_sources": [
+                *(energy.data or {})["energy_sources"],
+                {"type": "solar", "stat_energy_from": "sensor.inverter_energy"},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    (skipped,) = result.data["skipped"]
+    assert skipped["entity_id"] == "sensor.dc_power"
+    assert skipped["production"] is True
+    assert "solar" in skipped["reason"]
+    assert "sensor.dc_power" not in _ids(result.data["devices"])
+
+
+async def test_included_in_where_the_registry_shows_it(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a lamp connected through a metered plug on the dashboard is part of it.
+
+    Only through the device registry: a lamp in the same room is nothing.
+    """
+    plug = _device_of(hass, "sensor.smart_plug_energy")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy"},
+            ]
+        }
+    )
+    _sensor_on_new_device(hass, "lamp_power", "Lamp", "W", POWER, via_device_id=plug)
+    _sensor_on_new_device(hass, "desk_lamp_power", "Desk lamp", "W", POWER)
+
+    result = await call(_NAME, hass_admin_user)
+
+    rows = _by_id(result.data["devices"])
+    assert rows["sensor.lamp_power"]["included_in"] == "sensor.smart_plug_energy"
+    assert rows["sensor.desk_lamp_power"]["included_in"] is None
+
+
+@pytest.mark.usefixtures("energy")
+async def test_estimates(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an estimate is only recommended when nothing measures.
+
+    Next to a meter or a power sensor of its device, it stays off. Not
+    every PowerCalc sensor is an estimate: energy from real power is not.
+    """
+    add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    _sensor_on_new_device(hass, "hue_temperature", "Hue bulb", "°C", {})
+    hue_estimate = add_powercalc_energy(hass, "hue_estimate", "Hue bulb")
+
+    result = await call(_NAME, hass_admin_user)
+    rows = _by_id(result.data["devices"])
+
+    assert rows["sensor.smart_plug_energy"]["recommendation"] == "add_existing"
+    assert "smart_plug_estimate stays off" in rows["sensor.smart_plug_energy"]["reason"]
+    assert rows["sensor.washing_machine_power"]["recommendation"] == "create_integral"
+    assert "washer_estimate stays off" in rows["sensor.washing_machine_power"]["reason"]
+    assert rows[hue_estimate]["recommendation"] == "estimate"
+    assert rows[hue_estimate]["estimate"] is True
+    assert rows["sensor.smart_plug_energy"]["estimate"] is False
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_device_whose_meter_the_dashboard_would_not_take(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a device that measures its energy gets no integral of its power.
+
+    Its meter is not taken as it is: that is said, not made around.
+    """
+    get_instance(hass).entity_filter = lambda entity_id: (
+        entity_id != "sensor.smart_plug_energy"
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    (skipped,) = result.data["skipped"]
+    assert skipped["entity_id"] == "sensor.smart_plug_power"
+    assert "sensor.smart_plug_energy" in skipped["reason"]
 
 
 @pytest.mark.usefixtures("energy")
@@ -162,7 +431,11 @@ async def test_what_the_dashboard_would_not_take(
 
     result = await call(_NAME, hass_admin_user)
 
-    assert result.data["energy_sensors_total"] == 0
+    assert not {
+        "sensor.smart_plug_energy",
+        "sensor.solar_production",
+        "sensor.attic_energy",
+    } & set(_ids(result.data["devices"]))
 
 
 @pytest.mark.usefixtures("energy")
@@ -177,7 +450,7 @@ async def test_the_dashboards_own_power_sensors_are_no_gap(
 
     result = await call(_NAME, hass_admin_user)
 
-    assert "sensor.inverted" not in _ids(result.data["power_sensors"])
+    assert "sensor.inverted" not in _ids(result.data["devices"])
 
 
 @pytest.mark.usefixtures("energy")
@@ -185,10 +458,8 @@ async def test_limit(hass_admin_user: MockUser, call: CallTool) -> None:
     """Test each list is cut to the limit, and says how many there are."""
     result = await call(_NAME, hass_admin_user, limit=1)
 
-    assert result.data["power_sensors_total"] == 3  # noqa: PLR2004
-    assert _ids(result.data["power_sensors"]) == ["sensor.dishwasher_power"]
-    assert result.data["energy_sensors_total"] == 2  # noqa: PLR2004
-    assert len(result.data["energy_sensors"]) == 1
+    assert result.data["devices_total"] == 4  # noqa: PLR2004
+    assert _ids(result.data["devices"]) == ["sensor.dishwasher_power"]
 
 
 @pytest.mark.usefixtures("energy")
@@ -211,29 +482,18 @@ async def test_gaps_are_for_administrators(
 
 
 @pytest.mark.usefixtures("energy")
-async def test_an_estimate_says_what_measures_its_device(
-    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
-) -> None:
-    """Test an estimate of PowerCalc says so, with the meters of its device.
+async def test_next_steps_counts_devices(hass: HomeAssistant) -> None:
+    """Test the queue of next steps counts devices, the way the tool lists them.
 
-    Not the estimate itself, and no other PowerCalc sensor: energy from a
-    real power sensor or a group is neither an estimate nor a meter.
+    The smart plug has a power and an energy sensor, and is one device. The
+    skipped ones are no step.
     """
-    plug_estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
-    real_power = add_powercalc_energy(
-        hass, "smart_plug_real_power", "Smart plug", "real_power"
+    (source,) = (
+        source for source in next_steps.SOURCES if source.name == "energy_gaps"
     )
-    group = add_powercalc_energy(hass, "smart_plug_group", "Smart plug", "group")
-    washer_estimate = add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    steps = await source.read(hass, llm_context(None))
 
-    result = await call(_NAME, hass_admin_user)
-    rows = {row["entity_id"]: row for row in result.data["energy_sensors"]}
-
-    assert rows[plug_estimate]["estimate"] is True
-    assert rows[plug_estimate]["measured_on_device"] == ["sensor.smart_plug_energy"]
-    assert rows[washer_estimate]["estimate"] is True
-    assert rows[washer_estimate]["measured_on_device"] == []
-    assert rows["sensor.smart_plug_energy"]["estimate"] is False
-    assert rows[real_power]["estimate"] is False
-    assert rows[group]["estimate"] is False
-    assert "measured_on_device" not in rows["sensor.smart_plug_energy"]
+    (step,) = steps
+    assert step.count == 4  # noqa: PLR2004
+    assert step.unit == "devices"
+    assert "Smart plug" in step.fact

@@ -15,6 +15,7 @@ see_also:
   - automations
   - scripts
   - organizing
+  - voice
 lines:
   - write: >-
       Never rename or change an entity ID. To call something differently,

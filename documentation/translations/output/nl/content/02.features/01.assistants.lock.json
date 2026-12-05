@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "947734d112de36f5",
-      "source": "188478ad074400cc",
+      "hash": "ab4fea12469084fd",
+      "source": "c0ffe810e240ef35",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -87,8 +87,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "d6b1fcd6a0b8eb5b",
-      "source": "6bea3ff4d18498ca",
+      "hash": "c01eec90d6e33592",
+      "source": "082df5b9f7c06f07",
       "glossary": {
         "area": "ruimte",
         "automation": "automatisering",
@@ -106,13 +106,13 @@
         "script": "script",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "3d255c16e85634b3",
-      "source": "60f5576b9f997493",
+      "hash": "15de36c6abce9e7e",
+      "source": "728448c6d4cbac2d",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -123,6 +123,7 @@
         "restart": "herstarten",
         "scene": "scène",
         "script": "script",
+        "state": "status",
         "trigger": "trigger"
       },
       "model": "manual",
@@ -157,26 +158,27 @@
     },
     {
       "id": "energy",
-      "hash": "11b526171ae5a567",
-      "source": "1756668e951b8299",
+      "hash": "1058b7395d5a13e2",
+      "source": "4ca9ea56d0237936",
       "glossary": {
         "dashboard": "dashboard",
-        "device": "apparaat"
+        "device": "apparaat",
+        "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "updates-and-backups",
-      "hash": "1f1b5b3e1bb7f9e5",
-      "source": "b8503423c9f932d2",
+      "hash": "01f9a968b37c9f0d",
+      "source": "ed300d74c052672c",
       "glossary": {
         "device": "apparaat",
         "integration": "integratie",
         "restart": "herstarten"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "apps",
@@ -196,37 +198,37 @@
     },
     {
       "id": "the-marketplace",
-      "hash": "0935ff592f7bdde4",
-      "source": "cd08338dfedfb8f9",
+      "hash": "b224aa0d44ebdf86",
+      "source": "dfb173696d8c14ab",
       "glossary": {
         "custom integration": "aangepaste integratie",
         "integration": "integratie",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "people-users-and-zones",
-      "hash": "7e4ffbb88fdb2d14",
-      "source": "baf9e5751277d32a",
+      "hash": "c657af1853e92eff",
+      "source": "d9257a1766d2d8e2",
       "glossary": {
         "device": "apparaat",
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "voice",
-      "hash": "f59de475308b9b4d",
-      "source": "de03cabd7bbfa21c",
+      "hash": "f2699f5562d8eae3",
+      "source": "08bc37840f96837b",
       "glossary": {
         "cover": "bedekking",
         "device": "apparaat"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "to-do-lists",
@@ -238,13 +240,13 @@
     },
     {
       "id": "calendars-and-vacuums",
-      "hash": "e246819bfaae147c",
-      "source": "269d3a85d169db02",
+      "hash": "cd5b3f0eabf3dba4",
+      "source": "bd4aabaf860ad31a",
       "glossary": {
         "area": "ruimte"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "diagnostics-and-the-database",

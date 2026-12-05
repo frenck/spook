@@ -60,7 +60,13 @@ ask_first:
     Before a test that makes real devices act.
   - >-
     Before exposing a lock, an alarm, a garage door or a camera to a voice
-    assistant.
+    assistant. The voice topic has what else is exposed.
+  - >-
+    Before installing an update, an app or anything from the Marketplace.
+    The maintenance topic says what to read and back up first.
+  - >-
+    Before removing a device, or interviewing or reconfiguring one. The
+    devices_and_networks topic says when each one helps.
   - >-
     Before an action whose consequence cannot be undone. That an inverse
     action exists does not mean the consequence is undone.
@@ -68,8 +74,12 @@ never:
   - >-
     Rename or change an entity ID. Entity IDs are the person's.
   - >-
-    Use toggle, a notification, or anything else that is not safe to repeat
-    in an automation that runs on start, on reload or on a heartbeat.
+    Hand out a secret: a network key, a Thread dataset, a backup encryption
+    key, a password.
+  - >-
+    Use toggle, a notification without one fixed tag or notification_id
+    that is cleared again, or anything else that is not safe to repeat in
+    an automation that runs on start, on reload or on a heartbeat.
   - >-
     Claim something is unused because a search found nothing.
   - >-
@@ -86,7 +96,9 @@ order_of_work:
   - >-
     Read the topics the draft needs.
   - >-
-    Draft. A dashboard draft, then spook__check_draft.
+    Draft, then spook__check_draft. An automation or script draft also goes
+    through spook__dry_run, to see what it would do in the house as it is
+    now.
   - >-
     Save an automation, script or scene with spook__save_config, a dashboard
     card or view with spook__save_card or spook__save_view, and read what it

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN
 import pytest
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     from homeassistant.auth.models import RefreshToken, User
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import ToolResult
 
     from tests.ectoplasms.homeassistant.tools.conftest import CallTool
 
@@ -31,6 +32,14 @@ async def _heating(hass: HomeAssistant, user: User) -> RefreshToken:
         token_type=TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN,
         access_token_expiration=timedelta(days=3650),
     )
+
+
+async def _sign_out(call: CallTool, user: MockUser, **tool_args: Any) -> ToolResult:
+    """Sign out the way a model does: list first, then confirm with its token."""
+    listed = await call(_SIGN_OUT, user, **tool_args)
+    if listed.error:
+        return listed
+    return await call(_SIGN_OUT, user, **tool_args, confirm=listed.data["confirm"])
 
 
 async def test_lists_sessions_without_the_tokens(
@@ -78,7 +87,7 @@ async def test_signs_out_a_session(
     """Test one session goes by its ID, and the answer says which."""
     session = await used_token(hass, paulus)
 
-    result = await call(_SIGN_OUT, hass_admin_user, session_id=session.id)
+    result = await _sign_out(call, hass_admin_user, session_id=session.id)
 
     assert not result.error
     assert result.data["action"] == "signed_out"
@@ -94,8 +103,8 @@ async def test_signing_out_again_changes_nothing(
     session = await used_token(hass, paulus)
     other = await used_token(hass, paulus)
 
-    await call(_SIGN_OUT, hass_admin_user, session_id=session.id)
-    result = await call(_SIGN_OUT, hass_admin_user, session_id=session.id)
+    await _sign_out(call, hass_admin_user, session_id=session.id)
+    result = await _sign_out(call, hass_admin_user, session_id=session.id)
 
     assert result.error
     assert "signed out already" in result.data["error"]
@@ -126,14 +135,111 @@ async def test_signs_a_user_out_everywhere(
     session = await used_token(hass, paulus)
     heating = await _heating(hass, paulus)
 
-    await call(_SIGN_OUT, hass_admin_user, user_id=paulus.id)
+    await _sign_out(call, hass_admin_user, user_id=paulus.id)
     assert hass.auth.async_get_refresh_token(session.id) is None
     assert hass.auth.async_get_refresh_token(heating.id) is heating
 
+    await _sign_out(
+        call, hass_admin_user, user_id=paulus.id, include_long_lived_tokens=True
+    )
+    assert hass.auth.async_get_refresh_token(heating.id) is None
+
+
+async def test_lists_first_and_signs_out_nothing(
+    hass: HomeAssistant, hass_admin_user: MockUser, paulus: User, call: CallTool
+) -> None:
+    """Test the first call shows who and what would go, and nothing goes."""
+    session = await used_token(hass, paulus)
+    heating = await _heating(hass, paulus)
+
+    result = await call(_SIGN_OUT, hass_admin_user, session_id=heating.id)
+
+    assert not result.error, result.data
+    assert result.data["action"] == "nothing_signed_out"
+    assert result.data["user"]["user_id"] == paulus.id
+    [listed] = result.data["would_sign_out"]
+    assert listed["id"] == heating.id
+    assert listed["client_name"] == "Heating"
+    assert "last_used_at" in listed
+    assert result.data["confirm"]
+    assert heating.token not in json.dumps(result.data)
+    assert hass.auth.async_get_refresh_token(heating.id) is heating
+
+    result = await call(_SIGN_OUT, hass_admin_user, user_id=paulus.id)
+
+    assert [row["id"] for row in result.data["would_sign_out"]] == [session.id]
+    assert hass.auth.async_get_refresh_token(session.id) is session
+
+
+async def test_a_use_since_the_list_keeps_its_token(
+    hass: HomeAssistant, hass_admin_user: MockUser, paulus: User, call: CallTool
+) -> None:
+    """Test a browser that keeps using its session can still be signed out."""
+    session = await used_token(hass, paulus)
+    listed = await call(_SIGN_OUT, hass_admin_user, session_id=session.id)
+
+    hass.auth.async_create_access_token(session, "203.0.113.7")
+
+    result = await call(
+        _SIGN_OUT,
+        hass_admin_user,
+        session_id=session.id,
+        confirm=listed.data["confirm"],
+    )
+
+    assert not result.error, result.data
+    assert hass.auth.async_get_refresh_token(session.id) is None
+
+
+async def test_refuses_a_confirm_of_another_list(
+    hass: HomeAssistant, hass_admin_user: MockUser, paulus: User, call: CallTool
+) -> None:
+    """Test somebody signing in since the list turns its token down."""
+    session = await used_token(hass, paulus)
+    listed = await call(_SIGN_OUT, hass_admin_user, user_id=paulus.id)
+
+    newer = await used_token(hass, paulus)
+
+    result = await call(
+        _SIGN_OUT,
+        hass_admin_user,
+        user_id=paulus.id,
+        confirm=listed.data["confirm"],
+    )
+
+    assert result.error
+    assert "Nothing was signed out" in result.data["error"]
+    assert hass.auth.async_get_refresh_token(session.id) is session
+    assert hass.auth.async_get_refresh_token(newer.id) is newer
+
+    # Nor does the token of one session sign out another.
+    result = await call(
+        _SIGN_OUT,
+        hass_admin_user,
+        session_id=newer.id,
+        confirm=(await call(_SIGN_OUT, hass_admin_user, session_id=session.id)).data[
+            "confirm"
+        ],
+    )
+
+    assert result.error
+    assert hass.auth.async_get_refresh_token(newer.id) is newer
+
+
+async def test_signs_out_nothing_in_one_step(
+    hass: HomeAssistant, hass_admin_user: MockUser, paulus: User, call: CallTool
+) -> None:
+    """Test a single call, the way it used to sign out, now only lists."""
+    session = await used_token(hass, paulus)
+    heating = await _heating(hass, paulus)
+
+    await call(_SIGN_OUT, hass_admin_user, session_id=heating.id)
     await call(
         _SIGN_OUT, hass_admin_user, user_id=paulus.id, include_long_lived_tokens=True
     )
-    assert hass.auth.async_get_refresh_token(heating.id) is None
+
+    assert hass.auth.async_get_refresh_token(session.id) is session
+    assert hass.auth.async_get_refresh_token(heating.id) is heating
 
 
 async def test_refuses_the_person_asking_everywhere(

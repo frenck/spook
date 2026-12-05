@@ -195,3 +195,5 @@ async def test_single_points(
     assert top["by_kind"]["automation"] >= 1
     assert top["another_network"] == 0
     assert top["places_another_network"] == 0
+    # The kitchen, upstairs and the label reach the lamp behind it.
+    assert top["places_reached"] > 0

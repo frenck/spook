@@ -40,6 +40,11 @@ ASSISTANT_DESCRIPTION = (
     "Google Assistant through Home Assistant Cloud."
 )
 
+# What lets an assistant in, or shows it what is inside: the entities to
+# look at first, and to ask about before exposing one. In this order, the
+# front door before the blinds.
+SENSITIVE_DOMAINS = ("lock", "alarm_control_panel", "cover", "camera")
+
 
 # Whether an assistant gets what is exposed to it. Assist always does. The
 # two of Home Assistant Cloud only once the cloud is signed in with a

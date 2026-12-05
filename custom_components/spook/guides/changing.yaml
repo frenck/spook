@@ -18,6 +18,7 @@ see_also:
   - naming
   - testing
   - blueprints
+  - maintenance
 lines:
   - write: >-
       Before changing, renaming or deleting anything, find what uses it with

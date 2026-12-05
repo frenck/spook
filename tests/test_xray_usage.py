@@ -43,6 +43,7 @@ from custom_components.spook.usage_finding import (
     dashboard_edit_url,
     read_dashboard,
 )
+from custom_components.spook.target_touching import StepTouches, touched_through
 from custom_components.spook.template_doubt import (
     UNSURE_GOES_THROUGH_MANY,
     UNSURE_WORKED_OUT,
@@ -67,7 +68,7 @@ from custom_components.spook.xray_usage import (
     async_reach,
     async_usage_counts,
     async_ways_in,
-    single_points,
+    async_single_points,
 )
 from tests.xray_usage_home import async_set_up_home
 
@@ -568,7 +569,7 @@ async def test_another_network_may_find_another_way(
     usages = await async_get_xray_usage(hass).async_usages()
     access_point = next(
         hub
-        for hub in single_points(model, usages)
+        for hub in async_single_points(hass, model, usages)
         if hub["device_id"] == home["access_point"]
     )
     assert access_point["behind"] == 1
@@ -595,7 +596,7 @@ async def test_counts_and_single_points(
     assert counts["areas"][home["kitchen"]] == {"direct": 7, "through": 3}
     assert counts["places"] == len(usages.places)
 
-    hubs = single_points(model, usages)
+    hubs = async_single_points(hass, model, usages)
     # The router, the sensor behind it, and the lamp.
     assert {key: hubs[0][key] for key in ("device_id", "behind")} == {
         "device_id": home["coordinator"],
@@ -1394,3 +1395,126 @@ def test_a_strategy_anywhere_is_drawn_when_opened(
     place = read_dashboard(SimpleNamespace(config=config), "dash", config)
 
     assert place.unsure == unsure
+
+
+async def test_an_area_reaches_only_what_its_steps_touch(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test a moisture trigger on the kitchen touches its leak sensor, not its lamps.
+
+    Home Assistant hands a trigger, condition or action on an area only
+    the entities it takes: a moisture trigger its moisture sensors,
+    `light.turn_off` its lights. The lamps behind the bridge are reached
+    by the one that switches them off, so the bridge has a place.
+    """
+    for domain in ("light", "moisture"):
+        assert await async_setup_component(hass, domain, {})
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+
+    def device(key: str, **kwargs: Any) -> str:
+        device_id = device_registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("hue", key)}, name=key
+        ).id
+        device_registry.async_update_device(device_id, area_id=kitchen.id, **kwargs)
+        return device_id
+
+    def entity(domain: str, key: str, device_id: str, **attributes: Any) -> str:
+        entity_id = entity_registry.async_get_or_create(
+            domain, "hue", key, config_entry=entry, device_id=device_id
+        ).entity_id
+        hass.states.async_set(entity_id, "off", attributes)
+        return entity_id
+
+    bridge = device("bridge")
+    lamps = [device(f"lamp {number}", via_device_id=bridge) for number in (1, 2)]
+    for number, lamp in enumerate(lamps):
+        entity("light", f"lamp_{number}", lamp)
+    leak = device("leak")
+    leak_sensor = entity("binary_sensor", "leak", leak, device_class="moisture")
+
+    area = {"area_id": kitchen.id}
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "leak",
+                    "alias": "Leak",
+                    "triggers": [{"trigger": "moisture.detected", "target": area}],
+                    "conditions": [
+                        {"condition": "moisture.is_detected", "target": area}
+                    ],
+                    "actions": [
+                        {
+                            "action": "persistent_notification.create",
+                            "data": {"message": "Leak!"},
+                        }
+                    ],
+                },
+                {
+                    "id": "lights_off",
+                    "alias": "Lights off",
+                    "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                    "actions": [{"action": "light.turn_off", "target": area}],
+                },
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+
+    (key,) = async_find_place(usages, "Leak")
+    reach = async_reach(hass, model, usages, key)
+    assert set(reach["devices"]) == {leak}
+    assert not reach["hubs"]
+
+    (key,) = async_find_place(usages, "Lights off")
+    reach = async_reach(hass, model, usages, key)
+    assert set(reach["devices"]) == set(lamps)
+    assert reach["hubs"] == {bridge: 2}
+
+    impact = await _impact(hass, device_id=lamps[0])
+    assert _ids(impact["uses"]) == {"automation": {"automation.lights_off"}}
+    impact = await _impact(hass, entity_id=leak_sensor)
+    assert _ids(impact["uses"]) == {"automation": {"automation.leak"}}
+    impact = await _impact(hass, device_id=bridge)
+    assert _ids(impact["behind"]["reached"]) == {
+        "automation": {"automation.lights_off"}
+    }
+
+    counts = async_usage_counts(hass, model, usages)
+    assert counts["things"][lamps[0]] == {"direct": 0, "through": 1}
+    assert counts["things"][leak] == {"direct": 0, "through": 1}
+
+    hubs = async_single_points(hass, model, usages)
+    assert [hub["device_id"] for hub in hubs] == [bridge]
+    assert hubs[0]["places"] == 0
+    assert hubs[0]["places_reached"] == 1
+
+
+def test_an_area_also_named_for_anything_reaches_everything() -> None:
+    """Test an area one step holds to a filter and another does not, is not held to one."""
+    step_touches = StepTouches(
+        actions={"light.turn_off": frozenset({("light", None)})},
+        triggers={"moisture.detected": frozenset({("binary_sensor", "moisture")})},
+        conditions={},
+    )
+    config = {
+        "triggers": [
+            {"trigger": "moisture.detected", "target": {"area_id": ["kitchen", "hall"]}}
+        ],
+        "actions": [
+            {"action": "light.turn_off", "target": {"area_id": "hall"}},
+            {"action": "homeassistant.turn_off", "target": {"area_id": "kitchen"}},
+        ],
+    }
+
+    assert touched_through(config, step_touches) == {
+        ("area", "hall"): frozenset({("binary_sensor", "moisture"), ("light", None)})
+    }

@@ -13,6 +13,8 @@ from ....backups import BACKUP_DOMAIN, location_name, newest_first, row
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from homeassistant.components.backup.manager import BackupManager, ManagerBackup
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
@@ -22,13 +24,32 @@ if TYPE_CHECKING:
 _FAILED: Final = ("failed_locations", "failed_apps", "failed_folders")
 
 
-def _row(manager: BackupManager, backup: ManagerBackup) -> JsonObjectType:
+def _automatic_locations(manager: BackupManager) -> list[str]:
+    """Return where the automatic backups go, or nothing when they are not set up."""
+    config = manager.config.data
+    if not config.automatic_backups_configured:
+        return []
+    return list(config.create_backup.agent_ids)
+
+
+def _row(
+    manager: BackupManager,
+    backup: ManagerBackup,
+    automatic_locations: list[str],
+    not_reached: Collection[str],
+) -> JsonObjectType:
     """Return a backup the way a model reads it best.
 
     The row of the `backup.list` action, which keeps every field so a
     template can count on it. A model pays for every word, so what did not
     fail is left out here, and a location that failed gets its name too:
     its ID alone does not say which one it is.
+
+    A backup that is not on every location the automatic backups go to
+    says which ones it is missing. Nothing else does: a backup kept only on
+    this machine looks fine in a list of locations, until the machine dies.
+    A location that could not be asked is not one it misses: it may well
+    be there.
     """
     described = row(manager, backup)
     described["failed_locations"] = [
@@ -39,6 +60,13 @@ def _row(manager: BackupManager, backup: ManagerBackup) -> JsonObjectType:
     for failed in _FAILED:
         if not described[failed]:
             del described[failed]
+
+    if missing := [
+        {"id": agent_id, "name": location_name(manager, agent_id)}
+        for agent_id in automatic_locations
+        if agent_id not in backup.agents and agent_id not in not_reached
+    ]:
+        described["missing_locations"] = missing
     return described
 
 
@@ -57,8 +85,12 @@ class SpookTool(AbstractSpookBackupTool):
         "which locations, apps and folders failed. Also the state of the "
         "backups: whether one is being made right now, when the last "
         "automatic backup was made, whether it failed and what went wrong, "
-        "and when the next one is due. Answers 'do I have a recent backup' "
-        "and 'is the backup done yet'. Use spook__create_backup to make one."
+        "and when the next one is due. When automatic backups are set up, a "
+        "backup that is not stored on every location they go to lists the "
+        "ones it misses, and a location whose integration is not loaded "
+        "right now is named. Answers 'do I have a recent backup', 'is my "
+        "backup off this machine' and 'is the backup done yet'. Use "
+        "spook__create_backup to make one."
     )
     # Every location is asked for its own list, the cloud and the network too.
     annotations = ToolAnnotations(
@@ -95,12 +127,25 @@ class SpookTool(AbstractSpookBackupTool):
         backups, location_errors = await manager.async_get_backups()
 
         ordered = newest_first(backups.values())
+        automatic_locations = _automatic_locations(manager)
 
         data: JsonObjectType = {
             **status(manager),
             "total": len(ordered),
-            "backups": [_row(manager, backup) for backup in ordered[: args["limit"]]],
+            "backups": [
+                _row(manager, backup, automatic_locations, location_errors)
+                for backup in ordered[: args["limit"]]
+            ],
         }
+
+        # A location whose integration is gone or not loaded cannot take a
+        # backup, which is why it is missing, rather than a failed upload.
+        if not_available := [
+            agent_id
+            for agent_id in automatic_locations
+            if agent_id not in manager.backup_agents
+        ]:
+            data["automatic_backup_locations_not_available"] = not_available
         if location_errors:
             data["locations_not_reached"] = {
                 agent_id: str(err) or type(err).__name__

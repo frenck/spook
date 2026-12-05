@@ -447,6 +447,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__search_icons",
         "spook__list_categories",
         "spook__set_category",
+        "spook__organizing_audit",
         "spook__xray_overview",
         "spook__xray_neighbours",
         "spook__xray_path",
@@ -571,6 +572,28 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     assert not tools["spook__enable_config_entry"].annotations.destructive
     assert not tools["spook__ignore_discovery"].annotations.destructive
     assert not tools["spook__unignore_discovery"].annotations.destructive
+
+
+def test_every_tool_declares_its_annotations(hass: HomeAssistant) -> None:
+    """Test every tool says how it behaves, and a reader destroys nothing.
+
+    Every tool Spook found, also those about an integration that is not
+    loaded here. Home Assistant's defaults are the least safe case: a tool
+    that says nothing is taken to write, destroy and reach outside.
+    """
+    tool_classes = hass.data[llm_tools.DATA_TOOLS]
+    assert len(tool_classes) > len(_tools(hass))
+
+    for tool_class in tool_classes:
+        declaring = next(
+            cls for cls in tool_class.__mro__ if "annotations" in vars(cls)
+        )
+        assert declaring is not llm.Tool, f"{tool_class.name} declares nothing"
+
+        annotations = tool_class.annotations
+        if annotations.read_only:
+            assert not annotations.destructive, tool_class.name
+            assert annotations.idempotent, tool_class.name
 
 
 def _schema_keys(schema: Any) -> set[str]:
@@ -1770,6 +1793,8 @@ async def test_check_draft_finds_unknown_states_in_a_draft(
         hass_admin_user,
         kind="automation",
         config={
+            "alias": "Bedroom",
+            "description": "A draft of the tests.",
             "triggers": [
                 {"trigger": "state", "entity_id": "light.bedroom", "to": "On"}
             ],

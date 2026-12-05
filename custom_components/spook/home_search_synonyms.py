@@ -32,6 +32,13 @@ _LIGHT = ("light",)
 _PLUG = ("switch", "outlet")
 _CLIMATE = ("climate",)
 _COVER = ("cover",)
+# A cover with the device class the word names comes first: a curtain is a
+# cover, but not every cover is a curtain, an awning is not.
+_BLIND = (*_COVER, "blind")
+_CURTAIN = (*_COVER, "curtain")
+_SHADE = (*_COVER, "shade")
+_SHUTTER = (*_COVER, "shutter")
+_AWNING = (*_COVER, "awning")
 _TEMPERATURE = ("temperature",)
 _HUMIDITY = ("humidity",)
 _MOTION = ("motion", "occupancy")
@@ -93,19 +100,19 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "klimaanlage": _CLIMATE,
     "hvac": _CLIMATE,
     # What covers a window or a door.
-    "blind": _COVER,
-    "shade": _COVER,
-    "shutter": _COVER,
-    "curtain": _COVER,
-    "rolluik": _COVER,
+    "blind": _BLIND,
+    "shade": _SHADE,
+    "shutter": _SHUTTER,
+    "curtain": _CURTAIN,
+    "rolluik": _SHUTTER,
     "zonwering": _COVER,
-    "gordijn": _COVER,
-    "rollladen": _COVER,
-    "rolladen": _COVER,
-    "jalousie": _COVER,
-    "markise": _COVER,
-    "rollo": _COVER,
-    "vorhang": _COVER,
+    "gordijn": _CURTAIN,
+    "rollladen": _SHUTTER,
+    "rolladen": _SHUTTER,
+    "jalousie": _BLIND,
+    "markise": _AWNING,
+    "rollo": _SHADE,
+    "vorhang": _CURTAIN,
     # Sensors. To people a binary sensor is a sensor too.
     "sensor": _SENSOR,
     "detector": _SENSOR,

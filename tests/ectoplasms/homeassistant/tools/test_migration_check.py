@@ -334,6 +334,7 @@ async def test_advice_is_only_checked_when_asked_for(
                 {
                     "id": "advice",
                     "alias": "Advice",
+                    "description": "A draft of the tests.",
                     "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
                     "conditions": ["{{ is_state('light.kitchen', 'on') }}"],
                     "actions": [],
@@ -380,6 +381,8 @@ async def test_advice_on_what_a_blueprint_made_is_left_alone(
     """
     owner = SimpleNamespace(referenced_blueprint="motion_light.yaml")
     config = {
+        "alias": "Made",
+        "description": "A draft of the tests.",
         "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
         "conditions": ["{{ is_state('light.kitchen', 'on') }}"],
         "actions": [],

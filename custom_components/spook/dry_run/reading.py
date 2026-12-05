@@ -22,6 +22,7 @@ from homeassistant.helpers.trace import (
     trace_stack_push,
 )
 
+from .assume import pretending
 from .unknown import UnknownRead, noticing_unknown_reads, unknown_reads
 
 if TYPE_CHECKING:
@@ -44,7 +45,8 @@ def on_its_own[T](work: Callable[..., T], *args: Any) -> T:
 
     A template that fails notes it on the step of whatever trace runs at the
     time. The conversation that asked can be part of a run with a trace of
-    its own, and a dry run has no business writing in it.
+    its own, and a dry run has no business writing in it. It reads the
+    states the dry run assumes, if any.
     """
 
     def _outside_any_trace() -> T:
@@ -53,7 +55,8 @@ def on_its_own[T](work: Callable[..., T], *args: Any) -> T:
         trace_stack_cv.set(None)
         trace_path_stack_cv.set(None)
         trace_stack_push(trace_stack_cv, TraceElement(None, "dry_run"))
-        return work(*args)
+        with pretending():
+            return work(*args)
 
     return copy_context().run(_outside_any_trace)
 

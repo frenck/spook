@@ -12,11 +12,14 @@ import re
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
+from pytest_homeassistant.common import MockConfigEntry
+
 from homeassistant.core import SupportsResponse
 from homeassistant.loader import async_get_integration
 
 from custom_components.spook import lint_rules
 from custom_components.spook.configuration_cache import read_once
+from custom_components.spook.dry_run.verdicts import every_run, not_safe_to_repeat
 from custom_components.spook.lint_rules import RULES, RULES_BY_ID, Family
 from custom_components.spook.template_reading import templates_in_configuration
 import pytest
@@ -35,6 +38,7 @@ def _automation(*actions: dict[str, Any], **extra: Any) -> dict[str, Any]:
     """Return a draft automation, written today, running these actions."""
     return {
         "alias": "Draft",
+        "description": "A draft of the tests.",
         "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
         "actions": list(actions),
         **extra,
@@ -70,6 +74,24 @@ def _started() -> dict[str, Any]:
     return {"trigger": "homeassistant", "event": "start"}
 
 
+def _repeating(
+    *actions: dict[str, Any], triggers: list[dict[str, Any]] | None = None, **extra: Any
+) -> dict[str, Any]:
+    """Return a draft automation that looks again at start and after a reload."""
+    return {
+        "alias": "Draft",
+        "description": "Idempotent. Warns while a leak sensor is wet.",
+        "triggers": triggers
+        or [
+            _started(),
+            {"trigger": "event", "event_type": "automation_reloaded"},
+            {"trigger": "state", "entity_id": "binary_sensor.leak", "to": "on"},
+        ],
+        "actions": list(actions),
+        **extra,
+    }
+
+
 def _view(*sections: dict[str, Any], **extra: Any) -> dict[str, Any]:
     """Return a draft dashboard of one sections view, holding these sections."""
     return {"views": [{"type": "sections", "sections": list(sections), **extra}]}
@@ -100,6 +122,13 @@ async def actions(hass: HomeAssistant) -> None:
     )
     hass.services.async_register("light", "turn_on", _nothing)
     hass.services.async_register("light", "toggle", _nothing)
+    hass.services.async_register("notify", "notify", _nothing)
+    hass.services.async_register("notify", "send_message", _nothing)
+
+    # A temperature, the way a sensor says it is one.
+    hass.states.async_set(
+        "sensor.spook_temperature", "19.5", {"device_class": "temperature"}
+    )
 
 
 # Each rule, as a draft it finds, where, and what. Then the same written well.
@@ -218,6 +247,7 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "trigger": [{"trigger": "event", "event_type": "spook_boo"}],
             "actions": [],
         },
@@ -229,6 +259,7 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [{"platform": "event", "event_type": "spook_boo"}],
             "actions": [],
         },
@@ -256,6 +287,7 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [_light_on("last")],
             "actions": [],
         },
@@ -281,6 +313,7 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 _started(),
                 {"trigger": "state", "entity_id": "sensor.outside"},
@@ -295,6 +328,7 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 {"trigger": "state", "entity_id": "binary_sensor.motion"},
                 {"trigger": "time_pattern", "minutes": "/5"},
@@ -305,6 +339,22 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         },
         "actions[0]",
         "light.toggle",
+    ),
+    (
+        "not_safe_to_repeat_when_reevaluating",
+        "automation",
+        _repeating({"action": "tts.speak", "data": {"message": "Water!"}}),
+        "actions[0]",
+        "tts.speak",
+    ),
+    (
+        "notification_when_reevaluating",
+        "automation",
+        _repeating(
+            {"action": "notify.mobile_app_phone", "data": {"message": "Water!"}}
+        ),
+        "actions[0]",
+        "notify.mobile_app_phone",
     ),
     (
         "dashboard_call_service",
@@ -348,6 +398,47 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         _view({"type": "grid", "title": "Kitchen", "cards": []}),
         "views[0].sections[0].title",
         "title: Kitchen",
+    ),
+    (
+        "notify_notify",
+        "script",
+        _script({"action": "notify.notify", "data": {"message": "Boo"}}),
+        "sequence[0]",
+        "notify.notify",
+    ),
+    (
+        "without_alias_or_description",
+        "automation",
+        {
+            "alias": "Draft",
+            "description": "",
+            "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
+            "actions": [],
+        },
+        "description",
+        "no description",
+    ),
+    (
+        "default_never_used",
+        "script",
+        _script(
+            {
+                "action": "spook.nothing",
+                "data": {
+                    "level": "{{ state_attr('light.kitchen', 'brightness') "
+                    "| default(0) }}"
+                },
+            }
+        ),
+        "sequence[0].data.level",
+        "state_attr(...) | default(...)",
+    ),
+    (
+        "zero_degrees_passes",
+        "automation",
+        _with_conditions("{{ states('sensor.spook_temperature') | float(0) < 18 }}"),
+        "conditions[0]",
+        "states('sensor.spook_temperature') | float(0) < 18",
     ),
 ]
 
@@ -446,7 +537,12 @@ _CLEAN: list[tuple[str, str, dict[str, Any]]] = [
     (
         "trigger_behavior_renamed",
         "automation",
-        {"alias": "Draft", "triggers": [_light_on("all")], "actions": []},
+        {
+            "alias": "Draft",
+            "description": "A draft of the tests.",
+            "triggers": [_light_on("all")],
+            "actions": [],
+        },
     ),
     (
         "states_object",
@@ -465,6 +561,7 @@ _CLEAN: list[tuple[str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 _started(),
                 {"trigger": "event", "event_type": "automation_reloaded"},
@@ -478,6 +575,7 @@ _CLEAN: list[tuple[str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 {"trigger": "state", "entity_id": "binary_sensor.motion"},
                 {"trigger": "time_pattern", "minutes": "/5"},
@@ -486,6 +584,21 @@ _CLEAN: list[tuple[str, str, dict[str, Any]]] = [
                 {"action": "light.turn_on", "target": {"entity_id": "light.porch"}}
             ],
         },
+    ),
+    (
+        "not_safe_to_repeat_when_reevaluating",
+        "automation",
+        _repeating({"action": "valve.close_valve"}),
+    ),
+    (
+        "notification_when_reevaluating",
+        "automation",
+        _repeating(
+            {
+                "action": "persistent_notification.create",
+                "data": {"message": "Water!", "notification_id": "leak"},
+            }
+        ),
     ),
     (
         "dashboard_call_service",
@@ -525,6 +638,39 @@ _CLEAN: list[tuple[str, str, dict[str, Any]]] = [
                 "type": "grid",
                 "cards": [{"type": "heading", "heading": "Kitchen"}],
             }
+        ),
+    ),
+    (
+        "notify_notify",
+        "script",
+        _script(
+            {
+                "action": "notify.send_message",
+                "target": {"entity_id": "notify.pixel"},
+                "data": {"message": "Boo"},
+            }
+        ),
+    ),
+    ("without_alias_or_description", "automation", _automation()),
+    (
+        "default_never_used",
+        "script",
+        _script(
+            {
+                "action": "spook.nothing",
+                "data": {
+                    "level": "{{ state_attr('light.kitchen', 'brightness') "
+                    "| default(0, true) }}"
+                },
+            }
+        ),
+    ),
+    (
+        "zero_degrees_passes",
+        "automation",
+        _with_conditions(
+            "{{ has_value('sensor.spook_temperature') and "
+            "states('sensor.spook_temperature') | float(0) < 18 }}"
         ),
     ),
 ]
@@ -817,6 +963,7 @@ async def test_what_was_found_says_which_topic_to_read(
         kind="automation",
         config={
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [{"platform": "state", "entity_id": "light.porch"}],
             "conditions": ["{{ is_state('light.porch', 'on') }}"],
             "actions": [],
@@ -857,6 +1004,7 @@ async def test_a_trigger_that_is_no_trigger_does_not_stop_the_linter(
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 {"trigger": kind_of_trigger},
                 {"trigger": "time_pattern", "minutes": "/5"},
@@ -883,6 +1031,7 @@ async def test_a_limit_that_is_no_number_does_not_stop_the_linter(
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 {
                     "trigger": "numeric_state",
@@ -907,7 +1056,7 @@ async def test_nothing_found_sends_nowhere(
         _NAME,
         hass_admin_user,
         kind="automation",
-        config={"alias": "Draft", "triggers": [], "actions": []},
+        config=_automation(),
     )
 
     assert result.data["lint"] == []
@@ -1042,6 +1191,7 @@ def _toggling(*triggers: dict[str, Any], **extra: Any) -> dict[str, Any]:
     """Return a draft automation toggling the porch light on these triggers."""
     return {
         "alias": "Draft",
+        "description": "A draft of the tests.",
         "triggers": list(triggers),
         "actions": [{"action": "light.toggle", "target": {"entity_id": "light.porch"}}],
         **extra,
@@ -1079,6 +1229,7 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [_light_on("each"), _light_on("first"), _light_on(["any"])],
             "actions": [],
         },
@@ -1089,6 +1240,7 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 {"trigger": "spook.something", "options": {"behavior": "any"}}
             ],
@@ -1228,6 +1380,7 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 {
                     "trigger": "template",
@@ -1262,6 +1415,7 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [_started(), {"trigger": "homeassistant", "event": "shutdown"}],
             "actions": [],
         },
@@ -1290,6 +1444,7 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [{"trigger": "state", "entity_id": "sensor.outside"}],
             "actions": [{"wait_for_trigger": [_started()]}],
         },
@@ -1300,6 +1455,7 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 _started(),
                 {"trigger": "state", "entity_id": "sensor.outside", "enabled": False},
@@ -1324,6 +1480,7 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 {"trigger": "state", "entity_id": "binary_sensor.button"},
                 {"trigger": "time_pattern", "minutes": "/5", "id": "tick"},
@@ -1343,6 +1500,7 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [
                 {"trigger": "state", "entity_id": "binary_sensor.button"},
                 {"trigger": "time_pattern", "minutes": "/5"},
@@ -1370,6 +1528,91 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         "a script",
         "script",
         _script({"action": "light.toggle"}),
+    ),
+    (
+        "not_safe_to_repeat_when_reevaluating",
+        "a trigger condition",
+        "automation",
+        _repeating(
+            {
+                "if": [{"condition": "trigger", "id": "leak"}],
+                "then": [{"action": "tts.speak", "data": {"message": "Water!"}}],
+            }
+        ),
+    ),
+    (
+        "notification_when_reevaluating",
+        "only a time pattern, which is a clock: an hourly reminder",
+        "automation",
+        _repeating(
+            {"action": "notify.notify", "data": {"message": "Stretch"}},
+            triggers=[{"trigger": "time_pattern", "hours": "/1"}],
+        ),
+    ),
+    (
+        "notification_when_reevaluating",
+        "only the start, which is the event: Home Assistant started",
+        "automation",
+        _repeating(
+            {"action": "notify.notify", "data": {"message": "Started"}},
+            triggers=[_started()],
+        ),
+    ),
+    (
+        "notification_when_reevaluating",
+        "a trigger condition",
+        "automation",
+        _repeating(
+            {
+                "if": [{"condition": "trigger", "id": "leak"}],
+                "then": [{"action": "notify.notify", "data": {"message": "Water!"}}],
+            }
+        ),
+    ),
+    (
+        "notification_when_reevaluating",
+        "dismissing a persistent notification",
+        "automation",
+        _repeating(
+            {
+                "action": "persistent_notification.dismiss",
+                "data": {"notification_id": "leak"},
+            }
+        ),
+    ),
+    (
+        "notification_when_reevaluating",
+        "a persistent notification with an ID, which replaces itself",
+        "automation",
+        _repeating(
+            {
+                "action": "persistent_notification.create",
+                "data": {"message": "Water!", "notification_id": "leak"},
+            }
+        ),
+    ),
+    (
+        "notification_when_reevaluating",
+        "clearing a notification",
+        "automation",
+        _repeating(
+            {
+                "action": "notify.mobile_app_phone",
+                "data": {"message": "clear_notification", "data": {"tag": "leak"}},
+            }
+        ),
+    ),
+    (
+        "not_safe_to_repeat_when_reevaluating",
+        "a toggle, which has a rule of its own",
+        "automation",
+        _repeating({"action": "light.toggle"}),
+    ),
+    (
+        "not_safe_to_repeat_when_reevaluating",
+        "a script",
+        "script",
+        _script({"action": "tts.speak", "data": {"message": "Water!"}}),
     ),
     (
         "dashboard_call_service",
@@ -1501,6 +1744,102 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         _view(
             {"strategy": {"type": "area", "area": "kitchen"}, "title": "Kitchen"},
             {"type": "custom:my-section", "title": "Hall"},
+        ),
+    ),
+    (
+        "notify_notify",
+        "the named action of one phone",
+        "script",
+        _script({"action": "notify.mobile_app_pixel", "data": {"message": "Boo"}}),
+    ),
+    (
+        "without_alias_or_description",
+        "a script, which the guide does not ask it of",
+        "script",
+        _script({"action": "spook.nothing"}),
+    ),
+    (
+        "default_never_used",
+        "a default whose boolean only rendering tells",
+        "script",
+        _script(
+            {
+                "action": "spook.nothing",
+                "data": {
+                    "level": "{{ state_attr('light.kitchen', 'brightness') "
+                    "| default(0, replace) }}"
+                },
+            }
+        ),
+    ),
+    (
+        "default_never_used",
+        "a default after something that can be undefined",
+        "script",
+        _script(
+            {
+                "action": "spook.nothing",
+                "data": {"level": "{{ level | default(0) }}"},
+            }
+        ),
+    ),
+    (
+        "default_never_used",
+        "a state_attr the script gives a value of its own",
+        "script",
+        _script(
+            {
+                "variables": {"state_attr": "{{ {} }}"},
+            },
+            {
+                "action": "spook.nothing",
+                "data": {"level": "{{ state_attr('x', 'y') | default(0) }}"},
+            },
+        ),
+    ),
+    (
+        "zero_degrees_passes",
+        "a comparison zero degrees fails",
+        "automation",
+        _with_conditions("{{ states('sensor.spook_temperature') | float(0) > 25 }}"),
+    ),
+    (
+        "zero_degrees_passes",
+        "a default that is not zero",
+        "automation",
+        _with_conditions("{{ states('sensor.spook_temperature') | float(20) < 18 }}"),
+    ),
+    (
+        "zero_degrees_passes",
+        "a sensor that is no temperature, where zero can be right",
+        "automation",
+        _with_conditions("{{ states('sensor.outside') | float(0) < 5 }}"),
+    ),
+    (
+        "zero_degrees_passes",
+        "a guard in another condition",
+        "automation",
+        _with_conditions(
+            {
+                "condition": "state",
+                "entity_id": "sensor.spook_temperature",
+                "state": ["unavailable", "unknown"],
+                "match": "none",
+            },
+            "{{ states('sensor.spook_temperature') | float(0) < 18 }}",
+        ),
+    ),
+    (
+        "zero_degrees_passes",
+        "a numeric state condition on the same sensor",
+        "automation",
+        _with_conditions(
+            {
+                "condition": "numeric_state",
+                "entity_id": "sensor.spook_temperature",
+                "above": -40,
+            },
+            "{{ states('sensor.spook_temperature') | float(0) < 18 }}",
         ),
     ),
 ]
@@ -1646,6 +1985,7 @@ async def test_toggles_after_a_reload_and_at_start(
         "automation",
         {
             "alias": "Draft",
+            "description": "A draft of the tests.",
             "triggers": [{"trigger": "event", "event_type": "automation_reloaded"}],
             "actions": [{"parallel": [{"action": "homeassistant.toggle"}]}],
         },
@@ -1657,6 +1997,163 @@ async def test_toggles_after_a_reload_and_at_start(
             "found": "homeassistant.toggle",
         }
     ]
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        "tts.speak",
+        "media_player.play_media",
+        "counter.increment",
+        "input_number.decrement",
+        "timer.start",
+        "button.press",
+        "vacuum.start",
+    ],
+)
+async def test_what_a_rerun_does_again_is_found(
+    call: CallTool, hass_admin_user: MockUser, action: str
+) -> None:
+    """Test every kind of action that does something new on a run is found."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "automation",
+        _repeating({"parallel": [{"action": action}]}),
+    )
+
+    assert found == [
+        {
+            "rule": "not_safe_to_repeat_when_reevaluating",
+            "where": "actions[0].parallel[0]",
+            "found": action,
+        }
+    ]
+
+
+async def test_the_old_leak_alert_is_found(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the leak alert Spook drafted before is told it notifies on every look.
+
+    It looked again at start and after a reload, and sent a new notification
+    each time a sensor was still wet. Advice: the draft stays clean, the
+    finding is listed.
+    """
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config={
+            "alias": "Water leak",
+            "triggers": [
+                {
+                    "trigger": "spook.state_changed",
+                    "options": {
+                        "domain": "binary_sensor",
+                        "device_class": "moisture",
+                        "to": "on",
+                    },
+                },
+                _started(),
+                {"trigger": "event", "event_type": "automation_reloaded"},
+            ],
+            "actions": [
+                {"variables": {"wet": "{{ ['Sink leak'] }}"}},
+                {
+                    "condition": "template",
+                    "value_template": "{{ wet | count > 0 }}",
+                },
+                {
+                    "action": "notify.mobile_app_phone",
+                    "data": {
+                        "title": "Water leak",
+                        "message": "Water detected by {{ wet | join(', ') }}.",
+                    },
+                },
+            ],
+        },
+    )
+
+    assert {
+        "rule": "notification_when_reevaluating",
+        "where": "actions[2]",
+        "found": "notify.mobile_app_phone",
+    } in result.data["lint"]
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        {"action": "notify.send_message", "data": {"message": "Water!"}},
+        {"action": "persistent_notification.create", "data": {"message": "Water!"}},
+        # Replaced on the phone, and it still alerts again.
+        {
+            "action": "notify.mobile_app_phone",
+            "data": {"message": "Water!", "data": {"tag": "leak"}},
+        },
+        # Alerting once is only read by Android, and this phone is not known.
+        {
+            "action": "notify.mobile_app_phone",
+            "data": {"message": "Water!", "data": {"tag": "leak", "alert_once": True}},
+        },
+    ],
+    ids=["send_message", "persistent", "tagged", "alert_once_unknown_phone"],
+)
+async def test_a_notification_sent_again_on_every_look_is_found(
+    call: CallTool, hass_admin_user: MockUser, step: dict[str, Any]
+) -> None:
+    """Test a notification that is a new message, or a new alert, is found."""
+    found = await _lint(call, hass_admin_user, "automation", _repeating(step))
+
+    assert found == [
+        {
+            "rule": "notification_when_reevaluating",
+            "where": "actions[0]",
+            "found": step["action"],
+        }
+    ]
+
+
+async def test_an_android_phone_told_to_alert_once_is_left_alone(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a tagged notification an Android phone alerts about once is a state.
+
+    An iPhone reads no alert_once: there it is found.
+    """
+    step = {
+        "action": "notify.mobile_app_pixel",
+        "data": {"message": "Water!", "data": {"tag": "leak", "alert_once": True}},
+    }
+    MockConfigEntry(
+        domain="mobile_app", data={"device_name": "Pixel", "os_name": "Android"}
+    ).add_to_hass(hass)
+    MockConfigEntry(
+        domain="mobile_app", data={"device_name": "iPhone", "os_name": "iOS"}
+    ).add_to_hass(hass)
+
+    assert await _lint(call, hass_admin_user, "automation", _repeating(step)) == []
+
+    step["action"] = "notify.mobile_app_iphone"
+    found = await _lint(call, hass_admin_user, "automation", _repeating(step))
+    assert [row["rule"] for row in found] == ["notification_when_reevaluating"]
+
+
+@pytest.mark.parametrize(
+    ("domain", "service"),
+    [
+        ("notify", "mobile_app_phone"),
+        ("tts", "speak"),
+        ("logbook", "log"),
+        ("media_player", "media_play_pause"),
+        ("button", "press"),
+    ],
+)
+def test_the_dry_run_and_the_linter_agree(domain: str, service: str) -> None:
+    """Test what a dry run says changes on every run is never safe to repeat."""
+    assert every_run(domain, service)
+    assert not_safe_to_repeat(domain, service)
 
 
 async def test_old_action_names_are_found_on_everything_that_taps(
@@ -1712,4 +2209,55 @@ async def test_old_action_names_are_found_on_everything_that_taps(
             "views[0].cards[0].cards[0].entities[0].double_tap_action",
             "action: call-service",
         ),
+    ]
+
+
+async def test_a_default_that_is_never_used_is_found_in_every_form(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test default after states is found with true too, and its short name."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "script",
+        _script(
+            {
+                "action": "spook.nothing",
+                "data": {
+                    "x": (
+                        "{{ states('sensor.x') | default('off', true) }}"
+                        " {{ state_attr('sensor.x', 'unit') | d('C', false) }}"
+                    )
+                },
+            }
+        ),
+    )
+
+    assert [row["found"] for row in found if row["rule"] == "default_never_used"] == [
+        "state_attr(...) | d(...)",
+        "states(...) | default(...)",
+    ]
+
+
+async def test_zero_degrees_is_found_either_way_round(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a gone temperature read as zero is found as a function and number first."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "automation",
+        _with_conditions(
+            "{{ 18 > int(states('sensor.spook_temperature'), 0) }}",
+            "{{ states('sensor.spook_temperature') | float(default=0.0) <= 0 }}",
+        ),
+    )
+
+    assert [
+        (row["where"], row["found"])
+        for row in found
+        if row["rule"] == "zero_degrees_passes"
+    ] == [
+        ("conditions[0]", "18 > states('sensor.spook_temperature') | int(0)"),
+        ("conditions[1]", "states('sensor.spook_temperature') | float(0) <= 0"),
     ]

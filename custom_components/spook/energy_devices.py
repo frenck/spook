@@ -32,6 +32,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import DOMAIN as SPOOK_DOMAIN
 from .energy_preferences import devices_without
 from .energy_tools import (
+    PLACES,
     Checked,
     async_check,
     checked_list,
@@ -267,7 +268,7 @@ def _part_of(devices: list[dict[str, Any]], statistic_id: str) -> set[str]:
     return found
 
 
-def _check_upstream(
+def check_upstream(
     devices: list[dict[str, Any]], upstream: str, statistic_ids: list[str]
 ) -> None:
     """Raise when these devices cannot be part of this one.
@@ -327,6 +328,7 @@ async def async_add_devices(
     fields: Mapping[str, str | None],
     *,
     checked: Mapping[str, Checked] | None = None,
+    place: str = "device",
 ) -> AddedDevices:
     """Put devices on the energy dashboard, or set what they have if on it.
 
@@ -338,6 +340,9 @@ async def async_add_devices(
 
     `checked` is what the energy dashboard's own check said of them, when
     the caller asked already: the recorder is asked once.
+
+    `place` is the list they go on: individual devices of electricity by
+    default, or those of water or gas. Those have no power sensor.
 
     Raises `ServiceValidationError` with why it is refused.
     """
@@ -351,9 +356,10 @@ async def async_add_devices(
                     translation_placeholders={"field": field},
                 )
 
+    key = PLACES[place].key
     manager = await async_get_manager(hass)
     listed = {
-        device["stat_consumption"] for device in (manager.data or {}).get(DEVICES) or []
+        device["stat_consumption"] for device in (manager.data or {}).get(key) or []
     }
 
     # A device on the list already is not checked again: it is there, and
@@ -362,13 +368,14 @@ async def async_add_devices(
         hass,
         [statistic_id for statistic_id in wanted if statistic_id not in listed],
         checked,
+        place,
     )
 
     # Read again, with the recorder's answer awaited in between, and nothing
     # awaited from here until it is written: a request close by may have
     # changed the list in the meantime, and that change stays.
     preferences = manager.data or {}
-    devices = [dict(device) for device in preferences.get(DEVICES) or []]
+    devices = [dict(device) for device in preferences.get(key) or []]
 
     # One that was on the list, and skipped the checks for that, may have
     # been taken off in the meantime. It would go on again unchecked.
@@ -384,6 +391,26 @@ async def async_add_devices(
 
     _check_fields(hass, devices, wanted, fields)
 
+    done = _add_or_set(hass, {**preferences, key: devices}, wanted, fields, place)
+    if not done.added and not done.changed:
+        return done
+
+    await _async_write(manager, devices, key)
+    return done
+
+
+def _add_or_set(
+    hass: HomeAssistant,
+    preferences: Mapping[str, Any],
+    wanted: list[str],
+    fields: Mapping[str, str | None],
+    place: str,
+) -> AddedDevices:
+    """Put the devices on the list in the preferences, or set what they have.
+
+    The list is changed where it is, nothing is written yet.
+    """
+    devices: list[dict[str, Any]] = preferences[PLACES[place].key]
     added: list[str] = []
     changed: list[str] = []
     for statistic_id in wanted:
@@ -397,17 +424,12 @@ async def async_add_devices(
             _check_sensor(hass, statistic_id)
             # With the devices of this call that went before it: two energy
             # sensors of one power sensor in the same call count it twice too.
-            _check_new(hass, {**preferences, DEVICES: devices}, statistic_id)
-            device = _new_device(hass, devices, statistic_id, fields)
+            _check_new(hass, preferences, statistic_id)
+            device = _new_device(hass, devices, statistic_id, fields, place)
             devices.append(device)
             added.append(statistic_id)
         elif _set_fields(device, fields):
             changed.append(statistic_id)
-
-    if not added and not changed:
-        return AddedDevices(added=[], changed=[])
-
-    await _async_write(manager, devices)
     return AddedDevices(added=added, changed=changed)
 
 
@@ -415,6 +437,7 @@ async def _async_check_sensors(
     hass: HomeAssistant,
     statistic_ids: list[str],
     checked: Mapping[str, Checked] | None,
+    place: str,
 ) -> None:
     """Raise when one of these cannot go on the energy dashboard as a device.
 
@@ -428,7 +451,7 @@ async def _async_check_sensors(
         _check_sensor(hass, statistic_id)
 
     if checked is None or not set(statistic_ids) <= set(checked):
-        checked = await async_check(hass, statistic_ids, "device")
+        checked = await async_check(hass, statistic_ids, place)
     for statistic_id in statistic_ids:
         if blocking := checked[statistic_id].blocking:
             issue_type, detail = next(iter(blocking.items()))
@@ -446,7 +469,7 @@ def _check_fields(
         _check_power(hass, devices, power, set(statistic_ids))
 
     if (upstream := fields.get("included_in_stat")) is not None:
-        _check_upstream(devices, upstream, statistic_ids)
+        check_upstream(devices, upstream, statistic_ids)
 
 
 def _new_device(
@@ -454,6 +477,7 @@ def _new_device(
     devices: list[dict[str, Any]],
     statistic_id: str,
     fields: Mapping[str, str | None],
+    place: str,
 ) -> dict[str, Any]:
     """Return a device for the list, shaped the way the settings page writes it.
 
@@ -465,7 +489,8 @@ def _new_device(
     device: dict[str, Any] = {"stat_consumption": statistic_id}
 
     if (
-        "stat_rate" not in fields
+        place == "device"
+        and "stat_rate" not in fields
         and (power := power_sensor_of(hass, statistic_id)) is not None
     ):
         try:
@@ -492,10 +517,12 @@ def _set_fields(device: dict[str, Any], fields: Mapping[str, str | None]) -> boo
     return device != before
 
 
-async def _async_write(manager: EnergyManager, devices: list[dict[str, Any]]) -> None:
+async def _async_write(
+    manager: EnergyManager, devices: list[dict[str, Any]], key: str
+) -> None:
     """Write the list of devices, checked the way the settings page's save is."""
     try:
-        checked = checked_list(DEVICES, devices)
+        checked = checked_list(key, devices)
     except probatio.Invalid as err:
         raise ServiceValidationError(
             translation_domain=SPOOK_DOMAIN,
@@ -503,38 +530,47 @@ async def _async_write(manager: EnergyManager, devices: list[dict[str, Any]]) ->
             translation_placeholders={"error": str(err)},
         ) from err
 
-    await manager.async_update({DEVICES: checked})  # type: ignore[misc]
+    await manager.async_update({key: checked})  # type: ignore[misc]
 
 
 async def async_remove_devices(
-    hass: HomeAssistant, statistic_ids: Iterable[str]
+    hass: HomeAssistant,
+    statistic_ids: Iterable[str],
+    places: Iterable[str] = ("device",),
 ) -> RemovedDevices:
     """Take devices off the energy dashboard, the way its settings page does.
 
     The devices that were part of one of them stay on, and stop saying so.
     A device that is not on it is no change. Its statistics stay, with all
     their history, as they do when it is taken off by hand.
+
+    `places` are the lists of devices to look in: electricity by default,
+    or those of water and gas too. Each list only ever points within itself.
     """
     manager = await async_get_manager(hass)
-    devices = list((manager.data or {}).get(DEVICES) or [])
-    listed = {device["stat_consumption"] for device in devices}
+    wanted = list(dict.fromkeys(statistic_ids))
 
-    removed = [
-        statistic_id
-        for statistic_id in dict.fromkeys(statistic_ids)
-        if statistic_id in listed
-    ]
-    if not removed:
-        return RemovedDevices(removed=[], no_longer_part_of=[])
+    update: dict[str, list[dict[str, Any]]] = {}
+    removed: list[str] = []
+    no_longer_part_of: list[str] = []
+    for place in places:
+        key = PLACES[place].key
+        devices = list((manager.data or {}).get(key) or [])
+        listed = {device["stat_consumption"] for device in devices}
+        if not (
+            gone := [statistic_id for statistic_id in wanted if statistic_id in listed]
+        ):
+            continue
 
-    no_longer_part_of = [
-        device["stat_consumption"]
-        for device in devices
-        if device.get("included_in_stat") in removed
-        and device["stat_consumption"] not in removed
-    ]
+        removed.extend(gone)
+        no_longer_part_of.extend(
+            device["stat_consumption"]
+            for device in devices
+            if device.get("included_in_stat") in gone
+            and device["stat_consumption"] not in gone
+        )
+        update[key] = devices_without(devices, set(gone))
 
-    await manager.async_update(  # type: ignore[misc]
-        {DEVICES: devices_without(devices, set(removed))}
-    )
+    if update:
+        await manager.async_update(update)  # type: ignore[arg-type]
     return RemovedDevices(removed=removed, no_longer_part_of=no_longer_part_of)
