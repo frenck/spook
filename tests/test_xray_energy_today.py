@@ -739,6 +739,53 @@ def test_statistics_up_to_now(
     assert asked == [now, now]
 
 
+def test_an_imported_hour_not_over_yet(
+    midnight: datetime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test an hour going on now is no hour yet, even when imported.
+
+    Its five minutes count, and today goes as far as they do.
+    """
+    now = midnight + timedelta(hours=13, minutes=20)
+    hour = midnight + timedelta(hours=13)
+
+    def _row(start: datetime, minutes: int, change: float) -> dict[str, Any]:
+        return {
+            "start": start.timestamp(),
+            "end": (start + timedelta(minutes=minutes)).timestamp(),
+            "change": change,
+        }
+
+    def _statistics(
+        _hass: Any,
+        _start: datetime,
+        _end: datetime,
+        _ids: Any,
+        period: str,
+        *_args: Any,
+    ) -> dict[str, Any]:
+        if period == "hour":
+            return {"sensor.grid_import": [_row(hour, 60, 5.0)]}
+        return {
+            "sensor.grid_import": [
+                _row(hour + timedelta(minutes=minutes), 5, 0.1)
+                for minutes in (0, 5, 10, 15)
+            ]
+        }
+
+    monkeypatch.setattr(xray_energy, "statistics_during_period", _statistics)
+
+    periods, until = xray_energy.changes_since(
+        None,  # type: ignore[arg-type]
+        {"sensor.grid_import"},
+        midnight,
+        now,
+    )
+
+    assert sum(periods["sensor.grid_import"].values()) == pytest.approx(0.4)
+    assert until == now
+
+
 async def test_one_question_for_every_statistic(hass: HomeAssistant) -> None:
     """Test the statistics a question about today asks for, all at once.
 

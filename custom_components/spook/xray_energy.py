@@ -962,7 +962,7 @@ def changes_since(
     until: float | None = None
     for statistic_id in statistic_ids:
         rows = _rows_of(
-            hours.get(statistic_id, []), fives.get(statistic_id, []), first_hour
+            hours.get(statistic_id, []), fives.get(statistic_id, []), first_hour, now
         )
         if not rows:
             continue
@@ -979,13 +979,15 @@ def _rows_of(
     hours: Iterable[Mapping[str, Any]],
     fives: Iterable[Mapping[str, Any]],
     first_hour: datetime,
+    now: datetime,
 ) -> list[Mapping[str, Any]]:
     """Return the rows of one statistic: its hours, then five minutes after.
 
     A row without a change, of a statistic without a sum, is no row: not
-    0 kWh, and not how far the statistics go.
+    0 kWh, and not how far the statistics go. Neither is an hour not over
+    yet, which only an import makes: its five minutes say it instead.
     """
-    rows = [row for row in hours if _has_change(row)]
+    rows = [row for row in hours if _has_change(row) and row["end"] <= now.timestamp()]
     last_hour = max((row["end"] for row in rows), default=first_hour.timestamp())
     return [
         *rows,
