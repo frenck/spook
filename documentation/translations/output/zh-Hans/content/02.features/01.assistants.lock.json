@@ -278,11 +278,12 @@
     },
     {
       "id": "radios",
-      "hash": "0637c3ddf10d0cbf",
-      "source": "3a2ffaca32ff273b",
+      "hash": "0eac60bcaa83896a",
+      "source": "2ebb3cb35689040c",
       "glossary": {
         "Ping device": "Ping 设备",
         "Re-interview device": "重新问询设备",
+        "Make preferred network": "设定首选网络",
         "action": "动作",
         "device": "设备",
         "integration": "集成",
@@ -290,7 +291,7 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "home-assistant-labs",

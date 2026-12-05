@@ -256,18 +256,19 @@
     },
     {
       "id": "radios",
-      "hash": "41330b672b961333",
-      "source": "3a2ffaca32ff273b",
+      "hash": "f61df71b1395abfe",
+      "source": "2ebb3cb35689040c",
       "glossary": {
         "Ping device": "Gerät anpingen",
         "Re-interview device": "Gerät erneut abfragen",
+        "Make preferred network": "Zum bevorzugten Netzwerk machen",
         "action": "Aktion",
         "device": "Gerät",
         "integration": "Integration",
         "state": "Zustand"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "home-assistant-labs",
