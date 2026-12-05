@@ -572,13 +572,17 @@ class HomeFlows:
     home: float | None = None
 
 
-def home_use(flows: HomeFlows) -> float:
+def home_use(flows: HomeFlows, *, signed: bool = False) -> float:
     """Return what the home used, the way the energy dashboard works it out.
 
     The same sum as the frontend's `computeConsumptionSingle`: what came
     from the grid, the sun and the batteries, minus what went to the grid
     and into the batteries. A home meter, when there is one, is the answer.
     A battery flow over a meter the settings do not have stays out.
+
+    Never below zero, unless `signed`: the energy view adds up each period
+    of a day as it is, below zero too (`energy.ts:2237`). A home meter is
+    never below zero.
     """
     if flows.home is not None:
         return max(flows.home, 0.0)
@@ -600,7 +604,8 @@ def home_use(flows: HomeFlows) -> float:
             flow["battery_to_grid"] if flows.to_grid is not None else 0.0
         )
 
-    return max(from_grid + solar + from_battery - to_grid - to_battery, 0.0)
+    used = from_grid + solar + from_battery - to_grid - to_battery
+    return used if signed else max(used, 0.0)
 
 
 @dataclass(slots=True)
@@ -920,8 +925,8 @@ def changes_since(
 ) -> tuple[dict[str, dict[float, float]], datetime | None]:
     """Return how much each statistic went up since `since`, and up to when.
 
-    By statistic, what it went up in each period, by the start of the
-    period as a timestamp. Hours first, then the five minutes after the
+    By statistic, what it went up in each hour, by the start of the hour as
+    a timestamp; the hour going on now holds its five minutes so far. Hours first, then the five minutes after the
     last hour compiled: the hour going on now is compiled only once it is
     over, five minutes are compiled every five minutes. Run in the
     recorder's threads.
@@ -943,37 +948,43 @@ def changes_since(
         hass, recent, None, statistic_ids, "5minute", _IN_KWH, {"change"}
     )
 
-    # A row without a change, of a statistic without a sum, is no row: not
-    # 0 kWh, and not how far the statistics go.
-    hours = {
-        statistic_id: [row for row in rows if _has_change(row)]
-        for statistic_id, rows in hours.items()
-    }
-    # One last hour for all, so the periods of all statistics line up: the
-    # home is worked out period by period.
-    last_hour = max(
-        (row["end"] for rows in hours.values() for row in rows),
-        default=first_hour.timestamp(),
-    )
-
     periods: dict[str, dict[float, float]] = {}
     until: float | None = None
     for statistic_id in statistic_ids:
-        rows = [
-            *hours.get(statistic_id, []),
-            *(
-                row
-                for row in fives.get(statistic_id, [])
-                if row["start"] >= last_hour and _has_change(row)
-            ),
-        ]
+        rows = _rows_of(
+            hours.get(statistic_id, []), fives.get(statistic_id, []), first_hour
+        )
         if not rows:
             continue
-        periods[statistic_id] = {row["start"]: row["change"] for row in rows}
+        # By the hour each row falls in, so the periods of all statistics
+        # line up, also of one whose hours lag behind another's: the home
+        # is worked out period by period.
+        by_hour: dict[float, float] = defaultdict(float)
+        for row in rows:
+            by_hour[row["start"] - row["start"] % 3600] += row["change"]
+        periods[statistic_id] = dict(by_hour)
         last = max(row["end"] for row in rows)
         until = last if until is None else max(until, last)
 
     return periods, None if until is None else dt_util.utc_from_timestamp(until)
+
+
+def _rows_of(
+    hours: Iterable[Mapping[str, Any]],
+    fives: Iterable[Mapping[str, Any]],
+    first_hour: datetime,
+) -> list[Mapping[str, Any]]:
+    """Return the rows of one statistic: its hours, then five minutes after.
+
+    A row without a change, of a statistic without a sum, is no row: not
+    0 kWh, and not how far the statistics go.
+    """
+    rows = [row for row in hours if _has_change(row)]
+    last_hour = max((row["end"] for row in rows), default=first_hour.timestamp())
+    return [
+        *rows,
+        *(row for row in fives if row["start"] >= last_hour and _has_change(row)),
+    ]
 
 
 def _first_hour_from(moment: datetime) -> datetime:
@@ -1044,8 +1055,10 @@ def home_today(
             for part, statistic_id in parts
             if part != "home" or start in periods.get(statistic_id, {})
         ]
-        used += home_use(_flows_of(in_period))
-    return used, missing
+        used += home_use(_flows_of(in_period), signed=True)
+    # A period below zero counts as it is, like the energy view adds them
+    # up (`energy.ts:2237`). Only the day as a whole is never below zero.
+    return max(used, 0.0), missing
 
 
 async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyToday:

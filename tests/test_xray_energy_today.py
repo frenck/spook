@@ -546,6 +546,33 @@ def test_a_home_meter_with_an_hour_missing() -> None:
     assert missing == []
 
 
+def test_a_period_sending_more_than_the_sun_made() -> None:
+    """Test a period that comes out below zero counts below zero, like the dashboard.
+
+    The energy view adds up each period as it is (`energy.ts:2237`): half a
+    kWh from the sun and a whole one to the grid, then a kWh from the grid,
+    is half a kWh, not one.
+    """
+    sources = [
+        _source(
+            "grid", {"from_grid": "sensor.grid_import", "to_grid": "sensor.grid_export"}
+        ),
+        _source("solar", {"solar": "sensor.solar_energy"}),
+    ]
+    hour = 3600.0
+
+    home, _missing = home_today(
+        sources,
+        {
+            "sensor.grid_import": {0.0: 0.0, hour: 1.0},
+            "sensor.grid_export": {0.0: 1.0, hour: 0.0},
+            "sensor.solar_energy": {0.0: 0.5, hour: 0.0},
+        },
+    )
+
+    assert home == pytest.approx(0.5)
+
+
 def _source(kind: str, energy: dict[str, str]) -> EnergySource:
     """Return a source of the energy settings, with its energy only."""
     return EnergySource(
@@ -558,6 +585,57 @@ def _source(kind: str, energy: dict[str, str]) -> EnergySource:
         device_id=None,
         area_id=None,
     )
+
+
+def test_a_statistic_an_hour_behind(
+    midnight: datetime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a statistic whose last hour lags behind another's keeps its minutes.
+
+    The grid, imported, has the hour from 12:00; the kettle only the hour
+    before, and five minutes since 12:00. Each by the hour it falls in, so
+    the periods of both line up.
+    """
+    eleven = (midnight + timedelta(hours=11)).timestamp()
+    noon, one = eleven + 3600, eleven + 7200
+    hours = {
+        "sensor.grid_import": [{"start": noon, "end": one, "change": 1.0}],
+        "sensor.kettle_energy": [{"start": eleven, "end": noon, "change": 1.0}],
+    }
+    fives = {
+        "sensor.grid_import": [
+            {"start": one + 300 * step, "end": one + 300 * (step + 1), "change": 0.1}
+            for step in range(4)
+        ],
+        "sensor.kettle_energy": [
+            {"start": noon + 300 * step, "end": noon + 300 * (step + 1), "change": 0.1}
+            for step in range(16)
+        ],
+    }
+    monkeypatch.setattr(
+        xray_energy,
+        "statistics_during_period",
+        lambda _hass, start, _end, ids, period, *_args: {
+            statistic_id: [
+                row
+                for row in (hours if period == "hour" else fives)[statistic_id]
+                if row["start"] >= start.timestamp()
+            ]
+            for statistic_id in ids
+        },
+    )
+
+    periods, _until = xray_energy.changes_since(
+        None,  # type: ignore[arg-type]
+        set(hours),
+        midnight,
+        midnight + timedelta(hours=13, minutes=20),
+    )
+
+    assert periods["sensor.kettle_energy"] == pytest.approx(
+        {eleven: 1.0, noon: 1.2, one: 0.4}
+    )
+    assert periods["sensor.grid_import"] == pytest.approx({noon: 1.0, one: 0.4})
 
 
 async def test_one_question_for_every_statistic(hass: HomeAssistant) -> None:
