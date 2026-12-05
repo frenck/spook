@@ -8853,6 +8853,8 @@
           "place_at_least": "I can place at least {value} of it.",
           "placed": "Placed {value}",
           "not_placed": "Not placed {value}",
+          "no_room": "Meters in no room, on no device: {value}.",
+          "no_room_at_least": "Meters in no room, on no device: at least {value}.",
           "say_most_now": "{device} uses the most right now.",
           "say_most_today": "{device} used the most today.",
           "say_nothing_one": "Nothing measures in one room, so I cannot place everything.",

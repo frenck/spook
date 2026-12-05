@@ -36,25 +36,35 @@ const language = computed(() => hass.value.language || "en");
 // with sensors nothing adds up. By name where the numbers are the same.
 const order = (room: EnergyRoom) => (room.counted ? (room.value ?? -1) : -2);
 
+// No room yet is a row too once something there measures: its meters
+// count in what the home places, so its number belongs in the list.
 const rows = computed(() =>
   [...props.reading.rooms.values()]
-    .filter(
-      (room): room is EnergyRoom & { area: NonNullable<EnergyRoom["area"]> } =>
-        room.area !== null && !room.nothing,
-    )
-    .sort(
-      (one, other) =>
-        order(other) - order(one) ||
-        one.area.name.localeCompare(other.area.name, language.value),
+    .filter((room) =>
+      room.area === null ? room.counted || room.notCounted > 0 : !room.nothing,
     )
     .map((room) => ({
       room,
+      key: room.area?.id ?? "",
+      name: room.area?.name ?? t("xray.corner.title"),
+      icon: room.area ? areaIcon(room.area.icon) : "i-mdi-help-circle-outline",
+      path: room.area
+        ? `/xray/area/${encodeURIComponent(room.area.id)}`
+        : "/xray/no-room",
+    }))
+    .sort(
+      (one, other) =>
+        order(other.room) - order(one.room) ||
+        one.name.localeCompare(other.name, language.value),
+    )
+    .map((row) => ({
+      ...row,
       amount:
-        room.counted && room.value !== null
-          ? amountOf(room.value, props.reading.when, language.value)
+        row.room.counted && row.room.value !== null
+          ? amountOf(row.room.value, props.reading.when, language.value)
           : undefined,
-      share: shareSentence(room, props.reading.when, t),
-      foot: rowSentence(room, props.reading.when, props.reading.setUp, t),
+      share: shareSentence(row.room, props.reading.when, t),
+      foot: rowSentence(row.room, props.reading.when, props.reading.setUp, t),
     })),
 );
 
@@ -98,13 +108,13 @@ const nothing = computed(() =>
         >
           <li
             v-for="row in rows"
-            :key="row.room.area.id"
+            :key="row.key"
             class="border-t border-default first:border-t-0"
-            :data-xray-energy-row="row.room.area.id"
+            :data-xray-energy-row="row.key"
           >
             <RouterLink
               :to="{
-                path: `/xray/area/${encodeURIComponent(row.room.area.id)}`,
+                path: row.path,
                 query: keptQuery(route.query),
               }"
               class="group flex items-center gap-3 px-3.5 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
@@ -113,11 +123,11 @@ const nothing = computed(() =>
                 class="grid size-9.5 shrink-0 place-items-center rounded-[10px] border border-accented bg-muted text-default"
                 aria-hidden="true"
               >
-                <UIcon :name="areaIcon(row.room.area.icon)" class="size-5" />
+                <UIcon :name="row.icon" class="size-5" />
               </span>
               <span class="min-w-0 flex-1 leading-snug">
                 <span class="block text-[14px] font-semibold text-highlighted">
-                  {{ row.room.area.name }}
+                  {{ row.name }}
                 </span>
                 <span
                   class="xray-energy-foot block text-[12.5px]!"

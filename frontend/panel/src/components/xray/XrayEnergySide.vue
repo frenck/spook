@@ -51,6 +51,23 @@ const ghost = computed(() =>
     : t("xray.energy.side.say_not_set_up"),
 );
 
+// Meters in no room, on no device either: the picture has no No room yet
+// corner for them, so their number is said here. Beside the list, their
+// row says it.
+const noRoom = computed(() => {
+  const room = props.reading.rooms.get(null);
+  if (props.inList || !room?.counted || room.devices > 0) {
+    return undefined;
+  }
+  if (room.value === null) {
+    return t(`xray.energy.tile.unknown_${when.value}`);
+  }
+  const value = amountText(room.value, when.value, language.value);
+  return room.atLeast
+    ? t("xray.energy.side.no_room_at_least", { value })
+    : t("xray.energy.side.no_room", { value });
+});
+
 const missing = computed(() =>
   missingNames(props.reading.homeMissing, props.energy.sources, t),
 );
@@ -159,6 +176,14 @@ const openEnergy = (event: MouseEvent) => {
     />
 
     <p
+      v-if="noRoom"
+      class="text-[12.5px] leading-snug text-muted"
+      data-xray-energy-no-room
+    >
+      {{ noRoom }}
+    </p>
+
+    <p
       v-if="reading.over || reading.partsOver"
       class="text-[12.5px] leading-snug text-muted"
       data-xray-energy-over
@@ -223,7 +248,11 @@ const openEnergy = (event: MouseEvent) => {
           <RouterLink
             :to="{
               path: focusPath(user.id),
-              query: { view: inList ? 'list' : 'picture', lens: 'energy' },
+              query: {
+                view: inList ? 'list' : 'picture',
+                lens: 'energy',
+                ...(when === 'today' ? { energy: 'today' } : {}),
+              },
             }"
             class="group flex items-center gap-3 py-2.5 focus-visible:outline-2 focus-visible:outline-primary"
           >

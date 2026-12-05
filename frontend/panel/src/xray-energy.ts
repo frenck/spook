@@ -15,6 +15,7 @@
 import type { HassEntity } from "@spook/shared/hass";
 import type {
   XrayEnergy,
+  XrayEnergyMeter,
   XrayEnergySource,
 } from "@spook/shared/websocket/xray-energy";
 
@@ -428,4 +429,87 @@ export const powerNow = (
     over: home !== null && placedValue !== null && placed.total.value > home,
     watts,
   };
+};
+
+/**
+ * Whether a meter above it, on the same device, has a number right now:
+ * like a power strip measuring in all and per outlet. What the device uses
+ * is the strip's, not the strip's and its outlets'. A port of
+ * `covered_on_its_device` in `xray_energy.py`.
+ */
+const coveredNow = (
+  meter: XrayEnergyMeter,
+  meters: ReadonlyMap<string, XrayEnergyMeter>,
+  partOf: ReadonlyMap<string, string | null>,
+  watts: ReadonlyMap<string, number | null>,
+  deviceOf: (entityId: string | null) => string | null,
+): boolean => {
+  const seen = new Set([meter.energy]);
+  let parent = partOf.get(meter.energy) ?? null;
+  while (parent !== null && !seen.has(parent)) {
+    seen.add(parent);
+    const up = meters.get(parent);
+    if (up === undefined) {
+      return false;
+    }
+    if (
+      deviceOf(up.power) === deviceOf(meter.power) &&
+      up.power !== null &&
+      (watts.get(up.power) ?? null) !== null
+    ) {
+      return true;
+    }
+    parent = partOf.get(up.energy) ?? null;
+  }
+  return false;
+};
+
+/**
+ * What each device uses right now, by device ID, for "using the most". The
+ * meters on the grid and the inverter measure where power comes from, so
+ * they use nothing here, and a meter a meter above on its device covers
+ * counts once. Without energy settings nothing is added up: a device shows
+ * the biggest of its power sensors.
+ */
+export const devicesNow = (
+  energy: XrayEnergy,
+  watts: ReadonlyMap<string, number | null>,
+): Map<string, number> => {
+  const sensorOf = new Map(
+    energy.sensors.map((sensor) => [sensor.entity_id, sensor]),
+  );
+  const deviceOf = (entityId: string | null) =>
+    entityId === null ? null : (sensorOf.get(entityId)?.device ?? null);
+  const meters = new Map(energy.meters.map((meter) => [meter.energy, meter]));
+  const meterOf = new Map(
+    energy.meters
+      .filter((meter) => meter.power !== null)
+      .map((meter) => [meter.power!, meter]),
+  );
+  const partOf = partOfNow(energy);
+
+  const used = new Map<string, number>();
+  for (const [device, its] of Object.entries(energy.devices)) {
+    const known = its.its_power
+      .filter((entityId) => !sensorOf.get(entityId)?.source)
+      .filter((entityId) => {
+        const meter = meterOf.get(entityId);
+        return (
+          meter === undefined ||
+          !coveredNow(meter, meters, partOf, watts, deviceOf)
+        );
+      })
+      .map((entityId) => watts.get(entityId) ?? null)
+      .filter((value) => value !== null);
+    if (known.length === 0) {
+      continue;
+    }
+    used.set(
+      device,
+      energy.set_up
+        ? known.reduce((sum, value) => sum + value, 0)
+        : Math.max(...known),
+    );
+  }
+  return used;
 };

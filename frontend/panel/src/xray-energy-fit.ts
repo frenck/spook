@@ -4,7 +4,8 @@
  * its number does not fit beside it, the number moves to a line of its
  * own; a sentence that does not fit on one line wraps to two.
  *
- * The layout places the tiles before they are drawn, so this guesses the
+ * A name longer than its tile wraps as well. The layout places the tiles
+ * before they are drawn, so this guesses the
  * width of a text from its length, on the wide side: a tile with a line to
  * spare beats a name with an ellipsis.
  */
@@ -89,7 +90,12 @@ export const energyTileHeight = (
       widthOf(wide.unit, 11) +
       (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 11) + 4 : 0)
     : widthOf(String(room.devices), 12);
-  const head = name + 4 + right > inner ? 2 * HEAD_LINE : HEAD_LINE;
+  // A name too long for its tile wraps too, beside its icon.
+  const nameLines = Math.max(1, Math.ceil(name / inner));
+  const head =
+    nameLines === 1 && name + 4 + right <= inner
+      ? HEAD_LINE
+      : (nameLines + 1) * HEAD_LINE;
 
   // The sentences: each wraps as far as it has to.
   const extra = (text: string | undefined, size: number) =>

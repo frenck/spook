@@ -18,7 +18,7 @@ import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { Icon } from "./spook-icons";
 import type { DrawnArea, Home } from "./xray";
 import { deviceIcon } from "./xray-area-icons";
-import { powerNow, valueOf } from "./xray-energy";
+import { devicesNow, powerNow, valueOf } from "./xray-energy";
 
 /** What the lens looks at: power right now, or energy since midnight. */
 export type EnergyWhen = "now" | "today";
@@ -237,11 +237,11 @@ export const readEnergyHome = (
       measuring: inRoom,
       devices: deviceIds.length,
       missing: counted ? (missingIn.get(id) ?? 0) : 0,
-      missingDevices: counted
-        ? new Set(
-            deviceIds.map(stand).filter((device) => missingDevices.has(device)),
-          )
-        : new Set(),
+      // By the device, not the room the sensor counts in: a sensor can be
+      // in another room than its device.
+      missingDevices: new Set(
+        deviceIds.map(stand).filter((device) => missingDevices.has(device)),
+      ),
       notCounted,
       nothing: inRoom.size === 0 && !counted && !sensorsIn.has(id),
     };
@@ -273,22 +273,11 @@ export const readEnergyHome = (
     }
   }
 
-  const sourceSensors = new Set(
-    energy.sensors
-      .filter((sensor) => sensor.source)
-      .map((sensor) => sensor.entity_id),
-  );
   const usage = new Map<string, number>();
   if (now) {
-    for (const [device, its] of Object.entries(energy.devices)) {
-      const watts = its.its_power
-        .filter((entityId) => !sourceSensors.has(entityId))
-        .map((entityId) => now.watts.get(entityId) ?? null)
-        .filter((value) => value !== null);
-      if (watts.length > 0) {
-        const id = stand(device);
-        usage.set(id, (usage.get(id) ?? 0) + watts.reduce((a, b) => a + b, 0));
-      }
+    for (const [device, watts] of devicesNow(energy, now.watts)) {
+      const id = stand(device);
+      usage.set(id, (usage.get(id) ?? 0) + watts);
     }
   } else if (today?.statistics) {
     for (const [device, used] of Object.entries(today.devices)) {

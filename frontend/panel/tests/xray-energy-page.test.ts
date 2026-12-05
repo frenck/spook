@@ -444,6 +444,17 @@ describe("Today", () => {
     );
   });
 
+  it("keeps Today on the way to a device that used the most", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy&energy=today",
+    );
+
+    const link = wrapper.find("[data-xray-energy-most] a");
+    expect(link.attributes("href")).toContain("energy=today");
+  });
+
   it("asks the recorder again every five minutes, and stops once it goes", async () => {
     const { hass, callWS } = home();
     const { wrapper } = await mountPanel(
@@ -546,6 +557,51 @@ describe("the list", () => {
       wrapper.find("[data-xray-energy-row=kitchen] .xray-energy-foot").text(),
     ).toContain(
       "<component.spook.config_panel.xray.energy.tile.measured_missing_now",
+    );
+  });
+
+  it("lists meters in no room as No room yet, and says them beside the picture", async () => {
+    const energy = structuredClone(ENERGY);
+    energy.meters.push(
+      meter("template", "", {
+        area: null,
+        device: null,
+        power: "sensor.template_power",
+      }),
+    );
+    energy.sensors.push(
+      sensor("sensor.template_power", null, "", { device: null }),
+    );
+    const fake = home(energy);
+    fake.hass.states["sensor.template_power"] = power(
+      "sensor.template_power",
+      "70",
+    );
+
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=list&lens=energy",
+    );
+    const row = wrapper.find('[data-xray-energy-row=""]');
+    expect(row.text()).toContain(
+      "<component.spook.config_panel.xray.corner.title>",
+    );
+    expect(row.find("a").attributes("href")).toContain("/xray/no-room");
+    expect(row.find("[data-xray-energy-value]").text()).toBe("70W");
+
+    // No device in no room, so no corner: the side says their number.
+    const other = home(energy);
+    other.hass.states["sensor.template_power"] = power(
+      "sensor.template_power",
+      "70",
+    );
+    const picture = await mountPanel(
+      other.hass,
+      "/xray?view=picture&lens=energy",
+    );
+    expect(picture.wrapper.find("[data-xray-corner]").exists()).toBe(false);
+    expect(picture.wrapper.find("[data-xray-energy-no-room]").text()).toBe(
+      '<component.spook.config_panel.xray.energy.side.no_room {"value":"70 W"}>',
     );
   });
 

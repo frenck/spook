@@ -24,7 +24,7 @@ import {
 } from "../../xray";
 import { energyTileHeight } from "../../xray-energy-fit";
 import { readEnergyHome, type EnergyWhen } from "../../xray-energy-home";
-import { amountOf, footSentence } from "../../xray-energy-words";
+import { amountOf, amountText, footSentence } from "../../xray-energy-words";
 import XrayBar from "./XrayBar.vue";
 import XrayEnergyList from "./XrayEnergyList.vue";
 import XrayEnergySide from "./XrayEnergySide.vue";
@@ -88,6 +88,24 @@ const noRoomAmount = computed(() =>
     ? amountOf(noRoom.value.value, props.when, language.value)
     : undefined,
 );
+// What a screen reader hears for No room yet: its devices, its number and
+// what its foot says, as a tile says it.
+const noRoomLabel = computed(() => {
+  const said = [t("xray.corner.label", { count: props.home.noRoom.length })];
+  if (noRoomAmount.value && noRoom.value.value !== null) {
+    const value = amountText(noRoom.value.value, props.when, language.value);
+    said.push(
+      noRoom.value.atLeast
+        ? t("xray.energy.tile.label_at_least", { value })
+        : t("xray.energy.tile.label_value", { value }),
+    );
+  }
+  if (noRoomFoot.value) {
+    said.push(noRoomFoot.value.text);
+  }
+  return said.join(" ");
+});
+
 const noRoomFoot = computed(() =>
   noRoom.value.counted || noRoom.value.notCounted > 0
     ? footSentence(noRoom.value, props.when, reading.value.setUp, t)
@@ -127,6 +145,7 @@ const noRoomFoot = computed(() =>
         :home="home"
         :layout="layout"
         :heard-of="() => []"
+        :corner-label="noRoomLabel"
       >
         <template #tile="{ tile }">
           <XrayEnergyTile

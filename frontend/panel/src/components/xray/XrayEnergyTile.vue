@@ -103,12 +103,12 @@ const label = computed(() => {
       class="flex min-h-5 flex-wrap items-center gap-x-1 gap-y-0.5 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
       aria-hidden="true"
     >
-      <span class="flex max-w-full min-w-0 items-center gap-1.75">
+      <span class="flex max-w-full min-w-0 items-start gap-1.75">
         <UIcon
           :name="areaIcon(area.icon)"
-          class="size-4.5 shrink-0 text-(--xray-muted)"
+          class="mt-0.25 size-4.5 shrink-0 text-(--xray-muted)"
         />
-        <span class="truncate">{{ area.name }}</span>
+        <span class="min-w-0 break-words">{{ area.name }}</span>
       </span>
       <span
         v-if="room.counted && amount"

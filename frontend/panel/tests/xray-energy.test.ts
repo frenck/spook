@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  devicesNow,
   homePower,
   place,
   powerNow,
@@ -237,5 +238,80 @@ describe("powerNow", () => {
 
     expect(now.over).toBe(true);
     expect(now.notPlaced).toBe(0);
+  });
+});
+
+describe("devicesNow", () => {
+  // A power strip that measures in all, and one of its outlets on its own:
+  // both on the strip's device, the outlet's meter counted inside the strip.
+  const strip = (setUp = true): XrayEnergy => ({
+    set_up: setUp,
+    sources: [],
+    meters: setUp
+      ? [
+          {
+            energy: "sensor.strip_energy",
+            power: "sensor.strip_power",
+            name: null,
+            included_in: null,
+            energy_only: false,
+            minus_now: ["sensor.outlet_power"],
+            device: "strip",
+            area: "office",
+          },
+          {
+            energy: "sensor.outlet_energy",
+            power: "sensor.outlet_power",
+            name: null,
+            included_in: "sensor.strip_energy",
+            energy_only: false,
+            minus_now: [],
+            device: "strip",
+            area: "office",
+          },
+        ]
+      : [],
+    sensors: ["sensor.strip_power", "sensor.outlet_power"].map((entityId) => ({
+      entity_id: entityId,
+      kind: "power" as const,
+      device: "strip",
+      area: "office",
+      counted: setUp,
+      source: false,
+      statistics: true,
+    })),
+    devices: {
+      strip: {
+        its_power: ["sensor.strip_power", "sensor.outlet_power"],
+        energy: [],
+      },
+    },
+  });
+
+  it("counts a strip once, not the strip and its outlet", () => {
+    const watts = new Map([
+      ["sensor.strip_power", 500],
+      ["sensor.outlet_power", 300],
+    ]);
+
+    expect(devicesNow(strip(), watts).get("strip")).toBe(500);
+  });
+
+  it("counts the outlet when the strip has no number", () => {
+    const watts = new Map<string, number | null>([
+      ["sensor.strip_power", null],
+      ["sensor.outlet_power", 300],
+    ]);
+
+    expect(devicesNow(strip(), watts).get("strip")).toBe(300);
+  });
+
+  it("adds nothing up without energy settings: the biggest sensor", () => {
+    const watts = new Map([
+      ["sensor.strip_power", 100],
+      ["sensor.outlet_power", 60],
+    ]);
+
+    expect(devicesNow(strip(false), watts).get("strip")).toBe(100);
   });
 });
