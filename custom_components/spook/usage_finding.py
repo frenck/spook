@@ -1758,7 +1758,7 @@ async def async_read_automation_or_script(
             else {}
         )
         role_touches = (
-            _touches_by_role(raw_config, domain, step_touches, roles)
+            _touches_by_role(raw_config, domain, step_touches, roles, touches)
             if raw_config
             else {}
         )
@@ -1875,6 +1875,7 @@ def _touches_by_role(
     domain: str,
     step_touches: StepTouches,
     roles: Mapping[tuple[str, str], frozenset[Role]],
+    touches: Mapping[tuple[str, str], Touches],
 ) -> dict[tuple[str, str], dict[Role, Touches | None]]:
     """Return what each role can touch through the areas, floors and labels it names.
 
@@ -1885,11 +1886,13 @@ def _touches_by_role(
 
     For every one of them, also those with one role: the kitchen by its ID
     in a trigger and by an alias in an action are one room. With one role
-    between them and no lookup in the bindings, the place's own reach
-    already says it.
+    between them, the place's own reach in `touches` already says it, as
+    long as that holds to a filter for each of them. A lookup anywhere,
+    like in a variable or the description, makes it reach everything.
     """
     ways = [way for way in roles if way[0] in _TEMPLATE_LOOKUPS]
-    if not ways:
+    roles_between_them = {role for way in ways for role in roles[way]}
+    if len(roles_between_them) <= 1 and all(way in touches for way in ways):
         return {}
 
     parts = (
@@ -1899,19 +1902,17 @@ def _touches_by_role(
     )
     # A lookup only a binding makes takes no role, like a value only a
     # binding names: it does not make a role reach everything in there.
-    # It does make the place's own reach everything, so then even one role
-    # needs its own.
     by_bindings = _looked_up(parts.bindings) if parts.bindings else set()
-    roles_between_them = {role for way in ways for role in roles[way]}
-    if len(roles_between_them) <= 1 and not by_bindings:
-        return {}
-
     by_role: dict[tuple[str, str], dict[Role, Touches | None]] = {
         way: {} for way in ways
     }
-    for role, part in parts.parts.items():
-        only_by_bindings = by_bindings - _looked_up(parts.bare.get(role, {}))
-        in_part = _touched_by_steps(part, step_touches, only_by_bindings)
+    # Only the parts of the roles they have: no other one is asked about.
+    for role in roles_between_them & parts.parts.keys():
+        in_part = _touched_by_steps(
+            parts.parts[role],
+            step_touches,
+            by_bindings - _looked_up(parts.bare.get(role, {})),
+        )
         for way, role_touches in by_role.items():
             role_touches[role] = in_part.get(way)
     return by_role
