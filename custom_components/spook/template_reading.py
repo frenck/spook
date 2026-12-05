@@ -2595,11 +2595,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if self._writing and not self._names_nothing(node.filter, env):
                 self._doubt(_WRITTEN, f"filter block | {node.filter.name}")
             # A lookup filter looks up the text the body renders, which is
-            # not followed either.
-            if (
-                lookup := LOOKUPS.get(node.filter.name)
-            ) is not None and lookup.as_filter:
-                self._may_look_up(f"filter block | {node.filter.name}")
+            # not followed either. The first filter of a chain is handed the
+            # body: `{% filter states | lower %}`.
+            first = node.filter
+            while isinstance(first.node, nodes.Filter):
+                first = first.node
+            if first.node is None and _is_lookup(first.name, "as_filter"):
+                self._may_look_up(f"filter block | {first.name}")
             return _carried_out(env, self._quietly(node.body, env))
 
         if isinstance(node, nodes.With):
@@ -2827,6 +2829,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._may_look_up(f"{name}()")
         elif isinstance(node, nodes.Filter) and _is_lookup(node.name, "as_filter"):
             self._may_look_up(f"| {node.name}")
+        elif (
+            isinstance(node, nodes.Filter)
+            and (named := _runs_on_each(node)) is not None
+        ):
+            self._may_look_up(f"| {node.name}('{named}')")
         elif isinstance(node, nodes.Test) and _is_lookup(node.name, "as_test"):
             self._may_look_up(f"is {node.name}")
 
@@ -3043,7 +3050,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             root = _root_of(callee)
             if not isinstance(root, nodes.Name) or self._may_be_own(root.name, env):
                 self._may_look_up(f".{callee.attr}()")
-        elif _as_function_of(callee) is None:
+        elif (as_function := _as_function_of(callee)) is None or (
+            self._macro_named(as_function) is None
+        ):
+            # Picked with `[...]`, or a macro the reader cannot tell here,
+            # like one in a scope of its own.
             self._may_look_up(f"{type(callee).__name__}()")
 
     def _is_a_method(self, callee: nodes.Getattr, env: _Env | None) -> bool:
@@ -3085,7 +3096,41 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 seen.add(id(value))
                 if (record := _in_force(value.name, where)) is not None:
                     waiting.extend((bound.node, bound.env) for bound in record.bound)
+            elif isinstance(value, nodes.Getattr) and id(value) not in seen:
+                # `f.inner`, where `f` is `{'inner': {...}}`: what it holds
+                # under that key.
+                seen.add(id(value))
+                waiting.extend(
+                    (held, where)
+                    for held in self._held_under(value.node, value.attr, where)
+                )
         return found
+
+    def _held_under(
+        self, node: nodes.Node, key: str, env: _Env | None
+    ) -> list[nodes.Node]:
+        """Return what a mapping or namespace the template writes holds under a key."""
+        held: list[nodes.Node] = []
+        seen: set[int] = set()
+        waiting = [(node, env)]
+        while waiting:
+            value, where = waiting.pop()
+            if isinstance(value, nodes.Dict):
+                held.extend(
+                    pair.value
+                    for pair in value.items
+                    if isinstance(pair.key, nodes.Const) and pair.key.value == key
+                )
+            elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
+                if value.node.name in _CONTAINER_FUNCTIONS:
+                    held.extend(
+                        keyword.value for keyword in value.kwargs if keyword.key == key
+                    )
+            elif isinstance(value, nodes.Name) and id(value) not in seen:
+                seen.add(id(value))
+                if (record := _in_force(value.name, where)) is not None:
+                    waiting.extend((bound.node, bound.env) for bound in record.bound)
+        return held
 
     def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
         """Note what a call runs, from where the reader is.
@@ -3837,11 +3882,25 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         boolean, like `x | int` or `x > 3`: see `_NODES` and the tables
         of filters and functions.
         """
-        if use.how is How.WRITTEN and _hands_back_things(node):
+        if (
+            use.how is How.WRITTEN
+            and _hands_back_things(node)
+            and not self._own_lookup_at(node, env)
+        ):
             return
         if self._names_nothing(node, env):
             return
         self._doubt(use, _construct_of(node))
+
+    def _own_lookup_at(self, node: nodes.Node, env: _Env | None) -> bool:
+        """Return whether a call of a lookup's name is the template's own, like a macro named `area_entities`."""
+        while isinstance(node, nodes.Filter) and _picks_or_orders(node):
+            node = node.node
+        return (
+            isinstance(node, nodes.Call)
+            and isinstance(node.node, nodes.Name)
+            and not self._is_home_assistants(node.node.name, env)
+        )
 
     def _names_nothing(self, node: nodes.Node, env: _Env | None) -> bool:
         """Return whether a value cannot name anything, whatever it is handed."""
@@ -3957,6 +4016,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if (handing := self._handing_on(node, env)) is not None:
             entry, handed = handing
+            if _spread(node):
+                # Which of its arguments it hands on, nobody can tell.
+                self._doubt(use, f"{_construct_of(node)}(*...)")
             if entry is HANDING_ON[_COMBINE] and use.path:
                 handed = _combined_from(handed, use.path[0], node)
             return [
@@ -5125,6 +5187,22 @@ def _root_of(node: nodes.Node) -> nodes.Node:
     while isinstance(node, (nodes.Getattr, nodes.Getitem)):
         node = node.node
     return node
+
+
+def _runs_on_each(node: nodes.Filter) -> str | None:
+    """Return the lookup `map`, `select` and the like run on each item, if they run one."""
+    if node.name == _MAPPING_FILTER:
+        position, used_as = 0, "as_filter"
+    elif node.name in _SELECTING_FILTERS:
+        position, used_as = 0, "as_test"
+    elif node.name in _SELECTING_BY_ATTRIBUTE:
+        position, used_as = 1, "as_test"
+    else:
+        return None
+    if len(node.args) <= position:
+        return None
+    named = _string(node.args[position])
+    return named if named is not None and _is_lookup(named, used_as) else None
 
 
 def _is_lookup(name: str, used_as: str) -> bool:

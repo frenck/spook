@@ -265,6 +265,7 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ trigger.entity_id == 'light.kitchen' }}",
         "{% set f = {'a': 1} %}{{ f.get('a') }}",
         "{% set ns = namespace(a='x') %}{{ ns.a.upper() }}",
+        "{% macro m(a=[1] | map('int') | list) %}ok{% endmacro %}{{ m() }}",
         "{{ ['light.a'] | map('states') | list }}",
         "{% set x = states('sensor.a') %}{{ x.lower() }}",
         "{% set s = trigger.to_state %}{{ s.entity_id.startswith('light.') }}",
@@ -372,6 +373,18 @@ def test_an_operator_that_makes_text_is_no_number(
         # A member of a mapping by the name of a method of text.
         "{% set f = {'lower': is_state} %}{{ f.lower(trigger.payload, 'on') }}",
         "{% set f = namespace(format=is_state) %}{{ f.format(trigger.payload, 'on') }}",
+        "{% set f = {'inner': {'lower': is_state}} %}{{ f.inner.lower(x, 'on') }}",
+        # A lookup `map` runs in a default, and the first filter of a block.
+        "{% macro m(a=['light.a'] | map('states') | list) %}ok{% endmacro %}{{ m() }}",
+        "{% filter states | lower %}light.{{ room }}{% endfilter %}",
+        # A macro made a function where the reader cannot tell it.
+        (
+            "{% with %}{% macro m(returns) %}"
+            "{% do returns(states('light.' ~ trigger.payload)) %}{% endmacro %}"
+            "{{ (m | as_function)() }}{% endwith %}"
+        ),
+        # What `iif` hands on, handed with `**`.
+        "{{ states(iif(false, 'light.a', **{'if_false': trigger.payload})) }}",
         # `returns` the template sets itself.
         "{% macro m() %}{% set returns = states %}{{ returns(trigger.payload) }}{% endmacro %}{{ m() }}",
         # A name compared with an entity ID, and a lookup `map` hands `*`.
@@ -395,6 +408,21 @@ def test_a_filter_block_written_as_a_target_is_a_doubt() -> None:
         "action": "light.turn_on",
         "target": {
             "entity_id": "{% filter lower %}{{ trigger.payload }}{% endfilter %}"
+        },
+    }
+
+    assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
+
+
+def test_a_macro_named_like_a_lookup_is_the_templates_own() -> None:
+    """Test a macro named like a lookup that hands back things is no lookup."""
+    config = {
+        "action": "light.turn_on",
+        "target": {
+            "entity_id": (
+                "{% macro area_entities() %}light.{{ trigger.payload }}{% endmacro %}"
+                "{{ area_entities() }}"
+            )
         },
     }
 
