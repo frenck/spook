@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from .configuration_cache import per_configuration
+from .template_reading import is_template_string
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -54,9 +55,10 @@ _LOOKING_STEPS: Final = frozenset({"condition", "wait_template", "wait_for_trigg
 class Parts:
     """A configuration by role, see `automation_parts`.
 
-    `bare` is each part without what binds names for its templates: the
-    variables and the variables steps. `bindings` is only those, None when
-    it has none. A template in a binding names what it names in every part
+    `bare` is each part without the templates in what binds names for its
+    templates: the variables and the variables steps. Their plain values
+    stay, so `{{ lamp }}` still knows its lamp. `bindings` is only those,
+    None when it has none. A template in a binding names what it names in every part
     that keeps it, so a value only a binding names takes the role of no
     part: see `usage_finding._roles_of_parts`.
     """
@@ -88,12 +90,16 @@ def automation_parts(raw_config: Any) -> Parts:
     triggers = {"triggers": _first(raw_config, "triggers", "trigger")}
     conditions = _first(raw_config, "conditions", "condition")
     kept = _kept(raw_config)
+    plain = _plain(kept)
     # What a trigger sets in its own variables, the conditions and actions
     # see, so they bind there too.
     given = _given_by_triggers(triggers["triggers"])
     split.bindings[:0] = given
     split.doing[:0] = given
     split.looking[:0] = given
+    plain_given = [step for step in map(_plain_step, given) if step]
+    bare.doing[:0] = plain_given
+    bare.looking[:0] = plain_given
     return Parts(
         parts={
             "starts": {**kept, **triggers},
@@ -102,8 +108,8 @@ def automation_parts(raw_config: Any) -> Parts:
         },
         bare={
             "starts": {"triggers": _without_variables(triggers["triggers"])},
-            "checks": {"conditions": conditions, "actions": bare.looking},
-            "does": {"actions": bare.doing},
+            "checks": {**plain, "conditions": conditions, "actions": bare.looking},
+            "does": {**plain, "actions": bare.doing},
         },
         bindings=(
             {**kept, "actions": split.bindings} if kept or split.bindings else None
@@ -121,14 +127,15 @@ def script_parts(raw_config: Any) -> Parts:
     split = _Split.of(sequence, with_bindings=True)
     bare = _Split.of(sequence, with_bindings=False)
     kept = _kept(raw_config)
+    plain = _plain(kept)
     return Parts(
         parts={
             "checks": {**kept, "sequence": split.looking},
             "does": {**kept, "sequence": split.doing},
         },
         bare={
-            "checks": {"sequence": bare.looking},
-            "does": {"sequence": bare.doing},
+            "checks": {**plain, "sequence": bare.looking},
+            "does": {**plain, "sequence": bare.doing},
         },
         bindings=(
             {**kept, "sequence": split.bindings} if kept or split.bindings else None
@@ -154,7 +161,8 @@ class _Split:
     With bindings, what looks keeps the variables steps and the repeats
     around it, so a template there knows what `room` or `repeat.item`
     stands for. Those bind only: a plain value in them counts where a
-    template uses it, never by itself. Without, they are left out.
+    template uses it, never by itself. Without, only their plain values
+    stay, see `Parts`.
     """
 
     with_bindings: bool
@@ -194,9 +202,10 @@ class _Split:
 
         if "variables" in step:
             self.bindings.append(step)
-            if self.with_bindings:
-                self.doing.append(step)
-                self.looking.append(step)
+            kept = step if self.with_bindings else _plain_step(step)
+            if kept:
+                self.doing.append(kept)
+                self.looking.append(kept)
             return
 
         if not _PLAIN_STEPS.isdisjoint(step):
@@ -327,6 +336,44 @@ def _without_variables(triggers: Any) -> Any:
         _without(trigger, "variables") if isinstance(trigger, dict) else trigger
         for trigger in triggers
     ]
+
+
+def _plain(kept: dict[str, Any]) -> dict[str, Any]:
+    """Return what every part keeps, with only the plain values of its variables.
+
+    The fields only say which names there are, so they stay.
+    """
+    plain = {
+        key: _plain_values(value) if key != "fields" else value
+        for key, value in kept.items()
+    }
+    return {key: value for key, value in plain.items() if value}
+
+
+def _plain_step(step: dict[str, Any]) -> dict[str, Any] | None:
+    """Return a variables step with only its plain values, None when none are."""
+    values = _plain_values(step.get("variables"))
+    return {**step, "variables": values} if values else None
+
+
+def _plain_values(variables: Any) -> dict[str, Any]:
+    """Return the variables that hold no template."""
+    if not isinstance(variables, dict):
+        return {}
+    return {
+        name: value for name, value in variables.items() if not _has_template(value)
+    }
+
+
+def _has_template(value: Any) -> bool:
+    """Return whether a value holds a template, anywhere in it."""
+    if isinstance(value, str):
+        return is_template_string(value)
+    if isinstance(value, dict):
+        return any(map(_has_template, (*value.keys(), *value.values())))
+    if isinstance(value, list):
+        return any(map(_has_template, value))
+    return False
 
 
 def _kept(raw_config: dict[str, Any]) -> dict[str, Any]:

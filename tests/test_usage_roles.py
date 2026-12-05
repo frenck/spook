@@ -366,6 +366,35 @@ async def test_what_a_trigger_sets_binds_for_the_rest(hass: HomeAssistant) -> No
     assert _roles(place) == {"light.from_the_trigger": {"checks", "does"}}
 
 
+@pytest.mark.parametrize(
+    "where",
+    [
+        pytest.param("variables", id="variables block"),
+        pytest.param("step", id="variables step"),
+    ],
+)
+async def test_a_plain_variable_still_does_next_to_a_template_naming_it(
+    hass: HomeAssistant, where: str
+) -> None:
+    """Test a template naming the lamp too does not take the action on it away.
+
+    `lamp` is a plain value, so `{{ lamp }}` is still the lamp without the
+    templates: the action does something with it. Also in a variables step.
+    """
+    variables = {"lamp": "light.lamp", "mode": "{{ states('light.lamp') }}"}
+    action = {"action": "light.turn_on", "target": {"entity_id": "{{ lamp }}"}}
+    place = await _automation(
+        hass,
+        **(
+            {"variables": variables, "actions": [action]}
+            if where == "variables"
+            else {"actions": [{"variables": variables}, action]}
+        ),
+    )
+
+    assert _roles(place) == {"light.lamp": {"does"}}
+
+
 async def test_what_only_a_trigger_variable_template_names_has_no_role(
     hass: HomeAssistant,
 ) -> None:
