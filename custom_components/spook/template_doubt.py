@@ -22,8 +22,10 @@ from .template_reading import (
     _ITEM,
     _KINDS_OF_THINGS,
     _REPEAT,
+    _RUNS_UNREAD,
     _STATES,
     _STATES_SUBSCRIPT,
+    Doubt,
     Finding,
     How,
     TemplateReading,
@@ -111,23 +113,25 @@ def _unsure_in_reading(
     `defined` are the templates the configuration gives each variable, for
     one that holds nothing reading can tell: see `_worked_out_variable`.
 
-    The limit, said here so nobody meets it in a review first: a name left
-    open is unsure unless it is known, but the rest is sure unless the
-    reader records a doubt. An expression the reader does not model, like
-    an operator, a filter or a macro it does not know, records nothing and
-    passes as sure. So "used nowhere" is "found nowhere by what can be
-    read". Turning that around, sure only when every part is known static,
-    is a follow-up. Nothing may offer to delete or clean up what is used
-    nowhere before that lands.
+    Sure only when every part is known: the reader notes a doubt for every
+    part it does not follow (`TemplateReading.doubts`), and for every
+    filter, test, function or kind of node it does not know. What it
+    follows by its tables, and what gives back only a number, a boolean or
+    a time, is known. So "used nowhere" is "found nowhere, and nothing is
+    left in the templates and configuration X-ray reads that could name
+    it". What lives outside of those, like Node-RED, it does not read at
+    all. A template this one runs, like an `include`
+    or an imported macro, is not read: that is `UNSURE_NOT_READ`.
     """
     if reading.unread is not None:
         return {UNSURE_NOT_READ}
 
     unsure: set[str] = set()
-    if How.LOOKED_UP in reading.worked_out or (
-        written_is_reference and How.WRITTEN in reading.worked_out
-    ):
-        unsure.add(UNSURE_WORKED_OUT)
+    for doubt in reading.doubts:
+        if doubt.construct in _RUNS_UNREAD:
+            unsure.add(UNSURE_NOT_READ)
+        elif _hides_a_thing(doubt, written_is_reference=written_is_reference):
+            unsure.add(UNSURE_WORKED_OUT)
 
     for finding in reading.names:
         if (
@@ -144,6 +148,17 @@ def _unsure_in_reading(
         unsure.add(UNSURE_GOES_THROUGH_MANY)
 
     return unsure
+
+
+def _hides_a_thing(doubt: Doubt, *, written_is_reference: bool) -> bool:
+    """Return whether a doubt hides a thing.
+
+    Looked up as one, compared with one or handed on (a literal there
+    is one), or written out where the output is one.
+    """
+    if _KINDS_OF_THINGS.isdisjoint(doubt.kinds):
+        return False
+    return doubt.how is not How.WRITTEN or written_is_reference
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,10 +182,10 @@ def _unsure_of_name(
 ) -> str | None:
     """Return why a name left open hides what a template names, if it does.
 
-    Only where it is used as a thing: looked up as one, or written out
-    where the output is one.
+    Only where it is used as a thing: looked up, compared or handed on
+    as one, or written out where the output is one.
     """
-    looked_up = finding.how is How.LOOKED_UP and not _KINDS_OF_THINGS.isdisjoint(
+    looked_up = finding.how is not How.WRITTEN and not _KINDS_OF_THINGS.isdisjoint(
         finding.kinds
     )
     written = finding.how is How.WRITTEN and written_is_reference

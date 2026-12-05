@@ -151,10 +151,19 @@ def compare(
     script: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> Compare:
-    """Return a way to run a comparison, the way it runs from the command line."""
+    """Return a way to run a comparison, the way it runs from the command line.
+
+    Against an empty expected file, unless one is handed: the lines of the
+    checkout are for its own corpus, not for the corpus of a test.
+    """
+    nothing_expected = tmp_path / "nothing-expected.jsonl"
+    nothing_expected.touch()
 
     def run(*arguments: str | Path) -> tuple[int, str]:
+        if "--expected" not in arguments:
+            arguments = (*arguments, "--expected", nothing_expected)
         monkeypatch.setattr(
             sys, "argv", ["reader_differential.py", *map(str, arguments)]
         )
