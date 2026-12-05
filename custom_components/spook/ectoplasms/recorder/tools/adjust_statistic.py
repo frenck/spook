@@ -584,7 +584,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Find and fix a jump in the long-term statistics of a meter, like an "
         "energy, gas or water sensor that reset, or reported a wrong value "
-        "once, so a day on the energy dashboard shows thousands of kWh. The "
+        "once, so a day on the energy dashboard shows thousands of kWh. "
+        "Use it when someone asks about a spike, a jump or a wrong value in "
+        "their energy dashboard or statistics graph, or wants to fix or "
+        "adjust the sum of a meter. The "
         "Adjust sum of Home Assistant's Developer tools, Statistics. With "
         "only statistic_id it changes nothing: it returns the hours that "
         "changed most over the last days, furthest from typical first, each "

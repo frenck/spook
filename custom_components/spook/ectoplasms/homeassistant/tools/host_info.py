@@ -86,7 +86,10 @@ class SpookTool(AbstractSpookTool):
     name = "spook__host_info"
     title = "Show the host"
     description = (
-        "Show the machine Home Assistant runs on. Everywhere: hostname, "
+        "Show the machine Home Assistant runs on. Use it when someone asks "
+        "about their hardware, uptime, memory, CPU load or temperature, "
+        "disk space, which USB stick or serial port to use for ZHA or "
+        "Z-Wave, or why the system is unhealthy. Everywhere: hostname, "
         "architecture and kernel; when it booted and how long it has been "
         "up; memory used and free; how busy the processor is, measured over "
         "half a second, with the load average; the processor temperature "
