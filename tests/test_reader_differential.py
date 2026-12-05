@@ -386,6 +386,21 @@ def test_a_field_gone_from_the_head_is_shown(script: ModuleType) -> None:
     assert said.endswith('  base: {"unread": null}\n  head: {}')
 
 
+def test_a_comment_is_a_template_too(script: ModuleType, tmp_path: Path) -> None:
+    """Test a template that is only a comment is read.
+
+    Home Assistant takes one as a template, and so do the readers (#1520).
+    """
+    (tmp_path / "sample.py").write_text(
+        'CONDITION = {"conditions": "{# nothing yet #}"}\n', encoding="utf-8"
+    )
+
+    corpus = script.collect_corpus(tmp_path)
+
+    assert corpus["templates"] == ["{# nothing yet #}"]
+    assert corpus["configurations"] == [{"conditions": "{# nothing yet #}"}]
+
+
 def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:
     """Test the workflow runs on every module the readers import, and no other.
 

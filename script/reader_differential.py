@@ -182,7 +182,7 @@ def _shown_path(path: Path) -> str:
 def collect_corpus(folder: Path) -> dict[str, list[Any]]:
     """Return every template and configuration written in the Python and YAML of a folder.
 
-    A template is a string with `{{` or `{%` in it. A configuration is a
+    A template is a string with `{{`, `{%` or `{#` in it. A configuration is a
     dict or list written out whole in Python, or a YAML file, with a
     template somewhere in it. Every template in a configuration is read on
     its own too.
@@ -256,8 +256,8 @@ _TagsAsText.add_multi_constructor(
 
 
 def _is_template(text: str) -> bool:
-    """Return whether a string holds a template."""
-    return "{{" in text or "{%" in text
+    """Return whether a string holds a template, a comment on its own too (#1520)."""
+    return "{{" in text or "{%" in text or "{#" in text
 
 
 def _holds_a_template(value: Any) -> bool:
