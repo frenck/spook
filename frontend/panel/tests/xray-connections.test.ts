@@ -373,6 +373,130 @@ describe("reading the whole home", () => {
     expect(connections.weak.map((way) => way.kind)).toEqual(["signal", "link"]);
   });
 
+  it("gives a part the radio of the device it is part of", () => {
+    const { overview, home: drawn } = home([
+      device("socket", { integration: "matter", part_of: "plug" }),
+    ]);
+    const connections = readConnections(drawn, overview, answer());
+
+    expect(connections.devices.get("socket")).toMatchObject({
+      way: "zigbee",
+      strength: "strong",
+    });
+  });
+
+  it("keeps a failed try of a twin whose other half got there", () => {
+    const { overview, home: drawn } = home([
+      device("plug-bluetooth", { integration: "bluetooth", twin_of: "plug" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("plug-bluetooth", "coordinator", {
+            protocol: "bluetooth",
+            entry_id: "bluetooth-entry",
+            to_home: true,
+          }),
+          link("plug", "coordinator", {
+            protocol: "zwave",
+            entry_id: "zwave-entry",
+            uses: false,
+            known_from: "tried",
+            strength: "none",
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.devices.get("plug")).toMatchObject({
+      strength: "none",
+      tried: true,
+    });
+    expect(connections.weak.map((way) => [way.kind, way.device.id])).toEqual([
+      ["tried", "plug"],
+    ]);
+  });
+
+  it("gives a device behind a hub the network of the hub only when the hub is where it ends", () => {
+    const { overview, home: drawn } = home([
+      device("remote", { integration: "other", hub: "coordinator" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        signals: [signal("bridge", { protocol: "wifi", node: "bridge" })],
+      }),
+    );
+
+    expect(connections.devices.get("remote")?.way).toBe("zigbee");
+    expect(connections.devices.get("bulb")).toMatchObject({
+      way: "hub",
+      hub: "bridge",
+    });
+  });
+
+  it("lists the weak signal of a repeater on another node's route", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("sensor", "plug", { route_for: "sensor" }),
+          link("plug", "coordinator", { route_for: "sensor", to_home: true }),
+        ],
+        signals: [signal("plug", { entry_id: "zha-entry", strength: "weak" })],
+      }),
+    );
+
+    expect(connections.devices.get("plug")?.strength).toBe("weak");
+    expect(
+      connections.weak
+        .filter((way) => way.kind === "signal")
+        .map((way) => way.device.id),
+    ).toEqual(["plug"]);
+  });
+
+  it("never lets a route of one network hide a signal of another with the same node", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("plug", "coordinator", {
+            from_node: "7",
+            entry_id: "upstairs",
+            to_home: true,
+          }),
+        ],
+        signals: [
+          signal("plug", {
+            node: "7",
+            entry_id: "downstairs",
+            strength: "weak",
+          }),
+          signal("sensor", {
+            node: "7",
+            entry_id: "downstairs",
+            strength: "weak",
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.devices.get("plug")?.strength).toBe("weak");
+    expect(
+      connections.weak
+        .filter((way) => way.kind === "signal")
+        .map((way) => way.device.id)
+        .sort(),
+    ).toEqual(["plug", "sensor"]);
+  });
+
   it("says a network that only has hops straight home tells routes", () => {
     const { overview, home: drawn } = home();
     const connections = readConnections(
@@ -628,7 +752,13 @@ describe("reading the whole home", () => {
       overview,
       answer({
         links: [link("plug", "coordinator", { to_home: true })],
-        signals: [signal("plug", { source: "zha", strength: "weak" })],
+        signals: [
+          signal("plug", {
+            source: "zha",
+            entry_id: "zha-entry",
+            strength: "weak",
+          }),
+        ],
       }),
     );
 

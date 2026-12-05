@@ -435,19 +435,58 @@ export const readConnections = (
     return integration ? protocolOfIntegration.get(integration) : undefined;
   };
 
+  const saysSomething = (id: string) =>
+    ownWays.has(id) || tries.has(id) || signalsOf.has(id) || mentioned.has(id);
+
+  /**
+   * The device whose radio a device talks over: itself, or for a part,
+   * like one socket of a power strip, the device it is part of.
+   */
+  const radioOf = (id: string): string => {
+    const seen = new Set<string>();
+    let current = id;
+    while (!saysSomething(current) && !seen.has(current)) {
+      seen.add(current);
+      const partOf = rows.get(current)?.part_of;
+      if (!partOf) {
+        return id;
+      }
+      current = drawnOf(partOf) ?? partOf;
+    }
+    return saysSomething(current) ? current : id;
+  };
+
+  // Where a network ends at Home Assistant: a coordinator, a controller.
+  // Only there does a device behind it talk over the same network: a
+  // bridge with a Wi-Fi uplink keeps its own network behind it.
+  const homeEnds = new Set(
+    links
+      .filter((link) => link.to_home)
+      .map((link) => drawnOf(link.to))
+      .filter((id) => id !== undefined),
+  );
+
   const devices = new Map<string, ConnectedDevice>();
   for (const device of drawn) {
     const row = rows.get(device.id);
-    const protocol = protocolOf(device.id);
-    const ways = ownWays.get(device.id) ?? [];
-    const tried = tries.get(device.id) ?? [];
+    const radio = radioOf(device.id);
+    const protocol = protocolOf(radio);
+    const ways = ownWays.get(radio) ?? [];
+    // A try that did not get there counts, unless the same node of the
+    // same network got there after all. Of a twin's other half, it is a
+    // way in of its own.
+    const arrived = new Set(
+      ways.map((link) => nodeKey(link.entry_id, link.from_node)),
+    );
+    const tried = (tries.get(radio) ?? []).filter(
+      (link) => !arrived.has(nodeKey(link.entry_id, link.from_node)),
+    );
     // A signal of a node with a route says no more than the route. Of a
     // twin's other half, it is a way in of its own.
-    const routed = new Set(ways.map((link) => link.from_node));
-    const alone = (signalsOf.get(device.id) ?? []).filter(
-      (signal) => !routed.has(signal.node),
+    const alone = (signalsOf.get(radio) ?? []).filter(
+      (signal) => !arrived.has(nodeKey(signal.entry_id, signal.node)),
     );
-    const readings = [...ways, ...alone];
+    const readings = [...ways, ...tried, ...alone];
 
     let strength: XrayLinkStrength | undefined;
     let measured: XrayMeasured | undefined;
@@ -463,9 +502,9 @@ export const readConnections = (
     let hub: string | undefined;
     if (protocol === undefined && row?.hub) {
       const hubId = drawnOf(row.hub) ?? row.hub;
-      const hubProtocol = protocolOf(hubId);
+      const hubProtocol = homeEnds.has(hubId) ? protocolOf(hubId) : undefined;
       if (hubProtocol) {
-        // Its hub talks over a network I read, which says nothing of it.
+        // Its hub is where a network I read ends, which says nothing of it.
         way = hubProtocol;
       } else if (hubId !== device.id) {
         way = "hub";
@@ -483,8 +522,8 @@ export const readConnections = (
       passesOn: passesOn.has(device.id),
       strength,
       measured,
-      tried: ways.length === 0 && tried.length > 0,
-      sleeps: sleepers.has(device.id),
+      tried: tried.length > 0,
+      sleeps: sleepers.has(radio),
     });
   }
 
@@ -624,8 +663,12 @@ const weakWays = (
         ? link.from
         : (deviceOfNode.get(nodeKey(link.entry_id, link.route_for)) ?? null),
     );
+  // By network and node, not by device: a twin's other half that got
+  // there says nothing of this one.
+  const ownerNodeOf = (link: XrayRealLink) =>
+    nodeKey(link.entry_id, link.route_for ?? link.from_node);
   const arrived = new Set(
-    links.filter((link) => link.uses).map((link) => ownerOf(link)),
+    links.filter((link) => link.uses).map((link) => ownerNodeOf(link)),
   );
   const triedOf = new Map<string, XrayRealLink[]>();
   const brokeAt = new Map<string, string | undefined>();
@@ -634,7 +677,7 @@ const weakWays = (
       continue;
     }
     const owner = ownerOf(link);
-    if (owner === undefined || arrived.has(owner)) {
+    if (owner === undefined || arrived.has(ownerNodeOf(link))) {
       continue;
     }
     triedOf.set(owner, [...(triedOf.get(owner) ?? []), link]);
@@ -696,19 +739,25 @@ const weakWays = (
         (one.value ?? 0) - (other.value ?? 0) ||
         one.node.localeCompare(other.node),
     );
-  // A signal of a node with a route says no more than the route: the same
-  // rule as the strength of a device. A twin's other half is a way in of
-  // its own, also when the device already has a row.
+  // A signal of a node with its own route says no more than the route:
+  // the same rule as the strength of a device. A hop of another node's
+  // route is not its own, and a node is only the same in the same network.
+  // A twin's other half is a way in of its own, also when the device
+  // already has a row.
   const routed = new Set(
     links
-      .filter((link) => link.uses)
-      .map((link) => `${link.protocol}:${link.from_node}`),
+      .filter(
+        (link) =>
+          link.uses &&
+          (link.route_for == null || link.route_for === link.from_node),
+      )
+      .map((link) => nodeKey(link.entry_id, link.from_node)),
   );
   for (const signal of weakSignals) {
     const device = drawnOf(signal.device);
     if (
       device === undefined ||
-      routed.has(`${signal.protocol}:${signal.node}`)
+      routed.has(nodeKey(signal.entry_id, signal.node))
     ) {
       continue;
     }
