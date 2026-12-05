@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "73d6720ade8a84f9",
-      "source": "326f2bb64f078fe0",
+      "hash": "a885be4cb497f886",
+      "source": "c691fb640438c57f",
       "glossary": {
         "Settings": "设置",
         "area": "区域",
@@ -76,13 +76,14 @@
         "dashboard": "仪表盘",
         "floor": "楼层",
         "integration": "集成",
+        "issue": "问题",
         "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
@@ -337,10 +338,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "efda6609ee7bfec4",
-      "source": "007d50aa91e91bdf",
+      "hash": "f103d510478d8adb",
+      "source": "67b92ab2bb408678",
       "glossary": {
-        "Ignore": "忽略",
+        "Let me do it myself": "让我自己来",
+        "Keep it, stop telling me": "保留，不要再提示我",
         "Settings": "设置",
         "automation": "自动化",
         "condition": "条件",
@@ -354,7 +356,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

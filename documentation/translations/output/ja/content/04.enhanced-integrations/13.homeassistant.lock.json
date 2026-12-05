@@ -66,8 +66,8 @@
     },
     {
       "id": "repairs",
-      "hash": "d59e34d7d91da4a3",
-      "source": "326f2bb64f078fe0",
+      "hash": "f094359f825f7655",
+      "source": "c691fb640438c57f",
       "glossary": {
         "Settings": "設定",
         "area": "エリア",
@@ -76,13 +76,14 @@
         "dashboard": "ダッシュボード",
         "floor": "フロア",
         "integration": "統合",
+        "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
@@ -338,10 +339,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "a250aebb55b7adbe",
-      "source": "007d50aa91e91bdf",
+      "hash": "48119de79f8680a3",
+      "source": "67b92ab2bb408678",
       "glossary": {
-        "Ignore": "無視",
+        "Let me do it myself": "自分でやる",
+        "Keep it, stop telling me": "残しておく、もう知らせないで",
         "Settings": "設定",
         "automation": "オートメーション",
         "condition": "条件",
@@ -355,7 +357,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

@@ -67,8 +67,8 @@
     },
     {
       "id": "repairs",
-      "hash": "509ce9e9d52180a5",
-      "source": "326f2bb64f078fe0",
+      "hash": "7b0b41caf25ef25c",
+      "source": "c691fb640438c57f",
       "glossary": {
         "Settings": "Configuración",
         "area": "área",
@@ -77,13 +77,14 @@
         "dashboard": "panel de control",
         "floor": "planta",
         "integration": "integración",
+        "issue": "problema",
         "label": "etiqueta",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
@@ -341,10 +342,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "73d47ea5b4445014",
-      "source": "007d50aa91e91bdf",
+      "hash": "3cb341212a4cc823",
+      "source": "67b92ab2bb408678",
       "glossary": {
-        "Ignore": "Ignorar",
+        "Let me do it myself": "Lo hago yo mismo",
+        "Keep it, stop telling me": "Conservarlo, no me avises más",
         "Settings": "Configuración",
         "automation": "automatización",
         "condition": "condición",
@@ -359,7 +361,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

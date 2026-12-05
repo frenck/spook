@@ -64,8 +64,8 @@
     },
     {
       "id": "repairs",
-      "hash": "dbc5fac7c643a962",
-      "source": "326f2bb64f078fe0",
+      "hash": "98e746b622aa74eb",
+      "source": "c691fb640438c57f",
       "glossary": {
         "Settings": "Configurações",
         "area": "área",
@@ -74,12 +74,13 @@
         "dashboard": "dashboard",
         "floor": "andar",
         "integration": "integração",
+        "issue": "problema",
         "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
@@ -306,10 +307,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "7816cea6aa4ff8b6",
-      "source": "007d50aa91e91bdf",
+      "hash": "03593e0ae1c36157",
+      "source": "67b92ab2bb408678",
       "glossary": {
-        "Ignore": "Ignorar",
+        "Let me do it myself": "Eu mesmo faço",
+        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
         "Settings": "Configurações",
         "automation": "automação",
         "condition": "condição",
@@ -322,7 +324,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",
