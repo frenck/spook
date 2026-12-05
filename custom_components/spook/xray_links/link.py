@@ -115,13 +115,13 @@ UNKNOWN: Final = Measured(at=None, exact=False)
 def older(first: Measured, second: Measured) -> Measured:
     """Return the older of two: what rests on both is as old as that one.
 
-    One nobody knows the age of makes the answer unknown too.
+    One nobody knows the age of makes the answer unknown too. Exact only
+    when both are: one measured at some moment or before may be older than
+    the other, however late its moment.
     """
     if first.at is None or second.at is None:
         return UNKNOWN
-    if first.at == second.at:
-        return Measured(first.at, exact=first.exact and second.exact)
-    return first if first.at < second.at else second
+    return Measured(min(first.at, second.at), exact=first.exact and second.exact)
 
 
 @dataclass(frozen=True, slots=True)

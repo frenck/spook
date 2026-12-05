@@ -73,7 +73,9 @@ export const UNKNOWN_WHEN: XrayMeasured = { at: null, exact: false };
 /**
  * The older of two: what rests on both is as old as that one. One nobody
  * knows the age of makes the answer unknown too. Exact only when both are:
- * one measured at some moment or before may be older than it says.
+ * one measured at some moment or before may be older than it says. The
+ * same rule as `older` in `xray_links/link.py`: the page and the tools
+ * give one route one age.
  */
 export const older = (
   first: XrayMeasured,
