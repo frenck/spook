@@ -4,7 +4,7 @@ import {
   flushPromises,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeHass } from "../../shared/tests/fake-hass";
 import { RETRY_AFTER } from "../src/composables/rules";
 import {
@@ -13,11 +13,21 @@ import {
   shortcutTargets,
   sidebarItems,
 } from "../src/sidebar";
-import { homeAssistant, mountPanel } from "./home-assistant";
+import {
+  homeAssistant,
+  homeAssistantIcons,
+  mountPanel,
+} from "./home-assistant";
+
+beforeEach(() => {
+  homeAssistantIcons();
+});
 
 afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  delete (window as { customIcons?: unknown }).customIcons;
 });
 enableAutoUnmount(afterEach);
 
@@ -186,9 +196,7 @@ describe("the sidebar page", () => {
 
     const shortcut = wrapper.find('[data-shortcut="one"]');
     expect(shortcut.find("[data-name]").text()).toBe("Logs");
-    expect(shortcut.find("[data-detail]").text()).toBe(
-      "/config/logs · mdi:math-log",
-    );
+    expect(shortcut.find("[data-detail]").text()).toBe("/config/logs");
     expect(shortcut.find("[data-admin]").exists()).toBe(true);
     expect(shortcut.find("[data-not-in-sidebar]").exists()).toBe(true);
 
@@ -204,6 +212,131 @@ describe("the sidebar page", () => {
         .find('[data-items] [data-item="marketplace"] [data-hidden]')
         .exists(),
     ).toBe(true);
+  });
+
+  it("draws each icon, with its name in a tooltip", async () => {
+    const { hass, state } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: true,
+        registered: true,
+      },
+    ];
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+    await flushPromises();
+
+    const icon = wrapper.find('[data-shortcut="one"] [data-icon]');
+    expect(icon.attributes("title")).toBe("mdi:math-log");
+    expect(icon.find("svg path").attributes("d")).toBe("M4");
+    expect(icon.text()).toBe("");
+
+    const history = wrapper.find('[data-item="history"] [data-icon]');
+    expect(history.find("svg path").attributes("d")).toBe("M1");
+  });
+
+  it("shows a placeholder for an icon it cannot draw, or none", async () => {
+    const { hass } = homeAssistant();
+    const panels = withPanels(hass);
+    panels.panels.map = { ...panels.panels.map!, icon: "nope:map" };
+    const { wrapper } = await mountPanel(panels, "/sidebar");
+    await flushPromises();
+
+    for (const item of ["map", "lovelace"]) {
+      const icon = wrapper.find(`[data-item="${item}"] [data-icon]`);
+      expect(icon.find("[data-icon-placeholder]").exists()).toBe(true);
+      expect(icon.find("svg[data-icon-drawing]").exists()).toBe(false);
+      expect(icon.text()).toBe("");
+    }
+  });
+
+  it("says an item is hidden with a labelled eye, not a word on a badge", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    const hidden = wrapper.find('[data-item="marketplace"] [data-hidden]');
+    expect(hidden.attributes("role")).toBe("img");
+    expect(hidden.attributes("aria-label")).toBe(
+      "<component.spook.config_panel.sidebar_page.hidden>",
+    );
+    expect(hidden.attributes("title")).toBe(
+      "<component.spook.config_panel.sidebar_page.hidden>",
+    );
+    expect(hidden.text()).toBe("");
+    expect(wrapper.find('[data-item="marketplace"]').text()).not.toContain(
+      "sidebar_page.hidden",
+    );
+    expect(
+      wrapper.find('[data-item="marketplace"] [data-name]').classes(),
+    ).toContain("text-dimmed");
+    expect(wrapper.find('[data-item="history"] [data-hidden]').exists()).toBe(
+      false,
+    );
+  });
+
+  it("picks an icon by searching for it, Spook's first", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    const picker = wrapper.findComponent({ name: "IconPicker" });
+    const menu = picker.findComponent({ name: "InputMenu" });
+    await menu.vm.$emit("update:open", true);
+    await flushPromises();
+
+    await type("[data-item-form] [data-icon-field]", "ghost");
+    expect(menu.props("items")).toEqual([
+      "spook:ghost",
+      "spook:vacuum-ghost",
+      "mdi:ghost",
+    ]);
+
+    await type("[data-item-form] [data-icon-field]", "cleaning");
+    expect(menu.props("items")).toEqual([
+      "spook:vacuum-ghost",
+      "mdi:robot-vacuum",
+    ]);
+  });
+
+  it("lists every icon when the picker opens on the one it has", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    const menu = wrapper
+      .findComponent({ name: "IconPicker" })
+      .findComponent({ name: "InputMenu" });
+    await menu.vm.$emit("update:open", true);
+    await flushPromises();
+
+    expect(menu.props("items")).toHaveLength(8);
+    expect((menu.props("items") as string[])[0]).toBe("spook:ghost");
+  });
+
+  it("takes an icon that is in no list", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-icon-field]", "phu:hue-go");
+    await flushPromises();
+
+    // Drawn too, by the set that has it.
+    const picker = inDialog("[data-item-form]")!;
+    expect(picker.querySelector("svg[data-icon-drawing] path")).not.toBeNull();
+
+    await press("[data-save]");
+    expect(callWS).toHaveBeenCalledWith({
+      type: "frontend/update_panel",
+      url_path: "history",
+      icon: "phu:hue-go",
+    });
   });
 
   it("renames an item, and sends only that", async () => {

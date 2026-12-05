@@ -12,6 +12,7 @@ import { computed, ref, watch } from "vue";
 import { RESET_ITEM, type SidebarItemChanges } from "../composables/sidebar";
 import { useStrings } from "../composables/strings";
 import { isIcon, type SidebarItem } from "../sidebar";
+import IconPicker from "./IconPicker.vue";
 
 const props = defineProps<{
   item: SidebarItem | undefined;
@@ -66,6 +67,13 @@ const iconInvalid = computed(
     icon.value !== opened.value.icon &&
     icon.value.trim() !== "" &&
     !isIcon(icon.value.trim()),
+);
+
+// Whether the icon's menu is open, and what is typed a search: the help
+// says it is no icon only once it is a value.
+const iconSearching = ref(false);
+const iconShownInvalid = computed(
+  () => iconInvalid.value && !iconSearching.value,
 );
 
 const changes = computed((): SidebarItemChanges => {
@@ -139,21 +147,20 @@ const save = () => {
           <span class="font-medium text-highlighted">
             {{ t("sidebar_page.fields.icon") }}
           </span>
-          <UInput
+          <IconPicker
             v-model="icon"
+            v-model:searching="iconSearching"
             placeholder="mdi:home"
-            class="font-mono"
-            :color="iconInvalid ? 'error' : undefined"
-            :highlight="iconInvalid"
+            :invalid="iconInvalid"
             :disabled="busy"
             data-icon-field
           />
           <span
             class="text-[12px]"
-            :class="iconInvalid ? 'text-error' : 'text-muted'"
+            :class="iconShownInvalid ? 'text-error' : 'text-muted'"
           >
             {{
-              iconInvalid
+              iconShownInvalid
                 ? t("sidebar_page.fields.icon_invalid")
                 : t("sidebar_page.fields.icon_help")
             }}

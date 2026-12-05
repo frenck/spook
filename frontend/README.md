@@ -180,6 +180,10 @@ offline.
   `src/spook-icons.ts`, with the path from `virtual:spook-icon/<name>`.
   That brings along only that icon, and a name the set does not have fails
   the build. Nuxt UI draws a component wherever it takes an icon name.
+- An icon somebody picked, like a sidebar item's, is not in the build:
+  `HomeAssistantIcon.vue` draws it from Home Assistant, and
+  `IconPicker.vue` is the field to pick one. Home Assistant's own `ha-icon`
+  does not work in the panel's iframe. See `src/home-assistant-icons.ts`.
 
 What a page gets from Home Assistant:
 
