@@ -171,9 +171,14 @@ describe("one floor", () => {
     expect(wrapper.find("[data-xray-floor-strip=above]").text()).toContain(
       "Hallway plug",
     );
+    const leans = wrapper.findAll("[data-xray-lean]");
     expect(
-      wrapper.findAll("[data-xray-lean]").map((each) => each.text()),
+      leans.map((each) => each.find("[aria-hidden]:not(svg)").text()),
     ).toEqual(["2"]);
+    // The picture is hidden from a screen reader: the count says which link.
+    expect(leans[0]!.find(".sr-only").text()).toBe(
+      '<component.spook.config_panel.xray.connections.floor.lean_link {"from":"Hallway plug","to":"Coordinator","count":2}>',
+    );
   });
 
   it("leads every other lens back to the whole home", async () => {
@@ -246,7 +251,9 @@ describe("one floor", () => {
     );
 
     const side = wrapper.find("[data-xray-connections-side]").text();
+    // Said once: by the ghost, not again in a card or a second sentence.
     expect(side.split("connections.floor.no_trunks>")).toHaveLength(2);
+    expect(side).not.toContain("connections.floor.say_unknown>");
     expect(side).not.toContain("connections.side.bluetooth>");
     expect(side).not.toContain("connections.floor.say_none>");
   });

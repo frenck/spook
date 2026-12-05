@@ -58,9 +58,6 @@ interface Unseen {
 
 const unseen = computed((): Unseen[] => {
   const said: Unseen[] = [];
-  if (props.words?.note) {
-    said.push({ key: "note", ...props.words.note });
-  }
   for (const summary of props.connections.protocols) {
     for (const source of summary.problems) {
       said.push({
@@ -81,10 +78,10 @@ const unseen = computed((): Unseen[] => {
   }
   for (const summary of props.connections.protocols) {
     // Only a network that gave readings gives them without routes: one
-    // that could not be read gave nothing, and says so above. A note of
-    // the part of the home already said it for all of them.
+    // that could not be read gave nothing, and says so above. The ghost
+    // may have said it for all of them already.
     if (
-      props.words?.note ||
+      props.words?.waysUnsaid ||
       summary.devices === 0 ||
       summary.routes ||
       summary.measured === undefined

@@ -563,8 +563,10 @@
   box-shadow: var(--xray-glow);
 }
 
+/* The glow shows focus. Forced colors drop it, and draw this outline. */
 .xray-floor-device:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
 }
 
 .xray-floor-icon[data-passes-on] {

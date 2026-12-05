@@ -26,7 +26,12 @@ import {
   readConnections,
   type Protocol,
 } from "../../xray-connections";
-import { readFloor, type Crossing } from "../../xray-connections-floor";
+import {
+  readFloor,
+  type Crossing,
+  type FloorEnd,
+  type FloorLine,
+} from "../../xray-connections-floor";
 import { layoutFloor } from "../../xray-connections-floor-layout";
 import { WAY_ICONS } from "../../xray-connections-icons";
 import { protocolName } from "../../xray-connections-words";
@@ -169,6 +174,31 @@ const looseNames = computed(() => {
   ]);
 });
 
+/** One end of a line, by name, as a sentence says it. */
+const endName = (end: FloorEnd): string => {
+  if (end.kind === "device") {
+    return floor.value?.connections.devices.get(end.id)?.name ?? "";
+  }
+  if (end.kind === "node") {
+    return end.name;
+  }
+  if (end.kind === "above") {
+    return t("xray.connections.floor.upstairs");
+  }
+  if (end.kind === "below") {
+    return t("xray.connections.floor.downstairs");
+  }
+  return looseNames.value;
+};
+
+/** A count on a line, for whoever cannot see the line it is on. */
+const leanText = (line: FloorLine) =>
+  t("xray.connections.floor.lean_link", {
+    from: endName(line.from),
+    to: endName(line.to),
+    count: line.behind.length,
+  });
+
 const words = computed((): SideWords | undefined => {
   const read = floor.value;
   if (!read) {
@@ -194,10 +224,13 @@ const words = computed((): SideWords | undefined => {
   const unknown = [...read.connections.devices.values()].some(
     (device) => isProtocol(device.way) && !counted.has(device.id),
   );
+  // No network here says which way: the ghost says why, once.
   let say = t(
-    read.noTrunks || unknown
-      ? "xray.connections.floor.say_unknown"
-      : "xray.connections.floor.say_none",
+    read.noTrunks
+      ? "xray.connections.floor.no_trunks"
+      : unknown
+        ? "xray.connections.floor.say_unknown"
+        : "xray.connections.floor.say_none",
   );
   const busiest = read.busiest;
   if (busiest) {
@@ -247,13 +280,7 @@ const words = computed((): SideWords | undefined => {
     title: read.floor.name,
     lead: `${lead}${homeHere}`,
     say,
-    note: read.noTrunks
-      ? {
-          icon: "i-mdi-help-circle-outline",
-          title: t("xray.connections.floor.no_trunks"),
-          text: t("xray.connections.floor.no_trunks_text"),
-        }
-      : undefined,
+    waysUnsaid: read.noTrunks,
   };
 });
 
@@ -278,7 +305,7 @@ const fitToWidth = fitWidth({ top: 124, smallest: 11 / 13, largest: 1.15 });
 // Every line on a floor ends at Home Assistant: a floor too wide for the
 // box opens on the end where it is.
 const fitFloor = (placed: Size, space: Size) =>
-  fitToWidth(placed, space, picture.value?.home?.x);
+  fitToWidth(placed, space, picture.value?.home);
 const {
   view: placing,
   transform,
@@ -593,10 +620,7 @@ const place = (placed: {
                 :key="`lean:${placed.line.key}`"
               >
                 <span
-                  v-if="
-                    placed.line.protocol !== 'bluetooth' &&
-                    placed.line.behind.length > 1
-                  "
+                  v-if="placed.counted"
                   class="xray-lean"
                   :style="{
                     left: `${placed.middle[0]}px`,
@@ -614,8 +638,13 @@ const place = (placed: {
                   <UIcon
                     :name="WAY_ICONS[placed.line.protocol]"
                     class="size-3"
+                    aria-hidden="true"
                   />
-                  {{ placed.line.behind.length }}
+                  <span aria-hidden="true">{{
+                    placed.line.behind.length
+                  }}</span>
+                  <!-- The picture is hidden from a screen reader: which link. -->
+                  <span class="sr-only">{{ leanText(placed.line) }}</span>
                 </span>
               </template>
 

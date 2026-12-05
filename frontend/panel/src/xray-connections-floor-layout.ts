@@ -27,6 +27,7 @@ import type {
   FloorLine,
   FloorNode,
 } from "./xray-connections-floor";
+import { carriesOthers } from "./xray-connections-floor";
 
 /** A device's place: its icon, with its name under it. */
 const SLOT_WIDTH = 112;
@@ -54,6 +55,18 @@ const TRACK = 9;
 const TRACK_PAD = 12;
 const BAND_WIDTH = 470;
 const GAP = 22;
+/**
+ * Whether a line shows how many lean on it: more than one, or a device here
+ * that carries another but not itself. One coming in from elsewhere is that
+ * device's own way, nothing to count. Bluetooth is heard, not carried.
+ */
+const showsCount = (line: FloorLine): boolean =>
+  line.protocol !== "bluetooth" &&
+  (line.behind.length > 1 ||
+    (line.from.kind === "device" && carriesOthers(line)));
+
+/** How far aside a next line between the same two devices goes. */
+const PAIR_ASIDE = 7;
 /** Between the strip above and the rooms, with a count on a way up. */
 const UP_GAP = 48;
 /** How round a line turns a corner. */
@@ -85,6 +98,8 @@ export interface PlacedDevice {
 export interface PlacedLine {
   line: FloorLine;
   d: string;
+  /** Whether it shows how many lean on it. */
+  counted: boolean;
   /** Where its count goes: in a gap, clear of every name. */
   middle: [number, number];
 }
@@ -290,8 +305,7 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
   const countedUp = floor.lines.some(
     (line) =>
       (line.from.kind === "above" || line.to.kind === "above") &&
-      line.protocol !== "bluetooth" &&
-      line.behind.length > 1,
+      showsCount(line),
   );
   const top = floor.above ? STRIP_HEIGHT + (countedUp ? UP_GAP : GAP) : 0;
   /** The top of the lane's row: every room's lane on it. */
@@ -578,13 +592,22 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
     ];
   };
 
+  /** How many lines between two devices are drawn already. */
+  const pairsDrawn = new Map<string, number>();
   const pathOf = (line: FloorLine): Point[] | undefined => {
     const fromId = line.from.kind === "device" ? line.from.id : undefined;
     const toId = line.to.kind === "device" ? line.to.id : undefined;
     const from = fromId ? at.get(fromId) : undefined;
     const to = toId ? at.get(toId) : undefined;
     if (from && to) {
-      return between([from.x, from.y], [to.x, to.y]);
+      const path = between([from.x, from.y], [to.x, to.y]);
+      // Two networks, or two routes the other way, between the same two
+      // devices: each next one a little aside, so neither hides the other.
+      const pair = [fromId, toId].sort().join(" ");
+      const before = pairsDrawn.get(pair) ?? 0;
+      pairsDrawn.set(pair, before + 1);
+      const aside = before * PAIR_ASIDE;
+      return path.map(([x, y]) => [x + aside, y + aside] as Point);
     }
     const here = from ?? to;
     const hereId = fromId ?? toId;
@@ -711,10 +734,11 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
     if (!points) {
       continue;
     }
-    const counted = line.protocol !== "bluetooth" && line.behind.length > 1;
+    const counted = showsCount(line);
     lines.push({
       line,
       d: roundedPath(points),
+      counted,
       middle: counted ? countAt(points) : points[0]!,
     });
   }

@@ -137,6 +137,13 @@ const answer = (links: XrayRealLink[]): XrayLinks => ({
       title: "Zigbee",
       problem: null,
     },
+    {
+      protocol: "bluetooth",
+      integration: "bluetooth",
+      entry_id: "bt",
+      title: "Bluetooth",
+      problem: null,
+    },
   ],
 });
 
@@ -341,6 +348,82 @@ describe("one floor", () => {
     expect(via?.area).toBe("Hallway");
   });
 
+  it("takes hearing over Bluetooth for no way to another floor", () => {
+    const floor = read([
+      link("hallway_plug", "coordinator", {
+        to_home: true,
+        behind: ["hallway_plug", "garden_sensor"],
+      }),
+      link("lamp", "hallway_plug", {
+        protocol: "bluetooth",
+        entry_id: "bt",
+        behind: ["lamp"],
+      }),
+    ])!;
+    expect(floor.above).toBeUndefined();
+    expect(floor.lines.some((line) => line.from.kind === "above")).toBe(false);
+  });
+
+  it("calls a scanner without a device no place Bluetooth reaches home", () => {
+    const floor = read([
+      link("hallway_plug", null, {
+        protocol: "bluetooth",
+        entry_id: "bt",
+        to_node: "scanner",
+        to_name: "Scanner",
+        to_home: true,
+        behind: ["hallway_plug"],
+      }),
+    ])!;
+    expect(floor.nodes[0]?.home).toBe(false);
+  });
+
+  it("counts a device where its way first comes in, also past a relay without a device", () => {
+    const floor = read([
+      link("landing_plug", "hallway_plug", {
+        behind: ["landing_plug", "lamp"],
+      }),
+      link("hallway_plug", null, {
+        to_node: "relay",
+        behind: ["hallway_plug", "landing_plug", "lamp"],
+      }),
+      link(null, "coordinator", {
+        from_node: "relay",
+        to_home: true,
+        behind: ["landing_plug"],
+      }),
+    ])!;
+    expect(floor.above?.through).toEqual([
+      { id: "hallway_plug", name: "Hallway plug", count: 2 },
+    ]);
+  });
+
+  it("keeps a network a device here talks over too, beside the one it is drawn by", () => {
+    const floor = read([
+      ...LINKS,
+      link("hallway_plug", "coordinator", {
+        protocol: "bluetooth",
+        entry_id: "bt",
+        behind: ["hallway_plug"],
+      }),
+    ])!;
+    expect(
+      floor.connections.protocols.map((summary) => summary.protocol),
+    ).toContain("bluetooth");
+  });
+
+  it("names a hop the busiest that carries only another device", () => {
+    // Z-Wave routes by source: the plug's hop can carry a sensor while the
+    // plug itself goes home another way.
+    const floor = read([
+      link("hallway_plug", "coordinator", {
+        to_home: true,
+        behind: ["garden_sensor"],
+      }),
+    ])!;
+    expect(floor.busiest?.from).toEqual({ kind: "device", id: "hallway_plug" });
+  });
+
   it("cuts the words beside it to this floor", () => {
     const floor = read()!;
     expect([...floor.connections.devices.keys()].sort()).toEqual([
@@ -362,6 +445,24 @@ describe("one floor", () => {
         "attic",
       ),
     ).toBeUndefined();
+  });
+
+  it("draws two lines between the same two devices apart, each with its count", () => {
+    const picture = layoutFloor(
+      read([
+        link("hallway_plug", "coordinator", {
+          to_home: true,
+          behind: ["hallway_plug", "garden_sensor"],
+        }),
+        // The other way, on another route: Z-Wave routes by source.
+        link("coordinator", "hallway_plug", {
+          behind: ["coordinator", "lamp"],
+        }),
+      ])!,
+    );
+    const [one, other] = picture.lines;
+    expect(one!.d).not.toBe(other!.d);
+    expect(one!.middle).not.toEqual(other!.middle);
   });
 
   it("puts every count clear of the icons, the names of the rooms and the strips", () => {

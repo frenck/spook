@@ -74,7 +74,7 @@ describe("fitting a floor to the width", () => {
     const view = fit(
       { width: 2000, height: 500 },
       { width: 1000, height: 800 },
-      1900,
+      { x: 1900, y: 200 },
     );
 
     // The right end of the picture at the right of the box.
@@ -85,7 +85,7 @@ describe("fitting a floor to the width", () => {
     const view = fit(
       { width: 3000, height: 500 },
       { width: 1000, height: 800 },
-      1600,
+      { x: 1600, y: 200 },
     );
     const at = view.x + 1600 * view.scale;
 
@@ -97,7 +97,7 @@ describe("fitting a floor to the width", () => {
     const view = fit(
       { width: 1100, height: 500 },
       { width: 1000, height: 800 },
-      1080,
+      { x: 1080, y: 200 },
     );
 
     // The end of the picture at the end of the box, not past it.
@@ -108,10 +108,32 @@ describe("fitting a floor to the width", () => {
     const view = fit(
       { width: 500, height: 500 },
       { width: 1000, height: 800 },
-      450,
+      { x: 450, y: 200 },
     );
 
     expect(view.x).toBe(250);
+  });
+
+  it("stays at the top while what it keeps in view is in view", () => {
+    const view = fit(
+      { width: 500, height: 900 },
+      { width: 1000, height: 800 },
+      { x: 250, y: 500 },
+    );
+
+    expect(view.y).toBe(100);
+  });
+
+  it("moves up just far enough to show a spot further down than the box", () => {
+    const view = fit(
+      { width: 2000, height: 1200 },
+      { width: 1000, height: 500 },
+      { x: 100, y: 858 },
+    );
+    const at = view.y + 858 * view.scale;
+
+    expect(view.y).toBeLessThan(100);
+    expect(at).toBe(500 - 80);
   });
 });
 

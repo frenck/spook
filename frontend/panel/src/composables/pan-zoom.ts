@@ -94,28 +94,36 @@ const KEEP_ROOM = 80;
  * than a little over life: a picture wider than that pans.
  *
  * A picture that does not fit opens on its start, or on its end when
- * `keep`, a spot across it, is in the half nearer the end: what matters
- * most is in view first.
+ * `keep`, a spot in it, is in the half nearer the end: what matters most
+ * is in view first. A spot further down than the box reaches moves the
+ * picture up, just far enough to show it.
  */
 export const fitWidth =
   (options: { top: number; smallest: number; largest: number }) =>
-  (picture: Size, box: Size, keep?: number): View => {
+  (picture: Size, box: Size, keep?: { x: number; y: number }): View => {
     const scale = clamp(
       (box.width - 2 * FIT_MARGIN) / picture.width,
       options.smallest,
       options.largest,
     );
-    const left = (box.width - picture.width * scale) / 2;
-    if (left >= FIT_MARGIN) {
-      return { scale, x: left, y: options.top };
+
+    let y = options.top;
+    if (keep) {
+      const below = y + keep.y * scale - (box.height - KEEP_ROOM);
+      y -= Math.max(0, below);
     }
 
-    const atEnd = keep !== undefined && keep > picture.width / 2;
+    const left = (box.width - picture.width * scale) / 2;
+    if (left >= FIT_MARGIN) {
+      return { scale, x: left, y };
+    }
+
+    const atEnd = keep !== undefined && keep.x > picture.width / 2;
     let x = atEnd ? box.width - FIT_MARGIN - picture.width * scale : FIT_MARGIN;
-    if (keep !== undefined) {
+    if (keep) {
       // From an end, a spot near the middle of a wide picture can still be
       // out of view: then the picture moves just far enough to show it.
-      const at = x + keep * scale;
+      const at = x + keep.x * scale;
       const low = FIT_MARGIN + KEEP_ROOM;
       const high = box.width - FIT_MARGIN - KEEP_ROOM;
       x += at < low ? low - at : at > high ? high - at : 0;
@@ -123,7 +131,7 @@ export const fitWidth =
       const end = box.width - FIT_MARGIN - picture.width * scale;
       x = clamp(x, end, FIT_MARGIN);
     }
-    return { scale, x, y: options.top };
+    return { scale, x, y };
   };
 
 /** The view zoomed to this scale, with the point at `at` in the box staying put. */

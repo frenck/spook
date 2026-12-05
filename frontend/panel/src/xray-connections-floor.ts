@@ -114,6 +114,14 @@ export interface FloorConnections {
   connections: Connections;
 }
 
+/**
+ * Whether others lean on a line, not only the device it starts at. A hop
+ * of a network that routes by source can carry only another device: the
+ * one it starts at goes home its own way.
+ */
+export const carriesOthers = (line: FloorLine): boolean =>
+  line.behind.some((id) => line.from.kind !== "device" || id !== line.from.id);
+
 const endKey = (end: FloorEnd): string =>
   end.kind === "device" ? end.id : end.kind === "node" ? end.key : end.kind;
 
@@ -125,9 +133,17 @@ const endKey = (end: FloorEnd): string =>
 export const cutConnections = (
   connections: Connections,
   ids: Set<string>,
-  /** The area of a device of these, for a weak row that moves to it. */
-  areaOf: (id: string) => string | undefined = () => undefined,
+  options: {
+    /** The area of a device of these, for a weak row that moves to it. */
+    areaOf?: (id: string) => string | undefined;
+    /**
+     * The networks a line of these goes over. A device is drawn by one of
+     * its networks, and can talk over another too.
+     */
+    over?: Set<Protocol>;
+  } = {},
 ): Connections => {
+  const { areaOf = () => undefined, over = new Set() } = options;
   const devices = new Map(
     [...connections.devices].filter(([id]) => ids.has(id)),
   );
@@ -142,7 +158,7 @@ export const cutConnections = (
         rated: own.filter((device) => device.strength != null).length,
       };
     })
-    .filter((summary) => summary.devices > 0);
+    .filter((summary) => summary.devices > 0 || over.has(summary.protocol));
 
   const behind = new Map<string, number>();
   for (const device of talking) {
@@ -290,6 +306,14 @@ export const readFloor = (
     if (endKey(from) === endKey(to)) {
       continue;
     }
+    // A proxy here that hears a device of another floor tells no way to
+    // that floor: Bluetooth is hearing, not a route.
+    if (
+      protocol === "bluetooth" &&
+      [from, to].some((end) => end.kind !== "device" && end.kind !== "node")
+    ) {
+      continue;
+    }
     for (const [end, id] of [
       [from, link.from],
       [to, link.to],
@@ -305,7 +329,8 @@ export const readFloor = (
           key: end.key,
           name: end.name,
           protocol,
-          home: end === to && link.to_home,
+          // A scanner hears: it is no place Bluetooth reaches home.
+          home: end === to && link.to_home && protocol !== "bluetooth",
         });
       }
     }
@@ -348,10 +373,14 @@ export const readFloor = (
 
   // The devices of elsewhere whose way crosses this floor, each by where
   // it comes in: the hop from elsewhere into this floor. Past it, routes
-  // split, and a hop on this floor can carry fewer. Of two ways in, the
-  // one that carries the fewest. Not for Bluetooth: a proxy hears, it
-  // tells no way.
-  const entryOf = new Map<string, { id: string; size: number }>();
+  // split, and a hop on this floor can carry fewer. A hop in from a device
+  // of elsewhere is sure; one from a node without a device may be a relay
+  // on this floor, past where the way came in. Of two alike, the one that
+  // carries the fewest. Not for Bluetooth: a proxy hears, it tells no way.
+  const entryOf = new Map<
+    string,
+    { id: string; size: number; sure: boolean }
+  >();
   for (const link of links) {
     if (link.protocol === "bluetooth") {
       continue;
@@ -371,9 +400,14 @@ export const readFloor = (
       if (drawn === undefined || here.has(drawn)) {
         continue;
       }
+      const sure = from !== undefined;
       const known = entryOf.get(drawn);
-      if (known === undefined || behind.length < known.size) {
-        entryOf.set(drawn, { id: to, size: behind.length });
+      if (
+        known === undefined ||
+        (sure && !known.sure) ||
+        (sure === known.sure && behind.length < known.size)
+      ) {
+        entryOf.set(drawn, { id: to, size: behind.length, sure });
       }
     }
   }
@@ -420,7 +454,7 @@ export const readFloor = (
   // takes in, so a line coming in only wins without one going on.
   const outOfHere = (line: FloorLine) => line.from.kind === "device";
   let busiest: FloorLine | undefined;
-  for (const line of routed) {
+  for (const line of routed.filter(carriesOthers)) {
     if (
       busiest === undefined ||
       line.behind.length > busiest.behind.length ||
@@ -448,7 +482,10 @@ export const readFloor = (
     loose: crossingOf("loose"),
     noTrunks:
       floor.devices > 0 && !routed.some((line) => line.behind.length > 0),
-    busiest: busiest && busiest.behind.length > 1 ? busiest : undefined,
-    connections: cutConnections(connections, here, (id) => areaName.get(id)),
+    busiest,
+    connections: cutConnections(connections, here, {
+      areaOf: (id) => areaName.get(id),
+      over: new Set(drawnLines.map((line) => line.protocol)),
+    }),
   };
 };
