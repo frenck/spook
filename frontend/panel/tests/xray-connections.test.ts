@@ -419,6 +419,37 @@ describe("reading the whole home", () => {
     ]);
   });
 
+  it("says a twin's failed try did not get there, also when no hop says where", () => {
+    const { overview, home: drawn } = home([
+      device("plug-bluetooth", { integration: "bluetooth", twin_of: "plug" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("plug-bluetooth", "coordinator", {
+            protocol: "bluetooth",
+            entry_id: "bluetooth-entry",
+            to_home: true,
+          }),
+          link("plug", "sensor", {
+            protocol: "zwave",
+            entry_id: "zwave-entry",
+            uses: false,
+            known_from: "tried",
+            strength: null,
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.devices.get("plug")).toMatchObject({
+      strength: "none",
+      tried: true,
+    });
+  });
+
   it("gives a device behind a hub the network of the hub only when the hub is where it ends", () => {
     const { overview, home: drawn } = home([
       device("remote", { integration: "other", hub: "coordinator" }),

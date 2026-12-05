@@ -490,9 +490,11 @@ export const readConnections = (
 
     let strength: XrayLinkStrength | undefined;
     let measured: XrayMeasured | undefined;
-    if (ways.length === 0 && tried.length > 0) {
+    // A try that did not get there is none, whatever its hops say: most
+    // of them do not say where it broke.
+    if (tried.length > 0) {
       strength = "none";
-      measured = oldestOf(tried);
+      measured = oldestOf(ways.length === 0 ? tried : readings);
     } else if (readings.length > 0) {
       strength = wayInStrength(readings.map((reading) => reading.strength));
       measured = oldestOf(readings);
