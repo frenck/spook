@@ -16,7 +16,11 @@ from homeassistant.helpers.service import async_set_service_schema
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import llm_tools
-from custom_components.spook.catalog_search import DATA_CATALOG_SEARCH, CatalogIndex
+from custom_components.spook.catalog_search import (
+    DATA_CATALOG_SEARCH,
+    CatalogIndex,
+    CatalogItem,
+)
 import pytest
 
 from ....catalog_search_catalog import async_load_catalog
@@ -542,3 +546,58 @@ async def test_every_concept_of_a_question_counts(
     result = await call(_TOOL, hass_admin_user, queries=[query], limit=5)
 
     assert "trigger:motion.detected" in _ids(result)
+
+
+def _item(kind: str, item_id: str, name: str, description: str) -> CatalogItem:
+    """Return an item of a made-up integration."""
+    domain = item_id.split(".", 1)[0]
+    return CatalogItem(
+        kind=kind,
+        id=item_id,
+        domain=domain,
+        integration=domain.title(),
+        name=name,
+        description=description,
+    )
+
+
+async def test_a_concept_takes_turns_past_one_weak_partial_hit() -> None:
+    """Test one motion item far below the lights keeps motion its turn.
+
+    The detection only matches "motion", so it is not a partial hit of the
+    question. Turning detection on matches "on" and "motion", so it is,
+    but far below every light. It does not make the lights about motion.
+    """
+    index = CatalogIndex(
+        [
+            *(
+                _item("action", f"light.light_{name}", f"Light {name}", "Turns it on.")
+                for name in ("a", "b", "c", "d", "e")
+            ),
+            _item(
+                "action",
+                "occupancy.turn_on_detection",
+                "Turn on detection",
+                "Turns on the motion sensor, after a pause.",
+            ),
+            _item(
+                "trigger",
+                "occupancy.detected",
+                "Someone came in",
+                "When motion is detected.",
+            ),
+        ]
+    )
+
+    found = index.search(["light on with motion"])
+
+    assert [hit.thing.id for hit in found[:4]] == [
+        "light.light_a",
+        "occupancy.turn_on_detection",
+        "light.light_b",
+        "occupancy.detected",
+    ]
+    weak = found[1]
+    assert weak.partial
+    assert weak.why == ("name", "description", "no match for 'light'")
+    assert found[3].why == ("description", "no match for 'light'")

@@ -34,10 +34,16 @@ _HOST_NETWORK = (
     "not measured: the app is on the host network, and its traffic is not "
     "counted apart from the machine's"
 )
+# Why the network of an app has no numbers, when nothing was counted and the
+# Supervisor could not say whether the app is on the host network.
+_NOT_CHECKED = (
+    "not known: nothing was counted, and whether the app is on the host "
+    "network could not be checked"
+)
 
 
 def _row(
-    app: InstalledAddon, stats: AddonsStats, *, host_network: bool = False
+    app: InstalledAddon, stats: AddonsStats, *, network_unknown: str | None = None
 ) -> JsonObjectType:
     """Return what an app uses, in units people read."""
     row: JsonObjectType = {
@@ -53,20 +59,22 @@ def _row(
         "disk_written": human_bytes(stats.blk_write),
     }
     # Zero there is no traffic counted, not no traffic.
-    if host_network:
+    if network_unknown is not None:
         row["network_received"] = None
         row["network_sent"] = None
-        row["network_not_measured"] = _HOST_NETWORK
+        row["network_not_measured"] = network_unknown
     return row
 
 
-async def _async_on_host_network(
+async def _async_network_unknown(
     client: SupervisorClient, read: list[tuple[InstalledAddon, AddonsStats]]
-) -> set[str]:
-    """Return the apps without network numbers that are on the host network.
+) -> dict[str, str]:
+    """Return why the network numbers of an app mean nothing, by its slug.
 
-    Only those with nothing counted are asked about: an app with traffic
-    counted is on a network of its own.
+    Only apps with nothing counted are asked about: an app with traffic
+    counted is on a network of its own. One on the host network is not
+    measured. One the Supervisor could not tell about might be, so its
+    zeros are not known to be zeros either.
     """
     silent = [
         app.slug
@@ -77,24 +85,26 @@ async def _async_on_host_network(
         *(client.addons.addon_info(slug) for slug in silent),
         return_exceptions=True,
     )
-    on_host: set[str] = set()
+    unknown: dict[str, str] = {}
     for slug, info in zip(silent, infos, strict=True):
         if isinstance(info, SupervisorError):
-            # Not known: the numbers as the Supervisor gave them.
+            unknown[slug] = _NOT_CHECKED
             continue
         if isinstance(info, BaseException):
             raise info
         if info.host_network:
-            on_host.add(slug)
-    return on_host
+            unknown[slug] = _HOST_NETWORK
+    return unknown
 
 
 async def _async_rows(
     client: SupervisorClient, page: list[tuple[InstalledAddon, AddonsStats]]
 ) -> list[JsonObjectType]:
     """Return the rows of a page of apps, network numbers only where measured."""
-    on_host = await _async_on_host_network(client, page)
-    return [_row(app, stats, host_network=app.slug in on_host) for app, stats in page]
+    unknown = await _async_network_unknown(client, page)
+    return [
+        _row(app, stats, network_unknown=unknown.get(app.slug)) for app, stats in page
+    ]
 
 
 def _unreadable(app: InstalledAddon, err: SupervisorError) -> JsonObjectType:
@@ -130,10 +140,10 @@ class SpookTool(AbstractSpookAppTool):
         "machine right now: CPU, memory used against its limit, network "
         "received and sent, and disk read and written since the app "
         "started. The heaviest on memory first. For every running app, or "
-        "one named. An app on the host network has no network numbers: "
-        "those are null, with `network_not_measured` saying why. Never read "
-        "that as no traffic. An app the Supervisor could not read is listed "
-        "as such."
+        "one named. An app on the host network has no network numbers, nor "
+        "has one that might be but could not be checked: those are null, "
+        "with `network_not_measured` saying why. Never read that as no "
+        "traffic. An app the Supervisor could not read is listed as such."
     )
     annotations = READ_ONLY
     doing = "read what the apps use"

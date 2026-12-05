@@ -842,13 +842,19 @@ class CatalogIndex:
         "Keep the light on while there is motion" is about a light and about
         motion. What matches the most words is about one of them, the light,
         so what is about the other one takes turns with it.
+
+        Only what comes first says what the partial hits are about. A motion
+        item far down below the lights does not make them about motion. A
+        thing in more than one turn comes once, the first time, and keeps
+        the score and the why of its partial hit when it has one.
         """
-        turns = [ranked(hits)]
+        first = ranked(hits)
+        turns = [first]
         concepts = self._concepts(queries)
-        found = {id(hit.thing) for hit in hits}
+        partial = {id(hit.thing): hit for hit in hits}
         for concept in concepts if len(concepts) > 1 else ():
             about, _ = self._index.query([concept]).hits(candidates)
-            if any(id(hit.thing) in found for hit in about):
+            if first and any(hit.thing is first[0].thing for hit in about):
                 continue
 
             missing = tuple(
@@ -856,18 +862,31 @@ class CatalogIndex:
             )
             turns.append(
                 [
-                    Hit(hit.thing, hit.score, (*hit.why, *missing), partial=True)
+                    partial.get(id(hit.thing))
+                    or Hit(hit.thing, hit.score, (*hit.why, *missing), partial=True)
                     for hit in ranked(about)
                 ]
             )
-            found.update(id(hit.thing) for hit in about)
 
-        return [
+        return _once_each(
             hit
             for hits_in_turn in itertools.zip_longest(*turns)
             for hit in hits_in_turn
             if hit is not None
-        ]
+        )
+
+
+def _once_each(hits: Iterable[Hit[CatalogItem]]) -> list[Hit[CatalogItem]]:
+    """Return the hits in their order, each thing only the first time."""
+    seen: set[int] = set()
+    once: list[Hit[CatalogItem]] = []
+    for hit in hits:
+        if id(hit.thing) in seen:
+            continue
+
+        seen.add(id(hit.thing))
+        once.append(hit)
+    return once
 
 
 async def _async_integration_names(

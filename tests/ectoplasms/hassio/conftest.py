@@ -209,6 +209,8 @@ class Supervisor:
     pwned: dict[str, bool | None] = field(default_factory=dict)
     # Run while the options are being checked, like someone saving them.
     while_validating: Callable[[], None] | None = None
+    # Everything about an installed app that fails to be read, by its slug.
+    failing_info: dict[str, SupervisorError] = field(default_factory=dict)
     # A write that fails, by the name of the client's method.
     failing_writes: dict[str, SupervisorError] = field(default_factory=dict)
     # What a save leaves as it was, by what the client sends: a setting the
@@ -236,6 +238,8 @@ class Supervisor:
         if slug not in self.installed:
             msg = f"App {slug} is not installed"
             raise SupervisorError(msg)
+        if slug in self.failing_info:
+            raise self.failing_info[slug]
         return self.installed[slug]
 
     async def addon_stats(self, slug: str) -> AddonsStats:

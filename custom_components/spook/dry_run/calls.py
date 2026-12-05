@@ -557,12 +557,14 @@ def _entities(
     # an area next to it still brings its entities along.
     selection = TargetSelection(aimed_at)
     named: set[str] = set()
+    # On its own, so the members of an old-style group are read the way the
+    # dry run assumes them: Home Assistant reads them from its state.
     if aimed_at.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
         # Every entity of the domain, less what the call leaves out.
         candidates = set(hass.states.async_entity_ids(domain))
-        candidates -= async_extract_excluded_entity_ids(hass, selection)
+        candidates -= on_its_own(async_extract_excluded_entity_ids, hass, selection)
     else:
-        referenced = async_extract_referenced_entity_ids(hass, selection)
+        referenced = on_its_own(async_extract_referenced_entity_ids, hass, selection)
         named = referenced.referenced
         candidates = referenced.referenced | referenced.indirectly_referenced
 

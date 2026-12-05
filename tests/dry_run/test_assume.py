@@ -110,6 +110,46 @@ async def test_a_verdict_judges_the_assumed_state(hass: HomeAssistant) -> None:
     assert assumed["assume"]["read"] == ["light.hall"]
 
 
+@pytest.mark.parametrize(
+    ("target", "real_reach", "assumed_reach"),
+    [
+        ({"entity_id": "group.downstairs"}, ["light.lounge"], ["light.hall"]),
+        (
+            {"entity_id": "all", "exclude": {"entity_id": "group.downstairs"}},
+            ["light.hall", "light.porch"],
+            ["light.lounge", "light.porch"],
+        ),
+    ],
+    ids=["aimed_at", "left_out"],
+)
+async def test_a_target_reads_the_assumed_group_members(
+    hass: HomeAssistant,
+    target: dict[str, Any],
+    real_reach: list[str],
+    assumed_reach: list[str],
+) -> None:
+    """Test the members of a group come from its assumed state.
+
+    Home Assistant reads the members of an old-style group from the state
+    of the group, to work out what a call reaches and what it leaves out.
+    """
+    hass.states.async_set("group.downstairs", "on", {"entity_id": ["light.lounge"]})
+    config = automation({"action": "light.turn_on", "target": target})
+
+    real = await dry_run(hass, config)
+    assumed = await dry_run(
+        hass,
+        config,
+        assume={
+            "group.downstairs": {"attributes": {"entity_id": ["light.hall"]}},
+        },
+    )
+
+    assert sorted(real["steps"][0]["entities"]) == real_reach
+    assert sorted(assumed["steps"][0]["entities"]) == assumed_reach
+    assert assumed["assume"] == {"read": ["group.downstairs"], "not_read": []}
+
+
 async def test_an_earlier_change_still_wins(hass: HomeAssistant) -> None:
     """Test an assumption is the state now, not after a step changes it.
 
