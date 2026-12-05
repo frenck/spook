@@ -253,6 +253,16 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ lamps | select('defined') | list }}",
         "{{ now().isoformat() }}",
         "{{ is_state('light.kitchen', *wanted) }}",
+        # A default no call runs, and a name of its own no call runs.
+        (
+            "{% macro s(e=states('input_text.lamp')) %}{{ is_state(e, 'on') }}"
+            "{% endmacro %}{{ s(e='light.a') }}"
+        ),
+        (
+            "{% set f = has_value %}"
+            "{% macro m(p=f('light.kitchen')) %}ok{% endmacro %}{{ m(1) }}"
+        ),
+        "{{ trigger.entity_id == 'light.kitchen' }}",
         "{{ states('light.kitchen').upper() }}",
         # `returns` is how a macro run `as_function` hands back its value.
         (
@@ -334,6 +344,24 @@ def test_an_operator_that_makes_text_is_no_number(
         "{{ states(*[trigger.payload]) }}",
         # Text joined with `+` from a name.
         "{% set suffix = 'kitchen' %}{{ expand('light.' + suffix) }}",
+        # An entity ID compared with one that is worked out.
+        "{{ trigger.entity_id == ('light.' ~ room) }}",
+        # A lookup filter block looks up what its body renders.
+        "{% filter states %}light.{{ room }}{% endfilter %}",
+        # A name of its own called in a default, and a function picked.
+        (
+            "{% set f = has_value %}"
+            "{% macro m(p=f('light.kitchen')) %}ok{% endmacro %}{{ m() }}"
+        ),
+        "{{ {'check': has_value}['check']('light.kitchen') }}",
+        # A test handed with `*`, and one `selectattr` does not follow.
+        "{{ ['light.kitchen'] | select(*[which]) | list | length }}",
+        "{{ [{'lamp': 'light.a'}] | selectattr('lamp', 'is_state', 'on') | list }}",
+        # A binding followed first in a macro no call runs.
+        (
+            "{% set e = 'light.' ~ room %}"
+            "{% macro unused() %}{{ states(e) }}{% endmacro %}{{ states(e) }}"
+        ),
     ],
 )
 def test_what_runs_or_holds_more_is_a_doubt(template: str) -> None:

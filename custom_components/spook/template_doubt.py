@@ -153,11 +153,12 @@ def _unsure_in_reading(
 def _hides_a_thing(doubt: Doubt, *, written_is_reference: bool) -> bool:
     """Return whether a doubt hides a thing.
 
-    Looked up as one, or written out where the output is one.
+    Looked up as one, compared with one (a literal there is one), or
+    written out where the output is one.
     """
     if _KINDS_OF_THINGS.isdisjoint(doubt.kinds):
         return False
-    return doubt.how is How.LOOKED_UP or (
+    return doubt.how in (How.LOOKED_UP, How.COMPARED) or (
         written_is_reference and doubt.how is How.WRITTEN
     )
 
