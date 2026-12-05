@@ -11,6 +11,7 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import {
+  FIT_MARGIN,
   fitScale,
   fitWidth,
   type Size,
@@ -395,12 +396,12 @@ watch(box, (element, _, onCleanup) => {
 /**
  * A strip's words wrap to the width in view at the floor's fit, not to
  * where the picture is panned: panning slides them, it never wraps them
- * again.
+ * again. In view is the box less the room the fit keeps on both sides.
  */
 const stripText = computed(() => {
   const width = picture.value?.width ?? 0;
   const inView = boxWidth.value
-    ? boxWidth.value / fitScale(FIT, width, boxWidth.value)
+    ? (boxWidth.value - 2 * FIT_MARGIN) / fitScale(FIT, width, boxWidth.value)
     : width;
   return Math.max(0, Math.min(width, inView) - 2 * STRIP_MARGIN);
 });

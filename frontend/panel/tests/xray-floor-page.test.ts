@@ -2,7 +2,8 @@
 import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FIT_MARGIN } from "../src/composables/pan-zoom";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 
 afterEach(() => {
@@ -348,6 +349,146 @@ describe("one floor", () => {
     expect(side).toContain(
       'connections.floor.say_in_above {"device":"Coordinator","count":2}>',
     );
+  });
+
+  it("wraps the strip's words to a narrow box, and lays the floor out around them", async () => {
+    // Happy DOM lays nothing out: the box gets a width, what wraps a height,
+    // and the observers fire when the test says so.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const BOX = 400;
+    const WRAPPED = 120;
+    // Own getters on HTMLElement, put back as they were after: Happy DOM
+    // keeps its own on a prototype further up.
+    const prototype = HTMLElement.prototype;
+    const stubbed = ["clientWidth", "clientHeight", "offsetHeight"] as const;
+    const own = stubbed.map((name) =>
+      Object.getOwnPropertyDescriptor(prototype, name),
+    );
+    const stub = (name: string, get: (this: HTMLElement) => number) =>
+      Object.defineProperty(prototype, name, { configurable: true, get });
+    stub("clientWidth", () => BOX);
+    stub("clientHeight", () => 600);
+    stub("offsetHeight", function () {
+      return this.matches("[data-xray-floor-strip], [data-xray-floor-measure]")
+        ? WRAPPED
+        : 0;
+    });
+
+    try {
+      // More rooms downstairs, so the floor is wider than the box.
+      const fake = house();
+      const overview = fake.state.xray!;
+      for (const room of ["kitchen", "living", "study"]) {
+        overview.floors.find((each) => each.id === "down")!.areas.push(room);
+        overview.areas.push({
+          id: room,
+          name: room,
+          floor: "down",
+          icon: null,
+          devices: [`${room}-lamp`],
+        });
+        overview.devices.push(device(`${room}-lamp`));
+      }
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        "/xray/floor/down?view=picture&lens=connections",
+      );
+
+      const lines = () => wrapper.find("[data-xray-floor-lines]");
+      const roomTop = () =>
+        Number.parseFloat(
+          wrapper
+            .find("[data-xray-floor-room=hallway]")
+            .attributes("style")!
+            .match(/top: ([\d.]+)px/)![1]!,
+        );
+      const height = () => Number(lines().attributes("height"));
+      const topBefore = roomTop();
+      const heightBefore = height();
+
+      for (const observer of observers) {
+        observer();
+      }
+      await flushPromises();
+      // Measuring lays the floor out again, which shows new strips to measure.
+      for (const observer of observers) {
+        observer();
+      }
+      await flushPromises();
+
+      expect(roomTop()).toBeGreaterThan(topBefore);
+      expect(height()).toBeGreaterThan(heightBefore);
+
+      // Wide enough that it opens at its smallest, and pans.
+      const width = Number(lines().attributes("width"));
+      expect((BOX - 2 * FIT_MARGIN) / width).toBeLessThan(11 / 13);
+
+      const view = () => {
+        const transform = wrapper
+          .find("[data-xray-world]")
+          .attributes("style")!
+          .match(/translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([\d.]+)\)/)!;
+        return { x: Number(transform[1]), scale: Number(transform[3]) };
+      };
+      const strip = () => wrapper.find("[data-xray-floor-strip=above]");
+      const pixels = (style: string, name: string) =>
+        Number.parseFloat(
+          style.match(new RegExp(`(?:^|;)\\s*${name}: ([-\\d.]+)px`))![1]!,
+        );
+      const words = () => {
+        const style = strip().find("span").attributes("style")!;
+        return pixels(style, "width");
+      };
+      // Where the words end, in the box: the strip's start, its padding,
+      // the arrow and the words, scaled and moved like the picture.
+      const end = () => {
+        const style = strip().attributes("style")!;
+        const { x, scale } = view();
+        return (
+          x +
+          (pixels(style, "left") +
+            pixels(style, "padding-inline-start") +
+            30 +
+            words()) *
+            scale
+        );
+      };
+
+      const wrapsTo = words();
+      expect(wrapsTo).toBeGreaterThan(0);
+      expect(end()).toBeLessThanOrEqual(BOX);
+
+      // Panning slides the words along, it never wraps them again.
+      const before = view().x;
+      await wrapper
+        .find("[data-xray-world]")
+        .trigger("wheel", { deltaX: 150, deltaY: 0 });
+      await flushPromises();
+      expect(view().x).toBeLessThan(before);
+      expect(words()).toBe(wrapsTo);
+      expect(end()).toBeLessThanOrEqual(BOX);
+    } finally {
+      stubbed.forEach((name, index) => {
+        const descriptor = own[index];
+        if (descriptor) {
+          Object.defineProperty(prototype, name, descriptor);
+        } else {
+          delete (prototype as unknown as Record<string, unknown>)[name];
+        }
+      });
+      vi.unstubAllGlobals();
+    }
   });
 
   it("lists the floor's weak ways in, beside its own words", async () => {
