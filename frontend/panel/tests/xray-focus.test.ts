@@ -1434,7 +1434,10 @@ describe("the way home on the page", () => {
       '<component.spook.config_panel.xray.focus.route.hop {"from":"Kitchen plug","to":"Zigbee coordinator","strength":"<component.spook.config_panel.xray.focus.route.said.strong>"}>',
       '<component.spook.config_panel.xray.focus.route.home {"device":"Zigbee coordinator"}>',
     ]);
-    expect(route.find("[data-xray-route-home]").exists()).toBe(true);
+    // Its end is said by the hop before it: no empty item in the list.
+    expect(route.find("[data-xray-route-home]").attributes("aria-hidden")).toBe(
+      "true",
+    );
 
     // What Home Assistant says stays, with the sentence that both are true.
     expect(wrapper.find("[data-xray-registry]").text()).toContain(
@@ -1472,7 +1475,9 @@ describe("the way home on the page", () => {
     expect(route.find('[data-xray-stop="kitchen"]').attributes("href")).toBe(
       "/xray/device/kitchen",
     );
-    expect(route.find("[data-xray-route-short]").exists()).toBe(true);
+    expect(
+      route.find("[data-xray-route-short]").attributes("aria-hidden"),
+    ).toBe("true");
     // No "up to Home Assistant" for a way that does not get there.
     expect(route.find("[data-xray-route-intro]").exists()).toBe(false);
     expect(route.find("[data-xray-route-home]").exists()).toBe(false);

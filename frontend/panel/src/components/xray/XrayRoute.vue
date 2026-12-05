@@ -205,22 +205,29 @@ const isPicked = (node: RouteNode) =>
         </span>
       </li>
 
+      <!-- The end of the way, drawn: the hop before it says it in words. -->
       <li
         v-if="route.state === 'home'"
         class="xray-route-step"
+        aria-hidden="true"
         data-xray-route-home
       >
-        <span class="xray-route-link" data-strength="home" aria-hidden="true" />
-        <div class="xray-walk-home" aria-hidden="true">
+        <span class="xray-route-link" data-strength="home" />
+        <div class="xray-walk-home">
           <span class="xray-walk-home-mark">
             <UIcon name="i-mdi-home-assistant" class="size-5" />
           </span>
           <span>{{ t("xray.focus.walk.home_short") }}</span>
         </div>
       </li>
-      <li v-else class="xray-route-step" data-xray-route-short>
-        <span class="xray-route-link" data-strength="gap" aria-hidden="true" />
-        <p class="xray-route-note max-w-60" aria-hidden="true">
+      <li
+        v-else
+        class="xray-route-step"
+        aria-hidden="true"
+        data-xray-route-short
+      >
+        <span class="xray-route-link" data-strength="gap" />
+        <p class="xray-route-note max-w-60">
           <UIcon name="i-mdi-help-circle-outline" class="size-4 shrink-0" />
           <span>
             {{ t("xray.focus.route.not_home", { device: last?.name ?? "" }) }}
