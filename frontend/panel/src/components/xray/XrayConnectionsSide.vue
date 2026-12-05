@@ -40,7 +40,7 @@ const rows = computed(() =>
     tail:
       summary.weak > 0
         ? t("xray.connections.side.weak", { count: summary.weak })
-        : summary.measured === undefined
+        : summary.rated === 0
           ? t("xray.focus.route.strength.unknown")
           : t("xray.connections.side.none_weak"),
   })),

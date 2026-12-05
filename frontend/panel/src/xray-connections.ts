@@ -95,6 +95,8 @@ export interface ProtocolSummary {
   devices: number;
   /** Of those, how many have a weak way in, or one that did not get there. */
   weak: number;
+  /** Of those, how many have a way in I know the strength of. */
+  rated: number;
   /** As old as the oldest reading. Undefined without any. */
   measured: XrayMeasured | undefined;
   /** The networks of it that could not be read, with why. */
@@ -117,8 +119,10 @@ export interface WeakWay {
   /** The drawn device whose way it is. */
   device: { id: string; name: string };
   area: string | undefined;
-  /** Who it reaches: a device, a network's name, or Home Assistant. */
+  /** Who it reaches: a device, or a network's name. */
   to: string | undefined;
+  /** Whether it reaches Home Assistant itself. */
+  toHome: boolean;
   strength: XrayLinkStrength;
   measured: XrayMeasured;
   /**
@@ -347,11 +351,15 @@ export const readConnections = (
   );
 
   // Who passes others on: the nearer end of a route another node takes.
+  // Per network too: a Bluetooth proxy that is a Zigbee leaf carries no
+  // Zigbee backbone.
   const passesOn = new Set<string>();
+  const passesOnIn = new Set<string>();
   for (const link of links) {
     const to = drawnOf(link.to);
     if (link.uses && to !== undefined && to !== drawnOf(link.from)) {
       passesOn.add(to);
+      passesOnIn.add(JSON.stringify([link.protocol, to]));
     }
   }
 
@@ -543,7 +551,7 @@ export const readConnections = (
       from === undefined ||
       to === undefined ||
       from === to ||
-      !passesOn.has(from)
+      !passesOnIn.has(JSON.stringify([link.protocol, from]))
     ) {
       continue;
     }
@@ -578,6 +586,7 @@ export const readConnections = (
       protocol,
       devices: talking.length,
       weak: talking.filter((device) => isWeak(device.strength)).length,
+      rated: talking.filter((device) => device.strength != null).length,
       measured: oldestOf(readings),
       problems: sources.filter((source) => source.problem !== null),
       // Bluetooth only says which scanner hears a device: no way to draw.
@@ -608,6 +617,13 @@ export const readConnections = (
     ) {
       oldest = { protocol: summary.protocol, measured: summary.measured };
     }
+  }
+  // At least, when any network only says at least: that one may be older.
+  if (
+    oldest !== undefined &&
+    protocols.some((summary) => summary.measured?.exact === false)
+  ) {
+    oldest = { ...oldest, measured: { ...oldest.measured, exact: false } };
   }
 
   return {
@@ -703,6 +719,7 @@ const weakWays = (
         device: { id: from, name: nameOf(from) },
         area: areas.get(from)?.name,
         to: toName(link, drawnOf, nameOf),
+        toHome: link.to_home,
         strength: link.strength,
         measured: link.measured,
         kind: "link",
@@ -722,6 +739,7 @@ const weakWays = (
         device: { id: device, name: nameOf(device) },
         area: areas.get(device)?.name,
         to: undefined,
+        toHome: false,
         strength: "none",
         measured,
         kind: "tried",
@@ -770,6 +788,7 @@ const weakWays = (
         device: { id: device, name: nameOf(device) },
         area: areas.get(device)?.name,
         to: undefined,
+        toHome: false,
         strength: signal.strength,
         measured: signal.measured,
         kind: "signal",

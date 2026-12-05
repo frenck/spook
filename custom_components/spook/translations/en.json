@@ -8784,6 +8784,8 @@
           "link": "{device} only just reaches {to}.",
           "link_none": "{device} hardly reaches {to}.",
           "link_unnamed": "{device} only just reaches the next step home.",
+          "link_home": "{device} only just reaches Home Assistant.",
+          "link_home_none": "{device} hardly reaches Home Assistant.",
           "signal": "Home Assistant only just hears {device}.",
           "signal_none": "Home Assistant hardly hears {device}.",
           "signal_wifi": "{device} only just hears its access point.",

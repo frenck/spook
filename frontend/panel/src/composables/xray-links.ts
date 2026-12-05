@@ -9,8 +9,10 @@
  * See `xray-follow.ts`.
  *
  * Not floors or areas: a link names devices, never where they are. A room
- * renamed or a device moved comes with the overview, which follows every
- * tick, and the icons and lines are drawn from it.
+ * renamed comes with the overview, which follows every tick, and the
+ * icons and lines are drawn from it. A device moved does ask: its tick
+ * says `devices`, the same as one that came or went, and asking once too
+ * often is cheaper than a line to a device that is gone.
  *
  * Asking reads what the networks hold right now. It never makes one look
  * again sooner.

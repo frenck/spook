@@ -689,6 +689,94 @@ describe("reading the whole home", () => {
     expect(connections.oldest).toEqual({ protocol: "zwave", measured: old });
   });
 
+  it("never says an exact age when another network only says at least", () => {
+    const { overview, home: drawn } = home([
+      device("radiator", { integration: "zwave_js" }),
+    ]);
+    const newer = { at: "2026-12-05T11:00:00Z", exact: false };
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          ...answer().links,
+          link("radiator", null, {
+            protocol: "zwave",
+            entry_id: "zwave-entry",
+            to_home: true,
+            measured: newer,
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.oldest).toEqual({
+      protocol: "zigbee",
+      measured: { at: TWO_HOURS_AGO.at, exact: false },
+    });
+  });
+
+  it("knows no strength of a network whose readings say none", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("plug", "coordinator", { to_home: true, strength: null }),
+          link("sensor", "plug", { known_from: "child", strength: null }),
+        ],
+      }),
+    );
+
+    expect(
+      connections.protocols.find((each) => each.protocol === "zigbee"),
+    ).toMatchObject({ weak: 0, rated: 0 });
+  });
+
+  it("draws a backbone hop only for who passes others on in that network", () => {
+    // The plug is a Bluetooth proxy for the sensor, and a Zigbee leaf.
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("plug", "coordinator", { to_home: true }),
+          link("sensor", "plug", {
+            protocol: "bluetooth",
+            entry_id: "bluetooth-entry",
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.backbones).toEqual([]);
+  });
+
+  it("names Home Assistant as where a weak hop ends, when nothing else does", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("plug", null, {
+            to_home: true,
+            to_name: null,
+            strength: "weak",
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.weak[0]).toMatchObject({
+      device: { id: "plug" },
+      to: undefined,
+      toHome: true,
+    });
+  });
+
   it("says nothing when no network has anything to say", () => {
     const { overview, home: drawn } = home();
     const connections = readConnections(
@@ -905,6 +993,7 @@ describe("saying it", () => {
       device: { id: "radiator", name: "Radiator" },
       area: undefined,
       to: undefined,
+      toHome: false,
       strength: "none" as const,
       measured: TWO_HOURS_AGO,
       kind: "tried" as const,
@@ -930,6 +1019,7 @@ describe("saying it", () => {
       device: { id: "socket", name: "Socket" },
       area: undefined,
       to: undefined,
+      toHome: false,
       strength: "weak" as const,
       measured: TWO_HOURS_AGO,
       kind: "signal" as const,
@@ -943,6 +1033,30 @@ describe("saying it", () => {
     );
     expect(keys(weakSentence({ ...way, strength: "none" }, (key) => key))).toBe(
       "xray.connections.weak_row.signal_wifi_none",
+    );
+  });
+
+  it("says a weak hop to Home Assistant itself", () => {
+    const way = {
+      key: "hop",
+      protocol: "zigbee" as const,
+      device: { id: "plug", name: "Plug" },
+      area: undefined,
+      to: undefined,
+      toHome: true,
+      strength: "weak" as const,
+      measured: TWO_HOURS_AGO,
+      kind: "link" as const,
+      brokeAt: undefined,
+    };
+    const keys = (parts: { text: string }[]) =>
+      parts.map((part) => part.text).join("");
+
+    expect(keys(weakSentence(way, (key) => key))).toBe(
+      "xray.connections.weak_row.link_home",
+    );
+    expect(keys(weakSentence({ ...way, strength: "none" }, (key) => key))).toBe(
+      "xray.connections.weak_row.link_home_none",
     );
   });
 });

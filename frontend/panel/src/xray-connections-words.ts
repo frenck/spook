@@ -113,6 +113,11 @@ export const weakSentence = (way: WeakWay, t: Translate): Part[] => {
       ? withNames(t, "xray.connections.weak_row.signal_none", { device })
       : withNames(t, "xray.connections.weak_row.signal", { device });
   }
+  if (way.to === undefined && way.toHome) {
+    return way.strength === "none"
+      ? withNames(t, "xray.connections.weak_row.link_home_none", { device })
+      : withNames(t, "xray.connections.weak_row.link_home", { device });
+  }
   if (way.to === undefined) {
     return withNames(t, "xray.connections.weak_row.link_unnamed", { device });
   }
