@@ -654,6 +654,39 @@ describe("changing the list on the page", () => {
     ).toHaveLength(1);
   });
 
+  it("keeps its place while the house keeps changing", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper, hassRef } = await mountPanel(hass, "/exclusions");
+    await wrapper.find("[data-keep-out-open]").trigger("click");
+    await flushPromises();
+
+    const highlighted = () =>
+      document.querySelector('[role="option"][data-highlighted]')?.textContent;
+    const input = document.querySelector(
+      "[data-keep-out] input",
+    ) as HTMLInputElement;
+    input.focus();
+    await flushPromises();
+    const first = highlighted();
+    for (let step = 0; step < 2; step++) {
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      );
+    }
+    await flushPromises();
+    const before = highlighted();
+    expect(before).not.toBe(first);
+
+    // A sensor that changes every second hands the panel a new `hass`
+    // every second. Nuxt UI jumps back to the first kind on new groups.
+    hassRef.value = { ...hassRef.value, states: { ...hassRef.value.states } };
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await flushPromises();
+
+    expect(highlighted()).toBe(before);
+  });
+
   it("makes the label again, and goes back to showing it", async () => {
     const { hass, state: ha, callWS } = homeAssistant();
     ha.exclusions.label_id = null;
