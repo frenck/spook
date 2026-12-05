@@ -203,7 +203,7 @@ describe("the picture", () => {
     });
     const { wrapper } = await mountPanel(hass, "/xray");
 
-    expect(wrapper.find(".sr-only").text()).toContain(
+    expect(wrapper.find("[data-xray-world] .sr-only").text()).toContain(
       'xray.empty_floor_named {"floor":"Cellar"}',
     );
   });

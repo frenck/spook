@@ -3,6 +3,8 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import difflib
+
 from typing import TYPE_CHECKING
 
 from homeassistant.const import EVENT_COMPONENT_LOADED
@@ -114,6 +116,71 @@ async def test_rename_suggestion_stays_within_the_domain(hass: HomeAssistant) ->
     assert await async_describe_unknown_entities(
         hass, ["sensor.living_room_motion"]
     ) == ("- `sensor.living_room_motion`")
+
+
+async def test_rename_suggestion_compares_the_names_not_the_domain(
+    hass: HomeAssistant,
+) -> None:
+    """Test another thing of the same kind is not suggested for the shared domain.
+
+    Every candidate shares the domain. Compared along with the name, it put
+    the back door at 0.81 from the front door and the bathroom at 0.81 from
+    the bedroom, past the cutoff, for two different things each.
+    """
+    hass.states.async_set("binary_sensor.front_door", "off")
+    hass.states.async_set("light.bathroom", "off")
+
+    assert (
+        await async_describe_unknown_entities(
+            hass, ["binary_sensor.back_door", "light.bedroom"]
+        )
+        == "- `binary_sensor.back_door`\n- `light.bedroom`"
+    )
+
+
+async def test_an_unknown_entity_explained_as_data(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test the data agrees with the sentence: deleted, or a candidate with why."""
+    hass.states.async_set("sensor.living_room_temperature", "21")
+    entry = entity_registry.async_get_or_create("sensor", "hue", "abc")
+    entity_registry.async_remove(entry.entity_id)
+    await entity_suggestions.async_warm_rename_suggestions(
+        hass, ["sensor.living_room_temperatur", "sensor.ghost_xyzzy"]
+    )
+
+    explain = entity_suggestions.async_explain_warmed_unknown_entity
+
+    assert explain(hass, "sensor.living_room_temperatur") == {
+        "reference": "sensor.living_room_temperatur",
+        "status": "unknown",
+        "candidates": [
+            {
+                "entity_id": "sensor.living_room_temperature",
+                "reason": "similar_name",
+                "similarity": 0.98,
+            }
+        ],
+    }
+    # Never the entity that references it. #1967.
+    assert (
+        explain(
+            hass,
+            "sensor.living_room_temperatur",
+            referenced_by={"sensor.living_room_temperature"},
+        )["candidates"]
+        == []
+    )
+    assert explain(hass, "sensor.ghost_xyzzy") == {
+        "reference": "sensor.ghost_xyzzy",
+        "status": "unknown",
+        "candidates": [],
+    }
+
+    deleted = explain(hass, entry.entity_id)
+    assert deleted["status"] == "deleted"
+    assert deleted["provided_by"] == "hue"
+    assert deleted["candidates"] == []
 
 
 async def test_rename_suggestion_is_looked_up_once(
@@ -412,3 +479,16 @@ async def test_a_forgotten_deleted_entity_gets_its_suggestion_ahead_of_time(
     assert entity_filtering.async_get_rename_suggestion_cache(hass) == {
         "sensor.temperatur": "sensor.temperature"
     }
+
+
+def test_similarity_is_the_score_the_suggestion_is_picked_by() -> None:
+    """Test the reported similarity is the one the pick used, in its order.
+
+    SequenceMatcher is not symmetric: the other way round, these two score
+    0.7, and the suggestion was picked at 0.8.
+    """
+    picked_at = difflib.SequenceMatcher(None, "water_diet", "water_time").ratio()
+
+    reported = entity_suggestions.similarity("sensor.water_time", "sensor.water_diet")
+
+    assert reported == round(picked_at, 2)

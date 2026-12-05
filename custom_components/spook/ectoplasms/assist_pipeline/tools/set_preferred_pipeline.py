@@ -6,14 +6,15 @@ from typing import TYPE_CHECKING, Any, override
 
 import probatio
 
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....llm_tools import AbstractSpookTool, error
 from ....voice_tools import (
     find_pipeline,
-    pipeline_data,
     pipeline_devices,
     preferred_pipeline_id,
+    set_preferred_pipeline,
 )
 
 if TYPE_CHECKING:
@@ -51,25 +52,28 @@ class SpookTool(AbstractSpookTool):
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
-        """Set the preferred pipeline in the store, like the voice assistants page."""
-        if (pipeline := find_pipeline(hass, args["pipeline"].strip())) is None:
+        """Set the preferred pipeline, with the same code as the action."""
+        try:
+            pipeline = find_pipeline(hass, args["pipeline"].strip())
+        except ServiceValidationError as err:
+            return error(f"{err} spook__list_pipelines lists them with their IDs.")
+        if pipeline is None:
             return error(
                 f"There is no pipeline with the ID or name {args['pipeline']!r}. "
                 "spook__list_pipelines lists the pipelines there are."
             )
 
-        store = pipeline_data(hass).pipeline_store
+        # The devices on "preferred" follow along to the new one: who they
+        # are is asked before the switch, while they are still on the old one.
         previous_id = preferred_pipeline_id(hass)
-        previous = store.data.get(previous_id)
-        described = {
-            "pipeline": {"pipeline_id": pipeline.id, "name": pipeline.name},
-            "previous": {
-                "pipeline_id": previous_id,
-                "name": None if previous is None else previous.name,
-            },
-        }
+        following = [
+            device
+            for device in pipeline_devices(hass).get(previous_id, [])
+            if device["follows_preferred"]
+        ]
 
-        if previous_id == pipeline.id:
+        described = set_preferred_pipeline(hass, pipeline)
+        if not described.pop("changed"):
             return ToolResult(
                 data={
                     "action": "nothing_changed",
@@ -77,14 +81,6 @@ class SpookTool(AbstractSpookTool):
                     "next": f"{pipeline.name} is the preferred pipeline already.",
                 }
             )
-
-        # The devices on "preferred" follow along to the new one.
-        following = [
-            device
-            for device in pipeline_devices(hass).get(previous_id, [])
-            if device["follows_preferred"]
-        ]
-        store.async_set_preferred_item(pipeline.id)
 
         return ToolResult(
             data={"action": "set_preferred", **described, "devices_moved": following}

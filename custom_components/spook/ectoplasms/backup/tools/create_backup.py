@@ -123,7 +123,9 @@ class SpookTool(AbstractSpookBackupTool):
         note = (
             "The backup runs in the background, and can take minutes. Home "
             "Assistant keeps running meanwhile. spook__list_backups shows "
-            "the new backup once it is done, and the state idle again."
+            "the new backup once it is done, and the state idle again. "
+            "Should it fail, or miss a location, an app or a folder, "
+            "spook__list_backups says which, and what went wrong."
         )
         if _keeps_a_number_of_copies(manager):
             note += (

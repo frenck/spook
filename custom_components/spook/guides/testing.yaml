@@ -9,6 +9,7 @@ tools:
   - spook__check_draft
   - spook__test_trigger
   - spook__test_condition
+  - spook__dry_run
   - spook__test_sentence
   - spook__diagnose_automation
   - spook__automation_runs

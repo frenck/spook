@@ -10,12 +10,24 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....xray import async_get_xray, chain_of, way_home
-from ....xray_tools import THING_DESCRIPTION, async_find_device, device_row
+from ....xray import async_get_xray, chain_of, one_thing, way_home
+from ....xray_links import async_get_links
+from ....xray_links.link import route_known, route_of
+from ....xray_tools import (
+    KNOWN_DESCRIPTION,
+    MEASURED_DESCRIPTION,
+    NODE_DESCRIPTION,
+    THING_DESCRIPTION,
+    async_find_device,
+    device_row,
+    link_row,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+
+    from ....xray_links.link import Link
 
 
 # A tool does one thing, so it has one method to show.
@@ -28,20 +40,28 @@ class SpookTool(AbstractSpookTool):
     title = "The way home of a device"
     description = (
         "Show how one device reaches the rest of the home: the chain up "
-        "from the device to the hub it all ends at. From a part to the "
-        "device it is part of, from a device to what it connects through, "
-        "like a Zigbee sensor to a router to the coordinator. `chain` lists "
-        "the devices in order, starting with this one, and `links` the link "
-        "between each two: `from` connects `through`, is `part_of`, or is "
-        "the `same_thing` as `to`. A device that connects through nothing "
-        "itself goes on through its twin, the same physical device seen by "
-        "another integration, and so does a hub: a light goes through its "
-        "bridge, then through the router's view of that bridge to the "
-        "access point. A `same_thing` link is where the chain changes "
-        "network: what comes before it is the hub the device talks to. "
-        "Use it to answer questions like 'how does "
-        "this sensor reach Home Assistant' or 'which coordinator is this "
-        "on'. A chain of one device connects through nothing."
+        "from the device to the hub it all ends at, the way Home "
+        "Assistant's registry has it. From a part to the device it is part "
+        "of, from a device to what it connects through, like a Zigbee "
+        "sensor to its coordinator. `chain` lists the devices in order, "
+        "starting with this one, and `links` the link between each two: "
+        "`from` connects `through`, is `part_of`, or is the `same_thing` as "
+        "`to`. A device that connects through nothing itself goes on "
+        "through its twin, the same physical device seen by another "
+        "integration, and so does a hub: a light goes through its bridge, "
+        "then through the router's view of that bridge to the access "
+        "point. A `same_thing` link is where the chain changes network: "
+        "what comes before it is the hub the device talks to. A chain of "
+        "one device connects through nothing. The chain is not the way "
+        "over the air: `route` is, hop by hop, as the device's network "
+        "knows it, like a Zigbee sensor to a router plug to the "
+        "coordinator, each hop with its `strength`. `route_known` says "
+        "whether that route reaches Home Assistant. An empty route means "
+        "no network Spook reads knows it, not that there is none. "
+        f"{KNOWN_DESCRIPTION} {MEASURED_DESCRIPTION} {NODE_DESCRIPTION} "
+        "Use it to answer "
+        "questions like 'how does this sensor reach Home Assistant' or "
+        "'which coordinator is this on'."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -62,6 +82,11 @@ class SpookTool(AbstractSpookTool):
             return error(found)
 
         links = way_home(model, found.device_id)
+        route: list[Link] = []
+        if (readers := async_get_links(hass)) is not None:
+            found_links = await readers.async_read()
+            route = route_of(found_links.links, one_thing(model, found.device_id))
+
         return ToolResult(
             data={
                 "thing": found.thing,
@@ -70,5 +95,7 @@ class SpookTool(AbstractSpookTool):
                     for device_id in chain_of(found.device_id, links)
                 ],
                 "links": links,
+                "route": [link_row(model, link) for link in route],
+                "route_known": route_known(route),
             }
         )

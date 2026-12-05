@@ -32,6 +32,7 @@ from .template_reading import (
     not_entity_ids_in_reading,
     read_template,
     registry_lookups_in_reading,
+    unsure_in_template,
     whole_literal_lookups,
 )
 
@@ -130,22 +131,61 @@ def _collect_strings(value: Any, entities: set[str]) -> None:
     entities.difference_update(_CARD_PLACEHOLDERS)
 
 
-# Bubble Card names entities under keys of its own. A pop-up can open on an
-# entity's state (`trigger_entity`), and a horizontal buttons stack numbers its
-# buttons, each with an entity and a motion sensor to sort by (`1_entity`,
-# `1_pir_sensor`, and so on). Only read on Bubble Card itself: a key shaped
-# like `1_entity` on some other card is that card's business.
+_CUSTOM_PREFIX = "custom:"
+
+
+def _is_custom(node: dict[str, Any]) -> bool:
+    """Return whether a dashboard node is a custom one."""
+    return isinstance(node_type := node.get("type"), str) and node_type.startswith(
+        _CUSTOM_PREFIX
+    )
+
+
+def _under_a_known_domain(entity_id: str) -> bool:
+    """Return whether an entity ID is under a domain Home Assistant knows.
+
+    Any case: one with capitals is still meant as that entity, and the
+    dashboard repair reports how it is written.
+    """
+    return entity_id.partition(".")[0].lower() in KNOWN_DOMAINS
+
+
+# Custom cards name entities under keys of their own, and nearly all of those
+# end in `_entity`: `co2_entity` and `pm25_entity` on the air quality cards
+# (#2184), `sun_entity` on clock-weather-card, `grid_entity` on the Tesla style
+# solar card, `trigger_entity` and the numbered `1_entity` on Bubble Card.
+#
+# Only on the card itself, never in a dict below it: button-card's `variables`
+# holds whatever somebody named it, and a key in there is no field of the
+# card. And only what is under a domain Home Assistant knows, as a card's own
+# key is less of a promise than `entity` is. Whatever passes still has to be
+# shaped like an entity ID downstream, so a template or a word is let go.
+_CUSTOM_CARD_ENTITY_KEY_SUFFIX = "_entity"
+
+
+def _collect_custom_card(node: dict[str, Any], entities: set[str]) -> None:
+    """Collect the entities a custom card names under keys of its own."""
+    found: set[str] = set()
+    for key, value in node.items():
+        if isinstance(key, str) and key.endswith(_CUSTOM_CARD_ENTITY_KEY_SUFFIX):
+            _collect_strings(value, found)
+
+    entities.update(
+        entity_id for entity_id in found if _under_a_known_domain(entity_id)
+    )
+
+
+# Bubble Card numbers the buttons of a horizontal buttons stack, each with a
+# motion sensor to sort by (`1_pir_sensor`, and so on). Their entities end in
+# `_entity` and are read on any custom card; this one is Bubble Card's alone.
 _BUBBLE_CARD_TYPE = "custom:bubble-card"
-_BUBBLE_CARD_ENTITY_KEYS = frozenset({"trigger_entity"})
-_BUBBLE_CARD_NUMBERED_ENTITY_KEY = re.compile(r"\d+_(?:entity|pir_sensor)")
+_BUBBLE_CARD_NUMBERED_SENSOR_KEY = re.compile(r"\d+_pir_sensor")
 
 
 def _collect_bubble_card(node: dict[str, Any], entities: set[str]) -> None:
-    """Collect the entities Bubble Card names under keys of its own."""
+    """Collect the motion sensors Bubble Card sorts its buttons by."""
     for key, value in node.items():
-        if key in _BUBBLE_CARD_ENTITY_KEYS or (
-            isinstance(key, str) and _BUBBLE_CARD_NUMBERED_ENTITY_KEY.fullmatch(key)
-        ):
+        if isinstance(key, str) and _BUBBLE_CARD_NUMBERED_SENSOR_KEY.fullmatch(key):
             _collect_strings(value, entities)
 
 
@@ -220,11 +260,7 @@ def _walk(node: Any, entities: set[str]) -> None:
         found: set[str] = set()
         _walk_node(filters, found)
         entities.update(
-            entity_id
-            for entity_id in found
-            # Any case: one with capitals is still meant as that entity, and
-            # the dashboard repair reports how it is written.
-            if entity_id.partition(".")[0].lower() in KNOWN_DOMAINS
+            entity_id for entity_id in found if _under_a_known_domain(entity_id)
         )
         node = {
             key: value for key, value in node.items() if key not in _LOGBOOK_FILTER_KEYS
@@ -238,6 +274,9 @@ def _walk_node(node: dict[str, Any], entities: set[str]) -> None:
     for key in ENTITY_REFERENCE_KEYS:
         if key in node:
             _collect_strings(node[key], entities)
+
+    if _is_custom(node):
+        _collect_custom_card(node, entities)
 
     if node.get("type") == _BUBBLE_CARD_TYPE:
         _collect_bubble_card(node, entities)
@@ -329,8 +368,6 @@ _ENTITY_BADGE = "entity"
 # The view types. Anything else handed over on its own is a card.
 _VIEW_TYPES = frozenset({"masonry", "panel", "sections", "sidebar"})
 
-_CUSTOM_PREFIX = "custom:"
-
 
 def _check_value(value: Any, found: set[str]) -> None:
     """Collect a field's value if it is no entity ID."""
@@ -341,13 +378,6 @@ def _check_value(value: Any, found: set[str]) -> None:
         item
         for item in split_comma_separated_entity_ids(value)
         if is_not_an_entity_id(item)
-    )
-
-
-def _is_custom(node: dict[str, Any]) -> bool:
-    """Return whether a dashboard node is a custom one."""
-    return isinstance(node_type := node.get("type"), str) and node_type.startswith(
-        _CUSTOM_PREFIX
     )
 
 
@@ -378,11 +408,7 @@ def _check_logbook_card(card: dict[str, Any], found: set[str]) -> None:
         for entity_id in entity_ids if isinstance(entity_ids, list) else [entity_ids]:
             _check_value(entity_id, candidates)
 
-    found.update(
-        value
-        for value in candidates
-        if value.partition(".")[0].lower() in KNOWN_DOMAINS
-    )
+    found.update(value for value in candidates if _under_a_known_domain(value))
 
 
 def _check_badges(badges: Any, found: set[str]) -> None:
@@ -675,6 +701,23 @@ def read_markdown_templates(node: Any) -> tuple[TemplateReading, ...]:
         reading
         for card in cards_of_type(node, _MARKDOWN_CARD)
         if (reading := read_markdown_card(card)) is not None
+    )
+
+
+@per_dashboard_node
+def unsure_in_markdown(node: Any) -> frozenset[str]:
+    """Return why part of what the markdown cards in a dashboard node use is not told.
+
+    Their templates read whole, like `states.light | count`, or a lookup of
+    an entity a helper holds: see `template_reading.unsure_in_template`.
+    """
+    return frozenset().union(
+        *(
+            unsure_in_template(card[_MARKDOWN_CONTENT], _MARKDOWN_VARIABLES)
+            for card in cards_of_type(node, _MARKDOWN_CARD)
+            if isinstance(card.get(_MARKDOWN_CONTENT), str)
+            and is_template_string(card[_MARKDOWN_CONTENT])
+        )
     )
 
 

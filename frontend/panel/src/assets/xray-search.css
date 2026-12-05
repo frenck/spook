@@ -1,0 +1,173 @@
+/*
+ * The search field of X-ray, in its bar, and the list that opens under it.
+ * The list floats over the page, so it draws its own panel.
+ *
+ * Narrow, the list lines up with the bar instead of the field, to have the
+ * room for the names. The keys go too: a phone has none.
+ */
+.xray-search {
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .xray-search {
+    position: relative;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .xray-search-key,
+  .xray-search-keys {
+    display: none !important;
+  }
+}
+
+.xray-search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--xray-border-2);
+  border-radius: 10px;
+  background: var(--xray-panel);
+  color: var(--xray-text);
+}
+
+.xray-search-field:focus-within {
+  border-color: var(--xray-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--xray-primary) 22%, transparent);
+}
+
+.xray-search-field input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+}
+
+.xray-search-field input::placeholder {
+  color: var(--xray-dimmed);
+}
+
+.xray-search kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--xray-border-2);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--xray-muted);
+  white-space: nowrap;
+}
+
+.xray-search-popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline: 8px;
+  z-index: 30;
+  max-height: min(32rem, 70dvh);
+  overflow-y: auto;
+  border: 1px solid var(--xray-border);
+  border-radius: 12px;
+  background: var(--xray-panel);
+  box-shadow: var(--xray-shadow);
+  color: var(--xray-text);
+  font-size: 14px;
+  /* The keys stick to the bottom: a picked row scrolls in above them. */
+  scroll-padding-block-end: 40px;
+}
+
+/* Wider than the field on a wide screen: the names need the room. */
+@media (min-width: 640px) {
+  .xray-search-popup {
+    inset-inline: 0 auto;
+    width: max(100%, 28rem);
+  }
+
+  .xray-search-popup[data-align="end"] {
+    inset-inline: auto 0;
+  }
+}
+
+.xray-search-title {
+  padding: 10px 14px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--xray-muted);
+}
+
+.xray-search-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-inline-start: 3px solid transparent;
+  cursor: pointer;
+}
+
+.xray-search-option[aria-selected="true"] {
+  border-inline-start-color: var(--xray-primary);
+  background: color-mix(in oklab, var(--xray-primary) 9%, transparent);
+}
+
+.xray-search-option mark {
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--xray-primary) 22%, transparent);
+  color: inherit;
+}
+
+/* The square of the device, in a box the size of a room's icon. */
+.xray-search-dot {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.xray-search-more,
+.xray-search-note {
+  padding: 6px 14px 8px;
+  font-size: 12px;
+  color: var(--xray-muted);
+}
+
+.xray-search-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px;
+}
+
+.xray-search-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 24px;
+  text-align: center;
+}
+
+.xray-search-keys {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--xray-border);
+  background: var(--xray-panel-2);
+  font-size: 12px;
+  color: var(--xray-muted);
+}
+
+.xray-search-keys kbd + kbd {
+  margin-inline-start: 3px;
+}

@@ -738,6 +738,33 @@ async def test_a_sentence_that_is_not_understood(
     assert "custom sentence" in result.data["hint"]
 
 
+@pytest.mark.usefixtures("assist", "house")
+async def test_a_sentence_that_only_nearly_matched_has_no_intent(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a name Home Assistant does not know gives no intent to run.
+
+    Home Assistant still names the intent it got closest to. That comes
+    apart, so it does not read as what saying it would do.
+    """
+    assert await async_setup_component(hass, "intent", {})
+    assert await async_setup_component(hass, "light", {})
+
+    result = await async_call_tool(
+        hass,
+        "spook__test_sentence",
+        hass_admin_user,
+        sentence="turn on the banana",
+    )
+
+    assert not result.error, result.data
+    assert result.data["match"] is False
+    assert result.data["intent"] is None
+    assert result.data["closest_intent"] == {"name": "HassTurnOn"}
+    assert result.data["unmatched_slots"] == {"name": "banana"}
+    assert "no intent would run" in result.data["hint"]
+
+
 # How assistants are set up.
 
 

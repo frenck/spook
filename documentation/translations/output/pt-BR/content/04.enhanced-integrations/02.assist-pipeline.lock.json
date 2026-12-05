@@ -5,23 +5,64 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "00ec510668b30267",
-      "source": "221282145e770984",
-      "glossary": {},
+      "hash": "45b4d2bb8b471b44",
+      "source": "f202c9224b8c8016",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "7a85e05eeaf54a7a",
-      "source": "f91ccd7e3b280fc0",
+      "hash": "dca4ba83a7f4ae9f",
+      "source": "2165c2400856a78f",
       "glossary": {
         "Settings": "Configurações",
         "Voice assistants": "Assistentes de voz",
-        "integration": "integração"
+        "action": "ação",
+        "automation": "automação",
+        "integration": "integração",
+        "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "36e07df49267465e",
+      "source": "72fd6392c986ac79",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-preferred-pipeline",
+      "hash": "9ffe4300b17daa0f",
+      "source": "d8d2ff13dc5daf47",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -52,11 +93,11 @@
     },
     {
       "id": "use-cases",
-      "hash": "52c6c5862679edc2",
-      "source": "ab947f925715c550",
+      "hash": "44ae9dc6e89868b6",
+      "source": "d66e3ced9620a939",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

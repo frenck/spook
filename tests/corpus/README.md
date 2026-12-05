@@ -151,8 +151,9 @@ Not every reference Spook does not read is a miss. These are left alone on
 purpose, and a case showing one says so with `out_of_scope`:
 
 - keys a custom card invents for itself. Spook reads the keys every card
-  shares and the custom card shapes it claims (Bubble Card, the Mushroom
-  template card's `area`);
+  shares, the keys of a custom card itself that end in `_entity` (not in a
+  dict below it), and the custom card shapes it claims (Bubble Card, the
+  Mushroom template card's `area`);
 - templates and JavaScript on dashboards, which the frontend or a card
   renders, apart from what the markdown card's template looks up by a
   literal written whole, like `states('sensor.outdoor_temperature')`;

@@ -9,16 +9,12 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....configuration_cache import read_once
 from ....draft_checking import (
     DRAFT_KINDS,
     DraftError,
-    async_check_draft,
-    async_describe_unknown_entities,
+    async_review_draft,
     draft_config,
 )
-from ....guide import best_practices_for
-from ....lint_rules import Family, lint, lint_rows
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -74,34 +70,9 @@ class SpookTool(AbstractSpookTool):
     ) -> ToolResult:
         """Check the draft for ghosts, then lint it."""
         try:
-            config = draft_config(args["config"])
-
-            # Linted first: validating the steps the way Home Assistant does
-            # rewrites an old `service` to `action` in place, and then the
-            # linter would never see it. Read once: nobody hands this draft
-            # in again, so remembering what was read only keeps it around.
-            with read_once():
-                found = lint(hass, args["kind"], config)
-
-            unknown: dict[str, Any] = await async_check_draft(
-                hass, args["kind"], config
+            review = await async_review_draft(
+                hass, args["kind"], draft_config(args["config"])
             )
         except DraftError as err:
             return error(str(err))
-
-        if entities := unknown.get("entities"):
-            unknown["entities"] = await async_describe_unknown_entities(hass, entities)
-
-        # Advice is for writing it better: what works is no reason to hold
-        # the draft back.
-        wrong = [rule for rule, _ in found if rule.family is not Family.ADVICE]
-        data: dict[str, Any] = {
-            "clean": not unknown and not wrong,
-            "unknown": unknown,
-            **lint_rows(found),
-        }
-
-        # Where the guide tells the rules that were found, advice too.
-        if read := best_practices_for(rule for rule, _ in found):
-            data["next"] = read
-        return ToolResult(data=data)
+        return ToolResult(data=review)

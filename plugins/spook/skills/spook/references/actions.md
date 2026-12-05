@@ -17,6 +17,20 @@ Data:
 
 Documentation: https://spook.boo/alarm-control-panel#set-default-code
 
+## assist_pipeline
+
+### `assist_pipeline.set_preferred`: Set preferred pipeline
+
+Makes an Assist pipeline the preferred one, like on the voice assistants page. Voice devices left on preferred follow it. One that is preferred already is left alone. The response holds the pipeline that was preferred before, to switch back to.
+
+Response: on request.
+
+Data:
+
+- `pipeline` (required, assist_pipeline): The pipeline to make preferred: pick it, or give its name as the voice assistants page shows it. Example: `Local voice`.
+
+Documentation: https://spook.boo/assist-pipeline#set-preferred-pipeline
+
 ## automation
 
 ### `automation.get_traces`: Get traces
@@ -156,12 +170,30 @@ Data:
 
 - `summary` (optional, text): The title of the events to delete, exactly as it is in the calendar. Example: `Dentist`.
 - `uid` (optional, text): The identifier of the event to delete, for when you have it.
+- `recurrence_id` (optional, text): Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid.
 - `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
 - `end_date_time` (optional, datetime): Where to stop looking. Give this or a duration. Example: `2026-10-04 20:00:00`.
 - `duration` (optional, duration): How far to look from the start. Give this or an end date and time.
 - `whole_series` (optional, boolean): For a recurring event, delete the whole series rather than only the occurrence that was found. Default: `false`.
 
 Documentation: https://spook.boo/calendar#delete-event
+
+### `calendar.find_events`: Find events
+
+Finds events in calendars, by text in their title, description or place. Hands each back the way get events does, with the uid that update event and delete event take.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `calendar` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `search` (optional, text): Text to find in the title, description or place of an event, without minding capitals. Leave it out for every event. Example: `bins`.
+- `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
+- `end_date_time` (optional, datetime): Where to stop looking. Defaults to a week after the start, and a year after it at most. Example: `2026-10-11 08:00:00`.
+- `duration` (optional, duration): How far to look from the start, instead of an end date and time. A year at most.
+
+Documentation: https://spook.boo/calendar#find-events
 
 ### `calendar.update_event`: Update event
 
@@ -175,6 +207,7 @@ Data:
 
 - `summary` (optional, text): The title of the events to change, exactly as it is in the calendar. Example: `Dentist`.
 - `uid` (optional, text): The identifier of the event to change, for when you have it.
+- `recurrence_id` (optional, text): Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid.
 - `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
 - `end_date_time` (optional, datetime): Where to stop looking. Give this or a duration. Example: `2026-10-04 20:00:00`.
 - `duration` (optional, duration): How far to look from the start. Give this or an end date and time.
@@ -2288,6 +2321,24 @@ Data:
 
 Documentation: https://spook.boo/lock#set-default-code
 
+## logbook
+
+### `logbook.get_events`: Get logbook entries
+
+Gets what the logbook shows for entities in a stretch of time, newest first, with who or what caused each entry.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The entities to get the logbook entries of. Example: `lock.front_door`.
+- `start_date_time` (optional, datetime): Where to start reading. Defaults to a day before the end. Example: `2026-10-04 08:00:00`.
+- `end_date_time` (optional, datetime): Where to stop reading. Defaults to now. Example: `2026-10-04 20:00:00`.
+- `duration` (optional, duration): How far to read, instead of an end date and time: back from now, or on from the start when there is one. A week at most.
+- `limit` (optional, number, 1 to 1000): At most this many entries, the most recent ones. Default: `100`.
+
+Documentation: https://spook.boo/logbook#get-logbook-entries
+
 ## logger
 
 ### `logger.set_integration_level`: Set integration log level
@@ -2302,7 +2353,100 @@ Data:
 
 Documentation: https://spook.boo/logger#set-integration-log-level
 
+## lovelace
+
+### `lovelace.add_resource`: Add a resource
+
+Adds files to the dashboard resources, the same as adding one on the Resources page under Settings > Dashboards: the file of a custom card, or a stylesheet. One listed already with the same type is no change; listed with another type, it gets the type given. So asked again, nothing changes. Resources set in YAML are refused.
+
+Data:
+
+- `url` (required, text, one or a list): The URLs of the files: a path on this Home Assistant, like /local/my-card.js, or an http or https address. Example: `/local/my-card.js`.
+- `resource_type` (optional, one of `module`, `js`, `css`): How a dashboard loads them. Nearly every custom card is a JavaScript module. Default: `module`.
+
+Documentation: https://spook.boo/lovelace#add-a-resource
+
+### `lovelace.create_dashboard`: Create a dashboard
+
+Makes a new dashboard, the same as adding one under Settings > Dashboards, and hands it back. With a configuration, it holds that right away. Without one, Home Assistant makes one up each time it opens, until somebody takes control of it. One that is there already is no change, so asked again, nothing changes.
+
+Response: on request.
+
+Data:
+
+- `url_path` (required, text): Where it opens, after the address of Home Assistant: letters, digits, underscores and hyphens, with a hyphen in between, like dashboard-guest. One that a page of Home Assistant or a dashboard read from YAML has already is refused. Example: `dashboard-guest`.
+- `title` (required, text): The name it shows in the sidebar. Example: `Guest`.
+- `icon` (optional, icon): The icon it shows in the sidebar. Empty for none. Example: `mdi:account-star`.
+- `show_in_sidebar` (optional, boolean): Whether it shows in the sidebar. Hidden, it still opens by its address. Default: `true`.
+- `require_admin` (optional, boolean): Whether only administrators can open it. Default: `false`.
+- `config` (optional, object): The configuration to save into it right away, the same as the raw configuration editor holds it: its views in a list, or a strategy. Example: `{"views": [{"title": "Welcome", "cards": []}]}`.
+
+Documentation: https://spook.boo/lovelace#create-a-dashboard
+
+### `lovelace.delete_dashboard`: Delete a dashboard
+
+Deletes dashboards made in the UI, the same as deleting one under Settings > Dashboards, and hands back what it deleted, configuration and all, to make it again. All of them, or none: the Overview and dashboards read from YAML are refused. One that is not there is no change, so asked again, nothing changes.
+
+Response: on request.
+
+Data:
+
+- `url_path` (required, text, one or a list): The dashboards, by their URL path: what follows the address of Home Assistant when one is open, like dashboard-guest. Example: `dashboard-guest`.
+
+Documentation: https://spook.boo/lovelace#delete-a-dashboard
+
+### `lovelace.get_config`: Get configuration
+
+Hands back the configuration of a dashboard, the same as its raw configuration editor shows it. For a dashboard made in the UI or one read from YAML. A dashboard nobody took control of yet has none: Home Assistant makes it up each time it opens.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `url_path` (optional, text): The dashboard, by its URL path: what follows the address of Home Assistant when it is open, like dashboard-kitchen. Leave it out for the Overview. Example: `dashboard-kitchen`.
+
+Documentation: https://spook.boo/lovelace#get-configuration
+
+### `lovelace.remove_resource`: Remove a resource
+
+Removes files from the dashboard resources, the same as deleting one on the Resources page under Settings > Dashboards. One that is not listed is no change, so asked again, nothing changes. Resources set in YAML are refused.
+
+Data:
+
+- `url` (required, text, one or a list): The URLs of the files, exactly as the Resources page lists them. Example: `/local/my-card.js`.
+
+Documentation: https://spook.boo/lovelace#remove-a-resource
+
+### `lovelace.save_config`: Save configuration
+
+Replaces the configuration of a dashboard made in the UI, the same as saving its raw configuration editor, and hands back the one it replaced, to put back later. Every open dashboard loads the new one. A dashboard read from YAML is refused.
+
+Response: on request.
+
+Data:
+
+- `url_path` (optional, text): The dashboard, by its URL path: what follows the address of Home Assistant when it is open, like dashboard-christmas. Leave it out for the Overview. Example: `dashboard-christmas`.
+- `config` (required, object): The whole configuration of the dashboard, the same as the raw configuration editor holds it: its views in a list, or a strategy. Null in YAML for none: Home Assistant makes it up as it opens again. Example: `{"title": "Christmas", "views": [{"title": "Home", "cards": []}]}`.
+
+Documentation: https://spook.boo/lovelace#save-configuration
+
 ## media_player
+
+### `media_player.announce`: Announce
+
+Plays a chime or a spoken message on media players at a volume of its own, and puts each player's volume back once it is done.
+
+Response: on request.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `media` (required, media): What to play, like a sound from your media, or a text-to-speech message. Example: `{"media_content_id": "media-source://media_source/local/doorbell.mp3", "media_content_type": "audio/mpeg"}`.
+- `volume` (optional, number, 0 to 1): The volume to play it at, from 0 to 1 for full volume. A player that makes announcements gets it as the announcement volume of its integration, where it has one, 0 being the quietest it plays; one without plays at its own volume. Leave it out to play it at the volume each player has. Example: `0.6`.
+- `timeout` (optional, number, 1 to 300 seconds): How long to wait for a player to say it is done, in seconds. After that, Spook tries to put its volume back anyway, unless somebody changed it meanwhile. Default: `30`. Example: `30`.
+
+Documentation: https://spook.boo/media-player#announce
 
 ### `media_player.decrease_volume`: Decrease volume
 
@@ -3364,6 +3508,16 @@ Data:
 Documentation: https://spook.boo/update#install-all-updates
 
 ## vacuum
+
+### `vacuum.get_segments`: Get segments
+
+Gets the rooms a vacuum can clean, as its own map has them, with the areas each one is set up to stand for.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `vacuum` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/vacuum#get-segments
 
 ### `vacuum.next_fan_speed`: Next fan speed
 

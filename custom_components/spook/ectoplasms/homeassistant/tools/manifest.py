@@ -31,7 +31,9 @@ class SpookTool(AbstractSpookTool):
     title = "Map of the house"
     description = (
         "The map of this house on one page: its floors with the areas on "
-        "each (and how many devices each area has), the integrations set up "
+        "each (and how many devices each area has; every floor is listed, "
+        "one cut by the limit says how many areas it left out), the "
+        "integrations set up "
         "in the UI with their number of config entries, and how many "
         "entities, devices, automations, scripts, scenes, helpers, "
         "dashboards and people there are. Use it first, to know what a house "
@@ -83,11 +85,22 @@ class SpookTool(AbstractSpookTool):
         if layout.areas_left_out:
             more.append(f"{layout.areas_left_out} more areas")
         if len(integrations) > limit:
+            data["integrations_left_out"] = len(integrations) - limit
             more.append(f"{len(integrations) - limit} more integrations")
         if more:
             data["next"] = (
-                f"{' and '.join(more)}. Ask again with a higher limit "
-                f"(max {MAX_LIMIT})."
+                f"{' and '.join(more)}. Ask again with a higher limit (max {MAX_LIMIT})"
             )
+            # A floor is there with what was left of it, and its own areas
+            # are one call away, without the floors before it taking room.
+            if any(
+                floor.get("areas_left_out") and floor["floor_id"] is not None
+                for floor in layout.floors
+            ):
+                data["next"] += (
+                    ", or use spook__describe with the floor_id of a floor "
+                    "with areas_left_out for the areas of that floor"
+                )
+            data["next"] += "."
 
         return ToolResult(data=data)

@@ -53,6 +53,7 @@ from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_FLOOR_ID,
     ATTR_LABEL_ID,
+    ATTR_RESTORED,
     CONF_ACTION,
     CONF_DOMAIN,
     CONF_ENABLED,
@@ -138,6 +139,11 @@ _RUN_SLACK: Final = timedelta(seconds=1)
 # down to the float the recorder stores it as.
 _SAME_WRITE: Final = timedelta(milliseconds=1)
 
+# How far apart the moments of one row may read, as a datetime and as the
+# float the recorder stores. A removal and the state that follows it can be
+# well under a millisecond apart.
+_SAME_ROW: Final = timedelta(microseconds=10)
+
 _UNAVAILABLE: Final = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
 _TARGET_KEYS: Final = (
     CONF_EXCLUDE,
@@ -161,6 +167,26 @@ _RUN_EVENTS: Final = {
 DEVICE_ITSELF: Final = (
     "The change came in with a context of its own and no user: the device "
     "itself, or somebody at the device. Home Assistant cannot tell these apart."
+)
+
+NOT_LOADED: Final = (
+    "Home Assistant marked it unavailable itself, as restored: the entity is "
+    "registered, but what provides it is not loaded, like while its "
+    "integration is reloaded, unloaded or not set up yet."
+)
+
+SET_UP_AGAIN: Final = (
+    "It is the first state after the entity was added again, like after a "
+    "reload of its integration: right before it, Home Assistant held no "
+    "state of it at all. Whether the value came from the device or was "
+    "restored from before, Home Assistant does not record."
+)
+
+BACK_FROM_UNAVAILABLE: Final = (
+    "It came back from unavailable, in a context of its own and without a "
+    "user: the device reconnecting, or its integration being set up again, "
+    "like after a reload or a restart. Home Assistant writes both the same "
+    "way, and the recorder does not keep the mark that tells them apart."
 )
 
 
@@ -556,6 +582,38 @@ def _read_start_before(hass: HomeAssistant, moment: float) -> float | None:
             .order_by(Events.time_fired_ts.desc())
             .limit(1)
         ).scalar()
+
+
+def _read_removed_before(
+    hass: HomeAssistant, entity_id: str, before: float
+) -> datetime | None:
+    """Return when an entity was removed, if that is its last row before a moment.
+
+    Runs in the recorder's threads. The recorder keeps a removal from the
+    state machine as a row without a state: NULL, not an empty string,
+    which is a state like any other, of a text for example.
+    """
+    instance = get_instance(hass)
+    with session_scope(hass=hass, read_only=True) as session:
+        metadata_ids = recorder_metadata_ids(
+            session, [entity_id], instance.max_bind_vars
+        )
+        if not metadata_ids:
+            return None
+
+        row = session.execute(
+            select(States.last_updated_ts, States.state)
+            .where(
+                States.metadata_id == next(iter(metadata_ids)),
+                States.last_updated_ts < before,
+            )
+            .order_by(States.last_updated_ts.desc())
+            .limit(1)
+        ).first()
+
+    if row is None or row.state is not None:
+        return None
+    return dt_util.utc_from_timestamp(row.last_updated_ts)
 
 
 async def _async_traces(hass: HomeAssistant) -> dict[str, list[BaseTrace]]:
@@ -1461,7 +1519,8 @@ class _Why(_Investigation):
         """Return the end of a chain at a context that came from nowhere.
 
         No user and no parent. That is Home Assistant starting, an action
-        something not signed in called, or what the device reported itself.
+        something not signed in called, the entity being loaded, or what the
+        device reported itself.
         """
         if event := next(
             (event for event in facts.events if event.event_type in _STARTING), None
@@ -1495,12 +1554,70 @@ class _Why(_Investigation):
                 dt_util.utc_from_timestamp(started), {FROM_RECORDER_EVENT}
             )
 
+        if (set_up := await self._set_up_end(facts, change)) is not None:
+            return set_up
+
         return {
             "kind": "device",
             ATTR_ENTITY_ID: change.entity_id,
             "explanation": DEVICE_ITSELF,
             "rests_on": sources(facts.context.found_in),
         }
+
+    async def _set_up_end(
+        self, facts: _Facts, change: _Change
+    ) -> JsonObjectType | None:
+        """Return the end of a chain at the entity being loaded, if it was.
+
+        Home Assistant writes a state of its own for a registered entity
+        whose integration is not loaded: unavailable, marked as restored.
+        For an entity without a registry entry, it removes the state. The
+        first state after that is the entity's own again, in a fresh context,
+        the same as what a device reports. Only what came before tells.
+        """
+        state = self.hass.states.get(change.entity_id)
+        if (
+            state is not None
+            and state.last_updated == change.when
+            and state.state == STATE_UNAVAILABLE
+            and state.attributes.get(ATTR_RESTORED) is True
+        ):
+            return {
+                "kind": "not_loaded",
+                ATTR_ENTITY_ID: change.entity_id,
+                "explanation": NOT_LOADED,
+                "rests_on": [FROM_LIVE_STATE],
+            }
+
+        # The recorder links a state to the one before it, never to a
+        # removal: a change from a known state came after something else,
+        # however close the removal is.
+        if change.old is None and (
+            removed := await self.async_ask(
+                _read_removed_before,
+                change.entity_id,
+                change.when.timestamp() - _SAME_ROW.total_seconds(),
+            )
+        ):
+            return {
+                "kind": "set_up_again",
+                ATTR_ENTITY_ID: change.entity_id,
+                "removed": as_time(removed),
+                "explanation": SET_UP_AGAIN,
+                "rests_on": sources(facts.context.found_in, {FROM_RECORDER_STATE}),
+            }
+
+        # The recorder leaves out the mark of the placeholder, so after the
+        # fact a reload and a device that reconnects look the same.
+        if change.old_known and change.old == STATE_UNAVAILABLE:
+            return {
+                "kind": "back_from_unavailable",
+                ATTR_ENTITY_ID: change.entity_id,
+                "explanation": BACK_FROM_UNAVAILABLE,
+                "rests_on": sources(facts.context.found_in, change.found_in),
+            }
+
+        return None
 
     @staticmethod
     def _started_end(when: datetime, found_in: set[str]) -> JsonObjectType:
@@ -1657,14 +1774,26 @@ def _history(session: Session, metadata_id: int, start: float, end: float) -> _H
     )
 
 
+@dataclass(slots=True)
+class _RecordedRun:
+    """A run of an automation the recorder saw start its actions."""
+
+    when: datetime
+    # The run its trace is of. None for an automation without an id, which
+    # keeps no traces.
+    run_id: str | None
+
+
 def _runs_in_window(
     session: Session, automation_ids: list[str], start: float, end: float
-) -> tuple[dict[str, list[datetime]], bool]:
-    """Return when each automation started its actions in a window.
+) -> tuple[dict[str, list[_RecordedRun]], bool]:
+    """Return the runs each automation started its actions in, in a window.
 
     And whether that is all of them: there can be more than are read.
     """
-    runs: dict[str, list[datetime]] = {entity_id: [] for entity_id in automation_ids}
+    runs: dict[str, list[_RecordedRun]] = {
+        entity_id: [] for entity_id in automation_ids
+    }
     if not automation_ids:
         return runs, True
 
@@ -1696,7 +1825,13 @@ def _runs_in_window(
         except ValueError:
             continue
         if (entity_id := data.get(ATTR_ENTITY_ID)) in runs:
-            runs[entity_id].append(dt_util.utc_from_timestamp(fired))
+            run_id = data.get("run_id")
+            runs[entity_id].append(
+                _RecordedRun(
+                    when=dt_util.utc_from_timestamp(fired),
+                    run_id=run_id if isinstance(run_id, str) else None,
+                )
+            )
     return runs, complete
 
 
@@ -1706,7 +1841,7 @@ def _read_window(
     automation_ids: list[str],
     start: float,
     end: float,
-) -> tuple[dict[str, _History], tuple[dict[str, list[datetime]], bool]]:
+) -> tuple[dict[str, _History], tuple[dict[str, list[_RecordedRun]], bool]]:
     """Return what entities did in a window, and when automations ran.
 
     Runs in the recorder's threads, as one job in one session. A run is the
@@ -2041,7 +2176,7 @@ class _WhyNot(_Investigation):
         self.start = start
         self.end = end
         self.histories: dict[str, _History] = {}
-        self.runs: dict[str, list[datetime]] | None = None
+        self.runs: dict[str, list[_RecordedRun]] | None = None
         self.runs_complete = True
 
     async def async_read(self, automations: list[tuple[Any, str | None]]) -> None:
@@ -2100,6 +2235,7 @@ class _WhyNot(_Investigation):
         ]
 
         stored = _stored_traces(automation)
+        covered = automation.unique_id is not None and self._covered(stored, traces)
         if automation.unique_id is None or not stored:
             findings.append(
                 _finding(
@@ -2113,15 +2249,14 @@ class _WhyNot(_Investigation):
         else:
             findings.extend(self._reach_back(stored, traces, runs))
 
+        # The recorder saw it start its actions, but no trace of those runs
+        # is kept: lost in a crash, or never kept. That it ran is on record,
+        # what it did is not.
+        if untraced := self._untraced(runs, traces, covered=covered):
+            findings.append(self._ran_without_trace(untraced))
+
         if not ran_in_window and not runs:
-            findings.extend(
-                self._never_triggered(
-                    automation,
-                    runs,
-                    covered=automation.unique_id is not None
-                    and self._covered(stored, traces),
-                )
-            )
+            findings.extend(self._never_triggered(automation, runs, covered=covered))
 
         row: JsonObjectType = {
             ATTR_ENTITY_ID: automation.entity_id,
@@ -2134,7 +2269,48 @@ class _WhyNot(_Investigation):
             # More runs were in the window than were read: a lower bound.
             row["runs_incomplete"] = True
         row["findings"] = findings
+        row["verdict"] = _verdict(row)
         return row
+
+    @staticmethod
+    def _untraced(
+        runs: list[_RecordedRun] | None,
+        traces: list[tuple[dict[str, Any], bool]],
+        *,
+        covered: bool,
+    ) -> int:
+        """Return how many recorded runs have no trace, past what retention drops.
+
+        Matched by the run each trace is of, not by there being a trace in
+        the window: a later run its conditions turned down keeps a trace
+        too, and says nothing of the run that lost its own. When the traces
+        do not reach back, the runs before the oldest are told by that
+        finding already.
+        """
+        if not runs:
+            return 0
+
+        traced = {extended.get("run_id") for extended, _not_triggered in traces}
+        oldest = None if covered else min(_kept_starts(traces), default=None)
+        return sum(
+            1
+            for run in runs
+            if (run.run_id is None or run.run_id not in traced)
+            and (oldest is None or run.when >= oldest)
+        )
+
+    def _ran_without_trace(self, runs: int) -> JsonObjectType:
+        """Return a finding for runs the recorder saw and no trace keeps."""
+        times = "once" if runs == 1 else f"{runs} times"
+        if not self.runs_complete:
+            times = f"at least {times}"
+        return _finding(
+            "ran_without_trace",
+            f"It started its actions {times} in the window, and no trace of "
+            f"those runs is kept, so what they did to "
+            f"{_name(self.hass, self.entity_id)} is not known.",
+            {FROM_RECORDER_EVENT, FROM_TRACE},
+        )
 
     def _on_or_off(self, automation: Any) -> list[JsonObjectType]:
         """Return when the automation was off in the window."""
@@ -2322,7 +2498,7 @@ class _WhyNot(_Investigation):
         self,
         stored: int,
         traces: list[tuple[dict[str, Any], bool]],
-        runs: list[datetime] | None,
+        runs: list[_RecordedRun] | None,
     ) -> list[JsonObjectType]:
         """Return a finding when the stored traces do not cover the window."""
         if self._covered(stored, traces):
@@ -2337,7 +2513,7 @@ class _WhyNot(_Investigation):
         extra: dict[str, Any] = {"oldest_trace": as_time(oldest)}
         found_in = {FROM_TRACE}
         if runs is not None:
-            untraced = sum(1 for run in runs if run < oldest)
+            untraced = sum(1 for run in runs if run.when < oldest)
             found_in.add(FROM_RECORDER_EVENT)
             # Not every run in the window was read: the count is a floor.
             if self.runs_complete:
@@ -2352,7 +2528,7 @@ class _WhyNot(_Investigation):
         return [_finding("traces_do_not_reach_back", detail, found_in, **extra)]
 
     def _never_triggered(
-        self, automation: Any, runs: list[datetime] | None, *, covered: bool
+        self, automation: Any, runs: list[_RecordedRun] | None, *, covered: bool
     ) -> list[JsonObjectType]:
         """Return what the automation waits for, and what that did.
 
@@ -2447,6 +2623,31 @@ class _WhyNot(_Investigation):
             )
             summaries.append(summary)
         return summaries
+
+    def target_changes(
+        self,
+    ) -> tuple[bool | None, list[tuple[datetime, str | None]], bool]:
+        """Return whether the entity itself changed in the window, and how.
+
+        None when that is not known: without its history, without a single
+        state on record for the window, or when not all of it was read and
+        what was read held no change. Last, whether the changes are all of
+        them.
+        """
+        if (history := self.histories.get(self.entity_id)) is None:
+            return None, [], False
+        # Nothing before the window and nothing in it, like a window from
+        # before the recorder first saw it: nothing says it stayed the same.
+        if history.before is None and not history.changes:
+            return None, [], False
+        changes = history.distinct_changes()
+        # Without a state before the window, the first one is where it
+        # started, like when it was set up, not a change.
+        if history.before is None:
+            changes = changes[1:]
+        if not changes and not history.complete:
+            return None, [], False
+        return bool(changes), changes, history.complete
 
     def target_unavailable(self) -> list[JsonObjectType]:
         """Return when the entity itself could not be reached in the window."""
@@ -2786,6 +2987,7 @@ _TELLING: Final = (
     "never_triggered",
     "no_action_starts",
     "no_runs_seen",
+    "ran_without_trace",
     "acted",
     "trigger_did_not_fire",
     "traces_do_not_reach_back",
@@ -2795,6 +2997,23 @@ _TELLING: Final = (
 
 _FIRST_SENTENCE: Final = re.compile(r"(?<=\.)\s")
 
+# What the most telling finding about an automation comes down to. A fixed
+# list, so a model can rely on it. What is not in here cannot be told.
+_VERDICTS: Final = {
+    "condition_said_no": "condition_failed",
+    "still_running": "blocked_by_mode",
+    "too_many_runs": "blocked_by_mode",
+    "error": "error",
+    "target_unavailable": "acted_while_unavailable",
+    "other_branch": "ran_without_acting",
+    "did_not_act": "ran_without_acting",
+    "was_off": "off",
+    "was_not_on": "off",
+    "never_triggered": "did_not_trigger",
+    "acted": "acted",
+}
+CANNOT_TELL: Final = "cannot_tell"
+
 
 def _lead(row: JsonObjectType) -> JsonObjectType | None:
     """Return the finding that tells most about one automation."""
@@ -2803,6 +3022,56 @@ def _lead(row: JsonObjectType) -> JsonObjectType | None:
         key=lambda finding: _TELLING.index(finding["finding"]),
         default=None,
     )
+
+
+def _verdict(row: JsonObjectType) -> str:
+    """Return the verdict about one automation, from its most telling finding.
+
+    The same finding the summary tells, so the two never disagree.
+    """
+    if (lead := _lead(row)) is None:
+        return CANNOT_TELL
+    return _VERDICTS.get(str(lead["finding"]), CANNOT_TELL)
+
+
+def _changed_summary(
+    name: str,
+    changes: list[tuple[datetime, str | None]],
+    *,
+    changed: bool | None,
+    complete: bool,
+) -> str:
+    """Return one sentence on whether the entity changed in the window."""
+    if changed is None:
+        return f"Whether {name} changed in the window is not on record."
+    if not changed:
+        return f"{name} did not change in the window."
+    when, to = changes[-1]
+    times = "once" if len(changes) == 1 else f"{len(changes)} times"
+    if not complete:
+        # More was in the window than was read: a floor, and not the last.
+        return f"{name} did change in the window, at least {times}."
+    return (
+        f"{name} did change in the window, {times}, the last time to {to} "
+        f"{spoken_time(when)}."
+    )
+
+
+def _entity_changed(why_not: _WhyNot, name: str) -> tuple[JsonObjectType, str]:
+    """Return whether the entity changed in the window, as fields and in words."""
+    changed, changes, complete = why_not.target_changes()
+    fields: JsonObjectType = {"entity_changed": changed}
+    if changes:
+        last_changes = changes[-5:]
+        fields["entity_changes"] = [
+            {"when": as_time(when), "to": state} for when, state in last_changes
+        ]
+        # Only the last ones are listed: say how many there were in all.
+        if len(changes) > len(last_changes):
+            fields["entity_changes_count"] = len(changes)
+        if not complete:
+            fields["entity_changes_incomplete"] = True
+    return fields, _changed_summary(name, changes, changed=changed, complete=complete)
 
 
 def _summary_of_rows(rows: list[JsonObjectType]) -> str:
@@ -2866,16 +3135,24 @@ async def async_why_not(
     }
 
     automations = automations_acting_on(hass, entity_id)
+    await why_not.async_read(automations)
+
+    # First whether it changed at all: then the question may be another.
+    changed, changed_summary = _entity_changed(why_not, name)
+    answer.update(changed)
+
     if not automations:
         answer["automations"] = []
         answer["summary"] = (
-            f"No automation acts on {name}: none has it as a target, directly, "
-            "through its device, area, floor or label, or through a script it "
-            "calls. A target written as a template is not read."
+            f"{changed_summary} No automation acts on {name}: none has it as a "
+            "target, directly, through its device, area, floor or label, or "
+            "through a script it calls. A target written as a template is not "
+            "read."
         )
+        if why_not.notes:
+            answer["notes"] = why_not.notes
         return answer
 
-    await why_not.async_read(automations)
     rows = [why_not.analyze(automation, via) for automation, via in automations]
 
     answer["deduction"] = (
@@ -2884,7 +3161,7 @@ async def async_why_not(
     if unavailable := why_not.target_unavailable():
         answer["entity_unavailable"] = unavailable
     answer["automations"] = rows
-    answer["summary"] = _summary_of_rows(rows)
+    answer["summary"] = f"{changed_summary} {_summary_of_rows(rows)}"
     if why_not.notes:
         answer["notes"] = why_not.notes
     return answer

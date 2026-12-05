@@ -7,9 +7,13 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+
+from homeassistant.components.person import async_create_person
+from homeassistant.helpers import device_registry as dr
 
 from homeassistant.helpers.service import async_set_service_schema
+from homeassistant.setup import async_setup_component
 
 from custom_components.spook import llm_tools
 from custom_components.spook.catalog_search import DATA_CATALOG_SEARCH, CatalogIndex
@@ -54,6 +58,55 @@ async def catalog(
     stop = await async_load_catalog(
         hass, monkeypatch, ("homeassistant", "light", "switch", "sun", "zone")
     )
+    yield
+    if (catalog_search := hass.data.get(DATA_CATALOG_SEARCH)) is not None:
+        catalog_search.async_stop()
+    stop()
+
+
+@pytest.fixture
+async def phone_catalog(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_admin_user: MockUser,
+    skip_dependency_setup: None,  # noqa: ARG001 # pylint: disable=unused-argument
+) -> AsyncIterator[None]:
+    """Set up a catalog with the companion app on Frenck's phone.
+
+    The app the way it registers: a config entry with the device name and
+    the user, which Home Assistant names the notify action after.
+    """
+    # The app keeps track of timers on the phone, which needs intents.
+    stop = await async_load_catalog(
+        hass, monkeypatch, ("homeassistant", "notify", "intent")
+    )
+    assert await async_setup_component(hass, "person", {})
+    await async_create_person(hass, "Frenck", user_id=hass_admin_user.id)
+
+    MockConfigEntry(
+        domain="mobile_app",
+        data={
+            "app_data": {"push_token": "PHONE", "push_url": "https://push.example.com"},
+            "app_id": "io.homeassistant.companion.android",
+            "app_name": "Home Assistant",
+            "app_version": "1.0",
+            "device_id": "phone-device",
+            "device_name": "Frenck's Pixel",
+            "manufacturer": "Google",
+            "model": "Pixel",
+            "os_name": "Android",
+            "os_version": "16",
+            "secret": "phone-secret",
+            "supports_encryption": False,
+            "user_id": hass_admin_user.id,
+            "webhook_id": "phone-webhook",
+        },
+        source="registration",
+        title="Frenck's Pixel",
+    ).add_to_hass(hass)
+    assert await async_setup_component(hass, "mobile_app", {"mobile_app": {}})
+    await hass.async_block_till_done()
+
     yield
     if (catalog_search := hass.data.get(DATA_CATALOG_SEARCH)) is not None:
         catalog_search.async_stop()
@@ -360,3 +413,93 @@ async def test_a_catalog_that_cannot_be_read(
 
     result = await call(_TOOL, hass_admin_user, queries=["espresso"])
     assert _ids(result) == ["action:barista.brew"]
+
+
+@pytest.mark.usefixtures("phone_catalog")
+async def test_a_phone_notification_says_whom_and_what_it_reaches(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the companion app's notify action names its person and device.
+
+    Its ID only has the device name in it, slugified the way Home Assistant
+    does: `Frenck's Pixel` becomes `frenck_s_pixel`.
+    """
+    (phone,) = dr.async_entries_for_config_entry(
+        dr.async_get(hass),
+        hass.config_entries.async_entries("mobile_app")[0].entry_id,
+    )
+
+    result = await call(_TOOL, hass_admin_user, queries=["notification"], kind="action")
+
+    row = _row(result, "action", "notify.mobile_app_frenck_s_pixel")
+    assert row["reaches"] == {
+        "device": {"device_id": phone.id, "name": "Frenck's Pixel"},
+        "person": {"entity_id": "person.frenck", "name": "Frenck"},
+    }
+    # Only the app's own actions.
+    assert "reaches" not in _row(result, "action", "notify.send_message")
+
+
+@pytest.mark.usefixtures("phone_catalog")
+async def test_a_phone_notification_names_no_person_without_a_user(
+    call: CallTool,
+) -> None:
+    """Test a request without a user is told the device, not whose it is.
+
+    The search reads, so it answers a voice satellite without a user. Who a
+    phone belongs to is about people, which Spook only tells a signed-in
+    administrator.
+    """
+    result = await call(_TOOL, None, queries=["notification"], kind="action")
+
+    row = _row(result, "action", "notify.mobile_app_frenck_s_pixel")
+    assert row["reaches"]["device"]["name"] == "Frenck's Pixel"
+    assert "person" not in row["reaches"]
+
+
+@pytest.mark.usefixtures("phone_catalog")
+async def test_a_phone_without_push_does_not_take_the_name(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an app without push does not claim a pushing phone's action.
+
+    Home Assistant only sends to registrations that can take a push, so the
+    notify action keeps reaching the first phone. A second registration of
+    the same name, without push, is not what it reaches.
+    """
+    (phone,) = dr.async_entries_for_config_entry(
+        dr.async_get(hass),
+        hass.config_entries.async_entries("mobile_app")[0].entry_id,
+    )
+    tablet = MockConfigEntry(
+        domain="mobile_app",
+        data={
+            "app_data": {},
+            "app_id": "io.homeassistant.companion.android",
+            "app_name": "Home Assistant",
+            "app_version": "1.0",
+            "device_id": "tablet-device",
+            "device_name": "Frenck's Pixel",
+            "manufacturer": "Google",
+            "model": "Pixel Tablet",
+            "os_name": "Android",
+            "os_version": "16",
+            "secret": "tablet-secret",
+            "supports_encryption": False,
+            "user_id": None,
+            "webhook_id": "tablet-webhook",
+        },
+        source="registration",
+        title="Frenck's Pixel Tablet",
+    )
+    tablet.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(tablet.entry_id)
+    await hass.async_block_till_done()
+
+    result = await call(_TOOL, hass_admin_user, queries=["notification"], kind="action")
+
+    row = _row(result, "action", "notify.mobile_app_frenck_s_pixel")
+    assert row["reaches"] == {
+        "device": {"device_id": phone.id, "name": "Frenck's Pixel"},
+        "person": {"entity_id": "person.frenck", "name": "Frenck"},
+    }

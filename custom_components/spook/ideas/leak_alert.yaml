@@ -3,7 +3,7 @@
 title: An alert the moment a leak sensor gets wet
 summary: >-
   A notification as soon as any moisture sensor in the house detects water,
-  naming the one that did.
+  naming the ones that do, and again after a restart while one still does.
 kind: automation
 spook:
   - spook.state_changed
@@ -17,17 +17,59 @@ needs:
     device_class: [moisture]
     by_device_class: true
     pick: all
+    # A moisture sensor outside tells rain, not a leak.
+    not_named:
+      - rain
+      - outdoor
+      - outdoors
+      - outside
+      - garden
+      - yard
+      - backyard
+      - patio
+      - terrace
+      - balcony
+      - roof
+      - gutter
+      - weather
+      - regen
+      - buiten
+      - tuin
+      - dak
+      - balkon
 draft:
   alias: Water leak
-  description: Warns the moment any moisture sensor detects water.
+  description: >-
+    Keeps the house told about water while a moisture sensor detects it: the
+    moment one gets wet, and again after a restart or a reload while one
+    still is.
+  variables:
+    # Moisture sensors outside: they tell rain, not a leak.
+    left_out: ${leak.left_out}
   triggers:
     - trigger: spook.state_changed
       options:
         domain: binary_sensor
         device_class: moisture
         to: "on"
+        exclude_target:
+          entity_id: ${leak.left_out}
+    - trigger: homeassistant
+      event: start
+    - trigger: event
+      event_type: automation_reloaded
   actions:
+    - variables:
+        wet: >-
+          {{ states.binary_sensor
+             | selectattr('attributes.device_class', 'eq', 'moisture')
+             | selectattr('state', 'eq', 'on')
+             | rejectattr('entity_id', 'in', left_out)
+             | map(attribute='name')
+             | list }}
+    - condition: template
+      value_template: "{{ wet | count > 0 }}"
     - action: ${notify}
       data:
         title: Water leak
-        message: "{{ trigger.to_state.name }} detects water."
+        message: "Water detected by {{ wet | join(', ') }}."

@@ -1,0 +1,79 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/75.logbook.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/75.logbook.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "1ab1af24eee3c8dc",
+      "source": "c4fde92755fdb757",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "ceb7611fa7b6a60f",
+      "source": "a77d600fbf1b943e",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "integration": "integratie",
+        "script": "script",
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "a98fcac23d10f9bb",
+      "source": "89bf06180c5a37ef",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-logbook-entries",
+      "hash": "f5e844be9a39a3f0",
+      "source": "ba915de450149913",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Duration": "Duur",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "trigger": "trigger",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "bbbf76f0314e2d8e",
+      "source": "7d4b9df473d5fa95",
+      "glossary": {
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

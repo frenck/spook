@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "fbe27b2d95611bc9",
-      "source": "97c45411485bef3d",
+      "hash": "18959dbb2aebbc4c",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -89,8 +89,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "a919df54fa50dbd8",
-      "source": "a540d1e620df4519",
+      "hash": "01833a1eddc411af",
+      "source": "6bea3ff4d18498ca",
       "glossary": {
         "area": "pièce",
         "automation": "automatisation",
@@ -100,9 +100,11 @@
         "entity": "entité",
         "entity ID": "ID d'entité",
         "floor": "étage",
+        "helper": "entrée",
         "integration": "intégration",
         "issue": "problème",
         "label": "étiquette",
+        "scene": "scène",
         "script": "script",
         "trigger": "déclencheur",
         "list": "liste"
@@ -112,12 +114,13 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "5e447dc491d170a3",
-      "source": "9768836818271a77",
+      "hash": "3946dec4edf85509",
+      "source": "6c9f499c07659d2f",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
         "condition": "condition",
+        "entity": "entité",
         "repair": "correction",
         "restart": "redémarrer",
         "scene": "scène",
@@ -125,7 +128,7 @@
         "trigger": "déclencheur",
         "list": "liste"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -170,15 +173,15 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "5944e96f7211033a",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "0faf3c08bf08259f",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "appareil",
         "integration": "intégration",
         "restart": "redémarrer",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
@@ -226,14 +229,14 @@
     },
     {
       "id": "voice",
-      "hash": "06d0a02c96ec7e62",
-      "source": "f83cbe172b0655f9",
+      "hash": "e41354c19059d7e2",
+      "source": "de03cabd7bbfa21c",
       "glossary": {
         "cover": "ouverture",
         "device": "appareil",
         "list": "liste"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -242,6 +245,16 @@
       "source": "4f76ad79f0985cce",
       "glossary": {
         "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "calendars-and-vacuums",
+      "hash": "438ba6e69bc36748",
+      "source": "269d3a85d169db02",
+      "glossary": {
+        "area": "pièce"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -265,16 +278,18 @@
     },
     {
       "id": "radios",
-      "hash": "e09edebd96a2cc97",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "26276963f505a7de",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Envoyer un « ping » à l'appareil",
+        "Re-interview device": "Réinterroger l'appareil",
         "action": "action",
         "device": "appareil",
         "integration": "intégration",
         "state": "état",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

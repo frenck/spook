@@ -482,6 +482,35 @@ light_stop_fade:
     entity:
       domain: light
 
+calendar_find_events:
+  name: Find events 👻
+  description: >-
+    Finds events in calendars, by text in their title, description or place,
+    and hands them back with the uid that update event and delete event take.
+  target:
+    entity:
+      domain: calendar
+  fields:
+    search:
+      required: false
+      example: bins
+      selector:
+        text:
+    start_date_time:
+      required: false
+      example: "2026-10-04 08:00:00"
+      selector:
+        datetime:
+    end_date_time:
+      required: false
+      example: "2026-10-11 08:00:00"
+      selector:
+        datetime:
+    duration:
+      required: false
+      selector:
+        duration:
+
 calendar_delete_event:
   name: Delete event 👻
   description: >-
@@ -499,6 +528,10 @@ calendar_delete_event:
       selector:
         text:
     uid:
+      required: false
+      selector:
+        text:
+    recurrence_id:
       required: false
       selector:
         text:
@@ -539,6 +572,10 @@ calendar_update_event:
       selector:
         text:
     uid:
+      required: false
+      selector:
+        text:
+    recurrence_id:
       required: false
       selector:
         text:
@@ -1123,6 +1160,17 @@ vacuum_previous_fan_speed:
       selector:
         text:
           multiple: true
+
+vacuum_get_segments:
+  name: Get segments 👻
+  description: >-
+    Gets the rooms a vacuum can clean, as its own map has them, with the areas
+    each one is set up to stand for.
+  target:
+    entity:
+      domain: vacuum
+      supported_features:
+        - vacuum.VacuumEntityFeature.CLEAN_AREA
 
 homeassistant_create_area:
   name: Create an area 👻
@@ -3267,12 +3315,225 @@ frontend_update_panel:
       selector:
         boolean:
 
+lovelace_get_config:
+  name: Get configuration 👻
+  description: >-
+    Hands back the configuration of a dashboard, the same as its raw
+    configuration editor shows it. For a dashboard made in the UI or one read
+    from YAML. A dashboard nobody took control of yet has none: Home Assistant
+    makes it up each time it opens.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboard, by its URL path: what follows the address of Home
+        Assistant when it is open, like dashboard-kitchen. Leave it out for
+        the Overview.
+      required: false
+      example: dashboard-kitchen
+      selector:
+        text:
+
+lovelace_save_config:
+  name: Save configuration 👻
+  description: >-
+    Replaces the configuration of a dashboard made in the UI, the same as
+    saving its raw configuration editor, and hands back the one it replaced,
+    to put back later. Every open dashboard loads the new one. A dashboard
+    read from YAML is refused.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboard, by its URL path: what follows the address of Home
+        Assistant when it is open, like dashboard-christmas. Leave it out for
+        the Overview.
+      required: false
+      example: dashboard-christmas
+      selector:
+        text:
+    config:
+      name: Configuration
+      description: >-
+        The whole configuration of the dashboard, the same as the raw
+        configuration editor holds it: its views in a list, or a strategy.
+        Null in YAML for none: Home Assistant makes it up as it opens again.
+      required: true
+      example: '{"title": "Christmas", "views": [{"title": "Home", "cards": []}]}'
+      selector:
+        object:
+
+lovelace_create_dashboard:
+  name: Create a dashboard 👻
+  description: >-
+    Makes a new dashboard, the same as adding one under Settings > Dashboards,
+    and hands it back. With a configuration, it holds that right away. Without
+    one, Home Assistant makes one up each time it opens, until somebody takes
+    control of it. One that is there already is no change, so asked again,
+    nothing changes.
+  fields:
+    url_path:
+      name: URL path
+      description: >-
+        Where it opens, after the address of Home Assistant: letters, digits,
+        underscores and hyphens, with a hyphen in between, like
+        dashboard-guest. One that a page of Home Assistant or a dashboard
+        read from YAML has already is refused.
+      required: true
+      example: dashboard-guest
+      selector:
+        text:
+    title:
+      name: Title
+      description: The name it shows in the sidebar.
+      required: true
+      example: Guest
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The icon it shows in the sidebar. Empty for none.
+      required: false
+      example: mdi:account-star
+      selector:
+        icon:
+    show_in_sidebar:
+      name: Show in sidebar
+      description: >-
+        Whether it shows in the sidebar. Hidden, it still opens by its address.
+      required: false
+      default: true
+      selector:
+        boolean:
+    require_admin:
+      name: Administrators only
+      description: Whether only administrators can open it.
+      required: false
+      default: false
+      selector:
+        boolean:
+    config:
+      name: Configuration
+      description: >-
+        The configuration to save into it right away, the same as the raw
+        configuration editor holds it: its views in a list, or a strategy.
+      required: false
+      example: '{"views": [{"title": "Welcome", "cards": []}]}'
+      selector:
+        object:
+
+lovelace_delete_dashboard:
+  name: Delete a dashboard 👻
+  description: >-
+    Deletes dashboards made in the UI, the same as deleting one under
+    Settings > Dashboards, and hands back what it deleted, configuration and
+    all, to make it again. All of them, or none: the Overview and dashboards
+    read from YAML are refused. One that is not there is no change, so asked
+    again, nothing changes.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboards, by their URL path: what follows the address of Home
+        Assistant when one is open, like dashboard-guest.
+      required: true
+      example: dashboard-guest
+      selector:
+        text:
+          multiple: true
+
+lovelace_add_resource:
+  name: Add a resource 👻
+  description: >-
+    Adds files to the dashboard resources, the same as adding one on the
+    Resources page under Settings > Dashboards: the file of a custom card, or a
+    stylesheet. One listed already with the same type is no change; listed
+    with another type, it gets the type given. So asked again, nothing
+    changes. Resources set in YAML are refused.
+  fields:
+    url:
+      name: URL
+      description: >-
+        The URLs of the files: a path on this Home Assistant, like
+        /local/my-card.js, or an http or https address.
+      required: true
+      example: /local/my-card.js
+      selector:
+        text:
+          multiple: true
+    resource_type:
+      name: Type
+      description: >-
+        How a dashboard loads them. Nearly every custom card is a JavaScript
+        module.
+      required: false
+      default: module
+      selector:
+        select:
+          translation_key: lovelace_resource_type
+          options:
+            - module
+            - js
+            - css
+
+lovelace_remove_resource:
+  name: Remove a resource 👻
+  description: >-
+    Removes files from the dashboard resources, the same as deleting one on the
+    Resources page under Settings > Dashboards. One that is not listed is no
+    change, so asked again, nothing changes. Resources set in YAML are refused.
+  fields:
+    url:
+      name: URL
+      description: >-
+        The URLs of the files, exactly as the Resources page lists them.
+      required: true
+      example: /local/my-card.js
+      selector:
+        text:
+          multiple: true
+
 persistent_notification_list:
   name: List notifications 👻
   description: >-
     Lists the persistent notifications, oldest first: the ones under
     Notifications in the sidebar, with their ID, title, message and when they
     were created.
+
+logbook_get_events:
+  name: Get logbook entries 👻
+  description: >-
+    Gets what the logbook shows for entities in a stretch of time, newest
+    first, with who or what caused each entry.
+  fields:
+    entity_id:
+      required: true
+      example: lock.front_door
+      selector:
+        entity:
+          multiple: true
+    start_date_time:
+      required: false
+      example: "2026-10-04 08:00:00"
+      selector:
+        datetime:
+    end_date_time:
+      required: false
+      example: "2026-10-04 20:00:00"
+      selector:
+        datetime:
+    duration:
+      required: false
+      selector:
+        duration:
+    limit:
+      required: false
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 1000
+          mode: box
 
 logger_set_integration_level:
   name: Set integration log level 👻
@@ -5461,6 +5722,24 @@ labs_disable_preview_feature:
       selector:
         text:
 
+assist_pipeline_set_preferred:
+  name: Set preferred pipeline 👻
+  description: >-
+    Makes an Assist pipeline the preferred one, like on the voice assistants
+    page. Voice devices left on preferred follow it. One that is preferred
+    already is left alone. The response holds the pipeline that was
+    preferred before, to switch back to.
+  fields:
+    pipeline:
+      name: Pipeline
+      description: >-
+        The pipeline to make preferred: pick it, or give its name as the
+        voice assistants page shows it.
+      required: true
+      example: "Local voice"
+      selector:
+        assist_pipeline:
+
 timer_create:
   name: Create a timer 👻
   description: >-
@@ -6198,6 +6477,45 @@ media_player_stop_fade_volume:
   target:
     entity:
       domain: media_player
+
+media_player_announce:
+  name: Announce 👻
+  description: >-
+    Plays a chime or a spoken message on media players at a volume of its own,
+    and puts each player's volume back once it is done.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.PLAY_MEDIA
+  fields:
+    media:
+      name: Media
+      description: What to play.
+      required: true
+      example: '{"media_content_id": "media-source://media_source/local/doorbell.mp3", "media_content_type": "audio/mpeg"}'
+      selector:
+        media:
+    volume:
+      name: Volume
+      description: The volume to play it at.
+      example: 0.6
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.01
+          mode: slider
+    timeout:
+      name: Timeout
+      description: How long to wait for a player to say it is done.
+      example: 30
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 300
+          unit_of_measurement: seconds
 
 media_player_next_source:
   name: Next source 👻

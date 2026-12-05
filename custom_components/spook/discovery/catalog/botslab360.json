@@ -6,10 +6,10 @@
   "name": "Botslab 360",
   "device": "360 robot vacuum",
   "reviewed": {
-    "ref": "v0.6.8",
-    "manifest_sha256": "58d83711f392efc3900cdb194273d1447a839c6365bb300be74edc75340b3d98",
+    "ref": "v0.6.9",
+    "manifest_sha256": "c404c03380a7b8b4a5166844c83d42153aa3b88b739f2c5c8d24c04f472413ac",
     "config_flow_sha256": "420f5b478a031558c634e45e735e227c90b1e6ba67fbf471ea3d108c0613fc9f",
-    "date": "2026-12-02",
+    "date": "2026-12-04",
     "by": "frenck",
     "evidence": "manifest.json:7-12 matches the 360 robot's MAC block together with its exact host name. config_flow.py:506-561 takes every robot it is handed: it only checks whether the MAC already belongs to a configured robot, sets one unique ID per robot (config_flow.py:537) and then asks for the account sign-in. Upstream's tests/test_dhcp.py carries the announcement, host name 360_CleanRobot_X9 from B0:59:47, and the README says this is the network signature of the 360 CleanRobot X9 and S9-P it was tested on"
   },

@@ -88,7 +88,7 @@ async def async_writable(
     by a strategy draws its views itself, so a view stored next to it is
     never shown.
     """
-    if isinstance(dashboard := lookup(hass, url_path), ToolResult):
+    if isinstance(dashboard := lookup(hass, url_path, exact=True), ToolResult):
         return dashboard
 
     name = url_path_of(dashboard)

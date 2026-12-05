@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from zwave_js_server.exceptions import FailedZWaveCommand
 
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
 
 _NAME = "spook__zwave_ping"
 PING = "node.ping"
+_TOOL = "custom_components.spook.ectoplasms.zwave_js.tools.zwave_ping"
 FRONT_DOOR, KITCHEN, GARDEN = 2, 3, 4
 
 
@@ -199,6 +201,44 @@ async def test_a_cancelled_tool_stops(
     with pytest.raises(asyncio.CancelledError):
         await task
     assert _pinged(server) == [FRONT_DOOR]
+
+
+async def test_answers_within_its_budget(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    network: MockConfigEntry,
+    server: FakeServer,
+) -> None:
+    """A ping that takes too long is let go, and the rest is told to try again."""
+    _ = network
+
+    async def _answer(message: dict[str, Any]) -> Any:
+        _ = message
+        await asyncio.Event().wait()
+
+    server.answers[PING] = _answer
+
+    with patch(f"{_TOOL}.TOOL_BUDGET", 0.05):
+        result = await call(
+            _NAME,
+            hass_admin_user,
+            device_ids=[device_id(hass, FRONT_DOOR), device_id(hass, KITCHEN)],
+        )
+
+    assert not result.error
+    assert _pinged(server) == [FRONT_DOOR]
+
+    front_door, kitchen = result.data["results"]
+    assert front_door["pinged"] is True
+    assert front_door["responded"] is None
+    assert "stopped waiting" in front_door["error"]
+    assert kitchen["pinged"] is False
+    assert "ran out" in kitchen["reason"]
+    assert kitchen["status"] is not None
+    assert result.data["next"].startswith(
+        f"spook__zwave_ping again with device_ids {device_id(hass, KITCHEN)}:"
+    )
 
 
 async def test_each_node_is_pinged_once(

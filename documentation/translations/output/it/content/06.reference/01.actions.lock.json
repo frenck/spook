@@ -165,6 +165,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "assist-pipeline-set-preferred-pipeline",
+      "hash": "06f15627583a3c8c",
+      "source": "8db68a70aa138520",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "automation-get-traces",
       "hash": "07677d32bf8ea1d6",
       "source": "62aaadf2b65ac807",
@@ -277,6 +290,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "calendar-find-events",
+      "hash": "f5eff7ec74179265",
+      "source": "3c51f7f9ea9e8da7",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "calendar-delete-event",
@@ -666,6 +690,82 @@
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
+    },
+    {
+      "id": "dashboards-get-configuration",
+      "hash": "a803d5cf7f6ff5ec",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "5efb502f6535b273",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "made in the UI": "creato nell'interfaccia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "d0f94aef3938307b",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "a6c72345dcee0d3e",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "made in the UI": "creato nell'interfaccia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "c3bed0c1ea00cad8",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "498fd6384c1cc475",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "derivative-set-time-window",
@@ -2184,6 +2284,18 @@
       "date": "2026-12-04"
     },
     {
+      "id": "logbook-get-logbook-entries",
+      "hash": "9f33f54e3037914f",
+      "source": "4ca4eaf2ef636827",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "cace28b3d56db6c9",
       "source": "133597b330abff63",
@@ -2240,6 +2352,17 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-announce",
+      "hash": "bc7dc29ff0596b74",
+      "source": "e4340d953af7e59e",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "media-player-next-source",
@@ -3303,6 +3426,18 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-get-segments",
+      "hash": "ad2cae69b352a0d6",
+      "source": "f07c11a883f4e078",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "valve-increase-position",

@@ -36,8 +36,15 @@ _SAVE_CARD = "spook__save_card"
 
 
 @pytest.fixture(autouse=True)
-async def house(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
-    """Set up the house with its dashboards."""
+async def house(
+    hass: HomeAssistant, hass_storage: dict[str, Any], spook_translations: None
+) -> None:
+    """Set up the house with its dashboards.
+
+    With Spook's translations: the tools say why, in the words the actions
+    use.
+    """
+    _ = spook_translations
     await async_set_up_house(hass, hass_storage)
 
 
@@ -106,7 +113,7 @@ async def test_create_a_dashboard_with_its_own_url_path(
         ({"title": "X", "url_path": "Not A Slug"}, "not a URL path"),
         ({"title": "X", "url_path": "dashboard-yaml"}, "is taken"),
         ({"title": "   "}, "needs a title"),
-        ({"title": "X", "icon": "flower"}, "did not create"),
+        ({"title": "X", "icon": "flower"}, "is not an icon"),
     ],
 )
 async def test_create_dashboard_refusals(
@@ -256,12 +263,14 @@ async def test_delete_dashboard_refusals(
     assert message in result.data["error"]
 
 
-async def test_delete_dashboard_refuses_the_map(
+async def test_delete_dashboard_names_the_map(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
-    """Test the Map Home Assistant makes during onboarding stays, and says why.
+    """Test the Map Home Assistant makes during onboarding goes, once the person knows.
 
     Made the way onboarding makes it: through the dashboards collection.
+    Like the dashboards page and the action, the tool deletes it, and its
+    list says what it is first.
     """
     collection = dashboards_collection(hass)
     await collection.async_create_item(
@@ -278,11 +287,27 @@ async def test_delete_dashboard_refuses_the_map(
         .async_save({"strategy": {"type": "map"}})
     )
 
-    result = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard="map")
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard="map")
+    assert not listed.error, listed.data
+    assert "onboarding" in listed.data["note"]
+
+    deleted = await async_call_tool(
+        hass, _DELETE, hass_admin_user, dashboard="map", confirm=listed.data["confirm"]
+    )
+    assert not deleted.error, deleted.data
+    assert "map" not in hass.data["lovelace"].dashboards
+
+
+async def test_delete_dashboard_points_at_the_list(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard that is not there points at where to find the one meant."""
+    result = await async_call_tool(
+        hass, _DELETE, hass_admin_user, dashboard="dashboard-nope"
+    )
 
     assert result.error
-    assert "onboarding" in result.data["error"]
-    assert "map" in hass.data["lovelace"].dashboards
+    assert "spook__list_dashboards" in result.data["error"]
 
 
 async def test_dashboard_tools_refuse_who_is_not_an_administrator(

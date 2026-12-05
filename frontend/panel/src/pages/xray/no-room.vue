@@ -22,6 +22,8 @@ import {
   sentenceOf,
   type NoRoomRow,
 } from "../../xray-no-room";
+import { focusPath } from "../../xray-focus";
+import { XRAY_ICON } from "../../spook-icons";
 
 const t = useStrings();
 const hass = useHass();
@@ -221,10 +223,14 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
             </h2>
 
             <ul class="flex flex-col gap-1.5">
-              <li v-for="row in group.items" :key="row.id">
+              <li
+                v-for="row in group.items"
+                :key="row.id"
+                class="flex items-stretch gap-1.5"
+              >
                 <a
                   :href="devicePath(row.id)"
-                  class="group flex items-center gap-3 rounded-xl border border-(--xray-border) bg-(--xray-panel) px-3 py-2.5 transition-colors hover:border-(--xray-border-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  class="group flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-(--xray-border) bg-(--xray-panel) px-3 py-2.5 transition-colors hover:border-(--xray-border-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   :class="{ 'opacity-75': row.off }"
                   :data-no-room-row="row.id"
                   :data-off="row.off || undefined"
@@ -278,6 +284,15 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
                     </span>
                   </span>
                 </a>
+                <RouterLink
+                  :to="focusPath(row.id)"
+                  class="grid w-11 shrink-0 place-items-center rounded-xl border border-(--xray-border) bg-(--xray-panel) text-(--xray-muted) transition-colors hover:border-(--xray-border-2) hover:text-(--xray-highlighted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  :aria-label="t('xray.no_room.way_home', { device: row.name })"
+                  :title="t('xray.no_room.way_home', { device: row.name })"
+                  :data-no-room-focus="row.id"
+                >
+                  <UIcon :name="XRAY_ICON" class="size-4.5" />
+                </RouterLink>
               </li>
             </ul>
           </section>

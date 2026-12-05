@@ -53,6 +53,9 @@ declare module 'vue' {
     UTabs: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Tabs.vue')['default']
     XrayDeviceTile: typeof import('./src/components/xray/XrayDeviceTile.vue')['default']
     XrayDoor: typeof import('./src/components/xray/XrayDoor.vue')['default']
+    XrayFocus: typeof import('./src/components/xray/XrayFocus.vue')['default']
+    XrayFocusSide: typeof import('./src/components/xray/XrayFocusSide.vue')['default']
+    XrayFocusTile: typeof import('./src/components/xray/XrayFocusTile.vue')['default']
     XrayList: typeof import('./src/components/xray/XrayList.vue')['default']
     XrayListItem: typeof import('./src/components/xray/XrayListItem.vue')['default']
     XrayNoRoomHero: typeof import('./src/components/xray/XrayNoRoomHero.vue')['default']
@@ -62,8 +65,10 @@ declare module 'vue' {
     XrayRoom: typeof import('./src/components/xray/XrayRoom.vue')['default']
     XrayRoomPicture: typeof import('./src/components/xray/XrayRoomPicture.vue')['default']
     XrayRoomSide: typeof import('./src/components/xray/XrayRoomSide.vue')['default']
+    XraySearch: typeof import('./src/components/xray/XraySearch.vue')['default']
     XraySide: typeof import('./src/components/xray/XraySide.vue')['default']
     XrayTile: typeof import('./src/components/xray/XrayTile.vue')['default']
     XrayViews: typeof import('./src/components/xray/XrayViews.vue')['default']
+    XrayWalk: typeof import('./src/components/xray/XrayWalk.vue')['default']
   }
 }

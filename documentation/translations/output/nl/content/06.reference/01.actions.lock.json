@@ -152,6 +152,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "assist-pipeline-set-preferred-pipeline",
+      "hash": "ac02ef1f41549bd4",
+      "source": "8db68a70aa138520",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "automation-get-traces",
       "hash": "dd6f2a24829bfaa2",
       "source": "62aaadf2b65ac807",
@@ -254,6 +266,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "calendar-find-events",
+      "hash": "9216190db6728378",
+      "source": "3c51f7f9ea9e8da7",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "calendar-delete-event",
@@ -608,6 +630,74 @@
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
+    },
+    {
+      "id": "dashboards-get-configuration",
+      "hash": "56aed65dc8181f16",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "95ed3510d07ea367",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "8ca57ebe41c58a0e",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "1aabe63f6936a448",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "05865de6197f2760",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "efae93bf2f6be8aa",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "derivative-set-time-window",
@@ -1964,6 +2054,17 @@
       "date": "2026-12-04"
     },
     {
+      "id": "logbook-get-logbook-entries",
+      "hash": "9ba0b98e13543253",
+      "source": "4ca4eaf2ef636827",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "2e663f9f5e4dec6f",
       "source": "133597b330abff63",
@@ -2015,6 +2116,16 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-announce",
+      "hash": "51dd405c2dcf5bd9",
+      "source": "e4340d953af7e59e",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "media-player-next-source",
@@ -2964,6 +3075,17 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-get-segments",
+      "hash": "14000e4e39fa07e7",
+      "source": "f07c11a883f4e078",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "valve-increase-position",

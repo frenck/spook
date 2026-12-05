@@ -6,7 +6,7 @@ The second half of the work, after the save: read it back, test it, say what a t
 
 Documentation: https://www.home-assistant.io/docs/automation/testing/ and https://www.home-assistant.io/docs/automation/troubleshooting/
 
-Spook's tools for this: `spook__check_draft`, `spook__test_trigger`, `spook__test_condition`, `spook__test_sentence`, `spook__diagnose_automation`, `spook__automation_runs`, `spook__why`, `spook__why_not`.
+Spook's tools for this: `spook__check_draft`, `spook__test_trigger`, `spook__test_condition`, `spook__dry_run`, `spook__test_sentence`, `spook__diagnose_automation`, `spook__automation_runs`, `spook__why`, `spook__why_not`.
 
 See also: [Changing and removing](guide-changing.md), [Idempotent automations](guide-idempotent.md).
 

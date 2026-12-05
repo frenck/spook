@@ -748,6 +748,168 @@ async def test_a_templated_link_is_decoded_only_once(
     assert _issue(issue_registry, "my icons")
 
 
+async def test_a_link_with_backslashes_is_in_use(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    r"""Test a link written with backslashes is in use.
+
+    A browser reads a backslash in a web address as a slash, so
+    `/local\icons\door.png` loads `/local/icons/door.png`. Outside of a
+    dashboard as well.
+    """
+    await hass.async_add_executor_job(
+        _write, www, "icons/door.png", "icons/window.png", "icons/garage.png"
+    )
+    hass.states.async_set(
+        "sensor.garage", "closed", {"entity_picture": "/local\\icons\\garage.png"}
+    )
+    _set_dashboards(
+        hass,
+        {
+            "views": [
+                {
+                    "cards": [
+                        {"type": "picture", "image": "/local\\icons\\door.png"},
+                        {"type": "picture", "image": "\\local\\icons\\window.png"},
+                    ]
+                }
+            ]
+        },
+    )
+
+    await _async_inspect(hass)
+
+    assert _issue(issue_registry, "icons") is None
+
+
+async def test_a_dashboard_link_without_the_leading_slash_is_in_use(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    r"""Test a dashboard naming a file without the leading slash uses it. #2174.
+
+    `local\washing_machine_icon.png` does not load in a browser, which looks
+    for it under the dashboard. But somebody put the file there on purpose,
+    and that is what the repair asks. The same goes for a picture kept as a
+    `media_content_id`, the way the image selector of a picture card does.
+    """
+    await hass.async_add_executor_job(
+        _write,
+        www,
+        "washing_machine_icon.png",
+        "dish_washer_icon.png",
+        "hottap.png",
+        "houseplan.jpg",
+    )
+    _set_dashboards(
+        hass,
+        {
+            "views": [
+                {
+                    "cards": [
+                        {
+                            "type": "picture",
+                            "image": {
+                                "media_content_id": "local\\dish_washer_icon.png"
+                            },
+                        },
+                        {
+                            "type": "picture",
+                            "image": "local\\washing_machine_icon.png",
+                        },
+                        {"type": "picture", "image": "local/hottap.png"},
+                    ]
+                }
+            ]
+        },
+    )
+
+    await _async_inspect(hass)
+
+    issue = _issue(issue_registry, ".")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/houseplan.jpg`"
+
+
+async def test_a_link_without_the_leading_slash_counts_only_in_a_dashboard(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test `local/` outside of a dashboard is not taken for a link.
+
+    There it is as often the start of something else, like an MQTT topic.
+    One with a template in it would otherwise pass for a link that can point
+    at any file, and silence the whole round.
+    """
+    await hass.async_add_executor_job(_write, www, "printer/cover.png")
+    hass.states.async_set(
+        "sensor.bridge",
+        "on",
+        {"topic": "local/{{ device }}/set", "path": "local/printer/cover.png"},
+    )
+    _set_dashboards(hass)
+
+    await _async_inspect(hass)
+
+    assert _issue(issue_registry, "printer")
+
+
+async def test_the_media_folder_is_not_www(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a picture from the media folder does not clear a file in `www`.
+
+    `media-source://media_source/local/` is Home Assistant's media folder,
+    whatever `www` holds under the same name. Nor is a template in such a
+    link one into `www` that can point at any file. A link into `www` right
+    behind one is still a link.
+    """
+    await hass.async_add_executor_job(_write, www, "doorbell.jpg", "logo.png")
+    _set_dashboards(
+        hass,
+        {
+            "views": [
+                {
+                    "cards": [
+                        {
+                            "type": "picture",
+                            "image": {
+                                "media_content_id": (
+                                    "media-source://media_source/local/doorbell.jpg"
+                                ),
+                                "media_content_type": "image/jpeg",
+                            },
+                        },
+                        {
+                            "type": "markdown",
+                            "content": (
+                                "![Snapshot](media-source://media_source/local/"
+                                "{{ states('sensor.latest') }}.jpg)"
+                                '<img src="media-source://media_source/local/a.jpg">'
+                                '<img src="/local/logo.png">'
+                            ),
+                        },
+                    ]
+                }
+            ]
+        },
+    )
+
+    await _async_inspect(hass)
+
+    issue = _issue(issue_registry, ".")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/doorbell.jpg`"
+
+
 async def test_a_link_in_a_script_is_in_use(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,

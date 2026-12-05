@@ -1,0 +1,419 @@
+"""Spook - Your homie. The shape of a real link, and of a reader of them.
+
+What every network's reader answers in, and the base they share. How to
+write one is in this package's own docstring.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, ClassVar, Final
+
+from homeassistant.core import HomeAssistant, callback
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+    from datetime import datetime
+
+    from homeassistant.config_entries import ConfigEntry
+
+# The networks, the way X-ray names them.
+PROTOCOL_ZIGBEE: Final = "zigbee"
+PROTOCOL_ZWAVE: Final = "zwave"
+PROTOCOL_THREAD: Final = "thread"
+PROTOCOL_WIFI: Final = "wifi"
+PROTOCOL_BLUETOOTH: Final = "bluetooth"
+PROTOCOLS: Final = (
+    PROTOCOL_ZIGBEE,
+    PROTOCOL_ZWAVE,
+    PROTOCOL_THREAD,
+    PROTOCOL_WIFI,
+    PROTOCOL_BLUETOOTH,
+)
+
+# How strong a link is, in words. The same four Home Assistant's Matter
+# integration uses.
+STRONG: Final = "strong"
+MEDIUM: Final = "medium"
+WEAK: Final = "weak"
+NONE: Final = "none"
+
+# Why a network could not be read. Each has its sentence in the panel's
+# part of `translations/en.json`, under `config_panel.xray.links.problems`.
+# Its integration is set up, but not loaded right now.
+PROBLEM_NOT_LOADED: Final = "not_loaded"
+# It is loaded, but what it knows is not where Spook reads it. Like after
+# an update that moved it.
+PROBLEM_COULD_NOT_READ: Final = "could_not_read"
+# It has Zigbee2MQTT devices, but none has its link quality entity turned
+# on: Home Assistant does not know how any of their messages arrived.
+PROBLEM_LINK_QUALITY_OFF: Final = "link_quality_off"
+# The server it reads from is too old to tell, like a Matter server before
+# it had the network topology.
+PROBLEM_SERVER_TOO_OLD: Final = "server_too_old"
+PROBLEMS: Final = (
+    PROBLEM_NOT_LOADED,
+    PROBLEM_COULD_NOT_READ,
+    PROBLEM_LINK_QUALITY_OFF,
+    PROBLEM_SERVER_TOO_OLD,
+)
+
+# How a network knows a link. From its own routing table: the route `from`
+# says it takes.
+KNOWN_ROUTE_TABLE: Final = "route_table"
+# `to` says `from` is its child: the parent a sleeping device talks through.
+KNOWN_CHILD: Final = "child"
+# Worked out from who hears whom: the two hear each other, and that is all
+# anyone says. For a route, the likely one, not a sure one.
+KNOWN_HEARING: Final = "hearing"
+KNOWN: Final = (KNOWN_ROUTE_TABLE, KNOWN_CHILD, KNOWN_HEARING)
+
+
+class CouldNotReadError(Exception):
+    """A reader has nothing to answer, for a reason a person can act on."""
+
+    def __init__(self, problem: str) -> None:
+        """Say which problem, one of `PROBLEMS`."""
+        super().__init__(problem)
+        self.problem = problem
+
+
+class NothingHereError(Exception):
+    """A reader's entry holds no network of its kind at all.
+
+    Like an MQTT broker without Zigbee2MQTT on it: no network to read, so
+    nothing to say about one either.
+    """
+
+
+@dataclass(frozen=True, slots=True)
+class Measured:
+    """When something was measured, the way X-ray says since when."""
+
+    #: The moment, or None when nobody knows.
+    at: datetime | None
+    #: Whether it was measured at exactly this moment. Without, it was
+    #: measured at this moment or before: it is at least this old.
+    exact: bool
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return it the way an answer of X-ray carries it."""
+        return {
+            "at": self.at.isoformat() if self.at is not None else None,
+            "exact": self.exact,
+        }
+
+
+#: Measured, but nobody knows when.
+UNKNOWN: Final = Measured(at=None, exact=False)
+
+
+def older(first: Measured, second: Measured) -> Measured:
+    """Return the older of two: what rests on both is as old as that one.
+
+    One nobody knows the age of makes the answer unknown too.
+    """
+    if first.at is None or second.at is None:
+        return UNKNOWN
+    if first.at == second.at:
+        return Measured(first.at, exact=first.exact and second.exact)
+    return first if first.at < second.at else second
+
+
+@dataclass(frozen=True, slots=True)
+class Strengths:
+    """How one network's numbers turn into words.
+
+    Above `strong_above` is strong, above `medium_above` medium, above
+    `weak_above` weak, and the rest none: not heard.
+    """
+
+    unit: str
+    strong_above: float
+    medium_above: float
+    weak_above: float
+    #: Where the numbers come from, and why these.
+    source: str
+
+    def word(self, value: float | None) -> str | None:
+        """Return the word for a value, None for no value."""
+        if value is None:
+            return None
+        if value > self.strong_above:
+            return STRONG
+        if value > self.medium_above:
+            return MEDIUM
+        if value > self.weak_above:
+            return WEAK
+        return NONE
+
+
+@dataclass(frozen=True, slots=True)
+class Link:  # pylint: disable=too-many-instance-attributes
+    """A link between two nodes of a network, the way the network knows it.
+
+    `from_node` sends through, or is heard by, `to_node`: the end nearer to
+    Home Assistant is `to`, the same way round as X-ray's `through`.
+    """
+
+    protocol: str
+    #: The integration it was read from, like zha.
+    source: str
+    #: The config entry it was read from: one network. An address is only
+    #: unique in its own network, so a node is this and its address.
+    entry_id: str
+    #: The node's address in its own network, like a Zigbee IEEE address.
+    from_node: str
+    to_node: str
+    #: The device of each node, None when Home Assistant has none for it.
+    from_device: str | None
+    to_device: str | None
+    #: The route `from` takes on its way to Home Assistant. Without, the
+    #: two hear each other, and that is all.
+    uses: bool
+    #: How the network knows, one of `KNOWN`.
+    known_from: str
+    #: How strong, in words, and the number it came from.
+    strength: str | None
+    value: float | None
+    unit: str | None
+    #: Which end measured the number: "to" heard "from", or the other way.
+    heard_by: str | None
+    measured: Measured
+    #: `to` is Home Assistant's own radio, like the Zigbee coordinator.
+    to_home: bool = False
+    #: `from` is a device that sleeps: what is known of it is as old as its
+    #: last word, however recent the reading.
+    sleeps: bool = False
+    #: The name the network gives a node Home Assistant has no device for,
+    #: like a Thread border router's. None with a device: the registry
+    #: names those.
+    from_name: str | None = None
+    to_name: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return it the way an answer of X-ray carries it."""
+        return {
+            "from": self.from_device,
+            "to": self.to_device,
+            "from_node": self.from_node,
+            "to_node": self.to_node,
+            "protocol": self.protocol,
+            "source": self.source,
+            "entry_id": self.entry_id,
+            "uses": self.uses,
+            "known_from": self.known_from,
+            "strength": self.strength,
+            "value": self.value,
+            "unit": self.unit,
+            "heard_by": self.heard_by,
+            "measured": self.measured.as_dict(),
+            "to_home": self.to_home,
+            "sleeps": self.sleeps,
+            "from_name": self.from_name,
+            "to_name": self.to_name,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Signal:  # pylint: disable=too-many-instance-attributes
+    """How well a device's last message arrived at Home Assistant.
+
+    Not a route, and no claim about who it came through: in a mesh, this is
+    the last hop only.
+    """
+
+    protocol: str
+    source: str
+    #: The config entry it was read from, like a link's.
+    entry_id: str
+    node: str
+    device: str | None
+    strength: str | None
+    value: float | None
+    unit: str | None
+    #: The signal in dBm as well, when the network says it next to `value`.
+    rssi: float | None
+    #: When the message arrived.
+    measured: Measured
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return it the way an answer of X-ray carries it."""
+        return {
+            "device": self.device,
+            "node": self.node,
+            "protocol": self.protocol,
+            "source": self.source,
+            "entry_id": self.entry_id,
+            "strength": self.strength,
+            "value": self.value,
+            "unit": self.unit,
+            "rssi": self.rssi,
+            "measured": self.measured.as_dict(),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    """What one reader knows right now."""
+
+    links: tuple[Link, ...] = ()
+    signals: tuple[Signal, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    """One network read from one config entry, or why it could not be."""
+
+    protocol: str
+    integration: str
+    entry_id: str
+    title: str
+    #: One of `PROBLEMS`, None when it was read.
+    problem: str | None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return it the way an answer of X-ray carries it."""
+        return {
+            "protocol": self.protocol,
+            "integration": self.integration,
+            "entry_id": self.entry_id,
+            "title": self.title,
+            "problem": self.problem,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Links:
+    """Every link X-ray knows of right now, and where it read them."""
+
+    links: tuple[Link, ...]
+    signals: tuple[Signal, ...]
+    sources: tuple[Source, ...]
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return it the way an answer of X-ray carries it."""
+        return {
+            "links": [link.as_dict() for link in self.links],
+            "signals": [signal.as_dict() for signal in self.signals],
+            "sources": [source.as_dict() for source in self.sources],
+        }
+
+
+class LinkReader:
+    """Reads the links of one network, from one loaded config entry."""
+
+    #: The integration whose config entries it reads.
+    domain: ClassVar[str]
+    #: The network, one of the `PROTOCOL_` names.
+    protocol: ClassVar[str]
+    #: What a person calls the network, when the entry's title says
+    #: something else: a broker's entry is no Zigbee network.
+    title: ClassVar[str | None] = None
+    #: The networks its links and signals can be of, when more than its
+    #: own: Matter reads Thread links and Wi-Fi signals. Empty: its own.
+    gives: ClassVar[tuple[str, ...]] = ()
+
+    def __init__(
+        self, hass: HomeAssistant, entry: ConfigEntry, changed: Callable[[], None]
+    ) -> None:
+        """Get ready, without reading anything yet."""
+        self.hass = hass
+        self.entry = entry
+        #: Call when what `async_read` answers may have changed.
+        self.changed = changed
+
+    @classmethod
+    def has_network(  # pylint: disable=unused-argument
+        cls,
+        hass: HomeAssistant,  # noqa: ARG003
+        entry: ConfigEntry,  # noqa: ARG003
+    ) -> bool:
+        """Return whether an entry holds this network at all, loaded or not.
+
+        Asked before an entry that is not loaded is said to be so. By what
+        stays while it is not loaded, like the registries.
+        """
+        return True
+
+    @callback
+    def async_start(self) -> None:
+        """Start following, without asking the network anything."""
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop following."""
+
+    async def async_read(self) -> Found:
+        """Return what the integration knows right now."""
+        raise NotImplementedError
+
+
+def node_of(link: Link) -> tuple[str, str]:
+    """Return the node a link goes from: its network, and its address there."""
+    return (link.entry_id, link.from_node)
+
+
+def next_node_of(link: Link) -> tuple[str, str]:
+    """Return the node a link goes to: its network, and its address there."""
+    return (link.entry_id, link.to_node)
+
+
+def route_of(links: Iterable[Link], device_ids: Iterable[str]) -> list[Link]:
+    """Return the route a device takes, hop by hop, as one network knows it.
+
+    A device, then its twins, are one physical thing: of each, in that
+    order, the route of every network it is in. The first that reaches
+    Home Assistant wins, else the longest that does not. A route stays in
+    its own network: one physical thing in two networks gets the route of
+    one, never a route stitched from both. No node is passed twice, so a
+    loop in what a network reports ends, with the hops up to it.
+    """
+    next_hop: dict[tuple[str, str], Link] = {}
+    first_hops: dict[str, list[Link]] = {}
+    for link in links:
+        if not link.uses:
+            continue
+        next_hop.setdefault(node_of(link), link)
+        if link.from_device is not None:
+            first_hops.setdefault(link.from_device, []).append(link)
+
+    routes = [
+        _walk(first, next_hop)
+        for device_id in device_ids
+        for first in first_hops.get(device_id, ())
+    ]
+    # The first route that reaches home, else the first of the longest.
+    return max(
+        routes,
+        key=lambda route: (route_known(route), 0 if route_known(route) else len(route)),
+        default=[],
+    )
+
+
+def _walk(first: Link, next_hop: dict[tuple[str, str], Link]) -> list[Link]:
+    """Return the hops from one link on, in its own network, up to home."""
+    route: list[Link] = []
+    seen: set[tuple[str, str]] = set()
+    link: Link | None = first
+    while link is not None and node_of(link) not in seen:
+        seen.add(node_of(link))
+        route.append(link)
+        if link.to_home:
+            break
+        link = next_hop.get(next_node_of(link))
+
+    return route
+
+
+def route_known(route: list[Link]) -> bool:
+    """Return whether a route reaches Home Assistant, as far as anyone knows."""
+    return bool(route) and route[-1].to_home
+
+
+def links_of(links: Iterable[Link], device_ids: Iterable[str]) -> list[Link]:
+    """Return the links with one of the devices at either end."""
+    wanted = set(device_ids)
+    return [
+        link for link in links if link.from_device in wanted or link.to_device in wanted
+    ]

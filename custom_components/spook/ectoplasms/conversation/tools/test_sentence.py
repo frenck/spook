@@ -82,8 +82,9 @@ class SpookTool(AbstractSpookTool):
         "automation runs. Says whether it matched, the intent, the slots it "
         "filled (like name, area, domain), the entities it would target, "
         "and whether a built-in sentence, a custom sentence (with its file) "
-        "or a sentence trigger of an automation matched. A match that is "
-        "not complete lists the slots it could not fill. Only the built-in "
+        "or a sentence trigger of an automation matched. A sentence that "
+        "did not match has no intent; the closest one comes apart, with the "
+        "slots it could not fill. Only the built-in "
         "agent: an AI agent decides for itself and cannot be tested this way."
     )
     annotations = READ_ONLY
@@ -135,6 +136,19 @@ class SpookTool(AbstractSpookTool):
             return ToolResult(data=data)
 
         data.update(result)
+
+        # Home Assistant names the closest intent when the sentence did not
+        # match, like HassVacuumStart for a vacuum by a name it does not
+        # know. Under "intent" that reads as what saying it would do, which
+        # is nothing at all. So no intent, and the guess under its own name.
+        if result.get("match") is False and "intent" in result:
+            data["intent"] = None
+            data["closest_intent"] = result["intent"]
+            data["hint"] = (
+                "Not understood: no intent would run. The closest intent is "
+                "only what the built-in agent got nearest to, with the slots "
+                "it could not fill under unmatched_slots."
+            )
 
         # "Turn off the lights" can target every light in the house.
         if len(targets := result.get("targets") or {}) > MAX_TARGETS:

@@ -435,6 +435,13 @@
         "permanent": "Until you change it"
       }
     },
+    "lovelace_resource_type": {
+      "options": {
+        "module": "JavaScript module",
+        "js": "JavaScript file",
+        "css": "Stylesheet"
+      }
+    },
     "system_log_level": {
       "options": {
         "critical": "Critical",
@@ -876,6 +883,18 @@
     "amount_not_a_multiple_of_step": {
       "message": "Amount {amount} does not fit {entity_id}, which moves in steps of {step}. Use a multiple of {step}, or leave the amount out to move one step."
     },
+    "announce_everything": {
+      "message": "Cannot make an announcement on every media player at once: name the media players, areas, devices, floors or labels."
+    },
+    "announce_not_a_media_player": {
+      "message": "Cannot make an announcement on {entity_id}: only media players can play one."
+    },
+    "announce_not_supported": {
+      "message": "Cannot make an announcement on {entity_id}: it cannot play media."
+    },
+    "announce_unavailable": {
+      "message": "Cannot make an announcement on {entity_id}: it is unavailable, or does not exist."
+    },
     "area_cannot_update": {
       "message": "Area {area_id} cannot be changed like that: {error}."
     },
@@ -887,6 +906,15 @@
     },
     "area_nothing_to_update": {
       "message": "Nothing to update on area {area_id}: give at least one of {fields}."
+    },
+    "assist_pipeline_name_ambiguous": {
+      "message": "More than one Assist pipeline is called {pipeline}. Use the ID of the one you mean: {pipeline_ids}."
+    },
+    "assist_pipeline_not_found": {
+      "message": "There is no Assist pipeline with the ID or name {pipeline}. Settings > Voice assistants lists the pipelines there are."
+    },
+    "assist_pipeline_preferred_not_picked": {
+      "message": "No pipeline was picked. Preferred pipeline is the one there is now, not one to pick here: pick the pipeline to make preferred."
     },
     "automation_run_no_triggers": {
       "message": "{entity_id} has no enabled trigger to run it by. To run its actions without one, use automation.trigger."
@@ -995,6 +1023,9 @@
     },
     "calendar_range_required": {
       "message": "Say how far to look: give an end date and time, or a duration."
+    },
+    "calendar_range_too_long": {
+      "message": "That is too far to look at once: {days} days at most."
     },
     "cannot_disable_system_user": {
       "message": "Cannot disable a system-generated user: {user_id}."
@@ -1629,6 +1660,87 @@
     "frontend_update_panel_invalid_icon": {
       "message": "That is not an icon for {url_path}: give a set and a name, like mdi:hammer. Nothing was changed."
     },
+    "lovelace_dashboard_not_found": {
+      "message": "There is no dashboard {url_path}. A dashboard is named by its URL path: what follows the address of Home Assistant when it is open, like dashboard-kitchen."
+    },
+    "lovelace_dashboard_not_exact": {
+      "message": "There is no dashboard {url_path}, only {near}, written with other capitals. A change goes by the URL path exactly as written."
+    },
+    "lovelace_dashboard_ambiguous": {
+      "message": "{url_path} could be any of {near}: they differ only in capitals. Give the URL path exactly as written."
+    },
+    "lovelace_dashboard_not_saved": {
+      "message": "The dashboard {url_path} has no configuration of its own: Home Assistant makes it up each time it opens. It gets one once somebody takes control of it in its edit menu, or lovelace.save_config saves one."
+    },
+    "lovelace_dashboard_unreadable": {
+      "message": "The dashboard {url_path} could not be read: {error}"
+    },
+    "lovelace_yaml_file_not_found": {
+      "message": "The dashboard {url_path} is read from {file}, and that file is not there."
+    },
+    "lovelace_dashboard_in_yaml": {
+      "message": "The dashboard {url_path} is a YAML dashboard, read from {file}. Only that file changes or removes it, and Spook leaves hand-written YAML alone."
+    },
+    "lovelace_config_not_a_dashboard": {
+      "message": "That is not the configuration of a dashboard. A dashboard has its views in a list under views, or a strategy that makes them."
+    },
+    "lovelace_config_views_not_a_list": {
+      "message": "Under views, the configuration of a dashboard has a list of views, each one an object."
+    },
+    "lovelace_config_strategy_without_type": {
+      "message": "Under strategy, the configuration of a dashboard has an object with the type of the strategy, like type: map."
+    },
+    "lovelace_config_views_beside_strategy": {
+      "message": "This configuration has a strategy and views. A strategy makes the views as the dashboard opens, so these views would never show. Leave out one of the two."
+    },
+    "lovelace_url_path_not_a_slug": {
+      "message": "{url_path} is not a URL path Home Assistant takes: letters, digits, underscores and hyphens only, like {suggestion}."
+    },
+    "lovelace_url_path_without_hyphen": {
+      "message": "The URL path of a dashboard needs a hyphen between two of its letters or digits, like dashboard-{url_path}, so it never takes the place of a page of Home Assistant itself."
+    },
+    "lovelace_url_path_taken": {
+      "message": "The URL path {url_path} is taken, by a dashboard or a page of Home Assistant. Give another one."
+    },
+    "lovelace_dashboard_without_title": {
+      "message": "A dashboard needs a title."
+    },
+    "lovelace_invalid_icon": {
+      "message": "{icon} is not an icon. An icon has the name of its set in front, like mdi:flower."
+    },
+    "lovelace_dashboards_unreachable": {
+      "message": "Spook could not reach the dashboards Home Assistant keeps."
+    },
+    "lovelace_dashboard_not_created": {
+      "message": "Home Assistant did not create the dashboard: {error}"
+    },
+    "lovelace_dashboard_config_not_saved": {
+      "message": "Home Assistant did not save the configuration of the new dashboard, so the dashboard was not made either: {error}"
+    },
+    "lovelace_default_dashboard_kept": {
+      "message": "The Overview is the dashboard Home Assistant opens by default, and keeps for itself. Spook does not delete it."
+    },
+    "lovelace_dashboard_not_deletable": {
+      "message": "The dashboard {url_path} is one Home Assistant set up itself, not one made on the dashboards page, so it has no delete."
+    },
+    "lovelace_dashboards_not_deleted": {
+      "message": "Home Assistant did not delete a dashboard: {error}. The ones deleted before it were made again, so none of them is gone."
+    },
+    "lovelace_dashboards_not_put_back": {
+      "message": "Home Assistant did not delete a dashboard: {error}. The ones deleted before it were made again, except {url_paths}: those could not be put back."
+    },
+    "lovelace_resources_unreachable": {
+      "message": "The dashboard resources of Home Assistant are not loaded."
+    },
+    "lovelace_resources_in_yaml": {
+      "message": "The dashboard resources of this home are set in YAML, under lovelace: resources: in configuration.yaml. Only that changes them, and Spook leaves hand-written YAML alone."
+    },
+    "lovelace_resource_not_a_url": {
+      "message": "{url} is not a URL a dashboard loads. A resource is a file: a path on this Home Assistant like /local/card.js, or an http or https address."
+    },
+    "lovelace_resource_listed_twice": {
+      "message": "{url} is the same file as {other}, a resource already: the browser would load it twice. Remove that one first."
+    },
     "repairs_snooze_unknown_issue": {
       "message": "There is no open issue {issue_id} of {domain}. The List issues action lists the open issues, with their domain and ID."
     },
@@ -1646,6 +1758,30 @@
     },
     "repairs_snooze_no_end": {
       "message": "Cannot snooze {issue_id} of {domain} without an end: give a duration, or a time until when."
+    },
+    "logbook_left_out_by_logbook": {
+      "message": "The logbook is set to leave out {entity_id}, so it shows nothing of it."
+    },
+    "logbook_left_out_by_recorder": {
+      "message": "The recorder is set to leave out {entity_id}, so nothing of it is kept."
+    },
+    "logbook_left_out_measured": {
+      "message": "The logbook leaves out {entity_id}: it measures all the time, like a temperature. Its values are in its history instead."
+    },
+    "logbook_not_ready": {
+      "message": "The logbook cannot be read right now: the recorder is not running, or busy upgrading its database."
+    },
+    "logbook_unreadable": {
+      "message": "Spook could not get the logbook entries. {error}"
+    },
+    "logbook_window_backwards": {
+      "message": "The end of what to read has to come after its start."
+    },
+    "logbook_window_too_long": {
+      "message": "That is too much to read at once: {days} days at most."
+    },
+    "logbook_entities_required": {
+      "message": "Say which entities to get the logbook entries of."
     }
   },
   "issues": {
@@ -2335,11 +2471,58 @@
     },
     "unused_custom_integrations": {
       "title": "Unused custom integration: {integration}",
-      "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nYou installed it from the Marketplace. No longer need it? Remove it on [its page in the Marketplace](/marketplace/repository/{repository_id}).\n\nStill planning to use it? Ignore this repair and Spook will leave this integration alone.\n\nSpook 👻 Your homie."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Unused custom integration: {integration}",
+            "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nYou installed it from the Marketplace. No longer need it? Select **Remove it through the Marketplace**. Spook checks once more that nothing uses it, and then has the Marketplace uninstall it, the same as the uninstall on [its page in the Marketplace](/marketplace/repository/{repository_id}).\n\nStill planning to use it? Keep it, and Spook will leave this integration alone.\n\nSpook 👻 Your homie.",
+            "menu_options": {
+              "remove": "Remove it through the Marketplace",
+              "ignore": "Keep it, stop telling me",
+              "manage": "Let me do it myself"
+            }
+          }
+        },
+        "abort": {
+          "issue_ignored": "Spook will keep quiet about {integration} from now on.",
+          "manage": "You can uninstall {integration} yourself on [its page in the Marketplace](/marketplace/repository/{repository_id}).",
+          "changed": "{integration} is in use again since Spook looked, or the Marketplace no longer lists it as installed. So it has been left alone. Spook looks again on its own and updates this repair.",
+          "gone": "The folder of {integration} is gone already, so there is nothing left to remove. Spook looks again on its own and takes this repair away.",
+          "marketplace": "Spook could not have the Marketplace uninstall {integration}. The Marketplace is not loaded, is busy with it, or did not uninstall it. Uninstall it on [its page in the Marketplace](/marketplace/repository/{repository_id}) instead.",
+          "ignored_entry": "{integration} still has an ignored entry on the [Integrations page](/config/integrations/dashboard), and the Marketplace keeps an integration that has an entry of any kind. Delete that ignored entry first, then try again."
+        },
+        "create_entry": {
+          "removed": "The Marketplace uninstalled {integration}. When Home Assistant needs a restart to finish, the Marketplace asks for one under Repairs.\n\nSpook 👻 Your homie."
+        }
+      }
     },
     "unused_custom_integrations_by_hand": {
       "title": "Unused custom integration: {integration}",
-      "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nIt lives in the folder `{folder}` of your configuration. No longer need it? Remove that folder, and restart Home Assistant.\n\nStill planning to use it? Ignore this repair and Spook will leave this integration alone.\n\nSpook 👻 Your homie."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Unused custom integration: {integration}",
+            "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nIt lives in the folder `{folder}` of your configuration. No longer need it? Select **Remove this folder**. Spook checks once more that nothing uses it, and then removes the folder. A restart of Home Assistant finishes the job.\n\nStill planning to use it? Keep it, and Spook will leave this integration alone.\n\nSpook 👻 Your homie.",
+            "menu_options": {
+              "remove": "Remove this folder",
+              "ignore": "Keep it, stop telling me",
+              "manage": "Let me do it myself"
+            }
+          }
+        },
+        "abort": {
+          "issue_ignored": "Spook will keep quiet about {integration} from now on.",
+          "manage": "You can remove the folder `{folder}` of your configuration yourself. Restart Home Assistant afterwards.",
+          "changed": "{integration} is in use again since Spook looked, or it is installed from the Marketplace now. So it has been left alone. Spook looks again on its own and updates this repair.",
+          "gone": "The folder of {integration} is gone already, so there is nothing left to remove. Spook looks again on its own and takes this repair away.",
+          "marketplace": "Spook could not read what the Marketplace installed, and the Marketplace may own the folder `{folder}`. So Spook leaves it alone. Look for {integration} on the [Marketplace page](/marketplace), or remove the folder yourself.",
+          "not_removable": "Spook does not remove `{folder}`: it is not a folder right in `custom_components` of your configuration, or it belongs to Spook. Remove it yourself, if it has to go.",
+          "failed": "Spook could not remove the folder `{folder}`. The log says why. Remove it yourself, and restart Home Assistant."
+        },
+        "create_entry": {
+          "removed": "Spook removed the folder `{folder}`. Restart Home Assistant to finish: until then, Home Assistant still lists {integration} as installed.\n\nSpook 👻 Your homie."
+        }
+      }
     },
     "unused_labels": {
       "title": "Unused label: {label}",
@@ -2695,6 +2878,28 @@
       "name": "Stop fade",
       "description": "Stops the fades running on lights, leaving each where it is."
     },
+    "calendar_find_events": {
+      "name": "Find events",
+      "description": "Finds events in calendars, by text in their title, description or place. Hands each back the way get events does, with the uid that update event and delete event take.",
+      "fields": {
+        "search": {
+          "name": "Search",
+          "description": "Text to find in the title, description or place of an event, without minding capitals. Leave it out for every event."
+        },
+        "start_date_time": {
+          "name": "Start date and time",
+          "description": "Where to start looking. Defaults to now."
+        },
+        "end_date_time": {
+          "name": "End date and time",
+          "description": "Where to stop looking. Defaults to a week after the start, and a year after it at most."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How far to look from the start, instead of an end date and time. A year at most."
+        }
+      }
+    },
     "calendar_delete_event": {
       "name": "Delete event",
       "description": "Deletes events from a calendar, found by their title or uid in a stretch of time. Hands back what it deleted, uid included.",
@@ -2706,6 +2911,10 @@
         "uid": {
           "name": "UID",
           "description": "The identifier of the event to delete, for when you have it."
+        },
+        "recurrence_id": {
+          "name": "Recurrence ID",
+          "description": "Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid."
         },
         "start_date_time": {
           "name": "Start date and time",
@@ -2736,6 +2945,10 @@
         "uid": {
           "name": "UID",
           "description": "The identifier of the event to change, for when you have it."
+        },
+        "recurrence_id": {
+          "name": "Recurrence ID",
+          "description": "Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid."
         },
         "start_date_time": {
           "name": "Start date and time",
@@ -3100,6 +3313,10 @@
           "description": "Only step through these, in this order, like quiet, balanced and turbo. Leave it out to step through all of the vacuum's own."
         }
       }
+    },
+    "vacuum_get_segments": {
+      "name": "Get segments",
+      "description": "Gets the rooms a vacuum can clean, as its own map has them, with the areas each one is set up to stand for."
     },
     "homeassistant_create_area": {
       "name": "Create an area",
@@ -4327,9 +4544,123 @@
         }
       }
     },
+    "lovelace_get_config": {
+      "name": "Get configuration",
+      "description": "Hands back the configuration of a dashboard, the same as its raw configuration editor shows it. For a dashboard made in the UI or one read from YAML. A dashboard nobody took control of yet has none: Home Assistant makes it up each time it opens.",
+      "fields": {
+        "url_path": {
+          "name": "Dashboard",
+          "description": "The dashboard, by its URL path: what follows the address of Home Assistant when it is open, like dashboard-kitchen. Leave it out for the Overview."
+        }
+      }
+    },
+    "lovelace_save_config": {
+      "name": "Save configuration",
+      "description": "Replaces the configuration of a dashboard made in the UI, the same as saving its raw configuration editor, and hands back the one it replaced, to put back later. Every open dashboard loads the new one. A dashboard read from YAML is refused.",
+      "fields": {
+        "url_path": {
+          "name": "Dashboard",
+          "description": "The dashboard, by its URL path: what follows the address of Home Assistant when it is open, like dashboard-christmas. Leave it out for the Overview."
+        },
+        "config": {
+          "name": "Configuration",
+          "description": "The whole configuration of the dashboard, the same as the raw configuration editor holds it: its views in a list, or a strategy. Null in YAML for none: Home Assistant makes it up as it opens again."
+        }
+      }
+    },
+    "lovelace_create_dashboard": {
+      "name": "Create a dashboard",
+      "description": "Makes a new dashboard, the same as adding one under Settings > Dashboards, and hands it back. With a configuration, it holds that right away. Without one, Home Assistant makes one up each time it opens, until somebody takes control of it. One that is there already is no change, so asked again, nothing changes.",
+      "fields": {
+        "url_path": {
+          "name": "URL path",
+          "description": "Where it opens, after the address of Home Assistant: letters, digits, underscores and hyphens, with a hyphen in between, like dashboard-guest. One that a page of Home Assistant or a dashboard read from YAML has already is refused."
+        },
+        "title": {
+          "name": "Title",
+          "description": "The name it shows in the sidebar."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The icon it shows in the sidebar. Empty for none."
+        },
+        "show_in_sidebar": {
+          "name": "Show in sidebar",
+          "description": "Whether it shows in the sidebar. Hidden, it still opens by its address."
+        },
+        "require_admin": {
+          "name": "Administrators only",
+          "description": "Whether only administrators can open it."
+        },
+        "config": {
+          "name": "Configuration",
+          "description": "The configuration to save into it right away, the same as the raw configuration editor holds it: its views in a list, or a strategy."
+        }
+      }
+    },
+    "lovelace_delete_dashboard": {
+      "name": "Delete a dashboard",
+      "description": "Deletes dashboards made in the UI, the same as deleting one under Settings > Dashboards, and hands back what it deleted, configuration and all, to make it again. All of them, or none: the Overview and dashboards read from YAML are refused. One that is not there is no change, so asked again, nothing changes.",
+      "fields": {
+        "url_path": {
+          "name": "Dashboard",
+          "description": "The dashboards, by their URL path: what follows the address of Home Assistant when one is open, like dashboard-guest."
+        }
+      }
+    },
+    "lovelace_add_resource": {
+      "name": "Add a resource",
+      "description": "Adds files to the dashboard resources, the same as adding one on the Resources page under Settings > Dashboards: the file of a custom card, or a stylesheet. One listed already with the same type is no change; listed with another type, it gets the type given. So asked again, nothing changes. Resources set in YAML are refused.",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "The URLs of the files: a path on this Home Assistant, like /local/my-card.js, or an http or https address."
+        },
+        "resource_type": {
+          "name": "Type",
+          "description": "How a dashboard loads them. Nearly every custom card is a JavaScript module."
+        }
+      }
+    },
+    "lovelace_remove_resource": {
+      "name": "Remove a resource",
+      "description": "Removes files from the dashboard resources, the same as deleting one on the Resources page under Settings > Dashboards. One that is not listed is no change, so asked again, nothing changes. Resources set in YAML are refused.",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "The URLs of the files, exactly as the Resources page lists them."
+        }
+      }
+    },
     "persistent_notification_list": {
       "name": "List notifications",
       "description": "Lists the persistent notifications, oldest first: the ones under Notifications in the sidebar, with their ID, title, message and when they were created."
+    },
+    "logbook_get_events": {
+      "name": "Get logbook entries",
+      "description": "Gets what the logbook shows for entities in a stretch of time, newest first, with who or what caused each entry.",
+      "fields": {
+        "entity_id": {
+          "name": "Entities",
+          "description": "The entities to get the logbook entries of."
+        },
+        "start_date_time": {
+          "name": "Start date and time",
+          "description": "Where to start reading. Defaults to a day before the end."
+        },
+        "end_date_time": {
+          "name": "End date and time",
+          "description": "Where to stop reading. Defaults to now."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How far to read, instead of an end date and time: back from now, or on from the start when there is one. A week at most."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "At most this many entries, the most recent ones."
+        }
+      }
     },
     "logger_set_integration_level": {
       "name": "Set integration log level",
@@ -5521,6 +5852,16 @@
         }
       }
     },
+    "assist_pipeline_set_preferred": {
+      "name": "Set preferred pipeline",
+      "description": "Makes an Assist pipeline the preferred one, like on the voice assistants page. Voice devices left on preferred follow it. One that is preferred already is left alone. The response holds the pipeline that was preferred before, to switch back to.",
+      "fields": {
+        "pipeline": {
+          "name": "Pipeline",
+          "description": "The pipeline to make preferred: pick it, or give its name as the voice assistants page shows it."
+        }
+      }
+    },
     "timer_create": {
       "name": "Create a timer",
       "description": "Creates a new timer helper on the fly. Returns the entity ID of the new timer.",
@@ -5858,6 +6199,24 @@
     "media_player_stop_fade_volume": {
       "name": "Stop fade volume",
       "description": "Stops the volume fades running on media players, leaving each where it is."
+    },
+    "media_player_announce": {
+      "name": "Announce",
+      "description": "Plays a chime or a spoken message on media players at a volume of its own, and puts each player's volume back once it is done.",
+      "fields": {
+        "media": {
+          "name": "Media",
+          "description": "What to play, like a sound from your media, or a text-to-speech message."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "The volume to play it at, from 0 to 1 for full volume. A player that makes announcements gets it as the announcement volume of its integration, where it has one, 0 being the quietest it plays; one without plays at its own volume. Leave it out to play it at the volume each player has."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "How long to wait for a player to say it is done, in seconds. After that, Spook tries to put its volume back anyway, unless somebody changed it meanwhile."
+        }
+      }
     },
     "media_player_next_source": {
       "name": "Next source",
@@ -8040,6 +8399,7 @@
           "inherited_title": "Its room comes from its twin",
           "inherited": "{device} has no room in Home Assistant. Its twin is in this room, so I put it here too.",
           "open_in": "Open in Home Assistant",
+          "way_home": "Show its way home",
           "close": "Close {device}",
           "no_entities": "It has no main entities in this room.",
           "links": "Links out of {area}",
@@ -8072,6 +8432,7 @@
         "group_label": "{integration}. Devices: {count}.",
         "give": "Give it a room",
         "give_label": "Give {device} a room, on its page in Home Assistant.",
+        "way_home": "Show the way home of {device}",
         "made": "{manufacturer}, {model}.",
         "made_one": "{made}.",
         "through": "Connects through {hub}, which is in {area}.",
@@ -8092,6 +8453,97 @@
         "parts_title": "Parts follow the whole",
         "parts_text": "A part of a device, like one outlet of a power strip, is where the strip is. Unless you give the part a room of its own.",
         "open_areas": "Areas in Home Assistant"
+      },
+      "focus": {
+        "home_side": "Home Assistant's side",
+        "picked": "What you picked",
+        "walk": {
+          "label": "The way home of {device}",
+          "picked": "{device}, in {area}.",
+          "picked_no_room": "{device}, in no room yet.",
+          "through": "{from} connects through {device}, in {area}.",
+          "through_no_room": "{from} connects through {device}, which has no room yet.",
+          "part_of": "{from} is part of {device}, in {area}.",
+          "part_of_no_room": "{from} is part of {device}, which has no room yet.",
+          "home": "{device} talks to Home Assistant itself.",
+          "home_short": "Home Assistant"
+        },
+        "link": {
+          "through": "Connects through",
+          "part_of": "Part of"
+        },
+        "beyond": {
+          "title": "Then another network",
+          "text": "{integration} sees {device} too. That way it goes on through:",
+          "text_end": "{integration} sees {device} too."
+        },
+        "tile": {
+          "hub": "a hub",
+          "since": "not reachable since {when}",
+          "at_least": "not reachable, at least since {when}"
+        },
+        "device": {
+          "hub": "A hub."
+        },
+        "since": {
+          "exact": "Home Assistant has not reached it since {when}.",
+          "at_least": "Home Assistant has not reached it, at least since {when}.",
+          "unknown": "Home Assistant cannot reach it. I do not know since when yet."
+        },
+        "say": {
+          "itself": "{device} talks to Home Assistant itself. Nothing in between.",
+          "first": "I see {device} through {hub}, in {area}.",
+          "first_no_room": "I see {device} through {hub}, which has no room yet.",
+          "next": "{device} hands it on to {hub}, in {area}.",
+          "next_no_room": "{device} hands it on to {hub}, which has no room yet.",
+          "part_of": "{device} is part of {hub}, in {area}.",
+          "part_of_no_room": "{device} is part of {hub}, which has no room yet.",
+          "steps": "Steps home: {count}.",
+          "goes_on": "{integration} sees {device} too, and from there it goes on through {list}.",
+          "hub": "Devices that reach Home Assistant through it: {count}.",
+          "cut_off": "Not reachable with it: {count}.",
+          "twin": "Integrations that see it: {count}. It is one thing, so I draw it once.",
+          "no_device": "It belongs to no device, so there is no way home to walk.",
+          "cause": "{hub} on the way is not reachable either, and nothing behind it is. That is probably why.",
+          "cause_part_of": "{device} on the way is not reachable either, and its parts go with it. That is probably why."
+        },
+        "entity": {
+          "on_device": "On {device}",
+          "no_device": "It belongs to no device, like a helper. Its settings are in Home Assistant."
+        },
+        "entities": {
+          "label": "The entities of {device}",
+          "title": "On it: {count}",
+          "none": "It has no main entities.",
+          "elsewhere": "Placed in another room: {count}",
+          "in": "in {area}",
+          "not_shown": "Not shown here: {count}. Settings, diagnostics and hidden ones are on its page in Home Assistant."
+        },
+        "behind": {
+          "unreachable": "{device}, not reachable.",
+          "low": "{device}, battery low.",
+          "off": "{device}, switched off.",
+          "more": "And {count} more"
+        },
+        "side": {
+          "way_home": "The way home",
+          "through_it": "Connects through it: {count}",
+          "room_count": "{area}: {count}",
+          "behind": "{list}.",
+          "behind_more": "{list}, and {count} more.",
+          "seen_by": "Seen by",
+          "seen_as": "As {device}. Open it in Home Assistant.",
+          "parts": "Its parts: {count}",
+          "inherited": "{device} has no room in Home Assistant. Its twin has one, so I put it there too.",
+          "entity_settings": "Open its settings",
+          "show_in_room": "Show it in {area}",
+          "alone": "Nothing connects through it. It is not part of anything, and nothing else sees it twice."
+        },
+        "missing": {
+          "device_title": "There is no such device",
+          "entity_title": "There is no such entity",
+          "text": "I looked through every wall, and it is not there. It may have been removed."
+        }
       },
       "hero": {
         "title": "Most of your home has no room yet.",
@@ -8180,7 +8632,31 @@
         "not_loaded": "Spook is not loaded right now. I draw your home again once it is back.",
         "failed": "I could not ask Home Assistant for your home."
       },
-      "try_again": "Try again"
+      "try_again": "Try again",
+      "links": {
+        "problems": {
+          "not_loaded": "{integration} is set up, but not loaded right now. I show its links once it is.",
+          "could_not_read": "{integration} is loaded, but I could not read its links. An update of Home Assistant may have moved them. Updating Spook may help.",
+          "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, turn on last seen in Zigbee2MQTT (advanced.last_seen), then the device's Last seen entity.",
+          "server_too_old": "{integration} is loaded, but its server is too old to know its links. Updating the server will help."
+        }
+      },
+      "search": {
+        "label": "Search your home",
+        "placeholder": "Find a device or room",
+        "rooms": "Rooms",
+        "devices": "Devices",
+        "no_room": "No room yet",
+        "found": "Rooms: {areas}. Devices: {devices}.",
+        "more": "The first {shown} of {total}. Type more to narrow it down.",
+        "none_title": "Nothing here by that name.",
+        "none_text": "Not even a ghost of one. I look at the names of your devices and rooms, and the floors they are on.",
+        "keys": {
+          "move": "move",
+          "open": "open",
+          "close": "close"
+        }
+      }
     }
   }
 }

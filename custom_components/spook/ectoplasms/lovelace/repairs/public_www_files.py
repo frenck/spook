@@ -59,8 +59,45 @@ _CONFIGURED_DOMAINS = ("automation", "script")
 # it is.
 _BUILT_LINK = re.compile(r"""/local/([^\s'"?#]*?)(?:\{\{|\{%|\$\{|['"]\s*[~+])""")
 
+# A link into `www` written without its leading slash, as in `local/x.png`.
+# Not part of a longer path or name: `/media/local/` and `mylocal/` are not it.
+_BARE_LINK = re.compile(r"(?<![\w.%/-])local/")
 
-def _collect_local_links(node: Any, found: set[str]) -> None:
+# Media in Home Assistant's media folder, picked with the media selector. Its
+# `local` is the media folder, not `www`. Up to where the link ends in HTML
+# or Markdown, so a link into `www` right behind it stays.
+_MEDIA_SOURCE = re.compile(r"""media-source://[^\s'"()<>]*""")
+
+
+def _as_browsers_read_it(text: str, *, bare_links: bool) -> str:
+    r"""Return this text with its links into `www` written the one same way.
+
+    A browser reads a backslash in a web address as a slash, so
+    `/local\icons\x.png` loads `/local/icons/x.png`.
+
+    A link without the leading slash, `local/x.png` or `local\x.png`, does
+    not even load: the browser looks for it under the dashboard instead. But
+    a dashboard naming the file says somebody put it there on purpose, and
+    that is what this repair asks. Whether the link works is another
+    question. Only in dashboards: elsewhere `local/` is just as often the
+    start of something else, like an MQTT topic, and one with a template in
+    it would pass for a link that can point at any file.
+    """
+    if "\\" in text:
+        text = text.replace("\\", "/")
+
+    if "media-source://" in text:
+        text = _MEDIA_SOURCE.sub("", text)
+
+    if bare_links:
+        text = _BARE_LINK.sub(_LOCAL_PREFIX, text)
+
+    return text
+
+
+def _collect_local_links(
+    node: Any, found: set[str], *, bare_links: bool = False
+) -> None:
     """Collect every text in this config that links into `www`.
 
     Cards keep their images under all sorts of keys, custom cards most of all,
@@ -69,17 +106,22 @@ def _collect_local_links(node: Any, found: set[str]) -> None:
     The text is kept whole: where a link ends cannot be told from the outside,
     as a file may be called `plan (1).png`. A file is in use when its own link
     is somewhere in there, written out or encoded the way a URL is. Decoding
-    comes later, and once: here the text is kept as it was written.
+    comes later, and once: here only the slashes are put the way a browser
+    reads them, as they are before it decodes anything.
     """
     if isinstance(node, str):
-        if _LOCAL_PREFIX in node:
-            found.add(node)
+        if "local" not in node:
+            return
+
+        link = _as_browsers_read_it(node, bare_links=bare_links)
+        if _LOCAL_PREFIX in link:
+            found.add(link)
     elif isinstance(node, Mapping):
         for value in node.values():
-            _collect_local_links(value, found)
+            _collect_local_links(value, found, bare_links=bare_links)
     elif isinstance(node, (list, tuple, set)):
         for value in node:
-            _collect_local_links(value, found)
+            _collect_local_links(value, found, bare_links=bare_links)
 
 
 def _folders_built_into(links: Iterable[str]) -> set[str] | None:
@@ -260,7 +302,7 @@ class SpookRepair(AbstractSpookRepair):
                 raise CouldNotLook(msg) from err
 
             self._unreadable_dashboards.discard(url_path)
-            _collect_local_links(config, in_use)
+            _collect_local_links(config, in_use, bare_links=True)
 
             # Every text of a dashboard is looked at, and loading one Home
             # Assistant stores hands the event loop no turn of its own.

@@ -47,8 +47,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "babc454926de38df",
-      "source": "97c45411485bef3d",
+      "hash": "7e8e3b71dbf347b6",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -90,8 +90,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "ea32cc957f0d88b0",
-      "source": "a540d1e620df4519",
+      "hash": "9d9594150399abeb",
+      "source": "6bea3ff4d18498ca",
       "glossary": {
         "area": "エリア",
         "automation": "オートメーション",
@@ -101,9 +101,11 @@
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
         "floor": "フロア",
+        "helper": "ヘルパー",
         "integration": "統合",
         "issue": "問題",
         "label": "ラベル",
+        "scene": "シーン",
         "script": "スクリプト",
         "trigger": "トリガー",
         "list": "リスト"
@@ -113,12 +115,13 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "eff4f37ea7c41270",
-      "source": "9768836818271a77",
+      "hash": "babaf84946b96481",
+      "source": "6c9f499c07659d2f",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "condition": "条件",
+        "entity": "エンティティ",
         "repair": "修復",
         "restart": "再起動",
         "scene": "シーン",
@@ -126,7 +129,7 @@
         "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -171,15 +174,15 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "b637537c053d1091",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "a872ff8190330ab0",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "デバイス",
         "integration": "統合",
         "restart": "再起動",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
@@ -229,14 +232,14 @@
     },
     {
       "id": "voice",
-      "hash": "9b3086d2cd36a8ce",
-      "source": "f83cbe172b0655f9",
+      "hash": "724f21698057a257",
+      "source": "de03cabd7bbfa21c",
       "glossary": {
         "cover": "カバー",
         "device": "デバイス",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -245,6 +248,16 @@
       "source": "4f76ad79f0985cce",
       "glossary": {
         "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "calendars-and-vacuums",
+      "hash": "2877c9c1b66eb2fb",
+      "source": "269d3a85d169db02",
+      "glossary": {
+        "area": "エリア"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -268,16 +281,18 @@
     },
     {
       "id": "radios",
-      "hash": "a04dc5b04df0afd7",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "cfa2cf8c56afca2d",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Pingデバイス",
+        "Re-interview device": "再インタビューデバイス",
         "action": "アクション",
         "device": "デバイス",
         "integration": "統合",
         "state": "状態",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

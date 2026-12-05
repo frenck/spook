@@ -266,6 +266,9 @@ async def test_saving_what_is_there_saves_nothing(
     assert result.data["action"] == "unchanged"
     assert _text(hass, "scripts.yaml") == before
 
+    # Nothing changed, so there is no why to write down.
+    assert "next" not in result.data
+
 
 async def test_a_new_script_takes_its_id_from_its_alias(
     hass: HomeAssistant, hass_admin_user: MockUser
@@ -848,6 +851,9 @@ async def test_a_save_that_does_not_load_says_so(
     assert "scenes.yaml" in result.data["load_error"]
     assert "did not load" in result.data["note"]
 
+    # Without an entity, there is nothing for a note to go on.
+    assert "next" not in result.data
+
 
 class _ToldLock(asyncio.Lock):
     """A lock that says when somebody asks for it while it is held."""
@@ -1018,6 +1024,9 @@ async def test_a_save_lints_what_it_saves_and_saves_it_anyway(
     assert set(result.data["rules"]) == {"wait_without_timeout", "service_renamed"}
     assert result.data["next"].startswith("Read spook__best_practices")
     assert "spook__check_draft" not in result.data["next"]
+    assert result.data["next"].endswith(
+        "with spook__add_note, so a later conversation knows."
+    )
     assert "something to fix in how it is written" in result.data["note"]
 
 
@@ -1076,8 +1085,15 @@ async def test_a_clean_save_has_nothing_to_lint(
     )
 
     assert not result.error, result.data
-    assert not {"lint", "lint_counts", "rules", "next", "lint_error"} & set(result.data)
+    assert not {"lint", "lint_counts", "rules", "lint_error"} & set(result.data)
     assert "linter" not in result.data["note"]
+
+    # All that is next is the offer to write down why.
+    assert result.data["next"] == (
+        "If the person said why they wanted this, offer to write that down on "
+        "automation.lights_out with spook__add_note, so a later conversation "
+        "knows."
+    )
 
 
 async def test_a_save_is_saved_when_the_linter_trips(

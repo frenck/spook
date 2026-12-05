@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3b42dd373b7421ee",
-      "source": "4dffecafdf2b276f",
+      "hash": "ce75b6318809c341",
+      "source": "dc948c6d7d50a9db",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "79e2c86c41ee4eee",
-      "source": "47405b0313938f6a",
+      "hash": "bb382b81497e1709",
+      "source": "bef5bed5588d0362",
       "glossary": {
         "integration": "Integration",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "fa985ccb1ebfb6d0",
-      "source": "2873007d6bcdb177",
+      "hash": "2b167e7220c96762",
+      "source": "7a643cefd5bd3cd9",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "increase-volume",
@@ -122,6 +122,33 @@
       },
       "model": "manual",
       "date": "2026-12-01"
+    },
+    {
+      "id": "announce",
+      "hash": "f7fa435bed6888b9",
+      "source": "372cdb34155de54b",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Timeout": "Zeitlimit",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "turn-on-for",

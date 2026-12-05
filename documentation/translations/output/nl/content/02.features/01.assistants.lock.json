@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "28028c0332c836c0",
-      "source": "97c45411485bef3d",
+      "hash": "0913dac77c346b3e",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -83,8 +83,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "a4945fbdcb639937",
-      "source": "a540d1e620df4519",
+      "hash": "d6b1fcd6a0b8eb5b",
+      "source": "6bea3ff4d18498ca",
       "glossary": {
         "area": "ruimte",
         "automation": "automatisering",
@@ -94,9 +94,11 @@
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
         "floor": "verdieping",
+        "helper": "helper",
         "integration": "integratie",
         "issue": "probleem",
         "label": "label",
+        "scene": "scène",
         "script": "script",
         "trigger": "trigger"
       },
@@ -105,19 +107,20 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "2866c2edc86522ad",
-      "source": "9768836818271a77",
+      "hash": "20e9e03f4ba423d6",
+      "source": "6c9f499c07659d2f",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "condition": "voorwaarde",
+        "entity": "entiteit",
         "repair": "reparatie",
         "restart": "herstarten",
         "scene": "scène",
         "script": "script",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -159,14 +162,14 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "d1af85d3751b051d",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "1f1b5b3e1bb7f9e5",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "apparaat",
         "integration": "integratie",
         "restart": "herstarten"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
@@ -210,13 +213,13 @@
     },
     {
       "id": "voice",
-      "hash": "c7407ad589b5087f",
-      "source": "f83cbe172b0655f9",
+      "hash": "f59de475308b9b4d",
+      "source": "de03cabd7bbfa21c",
       "glossary": {
         "cover": "bedekking",
         "device": "apparaat"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -224,6 +227,16 @@
       "hash": "93625ee7964c779a",
       "source": "4f76ad79f0985cce",
       "glossary": {},
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "calendars-and-vacuums",
+      "hash": "e246819bfaae147c",
+      "source": "269d3a85d169db02",
+      "glossary": {
+        "area": "ruimte"
+      },
       "model": "manual",
       "date": "2026-12-04"
     },
@@ -245,15 +258,17 @@
     },
     {
       "id": "radios",
-      "hash": "5583c4cf5174c146",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "f0ba1221a500f8dd",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Ping apparaat",
+        "Re-interview device": "Apparaat opnieuw interviewen",
         "action": "actie",
         "device": "apparaat",
         "integration": "integratie",
         "state": "status"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

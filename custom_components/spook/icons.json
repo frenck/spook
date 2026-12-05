@@ -139,6 +139,9 @@
     "calendar_delete_event": {
       "service": "mdi:calendar-remove"
     },
+    "calendar_find_events": {
+      "service": "mdi:calendar-search"
+    },
     "calendar_update_event": {
       "service": "mdi:calendar-edit"
     },
@@ -637,6 +640,9 @@
     "light_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "media_player_announce": {
+      "service": "mdi:bullhorn"
+    },
     "media_player_decrease_volume": {
       "service": "mdi:volume-minus"
     },
@@ -709,8 +715,29 @@
     "frontend_update_panel": {
       "service": "mdi:page-layout-sidebar-left"
     },
+    "lovelace_get_config": {
+      "service": "mdi:code-json"
+    },
+    "lovelace_save_config": {
+      "service": "mdi:view-dashboard-edit-outline"
+    },
+    "lovelace_create_dashboard": {
+      "service": "mdi:view-grid-plus-outline"
+    },
+    "lovelace_delete_dashboard": {
+      "service": "mdi:delete-outline"
+    },
+    "lovelace_add_resource": {
+      "service": "mdi:puzzle-plus-outline"
+    },
+    "lovelace_remove_resource": {
+      "service": "mdi:puzzle-remove-outline"
+    },
     "persistent_notification_list": {
       "service": "mdi:bell-badge"
+    },
+    "logbook_get_events": {
+      "service": "mdi:format-list-bulleted-type"
     },
     "logger_set_integration_level": {
       "service": "mdi:bug-check"
@@ -826,6 +853,9 @@
     "labs_disable_preview_feature": {
       "service": "mdi:flask-off"
     },
+    "assist_pipeline_set_preferred": {
+      "service": "mdi:account-voice"
+    },
     "siren_turn_off_for": {
       "service": "mdi:timer-off-outline"
     },
@@ -888,6 +918,9 @@
     },
     "update_install_all": {
       "service": "mdi:update"
+    },
+    "vacuum_get_segments": {
+      "service": "mdi:floor-plan"
     },
     "vacuum_next_fan_speed": {
       "service": "mdi:fan"

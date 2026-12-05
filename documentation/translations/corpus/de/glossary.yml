@@ -98,3 +98,9 @@ labels:
   System:
     key: ui.panel.config.dashboard.system.main
     reason: The entry under Settings.
+  Ping device:
+    translation: "Gerät anpingen"
+    reason: The button on a Matter device page (ui.panel.config.matter.device_actions.ping_device). The automatic match missed it; the string is Home Assistant's own.
+  Re-interview device:
+    translation: "Gerät erneut abfragen"
+    reason: The button on a Matter device page (ui.panel.config.matter.device_actions.reinterview_device). The automatic match missed it; the string is Home Assistant's own.

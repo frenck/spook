@@ -5,39 +5,46 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "13fd0344b08e5702",
-      "source": "f6a11eff32eb8a5d",
+      "hash": "2ecbcc9a86bf7ff8",
+      "source": "07b0767bd24cd198",
       "glossary": {
-        "action": "动作"
+        "action": "动作",
+        "area": "区域",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "6566a99415f80814",
-      "source": "5cff5b02ca931a98",
+      "hash": "cfabdb84a9785df9",
+      "source": "2d837a749b146a99",
       "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
         "integration": "集成",
-        "template": "模板"
+        "template": "模板",
+        "tools": "工具",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "60739274545be39e",
-      "source": "3f972dd21450365f",
+      "hash": "49d24d535616e86c",
+      "source": "74199988d5af6eda",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "2a9620372235952b",
-      "source": "094d684ffc85aec1",
+      "hash": "57abe2cb598b9021",
+      "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -76,7 +83,50 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-segments",
+      "hash": "91da7bd54916ac08",
+      "source": "d99f35fffe70b7dc",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Response variable": "响应变量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Description": "描述",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "list": "列表",
+        "mapping": "映射",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

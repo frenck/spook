@@ -447,6 +447,10 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__xray_neighbours",
         "spook__xray_path",
         "spook__xray_between",
+        "spook__xray_impact",
+        "spook__xray_single_points",
+        "spook__automation_reach",
+        "spook__xray_weak_links",
         "spook__list_features",
         "spook__list_sidebar",
         "spook__update_sidebar_item",
@@ -490,6 +494,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__delete_config",
         "spook__test_condition",
         "spook__test_trigger",
+        "spook__dry_run",
         "spook__exposure_audit",
         "spook__set_exposure",
         "spook__update_entity_settings",
@@ -1968,6 +1973,33 @@ async def test_list_features(hass: HomeAssistant, hass_admin_user: MockUser) -> 
 
     result = await _call(hass, "spook__list_features", hass_admin_user, kind="actions")
     assert set(result.data) == {"actions"}
+
+
+async def test_list_features_in_summary(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a summary hands back the names per kind, and nothing else."""
+
+    def _boo(_call: ServiceCall) -> None:
+        """Stand in for Spook's own action."""
+
+    hass.services.async_register(DOMAIN, "boo", _boo)
+
+    full = await _call(hass, "spook__list_features", hass_admin_user)
+    result = await _call(hass, "spook__list_features", hass_admin_user, summary=True)
+
+    assert set(result.data) == {"triggers", "conditions", "actions", "helpers"}
+    for kind, listed in full.data.items():
+        assert result.data[kind] == [feature["name"] for feature in listed]
+    assert "spook.cron" in result.data["triggers"]
+    assert "spook.boo" in result.data["actions"]
+
+    result = await _call(
+        hass, "spook__list_features", hass_admin_user, kind="actions", summary=True
+    )
+    assert result.data == {
+        "actions": [action["name"] for action in full.data["actions"]]
+    }
 
 
 async def test_find_usages_in_scenes_and_helpers(

@@ -152,6 +152,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "assist-pipeline-set-preferred-pipeline",
+      "hash": "6b2dd47a960f2fb0",
+      "source": "8db68a70aa138520",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "device": "Gerät"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "automation-get-traces",
       "hash": "f00dea99771b6cd0",
       "source": "62aaadf2b65ac807",
@@ -254,6 +266,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "calendar-find-events",
+      "hash": "57bd0b4d4cce6396",
+      "source": "3c51f7f9ea9e8da7",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "calendar-delete-event",
@@ -604,6 +626,74 @@
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
+    },
+    {
+      "id": "dashboards-get-configuration",
+      "hash": "ab9fc5d7bb246caa",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "1ab85833042b6ac9",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "460315da4d50c784",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "fbce08d559240d29",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "a5755002a34c88e6",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "d15a24cf63383342",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "derivative-set-time-window",
@@ -1959,6 +2049,17 @@
       "date": "2026-12-04"
     },
     {
+      "id": "logbook-get-logbook-entries",
+      "hash": "88240706a6708981",
+      "source": "4ca4eaf2ef636827",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "5afef3b60fa5a7be",
       "source": "133597b330abff63",
@@ -2010,6 +2111,16 @@
       },
       "model": "manual",
       "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-announce",
+      "hash": "69cf3348173f6fe3",
+      "source": "e4340d953af7e59e",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "media-player-next-source",
@@ -2959,6 +3070,17 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-get-segments",
+      "hash": "89baaad40127aa21",
+      "source": "f07c11a883f4e078",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "valve-increase-position",

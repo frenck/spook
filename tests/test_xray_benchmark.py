@@ -2,8 +2,9 @@
 
 A made-up home, the same every time: 30 areas on three floors, 400 devices
 and 3,000 entities. Three Zigbee sticks with devices behind them, plugs the
-router sees too, a few devices without a room. The numbers are printed, and
-held to ceilings well above them, so only a real slowdown fails.
+router sees too, a few devices without a room. And a Zigbee network of its
+own, for its links: 60 devices, 15 of them routers. The numbers are printed,
+and held to ceilings well above them, so only a real slowdown fails.
 """
 
 from __future__ import annotations
@@ -15,13 +16,16 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
     floor_registry as fr,
 )
+from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from homeassistant.helpers.json import json_bytes
+from homeassistant.setup import async_setup_component
 
 from custom_components.spook.xray import (
     KIND_HUB,
@@ -32,9 +36,23 @@ from custom_components.spook.xray import (
     async_read_model,
     between,
 )
+from custom_components.spook.configuration_cache import forget_dashboards
+from custom_components.spook.usage_finding import async_sources
+from custom_components.spook.xray_usage import (
+    XrayUsage,
+    async_impact,
+    async_usage_counts,
+)
+from custom_components.spook.xray_links import XrayLinks
+from custom_components.spook.xray_links.link import route_of
+from tests.xray_matter import Matter
+from tests.xray_zigbee import COORDINATOR, Zigbee
+from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
+
+    from pytest_homeassistant.typing import MqttMockHAClient, MqttMockPahoClient
 
     from homeassistant.core import HomeAssistant
 
@@ -70,6 +88,10 @@ _FOCUS_BYTES = 30_000
 # The slowest chain there is: two devices that do not hang together, so
 # all that hangs together with the first is walked.
 _BETWEEN_SECONDS = 0.002
+# A Zigbee network of 60 devices, read from memory, every time it is asked.
+_LINKS_SECONDS = 0.02
+_LINKS_BYTES = 80_000
+_ROUTE_SECONDS = 0.002
 
 
 def _time(function: Callable[[], Any], rounds: int) -> float:
@@ -221,3 +243,408 @@ async def test_large_home(hass: HomeAssistant) -> None:  # pylint: disable=too-m
     assert focus < _FOCUS_SECONDS, report
     assert focus_bytes < _FOCUS_BYTES, report
     assert apart < _BETWEEN_SECONDS, report
+
+
+_AUTOMATIONS = 150
+_SCRIPTS = 40
+_DASHBOARDS = 10
+_CARDS = 40
+
+# Ceilings for who uses what, a few times what a laptop takes.
+_USAGES_COLD_SECONDS = 5.0
+# Taken at every ask, so it has to be far under a millisecond.
+_FINGERPRINT_SECONDS = 0.001
+_USAGES_WARM_SECONDS = 0.002
+# Home Assistant resolves every room, floor and label that reaches the hub
+# behind it, the way an action would: a floor is thousands of entities.
+_IMPACT_SECONDS = 0.025
+_COUNTS_SECONDS = 0.25
+
+
+def _actions(
+    random_: random.Random, entity_ids: list[str], area_ids: list[str]
+) -> list[Any]:
+    """Return a few actions naming entities, an area, and a template."""
+    return [
+        {
+            "action": "light.turn_on",
+            "target": {"entity_id": random_.sample(entity_ids, 3)},
+        },
+        {"action": "light.turn_off", "target": {"area_id": random_.choice(area_ids)}},
+        {
+            "condition": "template",
+            "value_template": "{{ is_state('"
+            + random_.choice(entity_ids)
+            + "', 'on') }}",
+        },
+    ]
+
+
+async def _places(
+    hass: HomeAssistant, hass_storage: dict[str, Any], area_ids: list[str]
+) -> None:
+    """Put the automations, scripts and dashboards of a large home in place."""
+    random_ = random.Random(2027)  # noqa: S311
+    entity_ids = sorted(er.async_get(hass).entities)
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": f"automation_{number}",
+                    "alias": f"Automation {number}",
+                    "triggers": [
+                        {
+                            "trigger": "state",
+                            "entity_id": random_.choice(entity_ids),
+                            "to": "on",
+                        }
+                    ],
+                    "actions": _actions(random_, entity_ids, area_ids),
+                }
+                for number in range(_AUTOMATIONS)
+            ]
+        },
+    )
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                f"script_{number}": {
+                    "alias": f"Script {number}",
+                    "sequence": _actions(random_, entity_ids, area_ids),
+                }
+                for number in range(_SCRIPTS)
+            }
+        },
+    )
+
+    assert await async_setup_component(hass, "lovelace", {})
+    dashboards = hass.data["lovelace"].dashboards
+    for number in range(_DASHBOARDS):
+        hass_storage[f"lovelace.dash_{number}"] = {
+            "version": 1,
+            "key": f"lovelace.dash_{number}",
+            "data": {
+                "config": {
+                    "views": [
+                        {
+                            "path": f"view_{view}",
+                            "cards": [
+                                {"type": "tile", "entity": random_.choice(entity_ids)}
+                                for _ in range(_CARDS)
+                            ],
+                        }
+                        for view in range(3)
+                    ]
+                }
+            },
+        }
+        dashboards[f"dash-{number}"] = LovelaceStorage(
+            hass,
+            {"id": f"dash_{number}", "url_path": f"dash-{number}", "mode": "storage"},
+        )
+    await hass.async_block_till_done()
+
+
+async def _best(function: Callable[[], Awaitable[Any]], rounds: int) -> float:
+    """Return the best time an async function took of a few rounds, in seconds."""
+    best = float("inf")
+    for _ in range(rounds):
+        started = time.perf_counter()
+        await function()
+        best = min(best, time.perf_counter() - started)
+    return best
+
+
+async def test_who_uses_what_in_a_large_home(  # pylint: disable=too-many-locals
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test who uses what in a large home is read, kept and asked within its ceilings."""
+    # The tests run the event loop in debug mode, which looks up where
+    # every task and callback came from. Each dashboard hands the loop a
+    # turn, and in debug mode that turn costs many times what it costs in
+    # a running Home Assistant: it would be most of what is measured.
+    hass.loop.set_debug(False)
+    area_ids = large_home(hass)
+    await _places(hass, hass_storage, area_ids)
+    model = async_read_model(hass, await async_integration_names(hass))
+    usage = XrayUsage(hass)
+
+    # Cold: every automation, script and dashboard read for the first time.
+    started = time.perf_counter()
+    usages = await usage.async_usages()
+    cold = time.perf_counter() - started
+
+    # The dashboards on their own, read again from scratch: the part of the
+    # cold read that grows with every card.
+    forget_dashboards()
+    dashboard_sources = [
+        source for source in await async_sources(hass) if source.key[0] == "dashboard"
+    ]
+    started = time.perf_counter()
+    for source in dashboard_sources:
+        await source.read()
+    dashboards_cold = time.perf_counter() - started
+
+    # What every ask takes first: what each place is read from, nothing read.
+    fingerprint = await _best(lambda: async_sources(hass), 20)
+    warm = await _best(usage.async_usages, 20)
+    assert await usage.async_usages() is usages
+
+    hub = max(model.devices.values(), key=lambda device: len(device.behind))
+    impact = await _best(
+        _awaitable(lambda: async_impact(hass, model, usages, device_id=hub.id)), 5
+    )
+    impact_bytes = len(json_bytes(async_impact(hass, model, usages, device_id=hub.id)))
+    counts = await _best(_awaitable(lambda: async_usage_counts(hass, model, usages)), 3)
+    counts_bytes = len(json_bytes(async_usage_counts(hass, model, usages)))
+
+    report = (
+        f"{len(usages.places)} places: read {cold * 1000:.0f} ms cold, "
+        f"of which {_DASHBOARDS} dashboards of {_CARDS * 3} cards "
+        f"{dashboards_cold * 1000:.0f} ms, "
+        f"fingerprint {fingerprint * 1000:.3f} ms, warm ask "
+        f"{warm * 1000:.3f} ms, impact of a hub of {len(hub.behind)} "
+        f"{impact * 1000:.2f} ms {impact_bytes:,} bytes, counts "
+        f"{counts * 1000:.1f} ms {counts_bytes:,} bytes"
+    )
+    print(report)  # noqa: T201
+
+    assert len(usages.places) == _AUTOMATIONS + _SCRIPTS + _DASHBOARDS
+    assert cold < _USAGES_COLD_SECONDS, report
+    assert fingerprint < _FINGERPRINT_SECONDS, report
+    assert warm < _USAGES_WARM_SECONDS, report
+    assert impact < _IMPACT_SECONDS, report
+    assert counts < _COUNTS_SECONDS, report
+
+
+def _awaitable(function: Callable[[], Any]) -> Callable[[], Awaitable[Any]]:
+    """Return a function that does the same, to be awaited."""
+
+    async def _call() -> Any:
+        return function()
+
+    return _call
+
+
+def zigbee_network(hass: HomeAssistant) -> tuple[Zigbee, list[str]]:
+    """Build a Zigbee network of 60 devices: 15 routers, 44 that sleep.
+
+    The routers stand in a mesh where each hears a few others, some of them
+    the coordinator. Each routes home over one it hears, nearer the
+    coordinator. Each end device is a child of a router. Returns the
+    network and its end devices.
+    """
+    random_ = random.Random(2026)  # noqa: S311
+    zigbee = Zigbee(hass, loaded=False)
+
+    routers = [f"00:12:4b:00:00:00:01:{number:02x}" for number in range(15)]
+    for number, router in enumerate(routers):
+        zigbee.add(router, 0x1000 + number, "router", f"Router {number}")
+    end_devices = [f"00:12:4b:00:00:00:02:{number:02x}" for number in range(44)]
+    for number, end_device in enumerate(end_devices):
+        zigbee.add(
+            end_device,
+            0x2000 + number,
+            "end_device",
+            f"Sensor {number}",
+            lqi=random_.randint(20, 255),
+            last_seen=1_764_800_000.0,
+        )
+
+    # The first four hear the coordinator. Every other routes over one
+    # before it, and hears a few more.
+    for number, router in enumerate(routers):
+        if number < 4:  # noqa: PLR2004
+            zigbee.hears(COORDINATOR, router, random_.randint(150, 255))
+            zigbee.hears(
+                router, COORDINATOR, random_.randint(150, 255), kind="coordinator"
+            )
+            zigbee.routes_home(router, 0x0000)
+            continue
+
+        parent = random_.randrange(number)
+        zigbee.routes_home(router, 0x1000 + parent)
+        for other in {parent, *random_.sample(range(number), min(3, number))}:
+            zigbee.hears(routers[other], router, random_.randint(30, 255))
+            zigbee.hears(router, routers[other], random_.randint(30, 255))
+
+    for end_device in end_devices:
+        zigbee.hears(
+            random_.choice(routers),
+            end_device,
+            random_.randint(20, 255),
+            kind="end_device",
+            relationship="Child",
+            sleeps=True,
+        )
+
+    zigbee.entry.mock_state(hass, ConfigEntryState.LOADED)
+    return zigbee, end_devices
+
+
+async def test_a_large_zigbee_network(hass: HomeAssistant) -> None:
+    """Test the links of a large Zigbee network are read and sized well."""
+    zigbee, end_devices = zigbee_network(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    started = time.perf_counter()
+    found = await readers.async_read()
+    cold = time.perf_counter() - started
+    best = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        await readers.async_read()
+        best = min(best, time.perf_counter() - started)
+    links_bytes = len(json_bytes(found.as_dict()))
+    links_gzipped = len(gzip.compress(json_bytes(found.as_dict())))
+
+    devices = dr.async_get(hass)
+    sensor = devices.async_get_device_by_identifier(
+        ("zha", end_devices[0]), zigbee.entry.entry_id
+    )
+    assert sensor is not None
+    route = _time(lambda: route_of(found.links, [sensor.id]), 5)
+    readers.async_stop()
+    zigbee.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    report = (
+        f"{len(found.links)} links, {len(found.signals)} signals: read "
+        f"{cold * 1000:.1f} ms cold, {best * 1000:.1f} ms again, "
+        f"{links_bytes:,} bytes, {links_gzipped:,} gzipped, route of a sensor "
+        f"{route * 1000:.2f} ms"
+    )
+    print(report)  # noqa: T201
+
+    assert sum(link.uses for link in found.links) == 15 + 44
+    assert best < _LINKS_SECONDS, report
+    assert links_bytes < _LINKS_BYTES, report
+    assert route < _ROUTE_SECONDS, report
+
+
+async def test_a_large_zigbee2mqtt_network(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,  # noqa: ARG001 # pylint: disable=unused-argument
+    mqtt_client_mock: MqttMockPahoClient,
+) -> None:
+    """Test the signals of a large Zigbee2MQTT network are read and sized well.
+
+    60 devices through Home Assistant's own MQTT discovery, each with its
+    link quality and last seen turned on.
+    """
+    random_ = random.Random(2026)  # noqa: S311
+    zigbee2mqtt = Zigbee2Mqtt(hass)
+    await zigbee2mqtt.async_bridge()
+    for number in range(60):
+        name = f"Sensor {number}"
+        await zigbee2mqtt.async_device(
+            f"0x00158d00000000{number:02x}", name, last_seen="ISO_8601"
+        )
+        await zigbee2mqtt.async_state(
+            name,
+            linkquality=random_.randint(0, 255),
+            last_seen="2026-12-04T10:00:00Z",
+        )
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    started = time.perf_counter()
+    found = await readers.async_read()
+    cold = time.perf_counter() - started
+    best = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        await readers.async_read()
+        best = min(best, time.perf_counter() - started)
+    links_bytes = len(json_bytes(found.as_dict()))
+    readers.async_stop()
+    await async_unload_mqtt(hass, mqtt_client_mock)
+
+    report = (
+        f"{len(found.signals)} Zigbee2MQTT signals: read {cold * 1000:.1f} ms "
+        f"cold, {best * 1000:.1f} ms again, {links_bytes:,} bytes"
+    )
+    print(report)  # noqa: T201
+
+    assert len(found.signals) == 60  # noqa: PLR2004
+    assert best < _LINKS_SECONDS, report
+    assert links_bytes < _LINKS_BYTES, report
+
+
+def thread_network(hass: HomeAssistant) -> tuple[Matter, list[str | None]]:
+    """Build a Thread network of 60 Matter devices: 15 routers, 45 that sleep.
+
+    Two border routers. The first four routers hear one of them, every
+    other hears a few routers before it. Each sleeping device has one
+    parent. Returns the network and the devices that sleep.
+    """
+    random_ = random.Random(2026)  # noqa: S311
+    matter = Matter(hass)
+    border_routers = [
+        matter.add_border_router(f"00000000000000B{number}", f"hub-{number}")
+        for number in range(2)
+    ]
+    routers = [str(number) for number in range(1, 16)]
+    for router in routers:
+        matter.add(int(router), "router", f"Router {router}")
+    sleepers = [
+        matter.add(number, "sleepy_end_device", f"Sensor {number}")
+        for number in range(100, 145)
+    ]
+
+    for number, router in enumerate(routers):
+        if number < 4:  # noqa: PLR2004
+            matter.hears(router, border_routers[number % 2], random_.randint(2, 3))
+            continue
+        for other in random_.sample(routers[:number], min(3, number)):
+            matter.hears(router, other, random_.randint(1, 3))
+            matter.hears(other, router, random_.randint(1, 3))
+
+    for number in range(100, 145):
+        parent = random_.choice(routers)
+        matter.hears(str(number), parent, random_.randint(1, 3))
+        matter.hears(parent, str(number), random_.randint(1, 3))
+
+    return matter, sleepers
+
+
+async def test_a_large_thread_network(hass: HomeAssistant) -> None:
+    """Test the links of a large Thread network are read and sized well.
+
+    Asked of the server once, then answered from what it sent.
+    """
+    matter, sleepers = thread_network(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+    await matter.async_load()
+
+    started = time.perf_counter()
+    found = await readers.async_read()
+    cold = time.perf_counter() - started
+    best = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        await readers.async_read()
+        best = min(best, time.perf_counter() - started)
+    links_bytes = len(json_bytes(found.as_dict()))
+    route = _time(lambda: route_of(found.links, [sleepers[0] or ""]), 5)
+    readers.async_stop()
+    matter.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    report = (
+        f"{len(found.links)} links: read {cold * 1000:.1f} ms cold, "
+        f"{best * 1000:.1f} ms again, {links_bytes:,} bytes, route of a sensor "
+        f"{route * 1000:.2f} ms"
+    )
+    print(report)  # noqa: T201
+
+    assert sum(link.uses for link in found.links) == 4 + 45
+    assert matter.commands() == [("get_network_topology", {"refresh": False})]
+    assert best < _LINKS_SECONDS, report
+    assert links_bytes < _LINKS_BYTES, report
+    assert route < _ROUTE_SECONDS, report

@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "2bc6e2a9085eeb70",
-      "source": "bc779e482b62634b",
+      "hash": "3bef676e63653470",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "ação",
         "condition": "condição",
@@ -27,7 +27,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -258,8 +258,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "67a19c339bc4d829",
-      "source": "c798b51a6f8bce1a",
+      "hash": "fff0f74a9618a907",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -286,7 +286,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",
@@ -513,8 +513,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "bb128feb17fc8dd2",
-      "source": "866a5e56881d8fca",
+      "hash": "6d4fb6ba934e9fd8",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -553,7 +553,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -665,8 +665,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "954cf87e93657204",
-      "source": "8adbd6b409afb132",
+      "hash": "47d65385a058a934",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -694,12 +694,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "e89addad09a61f90",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "c3865ca0c3123179",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -724,12 +724,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "4a1df423c0690463",
-      "source": "864d0b78f09b0013",
+      "hash": "1ef0f19b8b49641d",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -755,7 +755,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",

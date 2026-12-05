@@ -91,13 +91,17 @@ class FakeCalendar(CalendarEntity):
         start_date: datetime,
         end_date: datetime,
     ) -> list[CalendarEvent]:
-        """Return the events overlapping a stretch of time."""
+        """Return the events overlapping a stretch of time.
+
+        Compared in UTC, by the moment rather than the clock: in local
+        time, the hour the clocks go back happens twice.
+        """
         del hass
         return [
             event
             for event in self.events
-            if event.start_datetime_local < end_date
-            and event.end_datetime_local > start_date
+            if dt_util.as_utc(event.start_datetime_local) < dt_util.as_utc(end_date)
+            and dt_util.as_utc(event.end_datetime_local) > dt_util.as_utc(start_date)
         ]
 
     async def async_delete_event(

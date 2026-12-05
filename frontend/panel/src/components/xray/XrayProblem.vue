@@ -8,7 +8,8 @@
  * disabled button drops the focus to nothing). A retry that finds Spook
  * gone takes the button away, so the focus goes to what it says instead.
  * Once the home is there, the focus goes to the first thing on the page to
- * reach.
+ * reach, or to what the page marks as its landing, like the name of the
+ * thing it is about.
  */
 import { nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import type { RulesProblem } from "../../composables/rules";
@@ -65,6 +66,7 @@ const press = () => {
 /** What gets the focus on the page once the home is there. */
 const landingIn = (page: HTMLElement): HTMLElement => {
   const reachable =
+    page.querySelector<HTMLElement>("[data-xray-landing]") ??
     page.querySelector<HTMLElement>('[tabindex="0"]') ??
     page.querySelector<HTMLElement>("a[href], button:not([disabled])");
   if (reachable) {

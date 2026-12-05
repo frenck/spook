@@ -28,6 +28,12 @@ type Dashboard = LovelaceStorage | LovelaceYAML
 
 # The change of a dashboard last forgotten for, so each is forgotten once.
 _FORGOTTEN_FOR: HassKey[Event] = HassKey("spook_dashboard_forgotten_for")
+# The last change each dashboard was forgotten for, by its URL path (None
+# for the default one), and the last one all of them were.
+_FORGOTTEN_FOR_EACH: HassKey[dict[str | None, Event]] = HassKey(
+    "spook_dashboard_forgotten_for_each"
+)
+_FORGOTTEN_FOR_ALL: HassKey[Event] = HassKey("spook_dashboard_forgotten_for_all")
 
 
 async def async_dashboard_configs(
@@ -107,9 +113,11 @@ def async_forget_changed_dashboard(hass: HomeAssistant, event: Event) -> None:
         or "url_path" not in event.data
         or (dashboard := lovelace.dashboards.get(event.data["url_path"])) is None
     ):
+        hass.data[_FORGOTTEN_FOR_ALL] = event
         forget_dashboards()
         return
 
+    hass.data.setdefault(_FORGOTTEN_FOR_EACH, {})[event.data["url_path"]] = event
     forget_dashboard(dashboard)
 
 
@@ -122,6 +130,22 @@ def async_last_dashboard_change(hass: HomeAssistant) -> Event | None:
     object is the same, keeps this too, and reads again once it is not.
     """
     return hass.data.get(_FORGOTTEN_FOR)
+
+
+@callback
+def async_last_change_of_dashboard(
+    hass: HomeAssistant, url_path: str | None
+) -> tuple[Event | None, Event | None]:
+    """Return the last change all dashboards were forgotten for, and this one was.
+
+    Like `async_last_dashboard_change`, for one dashboard, by the URL path
+    Home Assistant keeps it by: None for the default one. A save of another
+    dashboard leaves it the same.
+    """
+    return (
+        hass.data.get(_FORGOTTEN_FOR_ALL),
+        hass.data.get(_FORGOTTEN_FOR_EACH, {}).get(url_path),
+    )
 
 
 @callback

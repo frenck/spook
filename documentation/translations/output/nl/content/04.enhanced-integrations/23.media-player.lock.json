@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "45f830cb4bd388c6",
-      "source": "4dffecafdf2b276f",
+      "hash": "74a9ccd02b1547f8",
+      "source": "dc948c6d7d50a9db",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "8a04a96f1034f63b",
-      "source": "47405b0313938f6a",
+      "hash": "245c40e6e3ab1f9f",
+      "source": "bef5bed5588d0362",
       "glossary": {
         "integration": "integratie",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "7e1bb03669d2bd34",
-      "source": "2873007d6bcdb177",
+      "hash": "d3a44ce6d4f4e407",
+      "source": "7a643cefd5bd3cd9",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "increase-volume",
@@ -122,6 +122,33 @@
       },
       "model": "manual",
       "date": "2026-12-01"
+    },
+    {
+      "id": "announce",
+      "hash": "a91f40019ab9c0dd",
+      "source": "372cdb34155de54b",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Timeout": "Time-out",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "turn-on-for",

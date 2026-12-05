@@ -5,30 +5,213 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "edbf269350916e7f",
-      "source": "a4a0e3456ef3182f",
+      "hash": "dafa7c6e15d052c0",
+      "source": "b7b995105b2e69e1",
       "glossary": {
         "action": "ação",
         "area": "área",
+        "automation": "automação",
         "dashboard": "dashboard",
         "device": "dispositivo",
         "floor": "andar",
         "icon": "ícone",
-        "label": "etiqueta"
+        "label": "etiqueta",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "ec69be37fd4d5c90",
-      "source": "f22479c7da53d224",
+      "hash": "f03774a9188f7638",
+      "source": "e5181d7db896b27a",
       "glossary": {
+        "action": "ação",
+        "automation": "automação",
         "dashboard": "dashboard",
-        "state": "estado"
+        "script": "script",
+        "state": "estado",
+        "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "a9f6a871304b234b",
+      "source": "59d4fd8a14c92e70",
+      "glossary": {
+        "Settings": "Configurações",
+        "Dashboards": "Dashboards",
+        "action": "ação",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-configuration",
+      "hash": "3b950ecd9e60bf26",
+      "source": "5a50c1193a766e25",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "save-configuration",
+      "hash": "9a4b80be968d75ba",
+      "source": "f0cdac1120c40490",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Configuration": "Configuração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "restart": "reiniciar",
+        "script": "script",
+        "sidebar": "barra lateral",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "create-a-dashboard",
+      "hash": "da5e8d9afadcd848",
+      "source": "d6ad5e972e56dfe1",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Title": "Título",
+        "Icon": "Ícone",
+        "Configuration": "Configuração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "sidebar": "barra lateral",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-dashboard",
+      "hash": "3654ab0f08f8174a",
+      "source": "28baa4d86cb4442e",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-a-resource",
+      "hash": "5a1f33cf628a5c38",
+      "source": "568082dbc9af434c",
+      "glossary": {
+        "Resources": "Recursos",
+        "Settings": "Configurações",
+        "Dashboards": "Dashboards",
+        "Add action": "Adicionar ação",
+        "URL": "URL",
+        "Type": "Tipo",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-a-resource",
+      "hash": "791045d0df7159f5",
+      "source": "92a29eb9bd9a08e4",
+      "glossary": {
+        "Resources": "Recursos",
+        "Settings": "Configurações",
+        "Dashboards": "Dashboards",
+        "Add action": "Adicionar ação",
+        "URL": "URL",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -45,8 +228,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "b641bbb6a9f8e02c",
-      "source": "6587e3da1e94361f",
+      "hash": "65c8ff40f76422ac",
+      "source": "89786b47b50b1543",
       "glossary": {
         "Save": "Salvar",
         "automation": "automação",
@@ -58,8 +241,8 @@
         "repair": "reparo",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-areas",
