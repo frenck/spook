@@ -692,6 +692,23 @@ def test_a_name_is_followed_so_deep_and_no_deeper() -> None:
     assert entity_ids_in_template(chain(limit)) == frozenset()
 
 
+def test_namespace_set_blocks_take_no_steps_of_their_own() -> None:
+    """Test set blocks on a namespace keep the earlier value, however many there are.
+
+    Each block keeps what was in force before it, as it is: read through,
+    each would be one more step, and past `_FOLLOWING_LIMIT` the value the
+    repairs find would be gone.
+    """
+    limit = template_reading._FOLLOWING_LIMIT  # noqa: SLF001
+    template = (
+        "{% set ns = namespace(lamp='light.kitchen') %}"
+        + "{% set ns.lamp %}text{% endset %}" * (limit + 8)
+        + "{{ states(ns.lamp) }}"
+    )
+
+    assert entity_ids_in_template(template) == {"light.kitchen"}
+
+
 def test_the_same_literal_in_two_places_is_two_findings() -> None:
     """Equal literals in two branches keep a span each: a rewrite changes both."""
     template = (

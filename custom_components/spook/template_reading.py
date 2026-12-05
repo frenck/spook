@@ -2885,7 +2885,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             )
             self._keep_handed(
                 inner,
-                handed,
+                [*handed, *self._spread_to(calls, env)],
                 defaults.get(parameter.name),
                 env,
                 default_runs=_left_out(calls, position, parameter.name),
@@ -3196,6 +3196,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             [(value, env) for value in handed if value is not default or default_runs],
         )
 
+    def _spread_to(self, calls: list[nodes.Call], env: _Env | None) -> list[nodes.Node]:
+        """Return what calls of a macro may hand any parameter with `*` or `**`."""
+        return [
+            held
+            for call in calls
+            for spread in (call.dyn_args, call.dyn_kwargs)
+            if spread is not None
+            for held, _where in self._held_under(spread, None, env)
+        ]
+
     def _handed_by_a_call(self, macro: str, parameter: str) -> bool:
         """Return whether a call of a macro may hand a parameter a value of its own.
 
@@ -3390,13 +3400,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if spread is not None
             for held in self._held_under(spread, None, env)
         )
-        if entry.hands is Hands.VALUES:
-            # A list of the values: each as a list of its own, so a loop or
-            # `[...]` over it gives the value, not a key.
+        if entry.hands in (Hands.VALUES, Hands.ITEMS):
+            # A list of the values, or of the items (a mapping's keys), maybe
+            # in another order: each as a list of its own, so a loop or
+            # `[...]` over it gives any of them.
             return [
                 (nodes.List([held]), held_in)
                 for part, where in parts
-                for held, held_in in self._held_under(part, None, where)
+                for held, held_in in self._held_under(
+                    part, None, where, keys=entry.hands is Hands.ITEMS
+                )
             ]
         if entry.hands not in _PLACE_PICKED:
             return parts
@@ -3484,7 +3497,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         # Asked again while working this out, it holds nothing more.
         self._held[asked] = (node, [])
-        held = self._look_under(node, key, env, keys=keys)
+        # Once per node and names in force: `t + t`, over and over, would
+        # double the list each time.
+        held = list(
+            {
+                (id(value), id(where)): (value, where)
+                for value, where in self._look_under(node, key, env, keys=keys)
+            }.values()
+        )
         self._held[asked] = (node, held)
         return held
 
@@ -4343,6 +4363,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             for side in (node.left, node.right)
         ):
             self._doubt_value(node, env, use)
+        # A slice of text is text, `'xlight.a'[1:]`, which is not read
+        # (yet): its items are characters.
+        elif _slices_text(node):
+            self._doubt(use, "a slice of text")
 
         parts = self._passed_on(node, env, use)
         if not parts:
@@ -5897,8 +5921,13 @@ def _unknown(target: nodes.Node, env: _Env | None, why: str) -> _Env | None:
     if isinstance(target, nodes.NSRef):
         # Still read as what it held before, as the repairs have always read
         # it: that they find that value too is for another change.
+        # The bindings in force already, as they are: read through, each
+        # block would be one more step to follow, and enough of them would
+        # lose the earlier value.
         name = f"{_namespace_named(target.name, env)}.{target.attr}"
-        return _Env(name, _after_branch(name, env), env, unknown=why)
+        previous = _in_force(name, env)
+        bound = previous.bound if previous is not None else _after_branch(name, env)
+        return _Env(name, bound, env, unknown=why)
     if isinstance(target, nodes.Tuple):
         for part in target.items:
             env = _unknown(part, env, why)
@@ -6625,6 +6654,16 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
         ]
 
     return None
+
+
+def _slices_text(node: nodes.Node) -> bool:
+    """Return whether a value is a slice of text written here: `'xlight.a'[1:]`."""
+    if not (isinstance(node, nodes.Getitem) and isinstance(node.arg, nodes.Slice)):
+        return False
+    sliced = node.node
+    return (
+        isinstance(sliced, nodes.Const) and isinstance(sliced.value, str)
+    ) or _folded(sliced) is not None
 
 
 def _hides_parts(container: nodes.Node, step: _Step) -> str | None:

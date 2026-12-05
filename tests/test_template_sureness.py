@@ -299,6 +299,9 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
             "{% macro m(returns=none) %}{% do returns(true) %}{% endmacro %}"
             "{% set f = m | as_function %}{% set g = f %}{{ g() }}"
         ),
+        "{{ (['A', 'B'] | reverse | list)[0].lower() }}",
+        "{% macro m(f='A') %}{{ f.lower() }}{% endmacro %}{{ m(*['B']) }}",
+        "{{ expand(['light.a', 'light.b'][1:]) }}",
         # A default no call runs.
         "{% macro m(f={}) %}{{ f.lower() }}{% endmacro %}{{ m('ABC') }}",
         "{% set f = iif(c, 'A', **{'if_false': 'B'}) %}{{ f.lower() }}",
@@ -414,6 +417,20 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
     """
     branch = "{% if c %}{% set t = t.a %}{% else %}{% set t = t.b %}{% endif %}"
     template = "{% set t = trigger %}" + branch * 60 + "{{ t.lower() }}"
+
+    started = time.perf_counter()
+    read_template(template)
+
+    assert time.perf_counter() - started < SECONDS_TO_READ
+
+
+def test_a_list_joined_with_itself_is_read_in_time() -> None:
+    """Test a list joined with itself, over and over, reads fast.
+
+    Without keeping each item once, every `t + t` doubles what is kept.
+    """
+    template = "{% set t = ['A'] %}" + "{% set t = t + t %}" * 60
+    template += "{{ (t | first).lower() }}"
 
     started = time.perf_counter()
     read_template(template)
@@ -630,6 +647,11 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
             "{% for item in [{'e': 'light.a', 'more': x}] recursive %}"
             "{{ states(item.e) }}{{ loop(item.more) }}{% endfor %}"
         ),
+        # Items reordered, or a mapping spread into a macro.
+        "{{ (['A', {'lower': is_state}] | reverse | list)[0].lower(x, 'on') }}",
+        "{% macro m(f='A') %}{{ f.lower(x, 'on') }}{% endmacro %}{{ m(*[{'lower': is_state}]) }}",
+        # A slice of text.
+        "{{ expand('prefixlight.kitchen'[6:]) }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.
