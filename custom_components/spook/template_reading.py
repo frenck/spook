@@ -2255,6 +2255,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # loop or another macro: gone outside of it (`_macro_named`).
         self._scoped_macros: set[str] = set()
         self._aliases: dict[str, str] = {}
+        # The names a `set` gives `m | as_function`: they hand over `returns`.
+        self._function_aliases: set[str] = set()
         # How many times the template gives each name a value: a macro, a
         # parameter, a loop, a `set`, a `with`, an import. A call only runs
         # a macro by a name given nothing else, see `_macro_named`.
@@ -2578,6 +2580,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 and id(node) in self._at_the_top
             ):
                 self._aliases[node.target.name] = macro
+                if _as_function_of(node.node) is not None:
+                    self._function_aliases.add(node.target.name)
             return _assigned(node.target, node.node, env, env)
 
         if isinstance(node, nodes.AssignBlock):
@@ -3145,12 +3149,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             elif isinstance(value, nodes.Getitem) and id(value) not in seen:
                 # `f['inner']` the same, and `items[0]` any item.
                 seen.add(id(value))
-                key = value.arg.value if isinstance(value.arg, nodes.Const) else None
-                waiting.extend(
-                    self._held_under(
-                        value.node, key if isinstance(key, str) else None, where
-                    )
-                )
+                waiting.extend(self._held_under(value.node, _key_of(value), where))
         return found
 
     def _held_under(
@@ -3182,6 +3181,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                         for keyword in value.kwargs
                         if key is None or keyword.key == key
                     )
+                    # `dict({...})`: the mapping it is handed.
+                    waiting.extend((argument, where) for argument in value.args)
+            elif isinstance(value, (nodes.Getattr, nodes.Getitem)) and (
+                id(value) not in seen
+            ):
+                # `items[0][0]`: what the container picked from holds.
+                seen.add(id(value))
+                waiting.extend(self._held_under(value.node, _key_of(value), where))
             elif isinstance(value, nodes.Name) and id(value) not in seen:
                 seen.add(id(value))
                 if (record := _in_force(value.name, where)) is not None:
@@ -3221,7 +3228,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             ):
                 self._call_caller.add(self._macro_names[-1])
         elif macro := self._macro_named(name):
-            self._runs_macro(macro, node)
+            self._runs_macro(macro, node, as_function=name in self._function_aliases)
         # A name the template gives a value anywhere is left alone, even
         # where it is called before that: only what it never gives counts.
         elif (
@@ -5277,6 +5284,14 @@ def _root_of(node: nodes.Node) -> nodes.Node:
     while isinstance(node, (nodes.Getattr, nodes.Getitem)):
         node = node.node
     return node
+
+
+def _key_of(node: nodes.Getattr | nodes.Getitem) -> str | None:
+    """Return the key a member or `[...]` picks, or `None` when it is no text the reader can tell."""
+    if isinstance(node, nodes.Getattr):
+        return node.attr
+    key = node.arg.value if isinstance(node.arg, nodes.Const) else None
+    return key if isinstance(key, str) else None
 
 
 def _looks_up_the_body(node: nodes.Filter) -> str | None:

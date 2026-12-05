@@ -270,6 +270,12 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set unused | lower %}x{% endset %}",
         "{{ ['A', 'B'][0].lower() }}",
         "{% macro m(a=x == 3) %}ok{% endmacro %}{{ m() }}",
+        "{{ [['A']][0][0].lower() }}",
+        # `as_function` hands over `returns`, also through another name.
+        (
+            "{% macro m(returns=states(trigger.payload)) %}{% do returns(true) %}"
+            "{% endmacro %}{% set f = m | as_function %}{{ f() }}"
+        ),
         "{% set ns = namespace(f='x') %}{% set ns.f = 'y' %}{{ ns.f.lower() }}",
         (
             "{% macro m(caller=states(trigger.payload)) %}{{ caller() }}{% endmacro %}"
@@ -416,6 +422,8 @@ def test_an_operator_that_makes_text_is_no_number(
             "{% set ns = namespace(f='x') %}{% set ns.f = {'lower': is_state} %}"
             "{{ ns.f.lower(trigger.payload, 'on') }}"
         ),
+        "{{ [[{'lower': is_state}]][0][0].lower(trigger.payload, 'on') }}",
+        "{% set f = dict({'i': {'lower': is_state}}) %}{{ f.i.lower(x, 'on') }}",
         # A member of an item of a list the template writes.
         "{{ [{'lower': is_state}][0].lower(trigger.payload, 'on') }}",
         # A namespace attribute set through a name given after the macro.
