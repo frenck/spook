@@ -460,6 +460,21 @@ describe("inside a room", () => {
     );
   });
 
+  it("keeps the lens through its doors", async () => {
+    const { hass } = withArea(livingRoom);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/living?lens=connections",
+    );
+
+    const doors = wrapper.findAll("[data-xray-door]");
+    expect(doors.map((door) => door.attributes("href"))).toEqual([
+      "/xray/area/landing?lens=connections",
+      "/xray/area/utility?lens=connections",
+      "/xray/no-room?lens=connections",
+    ]);
+  });
+
   it("names the entities here without their device", async () => {
     const answer = livingRoom();
     answer.entities = [

@@ -4,7 +4,9 @@
  * links the two, and the way in. A link: selecting it steps into that room.
  */
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import type { PlacedDoor } from "../../xray-area";
 
 const props = defineProps<{
@@ -19,12 +21,16 @@ const props = defineProps<{
   lit: boolean;
 }>();
 const t = useStrings();
+const route = useRoute();
 
-const to = computed(() =>
-  props.door.door.area === null
-    ? "/xray/no-room"
-    : `/xray/area/${encodeURIComponent(props.door.door.area)}`,
-);
+// Into the next room in the lens and the view it was in.
+const to = computed(() => ({
+  path:
+    props.door.door.area === null
+      ? "/xray/no-room"
+      : `/xray/area/${encodeURIComponent(props.door.door.area)}`,
+  query: keptQuery(route.query),
+}));
 
 const ARROWS = {
   up: "i-mdi-arrow-up",

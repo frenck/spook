@@ -293,7 +293,10 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
                   </span>
                 </a>
                 <RouterLink
-                  :to="focusPath(row.id)"
+                  :to="{
+                    path: focusPath(row.id),
+                    query: keptQuery(route.query),
+                  }"
                   class="grid w-11 shrink-0 place-items-center rounded-xl border border-(--xray-border) bg-(--xray-panel) text-(--xray-muted) transition-colors hover:border-(--xray-border-2) hover:text-(--xray-highlighted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   :aria-label="t('xray.no_room.way_home', { device: row.name })"
                   :title="t('xray.no_room.way_home', { device: row.name })"

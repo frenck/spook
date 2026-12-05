@@ -576,6 +576,18 @@ describe("the list of No room yet", () => {
     expect(rowIds(wrapper)).toEqual(["door", "motion", "lamp", "phone"]);
   });
 
+  it("keeps the lens on the way home of a device", async () => {
+    const { hass } = withNoRoom(twelve());
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/no-room?lens=connections",
+    );
+
+    expect(
+      wrapper.find('[data-no-room-focus="motion"]').attributes("href"),
+    ).toBe("/xray/device/motion?lens=connections");
+  });
+
   it("lists every device by integration, each a door into Home Assistant", async () => {
     const { hass } = withNoRoom(twelve());
     hass.areas = { utility: { area_id: "utility", name: "Utility room" } };

@@ -499,7 +499,10 @@ const entityPage = computed(() =>
       <ul class="divide-y divide-default">
         <li v-for="group in read.behind" :key="group.area?.id ?? ''">
           <RouterLink
-            :to="routeOf(group.area?.id ?? null)"
+            :to="{
+              path: routeOf(group.area?.id ?? null),
+              query: keptQuery(route.query),
+            }"
             class="group flex items-start gap-3 rounded-md py-3 hover:bg-elevated/50"
           >
             <span
@@ -661,7 +664,10 @@ const entityPage = computed(() =>
         v-if="drawnAs"
         :to="{
           path: routeOf(drawnAs.area),
-          query: drawnAs.area === null ? {} : { device: drawnAs.id },
+          query:
+            drawnAs.area === null
+              ? keptQuery(route.query)
+              : { ...keptQuery(route.query), device: drawnAs.id },
         }"
         color="neutral"
         variant="outline"
