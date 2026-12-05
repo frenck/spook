@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta
 import threading
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 from unittest.mock import patch
 
 from pytest_homeassistant.components.recorder.common import (
@@ -19,13 +19,15 @@ from homeassistant.components.recorder.statistics import (
     async_import_statistics,
     statistics_during_period,
 )
-from homeassistant.components.recorder.tasks import AdjustStatisticsTask
+from homeassistant.components.recorder.tasks import AdjustStatisticsTask, RecorderTask
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm_tools, statistics_fixing
+from custom_components.spook import llm_tools
+from custom_components.spook.recorder_questions import RecorderDidNotAnswer
 from custom_components.spook.ectoplasms.recorder.tools import adjust_statistic
 from custom_components.spook.ectoplasms.recorder.tools.adjust_statistic import (
+    _STILL_LANDING,
     ALL_HOURS,
     SAME_HOUR_OF_DAY,
     UNDO_JUMP,
@@ -54,6 +56,10 @@ _LEAPT = 10
 _LEAP = 500.0
 _DROPPED = 20
 _DROP = -20.0
+
+#: Which question to the recorder reads the hour back: after the preview,
+#: and the read of the confirm.
+_READ_BACK = 3
 
 #: How many jumps the listing test asks for.
 _LISTED = 3
@@ -104,7 +110,10 @@ def _sum_at(hours_ago: int) -> float:
 
 
 async def _async_import_meter(
-    hass: HomeAssistant, hours: int, change: Callable[[int], float]
+    hass: HomeAssistant,
+    hours: int,
+    change: Callable[[int], float],
+    starting_sum: float = 0.0,
 ) -> str:
     """Put an energy meter in, with this change for each hour this many hours ago."""
     hass.states.async_set(
@@ -118,7 +127,7 @@ async def _async_import_meter(
     )
 
     rows = []
-    total = 0.0
+    total = starting_sum
     for hours_ago in range(hours, 0, -1):
         total += change(hours_ago)
         rows.append({"start": _hour(hours_ago), "state": total, "sum": total})
@@ -237,7 +246,8 @@ async def test_the_jumps_come_furthest_from_typical_first(
     data = result.data
     assert data["action"] == "nothing_changed"
     assert data["unit"] == "kWh"
-    assert data["total_hours"] == _HOURS
+    # Not the first hour: the recorder counts its change from 0.
+    assert data["total_hours"] == _HOURS - 1
 
     jumps = data["jumps"]
     assert len(jumps) == _LISTED
@@ -682,12 +692,14 @@ async def test_an_adjustment_still_on_its_way_refuses_another(
     }
     preview = await call(_NAME, hass_admin_user, **args)
 
-    with patch.object(statistics_fixing, "FIX_TAKES_AT_MOST", 0.1):
+    with patch.object(adjust_statistic, "ADJUSTMENT_TAKES_AT_MOST", 0.1):
         first = await call(
             _NAME, hass_admin_user, **args, confirm=preview.data["confirm"]
         )
     assert first.error
-    assert "did not say it was done" in first.data["error"]
+    assert "did not get to it" in first.data["error"]
+    assert "may have landed" in first.data["error"]
+    assert "Nothing was changed" not in first.data["error"]
 
     # The reads skip the recorder's queue: they would see the leap still.
     again = await call(_NAME, hass_admin_user, **args)
@@ -699,8 +711,7 @@ async def test_an_adjustment_still_on_its_way_refuses_another(
 
     # Waited for itself: the recorder's own wait takes an empty queue for
     # done, the very thing this is about.
-    # pylint: disable-next=protected-access
-    landing = hass.data[adjust_statistic._STILL_LANDING][meter]  # noqa: SLF001
+    landing = hass.data[_STILL_LANDING][meter]
     recorder_held.set()
     await asyncio.wait_for(landing, 10)
 
@@ -710,33 +721,47 @@ async def test_an_adjustment_still_on_its_way_refuses_another(
     assert "An adjustment of nothing" in after.data["error"]
 
 
-async def test_an_adjustment_on_its_way_is_forgotten_when_the_tools_go(
+async def test_an_adjustment_on_its_way_outlives_a_reload_of_spook(
     hass: HomeAssistant,
     call: CallTool,
     hass_admin_user: MockUser,
     meter: str,
     recorder_held: threading.Event,
 ) -> None:
-    """Test the mark of an adjustment on its way does not outlive Spook."""
-    with patch.object(statistics_fixing, "FIX_TAKES_AT_MOST", 0.1):
-        await call(
-            _NAME,
-            hass_admin_user,
-            statistic_id=meter,
-            start_time=_hour(_LEAPT).isoformat(),
-            adjustment=UNDO_JUMP,
-            confirm=True,
+    """Test a reload of Spook leaves the adjustment in the recorder's queue held.
+
+    The hour reads the same until the recorder got to it, so the same token
+    would adjust it twice.
+    """
+    args = {
+        "statistic_id": meter,
+        "start_time": _hour(_LEAPT).isoformat(),
+        "adjustment": UNDO_JUMP,
+    }
+    preview = await call(_NAME, hass_admin_user, **args)
+
+    with patch.object(adjust_statistic, "ADJUSTMENT_TAKES_AT_MOST", 0.1):
+        first = await call(
+            _NAME, hass_admin_user, **args, confirm=preview.data["confirm"]
         )
-    # pylint: disable-next=protected-access
-    assert meter in hass.data[adjust_statistic._STILL_LANDING]  # noqa: SLF001
+    assert first.error
 
     put_away = await llm_tools.async_setup_spook_tools(hass)
     put_away()
+    await llm_tools.async_setup_spook_tools(hass)
 
-    # pylint: disable-next=protected-access
-    assert adjust_statistic._STILL_LANDING not in hass.data  # noqa: SLF001
+    again = await call(_NAME, hass_admin_user, **args, confirm=preview.data["confirm"])
+    assert again.error
+    assert "has not done so yet" in again.data["error"]
+
+    # Lets go of itself once the recorder got to it, and leaves nothing.
+    barrier = hass.data[_STILL_LANDING][meter]
     recorder_held.set()
-    await async_wait_recording_done(hass)
+    await asyncio.wait_for(barrier, 10)
+    await hass.async_block_till_done()
+
+    assert _STILL_LANDING not in hass.data
+    assert await _async_change_in(hass, _LEAPT) == _TYPICAL
 
 
 async def test_an_adjustment_taken_off_the_queue_is_waited_for(
@@ -770,3 +795,213 @@ async def test_an_adjustment_taken_off_the_queue_is_waited_for(
 
     assert not result.error
     assert result.data["action"] == "adjusted"
+
+
+@pytest.fixture
+def recorder_retries(recorder_held: threading.Event) -> Iterator[threading.Event]:
+    """Have the recorder fail an adjustment once, and queue it again.
+
+    What it does when adjust_statistics does not finish. The second try is
+    held until the event returned is set.
+    """
+    adjust = AdjustStatisticsTask.run
+    tries: list[AdjustStatisticsTask] = []
+
+    def _run(task: AdjustStatisticsTask, instance: Any) -> None:
+        tries.append(task)
+        if len(tries) == 1:
+            instance.queue_task(
+                AdjustStatisticsTask(
+                    task.statistic_id,
+                    task.start_time,
+                    task.sum_adjustment,
+                    task.adjustment_unit,
+                )
+            )
+            return
+        adjust(task, instance)
+
+    with patch.object(AdjustStatisticsTask, "run", _run):
+        yield recorder_held
+
+
+# A task does one thing, so it has one method.
+# pylint: disable-next=too-few-public-methods
+class _Gate(RecorderTask):
+    """A task that holds the recorder until it is let through."""
+
+    def __init__(self) -> None:
+        """Hold until `through` is set."""
+        self.through = threading.Event()
+
+    @override
+    def run(self, instance: Any) -> None:
+        """Wait at the gate."""
+        self.through.wait(10)
+
+
+async def _async_confirm_behind_a_gate(
+    hass: HomeAssistant, call: CallTool, user: MockUser, **args: Any
+) -> asyncio.Task[Any]:
+    """Confirm an adjustment while the recorder waits at a gate.
+
+    Its queue then holds the adjustment and the barrier behind it, in that
+    order, before the recorder gets to either. A try queued again by the
+    recorder lands behind that barrier, the way it does on a busy recorder.
+    """
+    gate = _Gate()
+    get_instance(hass).queue_task(gate)
+
+    queued = asyncio.Event()
+    queue = adjust_statistic.async_queue_adjustment
+
+    def _queue(*queue_args: Any) -> asyncio.Future[None]:
+        barrier = queue(*queue_args)
+        queued.set()
+        return barrier
+
+    with patch.object(adjust_statistic, "async_queue_adjustment", _queue):
+        confirming = hass.async_create_task(call(_NAME, user, **args, confirm=True))
+        await asyncio.wait_for(queued.wait(), 10)
+
+    gate.through.set()
+    return confirming
+
+
+async def test_an_adjustment_queued_again_is_waited_for(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    meter: str,
+    recorder_retries: threading.Event,
+) -> None:
+    """Test an adjustment the recorder queued again behind the barrier lands."""
+    recorder_retries.set()
+
+    confirming = await _async_confirm_behind_a_gate(
+        hass,
+        call,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=_hour(_LEAPT).isoformat(),
+        adjustment=UNDO_JUMP,
+    )
+    result = await confirming
+
+    assert not result.error
+    assert result.data["action"] == "adjusted"
+    assert await _async_change_in(hass, _LEAPT) == _TYPICAL
+    assert _STILL_LANDING not in hass.data
+
+
+async def test_an_adjustment_queued_again_is_held_past_the_wait(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    meter: str,
+    recorder_retries: threading.Event,
+) -> None:
+    """Test the statistic stays held until the recorder got to the second try."""
+    args = {
+        "statistic_id": meter,
+        "start_time": _hour(_LEAPT).isoformat(),
+        "adjustment": UNDO_JUMP,
+    }
+
+    with patch.object(adjust_statistic, "ADJUSTMENT_TAKES_AT_MOST", 2):
+        confirming = await _async_confirm_behind_a_gate(
+            hass, call, hass_admin_user, **args
+        )
+        first = await confirming
+    assert first.error
+    assert "got to the adjustment" in first.data["error"]
+    assert "may have landed" in first.data["error"]
+    assert "without confirm" in first.data["error"]
+
+    # The barrier waited for passed, and the hour still reads as it was.
+    second = await call(_NAME, hass_admin_user, **args, confirm=True)
+    assert second.error
+    assert "has not done so yet" in second.data["error"]
+
+    barrier = hass.data[_STILL_LANDING][meter]
+    recorder_retries.set()
+    await asyncio.wait_for(barrier, 10)
+    await hass.async_block_till_done()
+
+    assert _STILL_LANDING not in hass.data
+    assert await _async_change_in(hass, _LEAPT) == _TYPICAL
+
+
+async def test_a_read_back_that_fails_says_it_may_have_landed(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, meter: str
+) -> None:
+    """Test the adjustment is not said to have changed nothing once it was asked."""
+    asked = 0
+    ask = adjust_statistic.async_ask_in_time
+
+    async def _ask(hass: HomeAssistant, job: Callable[[], Any]) -> Any:
+        nonlocal asked
+        asked += 1
+        if asked == _READ_BACK:
+            reason = "the recorder is busy"
+            raise RecorderDidNotAnswer(reason)
+        return await ask(hass, job)
+
+    with patch.object(adjust_statistic, "async_ask_in_time", _ask):
+        result = await call(
+            _NAME,
+            hass_admin_user,
+            statistic_id=meter,
+            start_time=_hour(_LEAPT).isoformat(),
+            adjustment=UNDO_JUMP,
+            confirm=True,
+        )
+
+    assert result.error
+    assert "may have landed" in result.data["error"]
+    assert "without confirm" in result.data["error"]
+    assert "Nothing was changed" not in result.data["error"]
+    assert await _async_change_in(hass, _LEAPT) == _TYPICAL
+
+    # Held until what the recorder has queued now is done.
+    await async_wait_recording_done(hass)
+    await hass.async_block_till_done()
+    assert _STILL_LANDING not in hass.data
+
+
+async def test_the_first_hour_is_never_a_jump_nor_a_start(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the first hour, counted from 0, is not listed, pointed at or previewed.
+
+    The meter was at 5000 kWh when its statistics started, so that hour
+    shows a change of the whole sum.
+    """
+    meter = await _async_import_meter(hass, _HOURS, _change, starting_sum=5000.0)
+
+    listing = await call(_NAME, hass_admin_user, statistic_id=meter, limit=_LISTED)
+    assert listing.data["total_hours"] == _HOURS - 1
+    assert listing.data["jumps"][0]["start"] == _hour(_LEAPT).isoformat()
+    assert _hour(_HOURS).isoformat() not in {
+        jump["start"] for jump in listing.data["jumps"]
+    }
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=_hour(_HOURS).isoformat(),
+        adjustment=UNDO_JUMP,
+    )
+    assert result.error
+    assert "first the recorder holds" in result.data["error"]
+
+    # Nor does it count for what is typical of the hours after it.
+    preview = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=_hour(_LEAPT).isoformat(),
+        adjustment=UNDO_JUMP,
+    )
+    assert preview.data["typical_change"] == _TYPICAL

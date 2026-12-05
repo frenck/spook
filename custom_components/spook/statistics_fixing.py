@@ -335,8 +335,6 @@ async def _async_landed(
     hass: HomeAssistant,
     start: Callable[[Callable[[], None]], None],
     what: str,
-    *,
-    look_again: str = "Ask spook__statistics_problems again in a minute to see.",
 ) -> str | None:
     """Start a fix in the recorder; return why it is not known to have landed.
 
@@ -359,7 +357,8 @@ async def _async_landed(
         return (
             f"Spook asked the recorder to {what}, and it did not say it was "
             f"done within {FIX_TAKES_AT_MOST} seconds. It may still land, or it "
-            f"may have failed. {look_again}"
+            "may have failed. Ask spook__statistics_problems again in a minute "
+            "to see."
         )
     return None
 
@@ -409,46 +408,29 @@ def async_queue_adjustment(
 ) -> asyncio.Future[None]:
     """Have the recorder adjust the sum from a moment on, like Settings, Tools does.
 
-    Returns what is done once the recorder has done it, also when that is
-    after anybody stopped waiting for it.
+    Returns the barrier queued behind it: see `async_queue_barrier`.
     """
-    instance = get_instance(hass)
-
     # The websocket command lets a statistic without a unit be adjusted with
     # None, which the recorder's typing does not say.
-    instance.async_adjust_statistics(
+    get_instance(hass).async_adjust_statistics(
         statistic_id,
         start_time,
         adjustment,
         unit,  # type: ignore[arg-type]
     )
-
-    # The adjustment does not say when it is done. The recorder works its
-    # queue in order, one task at a time, so a task queued behind it runs
-    # once it is done. Always queued: the recorder can have taken the
-    # adjustment off its queue already while it still works on it, and an
-    # empty queue says nothing about that.
-    landing: asyncio.Future[None] = hass.loop.create_future()
-    instance.queue_task(SynchronizeTask(landing))
-    return landing
+    return async_queue_barrier(hass)
 
 
-async def async_adjust_landed(
-    hass: HomeAssistant, landing: asyncio.Future[None]
-) -> str | None:
-    """Wait a while for an adjustment the recorder was asked for.
+@callback
+def async_queue_barrier(hass: HomeAssistant) -> asyncio.Future[None]:
+    """Queue a barrier in the recorder; return what is done once it passed.
 
-    Returns why it is not known to be done, None once it is.
+    The recorder works its queue in order, one task at a time, so a barrier
+    passes once everything queued before it is done. Done also when that
+    is after anybody stopped waiting for it. Always queued: the recorder can
+    have taken a task off its queue already while it still works on it, and
+    an empty queue says nothing about that.
     """
-
-    def _start(on_done: Callable[[], None]) -> None:
-        landing.add_done_callback(lambda _: on_done())
-
-    return await _async_landed(
-        hass,
-        _start,
-        "adjust the sum",
-        look_again=(
-            "Ask spook__adjust_statistic again without confirm in a minute to see."
-        ),
-    )
+    passed: asyncio.Future[None] = hass.loop.create_future()
+    get_instance(hass).queue_task(SynchronizeTask(passed))
+    return passed

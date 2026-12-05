@@ -17,6 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.recorder import DOMAIN
 from homeassistant.components.recorder.db_schema import (
+    Statistics,
     StatisticsMeta,
     StatisticsShortTerm,
 )
@@ -34,13 +35,13 @@ from homeassistant.util.hass_dict import HassKey
 
 from ....dashboard_tools import fingerprint
 from ....energy_tools import on_dashboard
-from ....llm_tools import AbstractSpookTool, async_on_put_away, error
+from ....llm_tools import AbstractSpookTool, error
 from ....recorder_questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
 )
-from ....statistics_fixing import async_adjust_landed, async_queue_adjustment
+from ....statistics_fixing import async_queue_adjustment, async_queue_barrier
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -79,8 +80,29 @@ _ONE_ADJUSTMENT_AT_A_TIME: HassKey[asyncio.Lock] = HassKey(
 #: The statistics an adjustment was asked for, until the recorder has done
 #: it. The reads skip the recorder's queue, so until then a preview shows the
 #: hour as it was, with the same token, and a second confirm adjusts again.
+#: Each holds the barrier that lets go of it, once that passed. Not put away
+#: with the tools: it is about the recorder's queue, which a reload of Spook
+#: leaves as it is, and the reloaded Spook finds it here.
 _STILL_LANDING: HassKey[dict[str, asyncio.Future[None]]] = HassKey(
     "spook_statistics_adjustments_still_landing"
+)
+
+#: How long a confirm waits, in all, for the recorder to have done the
+#: adjustment. A barrier at a time: the recorder queues an adjustment that
+#: did not finish again, behind the barrier that was waited for. One that
+#: raised it logs, and gives up on.
+ADJUSTMENT_TAKES_AT_MOST: Final = 30
+
+#: How long to give the recorder between two reads of an hour that does not
+#: show the adjustment yet, so Spook does not keep it busy with reads.
+_READ_AGAIN_AFTER: Final = 1
+
+#: How every answer ends that is not sure an adjustment landed, once it was
+#: asked for.
+_READ_IT_AGAIN: Final = (
+    "The adjustment may have landed. Before anything else, ask again "
+    "without confirm to read the statistic as it is now, and do not confirm "
+    "again before that."
 )
 
 _NOT_WHAT_WAS_SHOWN: Final = (
@@ -148,17 +170,22 @@ def _typical(rows: list[dict[str, Any]], hour_start: float) -> tuple[float, str]
     return median(row["change"] for row in changes), ALL_HOURS
 
 
-def _oldest_five_minutes(hass: HomeAssistant, statistic_id: str) -> float | None:
-    """Return the start of the oldest five minutes kept of a statistic. In the recorder.
+def _oldest(
+    hass: HomeAssistant,
+    statistic_id: str,
+    table: type[Statistics | StatisticsShortTerm],
+) -> float | None:
+    """Return the start of the oldest row kept of a statistic. In the recorder.
 
-    The recorder works out the change of five minutes from the five minutes
-    before them. The oldest have none, so it counts from 0, and their
-    change is the whole sum.
+    The recorder works out the change of a row from the row before it. The
+    oldest has none, so it counts from 0, and its change is the whole sum.
+    For the five minutes that is the oldest the purge left, for the hours
+    the very first.
     """
     with session_scope(hass=hass, read_only=True) as session:
         oldest: float | None = session.execute(
-            select(func.min(StatisticsShortTerm.start_ts))
-            .join(StatisticsMeta, StatisticsShortTerm.metadata_id == StatisticsMeta.id)
+            select(func.min(table.start_ts))
+            .join(StatisticsMeta, table.metadata_id == StatisticsMeta.id)
             .where(StatisticsMeta.statistic_id == statistic_id)
         ).scalar_one()
     return oldest
@@ -195,7 +222,8 @@ def _read_jumps(
         "hours": _changes(hass, statistic_id, start, end, "hour"),
         # The recorder keeps these for days only, so often for part of it.
         "five_minutes": _changes(hass, statistic_id, start, end, "5minute"),
-        "oldest_five_minutes": _oldest_five_minutes(hass, statistic_id),
+        "oldest_hour": _oldest(hass, statistic_id, Statistics),
+        "oldest_five_minutes": _oldest(hass, statistic_id, StatisticsShortTerm),
     }
 
 
@@ -221,6 +249,10 @@ def _read_moment(
         hours.pop() if hours and hours[-1]["start"] == hour.timestamp() else None
     )
 
+    # The first hour is the whole sum: no say in what is typical.
+    oldest_hour = _oldest(hass, statistic_id, Statistics)
+    hours = [row for row in hours if row["start"] != oldest_hour]
+
     five_minutes = None
     oldest_five_minutes = None
     if start_time != hour:
@@ -228,7 +260,7 @@ def _read_moment(
             hass, statistic_id, start_time, start_time + _FIVE_MINUTES, "5minute"
         )
         five_minutes = rows[0] if rows else None
-        oldest_five_minutes = _oldest_five_minutes(hass, statistic_id)
+        oldest_five_minutes = _oldest(hass, statistic_id, StatisticsShortTerm)
 
     latest = get_last_statistics(
         hass, 1, statistic_id, convert_units=True, types={"sum"}
@@ -238,28 +270,36 @@ def _read_moment(
         "before": hours,
         "hour": this_hour,
         "five_minutes": five_minutes,
+        "oldest_hour": oldest_hour,
         "oldest_five_minutes": oldest_five_minutes,
         "latest_sum": (latest.get(statistic_id) or [{}])[0].get("sum"),
     }
 
 
 async def _async_ask(
-    hass: HomeAssistant, job: Callable[..., Any], *args: Any
+    hass: HomeAssistant,
+    job: Callable[..., Any],
+    *args: Any,
+    nothing_done: str = "Nothing was changed. Ask again in a while.",
 ) -> dict[str, Any] | str | None:
-    """Ask the recorder; return its answer, or why Spook could not ask."""
+    """Ask the recorder; return its answer, or why Spook could not ask.
+
+    `nothing_done` says where that leaves things: once an adjustment was
+    asked for, it is no longer that nothing was changed.
+    """
     if not recorder_can_answer(hass):
         return (
             "Spook could not look: the recorder is not ready, or is migrating "
-            "its database. Nothing was changed. Ask again in a while."
+            f"its database. {nothing_done}"
         )
     try:
         return await async_ask_in_time(hass, partial(job, hass, *args))
     except RecorderDidNotAnswer as reason:
-        return f"Spook could not look: {reason}. Nothing was changed."
+        return f"Spook could not look: {reason}. {nothing_done}"
     except SQLAlchemyError as failure:
         return (
             "Spook could not look: the database refused the question "
-            f"({type(failure).__name__}). Nothing was changed."
+            f"({type(failure).__name__}). {nothing_done}"
         )
 
 
@@ -306,7 +346,12 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     Typical over the whole window, per hour of the day. A preview works it
     out over the days before the hour instead, so the two can differ.
     """
-    hours = [row for row in statistic["hours"] if row["change"] is not None]
+    # Never the first hour: the recorder counts its change from 0.
+    hours = [
+        row
+        for row in statistic["hours"]
+        if row["change"] is not None and row["start"] != statistic["oldest_hour"]
+    ]
     if not hours:
         return {"total_hours": 0, "jumps": []}
 
@@ -449,26 +494,59 @@ class _Adjustment:
         return described
 
 
-def _still_landing(hass: HomeAssistant) -> dict[str, asyncio.Future[None]]:
-    """Return the statistics an adjustment is still on its way for.
-
-    Forgotten when the tools go, like on an unload of Spook: a recorder
-    that never got to it would otherwise refuse these statistics for good.
-    """
-    if (still_landing := hass.data.get(_STILL_LANDING)) is None:
-        still_landing = hass.data[_STILL_LANDING] = {}
-        async_on_put_away(hass, partial(hass.data.pop, _STILL_LANDING, None))
-    return still_landing
-
-
-def _landed(
-    still_landing: dict[str, asyncio.Future[None]],
-    statistic_id: str,
-    landing: asyncio.Future[None],
+def _hold(
+    hass: HomeAssistant, statistic_id: str, barrier: asyncio.Future[None]
 ) -> None:
-    """Forget an adjustment once the recorder has done it."""
-    if still_landing.get(statistic_id) is landing:
-        del still_landing[statistic_id]
+    """Refuse another adjustment of a statistic until Spook lets go of it."""
+    hass.data.setdefault(_STILL_LANDING, {})[statistic_id] = barrier
+
+
+def _let_go(hass: HomeAssistant, statistic_id: str) -> None:
+    """Allow another adjustment of a statistic: the last one landed."""
+    still_landing = hass.data.get(_STILL_LANDING, {})
+    still_landing.pop(statistic_id, None)
+
+    # Nothing left behind once nothing is on its way.
+    if not still_landing:
+        hass.data.pop(_STILL_LANDING, None)
+
+
+def _let_go_once_passed(
+    hass: HomeAssistant, statistic_id: str, barrier: asyncio.Future[None]
+) -> None:
+    """Hold a statistic until a barrier passed, also when nobody waits any more.
+
+    Unless something holds it by another barrier by then.
+    """
+    _hold(hass, statistic_id, barrier)
+
+    def _passed(_: asyncio.Future[None]) -> None:
+        if hass.data.get(_STILL_LANDING, {}).get(statistic_id) is barrier:
+            _let_go(hass, statistic_id)
+
+    barrier.add_done_callback(_passed)
+
+
+def _not_landed_yet(
+    statistic_id: str, change: float | None, expected: float, *, got_to_it: bool
+) -> str:
+    """Return why an adjustment is not known to have landed, once it was asked for."""
+    if got_to_it:
+        why = (
+            f"The recorder got to the adjustment of {statistic_id}, but the "
+            f"hour does not show it: its change is {_number(change)}, not "
+            f"{_number(expected)}. The recorder may have queued it again, or "
+            "it failed: its log says which."
+        )
+    else:
+        why = (
+            f"Spook asked the recorder to adjust {statistic_id}, and it did "
+            f"not get to it within {ADJUSTMENT_TAKES_AT_MOST} seconds."
+        )
+    return (
+        f"{why} Spook refuses another adjustment of {statistic_id} until the "
+        f"recorder has worked through what it has queued now. {_READ_IT_AGAIN}"
+    )
 
 
 def _before_and_after(row: dict[str, Any], key: str, shown: float) -> dict[str, Any]:
@@ -489,6 +567,13 @@ def _not_readable(
             f"{statistic_id} has no hourly statistics for the hour of "
             f"{start_time.isoformat()}. An hour gets its statistics once it "
             "is over. Nothing was changed."
+        )
+    if seen["hour"]["start"] == seen["oldest_hour"]:
+        return (
+            f"The hour of {start_time.isoformat()} is the first the recorder "
+            f"holds of {statistic_id}. With none before it, it counts its "
+            "change from 0, so it shows the whole sum, not what the meter did "
+            "then. Start from a later hour. Nothing was changed."
         )
     if start_time.minute and (
         seen["five_minutes"] is None or seen["five_minutes"]["change"] is None
@@ -607,8 +692,9 @@ class SpookTool(AbstractSpookTool):
         "Show the preview to the person. Only after they agree, call again "
         "with confirm set to that token. It refuses when the hour changed "
         "since, and while an earlier adjustment of the statistic has not "
-        "landed yet. Never start from the oldest five minutes kept: the "
-        "recorder counts their change from 0. Refused for a statistic "
+        "landed yet. Never start from the first hour of a statistic, nor "
+        "from the oldest five minutes kept: the recorder counts their change "
+        "from 0. Refused for a statistic "
         "without a sum, like a temperature."
     )
     prompt_hint = (
@@ -697,7 +783,7 @@ class SpookTool(AbstractSpookTool):
         # as it read it.
         lock = hass.data.setdefault(_ONE_ADJUSTMENT_AT_A_TIME, asyncio.Lock())
         async with lock:
-            if statistic_id in _still_landing(hass):
+            if statistic_id in hass.data.get(_STILL_LANDING, {}):
                 return error(
                     f"Spook asked the recorder to adjust {statistic_id} a "
                     "moment ago, and it has not done so yet. Until it has, "
@@ -773,7 +859,7 @@ class SpookTool(AbstractSpookTool):
         if confirm != token:
             return error(_NOT_WHAT_WAS_SHOWN)
 
-        landing = async_queue_adjustment(
+        barrier = async_queue_adjustment(
             hass,
             planned.statistic_id,
             planned.start_time,
@@ -781,50 +867,80 @@ class SpookTool(AbstractSpookTool):
             planned.unit,
         )
 
-        # Marked until the recorder has done it, also when Spook stops
-        # waiting before that.
-        still_landing = _still_landing(hass)
-        still_landing[planned.statistic_id] = landing
-        landing.add_done_callback(partial(_landed, still_landing, planned.statistic_id))
+        # Held until the read shows it landed. A barrier that passed only
+        # says the recorder got to it: a failed adjustment is queued again,
+        # behind that barrier.
+        _hold(hass, planned.statistic_id, barrier)
+        try:
+            return await self._async_wait_for_it(hass, planned, described, barrier)
+        except BaseException:
+            # Nobody waits any more, like for a conversation that was
+            # stopped: held until what the recorder has queued now is done.
+            _let_go_once_passed(hass, planned.statistic_id, async_queue_barrier(hass))
+            raise
 
-        if (failure := await async_adjust_landed(hass, landing)) is not None:
-            return error(failure)
-
-        return await self._async_read_back(hass, planned, described)
-
-    async def _async_read_back(
-        self, hass: HomeAssistant, planned: _Adjustment, described: dict[str, Any]
+    async def _async_wait_for_it(
+        self,
+        hass: HomeAssistant,
+        planned: _Adjustment,
+        described: dict[str, Any],
+        barrier: asyncio.Future[None],
     ) -> ToolResult:
-        """Read the hour again, and say whether it is what the preview said."""
-        after = await _async_ask(
-            hass, _read_moment, planned.statistic_id, planned.start_time, planned.days
-        )
-        if isinstance(after, str):
-            return error(f"The recorder said the adjustment was done, and then {after}")
-
-        change = ((after or {}).get("hour") or {}).get("change")
+        """Wait for the hour to show the adjustment, barrier after barrier."""
+        statistic_id = planned.statistic_id
         expected = planned.seen["hour"]["change"] + planned.shown
-        if change is None or not math.isclose(
-            change, expected, rel_tol=1e-6, abs_tol=1e-6
-        ):
-            # Done by the recorder, so not still on its way: it failed, and
-            # the recorder logged why, or something else changed the hour.
-            return error(
-                "The recorder said the adjustment was done, but the hour does "
-                f"not show it: its change is {_number(change)}, not "
-                f"{_number(expected)}. The recorder's log says whether it "
-                "failed. Ask again without confirm to see where it stands, "
-                "and do not confirm again before."
-            )
+        deadline = hass.loop.time() + ADJUSTMENT_TAKES_AT_MOST
+        change: float | None = None
+        got_to_it = False
 
-        return ToolResult(
-            data={
-                "action": "adjusted",
-                **described,
-                "next": (
-                    "The sums from that moment on are adjusted. The energy "
-                    "dashboard shows it the next time it loads. To undo, "
-                    "adjust the same moment by the opposite amount."
-                ),
-            }
-        )
+        while True:
+            # Waited for without cancelling it: it lets go of the statistic
+            # once it passed, also after Spook stopped waiting.
+            await asyncio.wait({barrier}, timeout=deadline - hass.loop.time())
+            if not barrier.done():
+                _let_go_once_passed(hass, statistic_id, barrier)
+                return error(
+                    _not_landed_yet(statistic_id, change, expected, got_to_it=got_to_it)
+                )
+            got_to_it = True
+
+            after = await _async_ask(
+                hass,
+                _read_moment,
+                statistic_id,
+                planned.start_time,
+                planned.days,
+                nothing_done=_READ_IT_AGAIN,
+            )
+            if isinstance(after, str):
+                _let_go_once_passed(hass, statistic_id, async_queue_barrier(hass))
+                return error(f"The recorder got to the adjustment, and then {after}")
+
+            change = ((after or {}).get("hour") or {}).get("change")
+            if change is not None and math.isclose(
+                change, expected, rel_tol=1e-6, abs_tol=1e-6
+            ):
+                _let_go(hass, statistic_id)
+                return ToolResult(
+                    data={
+                        "action": "adjusted",
+                        **described,
+                        "next": (
+                            "The sums from that moment on are adjusted. The "
+                            "energy dashboard shows it the next time it loads. "
+                            "To undo, adjust the same moment by the opposite "
+                            "amount."
+                        ),
+                    }
+                )
+
+            # Not there yet: the recorder may have queued it again, behind
+            # the barrier that passed. Held by the next one.
+            if (left := deadline - hass.loop.time()) <= 0:
+                _let_go_once_passed(hass, statistic_id, async_queue_barrier(hass))
+                return error(
+                    _not_landed_yet(statistic_id, change, expected, got_to_it=True)
+                )
+            await asyncio.sleep(min(_READ_AGAIN_AFTER, left))
+            barrier = async_queue_barrier(hass)
+            _hold(hass, statistic_id, barrier)
