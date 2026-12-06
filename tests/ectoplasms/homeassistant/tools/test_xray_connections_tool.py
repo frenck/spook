@@ -14,6 +14,7 @@ from homeassistant.helpers import (
 import pytest
 
 from custom_components.spook.ectoplasms.homeassistant.tools.xray_connections import (
+    _crossing as connections_crossing,
     _data as connections_data,
 )
 from custom_components.spook.xray import DATA_XRAY, async_get_xray
@@ -231,3 +232,20 @@ async def test_says_a_box_measured_a_weak_way(hass: HomeAssistant) -> None:
     data = connections_data(model, found, 10)
 
     assert data["weak"][0]["box"] is True
+
+
+async def test_a_loose_area_is_named_as_an_area(hass: HomeAssistant) -> None:
+    """Test a loose crossing names its area, also when a floor has its ID.
+
+    Floors and areas are two registries: a floor Garden and an area Garden
+    on no floor are both `garden`.
+    """
+    floor = fr.async_get(hass).async_create("Garden").floor_id
+    area = ar.async_get(hass).async_create("Garden").id
+    fr.async_get(hass).async_update(floor, name="Outside")
+    assert floor == area
+    model = await async_get_xray(hass).async_index()
+    crossing = {"places": [area], "no_room": False, "devices": 1, "through": []}
+
+    assert connections_crossing(model, crossing, "loose")["places"] == ["Garden"]
+    assert connections_crossing(model, crossing, "below")["places"] == ["Outside"]

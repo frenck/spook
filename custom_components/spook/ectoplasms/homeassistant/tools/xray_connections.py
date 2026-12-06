@@ -128,15 +128,20 @@ def _weak(model: Model, way: dict[str, Any]) -> JsonObjectType:
     }
 
 
-def _crossing(model: Model, crossing: dict[str, Any] | None) -> JsonObjectType | None:
+def _crossing(
+    model: Model, crossing: dict[str, Any] | None, where: str
+) -> JsonObjectType | None:
     """Return the lines that leave a floor one way, by where they come in."""
     if crossing is None:
         return None
 
+    # Above and below are floors, loose are areas: two registries, whose IDs
+    # can be the same.
+    registry = model.areas if where == "loose" else model.floors
     places = [
         place.name
         for place_id in crossing["places"]
-        if (place := model.floors.get(place_id) or model.areas.get(place_id))
+        if (place := registry.get(place_id)) is not None
     ]
     return {
         "places": places,
@@ -304,6 +309,6 @@ class SpookTool(AbstractSpookTool):
         data = _data(model, found, args["limit"])
         if floor_id is not None:
             data["leaves"] = {
-                where: _crossing(model, found[where]) for where in _ELSEWHERE
+                where: _crossing(model, found[where], where) for where in _ELSEWHERE
             }
         return ToolResult(data=data)

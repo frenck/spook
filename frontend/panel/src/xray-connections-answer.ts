@@ -214,13 +214,17 @@ export const floorFromAnswer = (
   const lines: FloorLine[] = answer.lines.map((line) =>
     lineOf(read, line, (end) => ({ kind: end.kind as Elsewhere })),
   );
-  const placeName = new Map(
-    [...home.floors, ...home.loose].map((place) => [place.id, place.name]),
-  );
-  const crossing = (found: XrayConnections["above"]): Crossing | undefined =>
+  // Above and below are floors, loose are areas: two registries, whose
+  // IDs can be the same.
+  const floorName = new Map(home.floors.map((each) => [each.id, each.name]));
+  const looseName = new Map(home.loose.map((area) => [area.id, area.name]));
+  const crossing = (
+    found: XrayConnections["above"],
+    names: Map<string, string>,
+  ): Crossing | undefined =>
     found
       ? {
-          names: found.places.map((id) => placeName.get(id) ?? id),
+          names: found.places.map((id) => names.get(id) ?? id),
           noRoom: found.no_room,
           devices: found.devices,
           through: found.through.map((entry) => ({
@@ -242,9 +246,9 @@ export const floorFromAnswer = (
     lines,
     nodes: read.nodes,
     homeEnds: answer.home_ends,
-    above: crossing(answer.above),
-    below: crossing(answer.below),
-    loose: crossing(answer.loose),
+    above: crossing(answer.above, floorName),
+    below: crossing(answer.below, floorName),
+    loose: crossing(answer.loose, looseName),
     noTrunks: floor.devices > 0 && !trunks(answer.lines),
     busiest: lines.find((line) => line.key === answer.busiest),
     connections: connectionsOf(read, here),
