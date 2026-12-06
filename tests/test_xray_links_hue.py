@@ -15,11 +15,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from aiohue.v2.controllers.events import EventType
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
@@ -159,6 +160,29 @@ async def test_each_word_of_the_bridge(hass: HomeAssistant, readers: XrayLinks) 
     assert _signal(found, SOCKET).as_dict()["status"] == "unreachable"
     # No route: the bridge says nothing about the way.
     assert route_of(found.links, [hue.devices[CEILING]]) == []
+
+
+async def test_a_device_another_entry_knows_too(
+    hass: HomeAssistant, readers: XrayLinks
+) -> None:
+    """Test a device is the one of this bridge's entry, not another's.
+
+    Identifiers are only unique per entry: another entry, registered first,
+    may know a device by the same Hue device ID.
+    """
+    other = MockConfigEntry(domain="hue", title="Old Hue Bridge")
+    other.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id,
+        identifiers={("hue", FLOOR_LAMP)},
+        name=FLOOR_LAMP,
+    )
+    hue = Hue(hass)
+    await hue.async_load()
+
+    found = await readers.async_read()
+
+    assert _signal(found, FLOOR_LAMP).device == hue.devices[FLOOR_LAMP]
 
 
 async def test_what_is_left_out(hass: HomeAssistant, readers: XrayLinks) -> None:
