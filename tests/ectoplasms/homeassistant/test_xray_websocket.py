@@ -246,8 +246,10 @@ async def test_who_uses_one_thing(
 
     response = await _call(client, type=USAGE_COUNTS)
     assert response["success"], response
-    assert response["result"]["things"] == {lamp_id: {"direct": 1, "through": 0}}
-    assert response["result"]["areas"] == {kitchen_id: {"direct": 1, "through": 0}}
+    one_automation = {"direct": 1, "through": 0, "kinds": {"automation": 1}}
+    assert response["result"]["things"] == {lamp_id: one_automation}
+    assert response["result"]["areas"] == {kitchen_id: one_automation}
+    assert response["result"]["kinds"] == {"automation": 1}
 
     for message, code in (
         ({"device_id": "nothing"}, websocket_api.ERR_NOT_FOUND),
