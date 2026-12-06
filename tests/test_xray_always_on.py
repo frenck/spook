@@ -755,17 +755,16 @@ async def test_a_home_back_from_days_without_rows(
         assert found.home.watts == pytest.approx(HOME)
 
 
-async def test_not_placed_is_at_most_with_a_meter_without_a_number(
+async def test_a_meter_without_a_number_is_a_part_missing(
     hass: HomeAssistant, week: list[Day]
 ) -> None:
-    """Test a meter without a number sets `not_placed_at_most`.
+    """Test a meter without a number sets `part_missing`, and nothing more.
 
     `not_placed` is the home's always on beyond what the meters' always on
-    adds up to. On the same full days, a load added hour by hour never
-    lowers a day's lowest hour, so here the meters' median with the heater
-    is not below it without. Not a sure bound in general: counted, a meter
-    can change which days are full. The heater is lowest at another hour
-    than the rest, so the medians do not simply add up.
+    adds up to: two medians. Counted, a meter can change which days are
+    full, so a meter left out bounds neither number: the answer says a part
+    is missing, no more. The heater is lowest at another hour than the
+    rest, so the medians do not simply add up.
     """
     _ids, energy = await _home(hass)
 
@@ -797,9 +796,8 @@ async def test_not_placed_is_at_most_with_a_meter_without_a_number(
         frozenset(),
     )
 
-    assert not told["not_placed_at_most"]
-    assert short["not_placed_at_most"]
-    assert short["placed_at_least"]
+    assert not told["part_missing"]
+    assert short["part_missing"]
     assert short["placed"] <= told["placed"]
     assert short["not_placed"] >= told["not_placed"]
 
@@ -826,8 +824,7 @@ async def test_rooms_placed_and_not_placed(
     assert answer["home"]["watts"] == HOME
     assert answer["placed"] == PLACED
     assert answer["not_placed"] == HOME - PLACED
-    assert not answer["placed_at_least"]
-    assert not answer["not_placed_at_most"]
+    assert not answer["part_missing"]
     assert answer["without_number"] == []
     assert answer["days"][0] == "2026-11-13"
     assert answer["days"][-1] == "2026-11-19"
@@ -884,13 +881,12 @@ async def test_a_meter_without_a_number_makes_the_bounds(
         }
     ]
     assert answer["placed"] == PLACED - WATTS["sensor.heater_energy"]
-    assert answer["placed_at_least"]
-    assert answer["not_placed_at_most"]
+    assert answer["part_missing"]
     rooms = {room["area"]: room for room in answer["rooms"]}
     assert rooms[ids["Office"]]["watts"] is None
     assert rooms[ids["Office"]]["reason"] == REASON_TOO_NEW
-    assert rooms[ids["Office"]]["at_least"]
-    assert not rooms[ids["Laundry"]]["at_least"]
+    assert rooms[ids["Office"]]["part_missing"]
+    assert not rooms[ids["Laundry"]]["part_missing"]
     heater = next(row for row in answer["devices"] if row["device"] == ids["Heater"])
     assert heater["from"] == "2026-11-24"
 
@@ -914,7 +910,7 @@ async def test_a_part_without_a_number_stays_in_its_parent(
     rooms = {room["area"]: room for room in answer["rooms"]}
     assert rooms[ids["Meter cupboard"]]["watts"] == CUPBOARD_WITH_FRIDGE
     assert rooms[ids["Kitchen"]]["watts"] == DISHWASHER
-    assert rooms[ids["Kitchen"]]["at_least"]
+    assert rooms[ids["Kitchen"]]["part_missing"]
     assert answer["placed"] == PLACED
 
 
@@ -966,7 +962,7 @@ async def test_a_parent_without_a_number_is_stepped_over(
     answer = always_on_answer(energy, always_on(energy, rows, week), frozenset())
 
     assert answer["placed"] == PLACED_WITHOUT_KITCHEN_GROUP
-    assert answer["placed_at_least"]
+    assert answer["part_missing"]
     rooms = {room["area"]: room for room in answer["rooms"]}
     assert rooms[ids["Kitchen"]]["watts"] == KITCHEN
     assert rooms[ids["Meter cupboard"]]["reason"] == REASON_TOO_NEW
@@ -1711,7 +1707,7 @@ async def test_the_tool_says_why_it_cannot_tell(
     assert heater["reason"] == REASON_TOO_NEW
     assert "seven full days" in heater["says"]
     assert heater["from"] == "2026-11-24"
-    assert result.data["placed_at_least"]
+    assert result.data["part_missing"]
 
 
 async def test_the_tool_for_one_room(

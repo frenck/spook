@@ -72,9 +72,8 @@ async def test_always_on_without_a_recorder(
         "home",
         "home_missing",
         "placed",
-        "placed_at_least",
         "not_placed",
-        "not_placed_at_most",
+        "part_missing",
         "without_number",
         "rooms",
         "devices",
@@ -99,7 +98,9 @@ async def test_always_on_without_a_recorder(
         "meant_on",
     }
     assert heater["area"] == ids["Office"]
-    assert all(set(room) >= {"area", "at_least", "watts"} for room in result["rooms"])
+    assert all(
+        set(room) >= {"area", "part_missing", "watts"} for room in result["rooms"]
+    )
 
 
 async def test_meant_on_ticks_and_shows(

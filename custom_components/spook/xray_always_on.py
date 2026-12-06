@@ -678,8 +678,8 @@ def _placed(
 
     Only the meters with a number take part. One without is stepped over,
     the way the energy dashboard steps over a meter without power: what it
-    used stays in the rest of the meter above it, and its own room says
-    "at least".
+    used stays in the rest of the meter above it, and its own room says a
+    part is missing.
     """
     taking_part = [meter for meter in users if meters[meter.energy].watts is not None]
     total, by_room = _place_each_hour(users, taking_part, series)
@@ -1128,7 +1128,6 @@ def always_on_answer(
         if (answer := found.meters.get(meter.energy)) is not None
         and answer.watts is None
     ]
-    short = bool(without_number)
     home, placed = found.home.watts, found.placed.watts
     not_placed = (
         None if home is None or placed is None else round(max(home - placed, 0.0), 1)
@@ -1154,13 +1153,12 @@ def always_on_answer(
         "home": found.home.as_dict(),
         "home_missing": sorted(found.home_missing),
         "placed": _rounded(placed, 1),
-        "placed_at_least": short,
         "not_placed": not_placed,
-        "not_placed_at_most": short,
+        "part_missing": bool(without_number),
         "without_number": without_number,
         "rooms": [
-            {"area": area_id, **answer.as_dict(), "at_least": at_least}
-            for area_id, (answer, at_least) in rooms
+            {"area": area_id, **answer.as_dict(), "part_missing": part_missing}
+            for area_id, (answer, part_missing) in rooms
         ],
         "devices": [
             {

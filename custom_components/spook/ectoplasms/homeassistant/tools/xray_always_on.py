@@ -67,10 +67,10 @@ _PLACED: Final = (
     "added up; `not_placed` is what is always on in the home beyond what the "
     "meters' always on adds up to: `home` minus `placed`, never below 0, not "
     "a rest worked out hour by hour. Each room is its own number, so the "
-    "rooms do not add up to `placed`. With `placed_at_least`, a meter has no "
-    "number this week (see `cannot_tell`) and is left out: `placed` misses "
-    "its part, so it is most likely higher and `not_placed` lower. Not a "
-    "sure bound: counted, the meter can change which days are full."
+    "rooms do not add up to `placed`. With `part_missing`, a meter has no "
+    "number this week (see `cannot_tell`) and is left out of `placed`: say "
+    'a part is missing, never "at least" or "up to". Counted, it can '
+    "change which days are full, and move both numbers either way."
 )
 
 _NEXT: Final = (
@@ -259,9 +259,8 @@ class SpookTool(AbstractSpookTool):
                     "home": _says(answer["home"]),
                     "home_missing": answer["home_missing"],
                     "placed": answer["placed"],
-                    "placed_at_least": answer["placed_at_least"],
                     "not_placed": answer["not_placed"],
-                    "not_placed_at_most": answer["not_placed_at_most"],
+                    "part_missing": answer["part_missing"],
                     "placed_says": _PLACED,
                 }
             )
@@ -271,7 +270,7 @@ class SpookTool(AbstractSpookTool):
                 {
                     "area": _area_name(model, room["area"]),
                     **_says(room),
-                    "at_least": room["at_least"],
+                    "part_missing": room["part_missing"],
                 }
                 for room in answer["rooms"]
                 if area_id is None or room["area"] == area_id

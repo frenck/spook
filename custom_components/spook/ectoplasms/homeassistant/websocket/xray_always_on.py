@@ -56,11 +56,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `placed`, two medians, never below 0. Not a rest worked out hour by
         hour. `without_number` lists the counted meters with no number this
         week, by `device` and `statistic`, with their `reason`: when there
-        is one, `placed_at_least` and `not_placed_at_most` are true. They
-        say a part is missing, not a sure bound: counted, a meter can change
-        which days are full, and with them both medians. Each
-        room is its own median, so the rooms never add up to `placed`. A
-        room where such a meter is says `at_least`.
+        is one, `part_missing` is true. Not a bound either way: counted, a
+        meter can change which days are full, and with them both medians.
+        Each room is its own median, so the rooms never add up to `placed`.
+        A room where such a meter is says `part_missing` too.
 
         `devices` are the devices with a counted meter, by the device they
         stand for: biggest first, then the ones `meant_on` after. Meant to
