@@ -1,0 +1,356 @@
+/** One device under the Who uses it lens of X-ray. */
+import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
+import type { XrayImpactPlace } from "@spook/shared/websocket/xray-impact";
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+enableAutoUnmount(afterEach);
+
+const overviewDevice = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id[0]!.toUpperCase() + id.slice(1),
+  kind: "device",
+  integration: "test",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  integration_name: null,
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+const place = (
+  id: string,
+  overrides: Partial<XrayImpactPlace> = {},
+): XrayImpactPlace => ({
+  id,
+  name: id[0]!.toUpperCase() + id.slice(1),
+  edit_url: null,
+  off: null,
+  blueprint: null,
+  device: false,
+  entities: [],
+  through: [],
+  unsure: [],
+  roles: [],
+  ...overrides,
+});
+
+/** A motion sensor on the landing, with a lamp and a switch beside it. */
+const FOCUS: XrayFocus = {
+  entity: null,
+  device: {
+    ...overviewDevice("motion", {
+      name: "Stair motion",
+      domain: "binary_sensor",
+    }),
+    area: "landing",
+    unavailable_since: null,
+    manufacturer: "Aqara",
+    model: "Motion Sensor P1",
+    entities: [],
+    entities_elsewhere: [],
+    entities_not_shown: 0,
+  },
+  area: { id: "landing", name: "Landing", floor: null, icon: null, things: 3 },
+  floor: null,
+  way_home: [],
+  route: [],
+  route_known: false,
+  links: [],
+  route_sources: [],
+  route_tried: [],
+  behind: [],
+  parts: [],
+  others: {},
+  signals: [],
+  pages: { device: "/config/devices/device/motion", entities: {} },
+};
+
+const home = () => {
+  const fake = homeAssistant();
+  fake.state.xray = xrayOverview({
+    areas: [
+      {
+        id: "landing",
+        name: "Landing",
+        floor: null,
+        icon: null,
+        devices: ["motion", "lamp", "switch"],
+      },
+    ],
+    devices: [
+      overviewDevice("motion", { name: "Stair motion" }),
+      overviewDevice("lamp"),
+      overviewDevice("switch"),
+    ],
+  });
+  fake.state.xrayImpact.uses.automation = [
+    place("night", {
+      name: "Stair lights at night",
+      roles: ["starts", "checks", "does"],
+      device: true,
+      edit_url: "/config/automation/edit/night",
+    }),
+    place("odd", { name: "Odd steps", device: true }),
+  ];
+  fake.state.xrayImpact.uses.script = [
+    place("path", {
+      name: "Night path",
+      roles: ["checks"],
+      through: [{ kind: "area", id: "landing", name: "Landing" }],
+      off: "switched_off",
+    }),
+  ];
+  fake.state.xrayImpact.uses.group = [place("motions", { device: true })];
+  fake.state.xrayImpact.uses.dashboard = [
+    place("home", { roles: ["shows"], device: true }),
+  ];
+
+  const faked = fake.callWS.getMockImplementation()!;
+  fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
+    message.type === "spook/xray/focus"
+      ? structuredClone(FOCUS)
+      : faked(message)) as typeof faked);
+  return fake;
+};
+
+const asks = (
+  callWS: ReturnType<typeof homeAssistant>["callWS"],
+  type: string,
+) => callWS.mock.calls.filter(([message]) => message.type === type).length;
+
+const PAGE = "/xray/device/motion?view=list&lens=who_uses";
+
+describe("one device under the Who uses it lens", () => {
+  it("offers only the lenses with a page for a device", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(
+      wrapper
+        .findAll("[data-xray-lens]")
+        .map((lens) => lens.attributes("data-xray-lens")),
+    ).toEqual(["rooms", "who_uses"]);
+  });
+
+  it("shows the walk home for a lens without a device page, the way a room does", async () => {
+    const { hass, callWS } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/device/motion?lens=energy",
+    );
+
+    expect(wrapper.find("[data-xray-impact]").exists()).toBe(false);
+    expect(
+      wrapper.find("[data-xray-lens=rooms]").attributes("aria-current"),
+    ).toBe("page");
+    // Rooms pays nothing for it.
+    expect(asks(callWS, "spook/xray/impact")).toBe(0);
+  });
+
+  it("asks who uses the device, again on a tick that changes it", async () => {
+    const { hass, callWS, tickXray } = home();
+    await mountPanel(hass, PAGE);
+    expect(asks(callWS, "spook/xray/impact")).toBe(1);
+    expect(
+      callWS.mock.calls.find(
+        ([message]) => message.type === "spook/xray/impact",
+      )![0].device_id,
+    ).toBe("motion");
+
+    tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    expect(asks(callWS, "spook/xray/impact")).toBe(1);
+
+    tickXray({ changed: ["usages"], areas: [] });
+    await flushPromises();
+    expect(asks(callWS, "spook/xray/impact")).toBe(2);
+  });
+
+  it("groups the places in a fixed order, each once", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const groups = wrapper.findAll("[data-xray-impact-group]");
+    expect(
+      groups.map((group) => group.attributes("data-xray-impact-group")),
+    ).toEqual(["starts", "checks", "shows", "builds", "names"]);
+    // Starts, checks and acts on it: one place, under Starts only.
+    expect(wrapper.findAll("[data-xray-impact-place=night]")).toHaveLength(1);
+    expect(wrapper.find("[data-xray-impact-place=night]").text()).toContain(
+      "xray.uses.device.also",
+    );
+    expect(wrapper.find("[data-xray-impact-place=odd]").text()).toContain(
+      "xray.uses.device.how_unknown",
+    );
+  });
+
+  it("counts a place with three roles once beside it too", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-impact-kind=automation]").text()).toMatch(
+      /^2/,
+    );
+    expect(wrapper.find("[data-xray-impact-sure]").text()).toContain(
+      'xray.uses.device.sure {"count":5}',
+    );
+  });
+
+  it("links a place into Home Assistant only where it can be changed", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const night = wrapper.find("[data-xray-impact-place=night]");
+    expect(night.element.tagName).toBe("A");
+    expect(night.attributes("href")).toBe("/config/automation/edit/night");
+    // No page to change it on: plain text, never a link to nowhere.
+    expect(wrapper.find("[data-xray-impact-place=odd]").element.tagName).toBe(
+      "DIV",
+    );
+  });
+
+  it("says a place that is switched off, and one reached through its room", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const path = wrapper.find("[data-xray-impact-place=path]");
+    expect(path.attributes("data-off")).toBe("switched_off");
+    expect(path.text()).toContain("xray.uses.device.off.switched_off");
+    expect(path.text()).toContain("xray.uses.device.how.through");
+  });
+
+  it("draws the one step through its room on the line in the picture", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/device/motion?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-impact-canvas]").exists()).toBe(true);
+    expect(
+      wrapper.findAll(".xray-impact-step").map((step) => step.text()),
+    ).toEqual([
+      '<component.spook.config_panel.xray.uses.device.way.area {"name":"Landing"}>',
+    ]);
+  });
+
+  it("says what it could not read as about the whole home, not this device", async () => {
+    const { hass, state } = home();
+    state.xrayImpact.not_read.unsure = [
+      {
+        kind: "automation",
+        id: "vacation",
+        name: "Vacation lights",
+        unsure: ["template"],
+      },
+    ];
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const doubts = wrapper.find(
+      "[data-xray-impact-side] [data-xray-uses-doubts]",
+    );
+    expect(doubts.text()).toContain("xray.uses.device.home_title");
+    expect(doubts.text()).toContain("xray.uses.device.home_lead");
+    // Never a line to it: nobody knows it uses this device.
+    expect(wrapper.find("[data-xray-impact-place=vacation]").exists()).toBe(
+      false,
+    );
+  });
+
+  it("shows a place it is sure of here once, as a row, not as a doubt too", async () => {
+    const { hass, state } = home();
+    // Sure it uses the device through its room, unsure of the rest of it.
+    state.xrayImpact.not_read.unsure = [
+      {
+        kind: "script",
+        id: "path",
+        name: "Night path",
+        unsure: ["worked_out_when_it_runs"],
+      },
+    ];
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.findAll("[data-xray-impact-place=path]")).toHaveLength(1);
+    // Nothing left to doubt here: the block is not drawn.
+    expect(
+      wrapper.find("[data-xray-impact-side] [data-xray-uses-doubts]").exists(),
+    ).toBe(false);
+  });
+
+  it("draws the line to a place that is switched off as quiet as its row", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/device/motion?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+
+    const offLines = wrapper
+      .findAll(".xray-impact-line[data-off]")
+      .map((line) => line.attributes("data-off"));
+    expect(offLines).toEqual(["switched_off"]);
+  });
+
+  it("says found nowhere on its own, with no way to remove anything", async () => {
+    const { hass, state } = home();
+    for (const kind of Object.keys(
+      state.xrayImpact.uses,
+    ) as (keyof typeof state.xrayImpact.uses)[]) {
+      state.xrayImpact.uses[kind] = [];
+    }
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const say = wrapper.find("[data-xray-impact-say]");
+    expect(say.text()).toContain("xray.uses.side.nowhere_short");
+    expect(say.findAll("a, button")).toHaveLength(0);
+    expect(wrapper.findAll("[data-xray-impact-group]")).toHaveLength(0);
+    // The way home and the device's page stay where they always are.
+    expect(wrapper.find("[data-xray-impact-way-home]").exists()).toBe(true);
+  });
+
+  it("goes its way home under Rooms, the view kept", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const href = wrapper
+      .find("[data-xray-impact-way-home]")
+      .attributes("href")!;
+    expect(href).toContain("/xray/device/motion");
+    expect(href).toContain("view=list");
+    expect(href).not.toContain("lens=");
+  });
+
+  it("says when who uses it could not be read, and tries again", async () => {
+    const { hass, state, callWS } = home();
+    state.refuseXrayImpact = { code: "unknown_error", message: "Boom" };
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-impact-list]").exists()).toBe(false);
+
+    state.refuseXrayImpact = undefined;
+    const retry = wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("try_again"));
+    await retry!.trigger("click");
+    await flushPromises();
+
+    expect(asks(callWS, "spook/xray/impact")).toBe(2);
+    expect(wrapper.find("[data-xray-impact-list]").exists()).toBe(true);
+  });
+});

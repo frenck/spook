@@ -7,7 +7,7 @@
  * Followed live, see `useXrayFocus` for what asks for it again. Keyed by
  * the thing, so a step along the walk follows the next one from the start.
  */
-import { keptQuery } from "../../composables/xray-lens";
+import { keptQuery, useXrayPageLens } from "../../composables/xray-lens";
 import type { XrayFocusOn } from "@spook/shared/websocket/xray-focus";
 import type { XrayAlwaysOnDevice } from "@spook/shared/websocket/xray-always-on";
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
@@ -31,7 +31,9 @@ import SpookGhost from "../SpookGhost.vue";
 import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
 import XrayFocusEnergy from "./XrayFocusEnergy.vue";
 import XrayFocusEnergyProblem from "./XrayFocusEnergyProblem.vue";
+import XrayFocusBar from "./XrayFocusBar.vue";
 import XrayFocusSide from "./XrayFocusSide.vue";
+import XrayImpact from "./XrayImpact.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayRoute from "./XrayRoute.vue";
 import XrayWalk from "./XrayWalk.vue";
@@ -59,6 +61,13 @@ const names = computed(() =>
 const when = (at: string) => momentWords(at, hass.value);
 
 const asked = computed(() => ("device_id" in props.on ? "device" : "entity"));
+
+// A device offers the lenses that have a page for one; any other in the
+// address shows its walk home, Rooms, the way a room does.
+const deviceLens = useXrayPageLens("device");
+const usesHere = computed(
+  () => asked.value === "device" && deviceLens.value === "who_uses",
+);
 
 // What measures power and energy, in every lens: its power has a block of
 // its own. Without an answer that block is not there; the rest of the page
@@ -274,6 +283,14 @@ const behindLabel = (stop: FocusStop) =>
       />
     </div>
 
+    <XrayImpact
+      v-else-if="usesHere && focus.device"
+      :focus="focus"
+      :device="focus.device"
+      :overview="view.overview"
+      :title="title"
+    />
+
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div
         class="xray-canvas xray-backdrop min-h-0 lg:min-w-0 lg:flex-1 lg:overflow-y-auto"
@@ -292,62 +309,11 @@ const behindLabel = (stop: FocusStop) =>
           >
             {{ title }}
           </h2>
-          <nav
-            class="xray-float flex h-11 max-w-full items-center self-start px-3.5 text-sm"
-            :aria-label="t('xray.room.where')"
-          >
-            <ol class="flex min-w-0 items-center gap-1.5">
-              <li class="flex shrink-0 items-center">
-                <RouterLink
-                  :to="wholeHome"
-                  class="flex items-center gap-1.5 rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
-                >
-                  <UIcon
-                    name="i-mdi-home-outline"
-                    class="size-4 text-(--xray-dimmed)"
-                  />
-                  <span class="max-sm:sr-only">{{ t("xray.whole_home") }}</span>
-                </RouterLink>
-              </li>
-              <li
-                v-if="focus.floor"
-                class="flex min-w-0 items-center gap-1.5 text-(--xray-muted) max-md:hidden"
-              >
-                <UIcon
-                  name="i-mdi-chevron-right"
-                  class="size-4 shrink-0 text-(--xray-dimmed)"
-                  aria-hidden="true"
-                />
-                <span class="truncate">{{ focus.floor.name }}</span>
-              </li>
-              <li class="flex min-w-0 items-center gap-1.5">
-                <UIcon
-                  name="i-mdi-chevron-right"
-                  class="size-4 shrink-0 text-(--xray-dimmed)"
-                  aria-hidden="true"
-                />
-                <RouterLink
-                  :to="areaRoute(focus.area?.id ?? null)"
-                  class="truncate rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
-                >
-                  {{ focus.area?.name ?? t("xray.room.door.no_room") }}
-                </RouterLink>
-              </li>
-              <li class="flex min-w-0 items-center gap-1.5">
-                <UIcon
-                  name="i-mdi-chevron-right"
-                  class="size-4 shrink-0 text-(--xray-dimmed)"
-                  aria-hidden="true"
-                />
-                <span
-                  class="truncate font-semibold text-(--xray-highlighted)"
-                  aria-current="page"
-                >
-                  {{ title }}
-                </span>
-              </li>
-            </ol>
-          </nav>
+          <XrayFocusBar
+            :focus="focus"
+            :title="title"
+            :lens="asked === 'device' ? deviceLens : undefined"
+          />
 
           <template v-if="read.picked">
             <XrayRoute

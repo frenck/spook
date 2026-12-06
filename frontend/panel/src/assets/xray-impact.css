@@ -1,0 +1,156 @@
+/*
+ * One device under the Who uses it lens: the device in its room, its
+ * neighbours quiet, and a line to every place that uses it. Each group has
+ * a stroke of its own, never a colour alone: the legend says which.
+ */
+
+.xray-impact-canvas {
+  grid-template-columns: minmax(15rem, 20rem) minmax(5rem, 1fr) minmax(
+      19rem,
+      28rem
+    );
+}
+
+/* The room spans the first column; the places sit in the last. */
+.xray-impact-canvas > .xray-impact-room {
+  grid-column: 1;
+}
+
+.xray-impact-canvas > div {
+  grid-column: 3;
+}
+
+.xray-impact-room {
+  background: var(--xray-panel);
+  border: 1px solid var(--xray-border);
+  border-radius: 18px;
+  padding: 18px 20px 22px;
+  box-shadow: var(--xray-shadow);
+}
+
+.xray-impact-device {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--xray-fill) 14%, var(--xray-tile));
+  color: var(--xray-primary);
+  box-shadow:
+    0 0 0 1.6px var(--xray-fill),
+    var(--xray-lift);
+}
+
+/* The other things in the room: there, but not what the page is about. */
+.xray-impact-neighbour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--xray-dimmed);
+  opacity: 0.75;
+}
+
+.xray-impact-neighbour-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--xray-border);
+  background: var(--xray-tile);
+}
+
+.xray-impact-card {
+  position: relative;
+  background: var(--xray-panel);
+  border: 1px solid var(--xray-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: var(--xray-lift);
+}
+
+.xray-impact-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--xray-border);
+  background: var(--xray-panel-2);
+  color: var(--xray-muted);
+}
+
+/* A place that is not working right now: there, quieter. Its line says why. */
+.xray-impact-row[data-off] {
+  opacity: 0.7;
+}
+
+a.xray-impact-row:focus-visible {
+  outline: 2px solid var(--xray-primary);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* One step through an area, floor or label, on the line it takes. */
+.xray-impact-step {
+  position: absolute;
+  transform: translateY(-50%);
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--xray-border-2);
+  background: var(--xray-panel);
+  color: var(--xray-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.xray-impact-line {
+  fill: none;
+  stroke: var(--xray-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.xray-impact-line[data-group="starts"] {
+  stroke: var(--xray-fill);
+  stroke-width: 2.4;
+}
+
+.xray-impact-line[data-group="checks"] {
+  stroke: var(--xray-muted);
+}
+
+.xray-impact-line[data-group="does"] {
+  stroke: var(--xray-fill);
+  stroke-dasharray: 10 4;
+}
+
+.xray-impact-line[data-group="shows"] {
+  stroke: var(--xray-dimmed);
+  stroke-dasharray: 4 4;
+}
+
+.xray-impact-line[data-group="builds"] {
+  stroke: var(--xray-muted);
+  stroke-dasharray: 8 3 2 3;
+}
+
+.xray-impact-line[data-group="names"] {
+  stroke: var(--xray-dimmed);
+  stroke-dasharray: 0.5 4.5;
+  stroke-width: 2;
+}
+
+/*
+ * The line to a place that is not working right now: quiet like its row,
+ * its group's dashes kept. A thin line needs more than the row's dimming
+ * to read as quieter.
+ */
+.xray-impact-line[data-off] {
+  stroke-opacity: 0.4;
+  stroke-width: 1.5;
+}

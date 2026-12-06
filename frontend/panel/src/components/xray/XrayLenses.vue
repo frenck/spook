@@ -4,8 +4,8 @@
  * each, like the views, so the lens is in the address: a link opens the
  * lens it was made in, and back goes back to the one before.
  *
- * Only the lenses that are built, and inside a room only the ones with a
- * page for one. The view, and anything else the address says, stays as it
+ * Only the lenses that are built, and inside a room or on a device only
+ * the ones with a page for one. The view, and anything else the address says, stays as it
  * is: a room stays the room.
  */
 import { computed } from "vue";
@@ -17,6 +17,8 @@ const props = defineProps<{
   lens: XrayLens;
   /** Inside a room: only the lenses that have a page for one. */
   room?: boolean;
+  /** On a device: only the lenses that have a page for one. */
+  device?: boolean;
   /**
    * Where the other lenses go, for a page only one lens has, like a floor:
    * the whole home. Without, the same page.
@@ -27,25 +29,23 @@ const t = useStrings();
 const route = useRoute();
 
 const lenses = computed(() =>
-  LENSES.filter((item) => item.live && (!props.room || item.room)).map(
-    (item) => {
-      // Rooms is X-ray without a lens in the address: a link of before is
-      // the same link now.
-      const query = Object.fromEntries(
-        Object.entries(route.query).filter(([key]) => key !== "lens"),
-      );
-      return {
-        ...item,
-        to: {
-          ...(props.away && item.lens !== props.lens
-            ? { path: props.away }
-            : {}),
-          query:
-            item.lens === FIRST_LENS ? query : { ...query, lens: item.lens },
-        },
-      };
-    },
-  ),
+  LENSES.filter(
+    (item) =>
+      item.live && (!props.room || item.room) && (!props.device || item.device),
+  ).map((item) => {
+    // Rooms is X-ray without a lens in the address: a link of before is
+    // the same link now.
+    const query = Object.fromEntries(
+      Object.entries(route.query).filter(([key]) => key !== "lens"),
+    );
+    return {
+      ...item,
+      to: {
+        ...(props.away && item.lens !== props.lens ? { path: props.away } : {}),
+        query: item.lens === FIRST_LENS ? query : { ...query, lens: item.lens },
+      },
+    };
+  }),
 );
 </script>
 

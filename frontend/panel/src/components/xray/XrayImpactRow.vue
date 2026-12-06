@@ -1,0 +1,71 @@
+<script setup lang="ts">
+/**
+ * One place that uses a device: its icon, its name, and a line that says
+ * its kind and how it reaches the device. A link into Home Assistant where
+ * the place can be changed, when the answer gives one; plain text when it
+ * does not, never a link that leads nowhere.
+ */
+import { computed } from "vue";
+import { useStrings } from "../../composables/strings";
+import { navigateInHomeAssistant, useHass } from "../../hass";
+import type { ImpactGroupKey, ImpactRow } from "../../xray-impact";
+import { PLACE_ICONS, rowSentence } from "../../xray-impact-words";
+
+const props = defineProps<{
+  row: ImpactRow;
+  group: ImpactGroupKey;
+  entityName: (entityId: string) => string;
+}>();
+const t = useStrings();
+const hass = useHass();
+
+const language = computed(() => hass.value.language || "en");
+const said = computed(() =>
+  rowSentence(props.row, props.group, props.entityName, language.value, t),
+);
+const to = computed(() => props.row.place.edit_url ?? undefined);
+
+const open = (event: MouseEvent) => {
+  if (
+    !to.value ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey
+  ) {
+    return;
+  }
+  if (navigateInHomeAssistant(to.value)) {
+    event.preventDefault();
+  }
+};
+</script>
+
+<template>
+  <component
+    :is="to ? 'a' : 'div'"
+    :href="to"
+    class="xray-impact-row group flex items-center gap-3"
+    :data-off="row.place.off || undefined"
+    :data-xray-impact-place="row.place.id"
+    @click="open"
+  >
+    <span class="xray-impact-row-icon" aria-hidden="true">
+      <UIcon :name="PLACE_ICONS[row.kind]" class="size-4" />
+    </span>
+    <span class="min-w-0 flex-1 leading-snug">
+      <span class="block text-[13.5px] font-semibold text-(--xray-highlighted)">
+        {{ row.place.name }}
+      </span>
+      <span class="block text-[12px] text-(--xray-muted)" data-xray-impact-said>
+        {{ said }}
+      </span>
+    </span>
+    <UIcon
+      v-if="to"
+      name="i-mdi-chevron-right"
+      class="size-4 shrink-0 text-(--xray-dimmed) group-hover:text-(--xray-text)"
+      aria-hidden="true"
+    />
+  </component>
+</template>

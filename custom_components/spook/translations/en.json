@@ -9366,6 +9366,64 @@
           "helper": "{name} (helper)",
           "template": "{name} (template)",
           "dashboard": "{name} (dashboard)"
+        },
+        "device": {
+          "canvas_label": "{device}, and what uses it",
+          "list_label": "What uses {device}, by what it does with it",
+          "group_count": "{group}: {count}",
+          "groups": {
+            "starts": { "title": "Starts", "text": "It sets them off" },
+            "checks": { "title": "Checks", "text": "They look at it" },
+            "does": { "title": "Acts on it", "text": "They change it" },
+            "shows": { "title": "Shows it", "text": "You look at it" },
+            "builds": {
+              "title": "Builds on it",
+              "text": "They make something of it"
+            },
+            "names": { "title": "Names it", "text": "How, I cannot tell" }
+          },
+          "line": "{kind}: {how}.",
+          "kind": {
+            "automation": "Automation",
+            "script": "Script",
+            "scene": "Scene",
+            "group": "Group",
+            "helper": "Helper",
+            "template": "Template",
+            "dashboard": "Dashboard"
+          },
+          "how": {
+            "entities": "names {names}",
+            "device": "names the device",
+            "through": "through {ways}"
+          },
+          "way": {
+            "area": "{name} (room)",
+            "floor": "{name} (floor)",
+            "label": "{name} (label)"
+          },
+          "also": "Also {roles}.",
+          "roles": {
+            "starts": "starts on it",
+            "checks": "checks it",
+            "does": "acts on it",
+            "shows": "shows it"
+          },
+          "how_unknown": "How, I cannot tell.",
+          "off": {
+            "switched_off": "Switched off.",
+            "failed_to_load": "Home Assistant could not load it.",
+            "disabled": "Disabled."
+          },
+          "sure_title": "What I am sure of",
+          "sure": "Places that use it: {count}",
+          "sure_text": "By one of its entities, by the device, or through its room, floor or label.",
+          "home_title": "What I could not read in this home",
+          "home_lead": "About the whole home, not this device: any of these may use it, or none.",
+          "way_home": "Show its way home",
+          "open_device": "Open the device",
+          "room_more": "{count} more",
+          "legend": "What the lines mean"
         }
       }
     }

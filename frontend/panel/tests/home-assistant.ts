@@ -23,6 +23,7 @@ import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves
 import type { HappinessThing } from "@spook/shared/websocket/happiness-list-things";
 import type { Inventory } from "@spook/shared/websocket/inventory-list";
 import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
+import type { XrayImpact } from "@spook/shared/websocket/xray-impact";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
@@ -366,6 +367,31 @@ export const homeAssistant = (
     } as XrayUsageCounts,
     /** Set to make `spook/xray/usage_counts` fail with this error. */
     refuseXrayUsageCounts: undefined as
+      { code: string; message: string } | undefined,
+    /** What `spook/xray/impact` answers, for any device: nothing uses it. */
+    xrayImpact: {
+      thing: { device_id: null, entity_id: null },
+      devices: [],
+      uses: {
+        automation: [],
+        script: [],
+        scene: [],
+        group: [],
+        helper: [],
+        template: [],
+        dashboard: [],
+      },
+      not_read: {
+        dashboards_not_loaded: [],
+        dashboards_drawn_by_home_assistant: [],
+        disabled: { automation: 0, script: 0 },
+        unsure: [],
+        devices_read_in: ["automation", "script"],
+        yaml_template_entities_read_for: ["area", "floor", "label"],
+      },
+    } as XrayImpact,
+    /** Set to make `spook/xray/impact` fail with this error. */
+    refuseXrayImpact: undefined as
       { code: string; message: string } | undefined,
     /** What `spook/xray/energy_today` answers: nothing compiled yet. */
     xrayEnergyToday: {
@@ -724,6 +750,14 @@ export const homeAssistant = (
           throw state.refuseXrayUsageCounts;
         }
         return structuredClone(state.xrayUsageCounts);
+      case "spook/xray/impact":
+        if (state.refuseXrayImpact) {
+          throw state.refuseXrayImpact;
+        }
+        return {
+          ...structuredClone(state.xrayImpact),
+          thing: { device_id: message.device_id, entity_id: null },
+        };
       case "spook/xray/energy_today":
         return structuredClone(state.xrayEnergyToday);
       case "spook/local_icons/inspect":
