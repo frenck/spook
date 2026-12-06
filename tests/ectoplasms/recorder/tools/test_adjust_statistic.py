@@ -61,6 +61,13 @@ _DROP = -20.0
 #: and the read of the confirm.
 _READ_BACK = 3
 
+#: The hour after the hours missing, the way they are while Home
+#: Assistant is off.
+_GAP_END = 30
+
+#: The hours the hour after the gap covers: five missing, and its own.
+_COVERED = 6
+
 #: How many jumps the listing test asks for.
 _LISTED = 3
 
@@ -126,8 +133,13 @@ async def _async_import_meter(
     hours: int,
     change: Callable[[int], float],
     starting_sum: float = 0.0,
+    missing: range = range(0),
 ) -> str:
-    """Put an energy meter in, with this change for each hour this many hours ago."""
+    """Put an energy meter in, with this change for each hour this many hours ago.
+
+    The hours missing get no statistics, the way they do while Home
+    Assistant is off, while the meter counts on.
+    """
     hass.states.async_set(
         _METER,
         "1000",
@@ -142,7 +154,8 @@ async def _async_import_meter(
     total = starting_sum
     for hours_ago in range(hours, 0, -1):
         total += change(hours_ago)
-        rows.append({"start": _hour(hours_ago), "state": total, "sum": total})
+        if hours_ago not in missing:
+            rows.append({"start": _hour(hours_ago), "state": total, "sum": total})
 
     async_import_statistics(hass, _METADATA, rows)
     await async_wait_recording_done(hass)
@@ -684,9 +697,18 @@ async def test_the_oldest_five_minutes_kept_are_never_a_start(
         for jump in listing.data["jumps"]
         if jump["start"] == _hour(_LEAPT + 1).isoformat()
     )
-    last = _hour(_LEAPT + 1) + timedelta(minutes=55)
-    assert hour["five_minute_start"] == last.isoformat()
-    assert hour["five_minute_change"] == _TYPICAL
+    # The purge took the start of that hour, so where its change is, is
+    # not known: nothing is pointed at.
+    assert "five_minute_start" not in hour
+    assert "five_minute_change" not in hour
+
+    leap = next(
+        jump
+        for jump in listing.data["jumps"]
+        if jump["start"] == _hour(_LEAPT).isoformat()
+    )
+    assert leap["five_minute_start"] == (_hour(_LEAPT) + _LEAP_AT).isoformat()
+    assert leap["five_minute_change"] == _LEAP - _TYPICAL
 
 
 async def test_an_adjustment_still_on_its_way_refuses_another(
@@ -1017,3 +1039,97 @@ async def test_the_first_hour_is_never_a_jump_nor_a_start(
         adjustment=UNDO_JUMP,
     )
     assert preview.data["typical_change"] == _TYPICAL
+
+
+async def test_an_hour_after_missing_hours_is_set_against_all_of_them(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the hour after a gap counts as the usage of every hour it covers.
+
+    Home Assistant was off for five hours, and the meter counted on: the
+    hour after shows six hours of usage, which is no jump.
+    """
+    meter = await _async_import_meter(
+        hass, _HOURS, _change, missing=range(_GAP_END + 1, _GAP_END + _COVERED)
+    )
+
+    listing = await call(_NAME, hass_admin_user, statistic_id=meter, limit=_HOURS)
+    after_the_gap = next(
+        jump
+        for jump in listing.data["jumps"]
+        if jump["start"] == _hour(_GAP_END).isoformat()
+    )
+    assert after_the_gap["change"] == _COVERED * _TYPICAL
+    assert after_the_gap["hours_covered"] == _COVERED
+    assert after_the_gap["times_typical"] == 1.0
+    assert listing.data["jumps"][2]["start"] != _hour(_GAP_END).isoformat()
+
+    # Nothing to undo: the typical change of every hour it covers.
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=_hour(_GAP_END).isoformat(),
+        adjustment=UNDO_JUMP,
+    )
+    assert result.error
+    assert "An adjustment of nothing" in result.data["error"]
+
+
+async def test_an_adjustment_in_a_unit_with_an_offset_is_refused(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test +1 °C of a sum kept in °F is refused, not written as +33.8 °F."""
+    rows = []
+    total = 0.0
+    for hours_ago in range(_HOURS, 0, -1):
+        total += _change(hours_ago)
+        rows.append({"start": _hour(hours_ago), "state": total, "sum": total})
+    async_import_statistics(
+        hass,
+        {**_METADATA, "unit_class": "temperature", "unit_of_measurement": "°F"},
+        rows,
+    )
+    await async_wait_recording_done(hass)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=_METER,
+        start_time=_hour(_LEAPT).isoformat(),
+        adjustment=1,
+        unit="°C",
+    )
+
+    assert result.error
+    assert "with the offset" in result.data["error"]
+    assert await _async_change_in(hass, _LEAPT) == _LEAP
+
+
+async def test_an_hour_that_did_not_change_is_not_taken_for_landed(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, meter: str
+) -> None:
+    """Test a tiny adjustment that did not land is not said to have.
+
+    Within the tolerance, the leap of 500 reads the same as 500.0001.
+    """
+
+    def _fail(_task: AdjustStatisticsTask, _instance: Any) -> None:
+        """Fail the way a database error does: logged, and gone."""
+
+    with (
+        patch.object(AdjustStatisticsTask, "run", _fail),
+        patch.object(adjust_statistic, "ADJUSTMENT_TAKES_AT_MOST", 1),
+    ):
+        result = await call(
+            _NAME,
+            hass_admin_user,
+            statistic_id=meter,
+            start_time=_hour(_LEAPT).isoformat(),
+            adjustment=0.0001,
+            confirm=True,
+        )
+
+    assert result.error
+    assert "does not show it" in result.data["error"]
+    assert await _async_change_in(hass, _LEAPT) == _LEAP

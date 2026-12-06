@@ -170,6 +170,19 @@ def _typical(rows: list[dict[str, Any]], hour_start: float) -> tuple[float, str]
     return median(row["change"] for row in changes), ALL_HOURS
 
 
+def _hours_covered(start: float, previous: float | None) -> int:
+    """Return how many hours the change of the hour that starts then covers.
+
+    The recorder works out a change from the row before it, also when hours
+    are missing in between, like while Home Assistant was off: the change
+    is then what the meter did in all of them. One when the row before it
+    was not read.
+    """
+    if previous is None:
+        return 1
+    return max(1, round((start - previous) / _HOUR.total_seconds()))
+
+
 def _oldest(
     hass: HomeAssistant,
     statistic_id: str,
@@ -248,6 +261,9 @@ def _read_moment(
     this_hour = (
         hours.pop() if hours and hours[-1]["start"] == hour.timestamp() else None
     )
+    previous = next(
+        (row["start"] for row in reversed(hours) if row["sum"] is not None), None
+    )
 
     # The first hour is the whole sum: no say in what is typical.
     oldest_hour = _oldest(hass, statistic_id, Statistics)
@@ -269,6 +285,7 @@ def _read_moment(
         **statistic,
         "before": hours,
         "hour": this_hour,
+        "hours_covered": _hours_covered(hour.timestamp(), previous),
         "five_minutes": five_minutes,
         "oldest_hour": oldest_hour,
         "oldest_five_minutes": oldest_five_minutes,
@@ -327,17 +344,47 @@ def _checked(
 def _busiest_five_minutes(statistic: dict[str, Any]) -> dict[float, dict[str, Any]]:
     """Return per hour the five minutes that changed most, where those are kept.
 
-    Not the oldest kept: the recorder counts their change from 0, so it is
-    the whole sum.
+    Not in the hour of the oldest kept: the recorder counts their change
+    from 0, so it is the whole sum, and the purge took the five minutes
+    before them. The jump of that hour may be among those, and the busiest
+    of what is left is then an ordinary five minutes. Starting from those
+    puts a new jump in the five-minute graph. Starting from the hour moves
+    every five minutes kept of it alike, and leaves that graph as it is.
     """
+    oldest = statistic["oldest_five_minutes"]
+    cut_into = None if oldest is None else oldest - oldest % 3600
+
     busiest: dict[float, dict[str, Any]] = {}
     for row in statistic["five_minutes"]:
-        if row["change"] is None or row["start"] == statistic["oldest_five_minutes"]:
-            continue
         hour = row["start"] - row["start"] % 3600
+        if row["change"] is None or hour == cut_into:
+            continue
         if hour not in busiest or abs(row["change"]) > abs(busiest[hour]["change"]):
             busiest[hour] = row
     return busiest
+
+
+def _every_hour_covered(rows: list[dict[str, Any]]) -> dict[float, int]:
+    """Return per hour how many hours its change covers."""
+    covered: dict[float, int] = {}
+    previous: float | None = None
+    for row in rows:
+        if row["sum"] is not None:
+            covered[row["start"]] = _hours_covered(row["start"], previous)
+            previous = row["start"]
+    return covered
+
+
+def _typical_per_hour_of_day(
+    hours: list[dict[str, Any]],
+) -> dict[int, tuple[float, str]]:
+    """Return the typical change of each hour of the day, and what it is from."""
+    typical: dict[int, tuple[float, str]] = {}
+    for row in hours:
+        hour_of_day = _hour_of_day(row["start"])
+        if hour_of_day not in typical and (found := _typical(hours, row["start"])):
+            typical[hour_of_day] = found
+    return typical
 
 
 def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
@@ -346,6 +393,8 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     Typical over the whole window, per hour of the day. A preview works it
     out over the days before the hour instead, so the two can differ.
     """
+    covered = _every_hour_covered(statistic["hours"])
+
     # Never the first hour: the recorder counts its change from 0.
     hours = [
         row
@@ -355,14 +404,11 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     if not hours:
         return {"total_hours": 0, "jumps": []}
 
-    typical: dict[int, tuple[float, str]] = {}
-    for row in hours:
-        hour_of_day = _hour_of_day(row["start"])
-        if hour_of_day not in typical and (found := _typical(hours, row["start"])):
-            typical[hour_of_day] = found
+    typical = _typical_per_hour_of_day(hours)
 
     def _typical_of(row: dict[str, Any]) -> float:
-        return typical[_hour_of_day(row["start"])][0]
+        """Return the typical change over the hours the change of a row covers."""
+        return typical[_hour_of_day(row["start"])][0] * covered[row["start"]]
 
     busiest = _busiest_five_minutes(statistic)
 
@@ -374,13 +420,16 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     jumps: list[dict[str, Any]] = []
     for row in ranked[:limit]:
         usual, worked_out_from = typical[_hour_of_day(row["start"])]
+        expected = _typical_of(row)
         jump: dict[str, Any] = {
             "start": _moment(row["start"]),
             "change": _number(row["change"]),
             "typical_change_in_window": _number(usual),
             "typical_from": worked_out_from,
-            "times_typical": (round(row["change"] / usual, 1) if usual else None),
+            "times_typical": (round(row["change"] / expected, 1) if expected else None),
         }
+        if covered[row["start"]] > 1:
+            jump["hours_covered"] = covered[row["start"]]
         if (five := busiest.get(row["start"])) is not None:
             jump["five_minute_start"] = _moment(five["start"])
             jump["five_minute_change"] = _number(five["change"])
@@ -398,13 +447,31 @@ def _in_display_unit(
     one its unit converter knows.
     """
     display_unit = statistic["unit"]
+    statistic_unit = statistic["statistic_unit"]
+    converter = UNIT_CLASS_TO_UNIT_CONVERTER.get(statistic["unit_class"])
+
+    # The recorder converts the adjustment to the unit it keeps the
+    # statistic in as a value, not as a change: with the offset of a unit
+    # like °F, +1 °C would land as +33.8 °F.
+    if (
+        converter is not None
+        and unit != statistic_unit
+        and unit in converter.VALID_UNITS
+        and statistic_unit in converter.VALID_UNITS
+        and converter.convert(0, unit, statistic_unit) != 0
+    ):
+        return (
+            f"An adjustment in {unit} is converted to {statistic_unit}, the "
+            "unit the recorder keeps the statistic in, with the offset "
+            f"between them. Give it in {statistic_unit}. Nothing was changed."
+        )
+
     if unit == display_unit:
         return adjustment
 
-    converter = UNIT_CLASS_TO_UNIT_CONVERTER.get(statistic["unit_class"])
     if (
         converter is None
-        or statistic["statistic_unit"] not in converter.VALID_UNITS
+        or statistic_unit not in converter.VALID_UNITS
         or unit not in converter.VALID_UNITS
     ):
         return (
@@ -486,6 +553,8 @@ class _Adjustment:
         if (typical := _typical(self.seen["before"], hour["start"])) is not None:
             described["typical_change"] = _number(typical[0])
             described["typical_from"] = typical[1]
+        if self.seen["hours_covered"] > 1:
+            described["hours_covered"] = self.seen["hours_covered"]
         if (latest := self.seen["latest_sum"]) is not None:
             described["latest_sum"] = {
                 "before": _number(latest),
@@ -616,8 +685,9 @@ def _adjustment_asked(
         )
     else:
         # The hour gets the typical change, also when the adjustment starts
-        # at its five minutes: that is the hour the dashboard shows.
-        adjustment = typical[0] - seen["hour"]["change"]
+        # at its five minutes: that is the hour the dashboard shows. Of every
+        # hour its change covers: after a gap, those hours were used too.
+        adjustment = typical[0] * seen["hours_covered"] - seen["hour"]["change"]
 
     if not math.isfinite(adjustment) or adjustment == 0:
         return "An adjustment of nothing changes nothing. Nothing was changed."
@@ -680,12 +750,16 @@ class SpookTool(AbstractSpookTool):
         "change of that hour of the day over those days (the median, of every "
         "hour when there are too few of the same: typical_from says which) "
         "and how many times that it is, and the five minutes within it that "
-        "changed most where those are still kept. With "
+        "changed most where those are still kept. With hours missing before "
+        "an hour, like while Home Assistant was off, its change is what the "
+        "meter did in all of them: hours_covered says how many, and it is "
+        "set against that many typical hours. With "
         "start_time and adjustment it previews: the change in that hour and "
         "the sum from then on, before and after, and a confirm token. "
         "Adjustment 'undo_jump' gives that hour the typical change of the "
-        "same hour of the day in the days before it, so nobody has to work "
-        "it out; the preview says what it was worked out from. Start from the "
+        "same hour of the day in the days before it, times the hours it "
+        "covers, so nobody has to work it out; the preview says what it was "
+        "worked out from. Start from the "
         "five_minute_start when there is one, or the five-minute graph keeps "
         "the jump. This rewrites the statistics the energy dashboard and "
         "statistics graphs read, for good: the only undo is adjusting back. "
@@ -888,7 +962,8 @@ class SpookTool(AbstractSpookTool):
     ) -> ToolResult:
         """Wait for the hour to show the adjustment, barrier after barrier."""
         statistic_id = planned.statistic_id
-        expected = planned.seen["hour"]["change"] + planned.shown
+        before = planned.seen["hour"]["change"]
+        expected = before + planned.shown
         deadline = hass.loop.time() + ADJUSTMENT_TAKES_AT_MOST
         change: float | None = None
         got_to_it = False
@@ -916,9 +991,14 @@ class SpookTool(AbstractSpookTool):
                 _let_go_once_passed(hass, statistic_id, async_queue_barrier(hass))
                 return error(f"The recorder got to the adjustment, and then {after}")
 
+            # Nearer to the change it is after than to the one it was: an
+            # adjustment small next to the hour is within the tolerance of
+            # both, and an hour that did not change is no proof.
             change = ((after or {}).get("hour") or {}).get("change")
-            if change is not None and math.isclose(
-                change, expected, rel_tol=1e-6, abs_tol=1e-6
+            if (
+                change is not None
+                and math.isclose(change, expected, rel_tol=1e-6, abs_tol=1e-6)
+                and abs(change - expected) < abs(change - before)
             ):
                 _let_go(hass, statistic_id)
                 return ToolResult(
