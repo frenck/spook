@@ -436,9 +436,6 @@
             "enable_failed": "Spook woe net wekker wurde 👻\n\nProbearje it sels wer yn te skeakeljen ûnder [Apparaten & tsjinsten](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook bliuwt sliepen 👻\n\nMiste it? Do kinst it op elk momint wekker meitsje ûnder [Apparaten & tsjinsten](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook sweeft om 👻\n\nJou it efkes de tiid om om him hinne te sjen. Alles wat it fynt, komt ûnder [Reparaasjes](/config/repairs) te stean.\n\nDe ekstra aksjes, triggers en betingsten wachtsje op dy yn de automatisearrings- en scriptbewurker. Benijd wat Spook noch mear kin? De [dokumintaasje]({documentation_url}) hat it allegear.\n\nHast wille fan Spook? 👻 In ⭐ op [GitHub]({repository_url}) lit oaren witte dat Spook eins hiel moai is. [Frenck sponsorje]({sponsor_url}) hâldt dit spoek goed fuorre. En syn fergese [nijsbrief]({newsletter_url}), elke twa wiken, hâldt it spoek yn dysels goed fuorre."
-        },
         "step": {
             "user": {
                 "title": "Boe! Dit is Spook, dyn maat 👻",

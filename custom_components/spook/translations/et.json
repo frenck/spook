@@ -436,9 +436,6 @@
             "enable_failed": "Spook ei tahtnud ärgata 👻\n\nProovi see ise uuesti sisse lülitada jaotises [Seadmed ja teenused](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook magab edasi 👻\n\nIgatsed teda? Saad ta igal ajal äratada jaotises [Seadmed ja teenused](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook hõljub ringi 👻\n\nAnna talle hetk ringi vaatamiseks. Kõik, mis ta leiab, ilmub jaotisse [Parandused](/config/repairs).\n\nLisatoimingud, päästikud ja tingimused ootavad sind automatiseeringute ja skriptide redaktorites. Tahad teada, mida Spook veel oskab? [Dokumentatsioonis]({documentation_url}) on kõik kirjas.\n\nMeeldib Spook? 👻 ⭐ [GitHubis]({repository_url}) annab teistele teada, et Spook on tegelikult päris äge. [Frencki toetamine]({sponsor_url}) hoiab selle kummituse kõhu täis. Ja tema tasuta iga kahe nädala tagant ilmuv [uudiskiri]({newsletter_url}) hoiab sinu sisemise kummituse kõhu täis."
-        },
         "step": {
             "user": {
                 "title": "Põõ! Tutvu Spookiga, oma semuga 👻",

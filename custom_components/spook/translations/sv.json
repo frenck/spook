@@ -19,9 +19,6 @@
                 "description": "Spook är redan konfigurerat, men någon har stängt av det. Väcka det?",
                 "title": "Spook sover 👻"
             }
-        },
-        "create_entry": {
-            "spooked": "Spook svävar omkring 👻\n\nGe Spook en stund att se sig omkring. Allt Spook hittar dyker upp under [Reparationer](/config/repairs).\n\nDe extra åtgärderna, utlösarna och villkoren väntar på dig i automations- och skriptredigeraren. Nyfiken på vad mer Spook kan? [Dokumentationen]({documentation_url}) har allt.\n\nGillar du Spook? 👻 En ⭐ på [GitHub]({repository_url}) visar andra att Spook faktiskt är riktigt bra. [Att sponsra Frenck]({sponsor_url}) håller det här spöket välnärt. Och hans gratis [nyhetsbrev]({newsletter_url}) varannan vecka håller ditt inre spöke välnärt."
         }
     },
     "entity": {

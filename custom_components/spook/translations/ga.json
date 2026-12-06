@@ -436,9 +436,6 @@
             "enable_failed": "Ní dhúiseodh Spook 👻\n\nBain triail as é a chasadh air arís tú féin faoi [Gléasanna & seirbhísí](/config/integrations/integration/spook).",
             "kept_sleeping": "Fanann Spook ina chodladh 👻\n\nAn mbraitheann tú uait é? Is féidir leat é a dhúiseacht am ar bith faoi [Gléasanna & seirbhísí](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Tá Spook ag foluain thart 👻\n\nTabhair nóiméad dó breathnú thart. Taispeántar aon rud a aimsíonn sé faoi [Deisiúcháin](/config/repairs).\n\nTá na gníomhartha, na truicir agus na coinníollacha breise ag fanacht leat in eagarthóirí na n-uathoibrithe agus na scripteanna. Fiosrach faoi cad eile is féidir le Spook a dhéanamh? Tá sé go léir sa [doiciméadú]({documentation_url}).\n\nAn dtaitníonn Spook leat? 👻 Cuireann ⭐ ar [GitHub]({repository_url}) in iúl do dhaoine eile go bhfuil Spook go maith i ndáiríre. Coinníonn [urraíocht do Frenck]({sponsor_url}) an taibhse seo cothaithe go maith. Agus coinníonn a [nuachtlitir]({newsletter_url}) saor in aisce gach coicís do thaibhse inmheánach cothaithe go maith."
-        },
         "step": {
             "user": {
                 "title": "Bú! Seo Spook, do chara 👻",

@@ -6,9 +6,6 @@
             "enable_failed": "Spook ville ikke våkne 👻\n\nPrøv å slå den på igjen selv under [Enheter og tjenester](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook fortsetter å sove 👻\n\nSavner du den? Du kan vekke den når som helst under [Enheter og tjenester](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook svever rundt 👻\n\nGi den et øyeblikk til å se seg rundt. Alt den finner vises under [Reparasjoner](/config/repairs).\n\nDe ekstra handlingene, utløserne og betingelsene venter på deg i redigeringsprogrammene for automasjoner og skript. Nysgjerrig på hva Spook ellers kan gjøre? [Dokumentasjonen]({documentation_url}) har alt.\n\nLikte du Spook? 👻 En ⭐ på [GitHub]({repository_url}) lar andre vite at Spook faktisk er ganske bra. [Å sponse Frenck]({sponsor_url}) holder dette spøkelset mett. Og hans gratis [nyhetsbrev]({newsletter_url}) hver fjortende dag holder ditt indre spøkelse mett."
-        },
         "step": {
             "user": {
                 "title": "Bø! Møt Spook, kompisen din 👻",

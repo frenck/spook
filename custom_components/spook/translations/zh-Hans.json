@@ -4,7 +4,20 @@
             "already_spooked": "Spook 已经在这里闹鬼啦 👻\n\n一栋房子有一个幽灵就够了。你可以在[设备与服务](/config/integrations/integration/spook)中找到 Spook。",
             "enabled_existing": "Spook 又醒过来了 👻\n\n给它一点时间四处看看。它发现的任何问题都会显示在[修复](/config/repairs)中。",
             "enable_failed": "Spook 没能醒过来 👻\n\n请尝试在[设备与服务](/config/integrations/integration/spook)中手动重新启用它。",
-            "kept_sleeping": "Spook 继续睡觉 👻\n\n想它了？你随时可以在[设备与服务](/config/integrations/integration/spook)中唤醒它。"
+            "kept_sleeping": "Spook 继续睡觉 👻\n\n想它了？你随时可以在[设备与服务](/config/integrations/integration/spook)中唤醒它。",
+            "not_needed": "这里已经没有需要设置的了：别的东西已经接管了这个设备。",
+            "handed_off": "接下来由 {name} 的设置流程接手。",
+            "not_accepted": "{name} 已安装，但它没有接受这个设备：{reason}\n\n在 Home Assistant 重启之前，Spook 不会再为这个设备推荐它。",
+            "restart_required": "{name} 已安装。重启 Home Assistant 即可开始使用。重启后，Home Assistant 会自己找到这个设备。",
+            "install_failed": "Marketplace 没有安装 {name}：{error}",
+            "start_failed": "{name} 已安装，但它的设置流程没有启动：{error}",
+            "set_up": "{name} 已安装，并已为这个设备完成了自身设置。",
+            "ended_on_its_own": "{name} 已安装。它的设置流程在显示之前就自行结束了。在**设置** > **设备与服务**中找到 {name} 来设置它。",
+            "not_accepted_built_in": "{name} 的设置流程没有接受这个设备：{reason}\n\n在 Home Assistant 重启之前，Spook 不会再为这个设备推荐它。",
+            "start_failed_built_in": "{name} 的设置流程没有启动：{error}",
+            "set_up_built_in": "{name} 已为这个设备完成了自身设置。",
+            "ended_on_its_own_built_in": "{name} 的设置流程在显示之前就自行结束了。在**设置** > **设备与服务**中找到 {name} 来设置它。",
+            "no_infrared_emitter": "{name} 通过红外发射器发送命令，而 Home Assistant 现在没有红外发射器。有了之后，在**设置** > **设备与服务**中找到 {name} 来设置它。"
         },
         "step": {
             "user": {
@@ -18,10 +31,39 @@
                     "keep_sleeping": "让它继续睡"
                 },
                 "title": "Spook 正在睡觉 👻"
+            },
+            "choose": {
+                "title": "选择一个集成",
+                "description": "附近有个设备在广播自己：**{device}**。Home Assistant 没有内置适用于它的集成。Marketplace 中有不止一个为它制作的集成：\n\n{candidates}\n\n它们都是自定义集成，各自由自己的作者制作和维护。Home Assistant 不会审核它们，Spook 也只检查了每个是否适用于这个设备。Spook 不会替你选择：它们按名称排列。看看它们的存储库，然后在下面选择你想要的那个。\n\n目前什么都还没安装。下一步会告诉你所选集成的更多信息。\n\n[Spook 是怎么找到这类设备的]({documentation_url})"
+            },
+            "explain": {
+                "title": "发现：{device}",
+                "description": "附近有个设备在广播自己：**{device}**。Home Assistant 没有内置适用于它的集成。来自 Marketplace 的 **{name}**（作者 {author}）就是一个。\n\n{name} 是一个自定义集成，由 {author} 制作和维护。Home Assistant 不会审核它，Spook 也只检查了它是否适用于这个设备。安装之前，先看看[它的存储库]({repository_url})。\n\n选择**安装**，通过 Marketplace 下载它。在你选择之前，什么都不会安装。装好后，{name} 的设置流程会接手这个设备。\n\n[Spook 是怎么找到这类设备的]({documentation_url})",
+                "submit": "安装"
+            },
+            "explain_built_in": {
+                "title": "发现：{device}",
+                "description": "**{receiver}** 听到了一个遥控器：**{device}**。Home Assistant 内置了适用于它的集成：**{name}**。无需安装。\n\nSpook 识别的是遥控器使用的协议，而不是设备本身。厂商也会为其他品牌做产品，所以遥控器使用的可能是另一家厂商的协议，而不是标签上的那家。如果它和你的设备对得上，就设置它。\n\n选择**设置**来启动 {name} 的设置流程。它会询问要使用哪个发射器或接收器。\n\n[Spook 是怎么找到这类设备的]({documentation_url})",
+                "submit": "设置"
+            },
+            "accept_marketplace_warning": {
+                "title": "先打开 Marketplace",
+                "description": "Marketplace 要求每个人在从中安装任何东西之前先阅读它的警告，而这里还没有人读过。Spook 不会替你回答。\n\n[在 Marketplace 中打开 {name}]({marketplace_url})，阅读警告，然后在那里安装。之后回到这里，选择**继续**。",
+                "submit": "继续"
+            },
+            "install_in_marketplace": {
+                "title": "在 Marketplace 中安装 {name}",
+                "description": "Spook 无法在这里安装 {name}。\n\n[在 Marketplace 中打开它]({marketplace_url})，然后在那里安装。之后回到这里，选择**继续**。",
+                "submit": "继续"
             }
         },
-        "create_entry": {
-            "spooked": "Spook 正在四处飘荡 👻\n\n给它一点时间四处看看。它发现的任何问题都会显示在[修复](/config/repairs)中。\n\n额外的动作、触发条件和条件已经在自动化和脚本编辑器中等着你了。想知道 Spook 还能做什么？[文档]({documentation_url})里都有。\n\n喜欢 Spook 吗？👻 在 [GitHub]({repository_url}) 上点个 ⭐，让大家知道 Spook 其实挺棒的。[赞助 Frenck]({sponsor_url}) 能让这个幽灵吃得饱饱的。而他免费的双周[通讯]({newsletter_url})能让你内心的幽灵也吃得饱饱的。"
+        "error": {
+            "not_installed": "{name} 尚未安装。请先在 Marketplace 中安装，然后选择“继续”。"
+        },
+        "flow_title": "{device}",
+        "progress": {
+            "install": "正在从 Marketplace 安装 {name}。这可能需要一分钟。",
+            "start": "正在启动 {name} 的设置流程。"
         }
     },
     "entity": {
@@ -226,6 +268,34 @@
             },
             "homeassistant_timer": {
                 "name": "计时器"
+            },
+            "happiness_mood": {
+                "name": "心情",
+                "state": {
+                    "over_the_moon": "欣喜若狂",
+                    "happy": "开心",
+                    "okay": "还行",
+                    "uneasy": "不安",
+                    "spooked": "吓坏了"
+                }
+            },
+            "happiness_configuration": {
+                "name": "配置"
+            },
+            "happiness_reliable": {
+                "name": "可靠"
+            },
+            "happiness_up_to_date": {
+                "name": "最新"
+            },
+            "happiness_recoverable": {
+                "name": "可恢复"
+            },
+            "happiness_secure": {
+                "name": "安全"
+            },
+            "happiness_system": {
+                "name": "系统"
             }
         },
         "switch": {
@@ -311,7 +381,7 @@
             "message": "未找到设备 {device_id}。"
         },
         "entity_id_taken": {
-            "message": "实体 ID {entity_id} 已被占用。"
+            "message": "实体标识符 {entity_id} 已被占用。"
         },
         "entity_not_found": {
             "message": "未找到实体 {entity_id}。"
@@ -459,6 +529,333 @@
         },
         "device_disabled_by_integration_entry": {
             "message": "集成条目 {entry} 已被禁用，因此无法启用设备 {device_id}。请改为启用该集成条目。"
+        },
+        "automation_run_no_triggers": {
+            "message": "{entity_id} 没有可用来运行它的已启用触发条件。要在没有触发条件的情况下运行它的动作，请使用 automation.trigger。"
+        },
+        "automation_run_trigger_data_identity": {
+            "message": "触发数据不能设置 {keys}：表明是哪个触发条件的信息，来自运行该自动化所用的触发条件。"
+        },
+        "automation_run_trigger_disabled": {
+            "message": "{entity_id} 的触发条件 {trigger} 已禁用，所以它永远不会触发。它已启用的触发条件有：{triggers}。"
+        },
+        "automation_run_trigger_required": {
+            "message": "{entity_id} 有多个已启用的触发条件，所以请指定用哪一个来运行它：{triggers}。"
+        },
+        "automation_run_unknown_trigger": {
+            "message": "{entity_id} 没有触发条件 {trigger}。它已启用的触发条件有：{triggers}。"
+        },
+        "backup_all_apps_and_apps": {
+            "message": "“包含所有应用”和“包含应用”只能二选一：所有应用已经包含了你指定的那些。"
+        },
+        "backup_apps_and_folders_need_supervisor": {
+            "message": "只有在有 Supervisor 的情况下（比如 Home Assistant Operating System），应用和文件夹才会被放进备份。这个 Home Assistant 只备份它自己：它的设置，以及你需要的话，它的数据库。"
+        },
+        "backup_busy": {
+            "message": "现在正在创建、上传或恢复一个备份（{state}）。一次只能一个：等它完成后再试。"
+        },
+        "backup_busy_stopped_after_failures": {
+            "message": "删除期间开始了备份的创建或恢复，所以其余的不会被删除。还没有删除任何东西，以下备份无法从所有位置删除：{failures}。等它完成后再试。"
+        },
+        "backup_busy_stopped_deleting": {
+            "message": "删除期间开始了备份的创建或恢复，所以其余的不会被删除。已删除：{deleted}。等它完成后再试一次其余的。"
+        },
+        "backup_busy_stopped_deleting_with_failures": {
+            "message": "删除期间开始了备份的创建或恢复，所以其余的不会被删除。已删除：{deleted}。以下备份无法从所有位置删除：{failures}。等它完成后再试一次其余的。"
+        },
+        "backup_create_failed": {
+            "message": "无法创建备份：{error}"
+        },
+        "backup_delete_failed": {
+            "message": "并非所有备份都能从所有位置删除：{failures}。其他的都已删除。"
+        },
+        "backup_incomplete": {
+            "message": "备份 {backup_id} 已创建，但缺少：{missing}。这些无法备份，备份页面会显示原因。"
+        },
+        "backup_location_unknown": {
+            "message": "这个 Home Assistant 中没有备份位置 {locations}。现有的位置是：{available}。"
+        },
+        "backup_locations_not_available": {
+            "message": "自动备份使用的位置现在都不可用：{locations}。它们的集成可能正在启动，或者已不再设置。请指定要改用的位置。"
+        },
+        "backup_no_encryption_key": {
+            "message": "没有可用于加密备份的加密密钥。在设置 > 系统 > 备份中设置自动备份时，Home Assistant 会创建一个。设置自动备份，或者关闭“已加密”来创建不加密的备份。"
+        },
+        "backup_no_location": {
+            "message": "这台机器上现在没有备份位置。请指定存放备份的位置。"
+        },
+        "backup_not_ready": {
+            "message": "Home Assistant 的备份功能还没准备好。等 Home Assistant 启动后再试。"
+        },
+        "backup_not_stored": {
+            "message": "备份 {backup_id} 已创建，但无法存放到：{locations}。备份页面会显示原因。"
+        },
+        "backup_purge_locations_not_listed": {
+            "message": "没有删除任何东西。无法向以下位置获取它们的备份：{locations}。只保存在那里的备份在统计要保留的最新备份时会被漏掉，于是可能会删掉一个更新的备份。等它们回来后再试。"
+        },
+        "backup_purge_without_a_rule": {
+            "message": "请说明要删除哪些备份：给出“保留”、“早于”，或两者都给。"
+        },
+        "backup_starting": {
+            "message": "Home Assistant 还在启动，备份要等它完成。请过一分钟再试。"
+        },
+        "cannot_sign_out_system_user": {
+            "message": "无法登出系统生成的用户：{user_id}。"
+        },
+        "cannot_sign_out_system_token": {
+            "message": "无法登出 {session_id}：Home Assistant 自己在用这个令牌，用于 Supervisor 或某个集成。"
+        },
+        "session_not_found": {
+            "message": "没有 ID 为 {session_id} 的会话或长期访问令牌。"
+        },
+        "logger_integration_not_found": {
+            "message": "未找到集成 {integration}。请使用它的域，比如 hue。"
+        },
+        "cycle_options_unsupported": {
+            "message": "{entity_id} 没有 {options}，所以无法在其中切换。它有：{values}。"
+        },
+        "entity_without_registry_entry": {
+            "message": "实体 {entity_id} 没有注册表条目，所以 Home Assistant 不会为它保存任何设置。没有唯一 ID 的实体（比如某些在 YAML 中创建的实体）就没有注册表条目。"
+        },
+        "fade_everything": {
+            "message": "无法一次渐变所有灯光，也无法停止所有渐变：请指定灯光、区域、设备、楼层或标签。"
+        },
+        "fade_no_brightness": {
+            "message": "无法渐变 {entity_id}：它只能开和关，没有可以渐变的亮度。"
+        },
+        "fade_no_color_temperature": {
+            "message": "无法渐变 {entity_id} 的色温：它没有可以设置的色温。"
+        },
+        "fade_not_a_light": {
+            "message": "无法渐变 {entity_id}：只有灯光能渐变。"
+        },
+        "fade_nothing_asked": {
+            "message": "请说明渐变到哪里：给出亮度、色温，或两者都给。"
+        },
+        "fade_off_color_temperature_only": {
+            "message": "无法渐变 {entity_id}：它是关闭的，而更改它的色温会让它以它自己选的亮度开启。请同时给出要渐变到的亮度。"
+        },
+        "fade_unavailable": {
+            "message": "无法渐变 {entity_id}：它不可用、不存在，或者没有报告自己是开还是关。"
+        },
+        "fade_volume_everything": {
+            "message": "无法一次渐变所有媒体播放器的音量，也无法停止所有音量渐变：请指定媒体播放器、区域、设备、楼层或标签。"
+        },
+        "fade_volume_not_a_media_player": {
+            "message": "无法渐变 {entity_id} 的音量：只有媒体播放器才有可以渐变的音量。"
+        },
+        "file_check_failed": {
+            "message": "没有删除任何东西。无法检查 {path}：{error}。"
+        },
+        "file_delete_failed": {
+            "message": "以下文件无法删除：{failures}。其他的已删除，或者本来就不存在。"
+        },
+        "file_is_a_link": {
+            "message": "没有删除任何东西。{path} 是一个链接：Spook 既不删除链接，也不删除它指向的东西。请改为指定它指向的文件。"
+        },
+        "file_not_a_file": {
+            "message": "没有删除任何东西。{path} 是文件夹，或者其他不是文件的东西。请改为指定其中的文件。"
+        },
+        "file_not_a_folder": {
+            "message": "没有文件夹 {path}。"
+        },
+        "file_path_in_config": {
+            "message": "{path} 位于 Home Assistant 的配置文件夹中。Spook 只会进入 allowlist_external_dirs 中按名称列出的文件夹（比如 www），并且从不进入 .storage。"
+        },
+        "file_path_not_absolute": {
+            "message": "{path} 不是完整路径。请给出以 / 开头的完整路径，比如 /share/nvr-exports。"
+        },
+        "file_path_not_allowed": {
+            "message": "{path} 不在 Home Assistant 允许使用的文件夹中，链接指向的位置或 .. 通往的位置也不在。请把它所在的文件夹添加到配置中的 allowlist_external_dirs。"
+        },
+        "file_read_failed": {
+            "message": "无法读取文件夹 {path}：{error}。与其给出漏掉文件的列表，不如什么都不列。"
+        },
+        "fade_volume_not_supported": {
+            "message": "无法渐变 {entity_id} 的音量：它不能设置音量大小。"
+        },
+        "fade_volume_unavailable": {
+            "message": "无法渐变 {entity_id} 的音量：它不可用，或者不存在。"
+        },
+        "fade_volume_unknown": {
+            "message": "无法渐变 {entity_id} 的音量：它没有报告当前音量，很多播放器在关闭时都不会报告。Spook 不会为此把它打开。"
+        },
+        "hold_cannot_switch": {
+            "message": "无法定时保持 {entity_id}：它不能既开启又关闭。"
+        },
+        "hold_everything": {
+            "message": "无法一次定时保持所有东西：请指定要保持的实体、区域、设备、楼层或标签。"
+        },
+        "hold_hvac_mode_unsupported": {
+            "message": "无法定时保持 {entity_id}：{hvac_mode} 不是它的模式之一（{hvac_modes}）。"
+        },
+        "hold_no_mode": {
+            "message": "无法定时保持 {entity_id}：它的状态是 {state}，而不是某个模式，所以无法确定恢复原样意味着什么。"
+        },
+        "hold_not_on_or_off": {
+            "message": "无法定时保持 {entity_id}：它的状态是 {state}，而不是开或关，所以无法确定恢复原样意味着什么。"
+        },
+        "hold_other_domain": {
+            "message": "无法定时保持 {entity_id}：此动作只能保持 {domain} 实体。"
+        },
+        "hold_unavailable": {
+            "message": "无法定时保持 {entity_id}：它不可用或不存在。"
+        },
+        "http_ip_ban_disabled": {
+            "message": "这个 Home Assistant 关闭了 IP 封禁，所以没有可以列出或解除的封禁。除非在 configuration.yaml 的 `http` 下把 `ip_ban_enabled` 设为 false，否则它是开启的。"
+        },
+        "http_unban_not_saved": {
+            "message": "封禁已解除，直到 Home Assistant 重启，但无法从 {file} 中移除：{error}。如果不移除，重启后封禁会回来。"
+        },
+        "media_source_delete_failed": {
+            "message": "以下文件无法删除：{failures}。其他的已删除，或者本来就不存在。"
+        },
+        "media_source_invalid_id": {
+            "message": "{media_content_id} 不是“我的媒体”中的文件夹或文件。它必须位于某个媒体文件夹（{media_dirs}）中，并且不能指向文件夹之外。"
+        },
+        "media_source_not_a_file": {
+            "message": "没有删除任何东西。以下是文件夹，不是文件：{media_content_ids}。请改为指定其中的文件。"
+        },
+        "media_source_not_a_folder": {
+            "message": "“我的媒体”中没有文件夹 {media_content_id}。"
+        },
+        "media_source_not_local": {
+            "message": "{media_content_id} 不在“我的媒体”（Home Assistant 的本地媒体）中。请给出以 media-source://media_source/ 开头的媒体源 ID。"
+        },
+        "media_source_read_failed": {
+            "message": "无法读取“我的媒体”中的文件夹 {folder}：{error}。与其给出漏掉文件的列表，不如什么都不列。"
+        },
+        "media_source_not_ready": {
+            "message": "Home Assistant 的媒体还没准备好。等 Home Assistant 启动后再试。"
+        },
+        "mobile_app_ask_duplicate_answers": {
+            "message": "不能用两个相同的答案来提问：那样就无法知道按的是哪个按钮。请给每个答案不同的文本。"
+        },
+        "mobile_app_ask_no_push": {
+            "message": "无法向 {device_id} 提问：它的Companion 应用无法接收来自 Home Assistant 的通知。在应用中开启通知，然后再试一次。"
+        },
+        "mobile_app_ask_not_a_mobile_app": {
+            "message": "无法向 {device_id} 提问：它不是装有 Home Assistant Companion 应用的手机或平板。"
+        },
+        "mobile_app_ask_reserved_data": {
+            "message": "通知数据中不能包含 {keys}：这些由 Spook 自己设置，用来找到答案并再次收回问题。"
+        },
+        "mobile_app_ask_unknown_device": {
+            "message": "无法向 {device_id} 提问：没有这个设备。"
+        },
+        "scene_snapshot_everything": {
+            "message": "无法一次给所有东西拍快照：请指定要记录的实体、区域、设备、楼层或标签。"
+        },
+        "scene_snapshot_nothing": {
+            "message": "没有可以作为 {snapshot_id} 拍快照的内容：目标中没有可以记录并稍后恢复的实体。已以该 ID 保存的快照会保留。"
+        },
+        "scene_snapshot_unknown": {
+            "message": "没有以 {snapshot_id} 保存的快照。"
+        },
+        "script_run_at_in_the_past": {
+            "message": "无法在 {at} 启动脚本：这个时间不在未来。要现在启动，请使用“脚本：开启”。"
+        },
+        "script_run_nonexistent_time": {
+            "message": "无法在一个不存在的时间启动脚本。"
+        },
+        "script_variables_not_storable": {
+            "message": "无法用这些变量安排运行，因为 Spook 无法把它们记下来以便在重启后保留：{variables}。请传入普通的值，比如文本、数字、列表和映射。"
+        },
+        "search_entities_without_filters": {
+            "message": "至少按一项来搜索：区域、楼层、标签、设备、域、设备类别或集成。"
+        },
+        "time_zone_in_yaml": {
+            "message": "无法把时区更改为 {time_zone}：这个 Home Assistant 的常规设置写在 configuration.yaml 的 `homeassistant:` 下。请在那里修改，或者把这些设置从 configuration.yaml 中拿掉，以便在设置中或用此动作修改。"
+        },
+        "time_zone_unknown": {
+            "message": "没有名为 {time_zone} 的时区。请使用它在时区数据库中的名称，比如 Europe/Amsterdam 或 America/New_York。"
+        },
+        "timer_set_remaining_idle": {
+            "message": "{entity_id} 没有在运行或暂停，所以没有可设置的剩余时间。请改用 timer.start 动作启动它。"
+        },
+        "timer_set_remaining_too_long": {
+            "message": "这比 {entity_id} 能倒计时的时间还长：它会在最后一个可能的日期之后才结束。"
+        },
+        "update_config_entry_without_changes": {
+            "message": "没有需要更新的内容：请给出新名称，或者是否禁用新实体，或两者都给。"
+        },
+        "update_install_all_failed": {
+            "message": "并非所有更新都能安装：{failures}。其他更新照样进行了。"
+        },
+        "update_no_update_entities": {
+            "message": "目标中没有更新实体。请选择更新，或者包含它们的区域、设备、楼层或标签。"
+        },
+        "zwave_js_driver_not_ready": {
+            "message": "Z-Wave JS 还没有连接到它的网络。等连接上后再试。"
+        },
+        "zwave_js_network_not_loaded": {
+            "message": "Z-Wave 网络 {title} 未加载。加载后才能重建它的路由。"
+        },
+        "zwave_js_no_networks_loaded": {
+            "message": "没有加载任何 Z-Wave 网络，所以没有可重建的路由。"
+        },
+        "zwave_js_no_nodes": {
+            "message": "目标中没有 Z-Wave 设备。请选择 Z-Wave 设备或实体，或者包含它们的区域。"
+        },
+        "zwave_js_node_not_found": {
+            "message": "目标中的某个 Z-Wave 设备不为其网络所知：{error}"
+        },
+        "zwave_js_not_a_network": {
+            "message": "{config_entry_id} 不是 Z-Wave 网络。请选择某个 Z-Wave 网络的集成条目。"
+        },
+        "zwave_js_rebuild_node_routes_failed": {
+            "message": "并非所有设备都重建了路由：{failures}。其他设备照样进行了。"
+        },
+        "zwave_js_rebuild_routes_failed": {
+            "message": "并非所有 Z-Wave 网络都开始重建路由：{failures}。"
+        },
+        "zwave_js_reinterview_node_failed": {
+            "message": "并非所有设备都能被要求重新问询：{failures}。其他设备照样进行了。"
+        },
+        "helper_options_nothing_to_change": {
+            "message": "没有需要更改的内容：请至少给出 {fields} 中的一项。"
+        },
+        "helper_options_not_a_helper": {
+            "message": "{entity_id} 不是 {integration} 辅助元素。"
+        },
+        "helper_options_from_yaml": {
+            "message": "{entity_id} 是在 YAML 中设置的，所以它的设置在你的配置中。请在那里修改。"
+        },
+        "helper_options_refused": {
+            "message": "Home Assistant 没有接受 {entity_id} 的新设置：{error}"
+        },
+        "threshold_needs_a_limit": {
+            "message": "{entity_id} 需要下限、上限，或两者都有。清除它唯一的那个限值，它就没有可比较的东西了。"
+        },
+        "helper_options_same_as_another": {
+            "message": "Home Assistant 没有接受 {entity_id} 的新设置：另一个辅助元素已经有这些设置了。"
+        },
+        "trend_min_samples_above_max": {
+            "message": "{entity_id} 需要 {min_samples} 个样本，却只保留 {max_samples} 个。它将永远无法再做出判断。请至少保留它所需数量的样本。"
+        },
+        "statistics_needs_size_or_age": {
+            "message": "{entity_id} 需要样本数量、最长保留时间，或两者都有。两者都没有的话，它会永远保留所有样本。"
+        },
+        "statistics_keep_last_sample_needs_age": {
+            "message": "{entity_id} 只有设置了最长保留时间，才能保留最后一个样本：保留它就意味着超过该时间也保留。"
+        },
+        "derivative_source_missing": {
+            "message": "{entity_id} 的源 {source} 不在时无法更改：Home Assistant 的对话框不会保留它看不到的源。等 {source} 回来后再试。"
+        },
+        "history_stats_two_of_three": {
+            "message": "{entity_id} 会有开始、结束和时长中的 {count} 项。历史统计传感器恰好需要两项：时段由这两项决定。"
+        },
+        "filter_setting_not_there": {
+            "message": "{entity_id} 是 {filter} 过滤器，它没有 {settings}。没有任何更改。"
+        },
+        "filter_window_is_a_duration": {
+            "message": "{entity_id} 是 {filter} 过滤器：它的窗口大小是一段时长，比如 \"00:05:00\"，而不是样本数量。"
+        },
+        "filter_window_is_samples": {
+            "message": "{entity_id} 是 {filter} 过滤器：它的窗口大小是样本数量，而不是一段时长。"
+        },
+        "filter_lower_bound_above_upper": {
+            "message": "{entity_id} 的下界 {lower_bound} 会高于它的上界 {upper_bound}。那样它就只会给出其中一个界限。请让下界等于或低于上界。"
         }
     },
     "issues": {
@@ -492,11 +889,12 @@
                 "step": {
                     "init": {
                         "title": "组 {group} 中存在未知成员",
-                        "description": "Spook 在你的组中发现了一个幽灵 👻\n\n组 {group} (`{entity_id}`) 包含以下 Home Assistant 无法识别的成员：\n\n{entities}\n\n将其从组中移除，或者保留它们（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
+                        "description": "Spook 在你的组中发现了一个幽灵 👻\n\n组 {group} (`{entity_id}`) 包含以下 Home Assistant 无法识别的成员：\n\n{entities}\n\n对于在界面中创建的组，Spook 可以把标记为已重命名的成员替换为它的新实体标识符。只有当成员被标记为已删除（也就是 Home Assistant 删除了它）时，Spook 才会提供移除选项。其他成员，Spook 无法判断它是真的没了，还是只是还没出现，比如某个仍在启动的集成的实体。这些请你自己检查。\n\n或者全部保留，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
-                            "remove": "移除这些成员",
+                            "remove": "移除已删除的成员",
                             "manage": "让我自己处理",
-                            "ignore": "保留，不要再提示我"
+                            "ignore": "保留，不要再提示我",
+                            "replace": "替换已重命名的成员"
                         }
                     }
                 },
@@ -504,7 +902,8 @@
                     "issue_ignored": "从现在起，Spook 将不再就此组发声。",
                     "not_editable": "此组是在 YAML 中设置的，因此 Spook 无法编辑它。请改为在你的配置中更新此组。",
                     "manage": "你可以在 [辅助元素页面](/config/helpers) 自行管理此组。",
-                    "changed": "自 Spook 上次查看以来，此修复列出的成员已经回来或发生了变化，因此没有从群组中移除任何成员。Spook 会自行再次检查并更新此修复。"
+                    "changed": "此修复列出的成员都不再是既未知又已从 Home Assistant 删除的状态，因此没有从群组中移除任何成员。Spook 会自行再次检查并更新此修复。",
+                    "renamed_changed": "此修复列出的已重命名成员都不再是既未知又被重命名为同一实体的状态，因此群组没有任何变化。Spook 会自行再次检查并更新此修复。"
                 }
             }
         },
@@ -588,7 +987,7 @@
                 "step": {
                     "init": {
                         "title": "空区域：{area}",
-                        "description": "区域 {area} 没有关联的设备、实体，也没有针对它的自动化或脚本。\n\n移除它，或者保留它（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
+                        "description": "区域 {area} 没有设备，没有实体，也没有任何地方提到它。\n\n移除它，或者保留它（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
                             "remove": "移除此空区域",
                             "ignore": "保留，不要再提示我",
@@ -609,7 +1008,7 @@
                 "step": {
                     "init": {
                         "title": "空楼层：{floor}",
-                        "description": "楼层 {floor} 没有任何关联区域，也没有针对它的自动化或脚本。\n\n移除它，或者保留它（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
+                        "description": "楼层 {floor} 没有区域，也没有任何地方提到它。\n\n移除它，或者保留它（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
                             "remove": "移除此空楼层",
                             "ignore": "保留，不要再提示我",
@@ -630,9 +1029,9 @@
                 "step": {
                     "init": {
                         "title": "能源仪表盘中使用了未知实体",
-                        "description": "Spook 在你的能源仪表盘中发现了一个幽灵 👻\n\n能源仪表盘引用了以下 Home Assistant 无法识别的实体：\n\n{entities}\n\n这通常发生在能源配置中使用的实体被重命名或移除之后。是重命名了？那就打开[设置 > 仪表盘 > 能源](/config/energy)，选择新的实体，这样它的历史记录会继续留在仪表盘上。\n\n已经永久移除了？Spook 可以帮你把它们从能源配置中移除。缺失的电表会连同它的能源来源或设备一起移除，缺失的价格或费用只会被清空。之后仪表盘将不再显示被移除内容的历史记录，但统计数据本身会保留。\n\nSpook 👻 你的好哥们。",
+                        "description": "Spook 在你的能源仪表盘中发现了一个幽灵 👻\n\n能源仪表盘引用了以下 Home Assistant 无法识别的实体：\n\n{entities}\n\n这通常发生在能源配置中使用的实体被重命名或移除之后。是重命名了？那就打开[设置 > 仪表盘 > 能源](/config/energy)，选择新的实体，这样它的历史记录会继续留在仪表盘上。\n\n已经永久移除了？Spook 可以帮你把标记为已删除的实体从能源配置中移除：这些是 Home Assistant 删除的。缺失的电表会连同它的能源来源或设备一起移除，缺失的价格或费用只会被清空。之后仪表盘将不再显示被移除内容的历史记录，但统计数据本身会保留。\n\n其他实体，Spook 无法判断它是真的没了，还是只是还没出现，比如某个仍在启动的集成的传感器。这些留给你自己检查。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
-                            "remove": "从能源配置中移除这些",
+                            "remove": "从能源配置中移除已删除的实体",
                             "manage": "让我自己来",
                             "ignore": "保留，不要再提示我"
                         }
@@ -641,7 +1040,8 @@
                 "abort": {
                     "issue_ignored": "从现在起，Spook 将不再就这些实体发声。",
                     "manage": "你可以在[能源配置](/config/energy)中自行更新或移除它们。",
-                    "nothing_to_remove": "这些实体都已不再是未知的，因此没有移除任何内容。它们可能已经回来了，或者有人已经修改了能源配置。"
+                    "nothing_to_remove": "这些实体都不再是既未知又已从 Home Assistant 删除的状态，因此没有移除任何内容。它们可能已经回来了，或者有人已经修改了能源配置。",
+                    "recorder_did_not_answer": "记录器没有及时回应 Spook，所以 Spook 无法再次检查，也没有移除任何内容。请过一会儿再试。"
                 }
             }
         },
@@ -659,9 +1059,9 @@
                 "step": {
                     "init": {
                         "title": "最大值/最小值辅助元素 {helper} 中使用了未知成员",
-                        "description": "Spook 在你的辅助元素中发现了一个幽灵 👻\n\n最大值/最小值辅助元素 {helper} (`{entity_id}`) 组合了以下 Home Assistant 无法识别的成员：\n\n{sources}\n\n移除它们以便辅助元素继续使用剩余成员，或者保留它们（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
+                        "description": "Spook 在你的辅助元素中发现了一个幽灵 👻\n\n最大值/最小值辅助元素 {helper} (`{entity_id}`) 组合了以下 Home Assistant 无法识别的成员：\n\n{sources}\n\n只有当成员被标记为已删除（也就是 Home Assistant 删除了它）时，Spook 才会提供移除选项。之后辅助元素会继续使用剩下的成员。其他成员，Spook 无法判断它是真的没了，还是只是还没出现，比如某个仍在启动的集成的传感器。这些请你自己检查。\n\n或者全部保留，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
-                            "remove": "移除这些成员",
+                            "remove": "移除已删除的成员",
                             "manage": "让我自己处理",
                             "ignore": "保留，不要再提示我"
                         }
@@ -670,7 +1070,7 @@
                 "abort": {
                     "issue_ignored": "从现在起，Spook 将不再就此辅助元素发声。",
                     "manage": "你可以在 [辅助元素页面](/config/helpers) 自行管理此辅助元素。",
-                    "changed": "自 Spook 上次查看以来，此修复列出的成员已经回来或发生了变化，因此没有从辅助元素中移除任何成员。Spook 会自行再次检查并更新此修复。",
+                    "changed": "此修复列出的成员都不再是既未知又已从 Home Assistant 删除的状态，因此没有从辅助元素中移除任何成员。Spook 会自行再次检查并更新此修复。",
                     "too_few_members": "最大值/最小值辅助元素需要至少两个成员，因此移除缺失的成员会导致成员过少。请自行在 [辅助元素页面](/config/helpers) 重新配置或移除该辅助元素。"
                 }
             }
@@ -693,7 +1093,8 @@
                     "issue_ignored": "从现在起，Spook 将不再就这些统计数据发声。",
                     "manage": "你可以在[统计页面](/config/tools/statistics)自行清除它们。",
                     "nothing_to_clear": "列表中已经没有需要清除的项目，因此没有丢弃任何内容。要么这些统计数据又有了对应的实体，要么它们已经不存在了。",
-                    "clearing_took_too_long": "Spook 已请求清除这些统计数据，但记录器还没有报告完成。该任务已在队列中，很可能会完成，因此在 Spook 再次检查之前，此修复会继续保留。"
+                    "clearing_took_too_long": "Spook 已请求清除这些统计数据，但记录器还没有报告完成。该任务已在队列中，很可能会完成，因此在 Spook 再次检查之前，此修复会继续保留。",
+                    "recorder_did_not_answer": "记录器没有及时回应 Spook，所以 Spook 无法再次检查，也没有丢弃任何内容。请过一会儿再试。"
                 }
             }
         },
@@ -703,9 +1104,9 @@
                 "step": {
                     "init": {
                         "title": "{person} 追踪了未知的设备追踪器",
-                        "description": "Spook 在你的人员设置中发现了一个幽灵 👻\n\n{person} 正在追踪以下 Home Assistant 无法识别的设备追踪器：\n\n{device_trackers}\n\n这通常发生在设备追踪器被重命名或其集成被移除时。\n\n将其从 {person} 中移除，或者保留它们（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
+                        "description": "Spook 在你的人员设置中发现了一个幽灵 👻\n\n{person} 正在追踪以下 Home Assistant 无法识别的设备追踪器：\n\n{device_trackers}\n\n这通常发生在设备追踪器被重命名或其集成被移除时。\n\n只有当设备追踪器被标记为已删除（也就是 Home Assistant 删除了它）时，Spook 才会提供移除选项。其他设备追踪器，Spook 无法判断它是真的没了，还是只是还没出现，比如某个仍在启动的集成的设备追踪器。这些请你自己检查。\n\n或者全部保留，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
-                            "remove": "移除这些设备追踪器",
+                            "remove": "移除已删除的设备追踪器",
                             "ignore": "保留，不要再提示我",
                             "manage": "让我自己处理"
                         }
@@ -714,7 +1115,8 @@
                 "abort": {
                     "issue_ignored": "从现在起，Spook 将不再就此人员发声。",
                     "not_editable": "此人员是在 YAML 中设置的，因此 Spook 无法编辑它。请改为在你的配置中更新此人员。",
-                    "manage": "你可以在 [人员页面](/config/person) 自行管理此人员。"
+                    "manage": "你可以在 [人员页面](/config/person) 自行管理此人员。",
+                    "changed": "此修复列出的设备追踪器都不再是既未知又已从 Home Assistant 删除的状态，因此没有移除任何内容。Spook 会自行再次检查并更新此修复。"
                 }
             }
         },
@@ -744,7 +1146,7 @@
                 "step": {
                     "init": {
                         "title": "辅助元素 {helper} 中使用了未知源实体",
-                        "description": "Spook 在你的辅助元素中发现了一个幽灵 👻\n\n辅助元素 {helper} (`{domain}`, `{entity_id}`) 引用了以下 Home Assistant 无法识别的源实体：\n\n{sources}\n\n如果没有源实体，此辅助元素将无法工作。{usage}\n\n移除该辅助元素，或者保留它（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
+                        "description": "Spook 在你的辅助元素中发现了一个幽灵 👻\n\n辅助元素 {helper} (`{domain}`, `{entity_id}`) 引用了以下 Home Assistant 无法识别的源实体：\n\n{sources}\n\n如果没有源实体，此辅助元素将无法工作。{usage}\n\n只有当 Home Assistant 删除了所有这些源实体时，Spook 才会提供移除该辅助元素的选项。还没出现的源实体（比如某个仍在启动的集成的传感器）和已经没了的看起来一模一样，Spook 分不出来。这种情况就需要你自己检查。\n\n或者保留它，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
                             "remove": "移除此辅助元素",
                             "manage": "让我自己处理",
@@ -755,7 +1157,7 @@
                 "abort": {
                     "issue_ignored": "从现在起，Spook 将不再就此辅助元素发声。",
                     "manage": "你可以在 [辅助元素页面](/config/helpers) 自行管理此辅助元素。",
-                    "changed": "自 Spook 上次查看以来，此辅助元素的源已经发生了变化，因此该辅助元素被保留了下来。Spook 会自行再次检查并更新此修复。"
+                    "changed": "自 Spook 上次查看以来，此辅助元素的源已经发生了变化，或者 Home Assistant 已不再有删除它们的记录，因此该辅助元素被保留了下来。Spook 会自行再次检查并更新此修复。"
                 }
             }
         },
@@ -785,7 +1187,7 @@
                 "step": {
                     "init": {
                         "title": "未使用的标签：{label}",
-                        "description": "标签 {label} 未应用于任何实体、设备或区域，也没有任何自动化或脚本针对它。\n\n移除它，或者保留它（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
+                        "description": "标签 {label} 未应用于任何实体、设备或区域，也没有任何地方提到它。\n\n移除它，或者保留它（Spook 将不再提示）。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
                             "remove": "移除此未使用的标签",
                             "ignore": "保留，不要再提示我",
@@ -843,15 +1245,15 @@
         },
         "lovelace_unknown_service_references": {
             "title": "仪表盘 {dashboard} 中使用了未知动作",
-            "description": "Spook 在你的仪表盘中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下仪表盘：\n\n[{dashboard}]({edit})\n\n该仪表盘执行了以下 Home Assistant 无法识别的动作：\n\n{services}\n\n\n\n使用这些动作的按钮或卡片在点击时不会有任何反应。这通常发生在脚本被重命名或删除，或者某个集成被删除之后。要修复此错误，请[编辑该仪表盘]({edit})并移除或替换这些不存在的动作。\n\nSpook 👻 你的好哥们。"
+            "description": "Spook 在你的仪表盘中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下仪表盘：\n\n[{dashboard}]({edit})\n\n该仪表盘执行了以下 Home Assistant 无法识别的动作：\n\n{services}\n\n\n\n使用这些动作的按钮或卡片在按下时不会有任何反应。这通常发生在脚本被重命名或删除，或者某个集成被删除之后。要修复此错误，请[编辑该仪表盘]({edit})并移除或替换这些不存在的动作。\n\nSpook 👻 你的好哥们。"
         },
         "homekit_unknown_entity_references": {
             "title": "HomeKit 桥接器 {bridge} 中使用了未知实体",
-            "description": "Spook 在你的 HomeKit 桥接器中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下 HomeKit 桥接器：\n\n{bridge}\n\n该桥接器列出了以下 Home Assistant 无法识别的实体：\n\n{entities}\n\n\n\nHomeKit 不会跟随被重命名的实体。被包含的实体在重命名或删除后会从“家庭”App 中消失。被排除的实体在重命名后会重新出现在其中。\n\n要修复此错误，请前往 [HomeKit Bridge 集成](/config/integrations/integration/homekit)，在此桥接器上选择**配置**，然后重新选择实体。\n\nSpook 👻 你的好哥们。"
+            "description": "Spook 在你的 HomeKit 桥接器中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下 HomeKit 桥接器：\n\n{bridge}\n\n该桥接器列出了以下 Home Assistant 无法识别的实体：\n\n{entities}\n\n\n\nHomeKit 不会跟随被重命名的实体。被包含的实体在重命名或删除后会从“家庭”App 中消失。被排除的实体在重命名后会重新出现在其中。关联到配件的传感器（比如它的电池或门铃）消失时，会把配件的这一部分也一起带走。\n\n要修复此错误，请前往 [HomeKit Bridge 集成](/config/integrations/integration/homekit)，在此桥接器上选择**配置**，然后重新选择实体。HomeKit 会自行把传感器关联到配件，而**配置**中不会显示这些关联：把传感器原来的实体标识符改回去，或者移除这个桥接器再重新添加。\n\nSpook 👻 你的好哥们。"
         },
         "homekit_unknown_entity_references_yaml": {
             "title": "HomeKit 桥接器 {bridge} 中使用了未知实体",
-            "description": "Spook 在你的 HomeKit 桥接器中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下 HomeKit 桥接器：\n\n{bridge}\n\n该桥接器列出了以下 Home Assistant 无法识别的实体：\n\n{entities}\n\n\n\nHomeKit 不会跟随被重命名的实体。被包含的实体在重命名或删除后会从“家庭”App 中消失。被排除的实体在重命名后会重新出现在其中。\n\n此桥接器是在你的 YAML 配置中设置的。要修复此错误，请编辑 `homekit:` 下此桥接器的 `filter`，并移除或更正这些实体。\n\nSpook 👻 你的好哥们。"
+            "description": "Spook 在你的 HomeKit 桥接器中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下 HomeKit 桥接器：\n\n{bridge}\n\n该桥接器列出了以下 Home Assistant 无法识别的实体：\n\n{entities}\n\n\n\nHomeKit 不会跟随被重命名的实体。被包含的实体在重命名或删除后会从“家庭”App 中消失。被排除的实体在重命名后会重新出现在其中。关联到配件的传感器（比如它的电池或门铃）消失时，会把配件的这一部分也一起带走。\n\n此桥接器是在你的 YAML 配置中设置的。要修复此错误，请编辑 `homekit:` 下此桥接器的 `filter`，并移除或更正这些实体。关联的传感器在它所关联配件的 `entity_config` 中。\n\nSpook 👻 你的好哥们。"
         },
         "unknown_area_sensors_temperature": {
             "title": "区域 {area} 的温度传感器未知",
@@ -859,7 +1261,7 @@
                 "step": {
                     "init": {
                         "title": "区域 {area} 的温度传感器未知",
-                        "description": "Spook 在你的区域中发现了一个幽灵 👻\n\n区域 {area} 使用了一个 Home Assistant 无法识别的温度传感器：\n\n{entities}\n\nHome Assistant 只在选择该传感器时检查它，所以当它被移除或重命名后，该区域仍然指向一个不存在的东西。Assist 和区域卡片将无法再从中获取温度读数。\n\n清除此设置，以便重新选择传感器；或者保留它，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
+                        "description": "Spook 在你的区域中发现了一个幽灵 👻\n\n区域 {area} 使用了一个 Home Assistant 无法识别的温度传感器：\n\n{entities}\n\nHome Assistant 只在选择该传感器时检查它，所以当它被移除或重命名后，该区域仍然指向一个不存在的东西。Assist 和区域卡片将无法再从中获取温度读数。\n\n只有当传感器被标记为已删除（也就是 Home Assistant 删除了它）时，Spook 才会提供清除此设置的选项。否则 Spook 无法判断它是真的没了，还是只是还没出现，比如某个仍在启动的集成的传感器。这种情况请你自己检查。\n\n或者保留此设置，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
                             "remove": "清除此设置",
                             "manage": "让我自己处理",
@@ -870,7 +1272,7 @@
                 "abort": {
                     "issue_ignored": "从现在起，Spook 将不再就此区域发声。",
                     "manage": "你可以在[区域页面](/config/areas/dashboard)中此区域的设置里选择其他传感器。",
-                    "changed": "自 Spook 上次查看以来，这个传感器已经回来，或者设置已指向别处，因此没有清除任何内容。Spook 会自行再次检查并更新此修复。"
+                    "changed": "自 Spook 上次查看以来，这个传感器已经回来了，或者不再被认定为已删除，或者设置已指向别处。因此没有清除任何内容。Spook 会自行再次检查并更新此修复。"
                 }
             }
         },
@@ -880,7 +1282,7 @@
                 "step": {
                     "init": {
                         "title": "区域 {area} 的湿度传感器未知",
-                        "description": "Spook 在你的区域中发现了一个幽灵 👻\n\n区域 {area} 使用了一个 Home Assistant 无法识别的湿度传感器：\n\n{entities}\n\nHome Assistant 只在选择该传感器时检查它，所以当它被移除或重命名后，该区域仍然指向一个不存在的东西。Assist 和区域卡片将无法再从中获取湿度读数。\n\n清除此设置，以便重新选择传感器；或者保留它，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
+                        "description": "Spook 在你的区域中发现了一个幽灵 👻\n\n区域 {area} 使用了一个 Home Assistant 无法识别的湿度传感器：\n\n{entities}\n\nHome Assistant 只在选择该传感器时检查它，所以当它被移除或重命名后，该区域仍然指向一个不存在的东西。Assist 和区域卡片将无法再从中获取湿度读数。\n\n只有当传感器被标记为已删除（也就是 Home Assistant 删除了它）时，Spook 才会提供清除此设置的选项。否则 Spook 无法判断它是真的没了，还是只是还没出现，比如某个仍在启动的集成的传感器。这种情况请你自己检查。\n\n或者保留此设置，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
                             "remove": "清除此设置",
                             "manage": "让我自己处理",
@@ -891,7 +1293,7 @@
                 "abort": {
                     "issue_ignored": "从现在起，Spook 将不再就此区域发声。",
                     "manage": "你可以在[区域页面](/config/areas/dashboard)中此区域的设置里选择其他传感器。",
-                    "changed": "自 Spook 上次查看以来，这个传感器已经回来，或者设置已指向别处，因此没有清除任何内容。Spook 会自行再次检查并更新此修复。"
+                    "changed": "自 Spook 上次查看以来，这个传感器已经回来了，或者不再被认定为已删除，或者设置已指向别处。因此没有清除任何内容。Spook 会自行再次检查并更新此修复。"
                 }
             }
         },
@@ -901,9 +1303,9 @@
                 "step": {
                     "init": {
                         "title": "区域 {area} 的温度和湿度传感器未知",
-                        "description": "Spook 在你的区域中发现了一个幽灵 👻\n\n区域 {area} 使用了 Home Assistant 无法识别的温度传感器和湿度传感器：\n\n{entities}\n\nHome Assistant 只在选择这些传感器时检查它们，所以当它们被移除或重命名后，该区域仍然指向不存在的东西。Assist 和区域卡片将无法再从中获取读数。\n\n清除这些设置，以便重新选择传感器；或者保留它们，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
+                        "description": "Spook 在你的区域中发现了一个幽灵 👻\n\n区域 {area} 使用了 Home Assistant 无法识别的温度传感器和湿度传感器：\n\n{entities}\n\nHome Assistant 只在选择这些传感器时检查它们，所以当它们被移除或重命名后，该区域仍然指向不存在的东西。Assist 和区域卡片将无法再从中获取读数。\n\n只有当传感器被标记为已删除（也就是 Home Assistant 删除了它）时，Spook 才会提供清除对应设置的选项。其他传感器，Spook 无法判断它是真的没了，还是只是还没出现，比如某个仍在启动的集成的传感器。这些请你自己检查。\n\n或者保留这些设置，Spook 将不再提示。\n\nSpook 👻 你的好哥们。",
                         "menu_options": {
-                            "remove": "清除这些设置",
+                            "remove": "清除已删除传感器的设置",
                             "manage": "让我自己处理",
                             "ignore": "保留，不要再提示我"
                         }
@@ -912,7 +1314,7 @@
                 "abort": {
                     "issue_ignored": "从现在起，Spook 将不再就此区域发声。",
                     "manage": "你可以在[区域页面](/config/areas/dashboard)中此区域的设置里选择其他传感器。",
-                    "changed": "自 Spook 上次查看以来，这些传感器已经回来，或者设置已指向别处，因此没有清除任何内容。Spook 会自行再次检查并更新此修复。"
+                    "changed": "自 Spook 上次查看以来，这些传感器都不再是既未知又已从 Home Assistant 删除的状态，或者设置已指向别处。因此没有清除任何内容。Spook 会自行再次检查并更新此修复。"
                 }
             }
         },
@@ -925,8 +1327,8 @@
             "title": "在以下自动化中使用了未知状态：{automation}"
         },
         "automation_unknown_trigger_id_references": {
-            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化检查以下触发条件 ID，但它自己的触发条件都没有这些 ID：\n\n{trigger_ids}\n\n\n\n检查一个没有任何触发条件会传递的 ID，结果总是一样：要求它的触发条件永远不会通过，因此它所保护的部分永远不会运行，也没有任何提示。触发条件 ID 区分大小写，没有自己 ID 的触发条件以它在列表中的位置作为 ID，从 `0` 开始计数。要修复此问题，请[编辑此自动化]({edit})并使用其某个触发条件的 ID，或者给触发条件设置自动化所要求的 ID。\n\nSpook 👻 你的好哥们。",
-            "title": "在以下自动化中使用了未知触发条件 ID：{automation}"
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化检查以下触发条件标识符，但它自己的触发条件都没有这些 ID：\n\n{trigger_ids}\n\n\n\n检查一个没有任何触发条件会传递的 ID，结果总是一样：要求它的触发条件永远不会通过，因此它所保护的部分永远不会运行，也没有任何提示。触发条件标识符 区分大小写，没有自己 ID 的触发条件以它在列表中的位置作为 ID，从 `0` 开始计数。要修复此问题，请[编辑此自动化]({edit})并使用其某个触发条件的 ID，或者给触发条件设置自动化所要求的 ID。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中使用了未知触发条件标识符：{automation}"
         },
         "lovelace_unknown_attribute_references": {
             "description": "Spook 在你的仪表盘中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下仪表盘：\n\n[{dashboard}]({edit})\n\n该仪表盘显示或检查以下属性，但这些实体并没有这些属性。现在没有，这类实体本身也不提供，记录器所记得的历史中也从未出现过：\n\n{attributes}\n\n\n\n显示一个从不出现的属性的卡片会一直是空的，检查它的可见性条件或筛选器永远不会通过。两者都不会告诉你。要修复此问题，请[编辑该仪表盘]({edit})并使用实体拥有的属性。\n\nSpook 👻 你的好哥们。",
@@ -954,7 +1356,7 @@
         },
         "automation_never_true_templates": {
             "title": "以下自动化中有永远无法通过的模板：{automation}",
-            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化包含以下模板，无论家里发生什么，它们都永远无法通过：\n\n{templates}\n\n\n\n模板条件只有在渲染出 `true` 时才会通过，`wait_template` 也一样，除非它稍后变成可被视为真的值。模板触发条件在模板变成可被视为真的值时触发，例如 `true`、`on`、`yes` 或 `1`。由于写法的原因，这些模板总是渲染出别的东西。常见原因：\n\n- 模板外面加了引号。`>-` 块会把引号当作文本，于是引号出现在结果中。\n- 完全没有模板分隔符，所以文本被原样使用。\n- 把 YAML 粘贴到了模板字段中。\n- Jinja 中的 YAML `#` 注释，Jinja 会把它当作文本输出。\n- 条件渲染出 `on` 而不是 `true`。\n\n没有任何提示：条件永远不会通过，等待只会在超时后结束，触发条件永远不会触发。要修复此问题，请[编辑此自动化]({edit})并让模板在应该通过时渲染出 `true`。\n\nSpook 👻 你的好哥们。"
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化包含以下模板，无论家里发生什么，它们都永远无法通过：\n\n{templates}\n\n\n\n模板条件只有在渲染出 `true` 时才会通过，`wait_template` 也一样，除非它稍后变成可被视为真的值。模板触发条件在模板变成可被视为真的值时触发，例如 `true`、`on`、`yes` 或 `1`。由于写法的原因，这些模板总是渲染出别的东西。常见原因：\n\n- 模板外面加了引号。`>-` 块会把引号当作文本，于是引号出现在结果中。\n- 完全没有模板分隔符，所以文本被原样使用。\n- 把 YAML 粘贴到了模板字段中。\n- Jinja 中的 YAML `#` 注释，Jinja 会把它当作文本输出。\n- 条件渲染出 `on` 而不是 `true`。\n- 在状态触发条件的 `to`、`from`、`not_to` 或 `not_from` 中，或状态条件的 `state` 中使用了模板。Home Assistant 从不渲染这些字段：它直接拿文本本身和状态比较，而没有任何状态会是这段文本。使用模板的 `to`、`from` 或 `state` 永远不会匹配，使用模板的 `not_to` 或 `not_from` 什么也排除不了。请改用模板触发条件或模板条件。状态条件也接受输入辅助元素的实体标识符，比如 `input_select.mode`，并与它的状态比较。\n\n没有任何提示：条件永远不会通过，等待只会在超时后结束，触发条件永远不会触发，或者对于使用模板的 `not_to` 或 `not_from`，每次变化都会触发。要修复此问题，请[编辑此自动化]({edit})并让模板在应该通过时渲染出 `true`。\n\nSpook 👻 你的好哥们。"
         },
         "automation_unknown_config_entry_references": {
             "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化向其动作传递了以下集成条目，但 Home Assistant 无法识别它们，或者它们属于与动作要求不同的集成：\n\n{config_entries}\n\nHome Assistant 会在该步骤运行时拒绝它们。这通常发生在某个集成被移除后又重新添加时：它获得了一个新的集成条目，以及新的 ID。\n\n要修复此错误，请[编辑此自动化]({edit})并在这些动作中重新选择集成条目。\n\nSpook 👻 你的好哥们。",
@@ -981,7 +1383,7 @@
             "title": "在以下仪表盘中使用了未知主题：{dashboard}"
         },
         "script_never_true_templates": {
-            "description": "Spook 在你的脚本中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下脚本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此脚本包含以下模板，无论家里发生什么，它们都永远无法通过：\n\n{templates}\n\n\n\n模板条件只有在渲染出 `true` 时才会通过，`wait_template` 也一样，除非它稍后变成可被视为真的值。`wait_for_trigger` 中的模板触发条件在模板变成可被视为真的值时触发，例如 `true`、`on`、`yes` 或 `1`。由于写法的原因，这些模板总是渲染出别的东西。常见原因：\n\n- 模板外面加了引号。`>-` 块会把引号当作文本，于是引号出现在结果中。\n- 完全没有模板分隔符，所以文本被原样使用。\n- 把 YAML 粘贴到了模板字段中。\n- Jinja 中的 YAML `#` 注释，Jinja 会把它当作文本输出。\n- 条件渲染出 `on` 而不是 `true`。\n\n没有任何提示：条件永远不会通过，等待只会在超时后结束。要修复此问题，请[编辑脚本]({edit})并让模板在应该通过时渲染出 `true`。\n\nSpook 👻 你的好哥们。",
+            "description": "Spook 在你的脚本中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下脚本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此脚本包含以下模板，无论家里发生什么，它们都永远无法通过：\n\n{templates}\n\n\n\n模板条件只有在渲染出 `true` 时才会通过，`wait_template` 也一样，除非它稍后变成可被视为真的值。`wait_for_trigger` 中的模板触发条件在模板变成可被视为真的值时触发，例如 `true`、`on`、`yes` 或 `1`。由于写法的原因，这些模板总是渲染出别的东西。常见原因：\n\n- 模板外面加了引号。`>-` 块会把引号当作文本，于是引号出现在结果中。\n- 完全没有模板分隔符，所以文本被原样使用。\n- 把 YAML 粘贴到了模板字段中。\n- Jinja 中的 YAML `#` 注释，Jinja 会把它当作文本输出。\n- 条件渲染出 `on` 而不是 `true`。\n- 在状态触发条件的 `to`、`from`、`not_to` 或 `not_from` 中，或状态条件的 `state` 中使用了模板。Home Assistant 从不渲染这些字段：它直接拿文本本身和状态比较，而没有任何状态会是这段文本。使用模板的 `to`、`from` 或 `state` 永远不会匹配，使用模板的 `not_to` 或 `not_from` 什么也排除不了。请改用模板触发条件或模板条件。状态条件也接受输入辅助元素的实体标识符，比如 `input_select.mode`，并与它的状态比较。\n\n没有任何提示：条件永远不会通过，等待只会在超时后结束，或者对于使用模板的 `not_to` 或 `not_from`，任何变化都会让等待结束。要修复此问题，请[编辑脚本]({edit})并让模板在应该通过时渲染出 `true`。\n\nSpook 👻 你的好哥们。",
             "title": "以下脚本中有永远无法通过的模板：{script}"
         },
         "script_unknown_config_entry_references": {
@@ -1014,7 +1416,170 @@
         },
         "lovelace_public_www_files": {
             "title": "任何人都能下载的文件：{folder}",
-            "description": "Spook 在你的 `www` 文件夹中发现了一个幽灵 👻\n\nHome Assistant 会在 `/local/` 下提供 `www` 文件夹中的所有内容，不要求任何人登录。文件夹 `{folder}` 中有 {count} 个文件不是仪表盘代码，也没有任何仪表盘或主题使用它们：\n\n{files}\n\n\n\n这通常是因为某个集成把文件存放在这里，以便在仪表盘上显示，例如摄像头快照或 3D 打印预览。任何能访问你的 Home Assistant、并且知道或猜到文件名的人，都可以下载这些文件。\n\n要修复此问题，请找出是哪个集成在写入此文件夹，以及它能否把文件存放到其他地方。如果这些文件公开也没关系，请忽略此修复，Spook 将不再管这个文件夹。\n\nSpook 👻 你的好哥们。"
+            "description": "Spook 在你的 `www` 文件夹中发现了一个幽灵 👻\n\nHome Assistant 会在 `/local/` 下提供 `www` 文件夹中的所有内容，不要求任何人登录。文件夹 `{folder}` 中有 {count} 个文件不是仪表盘代码，Spook 也没找到任何指向它们的链接：\n\n{files}\n\n\n\nSpook 查看了你的仪表盘和主题、实体图片和其他状态属性、自动化和脚本，以及集成和辅助元素的设置。这些之外的地方可能仍在使用这些文件。\n\n这通常是因为某个集成把文件存放在这里，以便在仪表盘上显示，例如摄像头快照或 3D 打印预览。任何能访问你的 Home Assistant、并且知道或猜到文件名的人，都可以下载这些文件。\n\n要修复此问题，请找出是哪个集成在写入此文件夹，以及它能否把文件存放到其他地方。这些文件在 Spook 没查看的地方被使用，或者公开也没关系？忽略此修复，Spook 将不再管这个文件夹。\n\nSpook 👻 你的好哥们。"
+        },
+        "automation_limited_template_functions": {
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化的一些模板由 Home Assistant 在受限环境中渲染，而它们使用了以下在该环境中不允许的内容：\n\n{limited_functions}\n\n\n\n有几种模板是在设置自动化或创建条件时渲染的，所处的环境中没有任何查询你家里情况的东西，比如 `states`、`is_state` 或 `now`：`trigger_variables`，事件触发条件的 `event_type`、`event_data` 和 `context`，时间触发条件的 `at`，MQTT 触发条件的 `topic`，以及触发条件或非独立步骤的条件中使用模板的 `enabled`。在这些地方使用它们每次都会失败：\n\n- 在 `trigger_variables` 中：所有触发条件都无法设置，自动化永远不会运行。\n- 在触发条件中：该触发条件无法设置，永远不会触发。\n- 在动作中某个条件的 `enabled` 中：它所在的步骤每次都会失败。\n- 在 `wait_for_trigger` 的触发条件中：该触发条件无法设置，如果一个都设置不了，等待会立即结束。\n\n要修复此问题，请[编辑此自动化]({edit})。触发条件在任何东西运行之前就已设置，所以对于 `trigger_variables` 和触发条件本身，请使用固定值，或者改为在会变化的东西上触发。对于条件的 `enabled`，改为在旁边放一个模板条件。对于 `wait_for_trigger` 的触发条件，在它之前用一个 `variables` 步骤算出这个值。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中使用了受限模板不能使用的函数：{automation}"
+        },
+        "automation_split_device_event_triggers": {
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化的事件触发条件在等待来自某个设备的事件，而该设备已被 Home Assistant 拆分为每个集成一个设备：\n\n{split_device_event_triggers}\n\n\n\n从 Home Assistant 2026.8 起，属于多个集成的设备会拆分为每个集成一个设备，每个都有自己的 ID。旧的 ID 不再对应任何设备。集成会用新设备的 ID 触发事件，所以这些触发条件永远不会触发，也没有任何提示。要修复此问题，请[编辑此自动化]({edit})，在每个这些触发条件的事件数据中，把旧的 `device_id` 替换为上面列出的、发送该事件的设备的 ID。动作中的任何 `wait_for_trigger` 也一样处理。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中有针对已拆分设备的事件触发条件：{automation}"
+        },
+        "automation_split_device_references": {
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化使用了已被 Home Assistant 拆分为每个集成一个设备的设备：\n\n{split_devices}\n\n\n\n从 Home Assistant 2026.8 起，属于多个集成的设备会拆分为每个集成一个设备，每个都有自己的 ID。旧的 ID 不再对应任何设备。目前 Home Assistant 仍会把它转给取代它的设备，所以这还能用。到 Home Assistant 2027.8 就不会了，从那时起，使用这些旧 ID 的东西将不起任何作用。要修复此问题，请[编辑此自动化]({edit})并重新选择设备：编辑器会提供取代旧设备的那个设备。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中使用了已拆分的设备：{automation}"
+        },
+        "automation_state_compared_with_number": {
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化的模板把实体的原始状态与数字，或与 `true`、`false` 进行比较：\n\n{states_compared}\n\n\n\n状态始终是文本，即使看起来像数字，所以它永远不会等于数字，也不会等于 `true` 或 `false`。这个检查总是为假，用 `!=` 或 `not in` 时总是为真，而且没有任何提示。所以它所在的触发条件、条件或步骤永远不会按字面意思工作。要修复此问题，请[编辑此自动化]({edit})并与文本比较，比如 `states('sensor.people_home') == '2'` 或 `is_state('switch.kitchen', 'on')`，或者先把状态转换为数字：`states('sensor.people_home') | int(0) == 2`。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中将状态与数字比较：{automation}"
+        },
+        "automation_state_used_as_number": {
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化的模板直接把实体的原始状态当作数字使用：\n\n{states_as_numbers}\n\n\n\n状态始终是文本，即使看起来像数字，而文本不能与数字比较，也不能和数字一起计算。Jinja 每次执行到这里都会停下，所以它所在的触发条件、条件或步骤每次都会失败。要修复此问题，请[编辑此自动化]({edit})，先把状态转换为数字，并为它不是数字的情况（比如 `unknown`）提供一个默认值：`states('sensor.temperature') | float(0) > 20`，整数则用 `| int(0)`。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中将状态当作数字使用：{automation}"
+        },
+        "automation_unknown_template_functions": {
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化的模板调用了以下 Home Assistant 中没有的内容：\n\n{functions}\n\n\n\nJinja 每次执行到这样的调用都会停下，所以它所在的触发条件、条件或步骤每次都会失败。这通常是拼写错误，比如本想写 `states()` 却写成了 `state()`，或者是来自其他模板语言或某个已不再安装的集成的函数。要修复此问题，请[编辑此自动化]({edit})并使用 Home Assistant 中有的函数，或者安装提供该函数的集成。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中使用了未知的模板函数：{automation}"
+        },
+        "automation_unknown_template_variables": {
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化的模板读取了以下名称，但没有任何地方给它们赋值：\n\n{variables}\n\n\n\nHome Assistant 会把这样的名称渲染为空并继续执行，所以每次自动化运行时，用它进行的查询什么也找不到，用它进行的比较结果也总是一样。再往下读一层，比如 `sensor.temperature`，就会报错停止。这通常是没加引号的文本，比如本想写 `'off'` 却写成了 `off`，或者是自动化从未设置的变量。要修复此问题，请[编辑此自动化]({edit})，给文本加上引号，或者在 `variables` 下给变量赋值。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中使用了未知的模板变量：{automation}"
+        },
+        "automation_wrong_domain_targets": {
+            "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自动化把实体交给了只作用于另一类实体的动作：\n\n{targets}\n\n\n\n像 `input_number.set_value` 这样的动作只作用于 `input_number` 实体。交给它一个 `number` 实体，它什么也不会做。Home Assistant 只会在日志中记录该实体缺失或当前不可用，而自动化会继续执行，就好像成功了一样。要修复此问题，请[编辑此自动化]({edit})，使用该实体所属类型的动作，比如对 `number` 实体使用 `number.set_value`，或者把本来想交给该动作的实体交给它。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下自动化中使用了错误类型的实体：{automation}"
+        },
+        "energy_unknown_solar_forecasts": {
+            "title": "能源仪表盘中使用了未知的太阳能预测",
+            "fix_flow": {
+                "step": {
+                    "init": {
+                        "title": "能源仪表盘中使用了未知的太阳能预测",
+                        "description": "Spook 在你的能源仪表盘中发现了一个幽灵 👻\n\n你的太阳能发电从以下集成条目获取预测，而这些集成条目已不存在：\n\n{config_entries}\n\n这通常发生在太阳能预测集成（比如 Forecast.Solar）被移除时。Home Assistant 会把它的 ID 留在能源配置中，而能源仪表盘会悄无声息地不显示它的预测。能源配置只列出仍然存在的预测，所以你在那里没有可以取消勾选的东西。\n\n重新添加了这个集成？它会得到一个新的集成条目和新的 ID。在[设置 > 仪表盘 > 能源](/config/energy)中你的太阳能板下选择它。\n\nSpook 可以帮你把已经不在的预测从能源配置中移除。你的太阳能板及其历史记录会保留。\n\nSpook 👻 你的好哥们。",
+                        "menu_options": {
+                            "remove": "从能源配置中移除它们",
+                            "manage": "让我自己来",
+                            "ignore": "保留，不要再提示我"
+                        }
+                    }
+                },
+                "abort": {
+                    "issue_ignored": "从现在起，Spook 将不再就这些太阳能预测发声。",
+                    "manage": "你可以在[能源配置](/config/energy)中选择另一个太阳能预测。已经不在的预测不会列在那里，所以只有 Spook 能把它们移除。",
+                    "nothing_to_remove": "这些预测都已不再是在能源配置中却没有集成条目的状态，因此没有移除任何内容。可能有人已经修改了能源配置。"
+                }
+            }
+        },
+        "lovelace_unknown_device_references": {
+            "description": "Spook 在你的仪表盘中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下仪表盘：\n\n{dashboard}\n\n此仪表盘以以下 Home Assistant 无法识别的设备为目标：\n\n{devices}\n\n\n\n以 Home Assistant 不认识的设备为目标，什么也触及不到：动作对它不起作用，卡片也不显示它的任何内容。这通常发生在设备被移除或被新设备取代时。要修复此错误，请[编辑该仪表盘]({edit})并移除这些不存在的设备，或者重新选择设备。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下仪表盘中使用了未知设备：{dashboard}"
+        },
+        "lovelace_unknown_floor_references": {
+            "description": "Spook 在你的仪表盘中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下仪表盘：\n\n{dashboard}\n\n此仪表盘以以下 Home Assistant 无法识别的楼层为目标：\n\n{floors}\n\n\n\n以 Home Assistant 不认识的楼层为目标，什么也触及不到：动作在那里不起作用，卡片也不显示它的任何内容。这通常发生在楼层被重命名或移除时。要修复此错误，请[编辑该仪表盘]({edit})并移除这些不存在的楼层，或者选择一个存在的楼层。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下仪表盘中使用了未知楼层：{dashboard}"
+        },
+        "lovelace_unknown_label_references": {
+            "description": "Spook 在你的仪表盘中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下仪表盘：\n\n{dashboard}\n\n此仪表盘以以下 Home Assistant 无法识别的标签为目标：\n\n{labels}\n\n\n\n以 Home Assistant 不认识的标签为目标，什么也触及不到：动作在那里不起作用，卡片也不显示它的任何内容。这通常发生在标签被重命名或移除时。要修复此错误，请[编辑该仪表盘]({edit})并移除这些不存在的标签，或者选择一个存在的标签。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下仪表盘中使用了未知标签：{dashboard}"
+        },
+        "script_limited_template_functions": {
+            "description": "Spook 在你的脚本中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下脚本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此脚本的一些模板由 Home Assistant 在受限环境中渲染，而它们使用了以下在该环境中不允许的内容：\n\n{limited_functions}\n\n\n\n有几种模板是在创建条件时，或 `wait_for_trigger` 设置其触发条件时渲染的，所处的环境中没有任何查询你家里情况的东西，比如 `states`、`is_state` 或 `now`：条件中使用模板的 `enabled`，以及在 `wait_for_trigger` 的触发条件中，事件触发条件的 `event_type`、`event_data` 和 `context`，时间触发条件的 `at`，MQTT 触发条件的 `topic`，以及使用模板的 `enabled`。在这些地方使用它们每次都会失败：\n\n- 在条件的 `enabled` 中：它所在的步骤每次都会失败。\n- 在 `wait_for_trigger` 的触发条件中：该触发条件无法设置，如果一个都设置不了，等待会立即结束。\n\n要修复此问题，请[编辑脚本]({edit})。对于条件的 `enabled`，改为在旁边放一个模板条件。对于 `wait_for_trigger` 的触发条件，在它之前用一个 `variables` 步骤算出这个值。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下脚本中使用了受限模板不能使用的函数：{script}"
+        },
+        "script_split_device_references": {
+            "description": "Spook 在你的脚本中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下脚本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此脚本使用了已被 Home Assistant 拆分为每个集成一个设备的设备：\n\n{split_devices}\n\n\n\n从 Home Assistant 2026.8 起，属于多个集成的设备会拆分为每个集成一个设备，每个都有自己的 ID。旧的 ID 不再对应任何设备。目前 Home Assistant 仍会把它转给取代它的设备，所以这还能用。到 Home Assistant 2027.8 就不会了，从那时起，使用这些旧 ID 的东西将不起任何作用。要修复此问题，请[编辑脚本]({edit})并重新选择设备：编辑器会提供取代旧设备的那个设备。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下脚本中使用了已拆分的设备：{script}"
+        },
+        "script_state_compared_with_number": {
+            "description": "Spook 在你的脚本中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下脚本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此脚本的模板把实体的原始状态与数字，或与 `true`、`false` 进行比较：\n\n{states_compared}\n\n\n\n状态始终是文本，即使看起来像数字，所以它永远不会等于数字，也不会等于 `true` 或 `false`。这个检查总是为假，用 `!=` 或 `not in` 时总是为真，而且没有任何提示。所以它所在的步骤永远不会按字面意思工作。要修复此问题，请[编辑脚本]({edit})并与文本比较，比如 `states('sensor.people_home') == '2'` 或 `is_state('switch.kitchen', 'on')`，或者先把状态转换为数字：`states('sensor.people_home') | int(0) == 2`。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下脚本中将状态与数字比较：{script}"
+        },
+        "script_state_used_as_number": {
+            "description": "Spook 在你的脚本中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下脚本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此脚本的模板直接把实体的原始状态当作数字使用：\n\n{states_as_numbers}\n\n\n\n状态始终是文本，即使看起来像数字，而文本不能与数字比较，也不能和数字一起计算。Jinja 每次执行到这里都会停下，所以它所在的步骤每次都会失败。要修复此问题，请[编辑脚本]({edit})，先把状态转换为数字，并为它不是数字的情况（比如 `unknown`）提供一个默认值：`states('sensor.temperature') | float(0) > 20`，整数则用 `| int(0)`。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下脚本中将状态当作数字使用：{script}"
+        },
+        "script_unknown_template_functions": {
+            "description": "Spook 在你的脚本中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下脚本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此脚本的模板调用了以下 Home Assistant 中没有的内容：\n\n{functions}\n\n\n\nJinja 每次执行到这样的调用都会停下，所以它所在的步骤每次都会失败。这通常是拼写错误，比如本想写 `states()` 却写成了 `state()`，或者是来自其他模板语言或某个已不再安装的集成的函数。要修复此问题，请[编辑脚本]({edit})并使用 Home Assistant 中有的函数，或者安装提供该函数的集成。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下脚本中使用了未知的模板函数：{script}"
+        },
+        "script_wrong_domain_targets": {
+            "description": "Spook 在你的脚本中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下脚本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此脚本把实体交给了只作用于另一类实体的动作：\n\n{targets}\n\n\n\n像 `input_number.set_value` 这样的动作只作用于 `input_number` 实体。交给它一个 `number` 实体，它什么也不会做。Home Assistant 只会在日志中记录该实体缺失或当前不可用，而脚本会继续执行，就好像成功了一样。要修复此问题，请[编辑脚本]({edit})，使用该实体所属类型的动作，比如对 `number` 实体使用 `number.set_value`，或者把本来想交给该动作的实体交给它。\n\nSpook 👻 你的好哥们。",
+            "title": "在以下脚本中使用了错误类型的实体：{script}"
+        },
+        "spook_tools_not_selected": {
+            "title": "未选择 Spook 的工具：{name}",
+            "description": "Spook 在你的助手中发现了一个幽灵 👻\n\n在 {name} 中，以下助手选择了 **Home Assistant** API，但没有选择 **Spook** API：\n\n{assistants}\n\nSpook 为助手提供的工具以前是随 Home Assistant 的管理员 API（也就是 **Home Assistant** API）一起提供的。现在它们是一个独立的 API：**Spook**，与 **Assist** 和 **Home Assistant** 并列，助手只有在选择了 **Spook** 后才能获得这些工具。\n\n要让它们重新获得 Spook 的工具，请[打开 {name}]({edit})，在每个助手的设置中，在 **Home Assistant** 旁边选择 **Spook** API。\n\n不需要在那里使用 Spook 的工具？忽略此问题即可。\n\nSpook 👻 你的好哥们。"
+        },
+        "spook_unusable_icon_files": {
+            "title": "Spook 无法使用的图标文件：{file}",
+            "description": "Spook 在你的图标中发现了一个幽灵 👻\n\n你配置中 `{folder}` 文件夹里的每个 SVG 文件都是一个图标，以 `{icon}` 的形式使用。Spook 无法把这个文件变成图标：\n\n`{folder}/{file}`：{reason}。\n\n在它能用之前，`{icon}` 在任何使用它的地方都显示为空白。\n\n图标用一种颜色填充绘制，最多再加一个浅色图层：双色图标中的半透明路径，颜色相同。所以 Spook 只从文件中提取路径，其他一概不要：不要圆形、矩形或文本，不要描边，不要渐变，不要变换，不要裁剪、蒙版或样式表。大多数绘图软件都能把所有形状和描边转换为路径，比如 Inkscape 中的“对象转化成路径”和“描边转化成路径”，或 Figma 中的“轮廓化描边”和“拼合”。文件名就是图标名：小写字母、数字，单词之间用连字符。\n\n要修复此问题，请修改或替换这个文件。Spook 会在一分钟内注意到。本来就不是图标？把它移出这个文件夹。\n\nSpook 👻 你的好哥们。"
+        },
+        "template_never_true_templates": {
+            "description": "Spook 在你的模板辅助元素中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板辅助元素：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n此模板辅助元素的动作中包含以下模板，无论家里发生什么，它们都永远无法通过：\n\n{templates}\n\n\n\n模板条件只有在渲染出 `true` 时才会通过，`wait_template` 也一样，除非它稍后变成可被视为真的值。`wait_for_trigger` 中的模板触发条件在模板变成可被视为真的值时触发，例如 `true`、`on`、`yes` 或 `1`。由于写法的原因，这些模板总是渲染出别的东西。常见原因：\n\n- 模板外面加了引号。`>-` 块会把引号当作文本，于是引号出现在结果中。\n- 完全没有模板分隔符，所以文本被原样使用。\n- 把 YAML 粘贴到了模板字段中。\n- Jinja 中的 YAML `#` 注释，Jinja 会把它当作文本输出。\n- 条件渲染出 `on` 而不是 `true`。\n- 在状态触发条件的 `to`、`from`、`not_to` 或 `not_from` 中，或状态条件的 `state` 中使用了模板。Home Assistant 从不渲染这些字段：它直接拿文本本身和状态比较，而没有任何状态会是这段文本。使用模板的 `to`、`from` 或 `state` 永远不会匹配，使用模板的 `not_to` 或 `not_from` 什么也排除不了。请改用模板触发条件或模板条件。状态条件也接受输入辅助元素的实体标识符，比如 `input_select.mode`，并与它的状态比较。\n\n没有任何提示：条件永远不会通过，所以动作就停在那里，等待只会在超时后结束，或者对于使用模板的 `not_to` 或 `not_from`，任何变化都会让等待结束。要修复此问题，请[编辑该模板辅助元素]({edit})并让模板在应该通过时渲染出 `true`。\n\nSpook 👻 你的好哥们。",
+            "title": "模板辅助元素 {helper} 中有永远无法通过的模板"
+        },
+        "template_never_true_templates_yaml": {
+            "description": "Spook 在你的模板实体中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板实体：\n\n{name} (`{entity_id}`)\n\n此模板实体的触发条件、条件或动作中包含以下模板，无论家里发生什么，它们都永远无法通过：\n\n{templates}\n\n\n\n模板条件只有在渲染出 `true` 时才会通过，`wait_template` 也一样，除非它稍后变成可被视为真的值。模板触发条件在模板变成可被视为真的值时触发，例如 `true`、`on`、`yes` 或 `1`。由于写法的原因，这些模板总是渲染出别的东西。常见原因：\n\n- 模板外面加了引号。`>-` 块会把引号当作文本，于是引号出现在结果中。\n- 完全没有模板分隔符，所以文本被原样使用。\n- 把 YAML 粘贴到了模板字段中。\n- Jinja 中的 YAML `#` 注释，Jinja 会把它当作文本输出。\n- 条件渲染出 `on` 而不是 `true`。\n- 在状态触发条件的 `to`、`from`、`not_to` 或 `not_from` 中，或状态条件的 `state` 中使用了模板。Home Assistant 从不渲染这些字段：它直接拿文本本身和状态比较，而没有任何状态会是这段文本。使用模板的 `to`、`from` 或 `state` 永远不会匹配，使用模板的 `not_to` 或 `not_from` 什么也排除不了。请改用模板触发条件或模板条件。状态条件也接受输入辅助元素的实体标识符，比如 `input_select.mode`，并与它的状态比较。\n\n没有任何提示：触发条件永远不会触发，条件永远不会通过，所以实体永远不会更新，动作就停在那里，等待只会在超时后结束。而使用模板的 `not_to` 或 `not_from` 则会在每次变化时触发或结束等待。\n\n该模板实体是在你的 YAML 配置中设置的。要修复此问题，请在配置的 `template:` 部分编辑它，让模板在应该通过时渲染出 `true`，然后重新加载模板实体。\n\nSpook 👻 你的好哥们。",
+            "title": "模板实体 {name} 中有永远无法通过的模板"
+        },
+        "template_unknown_area_references": {
+            "description": "Spook 在你的模板辅助元素中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板辅助元素：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n它引用了以下 Home Assistant 无法识别的区域：\n\n{areas}\n\n\n\n查询不存在区域的模板什么也得不到，以它为目标的动作会跳过它。两者都不会告诉你。要修复此问题，请[编辑该模板辅助元素]({edit})并移除这些不存在的区域。\n\nSpook 👻 你的好哥们。",
+            "title": "模板辅助元素 {helper} 中使用了未知区域"
+        },
+        "template_unknown_area_references_yaml": {
+            "description": "Spook 在你的模板实体中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板实体：\n\n{name} (`{entity_id}`)\n\n它引用了以下 Home Assistant 无法识别的区域：\n\n{areas}\n\n\n\n查询不存在区域的模板什么也得不到，以它为目标的动作会跳过它。两者都不会告诉你。\n\n该模板实体是在你的 YAML 配置中设置的。要修复此问题，请在配置的 `template:` 部分编辑它，移除这些不存在的区域，然后重新加载模板实体。\n\nSpook 👻 你的好哥们。",
+            "title": "模板实体 {name} 中使用了未知区域"
+        },
+        "template_unknown_device_references": {
+            "description": "Spook 在你的模板辅助元素中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板辅助元素：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n它引用了以下 Home Assistant 无法识别的设备：\n\n{devices}\n\n\n\n这通常发生在设备被移除时。查询不存在设备的模板什么也得不到，以它为目标的动作会跳过它。关联到它的辅助元素会失去这个关联。这些都不会告诉你。要修复此问题，请[编辑该模板辅助元素]({edit})并移除这些不存在的设备。\n\nSpook 👻 你的好哥们。",
+            "title": "模板辅助元素 {helper} 中使用了未知设备"
+        },
+        "template_unknown_device_references_yaml": {
+            "description": "Spook 在你的模板实体中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板实体：\n\n{name} (`{entity_id}`)\n\n它引用了以下 Home Assistant 无法识别的设备：\n\n{devices}\n\n\n\n这通常发生在设备被移除时。查询不存在设备的模板什么也得不到，以它为目标的动作会跳过它。两者都不会告诉你。\n\n指定了不存在设备的设备触发条件、条件或动作更糟。它暂时还能用，但 Home Assistant 在加载模板实体时会检查这些。如果是设备动作，下次重新加载或重启时会把这个模板实体排除在外。如果是设备触发条件或条件，下次重新加载模板实体会整体失败，重启后它们一个都不会加载。\n\n该模板实体是在你的 YAML 配置中设置的。要修复此问题，请在配置的 `template:` 部分编辑它，移除这些不存在的设备，然后重新加载模板实体。\n\nSpook 👻 你的好哥们。",
+            "title": "模板实体 {name} 中使用了未知设备"
+        },
+        "template_unknown_floor_references": {
+            "description": "Spook 在你的模板辅助元素中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板辅助元素：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n它引用了以下 Home Assistant 无法识别的楼层：\n\n{floors}\n\n\n\n查询不存在楼层的模板什么也得不到，以它为目标的动作会跳过它。两者都不会告诉你。要修复此问题，请[编辑该模板辅助元素]({edit})并移除这些不存在的楼层。\n\nSpook 👻 你的好哥们。",
+            "title": "模板辅助元素 {helper} 中使用了未知楼层"
+        },
+        "template_unknown_floor_references_yaml": {
+            "description": "Spook 在你的模板实体中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板实体：\n\n{name} (`{entity_id}`)\n\n它引用了以下 Home Assistant 无法识别的楼层：\n\n{floors}\n\n\n\n查询不存在楼层的模板什么也得不到，以它为目标的动作会跳过它。两者都不会告诉你。\n\n该模板实体是在你的 YAML 配置中设置的。要修复此问题，请在配置的 `template:` 部分编辑它，移除这些不存在的楼层，然后重新加载模板实体。\n\nSpook 👻 你的好哥们。",
+            "title": "模板实体 {name} 中使用了未知楼层"
+        },
+        "template_unknown_label_references": {
+            "description": "Spook 在你的模板辅助元素中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板辅助元素：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n它引用了以下 Home Assistant 无法识别的标签：\n\n{labels}\n\n\n\n查询不存在标签的模板什么也得不到，以它为目标的动作会跳过它。两者都不会告诉你。要修复此问题，请[编辑该模板辅助元素]({edit})并移除这些不存在的标签。\n\nSpook 👻 你的好哥们。",
+            "title": "模板辅助元素 {helper} 中使用了未知标签"
+        },
+        "template_unknown_label_references_yaml": {
+            "description": "Spook 在你的模板实体中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板实体：\n\n{name} (`{entity_id}`)\n\n它引用了以下 Home Assistant 无法识别的标签：\n\n{labels}\n\n\n\n查询不存在标签的模板什么也得不到，以它为目标的动作会跳过它。两者都不会告诉你。\n\n该模板实体是在你的 YAML 配置中设置的。要修复此问题，请在配置的 `template:` 部分编辑它，移除这些不存在的标签，然后重新加载模板实体。\n\nSpook 👻 你的好哥们。",
+            "title": "模板实体 {name} 中使用了未知标签"
+        },
+        "template_unknown_state_references": {
+            "description": "Spook 在你的模板辅助元素中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板辅助元素：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n此模板辅助元素等待或检查以下状态，而对应的实体永远不会处于这些状态。它们不是这类实体可能有的状态，不在实体提供的选项中，记录器记住的内容里也从未出现过：\n\n{states}\n\n\n\n要求实体处于它永远不会处于的状态的模板永远不会为真，它某个动作中检查这种状态的条件也永远不会通过。两者都不会告诉你。状态区分大小写：`On` 不是 `on`。要修复此问题，请[编辑该模板辅助元素]({edit})并使用实体可能处于的状态。\n\nSpook 👻 你的好哥们。",
+            "title": "模板辅助元素 {helper} 中使用了未知状态"
+        },
+        "template_unknown_state_references_yaml": {
+            "description": "Spook 在你的模板实体中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板实体：\n\n{name} (`{entity_id}`)\n\n此模板实体等待或检查以下状态，而对应的实体永远不会处于这些状态。它们不是这类实体可能有的状态，不在实体提供的选项中，记录器记住的内容里也从未出现过：\n\n{states}\n\n\n\n要求实体处于它永远不会处于的状态的模板永远不会为真，等待这种状态的触发条件永远不会触发，检查这种状态的条件也永远不会通过。它们都不会告诉你。状态区分大小写：`On` 不是 `on`。\n\n该模板实体是在你的 YAML 配置中设置的。要修复此问题，请在配置的 `template:` 部分编辑它，使用实体可能处于的状态，然后重新加载模板实体。\n\nSpook 👻 你的好哥们。",
+            "title": "模板实体 {name} 中使用了未知状态"
+        },
+        "unknown_integration_entities": {
+            "title": "未知集成的实体：{domain}",
+            "description": "Spook 在你的实体中发现了一个幽灵 👻\n\nHome Assistant 找不到集成 `{domain}`，但仍保留着它的以下实体：\n\n{entities}\n\n已经没有任何东西提供这些实体，而 Home Assistant 会一直保留它们，直到你移除。原因是以下之一：\n\n- 它已从 `custom_components` 中移除。\n- Home Assistant 屏蔽了它的版本。\n- 它的清单文件无法读取。\n\n对于后两种情况，Home Assistant 每次启动都会记录一条错误。\n\n还在用它？重新安装它，或者安装一个 Home Assistant 不屏蔽的版本，然后重启 Home Assistant。不再需要了？在[实体页面](/config/entities)上逐个移除这些实体：选择它，打开它的设置，然后选择**删除**。\n\nSpook 👻 你的好哥们。"
+        },
+        "unknown_integration_option_references": {
+            "title": "集成选项中的未知实体：{title}",
+            "description": "Spook 在你的集成中发现了一个幽灵 👻\n\n{title}（{integration}）的选项中指定了以下已经不在的实体：\n\n{entities}\n\n选项中的实体被删除或重命名时，没有任何东西会通知集成。所以它会继续使用一个已经不在的实体，而且什么也不说。\n\n要修复此问题，请打开 [{integration} 集成](/config/integrations/integration/{domain})，在 {title} 上选择**配置**，然后选择它现在应该使用的实体。Spook 不会修改其他集成的选项。\n\n只有当 Home Assistant 删除了实体，或者 Spook 看到它被重命名时，Spook 才会在这里报告。只是缺失的实体可能还在路上，或者根本就不是实体。\n\nSpook 👻 你的好哥们。"
+        },
+        "unknown_yaml_helper_sources": {
+            "title": "YAML 辅助元素 {helper} 中使用了未知的源实体",
+            "description": "Spook 在你的辅助元素中发现了一个幽灵 👻\n\n辅助元素 {helper} (`{domain}`, `{entity_id}`) 是在 YAML 中设置的，它依赖以下 Home Assistant 无法识别的源实体：\n\n{sources}\n\n如果没有源实体，此辅助元素将无法工作。还没出现的源实体（比如某个仍在启动的集成的传感器）看起来一模一样。如果是这种情况，等源实体出现后，此修复会自己消失。\n\n要修复此问题，请在你的 YAML 配置中修改该辅助元素：让它指向一个存在的实体，或者移除该辅助元素。然后重启 Home Assistant，或者如果该辅助元素可以重新加载，就重新加载它。\n\nSpook 👻 你的好哥们。"
+        },
+        "unused_custom_integrations": {
+            "title": "未使用的自定义集成：{integration}"
+        },
+        "unused_custom_integrations_by_hand": {
+            "title": "未使用的自定义集成：{integration}"
         }
     },
     "services": {
@@ -1129,7 +1694,7 @@
                     "description": "要添加实体的区域 ID。"
                 },
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要添加到该区域的实体 ID（或实体列表）。"
                 }
             }
@@ -1139,7 +1704,7 @@
             "description": "从区域中移除实体。由于一个实体只能属于一个区域，此调用无需指定区域。请注意，调用后该实体仍可能属于提供它的设备所在的区域。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要从其移除区域信息的实体 ID（或实体列表）。"
                 }
             }
@@ -1231,7 +1796,7 @@
                     "description": "要更新的实体。"
                 },
                 "new_entity_id": {
-                    "name": "新实体 ID",
+                    "name": "新实体标识符",
                     "description": "实体的新 ID。"
                 }
             }
@@ -1252,11 +1817,11 @@
             "fields": {
                 "entity_id": {
                     "name": "人员",
-                    "description": "要添加设备追踪器的人员实体 ID。"
+                    "description": "要添加设备追踪器的人员实体标识符。"
                 },
                 "device_tracker": {
                     "name": "设备追踪器",
-                    "description": "要添加给该人员的设备追踪器实体 ID。"
+                    "description": "要添加给该人员的设备追踪器实体标识符。"
                 }
             }
         },
@@ -1297,7 +1862,7 @@
                     "description": "要添加到实体的标签 ID。"
                 },
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要添加标签的实体 ID。"
                 }
             }
@@ -1388,7 +1953,7 @@
                 },
                 "statistic_id": {
                     "name": "统计 ID",
-                    "description": "要为其导入的统计 ID（实体 ID）。"
+                    "description": "要为其导入的统计 ID（实体标识符）。"
                 },
                 "name": {
                     "name": "名称",
@@ -1529,7 +2094,7 @@
             "description": "禁用某个集成条目的更新轮询。"
         },
         "input_number_create": {
-            "description": "动态创建一个新的数值输入辅助元素（input_number）。返回新数值输入辅助元素的实体 ID。",
+            "description": "动态创建一个新的数值输入辅助元素（input_number）。返回新数值输入辅助元素的实体标识符。",
             "name": "创建数值输入辅助元素 👻",
             "fields": {
                 "name": {
@@ -1537,8 +2102,8 @@
                     "description": "新数值输入辅助元素的名称。"
                 },
                 "input_number_id": {
-                    "name": "数值输入辅助元素实体 ID",
-                    "description": "新数值输入辅助元素的实体 ID。input_number. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "数值输入辅助元素实体标识符",
+                    "description": "新数值输入辅助元素的实体标识符。input_number. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "min": {
                     "name": "最小值",
@@ -1659,7 +2224,7 @@
             "description": "删除通过 UI 或“创建数值输入辅助元素”动作创建的数值输入辅助元素。在 YAML 中设置的数值输入辅助元素无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的数值输入辅助元素。"
                 }
             }
@@ -1669,7 +2234,7 @@
             "description": "删除地点。这仅适用于通过 UI 创建和管理的地点。通过 YAML 创建和管理的地点无法由 Spook 管理。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要移除的实体（或多个实体）ID。"
                 }
             }
@@ -1915,7 +2480,7 @@
                     "description": "要从实体移除的标签 ID。"
                 },
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要移除标签的实体 ID。"
                 }
             }
@@ -1983,7 +2548,7 @@
                     "description": "类别的 ID 或名称。"
                 },
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要放入该类别的自动化、脚本、场景或辅助元素。"
                 }
             }
@@ -1997,14 +2562,14 @@
                     "description": "类别的 ID 或名称。"
                 },
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要从该类别中移出的自动化、脚本、场景或辅助元素。"
                 }
             }
         },
         "homeassistant_ignore_all_discovered": {
             "name": "忽略所有当前已发现的设备 👻",
-            "description": "忽略集成仪表板上显示的所有当前已发现设备。这不会忽略在此之后发现的设备。",
+            "description": "忽略集成仪表盘上显示的所有当前已发现设备。这不会忽略在此之后发现的设备。",
             "fields": {
                 "domain": {
                     "name": "集成域",
@@ -2042,15 +2607,15 @@
         },
         "input_select_create": {
             "name": "创建下拉选择辅助元素 👻",
-            "description": "动态创建一个新的下拉选择（input_select）辅助元素。返回新下拉选择辅助元素的实体 ID。",
+            "description": "动态创建一个新的下拉选择（input_select）辅助元素。返回新下拉选择辅助元素的实体标识符。",
             "fields": {
                 "name": {
                     "name": "名称",
                     "description": "新下拉选择辅助元素的名称。"
                 },
                 "input_select_id": {
-                    "name": "下拉选择辅助元素实体 ID",
-                    "description": "新下拉选择辅助元素的实体 ID。input_select. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "下拉选择辅助元素实体标识符",
+                    "description": "新下拉选择辅助元素的实体标识符。input_select. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "options": {
                     "name": "选项",
@@ -2071,7 +2636,7 @@
             "description": "删除通过 UI 或“创建下拉选择辅助元素”动作创建的下拉选择辅助元素。在 YAML 中设置的下拉选择辅助元素无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的下拉选择辅助元素。"
                 }
             }
@@ -2134,15 +2699,15 @@
         },
         "counter_create": {
             "name": "创建计数器 👻",
-            "description": "动态创建一个新的计数器辅助元素。返回新计数器的实体 ID。",
+            "description": "动态创建一个新的计数器辅助元素。返回新计数器的实体标识符。",
             "fields": {
                 "name": {
                     "name": "名称",
                     "description": "新计数器的名称。"
                 },
                 "counter_id": {
-                    "name": "计数器实体 ID",
-                    "description": "新计数器的实体 ID。counter. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "计数器实体标识符",
+                    "description": "新计数器的实体标识符。counter. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "initial": {
                     "name": "初始值",
@@ -2175,22 +2740,22 @@
             "description": "删除通过 UI 或“创建计数器”动作创建的计数器辅助元素。在 YAML 中设置的计数器无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的计数器。"
                 }
             }
         },
         "input_boolean_create": {
             "name": "创建开关辅助元素 👻",
-            "description": "动态创建一个新的开关（input_boolean）辅助元素。返回新开关辅助元素的实体 ID。",
+            "description": "动态创建一个新的开关（input_boolean）辅助元素。返回新开关辅助元素的实体标识符。",
             "fields": {
                 "name": {
                     "name": "名称",
                     "description": "新开关辅助元素的名称。"
                 },
                 "input_boolean_id": {
-                    "name": "开关辅助元素实体 ID",
-                    "description": "新开关辅助元素的实体 ID。input_boolean. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "开关辅助元素实体标识符",
+                    "description": "新开关辅助元素的实体标识符。input_boolean. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "initial": {
                     "name": "初始值",
@@ -2207,22 +2772,22 @@
             "description": "删除通过 UI 或“创建开关辅助元素”动作创建的开关辅助元素。在 YAML 中设置的开关辅助元素无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的开关辅助元素。"
                 }
             }
         },
         "input_text_create": {
             "name": "创建文本输入辅助元素 👻",
-            "description": "动态创建一个新的文本输入（input_text）辅助元素。返回新文本输入辅助元素的实体 ID。",
+            "description": "动态创建一个新的文本输入（input_text）辅助元素。返回新文本输入辅助元素的实体标识符。",
             "fields": {
                 "name": {
                     "name": "名称",
                     "description": "新文本输入辅助元素的名称。"
                 },
                 "input_text_id": {
-                    "name": "文本输入辅助元素实体 ID",
-                    "description": "新文本输入辅助元素的实体 ID。input_text. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "文本输入辅助元素实体标识符",
+                    "description": "新文本输入辅助元素的实体标识符。input_text. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "initial": {
                     "name": "初始值",
@@ -2259,22 +2824,22 @@
             "description": "删除通过 UI 或“创建文本输入辅助元素”动作创建的文本输入辅助元素。在 YAML 中设置的文本输入辅助元素无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的文本输入辅助元素。"
                 }
             }
         },
         "input_button_create": {
             "name": "创建按钮辅助元素 👻",
-            "description": "动态创建一个新的按钮（input_button）辅助元素。返回新按钮辅助元素的实体 ID。",
+            "description": "动态创建一个新的按钮（input_button）辅助元素。返回新按钮辅助元素的实体标识符。",
             "fields": {
                 "name": {
                     "name": "名称",
                     "description": "新按钮辅助元素的名称。"
                 },
                 "input_button_id": {
-                    "name": "按钮辅助元素实体 ID",
-                    "description": "新按钮辅助元素的实体 ID。input_button. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "按钮辅助元素实体标识符",
+                    "description": "新按钮辅助元素的实体标识符。input_button. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "icon": {
                     "name": "图标",
@@ -2287,22 +2852,22 @@
             "description": "删除通过 UI 或“创建按钮辅助元素”动作创建的按钮辅助元素。在 YAML 中设置的按钮辅助元素无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的按钮辅助元素。"
                 }
             }
         },
         "input_datetime_create": {
             "name": "创建日期时间辅助元素 👻",
-            "description": "动态创建一个新的日期时间（input_datetime）辅助元素，可以保存日期、时间或两者。返回新日期时间辅助元素的实体 ID。",
+            "description": "动态创建一个新的日期时间（input_datetime）辅助元素，可以保存日期、时间或两者。返回新日期时间辅助元素的实体标识符。",
             "fields": {
                 "name": {
                     "name": "名称",
                     "description": "新日期时间辅助元素的名称。"
                 },
                 "input_datetime_id": {
-                    "name": "日期时间辅助元素实体 ID",
-                    "description": "新日期时间辅助元素的实体 ID。input_datetime. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "日期时间辅助元素实体标识符",
+                    "description": "新日期时间辅助元素的实体标识符。input_datetime. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "has_date": {
                     "name": "包含日期",
@@ -2327,7 +2892,7 @@
             "description": "删除通过 UI 或“创建日期时间辅助元素”动作创建的日期时间辅助元素。在 YAML 中设置的日期时间辅助元素无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的日期时间辅助元素。"
                 }
             }
@@ -2338,11 +2903,11 @@
             "fields": {
                 "entity_id": {
                     "name": "人员",
-                    "description": "要移除设备追踪器的人员实体 ID。"
+                    "description": "要移除设备追踪器的人员实体标识符。"
                 },
                 "device_tracker": {
                     "name": "设备追踪器",
-                    "description": "要从该人员中移除的设备追踪器实体 ID。"
+                    "description": "要从该人员中移除的设备追踪器实体标识符。"
                 }
             }
         },
@@ -2409,7 +2974,7 @@
             "description": "动态更新地点的属性。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要更新的实体（或多个实体）ID。"
                 },
                 "name": {
@@ -2482,15 +3047,15 @@
         },
         "timer_create": {
             "name": "创建计时器 👻",
-            "description": "动态创建一个新的计时器辅助元素。返回新计时器的实体 ID。",
+            "description": "动态创建一个新的计时器辅助元素。返回新计时器的实体标识符。",
             "fields": {
                 "name": {
                     "name": "名称",
                     "description": "新计时器的名称。"
                 },
                 "timer_id": {
-                    "name": "计时器实体 ID",
-                    "description": "新计时器的实体 ID。timer. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "计时器实体标识符",
+                    "description": "新计时器的实体标识符。timer. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "duration": {
                     "name": "持续时间",
@@ -2511,7 +3076,7 @@
             "description": "删除通过 UI 或“创建计时器”动作创建的计时器辅助元素。在 YAML 中设置的计时器无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的计时器。"
                 }
             }
@@ -2894,15 +3459,15 @@
         },
         "schedule_create": {
             "name": "创建计划表",
-            "description": "动态创建一个新的计划表辅助元素，在每周各天给定的时间段内开启。返回新计划表的实体 ID。",
+            "description": "动态创建一个新的计划表辅助元素，在每周各天给定的时间段内开启。返回新计划表的实体标识符。",
             "fields": {
                 "name": {
                     "name": "名称",
                     "description": "新计划表的名称。"
                 },
                 "schedule_id": {
-                    "name": "计划表实体 ID",
-                    "description": "新计划表的实体 ID。schedule. 前缀会自动添加。如果不提供，实体 ID 将根据名称生成。"
+                    "name": "计划表实体标识符",
+                    "description": "新计划表的实体标识符。schedule. 前缀会自动添加。如果不提供，实体标识符 将根据名称生成。"
                 },
                 "icon": {
                     "name": "图标",
@@ -2943,7 +3508,7 @@
             "description": "删除在 UI 中创建的计划表辅助元素。在 YAML 中设置的计划表无法由 Spook 删除。",
             "fields": {
                 "entity_id": {
-                    "name": "实体 ID",
+                    "name": "实体标识符",
                     "description": "要删除的计划表。"
                 }
             }
@@ -2959,6 +3524,1400 @@
                 "blocks": {
                     "name": "时间段",
                     "description": "计划表在这些天中开启的时间段，每个时间段包含开始时间和结束时间，以及开启期间作为属性显示的可选数据。它们会替换这些天原有的时间段。空列表会让这些天全天关闭。"
+                }
+            }
+        },
+        "automation_run": {
+            "name": "运行 👻",
+            "description": "像自动化自己的某个触发条件触发了一样运行它，这样它的条件和动作就能知道是哪个触发条件。",
+            "fields": {
+                "trigger": {
+                    "name": "触发条件",
+                    "description": "用来运行自动化的触发条件的触发条件标识符。没有标识符的触发条件以它的位置作为标识符，从 0 开始计数。只有一个触发条件的自动化可以不填。"
+                },
+                "trigger_data": {
+                    "name": "触发数据",
+                    "description": "触发变量的额外数据，比如 to_state 或 entity_id，用来代替真实触发条件本会交给这次运行的内容。"
+                },
+                "variables": {
+                    "name": "变量",
+                    "description": "这次运行的额外变量。"
+                },
+                "skip_condition": {
+                    "name": "跳过条件",
+                    "description": "运行动作，不先检查自动化的条件。"
+                }
+            }
+        },
+        "light_increase_color_temperature": {
+            "name": "提高色温 👻",
+            "description": "让已开启灯光的白光冷一档，不改变关闭的灯。",
+            "fields": {
+                "step_kelvin": {
+                    "name": "步长",
+                    "description": "要调冷多少开尔文。每盏灯从自身的色温开始调整，到它能达到的最冷值为止。显示彩色而不是白光的灯保持原样。"
+                },
+                "transition": {
+                    "name": "过渡",
+                    "description": "变化所需的时间，以秒为单位。"
+                }
+            }
+        },
+        "light_decrease_color_temperature": {
+            "name": "降低色温 👻",
+            "description": "让已开启灯光的白光暖一档，不改变关闭的灯。",
+            "fields": {
+                "step_kelvin": {
+                    "name": "步长",
+                    "description": "要调暖多少开尔文。每盏灯从自身的色温开始调整，到它能达到的最暖值为止。显示彩色而不是白光的灯保持原样。"
+                },
+                "transition": {
+                    "name": "过渡",
+                    "description": "变化所需的时间，以秒为单位。"
+                }
+            }
+        },
+        "light_next_effect": {
+            "name": "下一个效果 👻",
+            "description": "将已开启的灯光切换到下一个效果，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的灯会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 Colorloop、Rainbow 和 Fireworks。灯光会跳过它没有的效果。不填则在每盏灯自身的效果之间切换，但不包括 off 和 None，它们表示没有效果。"
+                }
+            }
+        },
+        "light_previous_effect": {
+            "name": "上一个效果 👻",
+            "description": "将已开启的灯光切换回上一个效果，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的灯会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 Colorloop、Rainbow 和 Fireworks。灯光会跳过它没有的效果。不填则在每盏灯自身的效果之间切换，但不包括 off 和 None，它们表示没有效果。"
+                }
+            }
+        },
+        "light_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将灯光暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "light_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将灯光暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "light_fade": {
+            "name": "渐变 👻",
+            "description": "让灯光从当前状态分步渐变到某个亮度或色温，用时几分钟或几小时。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "渐变所需的时间。如果有人在此期间调整或关闭了某盏灯，这盏灯的渐变就停在那里。"
+                },
+                "brightness_pct": {
+                    "name": "亮度",
+                    "description": "最终的亮度，以百分比表示。0 表示最后关灯。关闭的灯会在第一步时开启。"
+                },
+                "color_temp_kelvin": {
+                    "name": "色温",
+                    "description": "最终的色温，以开尔文为单位。每盏灯都限制在它自己的范围内。"
+                },
+                "interval": {
+                    "name": "间隔",
+                    "description": "两步之间的最短时间，以秒为单位。各步均匀分布在整个时长内，支持过渡的灯会在每一步之间平滑过渡，直到下一步。"
+                }
+            }
+        },
+        "light_stop_fade": {
+            "name": "停止渐变 👻",
+            "description": "停止灯光上正在运行的渐变，让每盏灯停在当前状态。"
+        },
+        "climate_set_hvac_mode_for": {
+            "name": "定时设置 HVAC 模式 👻",
+            "description": "将恒温器暂时设为某个模式，时间到了再恢复各自原来的模式。",
+            "fields": {
+                "hvac_mode": {
+                    "name": "HVAC 模式",
+                    "description": "暂时使用的模式，比如制热或制冷。"
+                },
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持该模式的时间。时间到了会自动恢复各自原来的模式，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "climate_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将恒温器暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "climate_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将恒温器暂时关闭一段时间，时间到了再恢复各自原来的模式。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复各自原来的模式，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "climate_next_hvac_mode": {
+            "name": "下一个 HVAC 模式 👻",
+            "description": "将恒温器切换到下一个 HVAC 模式，到最后一个后回到第一个。如果恒温器有“关闭”模式，它也是其中之一：用选项把它排除。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如制热和制冷。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_previous_hvac_mode": {
+            "name": "上一个 HVAC 模式 👻",
+            "description": "将恒温器切换回上一个 HVAC 模式，到第一个后回到最后一个。如果恒温器有“关闭”模式，它也是其中之一：用选项把它排除。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如制热和制冷。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_next_preset_mode": {
+            "name": "下一个预设模式 👻",
+            "description": "将恒温器切换到下一个预设模式，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如节能、舒适和强力。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_previous_preset_mode": {
+            "name": "上一个预设模式 👻",
+            "description": "将恒温器切换回上一个预设模式，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如节能、舒适和强力。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_next_fan_mode": {
+            "name": "下一个风扇模式 👻",
+            "description": "将恒温器切换到下一个风扇模式，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如低、中和高。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_previous_fan_mode": {
+            "name": "上一个风扇模式 👻",
+            "description": "将恒温器切换回上一个风扇模式，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如低、中和高。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_next_swing_mode": {
+            "name": "下一个摆动模式 👻",
+            "description": "将恒温器切换到下一个摆动模式，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如关和开。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_previous_swing_mode": {
+            "name": "上一个摆动模式 👻",
+            "description": "将恒温器切换回上一个摆动模式，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如关和开。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_next_swing_horizontal_mode": {
+            "name": "下一个水平摆动模式 👻",
+            "description": "将恒温器切换到下一个水平摆动模式，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如关和开。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "climate_previous_swing_horizontal_mode": {
+            "name": "上一个水平摆动模式 👻",
+            "description": "将恒温器切换回上一个水平摆动模式，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的恒温器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如关和开。不填则在恒温器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "fan_next_preset_mode": {
+            "name": "下一个预设模式 👻",
+            "description": "将风扇切换到下一个预设模式，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的风扇会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如睡眠、自然风和强劲。不填则在风扇自身的所有模式之间切换。"
+                }
+            }
+        },
+        "fan_previous_preset_mode": {
+            "name": "上一个预设模式 👻",
+            "description": "将风扇切换回上一个预设模式，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的风扇会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如睡眠、自然风和强劲。不填则在风扇自身的所有模式之间切换。"
+                }
+            }
+        },
+        "humidifier_next_mode": {
+            "name": "下一个模式 👻",
+            "description": "将加湿器切换到下一个模式，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的加湿器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如正常、节能和强力。不填则在加湿器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "humidifier_previous_mode": {
+            "name": "上一个模式 👻",
+            "description": "将加湿器切换回上一个模式，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的加湿器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如正常、节能和强力。不填则在加湿器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "water_heater_next_operation_mode": {
+            "name": "下一个运行模式 👻",
+            "description": "将热水器切换到下一个运行模式，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的热水器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 eco、heat_pump 和 performance。不填则在热水器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "water_heater_previous_operation_mode": {
+            "name": "上一个运行模式 👻",
+            "description": "将热水器切换回上一个运行模式，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的热水器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 eco、heat_pump 和 performance。不填则在热水器自身的所有模式之间切换。"
+                }
+            }
+        },
+        "vacuum_next_fan_speed": {
+            "name": "下一个吸力档位 👻",
+            "description": "将扫地机切换到下一个吸力档位，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的扫地机会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如安静、平衡和强劲。不填则在扫地机自身的所有档位之间切换。"
+                }
+            }
+        },
+        "vacuum_previous_fan_speed": {
+            "name": "上一个吸力档位 👻",
+            "description": "将扫地机切换回上一个吸力档位，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的扫地机会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如安静、平衡和强劲。不填则在扫地机自身的所有档位之间切换。"
+                }
+            }
+        },
+        "homeassistant_list_devices_and_entities": {
+            "name": "列出设备和实体 👻",
+            "description": "列出所有设备和所有实体，包括名称、区域、楼层、集成、标签以及是否已禁用。实体还附带其状态。"
+        },
+        "homeassistant_search_entities": {
+            "name": "搜索实体 👻",
+            "description": "列出符合所有搜索条件的实体，比如阁楼里的每个电池传感器。包括隐藏实体、配置实体和诊断实体。响应可以直接作为另一个动作的目标。",
+            "fields": {
+                "area_id": {
+                    "name": "区域",
+                    "description": "位于这些区域之一。没有自己区域的实体，算在它所属设备的区域中。"
+                },
+                "floor_id": {
+                    "name": "楼层",
+                    "description": "位于这些楼层之一的某个区域中。"
+                },
+                "label_id": {
+                    "name": "标签",
+                    "description": "带有这些标签之一，无论标签是在实体本身、它的设备还是它的区域上。"
+                },
+                "device_id": {
+                    "name": "设备",
+                    "description": "属于这些设备之一。"
+                },
+                "domain": {
+                    "name": "域",
+                    "description": "属于这些域之一，也就是实体标识符中点号前面的部分。"
+                },
+                "device_class": {
+                    "name": "设备类别",
+                    "description": "带有这些设备类别之一。"
+                },
+                "integration": {
+                    "name": "集成",
+                    "description": "由这些集成之一提供。"
+                }
+            }
+        },
+        "homeassistant_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将灯光、开关、风扇以及其他任何有开关状态的东西暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "homeassistant_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将灯光、开关、风扇以及其他任何有开关状态的东西暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "homeassistant_set_time_zone": {
+            "name": "设置时区 👻",
+            "description": "更改 Home Assistant 的时区，和在设置中更改一样。适合会移动的家，比如房车或船。",
+            "fields": {
+                "time_zone": {
+                    "name": "时区",
+                    "description": "要更改为的时区，使用它在时区数据库中的名称，比如 Europe/Amsterdam。"
+                }
+            }
+        },
+        "homeassistant_list_config_entries": {
+            "name": "列出集成 👻",
+            "description": "列出集成条目（也就是集成页面上的那些）及其状态，比如已加载或等待重试。从不包括它们的密码、令牌或其他设置。",
+            "fields": {
+                "domain": {
+                    "name": "集成",
+                    "description": "只列出这些集成的条目，按域指定。"
+                },
+                "state": {
+                    "name": "状态",
+                    "description": "只列出处于这些状态之一的条目。"
+                }
+            }
+        },
+        "homeassistant_update_config_entry": {
+            "name": "更新集成 👻",
+            "description": "重命名集成条目，或者更改它新发现的实体是否以禁用状态添加。只有你填写的内容会改变。",
+            "fields": {
+                "config_entry_id": {
+                    "name": "集成条目",
+                    "description": "要更新的集成条目。"
+                },
+                "title": {
+                    "name": "名称",
+                    "description": "集成条目的新名称。"
+                },
+                "disable_new_entities": {
+                    "name": "禁用新实体",
+                    "description": "开启后，集成从现在起发现的实体将以禁用状态添加。关闭后，它们会重新以启用状态添加。"
+                }
+            }
+        },
+        "homeassistant_get_entity_registry_entry": {
+            "name": "获取实体的设置 👻",
+            "description": "获取实体的注册表条目：它的唯一 ID、集成、设备、区域、标签，以及为它设置的名称和图标。也包括已禁用的实体。",
+            "fields": {
+                "entity_id": {
+                    "name": "实体",
+                    "description": "要获取其注册表条目的实体。"
+                }
+            }
+        },
+        "homeassistant_list_users": {
+            "name": "列出用户 👻",
+            "description": "按名称列出可以登录 Home Assistant 的用户：是否为管理员、是否处于活动状态，或者是否只能从家庭网络登录。",
+            "fields": {
+                "include_system_generated": {
+                    "name": "包括系统用户",
+                    "description": "同时列出 Home Assistant 为自己创建的用户，比如 Supervisor 的用户。"
+                }
+            }
+        },
+        "homeassistant_list_sessions": {
+            "name": "列出会话 👻",
+            "description": "列出每个用户在哪里登录：他们在浏览器和应用中的会话，以及他们的长期访问令牌，并在 Home Assistant 有记录时附上每个最后一次使用的时间和来源。从不包括令牌本身。",
+            "fields": {
+                "user_id": {
+                    "name": "用户 ID",
+                    "description": "只列出这些用户的会话。留空则列出所有人的。"
+                }
+            }
+        },
+        "homeassistant_sign_out_session": {
+            "name": "登出会话 👻",
+            "description": "按“列出会话”给出的 ID 登出某个会话，或移除某个长期访问令牌。",
+            "fields": {
+                "session_id": {
+                    "name": "会话 ID",
+                    "description": "会话或长期访问令牌的 ID。"
+                }
+            }
+        },
+        "homeassistant_sign_out_user": {
+            "name": "登出用户 👻",
+            "description": "让用户在所有地方登出：所有他们登录了的浏览器和应用。",
+            "fields": {
+                "user_id": {
+                    "name": "用户 ID",
+                    "description": "要登出的用户的 ID。"
+                },
+                "include_long_lived_tokens": {
+                    "name": "包括长期访问令牌",
+                    "description": "同时移除他们的长期访问令牌。使用这些令牌的东西都会停止工作，令牌也不会回来。"
+                }
+            }
+        },
+        "http_list_bans": {
+            "name": "列出 IP 封禁 👻",
+            "description": "列出 Home Assistant 因登录失败次数过多而封禁的 IP 地址，最早的封禁排在前面。"
+        },
+        "http_unban_ip": {
+            "name": "解除 IP 地址封禁 👻",
+            "description": "解除 Home Assistant 因登录失败次数过多而对 IP 地址的封禁。立即生效，无需重启，重启后也保持解除。",
+            "fields": {
+                "ip_address": {
+                    "name": "IP 地址",
+                    "description": "要解除封禁的 IP 地址。没有被封禁的地址会被跳过；响应会说明哪些已解除封禁。"
+                }
+            }
+        },
+        "backup_list": {
+            "name": "列出备份 👻",
+            "description": "列出所有备份，最新的排在前面，和备份页面显示的一样：每个备份存放在哪里、是否已加密、是否为自动创建，以及包含了什么。"
+        },
+        "backup_delete": {
+            "name": "删除备份 👻",
+            "description": "从备份存放的所有位置删除备份，和备份页面上的删除一样。不存在的备份会被跳过。",
+            "fields": {
+                "backup_id": {
+                    "name": "备份 ID",
+                    "description": "要删除的备份的 ID。“列出备份”动作会给出它们。"
+                }
+            }
+        },
+        "backup_purge": {
+            "name": "清理备份 👻",
+            "description": "按规则删除旧备份：保留若干个最新的、删除早于某个时间的，或者两者兼用。请给出“保留”、“早于”，或两者都给。与备份设置不同，它也会删除手动创建的备份。",
+            "fields": {
+                "keep": {
+                    "name": "保留",
+                    "description": "无论多旧，都要保留的最新备份数量。不填则保留最新的一个。"
+                },
+                "older_than": {
+                    "name": "早于",
+                    "description": "只删除早于此时间的备份。最新的备份无论多旧都会保留。同时设置了“保留”时，备份只有在既早于此时间、又不属于要保留的最新备份时才会被删除。"
+                },
+                "automatic": {
+                    "name": "自动备份",
+                    "description": "开启：只处理用自动备份设置创建的备份。关闭：只处理以其他方式创建的备份，比如手动创建的。不填则处理所有备份。"
+                },
+                "dry_run": {
+                    "name": "试运行",
+                    "description": "决定要删除什么，但什么都不删除。响应会说明本来会删除哪些。"
+                }
+            }
+        },
+        "backup_create_manual": {
+            "name": "创建手动备份 👻",
+            "description": "按你选择的内容和存放位置创建一个备份，也就是备份页面所说的手动备份。会等到备份完成。",
+            "fields": {
+                "name": {
+                    "name": "名称",
+                    "description": "备份的名称。不填则使用 Home Assistant 给它的名称。"
+                },
+                "locations": {
+                    "name": "位置",
+                    "description": "存放备份的位置，按每个位置的 ID 指定，比如 backup.local 或 cloud.cloud。不填则使用自动备份设置中的位置，如果没有设置，则使用这台机器。"
+                },
+                "include_database": {
+                    "name": "包含数据库",
+                    "description": "Home Assistant 的历史记录，也就是它的数据库。"
+                },
+                "include_all_apps": {
+                    "name": "包含所有应用",
+                    "description": "所有已安装的应用。仅在有 Supervisor 时可用，比如 Home Assistant Operating System。"
+                },
+                "include_apps": {
+                    "name": "包含应用",
+                    "description": "要包含的应用，按它们的 slug 指定，比如 core_mosquitto。仅在有 Supervisor 时可用。"
+                },
+                "include_folders": {
+                    "name": "包含文件夹",
+                    "description": "要包含的文件夹。仅在有 Supervisor 时可用。"
+                },
+                "encrypted": {
+                    "name": "已加密",
+                    "description": "用自动备份设置中的加密密钥加密备份，和备份页面的做法一样。不填时，有密钥就加密，还没有密钥就不加密。开启时，没有密钥就会拒绝。设置为不加密存放备份的位置，得到的副本也不加密。"
+                }
+            }
+        },
+        "update_install_all": {
+            "name": "安装所有更新 👻",
+            "description": "逐个安装目标中所有有更新的项目。已是最新、已跳过、正忙或无法安装的不予理会，一个失败也不会阻止其余的。Home Assistant 本身、它的操作系统和 Supervisor 的更新不包括在内：它们会在中途重启。",
+            "fields": {
+                "backup": {
+                    "name": "备份",
+                    "description": "在每次安装前创建备份，仅限支持备份的更新。其他的不备份直接安装。"
+                }
+            }
+        },
+        "update_get_release_notes": {
+            "name": "获取发行说明 👻",
+            "description": "获取更新的发行说明（也就是更新对话框中显示的那些），包括已安装版本和最新版本、摘要和链接。"
+        },
+        "media_source_list_media": {
+            "name": "列出媒体 👻",
+            "description": "列出“我的媒体”（Home Assistant 的本地媒体）某个文件夹中的媒体文件，最早的排在前面：包括它们的大小、最后修改时间以及媒体类型。",
+            "fields": {
+                "media_content_id": {
+                    "name": "文件夹",
+                    "description": "要列出的文件夹，按它的媒体源 ID 指定。不填则列出“我的媒体”的顶层。"
+                },
+                "recursive": {
+                    "name": "递归",
+                    "description": "同时列出其中各级子文件夹中的文件。"
+                },
+                "older_than": {
+                    "name": "早于",
+                    "description": "只列出最后修改时间早于此时间的文件。"
+                }
+            }
+        },
+        "media_source_delete_media": {
+            "name": "删除媒体 👻",
+            "description": "从“我的媒体”（Home Assistant 的本地媒体）中删除文件，和媒体浏览器中的删除一样。不存在的文件会被跳过。",
+            "fields": {
+                "media_content_id": {
+                    "name": "文件",
+                    "description": "要删除的文件，按它们的媒体源 ID 指定。“列出媒体”动作会给出它们。"
+                }
+            }
+        },
+        "file_list": {
+            "name": "列出文件 👻",
+            "description": "列出 Home Assistant 允许使用的某个文件夹中的文件，最早的排在前面：包括它们的路径、大小和最后修改时间。",
+            "fields": {
+                "path": {
+                    "name": "文件夹",
+                    "description": "要列出的文件夹的完整路径。它必须位于配置中 allowlist_external_dirs 下的某个文件夹中。"
+                },
+                "recursive": {
+                    "name": "递归",
+                    "description": "同时列出其中各级子文件夹中的文件。"
+                },
+                "pattern": {
+                    "name": "名称模式",
+                    "description": "只列出名称符合此模式的文件，比如 *.mp4。不区分大小写。"
+                },
+                "older_than": {
+                    "name": "早于",
+                    "description": "只列出最后修改时间早于此时间的文件。"
+                }
+            }
+        },
+        "file_delete": {
+            "name": "删除文件 👻",
+            "description": "从 Home Assistant 允许使用的文件夹中删除文件。从不删除文件夹。不存在的文件会被跳过。",
+            "fields": {
+                "path": {
+                    "name": "文件",
+                    "description": "要删除的文件的完整路径。“列出文件”动作会给出它们。"
+                }
+            }
+        },
+        "persistent_notification_list": {
+            "name": "列出通知 👻",
+            "description": "列出持久通知，最早的排在前面：也就是侧边栏“通知”下的那些，包括它们的 ID、标题、消息和创建时间。"
+        },
+        "logger_set_integration_level": {
+            "name": "设置集成日志级别 👻",
+            "description": "设置集成记录多少日志，和它集成页面上的“启用调试日志”一样。设回“默认”即可停止。",
+            "fields": {
+                "integration": {
+                    "name": "集成",
+                    "description": "要设置日志级别的集成，按域指定。"
+                },
+                "level": {
+                    "name": "日志级别",
+                    "description": "集成记录多少日志。“默认”会取消在这里设置的级别：集成重新遵循上一级的级别。"
+                },
+                "persistence": {
+                    "name": "保留",
+                    "description": "该级别保持多久。"
+                }
+            }
+        },
+        "system_log_list": {
+            "name": "列出错误和警告 👻",
+            "description": "列出日志页面中的错误和警告，最近的排在前面，并附上每条涉及的集成、发生次数和时间。",
+            "fields": {
+                "level": {
+                    "name": "日志级别",
+                    "description": "只列出这些级别的条目。"
+                },
+                "integration": {
+                    "name": "集成",
+                    "description": "只列出与这些集成有关的条目，按域指定。"
+                },
+                "limit": {
+                    "name": "上限",
+                    "description": "最多这么多条，取最近的。留空则列出全部。"
+                }
+            }
+        },
+        "input_boolean_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将输入布尔值暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "input_boolean_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将输入布尔值暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "scene_snapshot": {
+            "name": "快照 👻",
+            "description": "以一个 ID 记录实体此刻的样子（状态和属性），以便之后用“恢复”还原。Spook 会保存快照，所以重启 Home Assistant 后快照仍然在。",
+            "fields": {
+                "snapshot_id": {
+                    "name": "快照 ID",
+                    "description": "保存快照所用的 ID，由小写字母、数字和下划线组成，比如 `living_room`。已以此 ID 保存的快照会被替换。"
+                }
+            }
+        },
+        "scene_restore": {
+            "name": "恢复 👻",
+            "description": "将快照记录的每个实体恢复成原来的样子。快照会继续保存，可以再次恢复。",
+            "fields": {
+                "snapshot_id": {
+                    "name": "快照 ID",
+                    "description": "保存快照时使用的 ID。"
+                },
+                "transition": {
+                    "name": "过渡",
+                    "description": "灯光恢复到原来状态所需的时间，以秒为单位。"
+                }
+            }
+        },
+        "scene_forget": {
+            "name": "忘记 👻",
+            "description": "删除用“快照”保存的快照。其中的实体保持现在的样子。",
+            "fields": {
+                "snapshot_id": {
+                    "name": "快照 ID",
+                    "description": "保存快照时使用的 ID。"
+                }
+            }
+        },
+        "script_cancel_scheduled_run": {
+            "name": "取消已安排的运行 👻",
+            "description": "取消“定时运行”或“在指定时间运行”为脚本安排的运行。没有已安排运行的脚本不受影响。"
+        },
+        "script_list_scheduled_runs": {
+            "name": "列出已安排的运行 👻",
+            "description": "列出“定时运行”和“在指定时间运行”安排的脚本运行：每次何时开始、交给脚本的变量，以及安排它的用户。最早的排在前面。"
+        },
+        "script_run_at": {
+            "name": "在指定时间运行 👻",
+            "description": "在某个时间启动一次脚本。重启 Home Assistant 后仍然有效，已经安排了运行的脚本会改用这一次。",
+            "fields": {
+                "at": {
+                    "name": "时间",
+                    "description": "何时启动脚本。没有时区的时间按 Home Assistant 的时区计算。"
+                },
+                "variables": {
+                    "name": "变量",
+                    "description": "脚本启动时交给它的变量。"
+                },
+                "skip_if_missed": {
+                    "name": "错过则跳过",
+                    "description": "如果到时间时 Home Assistant 没在运行，就取消这次运行，而不是等 Home Assistant 回来后再启动脚本。"
+                }
+            }
+        },
+        "script_run_in": {
+            "name": "定时运行 👻",
+            "description": "过一段时间后启动一次脚本。重启 Home Assistant 后仍然有效，已经安排了运行的脚本会改用这一次。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "从现在起多久后启动脚本。"
+                },
+                "variables": {
+                    "name": "变量",
+                    "description": "脚本启动时交给它的变量。"
+                },
+                "skip_if_missed": {
+                    "name": "错过则跳过",
+                    "description": "如果到时间时 Home Assistant 没在运行，就取消这次运行，而不是等 Home Assistant 回来后再启动脚本。"
+                }
+            }
+        },
+        "timer_set_remaining": {
+            "name": "设置剩余时间 👻",
+            "description": "设置正在运行或已暂停的计时器还剩多少时间：正好、至少或最多。已暂停的计时器保持暂停。",
+            "fields": {
+                "mode": {
+                    "name": "模式",
+                    "description": "正好这么多、至少这么多（只会增加时间），或者最多这么多（只会减少时间）。"
+                },
+                "remaining": {
+                    "name": "剩余时间",
+                    "description": "计时器还剩多少时间，至少一秒。比计时器的时长更长时，时长也会跟着变长。"
+                }
+            }
+        },
+        "humidifier_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将加湿器暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "humidifier_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将加湿器暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "media_player_seek_forward": {
+            "name": "快进 👻",
+            "description": "让媒体播放器向前跳过你给定的秒数，如果播放器知道总长度，就到结尾为止。",
+            "fields": {
+                "seconds": {
+                    "name": "秒",
+                    "description": "要跳过多少秒。"
+                }
+            }
+        },
+        "media_player_seek_backward": {
+            "name": "快退 👻",
+            "description": "让媒体播放器向后跳过你给定的秒数，到开头为止。",
+            "fields": {
+                "seconds": {
+                    "name": "秒",
+                    "description": "要跳过多少秒。"
+                }
+            }
+        },
+        "media_player_fade_volume": {
+            "name": "渐变音量 👻",
+            "description": "让媒体播放器的音量从当前值分步渐变到某个音量，用时几分钟或几小时。",
+            "fields": {
+                "volume_level": {
+                    "name": "音量",
+                    "description": "最终的音量，从 0（静音）到 1（最大音量）。"
+                },
+                "duration": {
+                    "name": "持续时间",
+                    "description": "渐变所需的时间。如果有人在此期间调整了音量或关闭了播放器，渐变就停在那里。"
+                },
+                "interval": {
+                    "name": "间隔",
+                    "description": "两步之间的最短时间，以秒为单位。各步均匀分布在整个时长内。"
+                }
+            }
+        },
+        "media_player_stop_fade_volume": {
+            "name": "停止音量渐变 👻",
+            "description": "停止媒体播放器上正在运行的音量渐变，让每个播放器停在当前音量。"
+        },
+        "media_player_next_source": {
+            "name": "下一个信号源 👻",
+            "description": "将媒体播放器切换到下一个信号源，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的媒体播放器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 TV、Spotify 和 Turntable。不填则在媒体播放器自身的所有信号源之间切换。"
+                }
+            }
+        },
+        "media_player_previous_source": {
+            "name": "上一个信号源 👻",
+            "description": "将媒体播放器切换回上一个信号源，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的媒体播放器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 TV、Spotify 和 Turntable。不填则在媒体播放器自身的所有信号源之间切换。"
+                }
+            }
+        },
+        "media_player_next_sound_mode": {
+            "name": "下一个声音模式 👻",
+            "description": "将媒体播放器切换到下一个声音模式，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的媒体播放器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 Standard、Movie 和 Music。不填则在媒体播放器自身的所有声音模式之间切换。"
+                }
+            }
+        },
+        "media_player_previous_sound_mode": {
+            "name": "上一个声音模式 👻",
+            "description": "将媒体播放器切换回上一个声音模式，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的媒体播放器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 Standard、Movie 和 Music。不填则在媒体播放器自身的所有声音模式之间切换。"
+                }
+            }
+        },
+        "media_player_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将媒体播放器暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "media_player_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将媒体播放器暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "mobile_app_ask": {
+            "name": "提问 👻",
+            "description": "向装有Companion 应用的手机发送带按钮的通知，等待有人按下其中一个，然后返回按下的是哪个。",
+            "fields": {
+                "device_id": {
+                    "name": "设备",
+                    "description": "要提问的手机。以第一个答案为准，问题会从其他手机上撤回。"
+                },
+                "title": {
+                    "name": "标题",
+                    "description": "通知的标题。"
+                },
+                "message": {
+                    "name": "消息",
+                    "description": "问题。"
+                },
+                "answers": {
+                    "name": "答案",
+                    "description": "可供选择的按钮，一到三个。Android 最多显示三个，所以每部手机都以此为限。"
+                },
+                "timeout": {
+                    "name": "超时",
+                    "description": "等待答案的时间，最长一天。时间到了，问题会从所有手机上撤回，答案为空。"
+                },
+                "data": {
+                    "name": "数据",
+                    "description": "给应用的额外通知数据，比如 priority、ttl、channel、image 或 push。actions 和 tag 由 Spook 自己设置。"
+                }
+            }
+        },
+        "fan_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将风扇暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "fan_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将风扇暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "remote_next_activity": {
+            "name": "下一个活动 👻",
+            "description": "启动遥控器的下一个活动，到最后一个后回到第一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到最后一个后回到第一个。关闭时，处于最后一个的遥控器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 Watch TV、Listen to music 和 Play a game。不填则在遥控器自身的所有活动之间切换。"
+                }
+            }
+        },
+        "remote_previous_activity": {
+            "name": "上一个活动 👻",
+            "description": "启动遥控器的上一个活动，到第一个后回到最后一个。",
+            "fields": {
+                "cycle": {
+                    "name": "循环",
+                    "description": "到第一个后回到最后一个。关闭时，处于第一个的遥控器会停在那里。"
+                },
+                "options": {
+                    "name": "选项",
+                    "description": "只在这些之间按此顺序切换，比如 Watch TV、Listen to music 和 Play a game。不填则在遥控器自身的所有活动之间切换。"
+                }
+            }
+        },
+        "remote_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将遥控器暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "remote_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将遥控器暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "siren_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将警报器暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "siren_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将警报器暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "switch_turn_on_for": {
+            "name": "定时开启 👻",
+            "description": "将开关暂时开启一段时间，时间到了再关闭。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持开启的时间。时间到了会自动关闭，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "switch_turn_off_for": {
+            "name": "定时关闭 👻",
+            "description": "将开关暂时关闭一段时间，时间到了再开启。",
+            "fields": {
+                "duration": {
+                    "name": "持续时间",
+                    "description": "它们保持关闭的时间。时间到了会自动恢复开启，期间重启 Home Assistant 也包含在内。"
+                }
+            }
+        },
+        "zwave_js_rebuild_node_routes": {
+            "name": "重建设备路由 👻",
+            "description": "逐个重建 Z-Wave 设备的路由，和设备页面上的“重建路由”一样。一个失败不会阻止其余的。",
+            "fields": {
+                "area_id": {
+                    "name": "区域",
+                    "description": "这些区域中的 Z-Wave 设备。"
+                },
+                "device_id": {
+                    "name": "设备",
+                    "description": "这些 Z-Wave 设备。"
+                },
+                "entity_id": {
+                    "name": "实体",
+                    "description": "这些实体所属的 Z-Wave 设备。"
+                }
+            }
+        },
+        "zwave_js_rebuild_routes": {
+            "name": "重建网络路由 👻",
+            "description": "开始重建 Z-Wave 网络中所有设备的路由，和 Z-Wave 设置页面上的“重建”一样。它不会等待重建完成，那需要几分钟到几小时。",
+            "fields": {
+                "config_entry_id": {
+                    "name": "网络",
+                    "description": "要重建的 Z-Wave 网络。不填则重建所有已加载的 Z-Wave 网络。"
+                }
+            }
+        },
+        "zwave_js_reinterview_node": {
+            "name": "重新问询设备 👻",
+            "description": "逐个要求 Z-Wave 设备重新接受问询，和设备页面上的“重新问询”一样。它不会等待问询完成。",
+            "fields": {
+                "area_id": {
+                    "name": "区域",
+                    "description": "这些区域中的 Z-Wave 设备。"
+                },
+                "device_id": {
+                    "name": "设备",
+                    "description": "这些 Z-Wave 设备。"
+                },
+                "entity_id": {
+                    "name": "实体",
+                    "description": "这些实体所属的 Z-Wave 设备。"
+                }
+            }
+        },
+        "threshold_set_limits": {
+            "name": "设置限值 👻",
+            "description": "更改阈值辅助元素的下限、上限或滞后值，和它的选项对话框一样。没填的保持不变。每个有改动的辅助元素都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "阈值辅助元素",
+                    "description": "要更改的阈值辅助元素，须是在界面中创建的。"
+                },
+                "lower": {
+                    "name": "下限",
+                    "description": "新的下限。在 YAML 中用 null 清除它，这样辅助元素就只有上限。"
+                },
+                "upper": {
+                    "name": "上限",
+                    "description": "新的上限。在 YAML 中用 null 清除它，这样辅助元素就只有下限。"
+                },
+                "hysteresis": {
+                    "name": "滞后",
+                    "description": "源要越过限值多远，辅助元素才会开启或关闭。"
+                }
+            }
+        },
+        "tod_set_times": {
+            "name": "设置时间 👻",
+            "description": "更改“一天中的时段”辅助元素开启和关闭的时间，和它的选项对话框一样。没填的保持不变。每个有改动的辅助元素都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "“一天中的时段”辅助元素",
+                    "description": "要更改的“一天中的时段”辅助元素，须是在界面中创建的。"
+                },
+                "after": {
+                    "name": "在此之后开启",
+                    "description": "辅助元素开启的时间。如果晚于关闭时间，就会跨越午夜。"
+                },
+                "before": {
+                    "name": "在此之前关闭",
+                    "description": "辅助元素关闭的时间。如果早于开启时间，就是在第二天。"
+                }
+            }
+        },
+        "generic_thermostat_set_preset_temperature": {
+            "name": "设置预设温度 👻",
+            "description": "更改通用恒温器辅助元素某个预设的温度，和它的选项对话框一样。其余设置保持不变。每个有改动的辅助元素都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "通用恒温器",
+                    "description": "要更改的通用恒温器辅助元素，须是在界面中创建的。"
+                },
+                "preset": {
+                    "name": "预设",
+                    "description": "要更改温度的预设。"
+                },
+                "temperature": {
+                    "name": "温度",
+                    "description": "预设的新温度。在 YAML 中用 null 把这个预设从恒温器中移除。"
+                }
+            }
+        },
+        "generic_hygrostat_set_tolerances": {
+            "name": "设置容差 👻",
+            "description": "更改通用湿度调节器辅助元素的干燥容差和潮湿容差，和它的选项对话框一样。没填的保持不变。每个有改动的辅助元素都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "通用湿度调节器",
+                    "description": "要更改的通用湿度调节器辅助元素，须是在界面中创建的。"
+                },
+                "dry_tolerance": {
+                    "name": "干燥容差",
+                    "description": "湿度可以低于目标多少，加湿器才会开启，或除湿器才会关闭。"
+                },
+                "wet_tolerance": {
+                    "name": "潮湿容差",
+                    "description": "湿度可以高于目标多少，除湿器才会开启，或加湿器才会关闭。"
+                }
+            }
+        },
+        "trend_set_sampling": {
+            "name": "设置采样 👻",
+            "description": "更改趋势辅助元素的判断方式，和它的选项对话框一样：趋势需要多陡、在多长时间内、基于多少个样本。没填的保持不变。每个有改动的辅助元素都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "趋势辅助元素",
+                    "description": "要更改的趋势辅助元素，须是在界面中创建的。"
+                },
+                "min_gradient": {
+                    "name": "最小梯度",
+                    "description": "趋势需要多陡，辅助元素才会开启，单位为源的单位每秒。下降趋势用负数。"
+                },
+                "sample_duration": {
+                    "name": "样本时长",
+                    "description": "一个样本的有效时长，以秒为单位。0 表示一直保留样本，直到超过最大数量。"
+                },
+                "max_samples": {
+                    "name": "最大样本数",
+                    "description": "辅助元素最多保留的样本数。有新样本进来时，最旧的会被丢弃。"
+                },
+                "min_samples": {
+                    "name": "最小样本数",
+                    "description": "辅助元素做出判断前至少需要的样本数。不能超过最大样本数。"
+                }
+            }
+        },
+        "statistics_set_sampling": {
+            "name": "设置采样 👻",
+            "description": "更改统计辅助元素保留哪些样本，和它的选项对话框一样。没填的保持不变。每个有改动的辅助元素都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "统计辅助元素",
+                    "description": "要更改的统计辅助元素，须是在界面中创建的。"
+                },
+                "sampling_size": {
+                    "name": "样本数量",
+                    "description": "辅助元素最多保留的样本数。在 YAML 中用 null 清除它，这样就只看最长保留时间。"
+                },
+                "max_age": {
+                    "name": "最长保留时间",
+                    "description": "样本最多能保留多久，超过后辅助元素就丢弃它。在 YAML 中用 null 清除它，这样就只看样本数量。"
+                },
+                "keep_last_sample": {
+                    "name": "保留最后一个样本",
+                    "description": "超过最长保留时间也保留最后一个样本，这样辅助元素始终有一个样本。需要设置最长保留时间。"
+                },
+                "percentile": {
+                    "name": "百分位数",
+                    "description": "辅助元素计算的百分位数，仅当它测量的是百分位数时。"
+                }
+            }
+        },
+        "derivative_set_time_window": {
+            "name": "设置时间窗口 👻",
+            "description": "更改导数传感器用来平滑其数值的时间窗口，和它的选项对话框一样。其余设置保持不变。每个有改动的辅助元素都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "导数传感器",
+                    "description": "要更改的导数传感器，须是在界面中创建的。"
+                },
+                "time_window": {
+                    "name": "时间窗口",
+                    "description": "传感器对其数值求平均的时间窗口。0 表示不使用：源的每次变化都单独计算。"
+                }
+            }
+        },
+        "history_stats_set_period": {
+            "name": "设置时段 👻",
+            "description": "更改历史统计传感器测量的时段，和它的选项对话框一样：何时开始、何时结束、持续多久。一个传感器恰好有这三项中的两项。没填的保持不变。每个有改动的传感器都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "历史统计传感器",
+                    "description": "要更改的历史统计传感器，须是在界面中创建的。"
+                },
+                "start": {
+                    "name": "开始",
+                    "description": "时段何时开始，以模板表示。你的自动化会在传感器拿到它之前先渲染：需要保持为模板的，用 raw 标签包起来。在 YAML 中用 null 清除它。"
+                },
+                "end": {
+                    "name": "结束",
+                    "description": "时段何时结束，以模板表示。你的自动化会在传感器拿到它之前先渲染：需要保持为模板的，用 raw 标签包起来。在 YAML 中用 null 清除它。"
+                },
+                "duration": {
+                    "name": "持续时间",
+                    "description": "时段持续多久。在 YAML 中用 null 清除它。"
+                }
+            }
+        },
+        "filter_set_options": {
+            "name": "设置选项 👻",
+            "description": "更改过滤器传感器的设置，和它的选项对话框一样。过滤器有哪些设置取决于它的类型。没填的保持不变。每个有改动的传感器都会重新加载。",
+            "fields": {
+                "entity_id": {
+                    "name": "过滤器传感器",
+                    "description": "要更改的过滤器传感器，须是在界面中创建的。"
+                },
+                "window_size": {
+                    "name": "窗口大小",
+                    "description": "过滤器查看多少个样本，用数字表示，适用于低通、离群值或节流过滤器。查看多长时间，用 \"00:05:00\" 这样的时长表示，适用于基于时间的移动平均或时间节流过滤器。"
+                },
+                "radius": {
+                    "name": "半径",
+                    "description": "离群值过滤器中的值可以偏离其窗口中位数多远，超过后过滤器就用该中位数替换它。"
+                },
+                "time_constant": {
+                    "name": "时间常数",
+                    "description": "低通过滤器跟随其源的速度有多慢。值越大越平滑。"
+                },
+                "lower_bound": {
+                    "name": "下界",
+                    "description": "范围过滤器会把低于它的任何值变成这个值。不能高于上界。在 YAML 中用 null 清除它。"
+                },
+                "upper_bound": {
+                    "name": "上界",
+                    "description": "范围过滤器会把高于它的任何值变成这个值。在 YAML 中用 null 清除它。"
+                },
+                "precision": {
+                    "name": "精度",
+                    "description": "过滤器将其数值舍入到的小数位数。"
                 }
             }
         }
@@ -3057,6 +5016,20 @@
                 "behavior": {
                     "name": "行为",
                     "description": "是任意一个实体可用就够了，还是必须全部可用。"
+                }
+            }
+        },
+        "is_signed_in": {
+            "name": "有人已登录",
+            "description": "当有人在浏览器或应用中登录了 Home Assistant 时通过。长期访问令牌不算。",
+            "fields": {
+                "person": {
+                    "name": "人员",
+                    "description": "只在这些人员之一已登录时通过。留空则任何人都算。人员必须关联了用户账户，否则无从匹配。"
+                },
+                "within": {
+                    "name": "最近使用时间",
+                    "description": "只计算在这段时间内获得了新访问令牌的会话。浏览器或应用在连接时会获得一个，或者在上一个用完后需要时获得，也就是发放半小时后。所以请用一小时或更长。只是开着的仪表盘可以更长时间不获取新令牌。没有使用记录的会话不算。"
                 }
             }
         }
@@ -3365,6 +5338,16 @@
                     "description": "无论期间发生什么，都等待这么久再触发。类似于在动作开头放一个延迟。"
                 }
             }
+        },
+        "signed_in": {
+            "name": "有人登录了",
+            "description": "当有人在浏览器或应用中登录 Home Assistant 时触发。在浏览器或应用连接时检测到，而它们在登录后会立即连接。通过 REST API 登录的，只会等到下一个连接的才算。触发条件没在监听期间的登录，事后不会补报。回来或保持登录状态不算。",
+            "fields": {
+                "person": {
+                    "name": "人员",
+                    "description": "只在这些人员之一登录时触发。留空则任何人都算。人员必须关联了用户账户，否则无从匹配。"
+                }
+            }
         }
     },
     "selector": {
@@ -3391,6 +5374,59 @@
                 "saturday": "星期六",
                 "sunday": "星期日"
             }
+        },
+        "config_entry_state": {
+            "options": {
+                "loaded": "已加载",
+                "setup_error": "设置失败",
+                "migration_error": "迁移失败",
+                "setup_retry": "等待重试",
+                "not_loaded": "未加载",
+                "failed_unload": "卸载失败",
+                "setup_in_progress": "正在设置",
+                "unload_in_progress": "正在卸载"
+            }
+        },
+        "generic_thermostat_preset": {
+            "options": {
+                "away": "离开",
+                "comfort": "舒适",
+                "eco": "节能",
+                "home": "在家",
+                "sleep": "睡眠",
+                "activity": "活动"
+            }
+        },
+        "timer_set_remaining_mode": {
+            "options": {
+                "at_least": "至少",
+                "at_most": "最多",
+                "exact": "正好"
+            }
+        },
+        "logger_level": {
+            "options": {
+                "debug": "调试",
+                "info": "信息",
+                "warning": "警告",
+                "error": "错误",
+                "critical": "严重",
+                "notset": "默认"
+            }
+        },
+        "logger_persistence": {
+            "options": {
+                "none": "直到 Home Assistant 重启",
+                "once": "在下次重启后也保持",
+                "permanent": "直到你更改它"
+            }
+        },
+        "system_log_level": {
+            "options": {
+                "critical": "严重",
+                "error": "错误",
+                "warning": "警告"
+            }
         }
     },
     "system_health": {
@@ -3399,6 +5435,1372 @@
             "ghosts_ignored": "忽略的幽灵",
             "helpers_linked": "已链接的辅助元素",
             "version": "版本"
+        }
+    },
+    "config_panel": {
+        "shell": {
+            "back": "返回设备与服务中的 Spook",
+            "greeting": "嗨！我是 Spook",
+            "tagline": "你的好哥们，在你的 Home Assistant 里出没。这是我找到的东西。",
+            "tabs": {
+                "overview": "概览",
+                "repairs": "修复",
+                "rules": "规则",
+                "exclusions": "排除项",
+                "timeline": "时间线",
+                "things": "事物",
+                "sidebar": "侧边栏",
+                "sessions": "已登录",
+                "browser": "此浏览器",
+                "settings": "设置"
+            }
+        },
+        "severity": {
+            "critical": "严重",
+            "error": "错误",
+            "warning": "警告"
+        },
+        "problems": {
+            "not_loaded": "Spook 当前未加载。等它回来后再重新加载此页面。",
+            "failed": "Spook 无法向 Home Assistant 获取它的问题。重新加载此页面再试一次。"
+        },
+        "overview": {
+            "show_repairs": "显示修复",
+            "version": "Spook {version}",
+            "found": {
+                "title": "Spook 找到的东西",
+                "critical": "严重",
+                "error": "错误",
+                "warning": "警告",
+                "ignored": "已忽略"
+            }
+        },
+        "repairs": {
+            "title": "由 Spook 发现",
+            "open_count": "{count} 个待处理",
+            "all_clear": "一切正常",
+            "empty": {
+                "title": "现在没有什么在缠着你",
+                "text": "我会继续四处漂浮，发现什么就告诉你。"
+            },
+            "open_in_repairs": "在修复中处理",
+            "ignore": "忽略",
+            "undo": "撤消",
+            "learn_more": "进一步了解此修复",
+            "ignored_title": "已忽略",
+            "ignored_text": "你让我别管这些。在你收回之前，它们会一直保持这样。",
+            "ignored_toast": "已忽略：{title}",
+            "failed": "没成功。请稍后再试。",
+            "keep_out": "排除“{name}”",
+            "kept_out": "已排除。我下次检查后就会消失。",
+            "kept_out_toast": "已排除：{name}",
+            "www_root": "直接位于 www 中的文件"
+        },
+        "automation_actions_feature": {
+            "run": "运行",
+            "snooze": "打盹 {duration}",
+            "turn_on_for": "启用 {duration}",
+            "back_at": "{time} 恢复",
+            "on_until": "启用至 {time}",
+            "editor": {
+                "durations": {
+                    "name": "时长",
+                    "description": "自动化开启时用于打盹，关闭时用于定时启用。"
+                },
+                "trigger": {
+                    "name": "用来运行的触发条件",
+                    "description": "“运行”交给自动化的触发条件标识符。自动化有多个触发条件时必须填写。"
+                },
+                "skip_condition": {
+                    "name": "跳过条件",
+                    "description": "运行动作，即使条件不满足。"
+                }
+            }
+        },
+        "rules_page": {
+            "intro": "每条规则都是我要找的一样东西。不想让我检查的，就把它关掉。",
+            "switching_off": "关闭后，规则不再检查，它提出的问题也会消失。你忽略过的，我都记得：重新开启后，同样的发现仍然是已忽略。",
+            "search": "搜索规则",
+            "filter": {
+                "all": "全部",
+                "on": "开启",
+                "off": "关闭",
+                "open": "有待处理问题"
+            },
+            "summary": "已开启 {on} / {total} 条规则",
+            "group_count": "已开启 {on}/{total}",
+            "switch_all_on": "全部开启",
+            "switch_all_off": "全部关闭",
+            "on": "开",
+            "off": "关",
+            "open_issues": "{count} 个待处理",
+            "ignored_issues": "{count} 个已忽略",
+            "documentation": "阅读这条规则的说明",
+            "refused": "我无法确认这个开关。开关显示的是现在的实际情况。",
+            "empty": {
+                "title": "没有匹配的规则",
+                "text": "我的规则里没有一条符合。试试少用几个词，或者换个筛选条件。"
+            },
+            "problems": {
+                "not_set_up": "Home Assistant 还在启动。等它运行起来，我就显示我的规则。",
+                "not_loaded": "Spook 当前未加载。等它回来，我会再次显示我的规则。",
+                "failed": "Spook 无法向 Home Assistant 获取它的规则。重新加载此页面再试一次。"
+            },
+            "groups": {
+                "alert": "警报",
+                "assist_pipeline": "Assist",
+                "automation": "自动化",
+                "energy": "能源",
+                "group": "群组",
+                "homeassistant": "Home Assistant",
+                "homekit": "HomeKit Bridge",
+                "lovelace": "仪表盘",
+                "notify": "通知",
+                "person": "人员",
+                "proximity": "接近",
+                "recorder": "记录器",
+                "scene": "场景",
+                "script": "脚本",
+                "template": "模板"
+            }
+        },
+        "rules": {
+            "alert_unknown_entity_references": {
+                "name": "警报中未知的被监视实体",
+                "description": "查找监视着已不存在实体的警报。"
+            },
+            "alert_unknown_notifiers": {
+                "name": "警报中未知的通知器",
+                "description": "查找通过 Home Assistant 中不存在的动作发送通知的警报。"
+            },
+            "automation_limited_template_functions": {
+                "name": "自动化中受限模板不能使用的函数",
+                "description": "查找自动化中由 Home Assistant 在受限环境中渲染、却使用了该环境不允许内容的模板，它们每次都会失败。"
+            },
+            "automation_never_true_templates": {
+                "name": "自动化中永远无法通过的模板",
+                "description": "查找自动化中按其写法永远不可能为真的模板。"
+            },
+            "automation_split_device_event_triggers": {
+                "name": "自动化中针对已拆分设备的事件触发条件",
+                "description": "查找自动化中等待已被 Home Assistant 拆分的设备的事件触发条件，它们永远不会触发。"
+            },
+            "automation_split_device_references": {
+                "name": "自动化中已拆分的设备",
+                "description": "查找使用已被 Home Assistant 拆分的设备旧 ID 的自动化，它们会在 Home Assistant 2027.8 停止工作。"
+            },
+            "automation_state_compared_with_number": {
+                "name": "自动化中与数字比较的状态",
+                "description": "查找自动化中把状态与数字比较的模板，二者永远不会相等。"
+            },
+            "automation_state_used_as_number": {
+                "name": "自动化中当作数字使用的状态",
+                "description": "查找自动化中把状态当作数字使用的模板，它们每次都会失败。"
+            },
+            "automation_unknown_area_references": {
+                "name": "自动化中引用的未知区域",
+                "description": "查找以已不存在的区域为目标的自动化。"
+            },
+            "automation_unknown_attribute_references": {
+                "name": "自动化中引用的未知属性",
+                "description": "查找等待或检查其实体并不具有的属性的自动化。"
+            },
+            "automation_unknown_condition_references": {
+                "name": "自动化中引用的未知条件",
+                "description": "查找使用了已没有任何集成提供的条件的自动化。"
+            },
+            "automation_unknown_config_entry_references": {
+                "name": "自动化中引用的未知集成条目",
+                "description": "查找自动化中指向已不存在的集成条目的动作。"
+            },
+            "automation_unknown_device_references": {
+                "name": "自动化中引用的未知设备",
+                "description": "查找使用了已不存在的设备的自动化。"
+            },
+            "automation_unknown_entity_references": {
+                "name": "自动化中引用的未知实体",
+                "description": "查找使用了已不存在的实体的自动化。"
+            },
+            "automation_unknown_floor_references": {
+                "name": "自动化中引用的未知楼层",
+                "description": "查找以已不存在的楼层为目标的自动化。"
+            },
+            "automation_unknown_icons": {
+                "name": "自动化中的未知图标",
+                "description": "查找给出了 Home Assistant 中没有的图标的自动化。"
+            },
+            "automation_unknown_label_references": {
+                "name": "自动化中引用的未知标签",
+                "description": "查找以已不存在的标签为目标的自动化。"
+            },
+            "automation_unknown_service_references": {
+                "name": "自动化中引用的未知动作",
+                "description": "查找使用了不存在的动作的自动化。"
+            },
+            "automation_unknown_state_references": {
+                "name": "自动化中引用的未知状态",
+                "description": "查找等待其实体永远不会处于的状态的自动化。"
+            },
+            "automation_unknown_template_functions": {
+                "name": "自动化中的未知模板函数",
+                "description": "查找自动化中调用了 Home Assistant 中没有的函数的模板。"
+            },
+            "automation_unknown_template_variables": {
+                "name": "自动化中的未知模板变量",
+                "description": "查找自动化中读取了没有任何地方赋值的名称的模板。"
+            },
+            "automation_unknown_trigger_id_references": {
+                "name": "自动化中引用的未知触发条件标识符",
+                "description": "查找检查了其所有触发条件都没有的触发条件标识符的自动化。"
+            },
+            "automation_unknown_trigger_references": {
+                "name": "自动化中引用的未知触发条件",
+                "description": "查找使用了已没有任何集成提供的触发条件的自动化。"
+            },
+            "automation_unknown_user_references": {
+                "name": "自动化中已移除的用户",
+                "description": "查找只响应某个已被移除用户的自动化。"
+            },
+            "automation_wrong_domain_targets": {
+                "name": "自动化中错误类型的实体",
+                "description": "查找把另一类实体交给动作的自动化，动作会跳过这些实体。"
+            },
+            "empty_areas": {
+                "name": "空区域",
+                "description": "查找没有设备或实体、也没有被任何地方使用的区域。"
+            },
+            "empty_floors": {
+                "name": "空楼层",
+                "description": "查找没有区域、也没有被任何地方使用的楼层。"
+            },
+            "energy_unknown_references": {
+                "name": "能源仪表盘中引用的未知实体",
+                "description": "查找能源仪表盘使用的、已不存在的实体。"
+            },
+            "energy_unknown_solar_forecasts": {
+                "name": "能源仪表盘中的未知太阳能预测",
+                "description": "查找能源仪表盘使用的、其集成条目已被移除的太阳能预测。"
+            },
+            "group_unknown_members": {
+                "name": "群组中未知的源实体",
+                "description": "查找包含已不存在成员的群组。"
+            },
+            "homekit_unknown_entity_references": {
+                "name": "HomeKit 桥接器中的未知实体",
+                "description": "查找包含、排除或关联了已不存在实体的 HomeKit 桥接器。"
+            },
+            "lovelace_duplicate_resources": {
+                "name": "重复的仪表盘资源",
+                "description": "查找被列出了不止一次的仪表盘资源。"
+            },
+            "lovelace_missing_resources": {
+                "name": "缺失的仪表盘资源",
+                "description": "查找指向不存在文件的仪表盘资源。"
+            },
+            "lovelace_public_www_files": {
+                "name": "www 文件夹中的公开文件",
+                "description": "查找 www 文件夹中的文件，Home Assistant 会把它们提供给任何人，无需登录。"
+            },
+            "lovelace_unknown_area_references": {
+                "name": "仪表盘中引用的未知区域",
+                "description": "查找使用了已不存在的区域的仪表盘。"
+            },
+            "lovelace_unknown_attribute_references": {
+                "name": "仪表盘中引用的未知属性",
+                "description": "查找显示或检查其实体并不具有的属性的卡片。"
+            },
+            "lovelace_unknown_device_references": {
+                "name": "仪表盘中引用的未知设备",
+                "description": "查找以已不存在的设备为目标的仪表盘。"
+            },
+            "lovelace_unknown_entity_references": {
+                "name": "仪表盘中引用的未知实体",
+                "description": "查找使用了已不存在的实体的卡片。"
+            },
+            "lovelace_unknown_floor_references": {
+                "name": "仪表盘中引用的未知楼层",
+                "description": "查找以已不存在的楼层为目标的仪表盘。"
+            },
+            "lovelace_unknown_icons": {
+                "name": "仪表盘中的未知图标",
+                "description": "查找使用了 Home Assistant 中没有的图标的仪表盘。"
+            },
+            "lovelace_unknown_label_references": {
+                "name": "仪表盘中引用的未知标签",
+                "description": "查找以已不存在的标签为目标的仪表盘。"
+            },
+            "lovelace_unknown_service_references": {
+                "name": "仪表盘中的未知动作",
+                "description": "查找执行了不存在的动作的按钮和卡片。"
+            },
+            "lovelace_unknown_state_references": {
+                "name": "仪表盘中引用的未知状态",
+                "description": "查找根据其实体永远不会处于的状态来显示或隐藏的卡片。"
+            },
+            "lovelace_unknown_theme_references": {
+                "name": "仪表盘中的未知主题",
+                "description": "查找请求了不存在的主题的卡片、部分和视图。"
+            },
+            "lovelace_unknown_user_references": {
+                "name": "仪表盘中已移除的用户",
+                "description": "查找只对某个已被移除用户显示的卡片、徽章、部分和视图。"
+            },
+            "lovelace_unknown_view_references": {
+                "name": "仪表盘中的未知视图",
+                "description": "查找跳转到不存在的视图的按钮和卡片。"
+            },
+            "min_max_unknown_sources": {
+                "name": "最大值/最小值辅助元素的未知成员",
+                "description": "查找组合了已不存在实体的最大值/最小值辅助元素。"
+            },
+            "notify_unknown_group_members": {
+                "name": "通知组中的未知组成员",
+                "description": "查找转发到已不存在的通知动作的通知组。"
+            },
+            "orphaned_statistics": {
+                "name": "孤立的长期统计数据",
+                "description": "查找记录器为已不存在的传感器保留的长期统计数据。"
+            },
+            "person_unknown_device_trackers": {
+                "name": "人员的未知设备追踪器",
+                "description": "查找追踪已不存在的设备追踪器的人员。"
+            },
+            "proximity_unknown_ignored_zones": {
+                "name": "接近中未知的忽略地点",
+                "description": "查找忽略了已不存在地点的接近配置。"
+            },
+            "proximity_unknown_tracked_entities": {
+                "name": "接近中未知的追踪设备或人员",
+                "description": "查找追踪已不存在的人员或设备追踪器的接近配置。"
+            },
+            "proximity_unknown_zone": {
+                "name": "接近中的未知地点",
+                "description": "查找测量到已不存在地点距离的接近配置。"
+            },
+            "scene_unknown_entity_references": {
+                "name": "场景中引用的未知实体",
+                "description": "查找使用了已不存在的实体的场景。"
+            },
+            "script_limited_template_functions": {
+                "name": "脚本中受限模板不能使用的函数",
+                "description": "查找脚本中由 Home Assistant 在受限环境中渲染、却使用了该环境不允许内容的模板，它们每次都会失败。"
+            },
+            "script_never_true_templates": {
+                "name": "脚本中永远无法通过的模板",
+                "description": "查找脚本中按其写法永远不可能为真的模板。"
+            },
+            "script_split_device_references": {
+                "name": "脚本中已拆分的设备",
+                "description": "查找使用已被 Home Assistant 拆分的设备旧 ID 的脚本，它们会在 Home Assistant 2027.8 停止工作。"
+            },
+            "script_state_compared_with_number": {
+                "name": "脚本中与数字比较的状态",
+                "description": "查找脚本中把状态与数字比较的模板，二者永远不会相等。"
+            },
+            "script_state_used_as_number": {
+                "name": "脚本中当作数字使用的状态",
+                "description": "查找脚本中把状态当作数字使用的模板，它们每次都会失败。"
+            },
+            "script_unknown_area_references": {
+                "name": "脚本中引用的未知区域",
+                "description": "查找以已不存在的区域为目标的脚本。"
+            },
+            "script_unknown_attribute_references": {
+                "name": "脚本中引用的未知属性",
+                "description": "查找等待或检查其实体并不具有的属性的脚本。"
+            },
+            "script_unknown_condition_references": {
+                "name": "脚本中引用的未知条件",
+                "description": "查找使用了已没有任何集成提供的条件的脚本。"
+            },
+            "script_unknown_config_entry_references": {
+                "name": "脚本中引用的未知集成条目",
+                "description": "查找脚本中指向已不存在的集成条目的动作。"
+            },
+            "script_unknown_device_references": {
+                "name": "脚本中引用的未知设备",
+                "description": "查找使用了已不存在的设备的脚本。"
+            },
+            "script_unknown_entity_references": {
+                "name": "脚本中引用的未知实体",
+                "description": "查找使用了已不存在的实体的脚本。"
+            },
+            "script_unknown_floor_references": {
+                "name": "脚本中引用的未知楼层",
+                "description": "查找以已不存在的楼层为目标的脚本。"
+            },
+            "script_unknown_icons": {
+                "name": "脚本中的未知图标",
+                "description": "查找带有或给出了 Home Assistant 中没有的图标的脚本。"
+            },
+            "script_unknown_label_references": {
+                "name": "脚本中引用的未知标签",
+                "description": "查找以已不存在的标签为目标的脚本。"
+            },
+            "script_unknown_service_references": {
+                "name": "脚本中引用的未知动作",
+                "description": "查找使用了不存在的动作的脚本。"
+            },
+            "script_unknown_state_references": {
+                "name": "脚本中引用的未知状态",
+                "description": "查找等待或检查其实体永远不会处于的状态的脚本。"
+            },
+            "script_unknown_template_functions": {
+                "name": "脚本中的未知模板函数",
+                "description": "查找脚本中调用了 Home Assistant 中没有的函数的模板。"
+            },
+            "script_unknown_trigger_references": {
+                "name": "脚本中引用的未知触发条件",
+                "description": "查找等待已没有任何集成提供的触发条件的脚本。"
+            },
+            "script_unknown_user_references": {
+                "name": "脚本中已移除的用户",
+                "description": "查找只为某个已被移除用户做事的脚本。"
+            },
+            "script_wrong_domain_targets": {
+                "name": "脚本中错误类型的实体",
+                "description": "查找把另一类实体交给动作的脚本，动作会跳过这些实体。"
+            },
+            "spook_tools_not_selected": {
+                "name": "未选择 Spook 的工具",
+                "description": "查找以前通过管理员 API 获得 Spook 工具、但没有选择 Spook API 的对话代理和 MCP 服务器。"
+            },
+            "spook_unusable_icon_files": {
+                "name": "Spook 无法使用的图标文件",
+                "description": "查找 spook/icons 中无法绘制为图标的 SVG 文件。"
+            },
+            "template_never_true_templates": {
+                "name": "模板实体中永远无法通过的模板",
+                "description": "查找模板实体的触发条件、条件和动作中按其写法永远不可能为真的模板。"
+            },
+            "template_unknown_area_references": {
+                "name": "模板中引用的未知区域",
+                "description": "查找使用了已不存在的区域的模板。"
+            },
+            "template_unknown_attribute_references": {
+                "name": "模板中引用的未知属性",
+                "description": "查找读取其实体并不具有的属性的模板。"
+            },
+            "template_unknown_device_references": {
+                "name": "模板中引用的未知设备",
+                "description": "查找使用了已不存在的设备的模板。"
+            },
+            "template_unknown_entity_references": {
+                "name": "模板中引用的未知实体",
+                "description": "查找使用了已不存在的实体的模板。"
+            },
+            "template_unknown_floor_references": {
+                "name": "模板中引用的未知楼层",
+                "description": "查找使用了已不存在的楼层的模板。"
+            },
+            "template_unknown_label_references": {
+                "name": "模板中引用的未知标签",
+                "description": "查找使用了已不存在的标签的模板。"
+            },
+            "template_unknown_service_references": {
+                "name": "模板中引用的未知动作",
+                "description": "查找运行了不存在的动作的模板辅助元素和模板实体。"
+            },
+            "template_unknown_state_references": {
+                "name": "模板中引用的未知状态",
+                "description": "查找等待或检查其实体永远不会处于的状态的模板。"
+            },
+            "unknown_area_sensors": {
+                "name": "未知的区域传感器",
+                "description": "查找使用了已不存在的温度或湿度传感器的区域。"
+            },
+            "unknown_customized_entities": {
+                "name": "未知的自定义实体",
+                "description": "查找配置的 customize 部分中不存在的实体。"
+            },
+            "unknown_engines": {
+                "name": "未知的引擎",
+                "description": "查找使用了已不存在的对话代理或语音引擎的语音助手。"
+            },
+            "unknown_helper_source_references": {
+                "name": "未知的辅助元素源",
+                "description": "查找基于已不存在实体的辅助元素。"
+            },
+            "unknown_icons": {
+                "name": "未知图标",
+                "description": "查找图标不存在的实体、辅助元素、地点、区域、楼层、标签和类别。"
+            },
+            "unknown_integration_entities": {
+                "name": "未知集成的实体",
+                "description": "查找属于 Home Assistant 找不到的集成的实体，比如已被移除的自定义集成。"
+            },
+            "unknown_integration_option_references": {
+                "name": "集成选项中的未知实体",
+                "description": "查找选项中指定了已被 Home Assistant 删除或已重命名实体的集成。"
+            },
+            "unknown_yaml_helper_sources": {
+                "name": "未知的 YAML 辅助元素源",
+                "description": "查找在 YAML 中设置、基于已不存在实体的辅助元素。"
+            },
+            "unused_blueprints": {
+                "name": "未使用的蓝图",
+                "description": "查找没有任何自动化或脚本使用的蓝图。"
+            },
+            "unused_custom_integrations": {
+                "name": "未使用的自定义集成",
+                "description": "查找已安装但没有任何东西使用的自定义集成。"
+            },
+            "unused_labels": {
+                "name": "未使用的标签",
+                "description": "查找没有贴在任何东西上、也没有被任何地方使用的标签。"
+            }
+        },
+        "action_buttons_feature": {
+            "editor": {
+                "buttons": {
+                    "name": "按钮",
+                    "description": "按显示顺序，从左到右。"
+                },
+                "label": {
+                    "name": "标签",
+                    "description": "显示在按钮上，并由屏幕阅读器朗读。同时有图标时，卡片较窄就不显示标签。"
+                },
+                "icon": {
+                    "name": "图标"
+                },
+                "entity": {
+                    "name": "实体",
+                    "description": "这个实体开启时按钮会亮起，“切换”和“更多信息”也作用于它。不填则作用于卡片本身的实体。"
+                },
+                "tap_action": {
+                    "name": "动作",
+                    "description": "按下按钮时做什么。"
+                },
+                "confirmation": {
+                    "name": "运行前先询问",
+                    "description": "Home Assistant 会先询问，只有确认后才执行。"
+                }
+            }
+        },
+        "repairs_card": {
+            "reported": "{time}，由 {integration} 报告",
+            "ignore": "忽略",
+            "more": "还有 {count} 个",
+            "empty": "没有需要修复的。一切正常。",
+            "failed": "无法读取修复。它们会自己重新出现。",
+            "issues": {
+                "all": "所有修复",
+                "spook": "仅 Spook 的"
+            },
+            "editor": {
+                "title": {
+                    "name": "标题",
+                    "description": "显示在列表上方。留空则不显示。"
+                },
+                "issues": {
+                    "name": "修复",
+                    "description": "设置 > 修复中的所有内容，或者仅其中属于 Spook 的内容。"
+                },
+                "max_issues": {
+                    "name": "最多",
+                    "description": "最严重的排在前面，其余的给出链接。留空则显示全部。"
+                },
+                "show_empty": {
+                    "name": "一切正常时保留",
+                    "description": "关闭时，没有需要修复的内容时卡片完全不显示。"
+                }
+            }
+        },
+        "repairs_badge": {
+            "label": "待处理修复：{count}"
+        },
+        "text_send_feature": {
+            "placeholder": {
+                "value": "输入新值",
+                "todo": "添加一项",
+                "notify": "写一条消息",
+                "announce": "说点什么"
+            },
+            "send": {
+                "value": "设置",
+                "todo": "添加",
+                "notify": "发送",
+                "announce": "播报"
+            },
+            "refused": {
+                "too_short": "至少 {min} 个字符。",
+                "too_long": "最多 {max} 个字符。",
+                "pattern": "不符合此实体接受的格式。"
+            }
+        },
+        "time_set_feature": {
+            "time": "时间",
+            "hours": "时",
+            "minutes": "分",
+            "seconds": "秒",
+            "period": "上午或下午",
+            "set": "设置时间"
+        },
+        "held_automations_card": {
+            "wake": "唤醒",
+            "turn_off": "关闭",
+            "empty": "没有处于暂停中的自动化。",
+            "failed": "无法读取暂停中的自动化。",
+            "editor": {
+                "title": {
+                    "name": "标题",
+                    "description": "显示在列表上方。留空则不显示。"
+                },
+                "show_empty": {
+                    "name": "没有暂停时保留",
+                    "description": "关闭时，没有自动化在打盹或定时启用时卡片完全不显示。"
+                }
+            }
+        },
+        "held_automations_badge": {
+            "label": "暂停中的自动化：{count}"
+        },
+        "failed_integrations_card": {
+            "state": {
+                "setup_error": "设置失败",
+                "setup_retry": "未就绪，正在不断重试",
+                "migration_error": "无法迁移其配置",
+                "failed_unload": "卸载失败，需要重启"
+            },
+            "trying": "正在重试…",
+            "reload": "重新加载",
+            "outcome": {
+                "working": "已重新加载，恢复正常",
+                "still_failing": "已重新加载，仍然无法工作",
+                "restart": "已重新加载，重启 Home Assistant 以完成",
+                "refused": "无法重新加载"
+            },
+            "empty": "所有集成都已设置好。",
+            "failed": "无法读取集成。",
+            "editor": {
+                "title": {
+                    "name": "标题",
+                    "description": "显示在列表上方。留空则不显示。"
+                },
+                "show_empty": {
+                    "name": "一切正常时保留",
+                    "description": "关闭时，所有集成都设置好时卡片完全不显示。"
+                }
+            }
+        },
+        "failed_integrations_badge": {
+            "label": "有问题的集成：{count}"
+        },
+        "exclusions": {
+            "label": {
+                "name": "从 Spook 中排除",
+                "description": "带有此标签的任何东西，Spook 都不会为其创建修复。贴在设备或区域上时，其中的所有东西也一样。"
+            }
+        },
+        "state_badge": {
+            "editor": {
+                "rules": {
+                    "name": "规则",
+                    "description": "第一条成立的规则决定外观。没有规则成立时，徽章保持平常的样子。拖动以更改顺序。"
+                },
+                "state": {
+                    "name": "状态是",
+                    "description": "当实体处于其中某个状态（按 Home Assistant 存储的形式，比如 on、off、open、home）时成立。"
+                },
+                "state_not": {
+                    "name": "状态不是",
+                    "description": "当实体不处于其中任何一个状态时成立。"
+                },
+                "above": {
+                    "name": "高于",
+                    "description": "当状态是高于此值的数字时成立。同时设置了“低于”时：介于两者之间。不是数字的状态永远不会高于或低于。"
+                },
+                "below": {
+                    "name": "低于",
+                    "description": "当状态是低于此值的数字时成立。"
+                },
+                "icon": {
+                    "name": "图标",
+                    "description": "规则成立时的图标。留空则使用平常的图标。"
+                },
+                "color": {
+                    "name": "颜色",
+                    "description": "规则成立时的颜色，实体关闭时也一样。"
+                },
+                "text": {
+                    "name": "文本",
+                    "description": "规则成立时代替状态显示，比如“已打开”或“太热”。"
+                }
+            }
+        },
+        "count_badge": {
+            "details": "详情",
+            "nothing_counts": "现在没有计数的内容。",
+            "editor": {
+                "show_zero": {
+                    "name": "为零时也显示",
+                    "description": "没有计数的内容时也保留徽章。不开启的话，为零时徽章就会消失。"
+                }
+            }
+        },
+        "rule_health": {
+            "filter": "需要关注",
+            "look": {
+                "looking": "正在检查",
+                "not_looked_yet": "尚未检查",
+                "fine": "检查无问题",
+                "nothing_to_look_at": "没有可检查的内容",
+                "could_not_look": "无法检查",
+                "failed": "检查失败",
+                "looked": "已检查",
+                "failed_to_set_up": "没有设置成功，所以不会检查"
+            },
+            "not_running": "失败",
+            "look_again": "立即重新检查",
+            "look_again_group": "重新检查所有这些",
+            "refused": "我无法发起那次检查。请稍后再试。",
+            "attention": "无法检查的规则：{count}",
+            "scan": {
+                "look_again": "立即重新检查",
+                "looking": "正在检查",
+                "progress": "{done} / {total}",
+                "last_look": "上次检查 · {time}",
+                "no_look_yet": "尚未检查",
+                "not_looked_yet": "{count} 个尚未检查",
+                "problems": {
+                    "not_set_up": "正在等待 Home Assistant 启动",
+                    "not_loaded": "Spook 当前不在",
+                    "failed": "无法读取规则"
+                }
+            }
+        },
+        "batteries_card": {
+            "low": "电量低",
+            "silent": "无读数",
+            "last_heard": "最后一次收到消息：{time}",
+            "more": "还有 {count} 个",
+            "empty": "所有电池都正常。",
+            "editor": {
+                "title": {
+                    "name": "标题",
+                    "description": "显示在列表上方。留空则不显示。"
+                },
+                "threshold": {
+                    "name": "低电量阈值",
+                    "description": "电量等于或低于此百分比的电池需要关注。留空则使用 Spook 面板设置页面中设定的值，我的满意度也按它来算：除非你改过，否则是 20。"
+                },
+                "max_batteries": {
+                    "name": "最多",
+                    "description": "电量最低的排在前面，并显示还有多少个。留空则显示全部。"
+                },
+                "show_empty": {
+                    "name": "所有电池正常时保留",
+                    "description": "关闭时，没有电池需要关注时卡片完全不显示。"
+                }
+            }
+        },
+        "batteries_badge": {
+            "label": "需要关注的电池：{count}"
+        },
+        "unavailable_devices_card": {
+            "gone": "{time}掉线",
+            "behind": "另有 {count} 个随之掉线",
+            "whole_integration": "全部 {count} 个设备",
+            "more": "还有 {count} 个",
+            "off_on_purpose": "是故意关掉的？给设备或它所在的区域贴上标签 {label}，它就不会出现在这个列表里。",
+            "empty": "所有设备都在。",
+            "failed": "无法读取掉线的设备。",
+            "editor": {
+                "title": {
+                    "name": "标题",
+                    "description": "显示在列表上方。留空则不显示。"
+                },
+                "unavailable_for": {
+                    "name": "掉线至少",
+                    "description": "掉线时间更短的设备暂不列出。留空则为一天，最少一分钟。"
+                },
+                "max_devices": {
+                    "name": "最多",
+                    "description": "掉线最久的排在前面，并显示还有多少个。留空则显示全部。"
+                },
+                "show_empty": {
+                    "name": "所有设备都在时保留",
+                    "description": "关闭时，没有设备掉线时卡片完全不显示。"
+                }
+            }
+        },
+        "unavailable_devices_badge": {
+            "label": "掉线的设备：{count}"
+        },
+        "exclusions_page": {
+            "intro": "这个列表上的东西，我都不会为其创建修复：不会有问题，也不会有已忽略。把它从列表中拿掉，它的修复就会恢复原样，除非我的标签也把它排除在外。对于楼层、区域或设备，其中的所有东西也一样。",
+            "title": "已排除",
+            "how": "在 Home Assistant 中给某个东西贴上它：在它的设置中，或者在设置的实体或设备页面中一次贴给多个。只有实体、设备或区域可以带标签：其他的就放进列表。",
+            "limits": "有五条规则无法排除任何东西：它们为找到的所有内容只创建一个问题，比如关于能源的那条。可以在问题中忽略某个发现，或者在规则页面关闭这条规则。",
+            "manage_labels": "管理标签",
+            "empty": {
+                "title": "没有排除任何东西",
+                "text": "我的列表上什么都没有，也没有东西带着我的标签，所以我会检查所有东西。"
+            },
+            "kinds": {
+                "floor": "楼层",
+                "area": "区域",
+                "device": "设备",
+                "entity": "实体",
+                "dashboard": "仪表盘",
+                "config_entry": "集成条目",
+                "blueprint": "蓝图",
+                "assist_pipeline": "Assist 流程",
+                "label": "标签",
+                "notify_service": "通知服务",
+                "dashboard_resource": "仪表盘资源",
+                "www_folder": "www 中的文件夹"
+            },
+            "everything_in_it": "以及其中的所有东西",
+            "not_loaded": "已禁用，或当前未加载",
+            "open": {
+                "area": "打开区域",
+                "device": "打开设备",
+                "entity": "打开它的设置"
+            },
+            "problems": {
+                "not_set_up": "Home Assistant 还在启动。等它运行起来，我就显示我排除的内容。",
+                "not_loaded": "Spook 当前未加载。等它回来，我会再次显示我排除的内容。",
+                "failed": "Spook 无法向 Home Assistant 获取它排除的内容。重新加载此页面再试一次。"
+            },
+            "left_out": "已排除 {count} 个",
+            "not_excludable": "这条规则无法排除任何东西：它为找到的所有内容只创建一个问题",
+            "via_label": "通过标签",
+            "remove": "拿掉",
+            "nothing_has_it": "现在没有任何东西使用此 ID。它会留在列表上，等它回来。",
+            "refused": "Home Assistant 没有接受",
+            "default_dashboard": "概览",
+            "label": {
+                "title": "我的标签，另一种方式",
+                "intro": "任何带有我的标签 {label} 的东西，都算在这个列表上。用 Home Assistant 自己的标签选择器一次处理很多东西时很方便。",
+                "gone": "我的标签不见了。没什么问题：上面的列表不需要它也能用。想要回这个快捷方式？我再做一个。",
+                "make": "重新创建我的标签"
+            },
+            "keep_out": {
+                "button": "排除某个东西",
+                "title": "排除某个东西",
+                "description": "先选择是哪类东西，再选择具体的东西。",
+                "pick_kind": "哪类东西？",
+                "search": "搜索…",
+                "every_entity": "其他所有实体",
+                "nothing_left": "没有可以排除的了",
+                "reaches": "影响我的 {count} 条规则"
+            },
+            "reaches": "影响我的 {count} 条规则",
+            "kept_out_by": "排除方式：{kinds}",
+            "kind_names": {
+                "floor": "楼层",
+                "area": "区域",
+                "device": "设备",
+                "entity": "实体",
+                "dashboard": "仪表盘",
+                "config_entry": "集成条目",
+                "blueprint": "蓝图",
+                "assist_pipeline": "Assist 流程",
+                "label": "标签",
+                "notify_service": "通知服务",
+                "dashboard_resource": "仪表盘资源",
+                "www_folder": "www 中的文件夹"
+            },
+            "entity_names": {
+                "alert": "警报",
+                "automation": "自动化",
+                "group": "群组",
+                "person": "人员",
+                "scene": "场景",
+                "script": "脚本"
+            }
+        },
+        "timer_adjust_feature": {
+            "add": "增加 {duration}",
+            "take_off": "减去 {duration}",
+            "refused": {
+                "not_running": "只有正在运行的计时器才能更改。",
+                "too_little_left": "剩余时间比要减去的还少。",
+                "beyond_duration": "这个版本的 Home Assistant 不会让计时器运行得比启动时设定的更久。"
+            },
+            "editor": {
+                "adjustments": {
+                    "name": "按钮",
+                    "description": "计时器运行时要增加或减去的时间。"
+                }
+            }
+        },
+        "happiness_card": {
+            "name": "Spook 的满意度",
+            "looking": "我还在熟悉你的家。",
+            "missing": "我找不到我的满意度传感器。它们可能被禁用了。",
+            "to_look_at": "{count} 项待查看",
+            "no_score": "未评分",
+            "editor": {
+                "title": {
+                    "name": "标题",
+                    "description": "显示在卡片上方。留空则不显示。"
+                }
+            }
+        },
+        "inventory": {
+            "title": "你拥有的一切",
+            "intro": "所有设备和所有实体，包括区域、楼层、集成、标签，以及是否已禁用、已隐藏或不可用。可以直接放进电子表格。",
+            "learn_more": "文件里有什么",
+            "failed": "我无法列出你的设备和实体。请稍后再试。",
+            "formats": {
+                "entities": "实体（CSV）",
+                "devices": "设备（CSV）",
+                "json": "两者（JSON）"
+            }
+        },
+        "happiness": {
+            "hero": {
+                "number": "我对你的家的满意度是 {number}%",
+                "mood": {
+                    "over_the_moon": "你的家好得不能再好了。我会继续四处漂浮，有变化就告诉你。",
+                    "happy": "你的家状态不错。再处理几件小事，我会更开心。",
+                    "okay": "你的家能正常运转。下面有几件事处理一下，我会高兴起来。",
+                    "uneasy": "你家里有些地方值得看一看。下面的视角会告诉你在哪里。",
+                    "spooked": "我有点被吓到了。下面的视角会告诉你是什么在缠着我，以及从哪里开始。"
+                },
+                "capped": "全部加起来是 {total}。在这一项通过之前，我把它压在 {number}：{check}。",
+                "looking": "等每项检查都完成了第一次查看，并且你的家在启动后稳定下来，我才会给出一个数字。",
+                "no_score": {
+                    "title": "暂时没有我能评分的内容",
+                    "text": "现在我的检查在你的家里都不计分。下面的视角会说明原因。"
+                },
+                "learn_more": "我是怎么算出这个数字的"
+            },
+            "confidence": {
+                "based_on": "基于 {checks} 项检查中的 {counted} 项",
+                "off": "已关闭：{count}",
+                "could_not_look": "无法检查：{count}",
+                "findings_ignored": "已忽略的发现：{count}"
+            },
+            "problems": {
+                "not_set_up": "Home Assistant 还在启动。等它运行起来，我就显示我的满意度。",
+                "not_loaded": "Spook 当前未加载。等它回来，我会再次显示我的满意度。",
+                "failed": "我无法向 Home Assistant 获取我的满意度。重新加载此页面再试一次。"
+            },
+            "lenses": {
+                "title": "我怎么看你的家",
+                "passing": "{counted} 项检查中有 {passed} 项通过",
+                "nothing_counts": "这里现在没有计分的检查",
+                "description": {
+                    "configuration": "你的自动化、脚本、仪表盘和辅助元素指向的东西是否存在。",
+                    "reliable": "所有应该在运行的东西是否都在运行。",
+                    "up_to_date": "Home Assistant 以及它所运行的系统是否足够新。",
+                    "recoverable": "一份备份能否让你的家恢复过来。",
+                    "secure": "Home Assistant 或 Supervisor 是否报告了不安全的地方。",
+                    "system": "运行 Home Assistant 的机器是否健康。"
+                },
+                "parts": {
+                    "automations": "自动化和脚本",
+                    "dashboards": "仪表盘",
+                    "helpers": "辅助元素和实体"
+                },
+                "groups": {
+                    "failing": "待查看",
+                    "left_out": "已排除",
+                    "passing": "已通过",
+                    "not_applying": "不适用于你的家"
+                },
+                "kept": "保留 {percent}%",
+                "learn_more": "阅读这个视角的说明"
+            },
+            "states": {
+                "passed": "通过",
+                "failed": "未通过",
+                "off": "已关闭",
+                "ignored": "已忽略",
+                "could_not_look": "无法检查",
+                "nothing_to_look_at": "不适用于你的家"
+            },
+            "cheer": {
+                "title": "最能让我开心起来的事",
+                "empty": "现在没有什么在缠着我。",
+                "gain": "+{gain}",
+                "gain_title": "通过后会给数字加上多少",
+                "show_all": "全部显示：{count}",
+                "show_fewer": "显示更少"
+            },
+            "noticed": {
+                "title": "我注意到的事",
+                "text": "值得一看，但从不计入数字。"
+            },
+            "ways": {
+                "issues": "显示问题",
+                "rule": "显示规则",
+                "repairs": "打开修复",
+                "backups": "打开备份",
+                "updates": "打开更新",
+                "integrations": "打开集成",
+                "devices": "打开设备",
+                "settings": "打开设置"
+            },
+            "timeline": {
+                "title": "我的满意度是怎么变化的",
+                "chart": "我的满意度随时间的变化",
+                "moves": "是什么让它变化",
+                "empty": "还没有任何变化。从现在开始，我会记下每一次变化以及原因。",
+                "learn_more": "时间线是怎么运作的",
+                "no_number": "无",
+                "show_all": "全部显示：{count}",
+                "show_fewer": "显示更少",
+                "reasons": {
+                    "started": "我开始记录",
+                    "model": "我计算数字的方式变了：版本 {version}",
+                    "failed": "{check} 未通过",
+                    "passed": "{check} 通过",
+                    "worse": "{check} 未通过得更多了",
+                    "better": "{check} 未通过得少了",
+                    "switched_off": "你关闭了 {check}",
+                    "switched_on": "你开启了 {check}",
+                    "ignored": "你忽略了 {check} 的发现",
+                    "could_not_look": "我无法检查 {check}",
+                    "nothing_to_look_at": "{check} 不再适用于你的家",
+                    "added": "{check} 是我计算数字时新加入的",
+                    "removed": "{check} 不再参与我计算数字",
+                    "moved": "{check} 变化了",
+                    "now_apply": "现在适用于你的家并且通过的检查：{count}",
+                    "no_longer_apply": "已通过但不再适用于你的家的检查：{count}",
+                    "number": "数字变化了"
+                },
+                "model_versions": {
+                    "1": "第一个版本。"
+                },
+                "model_learn_more": "所有版本"
+            },
+            "things": {
+                "title": "每样东西让我扣了多少分",
+                "intro": "我的检查发现问题的所有东西，按区域列出，以及处理好后能给数字加多少。我知道某个发现为什么出问题时，会告诉你。",
+                "empty": "现在你家里没有任何东西让我扣分。",
+                "learn_more": "我是怎么算的",
+                "no_area": "不在任何区域中",
+                "gain_title": "处理好这一项大约能给数字加多少",
+                "shared": "在其他东西上也未通过：{count}",
+                "renamed": "{time}重命名为 {renamed_to}",
+                "removed": "{time}移除"
+            },
+            "checks": {
+                "automations_not_loading": {
+                    "name": "无法加载的自动化",
+                    "description": "Home Assistant 无法加载某个自动化。"
+                },
+                "scripts_not_loading": {
+                    "name": "无法加载的脚本",
+                    "description": "Home Assistant 无法加载某个脚本。"
+                },
+                "integration_setup_failed": {
+                    "name": "设置失败的集成",
+                    "description": "某个集成设置失败，或迁移其设置失败。"
+                },
+                "integration_needs_reauth": {
+                    "name": "需要登录的集成",
+                    "description": "某个集成要求你重新登录。"
+                },
+                "integration_missing": {
+                    "name": "代码已不在的集成",
+                    "description": "你设置的某个集成的代码不见了。"
+                },
+                "repairs_from_integrations": {
+                    "name": "来自集成的修复",
+                    "description": "集成标记为错误或严重的其他任何修复。不包括 Spook 的修复、已经被其他检查计入的修复，以及注明了会在哪个版本出问题的修复。"
+                },
+                "mesh_devices_offline": {
+                    "name": "离线的 Zigbee 和 Z-Wave 设备",
+                    "description": "被自己所在网络认定为离线或失效的 Zigbee（ZHA）或 Z-Wave 设备。按占全部设备的比例计算。"
+                },
+                "integration_retrying": {
+                    "name": "仍在重试的集成",
+                    "description": "某个集成仍在重试设置。"
+                },
+                "integration_failed_unload": {
+                    "name": "卸载失败的集成",
+                    "description": "某个集成卸载失败。"
+                },
+                "low_batteries": {
+                    "name": "低电量电池",
+                    "description": "报告自己电池电量低的设备。自己不报告的设备，电量在 20% 或以下即算低电量。按占全部电池设备的比例计算。手机、扫地机器人、割草机以及会自己充电的设备不计在内。"
+                },
+                "home_assistant_age": {
+                    "name": "Home Assistant 的版本年龄",
+                    "description": "Home Assistant 落后最新版本多少个月。"
+                },
+                "unsupported_versions": {
+                    "name": "不受支持的版本",
+                    "description": "Supervisor 认为 Home Assistant、操作系统或 Supervisor 本身的版本不受支持。"
+                },
+                "firmware_rejected": {
+                    "name": "被集成拒绝的固件",
+                    "description": "某个集成因固件或服务器太旧而拒绝它：Shelly、Matter、Z-Wave JS，或 ESPHome 蓝牙代理。"
+                },
+                "restart_waiting": {
+                    "name": "等待重启",
+                    "description": "Home Assistant 正在等待重启。"
+                },
+                "reboot_waiting": {
+                    "name": "等待重新启动机器",
+                    "description": "机器正在等待重新启动。"
+                },
+                "automatic_backup_on": {
+                    "name": "自动备份已开启",
+                    "description": "有备份计划，也有存放备份的位置。"
+                },
+                "automatic_backup_works": {
+                    "name": "自动备份正常工作",
+                    "description": "备份已创建，包含所有应用和文件夹，而且没有逾期。"
+                },
+                "backup_reached_every_location": {
+                    "name": "备份到达了每个位置",
+                    "description": "最新的自动备份到达了它被发送到的每个位置。"
+                },
+                "backup_leaves_machine": {
+                    "name": "有一份副本离开了这台机器",
+                    "description": "并非所有位置都在这台机器的磁盘上。"
+                },
+                "leaked_password": {
+                    "name": "应用中有泄露的密码",
+                    "description": "某个应用使用了已知在泄露事件中出现过的密码。"
+                },
+                "docker_exposed": {
+                    "name": "没有防火墙的 Docker",
+                    "description": "Supervisor 无法在 Docker 前面设置它的防火墙。"
+                },
+                "apps_unprotected": {
+                    "name": "没有保护的应用",
+                    "description": "有应用在没有 AppArmor 保护的情况下运行。"
+                },
+                "thread_default_passphrase": {
+                    "name": "使用默认密码的 Thread 网络",
+                    "description": "某个 Thread 网络使用的是默认密码或密钥。"
+                },
+                "outdated_encryption": {
+                    "name": "过时的加密设置",
+                    "description": "Home Assistant 用过时的设置加密它的连接。"
+                },
+                "supervisor_unhealthy": {
+                    "name": "Supervisor 报告不健康",
+                    "description": "Supervisor 认为系统不健康，原因不在“安全”中计入的范围内。"
+                },
+                "low_disk_space": {
+                    "name": "磁盘空间不足",
+                    "description": "磁盘空间快用完了。"
+                },
+                "storage_corruption": {
+                    "name": "无法读取的存储文件",
+                    "description": "Home Assistant 无法读取它的某个存储文件。"
+                },
+                "disk_wearing_out": {
+                    "name": "磁盘正在磨损",
+                    "description": "磁盘正在磨损。"
+                },
+                "database": {
+                    "name": "数据库问题",
+                    "description": "记录器报告它的数据库出了问题。"
+                },
+                "under_voltage": {
+                    "name": "电压不足",
+                    "description": "某台 Raspberry Pi 检测到电源供电不足。"
+                },
+                "app_failed_to_start": {
+                    "name": "有应用启动失败",
+                    "description": "某个应用启动失败。"
+                },
+                "deprecated_installation": {
+                    "name": "不再受支持的安装方式或硬件",
+                    "description": "Home Assistant 不再支持它的安装方式，或者它所运行的硬件。"
+                },
+                "time_not_synchronised": {
+                    "name": "时间未同步",
+                    "description": "系统时间没有同步。"
+                }
+            }
+        },
+        "spook_dashboard": {
+            "repairs": "修复",
+            "failed_integrations": "失败的集成",
+            "unavailable_devices": "不可用的设备",
+            "batteries": "电池",
+            "held_automations": "暂停中的自动化"
+        },
+        "rule_filter": {
+            "only": "仅：{name}",
+            "all_rules": "显示所有规则",
+            "all_repairs": "显示所有修复"
+        },
+        "sessions_page": {
+            "title": "谁已登录",
+            "intro": "每个用户，以及他们在哪里登录：他们在浏览器或应用中的会话，以及他们的长期访问令牌。每个用户都能在自己的个人资料中看到自己的。在这里你能看到所有人的，并且可以移除。",
+            "no_use_note": "从 2026.12 版本起，Home Assistant 才会记录长期访问令牌最后一次使用的时间。没有使用记录的令牌很可能仍在使用中。",
+            "unnamed_user": "未命名用户",
+            "nowhere": "没有在任何地方登录。",
+            "roles": {
+                "owner": "所有者",
+                "admin": "管理员",
+                "inactive": "无法登录",
+                "local_only": "仅限本地"
+            },
+            "ios_app": "iOS 应用",
+            "android_app": "Android 应用",
+            "unknown_client": "未知应用",
+            "long_lived": "长期访问令牌",
+            "current": "当前会话",
+            "signed_in": "{time}登录",
+            "created": "{time}创建",
+            "last_used": "{time}最后一次使用，来自 {address}",
+            "last_used_somewhere": "{time}最后一次使用",
+            "no_use": "没有使用记录",
+            "remove": "移除",
+            "refused": "Home Assistant 没有接受",
+            "refusals": {
+                "not_found": "它已经不在了：在别处被移除了，或者已经过期。",
+                "not_allowed": "这个令牌属于 Home Assistant 自己，会保留。",
+                "current_session": "这是你正在使用的会话。退出登录即可结束它。"
+            },
+            "confirm": {
+                "session_title": "让 {user} 从 {client} 登出？",
+                "session_text": "他们会立即在那里被登出，要回来就得重新登录。",
+                "token_title": "移除 {user} 的令牌 {client}？",
+                "token_text": "使用这个令牌的东西会立即停止工作，比如某个脚本或另一个系统。它不会回来：{user} 需要在自己的个人资料中重新创建一个。",
+                "cancel": "取消",
+                "remove": "移除"
+            },
+            "problems": {
+                "not_loaded": "Spook 当前未加载。等它回来，我会再次显示谁已登录。",
+                "failed": "Spook 无法向 Home Assistant 获取谁已登录。重新加载此页面再试一次。"
+            }
+        },
+        "browser_page": {
+            "intro": "只对此浏览器有效的设置，对其他浏览器无效。其他浏览器、手机或平板各有各的。我把它保存在此浏览器中，而不是 Home Assistant 中。",
+            "refused": "此浏览器没有保存。检查它是否允许 Home Assistant 使用 Cookie。",
+            "opens_on": {
+                "title": "打开时显示",
+                "name": "仪表盘",
+                "description": "当此浏览器打开 Home Assistant 的地址、后面什么都没有时，会打开这个仪表盘。不管登录的是谁。指向某个页面的链接仍会打开那个页面。",
+                "default": "Home Assistant 的默认值",
+                "clear": "恢复为 Home Assistant 的默认值",
+                "gone": "那个仪表盘已经不在了。在你选择另一个之前，此浏览器会打开 Home Assistant 的默认仪表盘。",
+                "note": "在显示这个仪表盘之前，默认仪表盘可能会短暂出现。清除此浏览器的数据会忘掉这个选择。"
+            }
+        },
+        "settings_page": {
+            "intro": "关于我的所有开关，都在这里。",
+            "refused": "我无法确认这个开关。开关显示的是现在的实际情况。",
+            "batteries": {
+                "title": "电池",
+                "level": {
+                    "name": "低电量阈值",
+                    "description": "电量等于或低于此百分比的电池即为低电量。我的满意度按它来算，我的电池卡片和徽章也一样，除非它们自己另有设定。"
+                }
+            },
+            "happiness": {
+                "title": "满意度",
+                "counts_after": {
+                    "name": "多久之后计入",
+                    "description": "低电量的电池、离线的 Zigbee 或 Z-Wave 设备、等待中的重启或重新启动，或者一直在重试的集成，在影响我的满意度之前有这么多小时的宽限。"
+                },
+                "backup_late": {
+                    "name": "备份延迟",
+                    "description": "自动备份比计划晚这么多天，才算逾期并影响我的满意度。"
+                }
+            },
+            "integrations": {
+                "title": "集成",
+                "failed_after": {
+                    "name": "多久之后算失败",
+                    "description": "设置失败或一直在重试的集成，最多有这么多分钟的宽限，之后才会显示在我的失败集成卡片上。设置失败的集成在这些分钟之后也会影响我的满意度。"
+                }
+            },
+            "repairs": {
+                "title": "修复",
+                "unused_custom_integrations": {
+                    "name": "多久之后算未使用的自定义集成",
+                    "description": "没有任何东西使用的自定义集成，从安装起有这么多天的宽限，之后我才会指出来。"
+                },
+                "tidiness": {
+                    "name": "多久之后检查新的区域、楼层、标签和蓝图",
+                    "description": "新东西有这么多天的时间去设置，之后我才会指出它是空的或未使用。蓝图从其文件最后一次修改时开始计算。"
+                }
+            },
+            "units": {
+                "days": "天",
+                "hours": "小时",
+                "minutes": "分钟"
+            },
+            "own": {
+                "refused": "我无法保存。字段中显示的是我现在使用的值。",
+                "problems": {
+                    "not_set_up": "Home Assistant 还在启动。等它运行起来，我就显示我的设置。",
+                    "not_loaded": "Spook 当前未加载。等它回来，我会再次显示我的设置。",
+                    "failed": "Spook 无法向 Home Assistant 获取它的设置。重新加载此页面再试一次。"
+                }
+            }
+        },
+        "sidebar_page": {
+            "intro": "按你想要的样子设置 Home Assistant 的侧边栏。重命名项目、换个图标、隐藏它，或者只留给管理员。还可以添加指向 Home Assistant 内任何页面的快捷方式。",
+            "everybody": "你在这里做的更改，对使用这个 Home Assistant 的所有人都有效。每个人仍然可以通过 Home Assistant 中的“编辑侧边栏”为自己隐藏和移动项目。",
+            "refused": "Home Assistant 没有接受这个更改。页面显示的是现在的实际情况。",
+            "hidden": "已隐藏",
+            "admin_only": "仅限管理员",
+            "save": "保存",
+            "cancel": "取消",
+            "problems": {
+                "not_set_up": "Home Assistant 还在启动。等它运行起来，我就显示快捷方式。",
+                "not_loaded": "Spook 当前未加载。等它回来，我会再次显示快捷方式。",
+                "failed": "我无法向 Home Assistant 获取快捷方式。重新加载此页面再试一次。"
+            },
+            "fields": {
+                "name": "名称",
+                "icon": "图标",
+                "icon_help": "图标集和名称，比如 mdi:hammer。",
+                "icon_invalid": "这不是图标。请写上图标集和名称，比如 mdi:hammer。",
+                "path": "页面",
+                "shown": "显示在侧边栏中",
+                "admin_only": "仅限管理员",
+                "admin_only_help": "只有管理员的侧边栏中会有它。"
+            },
+            "items": {
+                "title": "侧边栏项目",
+                "intro": "Home Assistant 的所有项目，包括现在没人看得到的。设置和你的个人资料不在这里：侧边栏总是以同样的方式显示它们。",
+                "edit_title": "编辑 {name}",
+                "edit_description": "对所有人有效。名称或图标留空，则使用 Home Assistant 给它的。",
+                "name_help": "你自己起的名称在所有语言中都一样。",
+                "name_fixed": "Home Assistant 总是给这一项使用它自己的名称。其余的仍可以更改。",
+                "shown_help": "关闭后，它不会出现在任何人的侧边栏中，除非有人把它设为默认仪表盘：Home Assistant 总是会显示那一个。页面本身保持原样。",
+                "reset": "恢复默认"
+            },
+            "shortcuts": {
+                "title": "快捷方式",
+                "intro": "快捷方式是侧边栏中的一个项目，用来打开 Home Assistant 内的某个页面，比如设置下的工具。它和其他项目一样：每个人都可以隐藏或移动它。",
+                "empty": "还没有快捷方式。",
+                "add": "添加快捷方式",
+                "add_title": "添加快捷方式",
+                "edit_title": "编辑快捷方式",
+                "dialog_description": "选择一个页面，或者写下 Home Assistant 内任何页面的路径。",
+                "ready_made": "现成的",
+                "path_help": "路径，也就是地址栏中显示的样子。打开该页面，复制你的 Home Assistant 地址后面的所有内容。",
+                "remove": "移除",
+                "not_in_sidebar": "不在侧边栏中",
+                "problems": {
+                    "invalid": "这不是 Home Assistant 内的页面。请写一个像 /config/tools 这样的路径，前面不带地址，后面也不带 ? 或 # 之后的任何内容。",
+                    "one_part": "只有一段的路径本身就是一个独立页面。快捷方式要指向某个页面内部的页面，比如 /config/tools。",
+                    "unknown_page": "Home Assistant 中没有以此开头的页面。",
+                    "taken": "侧边栏中已经有指向该页面的项目了。"
+                }
+            },
+            "targets": {
+                "tools": "工具",
+                "templates": "模板",
+                "states": "状态",
+                "actions": "动作",
+                "logs": "日志",
+                "automations": "自动化",
+                "scripts": "脚本",
+                "scenes": "场景",
+                "helpers": "辅助元素",
+                "devices": "设备",
+                "entities": "实体",
+                "integrations": "集成",
+                "apps": "应用"
+            }
         }
     }
 }

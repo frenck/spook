@@ -436,9 +436,6 @@
             "enable_failed": "Spook no s'ha volgut despertar 👻\n\nProva de tornar-lo a activar tu mateix a [Dispositius i serveis](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook continua dormint 👻\n\nEl trobes a faltar? El pots despertar quan vulguis a [Dispositius i serveis](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook ja voleteja per aquí 👻\n\nDona-li un moment per mirar al voltant. El que trobi apareixerà a [Reparacions](/config/repairs).\n\nLes accions, disparadors i condicions extra t'esperen als editors d'automatitzacions i scripts. Tens curiositat per saber què més pot fer Spook? La [documentació]({documentation_url}) ho té tot.\n\nT'agrada Spook? 👻 Una ⭐ a [GitHub]({repository_url}) fa saber als altres que Spook és força genial. [Patrocinar en Frenck]({sponsor_url}) manté aquest fantasma ben alimentat. I el seu [butlletí]({newsletter_url}) gratuït quinzenal manté ben alimentat el teu fantasma interior."
-        },
         "step": {
             "user": {
                 "title": "Bu! Et presento Spook, el teu col·lega 👻",
