@@ -110,6 +110,13 @@ describe("readImpact", () => {
     expect(groupOf("script", []).group).toBe("names");
   });
 
+  it("puts a template from YAML with triggers where its role says, like an automation", () => {
+    expect(groupOf("template", ["starts", "does"])).toEqual({
+      group: "starts",
+      also: ["does"],
+    });
+  });
+
   it("splits what was not read in the home the way the whole home does", () => {
     const reading = readImpact(
       impact(

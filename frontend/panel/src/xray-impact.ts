@@ -3,8 +3,9 @@
  * by what they do with it.
  *
  * Starts, Checks, Acts on it and Shows are what the backend tells of an
- * automation, script, scene or dashboard. Groups, helpers and templates get
- * no role: they make something of what they name, so they build on it.
+ * automation, script, scene or dashboard, and of a template entity from
+ * YAML with triggers, read like an automation. A group, helper or template
+ * without a role makes something of what it names: it builds on it.
  * An automation or script whose role is not told, like one with a step of
  * a shape Spook does not know, only names it: how, I cannot tell. That is
  * said, never guessed.
@@ -38,7 +39,7 @@ export const IMPACT_GROUPS = [
 
 export type ImpactGroupKey = (typeof IMPACT_GROUPS)[number];
 
-/** The kinds that make something of what they name: they build on it. */
+/** The kinds that make something of what they name, without a role told. */
 const BUILDING: ReadonlySet<XrayPlaceKind> = new Set([
   "group",
   "helper",
