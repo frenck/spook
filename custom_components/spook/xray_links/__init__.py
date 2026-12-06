@@ -165,8 +165,9 @@ def _judged(found: Found) -> _Judged:
     Every word an answer carries: of every link, those only heard too,
     whether it is a route, how it is known, which end measured it, how
     strong it is, whether `from` sleeps and the names of its ends; of
-    every signal, how strong and its status. The numbers are left out on
-    purpose: a signal that wobbles is no change. Its word changing is.
+    every signal, how strong, its status and whether it is known when. The
+    numbers are left out on purpose: a signal that wobbles is no change. Its
+    word changing is, and so is a word that is no longer of now.
     """
     # A hop of a node's own route is about that node's device too: its way
     # home changed. Its first hop says which device that is.
@@ -193,7 +194,10 @@ def _judged(found: Found) -> _Judged:
     judged.update(
         (
             ("signal", signal.node),
-            ((signal.strength, signal.status), (signal.device,)),
+            (
+                (signal.strength, signal.status, signal.measured.at is None),
+                (signal.device,),
+            ),
         )
         for signal in found.signals
     )

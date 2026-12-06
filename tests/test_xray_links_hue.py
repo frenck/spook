@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 from pytest_homeassistant.common import async_fire_time_changed
 
+from aiohue.v2.controllers.events import EventType
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -292,6 +293,45 @@ async def test_ticks_when_the_bridge_says_another_word(
     assert ticks == [{hue.devices[SOCKET]}]
 
 
+async def test_ticks_when_the_stream_goes_and_comes_back(
+    hass: HomeAssistant,
+    readers: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the stream going and coming back ticks every device of the bridge.
+
+    No word changed, but none is of now any more: an open page has to learn
+    it says the last word. Back, the words are of now again.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    hue = Hue(hass)
+    await hue.async_load()
+    every_device = {
+        hue.devices[hue_device]
+        for hue_device in (FLOOR_LAMP, CEILING, STRIP, SOCKET, DIMMER)
+    }
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    await settle()
+    ticks.clear()
+
+    stream(hue.api, connected=False)
+    hue.api.events.emit(EventType.DISCONNECTED)
+    await settle()
+    assert ticks == [every_device]
+
+    ticks.clear()
+    stream(hue.api, connected=True)
+    hue.api.events.emit(EventType.RECONNECTED)
+    await settle()
+    assert ticks == [every_device]
+
+
 async def test_stops_listening(hass: HomeAssistant) -> None:
     """Test a reader stopped no longer hears the bridge."""
     hue = Hue(hass)
@@ -303,9 +343,13 @@ async def test_stops_listening(hass: HomeAssistant) -> None:
     await hue.async_say(SOCKET, "disconnected")
     assert heard == [None]
 
+    hue.api.events.emit(EventType.DISCONNECTED)
+    assert heard == [None, None]
+
     reader.async_stop()
     await hue.async_say(SOCKET, "connected")
-    assert heard == [None]
+    hue.api.events.emit(EventType.RECONNECTED)
+    assert heard == [None, None]
     hue.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 

@@ -21,7 +21,8 @@ What that gives, and what it does not:
 - When: the bridge pushes a change the moment it sees one, and Home
   Assistant keeps the last word. So the word is what the bridge says now,
   while its event stream is connected. While it is not, the word is the
-  last one heard, since nobody knows when.
+  last one heard, since nobody knows when. The stream going and coming
+  back is a change too: an open page learns the word is no longer of now.
 
 A first, round Hue Bridge speaks only the old API, which has none of this.
 
@@ -78,6 +79,9 @@ _STATUSES: Final[dict[str, tuple[str, str | None]]] = {
 }
 # The old API, of a first Hue Bridge.
 _API_V1: Final = 1
+# What `aiohue`'s event stream says when it goes or comes back (its
+# `EventType` values): not imported, Spook loads without `aiohue`.
+_STREAM_WORDS: Final = frozenset({"connected", "disconnected", "reconnected"})
 
 
 def _text(value: Any) -> str:
@@ -93,7 +97,7 @@ class HueLinks(LinkReader):
     domain = HUE
     protocol = PROTOCOL_ZIGBEE
 
-    _stop_listening: Callable[[], None] | None = None
+    _stop_listening: tuple[Callable[[], None], ...] = ()
 
     def _connectivity(self) -> Any:
         """Return the bridge's Zigbee connectivity of every device.
@@ -131,21 +135,32 @@ class HueLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Listen to the changes the bridge pushes. Asks for none."""
-        self._stop_listening = self._connectivity().subscribe(self._async_heard)
+        """Listen to the changes the bridge pushes, and to its stream. Asks for none."""
+        stops = [self._connectivity().subscribe(self._async_heard)]
+        bridge = getattr(self.entry, "runtime_data", None)
+        events = getattr(getattr(bridge, "api", None), "events", None)
+        if callable(subscribe := getattr(events, "subscribe", None)):
+            stops.append(subscribe(self._async_stream))
+        self._stop_listening = tuple(stops)
 
     @override
     @callback
     def async_stop(self) -> None:
         """Stop listening."""
-        if self._stop_listening is not None:
-            self._stop_listening()
-            self._stop_listening = None
+        stops, self._stop_listening = self._stop_listening, ()
+        for stop in stops:
+            stop()
 
     @callback
     def _async_heard(self, _event_type: Any, _resource: Any) -> None:
         """Compare again: a device came, went or got another word."""
         self.changed()
+
+    @callback
+    def _async_stream(self, event_type: Any, _data: Any) -> None:
+        """Compare again when the stream goes or comes back: no word is of now."""
+        if getattr(event_type, "value", None) in _STREAM_WORDS:
+            self.changed()
 
     @override
     async def async_read(self) -> Found:
