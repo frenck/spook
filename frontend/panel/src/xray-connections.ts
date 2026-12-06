@@ -138,6 +138,11 @@ export interface ProtocolSummary {
   problems: XrayLinkSource[];
   /** Whether it says which way its devices take, or only how well they are heard. */
   routes: boolean;
+  /**
+   * Whether a device of it was heard with a number. A bridge that only
+   * says whether it reaches a device gives a word, not how well.
+   */
+  heard: boolean;
 }
 
 /** A hub whose own network I cannot read, and how many devices are behind it. */
@@ -689,6 +694,9 @@ export const readConnections = (
       routes:
         protocol !== "bluetooth" &&
         links.some((link) => link.protocol === protocol && carries(link)),
+      heard: signals.some(
+        (signal) => signal.protocol === protocol && signal.status === null,
+      ),
     });
   }
 

@@ -86,27 +86,16 @@ const unseen = computed((): Unseen[] => {
       }),
     });
   }
-  // Devices a bridge says a word of: said by the bridge's own note above.
-  const reached = [...props.connections.devices.values()].filter(
-    (device) => device.says !== undefined,
-  );
   for (const summary of props.connections.protocols) {
-    // A network whose every device a bridge speaks for is said above.
-    if (
-      reached.length > 0 &&
-      reached.filter((device) => device.way === summary.protocol).length ===
-        summary.devices
-    ) {
-      continue;
-    }
-    // Only a network that gave readings gives them without routes: one
-    // that could not be read gave nothing, and says so above. The ghost
-    // may have said it for all of them already.
+    // Only a network that gave numbers gives how well without routes: one
+    // that could not be read gave nothing, and says so above, and a bridge
+    // that only says whether it reaches a device says so in its own note.
+    // The ghost may have said it for all of them already.
     if (
       props.words?.waysUnsaid ||
       summary.devices === 0 ||
       summary.routes ||
-      summary.measured === undefined
+      !summary.heard
     ) {
       continue;
     }

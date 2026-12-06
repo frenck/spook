@@ -1577,4 +1577,16 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
 
     expect(zigbee.weak).toBe(0);
   });
+
+  it("does not count the bridge's word as hearing how well", () => {
+    const zigbeeOf = (connections: ReturnType<typeof read>) =>
+      connections.protocols.find((summary) => summary.protocol === "zigbee")!;
+
+    // Only the bridge's words: nothing says how well a device is heard.
+    expect(zigbeeOf(read([hue("bulb", "reached")])).heard).toBe(false);
+    // One reading with a number next to it is.
+    expect(
+      zigbeeOf(read([hue("bulb", "reached"), signal("lamp_2")])).heard,
+    ).toBe(true);
+  });
 });
