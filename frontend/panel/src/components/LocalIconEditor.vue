@@ -5,8 +5,10 @@
  *
  * Every change goes into the SVG file itself. A rename keeps the old name
  * in the file, so whatever uses it keeps drawing the icon. Deleting
- * removes the file, after a question.
+ * removes the file, after a question. Both show where it is used first,
+ * and change none of those places.
  */
+import type { IconUsage } from "@spook/shared/websocket/icons-usages";
 import { deleteLocalIcon } from "@spook/shared/websocket/local-icons-delete";
 import {
   localIconRefusalOf,
@@ -23,11 +25,14 @@ import {
   tidyKeyword,
   type BrowsedIcon,
 } from "../icon-browser";
+import IconUsageList from "./IconUsageList.vue";
 
 const props = defineProps<{
   icon: BrowsedIcon;
   /** Where the files are, like `spook/icons`. */
   folder: string;
+  /** Where it is used, by its name or an old one. Unknown while undefined. */
+  usages?: IconUsage[];
 }>();
 const emit = defineEmits<{
   /** Its keywords changed. */
@@ -246,6 +251,17 @@ const remove = async () => {
           </template>
           {{ t("icons_page.mine.rename_help") }}
         </p>
+        <template v-if="usages?.length">
+          <p class="text-[13px]/snug text-muted" data-rename-usages>
+            {{
+              t("icons_page.mine.rename_usages", {
+                count: usages.length,
+                icon: icon.icon,
+              })
+            }}
+          </p>
+          <IconUsageList :usages="usages" />
+        </template>
         <div class="flex gap-2">
           <UButton
             type="submit"
@@ -294,10 +310,21 @@ const remove = async () => {
         t('icons_page.mine.delete_text', { folder, icon: icon.icon })
       "
     >
-      <template v-if="icon.aliases?.length" #body>
-        <p class="text-sm text-muted">
-          {{ t("icons_page.mine.delete_old_names") }}
-        </p>
+      <template v-if="icon.aliases?.length || usages" #body>
+        <div class="flex flex-col gap-3">
+          <template v-if="usages?.length">
+            <p class="text-sm text-muted" data-delete-usages>
+              {{ t("icons_page.mine.delete_usages", { count: usages.length }) }}
+            </p>
+            <IconUsageList :usages="usages" />
+          </template>
+          <p v-else-if="usages" class="text-sm text-muted" data-delete-unused>
+            {{ t("icons_page.usages.none") }}
+          </p>
+          <p v-if="icon.aliases?.length" class="text-sm text-muted">
+            {{ t("icons_page.mine.delete_old_names") }}
+          </p>
+        </div>
       </template>
       <template #footer>
         <div class="flex w-full justify-end gap-2">

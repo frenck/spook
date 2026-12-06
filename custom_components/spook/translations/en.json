@@ -8266,6 +8266,7 @@
       "search_placeholder": "Search by name or word, like heat pump",
       "sets": "Sets",
       "all": "All",
+      "used_filter": "Used in your home",
       "set_names": {
         "mdi": "Material Design Icons, Home Assistant's own",
         "spook": "Spook's icons",
@@ -8286,6 +8287,33 @@
         "intro": "These files in {folder} are no icon yet. Change one the way it says, or let me clean it up, and it shows here within a minute.",
         "meant": "Meant to be {icon}",
         "clean_up": "Clean it up"
+      },
+      "usages": {
+        "title": "Where it is used",
+        "loading": "Looking where it is used…",
+        "failed": "I could not find out where it is used. The rest of the page works as always.",
+        "none": "Nothing in your home uses it.",
+        "count": "Places: {count}",
+        "not_read": "I could not read these dashboards, so it may be used there too: {dashboards}",
+        "view": "view {view}",
+        "as": "as {icon}",
+        "open": "Open",
+        "open_named": "Open {name}",
+        "kinds": {
+          "dashboard": "Dashboard",
+          "sidebar": "Sidebar",
+          "automation": "Automation",
+          "script": "Script",
+          "entity": "Entity settings",
+          "helper": "Helper",
+          "zone": "Zone",
+          "area": "Area",
+          "floor": "Floor",
+          "label": "Label",
+          "category": "Category",
+          "customize": "customize: in YAML",
+          "customize_domain": "customize_domain: in YAML"
+        }
       },
       "detail": {
         "copy": "Copy name",
@@ -8385,6 +8413,7 @@
         "new_name": "New name",
         "rename": "Rename",
         "rename_help": "Lower case letters, digits, and hyphens between words. The old name keeps working, on every dashboard that uses it.",
+        "rename_usages": "Places that use it: {count}. They keep drawing it, with {icon} as an old name. I change none of them.",
         "becomes": "Saved as {icon}.",
         "renamed": "Renamed to {icon}. {old} keeps working.",
         "cancel": "Cancel",
@@ -8392,6 +8421,7 @@
         "delete_title": "Delete {icon}?",
         "delete_text": "I remove its file from {folder}. Wherever {icon} is used, an empty spot shows instead, and my repairs say where. There is no undo.",
         "delete_old_names": "Its old names stop drawing it too.",
+        "delete_usages": "After the delete, these show an empty spot: {count}. I change none of them.",
         "deleted": "Deleted {icon}.",
         "refused": "I did not change it",
         "refusals": {

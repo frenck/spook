@@ -1,14 +1,18 @@
 <script setup lang="ts">
 /**
  * One icon of the Icons tab, opened: big, on light and on dark, at the
- * sizes Home Assistant draws it, with its full name to copy and its
- * keywords. Only one of your own `my:` icons can change, in its file:
- * keywords, name, delete. Every other set is only to look at.
+ * sizes Home Assistant draws it, with its full name to copy, its keywords,
+ * and where in your home it is used. Only one of your own `my:` icons can
+ * change, in its file: keywords, name, delete. Every other set is only to
+ * look at.
  */
+import type { IconUsages } from "@spook/shared/websocket/icons-usages";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useStrings } from "../composables/strings";
 import { LOCAL_PREFIX, type BrowsedIcon } from "../icon-browser";
+import { usagesOf } from "../icon-usages";
 import HomeAssistantIcon from "./HomeAssistantIcon.vue";
+import IconUsageList from "./IconUsageList.vue";
 import LocalIconEditor from "./LocalIconEditor.vue";
 
 const props = defineProps<{
@@ -17,6 +21,10 @@ const props = defineProps<{
   setName?: string;
   /** Where your own icons are, like `spook/icons`. */
   folder: string;
+  /** Where every icon is used, once Spook said so. */
+  usages?: IconUsages;
+  /** Whether Spook could not say where icons are used. */
+  usagesFailed?: boolean;
 }>();
 const open = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{
@@ -62,6 +70,10 @@ watch(
   },
 );
 onScopeDispose(() => clearTimeout(copiedTimer));
+
+const usedIn = computed(() =>
+  props.icon ? usagesOf(props.usages, props.icon.icon) : [],
+);
 
 // Small next to big: 24 is what a tile or a row draws, 48 a big button.
 const SIZES = [
@@ -161,10 +173,47 @@ const keywords = computed(() => {
       </div>
       <p class="text-sm text-muted">{{ t("icons_page.detail.use") }}</p>
 
+      <section data-usages>
+        <h3 class="mb-2 text-sm font-semibold text-highlighted">
+          {{ t("icons_page.usages.title") }}
+        </h3>
+        <p v-if="usagesFailed" class="text-sm text-muted" data-usages-failed>
+          {{ t("icons_page.usages.failed") }}
+        </p>
+        <p v-else-if="!usages" class="text-sm text-muted">
+          {{ t("icons_page.usages.loading") }}
+        </p>
+        <p
+          v-else-if="usedIn.length === 0"
+          class="text-sm text-muted"
+          data-not-used
+        >
+          {{ t("icons_page.usages.none") }}
+        </p>
+        <template v-else>
+          <p class="mb-2 text-sm text-muted" data-usage-count>
+            {{ t("icons_page.usages.count", { count: usedIn.length }) }}
+          </p>
+          <IconUsageList :usages="usedIn" />
+        </template>
+        <p
+          v-if="usages?.not_read.length"
+          class="mt-2 text-[13px]/snug text-muted"
+          data-not-read
+        >
+          {{
+            t("icons_page.usages.not_read", {
+              dashboards: usages.not_read.join(", "),
+            })
+          }}
+        </p>
+      </section>
+
       <LocalIconEditor
         v-if="mine"
         :icon="icon"
         :folder="folder"
+        :usages="usages ? usedIn : undefined"
         @changed="emit('changed')"
         @renamed="(name) => emit('renamed', name)"
         @deleted="emit('deleted')"

@@ -15,7 +15,7 @@ from ....icon_checking import (
     async_icon_fields,
     async_require_mdi_icons,
     async_suggest,
-    icons_in_actions,
+    icons_of_automation,
 )
 from ....local_icons import async_follow_local_icons
 from . import AbstractSpookAutomationReferencesRepair
@@ -73,10 +73,9 @@ class SpookRepair(AbstractSpookAutomationReferencesRepair):
 
         icons = self._icons
 
-        actions = config.get("actions", config.get("action"))
         unknown = {
             icon
-            for icon in icons_in_actions(actions, self._icon_fields)
+            for icon in icons_of_automation(config, self._icon_fields)
             if icons.unknown_name(icon) is not None
         }
         await async_suggest(self.hass, icons, unknown)
