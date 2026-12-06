@@ -50,8 +50,8 @@
     },
     {
       "id": "create-a-floor",
-      "hash": "462222a30dc3109c",
-      "source": "35e7bf5076a9c9d2",
+      "hash": "59ee4cd3f6655c77",
+      "source": "880e4c90402e1eb2",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Create a floor 👻": "Home Assistant Core Integration: フロアを作成 👻",
@@ -92,12 +92,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "update-a-floor",
-      "hash": "9189f8b511e03968",
-      "source": "71ec1988615b4fab",
+      "hash": "698d28e1d20cdeda",
+      "source": "b1ad1f41d72a5747",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Update a floor 👻": "Home Assistant Core Integration: フロアを更新 👻",
@@ -140,12 +140,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "delete-a-floor",
-      "hash": "4a7a8d1ae7287b68",
-      "source": "8930e46b32d8dc90",
+      "hash": "3ab186eb7578a5de",
+      "source": "7a87c0eda856715b",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Delete a floor 👻": "Home Assistant Core Integration: フロアを削除 👻",
@@ -165,6 +165,7 @@
         "template": "テンプレート",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -180,7 +181,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-alias-to-a-floor",
@@ -310,8 +311,8 @@
     },
     {
       "id": "add-an-area-to-a-floor",
-      "hash": "92e743e1ac224062",
-      "source": "1c6810262930339e",
+      "hash": "edc71c1dd79127bf",
+      "source": "c9088a655007aa1d",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Add an area to a floor 👻": "Home Assistant Core Integration: フロアにエリアを追加 👻",
@@ -332,6 +333,7 @@
         "template": "テンプレート",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -349,12 +351,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-area-from-a-floor",
-      "hash": "971e616bb52d50bd",
-      "source": "80cc7ea522f2e963",
+      "hash": "f082ee5d18e6246d",
+      "source": "7c67d4062ae900fd",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Remove an area from a floor 👻": "Home Assistant Core Integration: フロアからエリアを削除 👻",
@@ -374,6 +376,7 @@
         "template": "テンプレート",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -391,7 +394,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

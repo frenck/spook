@@ -93,8 +93,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "3754546ad0c15871",
-      "source": "c270ad12ac614925",
+      "hash": "7eb3ced8f8774d19",
+      "source": "745e2f357464b428",
       "glossary": {
         "area": "pièce",
         "automation": "automatisation",
@@ -213,8 +213,8 @@
     },
     {
       "id": "the-system",
-      "hash": "f6c14a03aef35a0c",
-      "source": "e263f5ff777dec89",
+      "hash": "ade65385ef8d4c39",
+      "source": "3a0bb1f787f653cf",
       "glossary": {
         "restart": "redémarrer",
         "list": "liste"
@@ -281,22 +281,25 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "8d201956b8089b23",
-      "source": "bb5c5fd11c9ae190",
+      "hash": "01d6679fc212b816",
+      "source": "b2c9fe89a4470e41",
       "glossary": {
         "Statistics": "Statistiques",
         "Settings": "Paramètres",
+        "Tools": "Outils",
         "dashboard": "tableau de bord",
         "debug logging": "journalisation de débogage",
+        "device": "appareil",
         "diagnostics": "diagnostics",
         "entity": "entité",
         "integration": "intégration",
         "logs": "journaux",
         "state": "état",
+        "tools": "outils",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "radios",

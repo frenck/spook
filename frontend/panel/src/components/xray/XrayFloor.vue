@@ -8,9 +8,15 @@
  * The overview and the links, both followed live. Only this lens has a
  * floor: the others lead back to the whole home.
  */
-import { computed, ref, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
-import { fitWidth, type Size, usePanZoom } from "../../composables/pan-zoom";
+import {
+  FIT_MARGIN,
+  fitScale,
+  fitWidth,
+  type Size,
+  usePanZoom,
+} from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { keptQuery } from "../../composables/xray-lens";
@@ -32,7 +38,11 @@ import {
   type FloorEnd,
   type FloorLine,
 } from "../../xray-connections-floor";
-import { layoutFloor } from "../../xray-connections-floor-layout";
+import {
+  type FloorSizes,
+  layoutFloor,
+  STRIP_HEIGHT,
+} from "../../xray-connections-floor-layout";
 import { WAY_ICONS } from "../../xray-connections-icons";
 import { protocolName } from "../../xray-connections-words";
 import { focusPath } from "../../xray-focus";
@@ -99,8 +109,12 @@ const loading = computed(
   () => !overviewRead.overview.value || !linksRead.links.value,
 );
 
+// What the strips and the band say wraps, never cut off: the page measures
+// how tall it is drawn and lays the floor out again around it.
+const sizes = ref<FloorSizes>({});
+
 const picture = computed(() =>
-  floor.value ? layoutFloor(floor.value) : undefined,
+  floor.value ? layoutFloor(floor.value, sizes.value) : undefined,
 );
 
 /** One network on its own, or all of them. */
@@ -325,8 +339,9 @@ const underTheBar = computed(() => BAR_TOP + barHeight.value + BAR_GAP);
 // Fills the width, right under the bar. The smallest a name gets is 11 px
 // of its 13: a floor wider than that pans. Every line on a floor ends at
 // Home Assistant: a floor too wide for the box opens on the end where it is.
+const FIT = { smallest: 11 / 13, largest: 1.15 };
 const fitFloor = (placed: Size, space: Size) =>
-  fitWidth({ top: underTheBar.value, smallest: 11 / 13, largest: 1.15 })(
+  fitWidth({ top: underTheBar.value, ...FIT })(
     placed,
     space,
     picture.value?.home,
@@ -364,6 +379,92 @@ const STRIP_MARGIN = 16;
 const stripInset = computed(() =>
   Math.max(0, (STRIP_MARGIN - placing.value.x) / placing.value.scale),
 );
+
+// The box's width, for how wide a strip's words wrap.
+const boxWidth = ref(0);
+watch(box, (element, _, onCleanup) => {
+  if (!element || typeof ResizeObserver === "undefined") {
+    return;
+  }
+  const observer = new ResizeObserver(() => {
+    boxWidth.value = element.clientWidth;
+  });
+  observer.observe(element);
+  onCleanup(() => observer.disconnect());
+});
+
+/**
+ * A strip's words wrap to the width in view at the floor's fit, not to
+ * where the picture is panned: panning slides them, it never wraps them
+ * again. In view is the box less the room the fit keeps on both sides.
+ */
+const stripText = computed(() => {
+  const width = picture.value?.width ?? 0;
+  const inView = boxWidth.value
+    ? (boxWidth.value - 2 * FIT_MARGIN) / fitScale(FIT, width, boxWidth.value)
+    : width;
+  return Math.max(0, Math.min(width, inView) - 2 * STRIP_MARGIN);
+});
+// The arrow before a strip's words, and the gap after it.
+const STRIP_ICON = 30;
+const stripStart = (strip: { width: number }) =>
+  STRIP_MARGIN +
+  Math.max(
+    0,
+    Math.min(
+      stripInset.value,
+      strip.width - 2 * STRIP_MARGIN - stripText.value,
+    ),
+  );
+
+// Measures what wraps: the strips, and the words in the band under the
+// rooms, with the room the band keeps around them.
+const BAND_PADDING = 24;
+const world = useTemplateRef<HTMLElement>("world");
+let measuring: ResizeObserver | undefined;
+const tallest = (root: HTMLElement, selector: string) =>
+  Math.max(
+    0,
+    ...[...root.querySelectorAll<HTMLElement>(selector)].map(
+      (element) => element.offsetHeight,
+    ),
+  );
+const measure = () => {
+  const root = world.value;
+  if (!root) {
+    return;
+  }
+  const measured = {
+    above: tallest(root, "[data-xray-floor-strip=above]"),
+    below: tallest(root, "[data-xray-floor-strip=below]"),
+    band: tallest(root, "[data-xray-floor-measure]") + BAND_PADDING,
+  };
+  const now = sizes.value;
+  if (
+    measured.above !== now.above ||
+    measured.below !== now.below ||
+    measured.band !== now.band
+  ) {
+    sizes.value = measured;
+  }
+};
+watch(
+  [world, picture],
+  ([root]) => {
+    measuring?.disconnect();
+    if (!root || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    measuring ??= new ResizeObserver(measure);
+    for (const element of root.querySelectorAll<HTMLElement>(
+      "[data-xray-floor-strip], [data-xray-floor-measure]",
+    )) {
+      measuring.observe(element);
+    }
+  },
+  { flush: "post" },
+);
+onBeforeUnmount(() => measuring?.disconnect());
 
 const place = (placed: {
   x: number;
@@ -495,6 +596,7 @@ const place = (placed: {
           @click.capture="onClickCapture"
         >
           <div
+            ref="world"
             class="xray-world absolute top-0 left-0"
             :class="{ gliding }"
             :style="{
@@ -514,24 +616,27 @@ const place = (placed: {
               <p
                 v-for="strip in strips"
                 :key="strip.key"
-                class="xray-floor-band absolute flex items-center gap-2.5 px-4 text-[16px]"
+                class="xray-floor-band absolute flex items-center gap-2.5 py-3 text-[16px]"
                 :style="{
                   ...place(strip.box),
-                  paddingInlineStart: `${STRIP_MARGIN + Math.max(0, Math.min(stripInset, strip.box.width - 480))}px`,
+                  height: undefined,
+                  minHeight: `${STRIP_HEIGHT}px`,
+                  paddingInlineStart: `${stripStart(strip.box)}px`,
                 }"
                 :data-xray-floor-strip="strip.key"
               >
                 <UIcon
                   :name="strip.icon"
-                  class="size-5 shrink-0 text-(--xray-dimmed)"
+                  class="mt-0.5 size-5 shrink-0 self-start text-(--xray-dimmed)"
                   aria-hidden="true"
                 />
-                <strong
-                  class="shrink-0 font-semibold text-(--xray-highlighted)"
+                <span
+                  class="break-words text-(--xray-text)"
+                  :style="{ width: `${stripText - STRIP_ICON}px` }"
                 >
-                  {{ list(strip.crossing.names) }}
-                </strong>
-                <span class="truncate text-(--xray-text)">
+                  <strong class="font-semibold text-(--xray-highlighted)">
+                    {{ list(strip.crossing.names) }}
+                  </strong>
                   {{ crossingWords(strip.crossing) }}
                 </span>
               </p>
@@ -694,19 +799,21 @@ const place = (placed: {
                 :style="place(picture.loose)"
                 data-xray-floor-loose
               >
-                <strong
-                  class="flex items-center gap-2 font-semibold text-(--xray-highlighted)"
-                >
-                  <UIcon
-                    name="i-mdi-arrow-down"
-                    class="size-4 text-(--xray-dimmed)"
-                    aria-hidden="true"
-                  />
-                  {{ t("xray.connections.floor.not_on_floor") }}
-                </strong>
-                <span class="line-clamp-3 ps-6 text-(--xray-muted)">
-                  {{ looseNames }}. {{ crossingWords(floor.loose) }}
-                </span>
+                <div data-xray-floor-measure>
+                  <strong
+                    class="flex items-center gap-2 font-semibold text-(--xray-highlighted)"
+                  >
+                    <UIcon
+                      name="i-mdi-arrow-down"
+                      class="size-4 text-(--xray-dimmed)"
+                      aria-hidden="true"
+                    />
+                    {{ t("xray.connections.floor.not_on_floor") }}
+                  </strong>
+                  <span class="block ps-6 break-words text-(--xray-muted)">
+                    {{ looseNames }}. {{ crossingWords(floor.loose) }}
+                  </span>
+                </div>
               </section>
 
               <section
@@ -723,13 +830,13 @@ const place = (placed: {
                     class="size-5"
                   />
                 </span>
-                <span class="min-w-0">
+                <span class="min-w-0" data-xray-floor-measure>
                   <strong
-                    class="block truncate font-semibold text-(--xray-highlighted)"
+                    class="block font-semibold break-words text-(--xray-highlighted)"
                   >
                     {{ placed.node.name }}
                   </strong>
-                  <span class="line-clamp-2 text-(--xray-muted)">
+                  <span class="block text-(--xray-muted)">
                     {{ nodeText(placed.node.protocol, placed.node.home) }}
                   </span>
                 </span>

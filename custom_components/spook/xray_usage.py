@@ -68,16 +68,18 @@ from .usage_finding import (
     normalized_names_of,
     reads_helper,
 )
+from .usage_roles import ROLES
 from .xray import LINK_THROUGH, Model, async_get_xray, entity_page, way_home
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, State
 
     from .target_touching import Touches
     from .usage_finding import Source
+    from .usage_roles import Role
 
 DATA_XRAY_USAGE: HassKey[XrayUsage] = HassKey("spook_xray_usage")
 
@@ -601,6 +603,8 @@ class _Use:
     #: Behind a hub, through an area, floor or label only: how many things
     #: it reaches that way are behind the hub, and of how many in all.
     share: tuple[int, int] | None = None
+    #: What what it names does there, see `usage_roles`.
+    roles: set[Role] = field(default_factory=set)
 
 
 @callback
@@ -612,9 +616,11 @@ def _async_direct(
     for device_id in device_ids:
         for key in usages.naming("device", device_id):
             uses[key].device = True
+            uses[key].roles |= usages.places[key].roles_of("device", device_id)
     for entity_id in entity_ids:
         for key in usages.naming("entity", entity_id):
             uses[key].entities.add(entity_id)
+            uses[key].roles |= usages.places[key].roles_of("entity", entity_id)
     return uses
 
 
@@ -642,6 +648,15 @@ def _async_through(
             ).isdisjoint(asked):
                 continue
             uses[key].through.append((kind, way_id))
+            uses[key].roles |= _async_way_roles(
+                reached.hass,
+                usages.places[key],
+                kind,
+                way_id,
+                lambda touches, kind=kind, way_id=way_id: (
+                    not reached.entities(kind, way_id, touches).isdisjoint(asked)
+                ),
+            )
 
 
 @callback
@@ -652,6 +667,38 @@ def _async_naming_way(
     if (entry := _async_way_entry(hass, kind, way_id)) is None:
         return ()
     return usages.naming(kind, way_id, normalized_names_of(entry))
+
+
+@callback
+def _async_way_roles(
+    hass: HomeAssistant,
+    place: Place,
+    kind: str,
+    way_id: str,
+    reaches: Callable[[Touches], bool],
+) -> frozenset[Role]:
+    """Return the roles of an area, floor or label in a place, by its ID, name or alias.
+
+    Only those whose steps can touch what is asked about in there, see
+    `usage_finding._touches_by_role`: a moisture trigger on the kitchen
+    does not start on its lamps, when an action switches them off.
+    """
+    if place.role_of_all is not None:
+        return frozenset({place.role_of_all})
+
+    entry = _async_way_entry(hass, kind, way_id)
+    also_called = normalized_names_of(entry) if entry is not None else frozenset()
+    found: set[Role] = set()
+    for value in place.named.get(kind, ()):
+        if value != way_id and normalize_name(value) not in also_called:
+            continue
+        by_role = place.role_touches.get((kind, value), {})
+        found.update(
+            role
+            for role in place.roles.get((kind, value), ())
+            if (touches := by_role.get(role)) is None or reaches(touches)
+        )
+    return frozenset(found)
 
 
 @callback
@@ -766,6 +813,7 @@ def _async_row(
             for kind, way_id in use.through
         ],
         "unsure": sorted(place.unsure),
+        "roles": [role for role in ROLES if role in use.roles],
     }
 
 
@@ -942,6 +990,7 @@ def _async_behind_uses(
             uses[key].devices.add(leader_of(model, other))
             uses[key].entities.update(use.entities)
             uses[key].device |= use.device
+            uses[key].roles |= use.roles
     return uses
 
 
@@ -956,19 +1005,39 @@ def _async_behind_reached(
     """Return the places that reach something behind a hub through an area, floor or label.
 
     The places that also name something behind it are in `named` already:
-    those break for certain, and are left out here. For each place, how
-    many of the things it reaches through all its areas, floors and labels
-    are behind the hub, and of how many: one plug of six in the room is not
-    the whole room.
+    those break for certain, and are left out here. What their steps do
+    through an area, floor or label is added to their roles there.
+
+    For each place, how many of the things it reaches through all its
+    areas, floors and labels are behind the hub, and of how many: one plug
+    of six in the room is not the whole room.
     """
     gone_things = {leader_of(model, other) for other in gone_too}
     ways = async_ways_in(hass, model, gone_too, entities_of(model, gone_too))
 
     uses: dict[PlaceKey, _Use] = defaultdict(_Use)
     for kind, way_id in ways.all():
+
+        def reaches(
+            touches: Touches | None, kind: str = kind, way_id: str = way_id
+        ) -> bool:
+            """Return whether steps touching this reach something behind the hub."""
+            return bool(
+                _async_reached_by_way(hass, model, kind, way_id, touches)[0] & gone_too
+            )
+
         for key in _async_naming_way(hass, usages, kind, way_id):
+            place = usages.places[key]
             if key not in named:
                 uses[key].through.append((kind, way_id))
+                uses[key].roles |= _async_way_roles(hass, place, kind, way_id, reaches)
+                continue
+
+            # A place that names something behind the hub and reaches more
+            # of it through a room: what it does there counts too, when its
+            # steps touch what is behind the hub there.
+            if reaches(_async_place_touches(hass, place, kind, way_id)):
+                named[key].roles |= _async_way_roles(hass, place, kind, way_id, reaches)
 
     _async_share(hass, model, usages, uses, gone_things)
     # A place whose steps touch nothing behind the hub there, like a

@@ -1,17 +1,19 @@
-"""Spook - Your homie."""
+"""Spook - Your homie. What the Supervisor tells about the host.
+
+Kept apart from the host tool: the Supervisor's client library is only
+there on a system with the Supervisor, and the tool works without it.
+"""
 
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING
 
+from aiohasupervisor import SupervisorError
 from aiohasupervisor.models import HostFeature
-import probatio
 
-from homeassistant.helpers.llm import ToolResult
-
-from ....app_tools import AbstractSpookAppTool
-from ....llm_tools import READ_ONLY
+from .app_tools import DOMAIN, supervisor_client, supervisor_message
+from .host_tools import WITHOUT_SUPERVISOR
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -33,7 +35,6 @@ if TYPE_CHECKING:
     )
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
 
@@ -222,68 +223,61 @@ async def _async_if_able[T](ask: Callable[[], Awaitable[T]] | None) -> T | None:
     return await ask()
 
 
-# A tool does one thing, so it has one method to show.
-# pylint: disable-next=too-few-public-methods
-class SpookTool(AbstractSpookAppTool):
-    """Tell about the machine Home Assistant runs on."""
+async def _async_supervisor(
+    client: SupervisorClient, not_known: dict[str, str]
+) -> tuple[JsonObjectType, HostInfo]:
+    """Return what the Supervisor tells about the system, and the host.
 
-    name = "spook__host_info"
-    title = "Show the host"
-    description = (
-        "Show the machine Home Assistant runs on, as its Supervisor knows "
-        "it. Use it when someone asks about their hardware, disk space, "
-        "the operating system version, network connections or why the "
-        "system is unhealthy or unsupported. It gives: hostname, board, architecture, operating system and kernel; "
-        "the Home Assistant OS version and its update, which boot slot it "
-        "booted from and what the other slot holds; data disk use and wear; "
-        "every network interface with its addresses, wifi or ethernet and "
-        "which is primary; network storage and whether it is connected; "
-        "the Supervisor and Home Assistant versions and their updates; and "
-        "whether the system is healthy and supported, with reason codes "
-        "that spook__system_issues explains. Memory is not in it: the "
-        "Supervisor does not tell. Changes nothing."
+    Raises SupervisorError when it does not answer.
+    """
+    root = await client.info()
+    features = {str(feature) for feature in root.features}
+
+    # Asked only for what the host can do: a Supervisor on another
+    # operating system has no Home Assistant OS to tell about, and
+    # refuses the question.
+    host, os, network, mounts, supervisor, core, resolution = await asyncio.gather(
+        client.host.info(),
+        _async_if_able(client.os.info if HostFeature.HAOS in features else None),
+        _async_if_able(
+            client.network.info if HostFeature.NETWORK in features else None
+        ),
+        _async_if_able(client.mounts.info if HostFeature.MOUNT in features else None),
+        client.supervisor.info(),
+        client.homeassistant.info(),
+        client.resolution.info(),
     )
-    annotations = READ_ONLY
-    doing = "read the host"
-    parameters = probatio.Schema({})
 
-    @override
-    async def _async_run_with(
-        self,
-        hass: HomeAssistant,
-        client: SupervisorClient,
-        args: dict[str, Any],
-        llm_context: LLMContext,
-    ) -> ToolResult:
-        """Show the machine, the system and its health."""
-        root = await client.info()
-        features = {str(feature) for feature in root.features}
-
-        # Asked only for what the host can do: a Supervisor on another
-        # operating system has no Home Assistant OS to tell about, and
-        # refuses the question.
-        host, os, network, mounts, supervisor, core, resolution = await asyncio.gather(
-            client.host.info(),
-            _async_if_able(client.os.info if HostFeature.HAOS in features else None),
-            _async_if_able(
-                client.network.info if HostFeature.NETWORK in features else None
-            ),
-            _async_if_able(
-                client.mounts.info if HostFeature.MOUNT in features else None
-            ),
-            client.supervisor.info(),
-            client.homeassistant.info(),
-            client.resolution.info(),
+    if network is None:
+        not_known["network"] = "The Supervisor does not manage the network here."
+    if mounts is None:
+        not_known["network_storage"] = (
+            "The Supervisor does not manage network storage here."
         )
 
-        return ToolResult(
-            data={
-                "machine": _machine(root, host, os),
-                "operating_system": _operating_system(os),
-                "disk": _disk(host),
-                "network": _network(network),
-                "network_storage": _storage(mounts),
-                **_versions(supervisor, core),
-                "health": _health(supervisor, resolution),
-            }
-        )
+    return {
+        "machine": _machine(root, host, os),
+        "operating_system": _operating_system(os),
+        "disk": _disk(host),
+        "network": _network(network),
+        "network_storage": _storage(mounts),
+        **_versions(supervisor, core),
+        "health": _health(supervisor, resolution),
+    }, host
+
+
+async def async_supervisor_sections(
+    hass: HomeAssistant, not_known: dict[str, str]
+) -> tuple[JsonObjectType, HostInfo] | str:
+    """Return what the Supervisor tells and the host, or why it can not tell.
+
+    What its host can not do goes in `not_known`.
+    """
+    if DOMAIN not in hass.config.components:
+        return WITHOUT_SUPERVISOR
+
+    try:
+        return await _async_supervisor(supervisor_client(hass), not_known)
+    except SupervisorError as err:
+        reason = supervisor_message(str(err)) or type(err).__name__
+        return f"The Supervisor did not answer: {reason}. Try again in a moment."

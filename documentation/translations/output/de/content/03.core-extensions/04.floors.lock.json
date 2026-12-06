@@ -49,8 +49,8 @@
     },
     {
       "id": "create-a-floor",
-      "hash": "58be102ea9b48358",
-      "source": "35e7bf5076a9c9d2",
+      "hash": "41ca72f2b94bf07e",
+      "source": "880e4c90402e1eb2",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Create a floor 👻": "Home Assistant Core Integration: Etage anlegen 👻",
@@ -72,12 +72,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "update-a-floor",
-      "hash": "6471061fa104c2b8",
-      "source": "71ec1988615b4fab",
+      "hash": "05d6ae6f2d921f5c",
+      "source": "b1ad1f41d72a5747",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Update a floor 👻": "Home Assistant Core Integration: Etage aktualisieren 👻",
@@ -101,12 +101,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "delete-a-floor",
-      "hash": "5da13dc5faf02939",
-      "source": "8930e46b32d8dc90",
+      "hash": "87e2e6a23a464c56",
+      "source": "7a87c0eda856715b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Delete a floor 👻": "Home Assistant Core Integration: Etage löschen 👻",
@@ -126,7 +126,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-alias-to-a-floor",
@@ -205,8 +205,8 @@
     },
     {
       "id": "add-an-area-to-a-floor",
-      "hash": "918aae791fc0fef2",
-      "source": "1c6810262930339e",
+      "hash": "1087d6073a70b974",
+      "source": "c9088a655007aa1d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Add an area to a floor 👻": "Home Assistant Core Integration: Einen Bereich einer Etage hinzufügen 👻",
@@ -227,12 +227,12 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-area-from-a-floor",
-      "hash": "4c4688132958794d",
-      "source": "80cc7ea522f2e963",
+      "hash": "daeed256ad92fb4d",
+      "source": "7c67d4062ae900fd",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Remove an area from a floor 👻": "Home Assistant Core Integration: Einen Bereich von einer Etage entfernen 👻",
@@ -252,7 +252,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

@@ -191,32 +191,43 @@ export const uncountedReading = (
 };
 
 /**
- * Read one room for its page. `states` for Now; `today` for Today, which
- * is undefined until its first answer.
+ * What every device of one reading is read against, worked out once: the
+ * room page reads each of its devices with it, the focus page its one.
  */
-export const readEnergyRoom = (
-  answer: XrayArea,
+export interface EnergyLook {
+  energy: XrayEnergy;
+  when: EnergyWhen;
+  stand: (device: string) => string;
+  now: ReturnType<typeof powerNow> | undefined;
+  todayKnown: XrayEnergyToday | undefined;
+  usage: ReturnType<typeof deviceUsage>;
+  meters: ReadonlyMap<string, XrayEnergyMeter>;
+  partOf: ReadonlyMap<string, string | null>;
+  named: (meter: XrayEnergyMeter) => NamedMeter;
+  /** Now only meters with power take part, like on the whole home. */
+  takesPart: (meter: XrayEnergyMeter) => boolean;
+  /** What a meter measured, null for no number. */
+  valueOfMeter: (meter: XrayEnergyMeter) => number | null;
+  notCountedToday: ReadonlyMap<string, number>;
+  notCountedMissing: ReadonlySet<string>;
+  ownerOf: (meter: XrayEnergyMeter) => string | null;
+}
+
+/**
+ * Work out what the devices of one reading are read against. `states` for
+ * Now; `today` for Today, which is undefined until its first answer.
+ */
+export const energyLook = (
   overview: XrayOverview,
   energy: XrayEnergy,
   when: EnergyWhen,
   states: Readonly<Record<string, HassEntity>>,
   today?: XrayEnergyToday,
-): EnergyRoomReading => {
-  const areaId = answer.area?.id ?? null;
-  const drawn = readRoom(answer, overview);
-  const homeReading = readEnergyHome(
-    readHome(overview),
-    overview,
-    energy,
-    when,
-    states,
-    today,
-  );
+): EnergyLook => {
   const stand = standsFor(overview);
   const now = when === "now" ? powerNow(energy, states) : undefined;
   const todayKnown = today?.statistics ? today : undefined;
   const usage = deviceUsage(energy, stand, now, todayKnown);
-  const kind = when === "now" ? "power" : "energy";
 
   const deviceNames = new Map(
     overview.devices.map((device) => [device.id, device.name]),
@@ -231,11 +242,9 @@ export const readEnergyRoom = (
   });
   const meters = new Map(energy.meters.map((meter) => [meter.energy, meter]));
   const partOf = when === "now" ? partOfNow(energy) : partOfToday(energy);
-  // Now only meters with power take part, like on the whole home.
   const takesPart = (meter: XrayEnergyMeter) =>
     when === "today" || meter.power !== null;
 
-  /** What a meter measured, null for no number. */
   const valueOfMeter = (meter: XrayEnergyMeter): number | null =>
     now
       ? meter.power === null
@@ -272,118 +281,183 @@ export const readEnergyRoom = (
     (now && meter.power !== null ? sensorDevice.get(meter.power) : undefined) ??
     meter.device;
 
+  return {
+    energy,
+    when,
+    stand,
+    now,
+    todayKnown,
+    usage,
+    meters,
+    partOf,
+    named,
+    takesPart,
+    valueOfMeter,
+    notCountedToday,
+    notCountedMissing,
+    ownerOf,
+  };
+};
+
+/** One device read through the Energy lens: all of it but its tile. */
+export type EnergyOfDevice = Omit<EnergyDevice, "tile">;
+
+/**
+ * Read one device, by itself and its twins: how it counts, and what it
+ * uses, gives or reads. `areaId` is where it is drawn: a meter in another
+ * room it counts in is said by name.
+ */
+export const readEnergyDevice = (
+  look: EnergyLook,
+  ids: readonly string[],
+  areaId: string | null,
+): EnergyOfDevice => {
+  const { energy, when, stand, now, todayKnown, usage, meters, partOf } = look;
+  const kind = when === "now" ? "power" : "energy";
+
+  // By the device each stands for: a twin in another room is the same
+  // thing, and its meters are this device's, like its number is.
+  const leads = new Set(ids.map(stand));
+  const on = (device: string | null) =>
+    device !== null && leads.has(stand(device));
+
+  const itsMeters = energy.set_up
+    ? energy.meters.filter((meter) => on(look.ownerOf(meter)))
+    : [];
+  const taking = itsMeters.filter(look.takesPart);
+  const sources = energy.sources.filter((source) => on(source.device));
+  const sensors = energy.sensors.filter(
+    (sensor) => on(sensor.device) && !sensor.source,
+  );
+
+  let role: EnergyRole = "nothing";
+  if (itsMeters.length > 0) {
+    role = "counted";
+  } else if (sources.length > 0) {
+    role = "source";
+  } else if (sensors.length > 0) {
+    role = "not_counted";
+  }
+
+  let value: number | null = null;
+  let atLeast = false;
+  let used = false;
+  let reads = false;
+  const names: (string | null)[] = [];
+  if (role === "counted") {
+    for (const lead of leads) {
+      const its = usage.get(lead);
+      if (its !== undefined) {
+        value = (value ?? 0) + its.value;
+        atLeast ||= its.atLeast;
+        used = true;
+        names.push(its.name);
+      }
+    }
+    // Counted for its energy only, with a power sensor the settings
+    // leave out: what that reads shows, it never uses.
+    if (now && taking.length === 0 && value === null) {
+      ({ value, atLeast } = uncountedReading(
+        sensors
+          .filter((sensor) => sensor.kind === "power")
+          .map((sensor) => sensor.entity_id),
+        now.watts,
+      ));
+      reads = value !== null;
+    }
+  } else if (role === "not_counted") {
+    // What it reads, where it sits: never what it uses.
+    ({ value, atLeast } = now
+      ? uncountedReading(
+          sensors
+            .filter((sensor) => sensor.kind === "power")
+            .map((sensor) => sensor.entity_id),
+          now.watts,
+        )
+      : uncountedReading([...leads], look.notCountedToday));
+    // One of its energy sensors without statistics today: what the
+    // others read is a lower bound.
+    atLeast ||=
+      value !== null &&
+      !now &&
+      [...leads].some((lead) => look.notCountedMissing.has(lead));
+    // A device the energy settings do not count, of the other kind
+    // only, measures nothing this lens looks at.
+    if (!sensors.some((sensor) => sensor.kind === kind)) {
+      role = "nothing";
+    }
+  } else if (role === "source" && now) {
+    ({ value, atLeast } = sourcesNow(sources, now.watts));
+  }
+
+  // Only once there is something to read: before Today's first answer
+  // nothing has a number, and nothing is missing either. A meter
+  // without a number that a known one covers leaves nothing out: what
+  // the device uses says so itself.
+  const missing =
+    role === "counted" &&
+    (now !== undefined || todayKnown !== undefined) &&
+    taking.some((meter) => look.valueOfMeter(meter) === null) &&
+    (!used || atLeast);
+  const outside = taking
+    .map((meter) => meters.get(partOf.get(meter.energy) ?? ""))
+    .find((parent) => parent !== undefined && parent.area !== areaId);
+
+  return {
+    usedAs: names.length === 1 ? names[0]! : null,
+    reads,
+    role,
+    value,
+    atLeast,
+    missing,
+    energyOnly:
+      role === "counted" &&
+      when === "now" &&
+      taking.length === 0 &&
+      value === null,
+    partOf: outside ? look.named(outside) : null,
+    // What it gives says how it reads: a home meter is no supply.
+    source:
+      sources.find((source) => source.type !== "home") ?? sources[0] ?? null,
+  };
+};
+
+/**
+ * Read one room for its page. `states` for Now; `today` for Today, which
+ * is undefined until its first answer.
+ */
+export const readEnergyRoom = (
+  answer: XrayArea,
+  overview: XrayOverview,
+  energy: XrayEnergy,
+  when: EnergyWhen,
+  states: Readonly<Record<string, HassEntity>>,
+  today?: XrayEnergyToday,
+): EnergyRoomReading => {
+  const areaId = answer.area?.id ?? null;
+  const drawn = readRoom(answer, overview);
+  const homeReading = readEnergyHome(
+    readHome(overview),
+    overview,
+    energy,
+    when,
+    states,
+    today,
+  );
+  const look = energyLook(overview, energy, when, states, today);
+  const { now, todayKnown, meters, partOf, named, takesPart, valueOfMeter } =
+    look;
+
   const devices: EnergyDevice[] = [];
   for (const group of drawn.groups) {
     for (const tile of group.devices) {
-      // By the device each stands for: a twin in another room is the same
-      // thing, and its meters are this tile's, like its number is.
-      const leads = new Set(
-        [tile.id, ...tile.twins.map((twin) => twin.id)].map(stand),
-      );
-      const on = (device: string | null) =>
-        device !== null && leads.has(stand(device));
-
-      const itsMeters = energy.set_up
-        ? energy.meters.filter((meter) => on(ownerOf(meter)))
-        : [];
-      const taking = itsMeters.filter(takesPart);
-      const sources = energy.sources.filter((source) => on(source.device));
-      const sensors = energy.sensors.filter(
-        (sensor) => on(sensor.device) && !sensor.source,
-      );
-
-      let role: EnergyRole = "nothing";
-      if (itsMeters.length > 0) {
-        role = "counted";
-      } else if (sources.length > 0) {
-        role = "source";
-      } else if (sensors.length > 0) {
-        role = "not_counted";
-      }
-
-      let value: number | null = null;
-      let atLeast = false;
-      let used = false;
-      let reads = false;
-      const names: (string | null)[] = [];
-      if (role === "counted") {
-        for (const lead of leads) {
-          const its = usage.get(lead);
-          if (its !== undefined) {
-            value = (value ?? 0) + its.value;
-            atLeast ||= its.atLeast;
-            used = true;
-            names.push(its.name);
-          }
-        }
-        // Counted for its energy only, with a power sensor the settings
-        // leave out: what that reads shows, it never uses.
-        if (now && taking.length === 0 && value === null) {
-          ({ value, atLeast } = uncountedReading(
-            sensors
-              .filter((sensor) => sensor.kind === "power")
-              .map((sensor) => sensor.entity_id),
-            now.watts,
-          ));
-          reads = value !== null;
-        }
-      } else if (role === "not_counted") {
-        // What it reads, where it sits: never what it uses.
-        ({ value, atLeast } = now
-          ? uncountedReading(
-              sensors
-                .filter((sensor) => sensor.kind === "power")
-                .map((sensor) => sensor.entity_id),
-              now.watts,
-            )
-          : uncountedReading([...leads], notCountedToday));
-        // One of its energy sensors without statistics today: what the
-        // others read is a lower bound.
-        atLeast ||=
-          value !== null &&
-          !now &&
-          [...leads].some((lead) => notCountedMissing.has(lead));
-        // A device the energy settings do not count, of the other kind
-        // only, measures nothing this lens looks at.
-        if (!sensors.some((sensor) => sensor.kind === kind)) {
-          role = "nothing";
-        }
-      } else if (role === "source" && now) {
-        ({ value, atLeast } = sourcesNow(sources, now.watts));
-      }
-
-      // Only once there is something to read: before Today's first answer
-      // nothing has a number, and nothing is missing either. A meter
-      // without a number that a known one covers leaves nothing out: what
-      // the device uses says so itself.
-      const missing =
-        role === "counted" &&
-        (now !== undefined || todayKnown !== undefined) &&
-        taking.some((meter) => valueOfMeter(meter) === null) &&
-        (!used || atLeast);
-      const outside = taking
-        .map((meter) => meters.get(partOf.get(meter.energy) ?? ""))
-        .find((parent) => parent !== undefined && parent.area !== areaId);
-
       devices.push({
         tile,
-        usedAs: names.length === 1 ? names[0]! : null,
-        reads,
-        role,
-        value,
-        atLeast,
-        missing,
-        energyOnly:
-          role === "counted" &&
-          when === "now" &&
-          taking.length === 0 &&
-          value === null,
-        partOf: outside ? named(outside) : null,
-        // What it gives says how it reads: a home meter is no supply.
-        source:
-          sources.find((source) => source.type !== "home") ??
-          sources[0] ??
-          null,
+        ...readEnergyDevice(
+          look,
+          [tile.id, ...tile.twins.map((twin) => twin.id)],
+          areaId,
+        ),
       });
     }
   }

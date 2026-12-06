@@ -71,6 +71,7 @@ async def test_impact_of_a_device(
         "id": "automation.lamp_on_motion",
         "name": "Lamp on motion",
         "names": [home["kitchen_lamp"]],
+        "roles": ["does"],
     }
     assert _place(uses, "automation.kitchen_off")["through"] == ["area Kitchen"]
     assert _place(uses, "automation.the_lamp_itself")["names"] == ["device"]

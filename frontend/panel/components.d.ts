@@ -78,6 +78,7 @@ declare module 'vue' {
     XrayEnergyWhen: typeof import('./src/components/xray/XrayEnergyWhen.vue')['default']
     XrayFloor: typeof import('./src/components/xray/XrayFloor.vue')['default']
     XrayFocus: typeof import('./src/components/xray/XrayFocus.vue')['default']
+    XrayFocusEnergy: typeof import('./src/components/xray/XrayFocusEnergy.vue')['default']
     XrayFocusSide: typeof import('./src/components/xray/XrayFocusSide.vue')['default']
     XrayFocusTile: typeof import('./src/components/xray/XrayFocusTile.vue')['default']
     XrayLenses: typeof import('./src/components/xray/XrayLenses.vue')['default']
