@@ -81,8 +81,8 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "2d93404b104b084f",
-      "source": "99bde5457fae2a3b",
+      "hash": "8224b8dbb83189ef",
+      "source": "50aa3326aa92f843",
       "glossary": {
         "Add action": "Añadir acción",
         "Blueprint: Import blueprint 👻": "Blueprint: Importar un blueprint 👻",
@@ -96,7 +96,10 @@
         "automation": "automatización",
         "blueprint": "plano",
         "label": "etiqueta",
+        "repair": "reparación",
         "script": "script",
+        "template": "plantilla",
+        "user": "usuario",
         "technical details": "detalles técnicos",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
@@ -115,7 +118,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",
