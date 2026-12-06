@@ -4,7 +4,9 @@ import type { XrayLinks, XraySignal } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { layoutHome, readHome } from "../src/xray";
+import { cutConnections } from "../src/xray-connections-floor";
 import {
+  type Connections,
   isWeak,
   readConnections,
   weaker,
@@ -60,6 +62,7 @@ const signal = (
   unit: "lqi",
   rssi: null,
   measured: TWO_HOURS_AGO,
+  status: null,
   ...overrides,
 });
 
@@ -1482,5 +1485,242 @@ describe("the place of nodes without a device on the whole home", () => {
     expect(picture.nodes).toBeUndefined();
     expect(picture.width).toBe(layout.width);
     expect(picture.height).toBe(layout.height);
+  });
+});
+
+describe("a bridge that says whether it reaches its devices, like Hue's", () => {
+  const hue = (device: string, status: XraySignal["status"]) =>
+    signal(device, {
+      source: "hue",
+      entry_id: "hue-entry",
+      node: `mac-${device}`,
+      value: null,
+      unit: null,
+      status,
+      strength: status === "one_way" ? "weak" : null,
+    });
+  const HUE_SOURCE = {
+    protocol: "zigbee",
+    integration: "hue",
+    entry_id: "hue-entry",
+    title: "Hue Bridge",
+    problem: null,
+  };
+
+  const read = (signals: XraySignal[]) => {
+    const { overview, home: drawn } = home([
+      device("lamp_2", { integration: "hue", hub: "bridge" }),
+      device("lamp_3", { integration: "hue", hub: "bridge" }),
+      device("lamp_4", { integration: "hue", hub: "bridge" }),
+    ]);
+    const base = answer();
+    return readConnections(
+      drawn,
+      overview,
+      answer({ signals, sources: [...base.sources, HUE_SOURCE] }),
+    );
+  };
+
+  it("draws its devices on Zigbee, with what the bridge says, and keeps no hub note for them", () => {
+    const connections = read([
+      hue("bulb", "reached"),
+      hue("lamp_2", "issue"),
+      hue("lamp_3", "one_way"),
+      hue("lamp_4", "unreachable"),
+    ]);
+
+    for (const id of ["bulb", "lamp_2", "lamp_3", "lamp_4"]) {
+      expect(connections.devices.get(id)!.way).toBe("zigbee");
+    }
+    expect(connections.devices.get("bulb")!.says).toEqual({
+      status: "reached",
+      by: "Hue Bridge",
+    });
+    expect(connections.hidden).toEqual([]);
+    expect(connections.reachOnly).toEqual([
+      {
+        entry_id: "hue-entry",
+        title: "Hue Bridge",
+        devices: ["bulb", "lamp_2", "lamp_3", "lamp_4"],
+      },
+    ]);
+  });
+
+  it("marks only one way as weak: trouble and unreachable can be a switch at the wall", () => {
+    const connections = read([
+      hue("bulb", "reached"),
+      hue("lamp_2", "issue"),
+      hue("lamp_3", "one_way"),
+      hue("lamp_4", "unreachable"),
+    ]);
+
+    expect(isWeak(connections.devices.get("bulb")!.strength)).toBe(false);
+    expect(isWeak(connections.devices.get("lamp_4")!.strength)).toBe(false);
+    expect(isWeak(connections.devices.get("lamp_2")!.strength)).toBe(false);
+    expect(isWeak(connections.devices.get("lamp_3")!.strength)).toBe(true);
+    expect(
+      connections.weak.map((way) => [way.device.id, way.status, way.to]),
+    ).toEqual([["lamp_3", "one_way", "Hue Bridge"]]);
+  });
+
+  it("counts on part of the home only the devices of that part", () => {
+    const connections = read([hue("bulb", "reached"), hue("lamp_2", "issue")]);
+    const part = cutConnections(connections, new Set(["bulb"]));
+
+    expect(part.reachOnly.map((bridge) => bridge.devices)).toEqual([["bulb"]]);
+  });
+
+  it("says how well a part of the home is heard by the devices of that part", () => {
+    // The bulb only has the bridge's word, lamp 2 a number of its own.
+    const connections = read([hue("bulb", "reached"), signal("lamp_2")]);
+    const heardIn = (ids: string[]) =>
+      cutConnections(connections, new Set(ids)).protocols.find(
+        (summary) => summary.protocol === "zigbee",
+      )!.heard;
+
+    expect(heardIn(["bulb", "lamp_2"])).toBe(true);
+    expect(heardIn(["lamp_2"])).toBe(true);
+    expect(heardIn(["bulb"])).toBe(false);
+  });
+
+  it("counts no device nothing was read of as heard, on part of the home", () => {
+    const { overview, home: drawn } = home([
+      device("lamp_2", { integration: "hue", hub: "bridge" }),
+      device("unread", { integration: "zha" }),
+    ]);
+    const base = answer();
+    // A number for lamp 2 elsewhere; the unread ZHA device has nothing.
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [],
+        signals: [hue("bulb", "reached"), signal("lamp_2")],
+        sources: [...base.sources, HUE_SOURCE],
+      }),
+    );
+    const part = cutConnections(connections, new Set(["bulb", "unread"]));
+
+    expect(connections.devices.get("unread")!.way).toBe("zigbee");
+    expect(connections.devices.get("unread")!.heard).toBe(false);
+    expect(
+      part.protocols.find((summary) => summary.protocol === "zigbee")!.heard,
+    ).toBe(false);
+  });
+
+  it("counts a device with a number next to the bridge's word as heard, on part of the home", () => {
+    const { overview, home: drawn } = home([
+      device("lamp_2", { integration: "hue", hub: "bridge" }),
+    ]);
+    const base = answer();
+    // The bulb has both: the bridge's word, and a reading with a number.
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [],
+        signals: [
+          hue("bulb", "reached"),
+          signal("bulb"),
+          hue("lamp_2", "reached"),
+        ],
+        sources: [...base.sources, HUE_SOURCE],
+      }),
+    );
+
+    expect(connections.devices.get("bulb")!.heard).toBe(true);
+    expect(connections.devices.get("lamp_2")!.heard).toBe(false);
+    expect(
+      cutConnections(connections, new Set(["bulb"])).protocols.find(
+        (summary) => summary.protocol === "zigbee",
+      )!.heard,
+    ).toBe(true);
+    expect(
+      cutConnections(connections, new Set(["lamp_2"])).protocols.find(
+        (summary) => summary.protocol === "zigbee",
+      )!.heard,
+    ).toBe(false);
+  });
+
+  it("counts only a number of the network a device is drawn on as heard", () => {
+    const { overview, home: drawn } = home();
+    const base = answer();
+    // The bridge's word on Zigbee, and a number a Bluetooth proxy heard.
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [],
+        signals: [
+          hue("bulb", "reached"),
+          signal("bulb", { protocol: "bluetooth", source: "bluetooth" }),
+        ],
+        sources: [...base.sources, HUE_SOURCE],
+      }),
+    );
+    const zigbee = (part: Connections) =>
+      part.protocols.find((summary) => summary.protocol === "zigbee")!.heard;
+
+    expect(connections.devices.get("bulb")!.way).toBe("zigbee");
+    expect(connections.devices.get("bulb")!.heard).toBe(false);
+    // The same answer for the whole home, and for a part of it.
+    expect(zigbee(connections)).toBe(false);
+    expect(zigbee(cutConnections(connections, new Set(["bulb"])))).toBe(false);
+  });
+
+  it("does not count a device the bridge reaches as weak on its network", () => {
+    const connections = read([hue("bulb", "reached")]);
+    const zigbee = connections.protocols.find(
+      (summary) => summary.protocol === "zigbee",
+    )!;
+
+    expect(zigbee.weak).toBe(0);
+  });
+
+  it("does not count the bridge's word as hearing how well", () => {
+    // No links: Zigbee Home Automation's routes say how well, the bridge not.
+    const zigbeeOf = (signals: XraySignal[]) => {
+      const { overview, home: drawn } = home([
+        device("lamp_2", { integration: "hue", hub: "bridge" }),
+      ]);
+      return readConnections(
+        drawn,
+        overview,
+        answer({ links: [], signals, sources: [HUE_SOURCE] }),
+      ).protocols.find((summary) => summary.protocol === "zigbee")!;
+    };
+
+    // Only the bridge's words: nothing says how well a device is heard.
+    expect(zigbeeOf([hue("bulb", "reached")]).heard).toBe(false);
+    // One reading with a number next to it is.
+    expect(zigbeeOf([hue("bulb", "reached"), signal("lamp_2")]).heard).toBe(
+      true,
+    );
+  });
+
+  it("counts a Bluetooth scanner hearing a device as hearing how well", () => {
+    const { overview, home: drawn } = home([
+      device("tag", { integration: "bluetooth" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("tag", "proxy", {
+            protocol: "bluetooth",
+            source: "bluetooth",
+            unit: "dBm",
+            value: -70,
+          }),
+        ],
+        signals: [],
+      }),
+    );
+    const bluetooth = connections.protocols.find(
+      (summary) => summary.protocol === "bluetooth",
+    );
+
+    expect(bluetooth?.heard).toBe(true);
   });
 });

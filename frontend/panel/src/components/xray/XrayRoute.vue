@@ -15,6 +15,7 @@ import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { focusPath, type FocusStop } from "../../xray-focus";
 import { stopWords, type FocusNames } from "../../xray-focus-words";
+import type { XraySignalStatus } from "@spook/shared/websocket/xray-links";
 import type { RouteNode, RouteRead } from "../../xray-route";
 import {
   hopSentence,
@@ -70,6 +71,41 @@ const intro = computed(() => {
 const age = computed(() =>
   measuredWords(props.route, props.language, props.now, t),
 );
+
+/** A bridge's word on a device, in a sentence. */
+const sayReach = (
+  status: XraySignalStatus,
+  values: { by: string; device: string },
+): string => {
+  switch (status) {
+    case "issue":
+      return t("xray.focus.route.reach_issue", values);
+    case "one_way":
+      return t("xray.focus.route.reach_one_way", values);
+    case "unreachable":
+      return t("xray.focus.route.reach_unreachable", values);
+    default:
+      return t("xray.focus.route.reach", values);
+  }
+};
+
+/**
+ * What a bridge says of it, like a Hue Bridge: whether it reaches it, in
+ * its own word. A bridge that cannot reach it says so plainly: switched off
+ * at the wall looks the same to it.
+ */
+const reachSentence = computed(() => {
+  const reach = props.route.reach;
+  if (!reach) {
+    return undefined;
+  }
+  const values = { by: reach.by, device: props.device };
+  const said = sayReach(reach.status, values);
+  // Not of now: the last word heard, and since when nobody knows.
+  return reach.last
+    ? `${said} ${t("xray.focus.route.reach_last", values)}`
+    : said;
+});
 
 const unknownSentence = computed(() =>
   props.route.integration
@@ -163,6 +199,24 @@ const isPicked = (node: RouteNode) =>
     >
       <UIcon name="i-mdi-close-circle-outline" class="size-4 shrink-0" />
       <span>{{ triedSentence }}</span>
+    </p>
+
+    <p
+      v-if="route.state === 'reach' && reachSentence"
+      class="xray-route-note"
+      :data-tone="route.reach?.status === 'one_way' ? 'warn' : undefined"
+      :data-reach="route.reach?.status"
+      data-xray-route-reach
+    >
+      <UIcon
+        :name="
+          route.reach?.status === 'reached'
+            ? 'i-mdi-check-circle-outline'
+            : 'i-mdi-information-outline'
+        "
+        class="size-4 shrink-0"
+      />
+      <span>{{ reachSentence }}</span>
     </p>
 
     <p

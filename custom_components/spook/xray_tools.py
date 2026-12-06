@@ -159,8 +159,11 @@ def link_row(model: Model, link: Link) -> JsonObjectType:
 
 
 def signal_row(model: Model, signal: Signal) -> JsonObjectType:
-    """Return how well a device's last message arrived, the short way."""
-    return {
+    """Return how well a device's last message arrived, the short way.
+
+    With the network's own word for it, for a network that says one.
+    """
+    row: JsonObjectType = {
         "device": _end_row(model, signal.device, signal.node, signal.protocol),
         "protocol": signal.protocol,
         "strength": signal.strength,
@@ -169,6 +172,9 @@ def signal_row(model: Model, signal: Signal) -> JsonObjectType:
         "rssi": signal.rssi,
         "measured": signal.measured.as_dict(),
     }
+    if signal.status is not None:
+        row["status"] = signal.status
+    return row
 
 
 @callback

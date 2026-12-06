@@ -76,15 +76,26 @@ const unseen = computed((): Unseen[] => {
       text: t("xray.connections.side.hub_text", { count: hub.devices }),
     });
   }
+  for (const bridge of props.connections.reachOnly) {
+    said.push({
+      key: `reach_only:${bridge.entry_id}`,
+      icon: WAY_ICONS.hub,
+      title: t("xray.connections.side.reach_only", { network: bridge.title }),
+      text: t("xray.connections.side.reach_only_text", {
+        count: bridge.devices.length,
+      }),
+    });
+  }
   for (const summary of props.connections.protocols) {
-    // Only a network that gave readings gives them without routes: one
-    // that could not be read gave nothing, and says so above. The ghost
-    // may have said it for all of them already.
+    // Only a network that gave numbers gives how well without routes: one
+    // that could not be read gave nothing, and says so above, and a bridge
+    // that only says whether it reaches a device says so in its own note.
+    // The ghost may have said it for all of them already.
     if (
       props.words?.waysUnsaid ||
       summary.devices === 0 ||
       summary.routes ||
-      summary.measured === undefined
+      !summary.heard
     ) {
       continue;
     }
