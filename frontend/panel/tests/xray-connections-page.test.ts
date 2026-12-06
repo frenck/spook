@@ -120,6 +120,7 @@ describe("the lenses of X-ray", () => {
     const lenses = wrapper.findAll("[data-xray-lens]");
     expect(lenses.map((lens) => lens.attributes("data-xray-lens"))).toEqual([
       "rooms",
+      "who_uses",
       "connections",
       "energy",
     ]);
@@ -133,14 +134,15 @@ describe("the lenses of X-ray", () => {
       "/xray?view=list&lens=connections",
     );
 
-    const [rooms, connections] = wrapper.findAll("[data-xray-lens]");
-    expect(connections!.attributes("aria-current")).toBe("page");
-    expect(connections!.attributes("href")).toContain("lens=connections");
-    expect(connections!.attributes("href")).toContain("view=list");
-    expect(rooms!.attributes("href")).not.toContain("lens=");
-    expect(rooms!.attributes("href")).toContain("view=list");
+    const rooms = wrapper.find("[data-xray-lens=rooms]");
+    const connections = wrapper.find("[data-xray-lens=connections]");
+    expect(connections.attributes("aria-current")).toBe("page");
+    expect(connections.attributes("href")).toContain("lens=connections");
+    expect(connections.attributes("href")).toContain("view=list");
+    expect(rooms.attributes("href")).not.toContain("lens=");
+    expect(rooms.attributes("href")).toContain("view=list");
 
-    await rooms!.trigger("click");
+    await rooms.trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.query).toEqual({ view: "list" });
   });
@@ -160,7 +162,7 @@ describe("the lenses of X-ray", () => {
     const { hass, callWS } = kitchen();
     const { wrapper } = await mountPanel(
       hass,
-      "/xray?view=picture&lens=who_uses",
+      "/xray?view=picture&lens=problems",
     );
 
     expect(

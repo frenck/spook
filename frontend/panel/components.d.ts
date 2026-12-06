@@ -97,6 +97,11 @@ declare module 'vue' {
     XraySearch: typeof import('./src/components/xray/XraySearch.vue')['default']
     XraySide: typeof import('./src/components/xray/XraySide.vue')['default']
     XrayTile: typeof import('./src/components/xray/XrayTile.vue')['default']
+    XrayUses: typeof import('./src/components/xray/XrayUses.vue')['default']
+    XrayUsesChips: typeof import('./src/components/xray/XrayUsesChips.vue')['default']
+    XrayUsesList: typeof import('./src/components/xray/XrayUsesList.vue')['default']
+    XrayUsesSide: typeof import('./src/components/xray/XrayUsesSide.vue')['default']
+    XrayUsesTile: typeof import('./src/components/xray/XrayUsesTile.vue')['default']
     XrayViews: typeof import('./src/components/xray/XrayViews.vue')['default']
     XrayWalk: typeof import('./src/components/xray/XrayWalk.vue')['default']
   }
