@@ -199,6 +199,37 @@ describe("asking the backend", () => {
     },
   );
 
+  it("draws the new lead of a twin after a tick of only the entities", async () => {
+    // The plug and a Wi-Fi client are one thing. The plug leads, until the
+    // client gets more entities and takes the lead.
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("client", { name: "Hallway plug", twin_of: "plug" }),
+    );
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+    expect(floorDevices(wrapper)).toEqual(["coordinator", "plug"]);
+
+    overview.devices = overview.devices.map((each) =>
+      each.id === "plug"
+        ? { ...each, twin_of: "client" }
+        : each.id === "client"
+          ? { ...each, twin_of: null }
+          : each,
+    );
+    overview.areas.find((area) => area.id === "hallway")!.devices = [
+      "coordinator",
+      "client",
+    ];
+    fake.tickXray({ changed: ["entities"], areas: ["hallway"] });
+    await flushPromises();
+
+    expect(floorDevices(wrapper)).toEqual(["client", "coordinator"]);
+  });
+
   it("does not ask again for a tick of only what a device says", async () => {
     const fake = house();
     await mountPanel(
