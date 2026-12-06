@@ -9271,6 +9271,85 @@
             "legend_nothing": "Measures nothing"
           }
         }
+      },
+      "uses": {
+        "tile": {
+          "used_by": "Used by {kinds}",
+          "nothing": "Nothing I can read uses it",
+          "used_devices": "Devices something uses: {count}",
+          "nowhere": "Found nowhere: {count}"
+        },
+        "legend": {
+          "label": "What the Who uses it lens shows",
+          "lots": "Used by a lot",
+          "lots_text": "{count} or more",
+          "used": "Used by something",
+          "nowhere": "Found nowhere",
+          "nowhere_text": "by what I can read"
+        },
+        "side": {
+          "title": "Who uses what",
+          "lead": "Devices: {devices}. Used by something I can read: {used}.",
+          "say_most": "{device} is used the most.",
+          "say_nothing": "I found nothing that uses your devices yet.",
+          "say_nowhere_one": "One device I found nowhere by what I can read. That is not the same as unused.",
+          "say_nowhere_many": "Devices I found nowhere by what I can read: {count}. That is not the same as unused.",
+          "say_every": "Every device is used by something I can read.",
+          "most_title": "Used the most",
+          "used_by": "Used by {kinds}.",
+          "thing_in": "{device}, {area}",
+          "nowhere_title": "Found nowhere",
+          "nowhere_names": "Like {names}.",
+          "nowhere_short": "Found nowhere by what I can read. That is not the same as unused.",
+          "more": "{count} more",
+          "unsure_title": "What I am not sure of",
+          "unsure_text": "They work out part of what they use only when they run, or when they are opened: {names}.",
+          "not_loaded_text": "Home Assistant could not load them: {names}.",
+          "disabled_text": "Home Assistant does not load them, so there is nothing to read.",
+          "dashboards_text": "{names}.",
+          "drawn_text": "Home Assistant fills them in by itself when they are opened: {names}.",
+          "count_title": "What I count.",
+          "count_text": "An automation, script, scene, group, helper, template or dashboard that names one of the device's entities, or reaches it through its area, floor or label. Automations and scripts also count when they name the device itself. A template entity from YAML counts only through the areas, floors and labels it names. I only show. Nothing here removes anything.",
+          "nowhere_count": "Devices: {count}",
+          "unsure": "Not sure of: {count}",
+          "not_loaded": "Could not read: {count}",
+          "disabled": "Disabled automations and scripts: {count}",
+          "dashboards": "Dashboards that would not load: {count}",
+          "drawn": "Dashboards Home Assistant draws by itself: {count}"
+        },
+        "list": {
+          "label": "Rooms, and who uses what in them",
+          "thing": "{device}: {said}",
+          "loose": "Not on a floor",
+          "rooms": "Rooms"
+        },
+        "kinds": {
+          "automation": "automations: {count}",
+          "script": "scripts: {count}",
+          "scene": "scenes: {count}",
+          "group": "groups: {count}",
+          "helper": "helpers: {count}",
+          "template": "templates: {count}",
+          "dashboard": "dashboards: {count}"
+        },
+        "kind_names": {
+          "automation": "Automations",
+          "script": "Scripts",
+          "scene": "Scenes",
+          "group": "Groups",
+          "helper": "Helpers",
+          "template": "Templates",
+          "dashboard": "Dashboards"
+        },
+        "named": {
+          "automation": "{name} (automation)",
+          "script": "{name} (script)",
+          "scene": "{name} (scene)",
+          "group": "{name} (group)",
+          "helper": "{name} (helper)",
+          "template": "{name} (template)",
+          "dashboard": "{name} (dashboard)"
+        }
       }
     }
   }

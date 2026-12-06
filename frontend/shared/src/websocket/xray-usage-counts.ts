@@ -1,0 +1,75 @@
+/**
+ * `spook/xray/usage_counts`: how many places use each physical thing and
+ * each area of the home. Administrators only, like the rest of X-ray.
+ *
+ * A place is an automation, script, scene, group, helper, template or
+ * dashboard. A thing or area nothing uses is left out: that is not the same
+ * as unused, `not_read` says what was not read. Ask again on a tick of
+ * `spook/xray/subscribe` that says `usages`. See
+ * `custom_components/spook/ectoplasms/homeassistant/websocket/xray_usage_counts.py`.
+ */
+import type { HomeAssistant } from "../hass";
+import { callSpookCommand } from "./command";
+
+/** The kinds of place, in the order Spook says them. */
+export const XRAY_PLACE_KINDS = [
+  "automation",
+  "script",
+  "scene",
+  "group",
+  "helper",
+  "template",
+  "dashboard",
+] as const;
+
+export type XrayPlaceKind = (typeof XRAY_PLACE_KINDS)[number];
+
+/** How many places there are of each kind: only the kinds that occur. */
+export type XrayPlaceKinds = Partial<Record<XrayPlaceKind, number>>;
+
+export interface XrayUsageCount {
+  /** Places that name it, or for an area something in it. */
+  direct: number;
+  /** Places that only reach it through an area, floor or label. */
+  through: number;
+  /** Direct and through together, by kind. */
+  kinds: XrayPlaceKinds;
+}
+
+/** A place that works out part of what it uses only when it runs. */
+export interface XrayUnsurePlace {
+  kind: XrayPlaceKind;
+  id: string;
+  name: string;
+  /** Why, like `template`. */
+  unsure: string[];
+}
+
+/** What was not read, so a count that is not there may be one not read. */
+export interface XrayNotRead {
+  dashboards_not_loaded: string[];
+  dashboards_drawn_by_home_assistant: string[];
+  /** The automations and scripts disabled, by domain: not loaded, not read. */
+  disabled: Record<string, number>;
+  unsure: XrayUnsurePlace[];
+  /** Only these are read for a device by its ID. */
+  devices_read_in: string[];
+  yaml_template_entities_read_for: string[];
+}
+
+export interface XrayUsageCounts {
+  /** By the device that stands for each physical thing, like the overview. */
+  things: Record<string, XrayUsageCount>;
+  /** By area. */
+  areas: Record<string, XrayUsageCount>;
+  /** How many places there are in all. */
+  places: number;
+  /** The places of the whole home, by kind. */
+  kinds: XrayPlaceKinds;
+  not_read: XrayNotRead;
+}
+
+export const fetchXrayUsageCounts = (
+  hass: HomeAssistant,
+): Promise<XrayUsageCounts> =>
+  callSpookCommand<XrayUsageCounts>(hass, "spook/xray/usage_counts");

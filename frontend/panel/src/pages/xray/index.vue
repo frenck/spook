@@ -6,9 +6,9 @@
  * Or the same home as a list, in words: floors, areas, devices. Which one
  * is in the address, so a link opens the view it was made in.
  *
- * Through a lens: Rooms, the home as it is, Connections, how each device
- * reaches Home Assistant, or Energy, what the home uses. The lens is in the
- * address too.
+ * Through a lens: Rooms, the home as it is, Who uses it, what uses each
+ * thing, Connections, how each device reaches Home Assistant, or Energy,
+ * what the home uses. The lens is in the address too.
  *
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
@@ -18,6 +18,7 @@ import { useRoute } from "vue-router";
 import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
 import XrayEnergy from "../../components/xray/XrayEnergy.vue";
+import XrayUses from "../../components/xray/XrayUses.vue";
 import XrayList from "../../components/xray/XrayList.vue";
 import XrayNoRoomHero from "../../components/xray/XrayNoRoomHero.vue";
 import XrayPicture from "../../components/xray/XrayPicture.vue";
@@ -89,10 +90,14 @@ const layout = computed(() =>
     : undefined,
 );
 
-// Without a single area, there is no picture to draw yet. The Energy lens
-// still has something to say: what the whole home uses.
+// Without a single area, there is no picture to draw yet. The Energy and
+// Who uses it lenses still have something to say about the whole home.
 const empty = computed(
-  () => home.value && home.value.counts.areas === 0 && lens.value !== "energy",
+  () =>
+    home.value &&
+    home.value.counts.areas === 0 &&
+    lens.value !== "energy" &&
+    lens.value !== "who_uses",
 );
 
 const openAreas = (event: MouseEvent) => {
@@ -157,6 +162,14 @@ const openAreas = (event: MouseEvent) => {
 
     <XrayConnections
       v-else-if="lens === 'connections' && overview"
+      :home="home"
+      :overview="overview"
+      :view="view"
+      @choose="remember"
+    />
+
+    <XrayUses
+      v-else-if="lens === 'who_uses' && overview"
       :home="home"
       :overview="overview"
       :view="view"

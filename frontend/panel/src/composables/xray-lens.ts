@@ -15,6 +15,7 @@ import {
   DEVICES_ALERT_ICON,
   ENERGY_MONITOR_ICON,
   MESH_NETWORK_ICON,
+  USES_ICON,
   type Icon,
 } from "../spook-icons";
 
@@ -37,12 +38,8 @@ export interface XrayLensItem {
 /** Every lens, in the order of the switch. */
 export const LENSES: readonly XrayLensItem[] = [
   { lens: "rooms", icon: "i-mdi-floor-plan", live: true, room: true },
-  {
-    lens: "who_uses",
-    icon: "i-mdi-robot-outline",
-    live: false,
-    room: false,
-  },
+  // No page for one room yet: inside a room the switch offers Rooms.
+  { lens: "who_uses", icon: USES_ICON, live: true, room: false },
   { lens: "problems", icon: DEVICES_ALERT_ICON, live: false, room: false },
   { lens: "connections", icon: MESH_NETWORK_ICON, live: true, room: false },
   { lens: "energy", icon: ENERGY_MONITOR_ICON, live: true, room: true },

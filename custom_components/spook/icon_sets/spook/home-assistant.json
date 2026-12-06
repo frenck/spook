@@ -156,6 +156,7 @@
   "shape-wrench": ["entity", "diagnostic", "entity category", "debug"],
   "star-four-points-off": ["ai", "ai task", "llm", "off", "disabled"],
   "toggle-switch-swap": ["switch as x", "change device type", "helper", "convert"],
+  "uses": ["uses", "used by", "who uses it", "where used", "references", "dependencies", "automations", "scripts", "dashboards", "x-ray"],
   "view-badges": ["badges", "view badges", "dashboard", "chips"],
   "view-dashboard-lock": ["dashboard", "admin only", "require admin", "lock"],
   "view-dashboard-off": ["dashboard", "hidden", "not in sidebar", "off"],

@@ -22,6 +22,7 @@ import type {
 import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves";
 import type { HappinessThing } from "@spook/shared/websocket/happiness-list-things";
 import type { Inventory } from "@spook/shared/websocket/inventory-list";
+import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
@@ -347,6 +348,24 @@ export const homeAssistant = (
     powerHours: {} as PowerHours,
     /** Set to make `recorder/statistics_during_period` fail with this. */
     refusePowerHours: undefined as
+      { code: string; message: string } | undefined,
+    /** What `spook/xray/usage_counts` answers: nothing uses anything. */
+    xrayUsageCounts: {
+      things: {},
+      areas: {},
+      places: 0,
+      kinds: {},
+      not_read: {
+        dashboards_not_loaded: [],
+        dashboards_drawn_by_home_assistant: [],
+        disabled: { automation: 0, script: 0 },
+        unsure: [],
+        devices_read_in: ["automation", "script"],
+        yaml_template_entities_read_for: ["area", "floor", "label"],
+      },
+    } as XrayUsageCounts,
+    /** Set to make `spook/xray/usage_counts` fail with this error. */
+    refuseXrayUsageCounts: undefined as
       { code: string; message: string } | undefined,
     /** What `spook/xray/energy_today` answers: nothing compiled yet. */
     xrayEnergyToday: {
@@ -700,6 +719,11 @@ export const homeAssistant = (
           throw state.refuseXrayEnergy;
         }
         return structuredClone(state.xrayEnergy);
+      case "spook/xray/usage_counts":
+        if (state.refuseXrayUsageCounts) {
+          throw state.refuseXrayUsageCounts;
+        }
+        return structuredClone(state.xrayUsageCounts);
       case "spook/xray/energy_today":
         return structuredClone(state.xrayEnergyToday);
       case "spook/local_icons/inspect":

@@ -19,6 +19,7 @@ import smartPlug from "virtual:spook-icon/smart-plug";
 import smartPlugAlert from "virtual:spook-icon/smart-plug-alert";
 import thread from "virtual:spook-icon/thread";
 import threadBorderRouter from "virtual:spook-icon/thread-border-router";
+import uses from "virtual:spook-icon/uses";
 import xray from "virtual:spook-icon/xray";
 import { defineComponent, h, markRaw, type Component } from "vue";
 
@@ -80,6 +81,9 @@ export const MESH_BRIDGE_ICON = spookIcon("mesh-bridge", meshBridge);
 
 /** `spook:devices-alert`: the Problems lens of X-ray. */
 export const DEVICES_ALERT_ICON = spookIcon("devices-alert", devicesAlert);
+
+/** `spook:uses`: the Who uses it lens of X-ray. */
+export const USES_ICON = spookIcon("uses", uses);
 
 /** `spook:energy-monitor`: the Energy lens of X-ray. */
 export const ENERGY_MONITOR_ICON = spookIcon("energy-monitor", energyMonitor);
