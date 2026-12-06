@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "ce8170a6d858679f",
-      "source": "c270ad12ac614925",
+      "hash": "00ad9a7ec9052cb4",
+      "source": "745e2f357464b428",
       "glossary": {
         "area": "área",
         "automation": "automatización",
@@ -112,7 +112,8 @@
         "scene": "escena",
         "script": "script",
         "trigger": "disparador",
-        "list": "lista"
+        "list": "lista",
+        "recorder": "registrador"
       },
       "model": "manual",
       "date": "2026-12-05"

@@ -8614,6 +8614,25 @@
             "title": "What Home Assistant says",
             "both": "Both are true. Home Assistant records which hub a device belongs to. {integration} knows the way its messages take to get there. I show both, and say how old the way is."
           }
+        },
+        "power": {
+          "title": "Its power",
+          "now": "Now",
+          "today": "Today",
+          "today_until": "Today, up to {time}",
+          "highest": "Highest today",
+          "counted": "On the energy dashboard.",
+          "counted_as": "On the energy dashboard as {name}.",
+          "part_of": "Part of what {meter} in {area} measures, so I count it once.",
+          "part_of_no_area": "Part of what {meter} measures, so I count it once.",
+          "not_counted": "Not on the energy dashboard: I show what it reads, and add none of it up.",
+          "bars": "Its power today, by the hour. The busiest hour started at {hour}, at {value} on average.",
+          "bar": "{hour}: {value} on average",
+          "side_title": "On the energy dashboard",
+          "side_as": "As {name}.",
+          "side_part_of": "Part of {meter}.",
+          "side_as_part_of": "As {name}, part of {meter}.",
+          "open_energy": "Open the energy dashboard"
         }
       },
       "hero": {

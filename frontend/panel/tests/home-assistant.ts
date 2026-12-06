@@ -38,6 +38,7 @@ import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-short
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type { PowerHours } from "@spook/shared/websocket/recorder-statistics";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
@@ -337,6 +338,11 @@ export const homeAssistant = (
       sensors: [],
       devices: {},
     } as XrayEnergy,
+    /** What `recorder/statistics_during_period` answers: no statistics. */
+    powerHours: {} as PowerHours,
+    /** Set to make `recorder/statistics_during_period` fail with this. */
+    refusePowerHours: undefined as
+      { code: string; message: string } | undefined,
     /** What `spook/xray/energy_today` answers: nothing compiled yet. */
     xrayEnergyToday: {
       set_up: false,
@@ -644,6 +650,11 @@ export const homeAssistant = (
         return structuredClone(state.xrayEnergy);
       case "spook/xray/energy_today":
         return structuredClone(state.xrayEnergyToday);
+      case "recorder/statistics_during_period":
+        if (state.refusePowerHours) {
+          throw state.refusePowerHours;
+        }
+        return structuredClone(state.powerHours);
       default:
         throw new Error(`Not faked: ${String(message.type)}`);
     }

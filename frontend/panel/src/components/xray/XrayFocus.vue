@@ -15,12 +15,16 @@ import { openEntitySettingsInHomeAssistant, useHass } from "../../hass";
 import { useSpookSettings } from "../../composables/settings";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
+import { useXrayEnergy } from "../../composables/xray-energy";
 import { useXrayFocus } from "../../composables/xray-focus";
 import { entityIcon } from "../../xray-area-icons";
 import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
+import { focusCounting, hasToday } from "../../xray-focus-energy";
 import { focusNames, momentWords } from "../../xray-focus-words";
 import { readRoute } from "../../xray-route";
 import SpookGhost from "../SpookGhost.vue";
+import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
+import XrayFocusEnergy from "./XrayFocusEnergy.vue";
 import XrayFocusSide from "./XrayFocusSide.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayRoute from "./XrayRoute.vue";
@@ -49,6 +53,29 @@ const names = computed(() =>
 const when = (at: string) => momentWords(at, hass.value);
 
 const asked = computed(() => ("device_id" in props.on ? "device" : "entity"));
+
+// What measures power and energy, in every lens: its power has a block of
+// its own. Without an answer, or with a problem, that block is not there;
+// the rest of the page does not wait for it.
+const { energy } = useXrayEnergy();
+/** How the energy settings count the device, undefined for not at all. */
+const counting = computed(() => {
+  const device = focus.value?.device;
+  if (!device || !view.value || !energy.value) {
+    return undefined;
+  }
+  return focusCounting(device.id, view.value.overview, energy.value);
+});
+/** Whether its block has a Today, so whether Today's statistics are asked. */
+const withToday = computed(() => {
+  const device = focus.value?.device;
+  return (
+    !!device &&
+    view.value !== undefined &&
+    energy.value !== undefined &&
+    hasToday(device.id, view.value.overview, energy.value)
+  );
+});
 
 /** The whole home, in the view the person came from. */
 const wholeHome = computed(() => ({
@@ -488,6 +515,28 @@ const behindLabel = (stop: FocusStop) =>
             </section>
           </div>
 
+          <!-- As wide as the box of what is on it, right above. -->
+          <div
+            v-if="counting && focus.device && energy"
+            class="grid gap-4 xl:grid-cols-2"
+          >
+            <!-- Today's statistics are asked only when its Today shows. -->
+            <XrayEnergyTodayFollow v-if="withToday" v-slot="follow">
+              <XrayFocusEnergy
+                :device-id="focus.device.id"
+                :overview="view.overview"
+                :energy="energy"
+                :today="follow.today"
+              />
+            </XrayEnergyTodayFollow>
+            <XrayFocusEnergy
+              v-else
+              :device-id="focus.device.id"
+              :overview="view.overview"
+              :energy="energy"
+            />
+          </div>
+
           <section
             v-if="read.behind.length > 0"
             :aria-label="
@@ -588,6 +637,7 @@ const behindLabel = (stop: FocusStop) =>
         :measured="measured"
         :language="language"
         :now="now"
+        :counting="counting"
       />
     </div>
   </div>
