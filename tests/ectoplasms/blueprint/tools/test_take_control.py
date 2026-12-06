@@ -9,13 +9,19 @@ from pathlib import Path
 
 from homeassistant.components.automation import automations_with_blueprint
 from homeassistant.components.script import scripts_with_blueprint
+from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
+from homeassistant.core import Context
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util.yaml import dump
+
+from custom_components.spook.config_writing import async_reload, kind_of
 
 from .conftest import (
     IMPORTED_PATH,
     MOTION_LIGHT,
     MOTION_LIGHT_PATH,
+    UNUSED_PATH,
     call,
     editor_file,
     write_blueprint,
@@ -232,6 +238,52 @@ async def test_take_control_undone_follows_the_blueprint_again(
     )
     assert refused.error
     assert _KITCHEN in refused.data["error"]
+
+
+async def test_moved_to_another_blueprint_follows_that_one(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test one moved to another blueprint that fills in the same counts for it.
+
+    What it runs is the same either way, so Home Assistant would keep it
+    running as made from the first one, and let the new one be deleted.
+    """
+    moved = {
+        key: value
+        for key, value in _stored(hass, "1700000000000").items()
+        if key != "id"
+    }
+    moved["use_blueprint"]["path"] = UNUSED_PATH
+
+    result = await call(
+        hass,
+        "spook__save_config",
+        hass_admin_user,
+        kind="automation",
+        entity_id=_KITCHEN,
+        config=moved,
+    )
+
+    assert not result.error, result.data
+    assert automations_with_blueprint(hass, UNUSED_PATH) == [_KITCHEN]
+    assert _KITCHEN not in automations_with_blueprint(hass, MOTION_LIGHT_PATH)
+
+
+async def test_a_reload_without_what_was_saved_keeps_it_running(
+    hass: HomeAssistant,
+) -> None:
+    """Test a reload not told what was saved leaves the rebuild to Home Assistant.
+
+    A reference fix reloads like that. It moves nothing to another
+    blueprint, and one made from a blueprint taken away would stop what
+    it was running for nothing.
+    """
+    component = hass.data[DATA_INSTANCES][AUTOMATION_DOMAIN]
+    running = component.get_entity(_KITCHEN)
+
+    await async_reload(hass, kind_of(AUTOMATION_DOMAIN), "1700000000000", Context())
+
+    assert component.get_entity(_KITCHEN) is running
 
 
 async def test_take_control_of_a_script(
