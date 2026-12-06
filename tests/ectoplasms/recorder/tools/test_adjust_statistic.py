@@ -93,10 +93,22 @@ _METADATA: dict[str, Any] = {
 }
 
 
+#: The hour a test counts back from. Taken once per test: a test that
+#: runs over the top of the hour would otherwise point at the hour next
+#: to the one its meter has.
+_top_of_the_hour = dt_util.utcnow()
+
+
+@pytest.fixture(autouse=True)
+def _one_hour_per_test() -> None:
+    """Fix the hour this test counts back from."""
+    global _top_of_the_hour  # noqa: PLW0603 # pylint: disable=global-statement
+    _top_of_the_hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+
+
 def _hour(hours_ago: int) -> datetime:
     """Return the start of the hour this many hours ago, in UTC."""
-    top_of_the_hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-    return top_of_the_hour - timedelta(hours=hours_ago)
+    return _top_of_the_hour - timedelta(hours=hours_ago)
 
 
 def _change(hours_ago: int) -> float:
