@@ -239,7 +239,6 @@
 
 .xray-flag[data-tone="bad"] {
   background: var(--xray-bad);
-  color: #fff;
 }
 
 .xray-flag[data-tone="warn"] {

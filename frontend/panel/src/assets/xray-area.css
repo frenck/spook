@@ -171,7 +171,6 @@
 
 .xray-badge[data-tone="bad"] {
   background: var(--xray-bad);
-  color: #fff;
 }
 
 .xray-badge[data-tone="warn"] {
