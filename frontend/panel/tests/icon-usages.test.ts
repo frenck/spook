@@ -46,7 +46,7 @@ const USAGES: IconUsages = {
         kind: "sidebar",
         id: "spook",
         name: "Spook",
-        edit_url: "/spook/sidebar",
+        edit_url: "/spook/settings?section=sidebar",
       },
     ],
   },
@@ -96,7 +96,7 @@ describe("where an icon is used", () => {
   it("goes to the sidebar in the panel, an entity by its ID, the rest by path", () => {
     const [entity, dashboard] = USAGES.icons["my:boat"]!;
     expect(wayToUsage(USAGES.icons["mdi:ghost"]![0]!)).toEqual({
-      panel: "/sidebar",
+      panel: "/settings?section=sidebar",
     });
     expect(wayToUsage(entity!)).toMatchObject({ entity: "light.ceiling" });
     expect(wayToUsage(dashboard!)).toEqual({ path: "/lovelace/garden?edit=1" });

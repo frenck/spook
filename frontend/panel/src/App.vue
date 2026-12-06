@@ -8,11 +8,11 @@
  */
 import { useRoute, useRouter } from "vue-router";
 import { useStrings, useTranslationsLoaded } from "./composables/strings";
-import { computed, inject, nextTick, ref, useTemplateRef } from "vue";
+import { computed, inject, ref } from "vue";
 import { DOOR, NARROW, navigateInHomeAssistant, PORTAL, useHass } from "./hass";
 import SpookGhost from "./components/SpookGhost.vue";
 import XraySearch from "./components/xray/XraySearch.vue";
-import { ICONS_ICON, XRAY_ICON } from "./spook-icons";
+import { XRAY_ICON } from "./spook-icons";
 
 const t = useStrings();
 const hass = useHass();
@@ -36,90 +36,72 @@ const inSidebar = computed(() => {
   return Boolean(panel?.title) && panel?.show_in_sidebar !== false;
 });
 
-const tabs = computed(() => [
+const groups = [
   {
-    label: t("shell.tabs.overview"),
-    icon: "i-mdi-view-dashboard-outline",
-    value: "/",
+    key: "home",
+    icon: "i-mdi-home-outline",
+    pages: [
+      { key: "overview", path: "/" },
+      { key: "timeline", path: "/home/timeline" },
+    ],
   },
   {
-    label: t("shell.tabs.timeline"),
-    icon: "i-mdi-chart-timeline-variant",
-    value: "/timeline",
-  },
-  {
-    label: t("shell.tabs.things"),
-    icon: "i-mdi-home-search-outline",
-    value: "/things",
-  },
-  {
-    label: t("shell.tabs.xray"),
-    icon: XRAY_ICON,
-    value: "/xray",
-  },
-  {
-    label: t("shell.tabs.repairs"),
+    key: "repairs",
     icon: "i-mdi-wrench-outline",
-    value: "/repairs",
+    pages: [
+      { key: "findings", path: "/repairs/findings" },
+      { key: "things", path: "/repairs/things" },
+      { key: "checks", path: "/repairs/checks" },
+    ],
+  },
+  { key: "xray", icon: XRAY_ICON, pages: [{ key: "xray", path: "/xray" }] },
+  {
+    key: "tools",
+    icon: "i-mdi-tools",
+    pages: [
+      { key: "icons", path: "/tools/icons" },
+      { key: "sessions", path: "/tools/sessions" },
+      { key: "export", path: "/tools/export" },
+    ],
   },
   {
-    label: t("shell.tabs.rules"),
-    icon: "i-mdi-tune-variant",
-    value: "/rules",
-  },
-  {
-    label: t("shell.tabs.sidebar"),
-    icon: "i-mdi-page-layout-sidebar-left",
-    value: "/sidebar",
-  },
-  {
-    label: t("shell.tabs.icons"),
-    icon: ICONS_ICON,
-    value: "/icons",
-  },
-  {
-    label: t("shell.tabs.sessions"),
-    icon: "i-mdi-account-key-outline",
-    value: "/sessions",
-  },
-  {
-    label: t("shell.tabs.settings"),
+    key: "settings",
     icon: "i-mdi-cog-outline",
-    value: "/settings",
+    pages: [{ key: "settings", path: "/settings" }],
   },
-]);
+] as const;
+
+const group = computed(
+  () =>
+    groups.find(({ pages }) =>
+      pages.some(
+        ({ path }) => route.path === path || route.path.startsWith(path + "/"),
+      ),
+    ) ?? groups[0],
+);
+
+const tabs = computed(() =>
+  groups.map(({ key, icon, pages }) => ({
+    label: t(`shell.tabs.${key}`),
+    icon,
+    value: pages[0].path,
+  })),
+);
 
 const isXray = computed(
   () => route.path === "/xray" || route.path.startsWith("/xray/"),
 );
 
-const shell = useTemplateRef<HTMLElement>("shell");
-
-// X-ray and the other pages put the tabs in another place, so between them
-// the tabs are drawn anew. Whoever was on a tab, like with the arrow keys,
-// lands on the selected one again, and the next arrow goes on from there.
-const switchTo = async (path: string) => {
-  const focused = document.activeElement;
-  const onTabs =
-    focused instanceof HTMLElement &&
-    shell.value?.contains(focused) === true &&
-    focused.closest("[role=tablist]") !== null;
-
-  await router.push(path);
-  if (!onTabs || focused.isConnected) {
-    return;
-  }
-
-  await nextTick();
-  shell.value
-    ?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
-    ?.focus();
+const tabStyle = {
+  root: "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10",
+  list: "max-sm:grid max-sm:grid-cols-5 max-sm:rounded-none max-sm:border-t max-sm:border-default max-sm:bg-default max-sm:pb-[env(safe-area-inset-bottom)]",
+  trigger:
+    "max-sm:min-h-12 max-sm:min-w-0 max-sm:flex-col max-sm:gap-0.5 max-sm:px-0 text-xs",
 };
 
 const tab = computed({
-  // Inside a room of X-ray, the X-ray tab stays the one selected.
-  get: () => (isXray.value ? "/xray" : route.path),
-  set: (path: string) => void switchTo(path),
+  get: () => group.value.pages[0].path,
+  set: (path: string) => void router.push(path),
 });
 
 /** A link that goes to a page of Home Assistant, in the main window. */
@@ -148,7 +130,6 @@ const openSidebar = (event: MouseEvent) => {
 <template>
   <UApp :portal="portal">
     <div
-      ref="shell"
       class="bg-muted text-default"
       :class="isXray ? 'flex min-h-dvh flex-col lg:h-dvh' : 'min-h-dvh'"
     >
@@ -243,44 +224,56 @@ const openSidebar = (event: MouseEvent) => {
       </header>
 
       <template v-if="loaded">
-        <!-- X-ray: the tabs stay in their column, the page gets the rest. -->
-        <main v-if="isXray" class="flex min-h-0 flex-1 flex-col">
-          <div v-if="door === 'spook'" class="shrink-0 border-b border-default">
-            <div class="mx-auto flex max-w-230 px-4 py-3 sm:px-8">
-              <UTabs
-                v-model="tab"
-                :items="tabs"
-                :content="false"
-                size="sm"
-                class="w-full sm:w-auto"
-                :ui="{ label: 'max-sm:sr-only' }"
-              />
-            </div>
-          </div>
-          <RouterView />
-        </main>
+        <div
+          v-if="door === 'spook'"
+          class="mx-auto w-full max-w-230 shrink-0 sm:px-8 sm:pt-4 sm:pb-3"
+        >
+          <UTabs
+            v-model="tab"
+            :items="tabs"
+            :content="false"
+            size="sm"
+            class="w-full sm:w-fit"
+            :ui="tabStyle"
+          />
+        </div>
 
-        <main v-else class="mx-auto max-w-230 px-4 pt-7 pb-14 sm:px-8">
-          <div
-            class="mb-5 flex flex-wrap items-end justify-between gap-x-3 gap-y-4"
+        <main
+          :class="
+            isXray
+              ? [
+                  'flex min-h-0 flex-1 flex-col',
+                  { 'max-sm:pb-20': door === 'spook' },
+                ]
+              : 'mx-auto max-w-230 px-4 pt-4 pb-20 sm:px-8 sm:pb-14'
+          "
+        >
+          <nav
+            v-if="group.pages.length > 1"
+            :aria-label="t(`shell.tabs.${group.key}`)"
+            class="mb-4 flex flex-wrap gap-2"
           >
-            <div>
-              <h1
-                class="mb-1 text-[28px] leading-tight font-bold text-highlighted"
-              >
-                {{ t("shell.greeting") }}
-              </h1>
-              <p class="text-sm text-muted">{{ t("shell.tagline") }}</p>
-            </div>
-            <UTabs
-              v-model="tab"
-              :items="tabs"
-              :content="false"
-              size="sm"
-              class="w-full sm:w-auto"
-              :ui="{ label: 'max-sm:sr-only' }"
-            />
-          </div>
+            <UButton
+              v-for="page in group.pages"
+              :key="page.path"
+              :to="page.path"
+              color="neutral"
+              variant="ghost"
+              active-variant="soft"
+              exact
+            >
+              {{ t(`shell.tabs.${page.key}`) }}
+            </UButton>
+          </nav>
+
+          <header v-if="route.path === '/'" class="mb-5">
+            <h1
+              class="mb-1 text-[28px] leading-tight font-bold text-highlighted"
+            >
+              {{ t("shell.greeting") }}
+            </h1>
+            <p class="text-sm text-muted">{{ t("shell.tagline") }}</p>
+          </header>
 
           <RouterView />
         </main>

@@ -37,7 +37,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { vi } from "vitest";
 import { ref, shallowRef } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { routes } from "vue-router/auto-routes";
+import { routes } from "../src/routes";
 import { fakeHass } from "../../shared/tests/fake-hass";
 import App from "../src/App.vue";
 import { DOOR, HASS, NARROW, type Door } from "../src/hass";

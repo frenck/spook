@@ -1652,7 +1652,7 @@
       "message": "The sidebar always shows {url_path} the same way, so it cannot be changed. Nothing was changed."
     },
     "frontend_update_panel_shortcut": {
-      "message": "{url_path} is one of Spook's sidebar shortcuts. Change it on the Sidebar page of Spook's panel instead. Nothing was changed."
+      "message": "{url_path} is one of Spook's sidebar shortcuts. Change it under Settings > Sidebar in Spook's panel. Nothing was changed."
     },
     "frontend_update_panel_fixed_name": {
       "message": "Home Assistant always calls the Marketplace Marketplace, so another name for {url_path} would not show. Nothing was changed."
@@ -6884,12 +6884,15 @@
       "tabs": {
         "overview": "Overview",
         "repairs": "Repairs",
-        "rules": "Rules",
+        "home": "Home",
+        "findings": "Findings",
+        "checks": "Checks",
+        "tools": "Tools",
+        "export": "Export",
         "timeline": "Timeline",
         "things": "Things",
         "xray": "X-ray",
         "icons": "Icons",
-        "sidebar": "Sidebar",
         "sessions": "Signed in",
         "settings": "Settings"
       }
@@ -6962,9 +6965,9 @@
       }
     },
     "rules_page": {
-      "intro": "Every rule is one thing I look for. Switch off what you do not want me to look at.",
-      "switching_off": "Switched off, a rule stops looking, and the issues it raised go away. What you ignored, I remember: switched back on, the same finding stays ignored.",
-      "search": "Search the rules",
+      "intro": "Every check is one thing I look for. Switch off what you do not want me to look at.",
+      "switching_off": "Switched off, a check stops looking, and the issues it raised go away. What you ignored, I remember: switched back on, the same finding stays ignored.",
+      "search": "Search the checks",
       "filter": {
         "all": "All",
         "on": "On",
@@ -6979,7 +6982,7 @@
       "off": "off",
       "open_issues": "{count} open",
       "ignored_issues": "{count} ignored",
-      "documentation": "Read about this rule",
+      "documentation": "Read about this check",
       "details": "Details of {name}",
       "key": "Key:",
       "copy_key": "Copy the key",
@@ -6988,13 +6991,13 @@
       "not_skippable": "Nothing to skip here: this check puts everything it finds in one repair.",
       "refused": "I could not confirm that switch. The switches show how things are now.",
       "empty": {
-        "title": "No rule matches",
-        "text": "None of my rules goes by that. Try fewer words, or another filter."
+        "title": "No check matches",
+        "text": "None of my checks goes by that. Try fewer words, or another filter."
       },
       "problems": {
-        "not_set_up": "Home Assistant is still starting. I show my rules once it runs.",
-        "not_loaded": "Spook is not loaded right now. I show my rules again once it is back.",
-        "failed": "Spook could not ask Home Assistant for its rules. Reload this page to try again."
+        "not_set_up": "Home Assistant is still starting. I show my checks once it runs.",
+        "not_loaded": "Spook is not loaded right now. I show my checks again once it is back.",
+        "failed": "Spook could not ask Home Assistant for its checks. Reload this page to try again."
       },
       "groups": {
         "alert": "Alerts",
@@ -7681,7 +7684,7 @@
       "intro": "I skip what is on this list: no repair for it, and nothing ignored. Take it off, and its repairs come back the way they were, unless my label skips it too. On a floor, an area or a device, I skip everything in it too.",
       "title": "My list",
       "how": "Put it on something in Home Assistant, in its settings, or on many at once under Settings, Entities or Devices. Only an entity, a device or an area can carry a label: the rest goes on the list.",
-      "limits": "Five rules cannot skip anything: they file one issue for everything they find, like the one about energy. Ignore a finding in it, or switch the rule off on the Rules page.",
+      "limits": "Five checks cannot skip anything: they file one issue for everything they find, like the one about energy. Ignore a finding in it, or switch the check off on the Checks page.",
       "manage_labels": "Manage labels",
       "empty": {
         "title": "Nothing skipped",
@@ -7733,9 +7736,9 @@
         "search": "Search…",
         "every_entity": "Every other entity",
         "nothing_left": "Nothing left to skip",
-        "reaches": "Reaches {count} of my rules"
+        "reaches": "Reaches {count} of my checks"
       },
-      "reaches": "reaches {count} of my rules",
+      "reaches": "reaches {count} of my checks",
       "kind_names": {
         "floor": "floor",
         "area": "area",
@@ -7881,7 +7884,7 @@
       },
       "ways": {
         "issues": "Show the issues",
-        "rule": "Show the rule",
+        "rule": "Show the check",
         "repairs": "Open the repairs",
         "backups": "Open the backups",
         "updates": "Open the updates",
@@ -8102,7 +8105,7 @@
     },
     "rule_filter": {
       "only": "Only: {name}",
-      "all_rules": "Show all rules",
+      "all_rules": "Show all checks",
       "all_repairs": "Show all repairs"
     },
     "sessions_page": {
@@ -8171,6 +8174,9 @@
         "skipped": {
           "title": "What I skip",
           "intro": "What I leave alone when I look for repairs, for everybody who uses this home."
+        },
+        "sidebar": {
+          "title": "Sidebar"
         },
         "browser": {
           "title": "This browser"

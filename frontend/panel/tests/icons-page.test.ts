@@ -154,11 +154,11 @@ describe("the keys of the grid", () => {
 });
 
 describe("the Icons tab", () => {
-  it("is a tab of the panel", async () => {
+  it("opens under Tools", async () => {
     const { wrapper } = await mountPanel(homeAssistant().hass, "/icons");
 
     const tab = wrapper.find('[role="tab"][aria-selected="true"]');
-    expect(tab.text()).toContain(text("shell.tabs.icons"));
+    expect(tab.text()).toContain(text("shell.tabs.tools"));
     wrapper.unmount();
   });
 

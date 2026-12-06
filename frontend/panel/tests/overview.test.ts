@@ -100,7 +100,7 @@ describe("the overview", () => {
       "<component.spook.config_panel.overview.found.none_urgent>",
     );
     expect(found.find("[data-found-urgent]").exists()).toBe(false);
-    expect(found.attributes("href")).toBe("/repairs");
+    expect(found.attributes("href")).toBe("/repairs/findings");
   });
 
   it("says what needs you soon, and only that in colour", async () => {
@@ -765,10 +765,10 @@ describe("what would cheer Spook up most", () => {
     );
 
     expect(row.find("[data-way-issues]").attributes("href")).toBe(
-      "/repairs?rule=automation_unknown_entity_references",
+      "/repairs/findings?rule=automation_unknown_entity_references",
     );
     expect(row.find("[data-way-rule]").attributes("href")).toBe(
-      "/rules?rule=automation_unknown_entity_references",
+      "/repairs/checks?rule=automation_unknown_entity_references",
     );
   });
 

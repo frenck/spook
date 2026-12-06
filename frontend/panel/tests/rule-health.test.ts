@@ -626,7 +626,7 @@ describe("the scan on Overview", () => {
 
     const line = wrapper.find("[data-attention]");
     expect(line.text()).toContain('rule_health.attention {"count":2}');
-    expect(line.attributes("href")).toBe("/rules?filter=attention");
+    expect(line.attributes("href")).toBe("/repairs/checks?filter=attention");
 
     fireRules({
       rules: RULES.slice(1, 3).map((item) => ({

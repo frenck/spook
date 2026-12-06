@@ -40,7 +40,7 @@ const filterOf = (value: unknown): RuleFilter =>
   isFilter(value) ? value : "all";
 const filter = ref<RuleFilter>(filterOf(route.query.filter));
 
-// Back and forward between `/rules` and `/rules?filter=attention` keep this
+// Back and forward between `/repairs/checks` and `/repairs/checks?filter=attention` keep this
 // page, and only change the address.
 watch(
   () => route.query.filter,
@@ -176,7 +176,7 @@ const change = async (switches: Record<string, boolean>) => {
       <OnlyRuleBar
         v-if="onlyRule"
         :rule="onlyRule"
-        everything="/rules"
+        everything="/repairs/checks"
         :label="t('rule_filter.all_rules')"
       />
       <div v-else class="flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -33,7 +33,7 @@ const openInHomeAssistant = (event: MouseEvent, path: string) => {
   <div v-if="way" class="mt-1.5 flex flex-wrap gap-1.5" data-way>
     <template v-if="way.kind === 'rule'">
       <UButton
-        :to="{ path: '/repairs', query: { rule: way.rule } }"
+        :to="{ path: '/repairs/findings', query: { rule: way.rule } }"
         size="xs"
         color="neutral"
         variant="outline"
@@ -43,7 +43,7 @@ const openInHomeAssistant = (event: MouseEvent, path: string) => {
         {{ t("happiness.ways.issues") }}
       </UButton>
       <UButton
-        :to="{ path: '/rules', query: { rule: way.rule } }"
+        :to="{ path: '/repairs/checks', query: { rule: way.rule } }"
         size="xs"
         color="neutral"
         variant="ghost"

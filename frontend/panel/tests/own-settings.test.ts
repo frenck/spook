@@ -50,20 +50,12 @@ describe("the settings page", () => {
       .join("");
 
     // Every setting has its row, by its name: only its key is not shown.
-    // Spook's own items in the sidebar have theirs on the Sidebar page.
-    const elsewhere = ["panel_in_sidebar", "xray_in_sidebar"];
     expect(
       wrapper
         .findAll("[data-setting]")
-        .map((row) => row.attributes("data-setting")),
-    ).toEqual(
-      expect.arrayContaining(
-        Object.keys(state.settings).filter((key) => !elsewhere.includes(key)),
-      ),
-    );
-    expect(wrapper.findAll("[data-setting]")).toHaveLength(
-      Object.keys(state.settings).length - elsewhere.length,
-    );
+        .map((row) => row.attributes("data-setting"))
+        .sort(),
+    ).toEqual(Object.keys(state.settings).sort());
     for (const key of Object.keys(state.settings)) {
       expect(text).not.toContain(key);
     }

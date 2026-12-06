@@ -23,7 +23,7 @@ afterEach(() => {
 enableAutoUnmount(afterEach);
 
 describe("the Settings page", () => {
-  it("has my settings, what I skip and this browser, in that order", async () => {
+  it("has my settings, what I skip, the sidebar and this browser, in that order", async () => {
     const { hass } = homeAssistant();
 
     const { wrapper } = await mountPanel(hass, "/settings");
@@ -32,28 +32,37 @@ describe("the Settings page", () => {
       wrapper
         .findAll("[data-section]")
         .map((s) => s.attributes("data-section")),
-    ).toEqual(["spook", "skipped", "browser"]);
+    ).toEqual(["spook", "skipped", "sidebar", "browser"]);
     expect(
       wrapper
         .findAll("[data-jump-to]")
         .map((j) => j.attributes("data-jump-to")),
-    ).toEqual(["spook", "skipped", "browser"]);
+    ).toEqual(["spook", "skipped", "sidebar", "browser"]);
   });
 
-  it("holds what were the Exclusions and This browser tabs", async () => {
-    const { hass } = homeAssistant();
-
-    const { wrapper } = await mountPanel(hass, "/settings");
-
-    const tabs = wrapper.findAll("[role=tab]").map((tab) => tab.text());
-    expect(tabs).toHaveLength(10);
-    expect(tabs).not.toContain(
-      "<component.spook.config_panel.shell.tabs.exclusions>",
-    );
-    expect(tabs).not.toContain(
-      "<component.spook.config_panel.shell.tabs.browser>",
-    );
-  });
+  it.each([
+    ["/timeline?days=7", "/home/timeline?days=7", "home"],
+    ["/repairs?rule=one", "/repairs/findings?rule=one", "repairs"],
+    ["/rules?rule=one", "/repairs/checks?rule=one", "repairs"],
+    ["/things", "/repairs/things", "repairs"],
+    ["/icons?clean=one.svg", "/tools/icons?clean=one.svg", "tools"],
+    ["/sessions", "/tools/sessions", "tools"],
+    ["/sidebar?from=link", "/settings?from=link&section=sidebar", "settings"],
+  ])(
+    "opens the bookmark %s in its group",
+    async (bookmark, destination, group) => {
+      const { wrapper, router } = await mountPanel(
+        homeAssistant().hass,
+        bookmark,
+      );
+      expect(router.currentRoute.value.fullPath).toBe(destination);
+      expect(wrapper.findAll("[role=tab]")).toHaveLength(5);
+      expect(wrapper.find("[role=tab][aria-selected=true]").text()).toContain(
+        `shell.tabs.${group}`,
+      );
+      expect(wrapper.text()).not.toContain("shell.greeting");
+    },
+  );
 
   it("opens on the part a link asks for, its heading in focus", async () => {
     const { hass } = homeAssistant();
