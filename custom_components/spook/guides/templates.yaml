@@ -7,6 +7,7 @@ docs:
   - https://www.home-assistant.io/docs/templating/states/
   - https://www.home-assistant.io/docs/templating/errors/
 tools:
+  - spook__get_states
   - spook__helper_candidates
   - spook__suggest_helper
   - spook__check_draft

@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "9b0950fc900a0a55",
-      "source": "6e01371d4d2d493d",
+      "hash": "804346291d060f76",
+      "source": "4e620399ef479cdc",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -94,10 +94,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "00ad9a7ec9052cb4",
-      "source": "745e2f357464b428",
+      "hash": "95fdc53a00ce8256",
+      "source": "0e3dc0db5056ed80",
       "glossary": {
         "area": "área",
+        "attribute": "atributo",
         "automation": "automatización",
         "condition": "condición",
         "dashboard": "panel de control",
@@ -111,17 +112,18 @@
         "label": "etiqueta",
         "scene": "escena",
         "script": "script",
+        "state": "estado",
         "trigger": "disparador",
         "list": "lista",
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "a717ee4e67fcda60",
-      "source": "6bd3353c7d7a4993",
+      "hash": "4acd71533c277801",
+      "source": "089a26e7d77e9b3b",
       "glossary": {
         "action": "acción",
         "AI agent": "agente de IA",
@@ -138,7 +140,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",
@@ -215,14 +217,14 @@
     },
     {
       "id": "the-system",
-      "hash": "7d55949cf35702d5",
-      "source": "3a0bb1f787f653cf",
+      "hash": "100288923a3ee481",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "reiniciar",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "the-marketplace",

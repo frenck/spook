@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "f8a632ecb99b7247",
-      "source": "6e01371d4d2d493d",
+      "hash": "2ae6ffbdf54f5121",
+      "source": "4e620399ef479cdc",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -87,10 +87,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "1604dddbdb75cdc1",
-      "source": "745e2f357464b428",
+      "hash": "47e9b8eef90562ed",
+      "source": "0e3dc0db5056ed80",
       "glossary": {
         "area": "ruimte",
+        "attribute": "attribuut",
         "automation": "automatisering",
         "condition": "voorwaarde",
         "dashboard": "dashboard",
@@ -104,15 +105,16 @@
         "label": "label",
         "scene": "scène",
         "script": "script",
+        "state": "status",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "fb49c0c1604c04fe",
-      "source": "6bd3353c7d7a4993",
+      "hash": "e17d4892d2f8fabf",
+      "source": "089a26e7d77e9b3b",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -128,7 +130,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",
@@ -199,13 +201,13 @@
     },
     {
       "id": "the-system",
-      "hash": "2eb43ba4ab495e5f",
-      "source": "3a0bb1f787f653cf",
+      "hash": "1ad832f8ed82e02f",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "the-marketplace",

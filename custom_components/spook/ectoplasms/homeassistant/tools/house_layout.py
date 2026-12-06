@@ -14,6 +14,7 @@ from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from ....dashboard_tools import fingerprint
 from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
+from ....place_names import BY_ALIAS, PlaceMatchError, match_place
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -31,11 +32,8 @@ _NOT_WHAT_WAS_SHOWN: Final = (
     "person that preview, and confirm with its token."
 )
 
-_BY_NAME: Final = "name"
-_BY_ALIAS: Final = "alias"
 
-
-class PlanError(ValueError):
+class PlanError(PlaceMatchError):
     """A plan that cannot be laid out, with why."""
 
 
@@ -122,33 +120,12 @@ def _read_plan(args: dict[str, Any]) -> tuple[list[_Floor], list[_Area]]:
     return floors, loose
 
 
-def _match[EntryT: (ar.AreaEntry, fr.FloorEntry)](
-    by_name: EntryT | None, by_alias: list[EntryT], what: str, name: str
-) -> tuple[EntryT | None, str | None]:
-    """Return the existing one a name of the plan is, and how it was found.
-
-    By its name first, then by an alias. An alias two of them share says
-    nothing about which one is meant: refused, rather than guessed.
-    """
-    if by_name is not None:
-        return by_name, _BY_NAME
-    if len(by_alias) == 1:
-        return by_alias[0], _BY_ALIAS
-    if by_alias:
-        names = ", ".join(sorted(entry.name for entry in by_alias))
-        msg = (
-            f"{name} is an alias of more than one {what}: {names}. Use the "
-            f"name of the {what} that is meant. Nothing was changed."
-        )
-        raise PlanError(msg)
-    return None, None
-
-
 def _resolve(hass: HomeAssistant, floors: list[_Floor], loose: list[_Area]) -> None:
     """Find the floors and areas of the plan that are in the house already.
 
     Raises `PlanError` when two names of the plan are the same one in the
-    house, like an area and one of its aliases.
+    house, like an area and one of its aliases, and `PlaceMatchError` for
+    an alias of more than one.
     """
     floor_registry = fr.async_get(hass)
     area_registry = ar.async_get(hass)
@@ -164,7 +141,7 @@ def _resolve(hass: HomeAssistant, floors: list[_Floor], loose: list[_Area]) -> N
         claimed[entry_id] = name
 
     for floor in floors:
-        floor.existing, floor.matched_by = _match(
+        floor.existing, floor.matched_by = match_place(
             floor_registry.async_get_floor_by_name(floor.name),
             floor_registry.async_get_floors_by_alias(floor.name),
             "floor",
@@ -174,7 +151,7 @@ def _resolve(hass: HomeAssistant, floors: list[_Floor], loose: list[_Area]) -> N
             _claim(f"floor:{floor.existing.floor_id}", floor.name, "floor")
 
     for area in _all_areas(floors, loose):
-        area.existing, area.matched_by = _match(
+        area.existing, area.matched_by = match_place(
             area_registry.async_get_area_by_name(area.name),
             area_registry.async_get_areas_by_alias(area.name),
             "area",
@@ -230,7 +207,7 @@ def _kept_floor(floor: _Floor, existing: fr.FloorEntry) -> JsonObjectType:
         "level": existing.level,
         "matched_by": floor.matched_by,
     }
-    if floor.matched_by == _BY_ALIAS:
+    if floor.matched_by == BY_ALIAS:
         row["plan_name"] = floor.name
     # It keeps its own level. Said, so the person can change it themselves.
     if floor.level is not None and floor.level != existing.level:
@@ -265,7 +242,7 @@ def _changes(
             "floor": _floor_name(hass, area.existing.floor_id),
             "matched_by": area.matched_by,
         }
-        if area.matched_by == _BY_ALIAS:
+        if area.matched_by == BY_ALIAS:
             row["plan_name"] = area.name
 
         if _moves(area):
@@ -497,7 +474,7 @@ class SpookTool(AbstractSpookTool):
         try:
             floors, loose = _read_plan(args)
             _resolve(hass, floors, loose)
-        except PlanError as err:
+        except PlaceMatchError as err:
             return error(str(err))
 
         changes = _changes(hass, floors, loose)

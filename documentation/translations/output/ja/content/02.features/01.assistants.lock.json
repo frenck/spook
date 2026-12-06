@@ -50,8 +50,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "e9da027923786a6c",
-      "source": "6e01371d4d2d493d",
+      "hash": "5ba418b885bd010b",
+      "source": "4e620399ef479cdc",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -94,10 +94,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "e02af2abd09c089e",
-      "source": "745e2f357464b428",
+      "hash": "b6a666904acefa9f",
+      "source": "0e3dc0db5056ed80",
       "glossary": {
         "area": "エリア",
+        "attribute": "属性",
         "automation": "オートメーション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
@@ -111,16 +112,17 @@
         "label": "ラベル",
         "scene": "シーン",
         "script": "スクリプト",
+        "state": "状態",
         "trigger": "トリガー",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "bdf565d88ab5147a",
-      "source": "6bd3353c7d7a4993",
+      "hash": "dabbf9c9d7c08c01",
+      "source": "089a26e7d77e9b3b",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
@@ -137,7 +139,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",
@@ -214,14 +216,14 @@
     },
     {
       "id": "the-system",
-      "hash": "ff0b26c9fe8bf7cd",
-      "source": "3a0bb1f787f653cf",
+      "hash": "a205b75b77f927c5",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "再起動",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "the-marketplace",

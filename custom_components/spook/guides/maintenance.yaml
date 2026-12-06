@@ -11,6 +11,7 @@ docs:
 tools:
   - spook__list_updates
   - spook__release_notes
+  - spook__set_update_channel
   - spook__install_update
   - spook__skip_update
   - spook__list_backups
@@ -78,6 +79,19 @@ lines:
       device can take hours, or has to be woken up first. One at a time
       tells which one broke something.
     docs: https://www.home-assistant.io/common-tasks/general/updating/#updating-an-app-integration-or-device
+  - write: >-
+      Switch to the beta channel only when the person asks, with a backup
+      first, and say it is for the whole system. spook__set_update_channel
+      switches; spook__host_info shows the channel it is on.
+    not: >-
+      Joining the beta to get a fix early, without telling what else comes
+      with it.
+    why: >-
+      Beta is not one integration's beta: Home Assistant, the Supervisor,
+      the operating system and its plugins all follow the channel, and a
+      beta Supervisor installs itself. Back to stable is the way out, and
+      a beta that is installed stays until the next stable release.
+    docs: https://www.home-assistant.io/common-tasks/general/updating/
   - write: >-
       Skip a version the person does not want with spook__skip_update.
     why: >-

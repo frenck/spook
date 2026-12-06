@@ -6,7 +6,7 @@ Updates, backups, apps and the Marketplace: read before installing, have a backu
 
 Documentation: https://www.home-assistant.io/common-tasks/general/updating/ and https://www.home-assistant.io/common-tasks/general/backups/ and https://www.home-assistant.io/common-tasks/os/apps/ and https://www.home-assistant.io/integrations/marketplace/
 
-Spook's tools for this: `spook__list_updates`, `spook__release_notes`, `spook__install_update`, `spook__skip_update`, `spook__list_backups`, `spook__create_backup`, `spook__app_search`, `spook__app_info`, `spook__app_install`, `spook__app_set_options`, `spook__app_set_settings`, `spook__app_stats`, `spook__app_uninstall`, `spook__marketplace_search`, `spook__marketplace_info`, `spook__marketplace_installed`, `spook__marketplace_install`, `spook__marketplace_set_version`, `spook__marketplace_uninstall`, `spook__marketplace_add_repository`, `spook__marketplace_warnings`, `spook__xray_single_points`.
+Spook's tools for this: `spook__list_updates`, `spook__release_notes`, `spook__set_update_channel`, `spook__install_update`, `spook__skip_update`, `spook__list_backups`, `spook__create_backup`, `spook__app_search`, `spook__app_info`, `spook__app_install`, `spook__app_set_options`, `spook__app_set_settings`, `spook__app_stats`, `spook__app_uninstall`, `spook__marketplace_search`, `spook__marketplace_info`, `spook__marketplace_installed`, `spook__marketplace_install`, `spook__marketplace_set_version`, `spook__marketplace_uninstall`, `spook__marketplace_add_repository`, `spook__marketplace_warnings`, `spook__xray_single_points`.
 
 See also: [Setting up a home](guide-setup.md), [Changing and removing](guide-changing.md), [Devices and networks](guide-devices_and_networks.md), [Energy](guide-energy.md).
 
@@ -39,6 +39,14 @@ See also: [Setting up a home](guide-setup.md), [Changing and removing](guide-cha
   **Why:** An install can take minutes and goes on in the background. A battery device can take hours, or has to be woken up first. One at a time tells which one broke something.
 
   Documentation: https://www.home-assistant.io/common-tasks/general/updating/#updating-an-app-integration-or-device
+
+- **Write:** Switch to the beta channel only when the person asks, with a backup first, and say it is for the whole system. spook__set_update_channel switches; spook__host_info shows the channel it is on.
+
+  **Not:** Joining the beta to get a fix early, without telling what else comes with it.
+
+  **Why:** Beta is not one integration's beta: Home Assistant, the Supervisor, the operating system and its plugins all follow the channel, and a beta Supervisor installs itself. Back to stable is the way out, and a beta that is installed stays until the next stable release.
+
+  Documentation: https://www.home-assistant.io/common-tasks/general/updating/
 
 - **Write:** Skip a version the person does not want with spook__skip_update.
 
