@@ -4,6 +4,10 @@
  */
 import { css } from "lit";
 
+// A badge to press lists what it counts. Focused, it looks like Home
+// Assistant's badges do; its outline is transparent, and shows only with
+// forced colours, which drop the shadow the focus is drawn with. Comments
+// stay out of the styles below: they ship in the bundle.
 export const badgeStyles = css`
   :host {
     display: block;
@@ -31,11 +35,9 @@ export const badgeStyles = css`
     border-color: var(--ha-card-border-color, var(--divider-color, #e0e0e0));
     box-shadow: var(--ha-card-box-shadow, none);
   }
-  /* Selected, it lists what it counts. Focused, it looks like Home
-     Assistant's badges do. */
   .badge[role="button"] {
     cursor: pointer;
-    outline: none;
+    outline: 1px solid transparent;
     -webkit-tap-highlight-color: transparent;
   }
   .badge[role="button"]:focus-visible {
