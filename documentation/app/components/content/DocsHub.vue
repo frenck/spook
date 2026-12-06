@@ -59,6 +59,18 @@ const parts = computed(() => [
     description: t("hub.triggersConditionsText"),
   },
   {
+    title: t("hub.panel"),
+    to: "/panel",
+    icon: "i-mdi-ghost-outline",
+    description: t("hub.panelText"),
+  },
+  {
+    title: t("nav.icons"),
+    to: "/icons",
+    icon: "i-mdi-shape-outline",
+    description: t("hub.iconsText"),
+  },
+  {
     title: t("hub.assistants"),
     to: "/assistants",
     icon: "i-mdi-robot-happy-outline",
@@ -133,6 +145,7 @@ const lookups = computed(() => [
             <UIcon :name="part.icon" class="size-5.5" />
           </span>
           <span
+            v-if="part.count"
             class="font-mono text-[11px] font-medium tracking-[0.1em] text-muted uppercase"
           >
             {{ part.count }}

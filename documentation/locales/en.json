@@ -133,6 +133,9 @@
     "noWord": "Not a word we know. Yet. 👻"
   },
   "hub": {
+    "panel": "Spook's panel",
+    "panelText": "See what Spook found, run a check again or tell Spook which things to skip.",
+    "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "Integrations",
     "integrationsCount": "{count} integration | {count} integrations",
     "integrationsText": "What Spook adds per integration: automations, scripts, lights, helpers and the rest. Repairs that spot what stopped working, new actions, new entities.",
