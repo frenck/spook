@@ -1,7 +1,8 @@
 /**
- * `spook/local_icons/create`: saves an SVG file as one of your icons, in
+ * `spook/local_icons/create`: saves a file as one of your icons, in
  * `spook/icons/`. Spook cleans it again: what the panel showed is never what
- * gets written. Administrators only.
+ * gets written. A picture is traced again, with the settings sent along.
+ * Administrators only.
  *
  * For a file in the folder that Spook cannot use, the icon takes its place,
  * and the file is kept next to it as `<file>.original`.
@@ -16,7 +17,11 @@
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
-import type { IconSource } from "./local-icons-clean";
+import {
+  cleanFields,
+  type IconSource,
+  type TraceAsked,
+} from "./local-icons-clean";
 
 export interface LocalIconCreated {
   /** Its full name, like `my:heat-pump`. */
@@ -29,6 +34,8 @@ export const createLocalIcon = (
   fields: {
     name: string;
     fit?: boolean;
+    /** Only for a picture: how to trace it. */
+    trace?: TraceAsked;
     /** Write over an icon of the same name. */
     replace?: boolean;
     keywords?: string[];
@@ -38,6 +45,6 @@ export const createLocalIcon = (
     ...source,
     name: fields.name,
     replace: fields.replace ?? false,
-    ...(fields.fit === undefined ? {} : { fit: fields.fit }),
+    ...cleanFields({ fit: fields.fit, trace: fields.trace }),
     ...(fields.keywords?.length ? { keywords: fields.keywords } : {}),
   });

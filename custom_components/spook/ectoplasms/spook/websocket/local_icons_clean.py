@@ -8,13 +8,17 @@ import voluptuous as vol
 
 from ....icon_cleaning import MAX_UPLOAD_SIZE, IconCleaningError, suggested_name
 from ....icon_uploads import (
+    MAX_PICTURE_TEXT,
     async_clean,
     async_icon_source,
     async_name_taken,
     describe_cleaned,
     describe_refusal,
+    describe_trace,
+    picture_content,
 )
 from ....local_icon_writing import LocalIconWriteError
+from ....picture_tracing import TraceSettings
 from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
@@ -22,29 +26,51 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.typing import VolDictType
 
-# Where the SVG comes from: its text, sent along, or a file in the folder,
-# for one Spook cannot use and is asked to clean up.
+# Where the file comes from: the text of an SVG file, sent along, a picture
+# in base64, or a file in the folder, for one Spook cannot use and is asked
+# to clean up.
 SOURCE_FIELDS: Final[VolDictType] = {
     vol.Exclusive("content", "source"): vol.All(
         str, vol.Length(min=1, max=MAX_UPLOAD_SIZE)
+    ),
+    vol.Exclusive("picture", "source"): vol.All(
+        str, vol.Length(min=1, max=MAX_PICTURE_TEXT), picture_content
     ),
     vol.Exclusive("file", "source"): vol.All(str, vol.Length(min=1, max=255)),
     vol.Optional("file_name"): vol.All(str, vol.Length(max=255)),
     # On fits the drawing into the live area, off keeps its own padding.
     # Left out, a file on the 24 grid keeps it and any other is fitted.
     vol.Optional("fit"): bool,
+    # How a picture is traced. Left out, Spook picks the threshold.
+    vol.Optional("threshold"): vol.All(int, vol.Range(min=1, max=99)),
+    vol.Optional("smoothing", default=50): vol.All(int, vol.Range(min=0, max=100)),
+    vol.Optional("invert", default=False): bool,
 }
+
+SOURCES: Final = ("content", "picture", "file")
+
+
+def trace_settings(msg: dict[str, Any]) -> TraceSettings:
+    """Return how a picture is to be traced, as the message asks."""
+    return TraceSettings(
+        threshold=msg.get("threshold"),
+        smoothing=msg["smoothing"],
+        invert=msg["invert"],
+    )
 
 
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Clean an SVG file into an icon, and show what came out. Writes nothing.
+    """Clean a file into an icon, and show what came out. Writes nothing.
 
     For the upload on the Icons tab of the panel: the cleaned icon, what
     was changed or guessed, the drawing as the file has it, and the name it
     would get. A file that cannot be cleaned answers with why, not with an
     error: one bad file in a batch of ten is no failure of the command.
+
+    A picture is traced first, and the answer says how, with the threshold
+    Spook picked, also when it is refused: another threshold may do.
     """
 
     command = "spook/local_icons/clean"
@@ -59,9 +85,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         msg: dict[str, Any],
     ) -> None:
         """Clean it in the executor, and answer with what came out."""
-        if "content" not in msg and "file" not in msg:
+        if not any(key in msg for key in SOURCES):
             connection.send_error(
-                msg["id"], "invalid_format", "Send the content, or a file"
+                msg["id"], "invalid_format", "Send the content, a picture, or a file"
             )
             return
 
@@ -71,6 +97,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 content=msg.get("content"),
                 file_name=msg.get("file_name"),
                 folder_file_name=msg.get("file"),
+                picture=msg.get("picture"),
             )
         except LocalIconWriteError as err:
             connection.send_error(msg["id"], err.code, str(err))
@@ -82,9 +109,15 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             "taken": await async_name_taken(hass, name),
         }
         try:
-            cleaned = await async_clean(hass, source, fit=msg.get("fit"))
+            cleaned = await async_clean(
+                hass, source, fit=msg.get("fit"), trace=trace_settings(msg)
+            )
         except IconCleaningError as err:
             answer["refused"] = describe_refusal(err)
+            traced = err.traced
         else:
             answer["icon"] = describe_cleaned(cleaned)
+            traced = cleaned.traced
+        if traced is not None:
+            answer["trace"] = describe_trace(traced)
         connection.send_result(msg["id"], answer)

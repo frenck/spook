@@ -48,6 +48,8 @@ from .local_icons import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from .picture_tracing import TraceSettings
+
 # The biggest file taken in. An export of Illustrator with its notes is a
 # few tens of kilobytes; a quarter of a megabyte is a drawing.
 MAX_UPLOAD_SIZE: Final = 256 * 1024
@@ -127,6 +129,9 @@ _DROPPED: Final = frozenset(
 )
 
 _TEXT: Final = frozenset({"text", "textPath", "tspan"})
+
+# What a file that becomes an icon can be called: an SVG file, or a picture.
+_FILE_EXTENSIONS: Final = frozenset({"gif", "jpeg", "jpg", "png", "svg", "webp"})
 
 _SHAPES: Final = frozenset(
     {"circle", "ellipse", "line", "path", "polygon", "polyline", "rect"}
@@ -248,6 +253,8 @@ class IconCleaningError(Exception):
         super().__init__(message)
         self.code = code
         self.placeholders = placeholders or {}
+        # Of a picture: how it was traced, for the sliders of the preview.
+        self.traced: TraceSettings | None = None
 
 
 # What each note says, in English: for the log, and for an AI agent. The
@@ -268,6 +275,12 @@ NOTE_MESSAGES: Final = {
     "dropped": "left out, never read: {elements}",
     "broken_path": "a path stops where its data breaks off",
     "faint": "parts that can barely be seen are left out",
+    # Of a picture, traced in `picture_tracing.py`.
+    "traced": "traced from a picture, which works for logos and silhouettes",
+    "first_frame": "only the first frame of the animation is traced",
+    "small_picture": "a picture under {size} pixels has little to trace",
+    "specks": "specks left out: {count}",
+    "busy": "it traced into {count} shapes, which looks like a photo, not an icon",
 }
 
 
@@ -311,6 +324,8 @@ class CleanedIcon:
     original: tuple[OriginalPart, ...]
     # Spook's own SVG, as it goes on disk.
     content: bytes
+    # Of a picture: how it was traced, with the threshold Spook picked.
+    traced: TraceSettings | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1751,6 +1766,7 @@ def clean_icon(content: bytes, *, fit: bool | None = None) -> CleanedIcon:  # no
 def suggested_name(file_name: str | None) -> str:
     """Return the name an icon from a file could have, like `garden-shed`."""
     stem = (file_name or "").rsplit("/", 1)[-1]
-    if stem.lower().endswith(".svg"):
-        stem = stem[:-4]
+    head, dot, extension = stem.rpartition(".")
+    if dot and extension.lower() in _FILE_EXTENSIONS:
+        stem = head
     return suggest_icon_name(stem) or "icon"

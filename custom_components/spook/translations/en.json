@@ -8336,15 +8336,17 @@
       },
       "upload": {
         "title": "Add your own",
-        "intro": "Drop SVG files here, or pick them. I clean each one into an icon, and show you what I made before anything is saved.",
+        "intro": "Drop SVG files or pictures here, or pick them. I clean each one into an icon, and show you what I made before anything is saved.",
+        "picture_hint": "A picture, like a PNG or a JPEG, I trace into an icon. That works for a logo or a silhouette on a plain background. Not for a photo.",
         "pick": "Pick files",
         "drop": "Drop them here",
-        "limits": "SVG files, up to {size} KB each, {count} at a time.",
+        "limits": "SVG files up to {size} KB, pictures up to {picture_size} MB, {count} at a time.",
         "too_many_files": "That is more than {count} files at once. I took the first {count}.",
-        "not_svg_file": "{file} is no SVG file. Pictures, like PNG or JPEG, are not something I clean yet.",
+        "not_supported_file": "{file} is no SVG file or picture I can read. I take SVG, PNG, JPEG, WebP and GIF.",
         "too_big_file": "{file} is {size} KB. I take {limit} KB at most.",
         "cleaning": "Cleaning…",
         "original": "Your file",
+        "original_picture": "Your picture",
         "light": "On light",
         "dark": "On dark",
         "name": "Name",
@@ -8385,7 +8387,12 @@
           "filter": "Effects like a shadow or a blur are left out.",
           "dropped": "Left out, never read: {elements}.",
           "broken_path": "A path stops where its data breaks off, the way a browser stops drawing it.",
-          "faint": "Parts you can barely see are left out."
+          "faint": "Parts you can barely see are left out.",
+          "traced": "Traced from a picture. That works for a logo or a silhouette on a plain background. Check the preview, and move the sliders if it is off.",
+          "first_frame": "It moves: I traced its first frame only.",
+          "small_picture": "It is under {size} pixels, which gives me little to trace. A bigger picture comes out cleaner.",
+          "specks": "Specks left out: {count}. More smoothing leaves out bigger ones.",
+          "busy": "This looks like a photo: it traced into {count} shapes, and an icon is one shape or a few. A logo or a silhouette works better."
         },
         "refusals": {
           "too_big": "It is {size} KB. I take {limit} KB at most.",
@@ -8401,7 +8408,20 @@
           "nothing": "It draws nothing I can see.",
           "came_out_wrong": "What I made of it came out different from the drawing, so I do not save it. Join its shapes into one in your editor, and try again.",
           "unreadable": "What I made of it is still no icon I can read.",
-          "unavailable": "The part of me that cleans icons did not load. Restart Home Assistant, and try again."
+          "unavailable": "The part of me that cleans icons did not load. Restart Home Assistant, and try again.",
+          "picture_unreadable": "I cannot read it as a picture. I take PNG, JPEG, WebP and GIF.",
+          "picture_too_large": "It is {width} by {height} pixels. I take {limit} megapixels at most.",
+          "picture_nothing": "At this threshold, nothing of it is left. Lower the threshold, or switch Invert on or off.",
+          "picture_too_busy": "It traced into {count} shapes, far too many for an icon. It looks like a photo. A logo or a silhouette on a plain background works best.",
+          "picture_came_out_wrong": "What I traced came out different from the picture, so I do not save it. Try more smoothing, or another threshold."
+        },
+        "trace": {
+          "threshold": "Threshold",
+          "threshold_help": "How much a part has to stand out from the background to be drawn. Higher draws less.",
+          "smoothing": "Smoothing",
+          "smoothing_help": "Higher rounds the outline and leaves out bigger specks. Lower stays closer to the pixels.",
+          "invert": "Invert",
+          "invert_help": "Draws the background, with your picture cut out of it."
         },
         "errors": {
           "name_taken": "Another icon has that name, or had it before a rename.",

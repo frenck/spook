@@ -12,7 +12,7 @@ from ....iconify import IconifyError, async_icon_file, origin_of
 from ....local_icon_writing import LocalIconWriteError
 from ....local_icons import MAX_KEYWORD_LENGTH, MAX_KEYWORDS, IconOrigin
 from ....websocket import AbstractSpookWebSocketCommand
-from .local_icons_clean import SOURCE_FIELDS
+from .local_icons_clean import SOURCE_FIELDS, SOURCES, trace_settings
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -22,10 +22,11 @@ if TYPE_CHECKING:
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Save an SVG file as one of your icons, in `spook/icons/`, cleaned.
+    """Save a file as one of your icons, in `spook/icons/`, cleaned.
 
     The file is cleaned again here, the same way as for the preview: what
-    the panel showed is never what gets written. Always a `my:` icon.
+    the panel showed is never what gets written. Always a `my:` icon. A
+    picture is traced again too, with the settings sent along.
 
     For a file in the folder that Spook cannot use, the cleaned icon takes
     its place, and the file is kept next to it as `<file>.original`.
@@ -63,9 +64,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         cannot be cleaned, like `text`, or one of Iconify that gave no
         answer, like `iconify_unreachable`.
         """
-        if not any(key in msg for key in ("content", "file", "iconify")):
+        if not any(key in msg for key in (*SOURCES, "iconify")):
             connection.send_error(
-                msg["id"], "invalid_format", "Send the content, a file, or an icon"
+                msg["id"],
+                "invalid_format",
+                "Send the content, a picture, a file, or an icon",
             )
             return
 
@@ -81,6 +84,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                     content=msg.get("content"),
                     file_name=msg.get("file_name"),
                     folder_file_name=msg.get("file"),
+                    picture=msg.get("picture"),
                 )
             icon = await async_save_icon(
                 hass,
@@ -90,6 +94,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 replace=msg["replace"],
                 keywords=msg["keywords"],
                 origin=origin,
+                trace=trace_settings(msg),
             )
         except (IconCleaningError, IconifyError, LocalIconWriteError) as err:
             connection.send_error(msg["id"], err.code, str(err))
