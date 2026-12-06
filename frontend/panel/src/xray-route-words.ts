@@ -87,6 +87,7 @@ const PROBLEMS = [
   "server_too_old",
   "not_listening",
   "bridge_too_old",
+  "hub_unreachable",
 ];
 
 /** A network that could not be read, in its own sentence. */

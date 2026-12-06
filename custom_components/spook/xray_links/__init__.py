@@ -113,6 +113,7 @@ from .link import (
     Source,
 )
 from .matter import MatterLinks
+from .overkiz import OverkizLinks
 from .zha import ZhaLinks
 from .zigbee2mqtt import Zigbee2MqttLinks
 from .zwave_js import ZwaveJsLinks
@@ -137,6 +138,7 @@ READERS: Final[dict[str, type[LinkReader]]] = {
         ZwaveJsLinks,
         BluetoothLinks,
         HueLinks,
+        OverkizLinks,
     )
 }
 
@@ -165,9 +167,10 @@ def _judged(found: Found) -> _Judged:
     Every word an answer carries: of every link, those only heard too,
     whether it is a route, how it is known, which end measured it, how
     strong it is, whether `from` sleeps and the names of its ends; of
-    every signal, how strong, its status and whether it is known when. The
-    numbers are left out on purpose: a signal that wobbles is no change. Its
-    word changing is, and so is a word that is no longer of now.
+    every signal, how strong, its status and whether it is known when; and
+    every device that only listens. The numbers are left out on purpose: a
+    signal that wobbles is no change. Its word changing is, and so is a word
+    that is no longer of now.
     """
     # A hop of a node's own route is about that node's device too: its way
     # home changed. Its first hop says which device that is.
@@ -200,6 +203,9 @@ def _judged(found: Found) -> _Judged:
             ),
         )
         for signal in found.signals
+    )
+    judged.update(
+        (("listen_only", device), ((True,), (device,))) for device in found.listen_only
     )
     return judged
 
@@ -358,13 +364,17 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             self._async_log_once(reader, "read")
             return PROBLEM_COULD_NOT_READ
 
-    async def async_read(self, protocol: str | None = None) -> Links:
+    async def async_read(  # pylint: disable=too-many-locals
+        self, protocol: str | None = None
+    ) -> Links:
         """Return every link known now, of one network or of all.
 
         A network set up but not loaded right now says so. One without an
         entry is not there at all: there is nothing to say. A link or signal
         is of the network it says, not of its reader's: Matter reads Thread
-        links and Wi-Fi signals.
+        links and Wi-Fi signals. The devices that only listen are of their
+        reader's own network, so only asked for all, or for that one: an
+        RTS blind of a TaHoma is no Zigbee device.
         """
         links: list[Link] = []
         signals: list[Signal] = []
@@ -384,6 +394,7 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             ):
                 problem: str | None = None
                 gave = False
+                listen_only: tuple[str, ...] = ()
                 if (reader := self._readers.get(entry.entry_id)) is None:
                     if not self._async_has_network(reader_class, entry):
                         continue
@@ -400,6 +411,11 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
                     links.extend(wanted_links)
                     signals.extend(wanted_signals)
                     gave = bool(wanted_links or wanted_signals)
+                    listen_only = (
+                        found.listen_only
+                        if protocol in (None, reader_class.protocol)
+                        else ()
+                    )
 
                 # A reader of another network only counts with some of this
                 # one, or with a problem: then it could not tell.
@@ -417,6 +433,7 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
                         entry_id=entry.entry_id,
                         title=reader_class.title or entry.title,
                         problem=problem,
+                        listen_only=listen_only,
                     )
                 )
 

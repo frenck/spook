@@ -162,6 +162,11 @@ export interface XrayLinkSource {
   title: string;
   /** `not_loaded` or `could_not_read`, null when it was read. More may come. */
   problem: string | null;
+  /**
+   * The devices of it that only listen, like an RTS blind: its network
+   * sends to them and hears nothing back. No signal is how they work.
+   */
+  listen_only: string[];
 }
 
 /** The devices that connect through it, in one room. */
@@ -206,6 +211,11 @@ export interface XrayFocus {
    * is no route to look for.
    */
   route_sources: XrayLinkSource[];
+  /**
+   * Whether it only listens, like an RTS blind: its network sends to it
+   * and hears nothing back. No signal is then how it works.
+   */
+  listen_only: boolean;
   /** What connects through it, by room. */
   behind: XrayFocusBehind[];
   /** Its child devices, by name. */

@@ -136,6 +136,7 @@ const answer = (links: XrayRealLink[]): XrayLinks => ({
       entry_id: "zha-entry",
       title: "Zigbee",
       problem: null,
+      listen_only: [],
     },
     {
       protocol: "bluetooth",
@@ -143,6 +144,7 @@ const answer = (links: XrayRealLink[]): XrayLinks => ({
       entry_id: "bt",
       title: "Bluetooth",
       problem: null,
+      listen_only: [],
     },
   ],
 });
