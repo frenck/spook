@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "91251bf8ac404e33",
-      "source": "608331c4664e7146",
+      "hash": "f91c15139f662f00",
+      "source": "56efdf3c2024fe4b",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",
@@ -116,7 +116,7 @@
         "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-06"
     },
     {

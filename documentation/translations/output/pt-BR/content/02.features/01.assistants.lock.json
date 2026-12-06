@@ -88,8 +88,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "2d51caf1c0c5e70f",
-      "source": "608331c4664e7146",
+      "hash": "55dbd63a831a9048",
+      "source": "56efdf3c2024fe4b",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -109,7 +109,7 @@
         "state": "estado",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-06"
     },
     {

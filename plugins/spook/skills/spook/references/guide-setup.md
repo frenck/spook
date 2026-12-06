@@ -6,7 +6,7 @@ The order to set up or rebuild a home, and why: a backup, the network and the ra
 
 Documentation: https://www.home-assistant.io/common-tasks/general/backups/ and https://www.home-assistant.io/docs/configuration/network/ and https://www.home-assistant.io/docs/organizing/ and https://www.home-assistant.io/integrations/person/
 
-Spook's tools for this: `spook__manifest`, `spook__host_info`, `spook__system_issues`, `spook__setup_info`, `spook__reauth_needed`, `spook__list_backups`, `spook__create_backup`, `spook__zha_network`, `spook__zwave_network`, `spook__thread_network`, `spook__xray_weak_links`, `spook__xray_impact`, `spook__find_usages`, `spook__replace_reference`, `spook__new_devices_review`, `spook__house_layout`, `spook__organizing_audit`, `spook__list_people`, `spook__list_users`, `spook__access_audit`, `spook__list_zones`, `spook__create_zone`, `spook__event_listen`, `spook__mqtt_listen`, `spook__device_automations`, `spook__debug_start`, `spook__debug_read`.
+Spook's tools for this: `spook__manifest`, `spook__host_info`, `spook__system_issues`, `spook__setup_info`, `spook__reauth_needed`, `spook__list_backups`, `spook__create_backup`, `spook__zha_network`, `spook__zwave_network`, `spook__thread_network`, `spook__xray_weak_links`, `spook__xray_impact`, `spook__find_usages`, `spook__replace_reference`, `spook__new_devices_review`, `spook__network_devices`, `spook__house_layout`, `spook__organizing_audit`, `spook__list_people`, `spook__list_users`, `spook__access_audit`, `spook__list_zones`, `spook__create_zone`, `spook__event_listen`, `spook__mqtt_listen`, `spook__device_automations`, `spook__debug_start`, `spook__debug_read`.
 
 See also: [Maintenance](guide-maintenance.md), [Devices and networks](guide-devices_and_networks.md), [Organizing](guide-organizing.md), [Naming](guide-naming.md), [Automations](guide-automations.md).
 
@@ -60,7 +60,7 @@ See also: [Maintenance](guide-maintenance.md), [Devices and networks](guide-devi
 
   Documentation: https://www.home-assistant.io/docs/organizing/floors/
 
-- **Write:** Put each device in its area as it is added. spook__new_devices_review lists what came in, spook__organizing_audit finds devices without an area. Check that a new device reports before building on it: spook__event_listen or spook__mqtt_listen, while the person presses it or opens it.
+- **Write:** Put each device in its area as it is added. spook__new_devices_review lists what came in, spook__organizing_audit finds devices without an area. spook__network_devices lists what is on the network that Home Assistant does not have yet, and finds a device by IP address. Check that a new device reports before building on it: spook__event_listen or spook__mqtt_listen, while the person presses it or opens it.
 
   **Not:** Pairing thirty devices first and sorting them out after.
 
