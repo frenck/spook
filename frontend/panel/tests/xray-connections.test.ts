@@ -1607,6 +1607,40 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
     ).toBe(false);
   });
 
+  it("counts a device with a number next to the bridge's word as heard, on part of the home", () => {
+    const { overview, home: drawn } = home([
+      device("lamp_2", { integration: "hue", hub: "bridge" }),
+    ]);
+    const base = answer();
+    // The bulb has both: the bridge's word, and a reading with a number.
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [],
+        signals: [
+          hue("bulb", "reached"),
+          signal("bulb"),
+          hue("lamp_2", "reached"),
+        ],
+        sources: [...base.sources, HUE_SOURCE],
+      }),
+    );
+
+    expect(connections.devices.get("bulb")!.heard).toBe(true);
+    expect(connections.devices.get("lamp_2")!.heard).toBe(false);
+    expect(
+      cutConnections(connections, new Set(["bulb"])).protocols.find(
+        (summary) => summary.protocol === "zigbee",
+      )!.heard,
+    ).toBe(true);
+    expect(
+      cutConnections(connections, new Set(["lamp_2"])).protocols.find(
+        (summary) => summary.protocol === "zigbee",
+      )!.heard,
+    ).toBe(false);
+  });
+
   it("does not count a device the bridge reaches as weak on its network", () => {
     const connections = read([hue("bulb", "reached")]);
     const zigbee = connections.protocols.find(
