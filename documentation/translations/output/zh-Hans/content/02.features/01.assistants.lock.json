@@ -213,8 +213,8 @@
     },
     {
       "id": "the-system",
-      "hash": "c61af459caabaee8",
-      "source": "e263f5ff777dec89",
+      "hash": "a9e9887c0e902e2e",
+      "source": "3a0bb1f787f653cf",
       "glossary": {
         "restart": "重启",
         "list": "列表"
@@ -281,22 +281,25 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "35f66d035896bc5b",
-      "source": "bb5c5fd11c9ae190",
+      "hash": "629d4bb12e36ab93",
+      "source": "b2c9fe89a4470e41",
       "glossary": {
         "Statistics": "统计列表",
         "Settings": "设置",
+        "Tools": "工具",
         "dashboard": "仪表盘",
         "debug logging": "调试日志",
+        "device": "设备",
         "diagnostics": "诊断信息",
         "entity": "实体",
         "integration": "集成",
         "logs": "日志",
         "state": "状态",
+        "tools": "工具",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "radios",

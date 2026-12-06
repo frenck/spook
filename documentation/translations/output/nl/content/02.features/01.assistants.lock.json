@@ -199,8 +199,8 @@
     },
     {
       "id": "the-system",
-      "hash": "c23440f12a23351e",
-      "source": "e263f5ff777dec89",
+      "hash": "2eb43ba4ab495e5f",
+      "source": "3a0bb1f787f653cf",
       "glossary": {
         "restart": "herstarten"
       },
@@ -261,13 +261,15 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "a36ce6c7baa8f0c4",
-      "source": "bb5c5fd11c9ae190",
+      "hash": "fe071dc404fa3ca2",
+      "source": "b2c9fe89a4470e41",
       "glossary": {
         "Statistics": "Statistieken",
         "Settings": "Instellingen",
+        "Tools": "Hulpmiddelen",
         "dashboard": "dashboard",
         "debug logging": "debug-logging",
+        "device": "apparaat",
         "diagnostics": "diagnostische gegevens",
         "entity": "entiteit",
         "integration": "integratie",
@@ -275,7 +277,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "radios",

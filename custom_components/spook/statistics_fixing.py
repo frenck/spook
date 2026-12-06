@@ -22,6 +22,10 @@ own check reports, and through the recorder's own writers:
   their values stay as they are, like the Statistics page does it. Home
   Assistant only reports this problem for units it cannot convert, so
   there is never anything to convert.
+
+`spook__adjust_statistic` adjusts the sum of a meter from one moment on,
+the Adjust sum of Home Assistant's Settings, Tools, through the same
+recorder task. It has its own preview and token, of the hour it changes.
 """
 
 from __future__ import annotations
@@ -36,6 +40,8 @@ from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.recorder.statistics import (
     async_update_statistics_metadata,
 )
+from homeassistant.components.recorder.tasks import SynchronizeTask
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import get_instance
@@ -55,6 +61,7 @@ from .usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from datetime import datetime
 
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
@@ -325,7 +332,9 @@ def unit_refusal(look: StatisticsLook, statistic_id: str) -> str | None:
 
 
 async def _async_landed(
-    hass: HomeAssistant, start: Callable[[Callable[[], None]], None], what: str
+    hass: HomeAssistant,
+    start: Callable[[Callable[[], None]], None],
+    what: str,
 ) -> str | None:
     """Start a fix in the recorder; return why it is not known to have landed.
 
@@ -348,8 +357,8 @@ async def _async_landed(
         return (
             f"Spook asked the recorder to {what}, and it did not say it was "
             f"done within {FIX_TAKES_AT_MOST} seconds. It may still land, or it "
-            "may have failed. Ask spook__statistics_problems again in a "
-            "minute to see."
+            "may have failed. Ask spook__statistics_problems again in a minute "
+            "to see."
         )
     return None
 
@@ -387,3 +396,41 @@ async def async_set_unit(
         return await _async_landed(hass, _start, "change the unit")
     except HomeAssistantError as err:
         return f"Home Assistant did not take the unit: {err}. Nothing was changed."
+
+
+@callback
+def async_queue_adjustment(
+    hass: HomeAssistant,
+    statistic_id: str,
+    start_time: datetime,
+    adjustment: float,
+    unit: str | None,
+) -> asyncio.Future[None]:
+    """Have the recorder adjust the sum from a moment on, like Settings, Tools does.
+
+    Returns the barrier queued behind it: see `async_queue_barrier`.
+    """
+    # The websocket command lets a statistic without a unit be adjusted with
+    # None, which the recorder's typing does not say.
+    get_instance(hass).async_adjust_statistics(
+        statistic_id,
+        start_time,
+        adjustment,
+        unit,  # type: ignore[arg-type]
+    )
+    return async_queue_barrier(hass)
+
+
+@callback
+def async_queue_barrier(hass: HomeAssistant) -> asyncio.Future[None]:
+    """Queue a barrier in the recorder; return what is done once it passed.
+
+    The recorder works its queue in order, one task at a time, so a barrier
+    passes once everything queued before it is done. Done also when that
+    is after anybody stopped waiting for it. Always queued: the recorder can
+    have taken a task off its queue already while it still works on it, and
+    an empty queue says nothing about that.
+    """
+    passed: asyncio.Future[None] = hass.loop.create_future()
+    get_instance(hass).queue_task(SynchronizeTask(passed))
+    return passed

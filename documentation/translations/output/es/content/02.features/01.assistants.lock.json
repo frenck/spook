@@ -215,8 +215,8 @@
     },
     {
       "id": "the-system",
-      "hash": "efe38e092e8515c9",
-      "source": "e263f5ff777dec89",
+      "hash": "7d55949cf35702d5",
+      "source": "3a0bb1f787f653cf",
       "glossary": {
         "restart": "reiniciar",
         "list": "lista"
@@ -283,22 +283,25 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "6baa0ce6c8039f7f",
-      "source": "bb5c5fd11c9ae190",
+      "hash": "2c4499a8f48effe3",
+      "source": "b2c9fe89a4470e41",
       "glossary": {
         "Statistics": "Estadísticas",
         "Settings": "Configuración",
+        "Tools": "Herramientas",
         "dashboard": "panel de control",
         "debug logging": "registro de depuración",
+        "device": "dispositivo",
         "diagnostics": "diagnósticos",
         "entity": "entidad",
         "integration": "integración",
         "logs": "registros",
         "state": "estado",
+        "tools": "herramientas",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "radios",
