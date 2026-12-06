@@ -16,6 +16,7 @@
 @import "./xray-energy.css";
 @import "./xray-uses.css";
 @import "./xray-impact.css";
+@import "./xray-hub.css";
 
 /* The fonts of the website, from the package rather than a font service: a
    Home Assistant can be offline. */

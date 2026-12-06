@@ -36,6 +36,16 @@ const place = (
   ...overrides,
 });
 
+const NO_PLACES = {
+  automation: [],
+  script: [],
+  scene: [],
+  group: [],
+  helper: [],
+  template: [],
+  dashboard: [],
+};
+
 const impact = (
   uses: Partial<Record<XrayPlaceKind, XrayImpactPlace[]>> = {},
   notRead: Partial<XrayImpact["not_read"]> = {},
@@ -51,6 +61,12 @@ const impact = (
     template: [],
     dashboard: [],
     ...uses,
+  },
+  behind: {
+    devices: [],
+    another_network: [],
+    uses: NO_PLACES,
+    reached: NO_PLACES,
   },
   not_read: {
     dashboards_not_loaded: [],

@@ -454,6 +454,8 @@ export const usePanZoom = (
     zoomIn: () => zoomBy(STEP),
     zoomOut: () => zoomBy(1 / STEP),
     fit: fitAgain,
+    /** Moves the picture this far, gliding, as a person would. */
+    panBy: (dx: number, dy: number) => panBy(dx, dy, true),
     canZoomIn: computed(() => view.value.scale < MAX_SCALE),
     canZoomOut: computed(() => view.value.scale > MIN_SCALE),
     handlers: {

@@ -1,0 +1,497 @@
+/**
+ * If a hub went away, read: what is sure apart from what is not, each place
+ * once, and how much of the home that is, in fixed bands.
+ */
+import type {
+  XrayBehindPlace,
+  XrayBehindUses,
+  XrayImpact,
+} from "@spook/shared/websocket/xray-impact";
+import type {
+  XrayDevice,
+  XrayOverview,
+} from "@spook/shared/websocket/xray-overview";
+import { describe, expect, it } from "vitest";
+import {
+  blocksBelow,
+  hasBehind,
+  hubLineY,
+  hubOnlyLine,
+  panToNext,
+  readHub,
+  SHARE_BANDS,
+  shareBand,
+  wholeCut,
+} from "../src/xray-hub";
+
+const place = (
+  id: string,
+  overrides: Partial<XrayBehindPlace> = {},
+): XrayBehindPlace => ({
+  id,
+  name: id[0]!.toUpperCase() + id.slice(1),
+  edit_url: null,
+  off: null,
+  blueprint: null,
+  device: false,
+  entities: [],
+  through: [],
+  unsure: [],
+  roles: [],
+  ...overrides,
+});
+
+const places = (uses: Partial<XrayBehindUses> = {}): XrayBehindUses => ({
+  automation: [],
+  script: [],
+  scene: [],
+  group: [],
+  helper: [],
+  template: [],
+  dashboard: [],
+  ...uses,
+});
+
+const impact = (
+  behind: Partial<XrayImpact["behind"]> = {},
+  uses: Partial<XrayBehindUses> = {},
+  unsure: XrayImpact["not_read"]["unsure"] = [],
+): XrayImpact => ({
+  thing: { device_id: "stick", entity_id: null },
+  devices: ["stick"],
+  uses: places(uses),
+  behind: {
+    devices: ["lamp", "motion"],
+    another_network: [],
+    uses: places(),
+    reached: places(),
+    ...behind,
+  },
+  not_read: {
+    dashboards_not_loaded: [],
+    dashboards_drawn_by_home_assistant: [],
+    disabled: { automation: 0, script: 0 },
+    unsure,
+    devices_read_in: ["automation", "script"],
+    yaml_template_entities_read_for: ["area", "floor", "label"],
+  },
+});
+
+const device = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id[0]!.toUpperCase() + id.slice(1),
+  kind: "device",
+  integration: "zha",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  integration_name: "Zigbee",
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+const overview = (): XrayOverview => ({
+  floors: [
+    { id: "up", name: "Upstairs", level: 1, icon: null, areas: ["bedroom"] },
+    { id: "down", name: "Downstairs", level: 0, icon: null, areas: ["hall"] },
+  ],
+  areas: [
+    {
+      id: "bedroom",
+      name: "Bedroom",
+      floor: "up",
+      icon: null,
+      devices: ["lamp"],
+    },
+    {
+      id: "hall",
+      name: "Hall",
+      floor: "down",
+      icon: null,
+      devices: ["motion"],
+    },
+  ],
+  devices: [
+    device("stick", { kind: "hub" }),
+    device("lamp", { hub: "stick" }),
+    device("motion", { hub: "stick" }),
+    device("bridge", { kind: "hub", integration_name: "Hue" }),
+    device("bulb", { hub: "bridge", integration_name: "Hue" }),
+    device("bulb2", { hub: "bridge", integration_name: "Hue" }),
+    device("tv", { integration: "cast", integration_name: "Google Cast" }),
+    device("weather", { kind: "service" }),
+  ],
+  no_room: ["stick", "bridge", "bulb", "bulb2", "tv"],
+  services: ["weather"],
+  counts: {
+    floors: 2,
+    areas: 2,
+    devices: 8,
+    entities: 0,
+    hubs: 2,
+    no_room: 5,
+    services: 1,
+    unavailable: 0,
+    disabled: 0,
+    things: 8,
+  },
+});
+
+describe("readHub", () => {
+  it("has a page for any device with something behind it", () => {
+    expect(hasBehind(impact())).toBe(true);
+    expect(hasBehind(impact({ devices: [], another_network: ["bulb"] }))).toBe(
+      true,
+    );
+    expect(hasBehind(impact({ devices: [] }))).toBe(false);
+  });
+
+  it("puts what is behind it by floor in the user's order, then by room", () => {
+    const reading = readHub(impact(), overview());
+
+    expect(reading.floors.map((floor) => floor.name)).toEqual([
+      "Upstairs",
+      "Downstairs",
+    ]);
+    expect(reading.behind).toBe(2);
+    expect(reading.rooms).toBe(2);
+  });
+
+  it("never counts what may find another way among what leans on it for certain", () => {
+    const reading = readHub(
+      impact({
+        another_network: ["bulb"],
+        uses: places({
+          automation: [
+            place("night", { roles: ["starts"], devices: ["lamp"] }),
+            place("hue", {
+              roles: ["does"],
+              devices: ["bulb"],
+              another_network: true,
+            }),
+          ],
+        }),
+      }),
+      overview(),
+    );
+
+    expect(reading.places).toBe(1);
+    expect(reading.groups.flatMap((group) => group.rows)).toHaveLength(1);
+    expect(reading.mayFindWayPlaces.map((row) => row.place.id)).toEqual([
+      "hue",
+    ]);
+    expect(reading.behind).toBe(2);
+    expect(reading.mayFindWay.map((each) => each.id)).toEqual(["bulb"]);
+  });
+
+  it("never counts what only reaches it through a room among what leans on it", () => {
+    const reading = readHub(
+      impact({
+        reached: places({
+          script: [
+            place("path", {
+              roles: ["checks"],
+              through: [{ kind: "area", id: "hall", name: "Hall" }],
+              devices: ["motion"],
+              behind: 1,
+              of: 4,
+            }),
+          ],
+        }),
+      }),
+      overview(),
+    );
+
+    expect(reading.places).toBe(0);
+    expect(reading.groups).toHaveLength(0);
+    expect(reading.reached.map((row) => row.place.id)).toEqual(["path"]);
+  });
+
+  it("shows a place that names the hub and something behind it once, behind it", () => {
+    const reading = readHub(
+      impact(
+        {
+          uses: places({
+            automation: [
+              place("night", { roles: ["starts"], devices: ["lamp"] }),
+            ],
+          }),
+        },
+        {
+          automation: [
+            place("night", { device: true }),
+            place("reboot", { device: true }),
+          ],
+        },
+      ),
+      overview(),
+    );
+
+    const rows = reading.groups.flatMap((group) => group.rows);
+    expect(rows.map((row) => [row.place.id, row.namesHub])).toEqual([
+      ["night", true],
+    ]);
+    expect(reading.hubOnly.map(({ place }) => place.id)).toEqual(["reboot"]);
+    expect(reading.places).toBe(2);
+  });
+
+  it("never takes a place that reaches the hub only through a room as naming it", () => {
+    const hallway = [{ kind: "area" as const, id: "hall", name: "Hall" }];
+    const reading = readHub(
+      impact(
+        {
+          uses: places({
+            automation: [
+              place("night", { roles: ["starts"], devices: ["lamp"] }),
+            ],
+          }),
+        },
+        {
+          automation: [
+            place("night", { through: hallway }),
+            place("hall", { through: hallway }),
+          ],
+        },
+      ),
+      overview(),
+    );
+
+    const rows = reading.groups.flatMap((group) => group.rows);
+    expect(rows.map((row) => [row.place.id, row.namesHub])).toEqual([
+      ["night", false],
+    ]);
+    expect(reading.hubOnly).toEqual([]);
+    expect(reading.reached.map((row) => row.place.id)).toEqual(["hall"]);
+    expect(reading.places).toBe(1);
+  });
+
+  it("does not doubt a place it shows as reached through a room", () => {
+    const hallway = [{ kind: "area" as const, id: "hall", name: "Hall" }];
+    const reading = readHub(
+      impact({}, { automation: [place("hall", { through: hallway })] }, [
+        { kind: "automation", id: "hall", name: "Hall", unsure: ["template"] },
+      ]),
+      overview(),
+    );
+
+    expect(reading.reached.map((row) => row.place.id)).toEqual(["hall"]);
+    expect(reading.unsure).toEqual([]);
+  });
+
+  it("counts a place that names the hub for sure, wherever it is shown", () => {
+    const reading = readHub(
+      impact(
+        {
+          reached: places({
+            script: [
+              place("path", {
+                roles: ["checks"],
+                through: [{ kind: "area", id: "hall", name: "Hall" }],
+                devices: ["motion"],
+                behind: 1,
+                of: 4,
+              }),
+            ],
+          }),
+        },
+        { script: [place("path", { entities: ["switch.stick_led"] })] },
+      ),
+      overview(),
+    );
+
+    expect(reading.reached.map((row) => [row.place.id, row.namesHub])).toEqual([
+      ["path", true],
+    ]);
+    expect(reading.places).toBe(1);
+  });
+
+  it("does not count devices in no room yet as a room", () => {
+    const home = overview();
+    home.areas = home.areas.map((area) => ({ ...area, devices: [] }));
+    const reading = readHub(impact(), home);
+
+    expect(reading.behind).toBe(2);
+    expect(reading.rooms).toBe(0);
+  });
+
+  it("does not doubt a place it shows, and keeps the doubts of the rest of the home", () => {
+    const reading = readHub(
+      impact(
+        {
+          uses: places({
+            automation: [
+              place("night", { roles: ["starts"], devices: ["lamp"] }),
+            ],
+          }),
+        },
+        {},
+        [
+          {
+            kind: "automation",
+            id: "night",
+            name: "Night",
+            unsure: ["template"],
+          },
+          {
+            kind: "dashboard",
+            id: "map",
+            name: "Map",
+            unsure: ["drawn_when_opened"],
+          },
+        ],
+      ),
+      overview(),
+    );
+
+    expect(reading.unsure.map((each) => each.name)).toEqual(["Map"]);
+  });
+
+  it("says what is not behind it by the hub it hangs on, or its network", () => {
+    const reading = readHub(impact(), overview());
+
+    expect(
+      reading.elsewhere.map((each) => [
+        each.hub?.name ?? each.network,
+        each.devices,
+      ]),
+    ).toEqual([
+      ["Bridge", 2],
+      // The bridge itself and the TV: their own networks, no hub.
+      ["Hue", 1],
+      ["Google Cast", 1],
+    ]);
+    // The hub, what is behind it and a service are never counted here.
+    expect(reading.home).toBe(6);
+  });
+});
+
+describe("shareBand", () => {
+  it("says the share in bands with fixed edges, the edge in the band above", () => {
+    const home = 1000;
+    let below = 0;
+    for (const { below: edge, band } of SHARE_BANDS) {
+      if (edge === Infinity) {
+        expect(shareBand(home, home)).toBe(band);
+        break;
+      }
+      // Just under the edge: this band. On the edge: the next one.
+      expect(shareBand(Math.round(edge * home) - 1, home)).toBe(band);
+      expect(shareBand(Math.round(below * home), home)).toBe(band);
+      below = edge;
+    }
+    expect(shareBand(Math.round(0.1 * home), home)).toBe("part");
+    expect(shareBand(Math.round(0.45 * home), home)).toBe("half");
+  });
+
+  it("says a few for an empty home, never a division by nothing", () => {
+    expect(shareBand(0, 0)).toBe("few");
+  });
+});
+
+describe("the picture's geometry", () => {
+  it("draws the hub's line level from its icon, above its name", () => {
+    // The icon, its name right under it, and the Behind card next to them.
+    const icon = { top: 24, height: 72 };
+    const nameTop = 104;
+    const behind = { top: 24, height: 480 };
+
+    const y = hubLineY(icon, behind, 24);
+    expect(y).toBe(60);
+    expect(y).toBeLessThan(nameTop);
+    expect(y).toBeGreaterThanOrEqual(behind.top);
+    expect(y).toBeLessThanOrEqual(behind.top + behind.height);
+  });
+
+  it("says which blocks are below the cut, and none once the last shows", () => {
+    const blocks = [
+      { top: 0, bottom: 100 },
+      { top: 120, bottom: 220 },
+      { top: 240, bottom: 340 },
+      { top: 360, bottom: 460 },
+    ];
+    const atRest = { scale: 1, y: 0 };
+    expect(blocksBelow(blocks, atRest, 250)).toEqual([2, 3]);
+
+    // Pans just far enough to show the next one whole, room under it.
+    const dy = panToNext(blocks[2]!, atRest, 250, 16);
+    expect(dy).toBe(250 - 16 - 340);
+    expect(blocksBelow(blocks, { scale: 1, y: dy }, 250)).toEqual([3]);
+
+    const atEnd = { scale: 1, y: 250 - 16 - 460 };
+    expect(blocksBelow(blocks, atEnd, 250)).toEqual([]);
+
+    // A Behind card longer than every card is below the cut as well.
+    expect(
+      blocksBelow(
+        [
+          { top: 0, bottom: 120 },
+          { top: 0, bottom: 700 },
+        ],
+        { scale: 12 / 13, y: 0 },
+        293,
+      ),
+    ).toEqual([1]);
+  });
+
+  it("shows the top of a card taller than the box first, never past it", () => {
+    // 517 px on screen, in a box of 448.
+    const tall = { top: 168, bottom: 728 };
+    const rest = { scale: 12 / 13, y: 0 };
+
+    const first = panToNext(tall, rest, 448, 16);
+    const top = rest.y + first + tall.top * rest.scale;
+    expect(top).toBeCloseTo(16);
+
+    // Its top in view, the next press goes on to its end.
+    const then = { scale: rest.scale, y: first };
+    const second = panToNext(tall, then, 448, 16);
+    expect(then.y + second + tall.bottom * rest.scale).toBeCloseTo(448 - 16);
+  });
+
+  it("ends the box under a whole card, never through one", () => {
+    const rest = { scale: 12 / 13, y: 0 };
+    const at = (top: number, bottom: number) => ({ top, bottom });
+
+    // The cards stand apart from the Behind card: a cut under the Behind
+    // card would go through the second card, so it goes under the first.
+    const cut = wholeCut(
+      at(24, 440),
+      [at(24, 300), at(324, 600)],
+      rest,
+      448,
+      16,
+    )!;
+    expect(cut).toBeCloseTo(300 * (12 / 13) + 16);
+    expect(cut).toBeLessThanOrEqual(324 * (12 / 13));
+
+    // A cut that would leave a sliver of the box is no cut: the box keeps
+    // its room and More below leads on.
+    expect(
+      wholeCut(at(24, 520), [at(24, 144), at(168, 528)], rest, 448, 16),
+    ).toBeUndefined();
+
+    // When the cards line up with it, the Behind card stays whole too.
+    expect(
+      wholeCut(at(24, 280), [at(24, 300), at(324, 600)], rest, 448, 16),
+    ).toBeCloseTo(300 * (12 / 13) + 16);
+  });
+
+  it("draws what names the hub itself from the hub, over the Behind card", () => {
+    const hub = { left: 40, right: 112, top: 24, height: 72 };
+    const behind = { left: 160, right: 480, top: 24, height: 400 };
+    const card = { left: 576, right: 960, top: 24, height: 108 };
+
+    const { path, overY } = hubOnlyLine(hub, behind, card, 12);
+    expect(overY).toBeLessThan(behind.top);
+    expect(path.startsWith("M 76 24")).toBe(true);
+    expect(path.endsWith(`${card.left} 78`)).toBe(true);
+  });
+});

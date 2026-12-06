@@ -48,11 +48,40 @@ export interface XrayImpactPlace {
 
 export type XrayImpactUses = Record<XrayPlaceKind, XrayImpactPlace[]>;
 
+/** One place that uses something behind a hub. */
+export interface XrayBehindPlace extends XrayImpactPlace {
+  /** What it uses behind the hub, by the device that stands for each. */
+  devices?: string[];
+  /** Whether all it uses behind the hub is only past a twin in another network. */
+  another_network?: boolean;
+  /**
+   * For a place that reaches it only through an area, floor or label: how
+   * many of the things it reaches there are behind the hub, of how many.
+   */
+  behind?: number;
+  of?: number;
+}
+
+export type XrayBehindUses = Record<XrayPlaceKind, XrayBehindPlace[]>;
+
+/** What goes too when a hub goes. Empty for anything else. */
+export interface XrayImpactBehind {
+  /** What connects through it in its own network, or is part of it. */
+  devices: string[];
+  /** What connects only past a twin in another network: it may find another way. */
+  another_network: string[];
+  /** The places that name any of those. */
+  uses: XrayBehindUses;
+  /** The places that only reach one through an area, floor or label. */
+  reached: XrayBehindUses;
+}
+
 export interface XrayImpact {
   thing: { device_id: string | null; entity_id: string | null };
   /** It and its twins. */
   devices: string[];
   uses: XrayImpactUses;
+  behind: XrayImpactBehind;
   not_read: XrayNotRead;
 }
 
