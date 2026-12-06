@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "c1ee5da943743c1a",
-      "source": "9db23244c8adcb9f",
+      "hash": "c8e599aa8ead033c",
+      "source": "e64edb1a15146893",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "3f066bf230a52441",
-      "source": "608331c4664e7146",
+      "hash": "1dc5c5b02b34d1e4",
+      "source": "56efdf3c2024fe4b",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -117,7 +117,7 @@
         "list": "lista",
         "recorder": "registrador"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-06"
     },
     {

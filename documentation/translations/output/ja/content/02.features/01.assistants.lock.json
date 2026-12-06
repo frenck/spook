@@ -50,8 +50,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "e07c7cac1a96013c",
-      "source": "9db23244c8adcb9f",
+      "hash": "a49056e0adaadead",
+      "source": "e64edb1a15146893",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "91251bf8ac404e33",
-      "source": "608331c4664e7146",
+      "hash": "f91c15139f662f00",
+      "source": "56efdf3c2024fe4b",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",
@@ -116,7 +116,7 @@
         "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-06"
     },
     {

@@ -22,6 +22,8 @@ declare module 'vue' {
     HappinessWay: typeof import('./src/components/HappinessWay.vue')['default']
     HomeAssistantIcon: typeof import('./src/components/HomeAssistantIcon.vue')['default']
     IconDetail: typeof import('./src/components/IconDetail.vue')['default']
+    IconifyPick: typeof import('./src/components/IconifyPick.vue')['default']
+    IconifySearch: typeof import('./src/components/IconifySearch.vue')['default']
     IconPicker: typeof import('./src/components/IconPicker.vue')['default']
     IconUploadCard: typeof import('./src/components/IconUploadCard.vue')['default']
     IconUploads: typeof import('./src/components/IconUploads.vue')['default']

@@ -256,8 +256,8 @@
     },
     {
       "id": "repairs",
-      "hash": "c20f470d51f2fefd",
-      "source": "255e97737016a6a7",
+      "hash": "28e80ab4e612979f",
+      "source": "167390ccdd5e2fe5",
       "glossary": {
         "dashboard": "仪表盘",
         "device": "设备",
@@ -266,7 +266,7 @@
         "repairs dashboard": "修复页面"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-device-trackers",

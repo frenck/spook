@@ -10,7 +10,8 @@
  * delete. Every other set is only to look at.
  *
  * SVG files dropped anywhere on the tab, or picked, become yours: Spook
- * cleans them, and saves them in `spook/icons/` as `my:` icons. A file
+ * cleans them, and saves them in `spook/icons/` as `my:` icons. So does an
+ * icon taken from Iconify, searched for on the tab. A file
  * there that Spook cannot use gets cleaned up the same way, opened by
  * `?clean=<file>`, which is where its repair sends you.
  *
@@ -33,6 +34,7 @@ import {
 import { useRoute, useRouter, type LocationQueryValue } from "vue-router";
 import HomeAssistantIcon from "../components/HomeAssistantIcon.vue";
 import IconDetail from "../components/IconDetail.vue";
+import IconifySearch from "../components/IconifySearch.vue";
 import IconUploads from "../components/IconUploads.vue";
 import PanelCard from "../components/PanelCard.vue";
 import { useIconBrowser } from "../composables/icon-browser";
@@ -390,6 +392,8 @@ const onKey = (event: KeyboardEvent) => {
       @saved="readLocal"
       @cleaned="replaceQuery({ clean: undefined })"
     />
+
+    <IconifySearch :existing="existing" @saved="readLocal" />
 
     <p
       v-if="local && !local.folder_exists"

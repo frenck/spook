@@ -85,6 +85,17 @@ METADATA: Final = "metadata"
 KEYWORDS: Final = "keywords"
 ALIASES: Final = "aliases"
 
+# Where an icon came from, for one taken from another set, like one of
+# Iconify's: `<source>iconify:lucide:heater</source>`, the licence it came
+# under and who made it, each with a link in `href`.
+SOURCE: Final = "source"
+LICENSE: Final = "license"
+AUTHOR: Final = "author"
+HREF: Final = "href"
+
+# What one of those can be: a name, not a story.
+MAX_ORIGIN_LENGTH: Final = 200
+
 # What a keyword can be. Enough for a few words in any language, and the
 # picker gets every one of every icon.
 MAX_KEYWORD_LENGTH: Final = 64
@@ -163,6 +174,25 @@ class LocalIcon:
     # The names it had before a rename. It still answers to them, so a
     # dashboard that has the old name keeps drawing it.
     aliases: tuple[str, ...] = ()
+
+    # Where it came from, for an icon taken from another set.
+    origin: IconOrigin | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class IconOrigin:
+    """Where an icon came from, the licence it came under, and who made it.
+
+    Only shown, never followed: the icon is the file's from then on.
+    """
+
+    # Like `iconify:lucide:heater`.
+    source: str
+    # Like `ISC`, with a link to the licence itself.
+    license: str | None = None
+    license_url: str | None = None
+    author: str | None = None
+    author_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -289,6 +319,43 @@ def _words(svg: ET.Element) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return (
         tidy_keywords(_listed(keywords)) if keywords is not None else (),
         _tidy_names(_listed(aliases)) if aliases is not None else (),
+    )
+
+
+def _origin_text(element: ET.Element | None) -> str | None:
+    """Return the text of an element of the origin, tidy, or None."""
+    if element is None:
+        return None
+    text = " ".join((element.text or "").split())[:MAX_ORIGIN_LENGTH]
+    return text or None
+
+
+def _origin_link(element: ET.Element | None) -> str | None:
+    """Return the link of an element of the origin, only one to a web page.
+
+    It ends up as a link in the panel: never `javascript:` or the like, from
+    a file somebody wrote by hand.
+    """
+    if element is None:
+        return None
+    link = (element.get(HREF) or "").strip()
+    if len(link) > MAX_ORIGIN_LENGTH or not link.startswith("https://"):
+        return None
+    return link
+
+
+def _origin(svg: ET.Element) -> IconOrigin | None:
+    """Return where an icon came from, from its `<metadata>`, if it says."""
+    if (source := _origin_text(words_element(svg, SOURCE))) is None:
+        return None
+    license_element = words_element(svg, LICENSE)
+    author_element = words_element(svg, AUTHOR)
+    return IconOrigin(
+        source=source,
+        license=_origin_text(license_element),
+        license_url=_origin_link(license_element),
+        author=_origin_text(author_element),
+        author_url=_origin_link(author_element),
     )
 
 
@@ -709,6 +776,7 @@ def _icon(
     layers: list[_Layer],
     view_box: str,
     words: tuple[tuple[str, ...], tuple[str, ...]] = ((), ()),
+    origin: IconOrigin | None = None,
 ) -> LocalIcon:
     """Return the icon the paths make: one solid layer, and maybe a light one.
 
@@ -755,6 +823,7 @@ def _icon(
         secondary_path=" ".join(layer.data for layer in light) or None,
         keywords=words[0],
         aliases=words[1],
+        origin=origin,
     )
 
 
@@ -825,7 +894,7 @@ def parse_icon(content: bytes) -> LocalIcon:
         msg = "it draws nothing: there is no `<path>` in it"
         raise UnusableIconError(msg)
 
-    return _icon(layers, view_box, _words(svg))
+    return _icon(layers, view_box, _words(svg), _origin(svg))
 
 
 @dataclass(slots=True)
@@ -998,7 +1067,20 @@ def describe_local_icon(name: str, icon: LocalIcon) -> dict[str, Any]:
         **({"secondaryPath": icon.secondary_path} if icon.secondary_path else {}),
         **({"keywords": list(icon.keywords)} if icon.keywords else {}),
         **({"aliases": list(icon.aliases)} if icon.aliases else {}),
+        **({"origin": describe_origin(icon.origin)} if icon.origin else {}),
     }
+
+
+def describe_origin(origin: IconOrigin) -> dict[str, str]:
+    """Return where an icon came from, the way the panel shows it."""
+    described = {
+        "source": origin.source,
+        "license": origin.license,
+        "license_url": origin.license_url,
+        "author": origin.author,
+        "author_url": origin.author_url,
+    }
+    return {key: value for key, value in described.items() if value is not None}
 
 
 def _readable(file_name: str) -> str:

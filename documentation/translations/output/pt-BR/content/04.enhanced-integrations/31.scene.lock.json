@@ -127,8 +127,8 @@
     },
     {
       "id": "repairs",
-      "hash": "4f91608c0a418946",
-      "source": "1ec9dce787c8f253",
+      "hash": "5c434a8c4d9d925a",
+      "source": "39d78d78019740ad",
       "glossary": {
         "dashboard": "dashboard",
         "label": "etiqueta",
@@ -137,7 +137,7 @@
         "scene": "cena"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-entities",
