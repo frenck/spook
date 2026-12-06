@@ -15,6 +15,8 @@ from custom_components.spook.place_names import (
     async_find_area_id,
     async_find_floor_id,
     async_find_label,
+    async_match_area,
+    async_match_floor,
 )
 
 if TYPE_CHECKING:
@@ -67,3 +69,16 @@ async def test_an_id_goes_before_another_place_name(hass: HomeAssistant) -> None
     found = async_find_label(hass, smoke.label_id)
     assert found is not None
     assert found.label_id == smoke.label_id
+
+
+async def test_an_id_in_any_case(hass: HomeAssistant) -> None:
+    """Test the tools that change the house take an ID in any case too.
+
+    Home Assistant looks an ID up as written, and the name of a place with
+    a space in it is no match for its ID written in capitals.
+    """
+    ground = fr.async_get(hass).async_create("Ground floor")
+    living = ar.async_get(hass).async_create("Living room")
+
+    assert async_match_floor(hass, " GROUND_FLOOR ") == (ground, "id")
+    assert async_match_area(hass, "Living_Room") == (living, "id")

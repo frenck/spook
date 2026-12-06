@@ -136,24 +136,67 @@ def add_powercalc_energy(
     object_id: str,
     device_name: str,
     sensor_type: str | None = "virtual_power",
+    *,
+    power: str | None = None,
 ) -> str:
     """Put an energy sensor of PowerCalc on a device, the way PowerCalc does.
 
     PowerCalc puts its sensors on the device they are about, each from a
     config entry of the sensor type asked for. None is one set up in YAML,
-    with no config entry. Returns its entity ID.
+    with no config entry. With power, the object ID of its power sensor,
+    that one comes along from the same entry. Returns its entity ID.
     """
+    config_entry = _powercalc_entry(hass, sensor_type)
+    if power is not None:
+        _powercalc_sensor(hass, power, device_name, config_entry, "12", "W", POWER)
+    return _powercalc_sensor(
+        hass, object_id, device_name, config_entry, "1.5", "kWh", ENERGY
+    )
+
+
+def add_powercalc_power(
+    hass: HomeAssistant,
+    object_id: str,
+    device_name: str,
+    sensor_type: str | None = "virtual_power",
+) -> str:
+    """Put a power sensor of PowerCalc on a device, without its energy sensor.
+
+    The way PowerCalc does with its energy sensor turned off in its options.
+    Returns its entity ID.
+    """
+    config_entry = _powercalc_entry(hass, sensor_type)
+    return _powercalc_sensor(
+        hass, object_id, device_name, config_entry, "12", "W", POWER
+    )
+
+
+def _powercalc_entry(
+    hass: HomeAssistant, sensor_type: str | None
+) -> MockConfigEntry | None:
+    """Return a config entry of PowerCalc of this sensor type, None for YAML."""
+    if sensor_type is None:
+        return None
+    config_entry = MockConfigEntry(
+        domain="powercalc", data={"sensor_type": sensor_type}
+    )
+    config_entry.add_to_hass(hass)
+    return config_entry
+
+
+def _powercalc_sensor(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass: HomeAssistant,
+    object_id: str,
+    device_name: str,
+    config_entry: MockConfigEntry | None,
+    state: str,
+    unit: str,
+    attributes: dict[str, Any],
+) -> str:
+    """Put one sensor of PowerCalc on a device, and return its entity ID."""
     device = next(
         device for device in dr.async_get(hass).devices if device.name == device_name
     )
-
-    config_entry = None
-    if sensor_type is not None:
-        config_entry = MockConfigEntry(
-            domain="powercalc", data={"sensor_type": sensor_type}
-        )
-        config_entry.add_to_hass(hass)
-
     entry = er.async_get(hass).async_get_or_create(
         "sensor",
         "powercalc",
@@ -162,7 +205,7 @@ def add_powercalc_energy(
         config_entry=config_entry,
         device_id=device.id,
     )
-    set_sensor(hass, object_id, "1.5", "kWh", ENERGY)
+    set_sensor(hass, object_id, state, unit, attributes)
     return entry.entity_id
 
 

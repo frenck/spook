@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "9b0950fc900a0a55",
-      "source": "6e01371d4d2d493d",
+      "hash": "73e7b17e2f6a7628",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -94,10 +94,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "7216d1b48d930018",
-      "source": "1e9e39ebd5cc2a5b",
+      "hash": "f8baf5ead576d280",
+      "source": "841206bfb8c7ca18",
       "glossary": {
         "area": "área",
+        "attribute": "atributo",
         "automation": "automatización",
         "condition": "condición",
         "dashboard": "panel de control",
@@ -111,6 +112,7 @@
         "label": "etiqueta",
         "scene": "escena",
         "script": "script",
+        "state": "estado",
         "trigger": "disparador",
         "list": "lista",
         "recorder": "registrador"
@@ -120,15 +122,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "a717ee4e67fcda60",
-      "source": "6bd3353c7d7a4993",
+      "hash": "ac43d4a34056cd0f",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "acción",
         "AI agent": "agente de IA",
         "automation": "automatización",
+        "blueprint": "plano",
         "condition": "condición",
         "device": "dispositivo",
         "entity": "entidad",
+        "entity ID": "ID de entidad",
         "repair": "reparación",
         "restart": "reiniciar",
         "scene": "escena",
@@ -171,8 +175,8 @@
     },
     {
       "id": "energy",
-      "hash": "5adf6d0829212b37",
-      "source": "4ca9ea56d0237936",
+      "hash": "73b2a7836d351183",
+      "source": "16843df62fc91a8c",
       "glossary": {
         "dashboard": "panel de control",
         "device": "dispositivo",
@@ -180,7 +184,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "updates-and-backups",
@@ -215,8 +219,8 @@
     },
     {
       "id": "the-system",
-      "hash": "7d55949cf35702d5",
-      "source": "3a0bb1f787f653cf",
+      "hash": "100288923a3ee481",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "reiniciar",
         "list": "lista"

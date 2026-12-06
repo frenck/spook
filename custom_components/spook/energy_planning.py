@@ -7,9 +7,13 @@ it once the person agreed. The plan is worked out again when it is done, and
 a confirm token, a fingerprint of the plan, says whether it is still the
 plan the person saw.
 
-Each sensor asked for is one device on the plan. A power sensor gets an
-energy sensor made from it, an integral helper, unless it has one. An
-energy sensor goes on as it is: measured by the device, or an estimate.
+Each sensor asked for is one device on the plan. PowerCalc goes first,
+always: a device with an energy sensor of PowerCalc gets that one, in place
+of the sensor asked for. A device with only PowerCalc's power gets the
+advice to turn its energy sensor on, never an integral helper: PowerCalc
+makes its own. Without PowerCalc, a power sensor gets an energy sensor made
+from it, an integral helper, unless it has one, and an energy sensor goes
+on as it is.
 """
 
 from __future__ import annotations
@@ -34,6 +38,7 @@ from .energy_tools import (
     estimate_next_to_meter,
     integral_helpers,
     is_estimate,
+    is_powercalc,
     lookup_sensor,
     names_taken,
     new_item,
@@ -42,6 +47,9 @@ from .energy_tools import (
     power_counted_elsewhere,
     power_refusal,
     power_sensor_of,
+    powercalc_energy_of,
+    powercalc_energy_off,
+    powercalc_power_of,
     sensor_refusal,
     unique_name,
 )
@@ -57,6 +65,9 @@ _PLACE: Final = "device"
 MEASURED: Final = "measured"
 INTEGRAL: Final = "integral"
 ESTIMATE: Final = "estimate"
+# PowerCalc's energy that is no estimate of its own: from a power sensor
+# that measures, or a group of other sensors. Not measured all the same.
+POWERCALC: Final = "powercalc"
 
 WILL_ADD: Final = "will_add"
 ADDED: Final = "added"
@@ -80,7 +91,7 @@ class Planned:  # pylint: disable=too-many-instance-attributes
     #: The sensor asked for.
     entity_id: str
     status: str = WILL_ADD
-    #: measured, integral or estimate.
+    #: measured, integral, estimate or powercalc.
     kind: str | None = None
     power_entity_id: str | None = None
     #: The energy sensor that goes on, None while it is still to be made.
@@ -181,7 +192,17 @@ def _power(
     row.power_entity_id = state.entity_id
     dashboard = on_dashboard(preferences)
 
-    if made := helpers.get(state.entity_id):
+    # PowerCalc goes first: its energy sensor, or the advice to turn it on.
+    # Not when an energy sensor made from this one is on the dashboard
+    # already: that one stays, and is said.
+    made = helpers.get(state.entity_id) or []
+    if not any(helper in dashboard for helper in made) and _powercalc_first(
+        hass, row, state.entity_id
+    ):
+        row.power_entity_id = state.entity_id
+        return
+
+    if made:
         # More than one can be made from it. The one on the dashboard, if any.
         made = sorted(made, key=lambda helper: helper not in dashboard)
         row.energy_entity_id = made[0]
@@ -211,16 +232,59 @@ def _power(
         row.make = default_name(state)
 
 
-def _energy(hass: HomeAssistant, row: Planned, state: State) -> None:
+def _powercalc_first(hass: HomeAssistant, row: Planned, entity_id: str) -> bool:
+    """Plan what PowerCalc has for the device of the sensor, if it has any.
+
+    Its energy sensor, in place of the one asked. Its power alone: the
+    advice to turn its energy sensor on, rather than an integral helper.
+    """
+    if theirs := powercalc_energy_of(hass, entity_id):
+        _energy(hass, row, theirs[0])
+        if theirs[0] != row.entity_id:
+            row.warnings.append(
+                f"PowerCalc has an energy sensor for this device, {theirs[0]}, "
+                f"and that one goes on in place of {row.entity_id}: PowerCalc "
+                "goes first."
+            )
+        return True
+
+    power = (
+        [entity_id]
+        if is_powercalc(hass, entity_id)
+        else powercalc_power_of(hass, entity_id)
+    )
+    if power:
+        row.skip(powercalc_energy_off(power[0]))
+        return True
+    return False
+
+
+def _energy(hass: HomeAssistant, row: Planned, entity_id: str) -> None:
     """Plan an energy sensor: it goes on as it is."""
-    row.energy_entity_id = state.entity_id
-    row.power_entity_id = power_sensor_of(hass, state.entity_id)
-    if is_estimate(hass, state.entity_id):
+    row.energy_entity_id = entity_id
+    row.power_entity_id = power_sensor_of(hass, entity_id)
+    if is_estimate(hass, entity_id):
         row.kind = ESTIMATE
+    elif is_powercalc(hass, entity_id):
+        row.kind = POWERCALC
     elif row.power_entity_id is not None:
         row.kind = INTEGRAL
     else:
         row.kind = MEASURED
+
+
+def _plan_energy(
+    hass: HomeAssistant, row: Planned, entity_id: str, preferences: Mapping[str, Any]
+) -> None:
+    """Plan an energy sensor asked for: PowerCalc's of its device goes first.
+
+    PowerCalc's own, and one on the dashboard already, stay what they are.
+    """
+    if is_powercalc(hass, entity_id) or entity_id in on_dashboard(preferences):
+        _energy(hass, row, entity_id)
+        return
+    if not _powercalc_first(hass, row, entity_id):
+        _energy(hass, row, entity_id)
 
 
 def _plan_sensor(
@@ -245,7 +309,7 @@ def _plan_sensor(
         row.skip(refusal)
         return row
     else:
-        _energy(hass, row, state)
+        _plan_energy(hass, row, state.entity_id, preferences)
 
     if row.status == WILL_ADD and row.energy_entity_id is not None:
         _on_dashboard_or_twice(hass, row, preferences)

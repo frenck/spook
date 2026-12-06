@@ -306,8 +306,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "db6f66f2cbac6e09",
-      "source": "1fe1913cfcb85bef",
+      "hash": "c12822c3f457c18f",
+      "source": "2eb93297ba042e64",
       "glossary": {
         "Save": "Speichern",
         "attribute": "Attribut",
@@ -321,7 +321,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-states",
@@ -431,8 +431,8 @@
     },
     {
       "id": "missing-dashboard-resources",
-      "hash": "aac11dd030e5abc7",
-      "source": "e2596533f7728ad8",
+      "hash": "f4ad3f3dc830440a",
+      "source": "db8043a1f4a88dde",
       "glossary": {
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
@@ -440,10 +440,11 @@
         "dashboard": "Dashboard",
         "integration": "Integration",
         "label": "Label",
-        "repair": "Reparatur"
+        "repair": "Reparatur",
+        "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "duplicate-dashboard-resources",
@@ -465,8 +466,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "94767742c4e6b0d4",
-      "source": "9d30511c63b7b11f",
+      "hash": "34ac7322d90deb7c",
+      "source": "239ecd65413af9bb",
       "glossary": {
         "attribute": "Attribut",
         "automation": "Automation",
@@ -483,7 +484,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-06"
     }
   ]
 }

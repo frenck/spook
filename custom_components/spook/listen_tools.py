@@ -47,7 +47,7 @@ _CODES: Final = frozenset(
 )
 
 
-def _is_code(key: str) -> bool:
+def is_code(key: str) -> bool:
     """Return whether a key is one a lock or an alarm takes a code under."""
     return key.casefold().replace("_", "").replace("-", "") in _CODES
 
@@ -59,7 +59,7 @@ def _shortened_text(text: str) -> str:
     a JSON `{"code":"1234"}` in a field of an event. Cleaned before it is
     cut, so a code is never half shown.
     """
-    text = text_without_secrets(text, _is_code)
+    text = text_without_secrets(text, is_code)
     if len(text) <= _LONG_TEXT:
         return text
     return f"{text[:_LONG_TEXT]}... ({len(text)} characters)"
@@ -77,7 +77,7 @@ def _shortened(value: Any, depth: int) -> Any:
         items = list(value.items())
         shortened = {
             short_key(key): REDACTED
-            if _is_code(key) and item is not None
+            if is_code(key) and item is not None
             else _shortened(item, depth + 1)
             for key, item in items[:_MANY_ITEMS]
         }

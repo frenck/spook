@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from homeassistant import loader
 from homeassistant.components.frontend import (
@@ -213,6 +213,14 @@ def async_extract_excluded_entity_ids(call: ServiceCall) -> set[str]:
     return extract_excluded(call.hass, target_helpers.TargetSelection(call.data))
 
 
+# Where an automation or script keeps its blueprint inputs, newest first.
+_BLUEPRINT_INPUTS_NAMES: Final = (
+    "raw_blueprint_inputs",
+    "_blueprint_inputs",
+    "_raw_blueprint_inputs",
+)
+
+
 @callback
 def async_get_raw_blueprint_inputs(entity: Any) -> dict[str, Any] | None:
     """Return the configuration an automation or script was written with.
@@ -231,11 +239,30 @@ def async_get_raw_blueprint_inputs(entity: Any) -> dict[str, Any] | None:
     Can be replaced with the attribute once Spook requires Core 2026.12 or
     later.
     """
-    for name in ("raw_blueprint_inputs", "_blueprint_inputs", "_raw_blueprint_inputs"):
+    for name in _BLUEPRINT_INPUTS_NAMES:
         if hasattr(entity, name):
             return cast("dict[str, Any] | None", getattr(entity, name))
 
     return None
+
+
+@callback
+def async_set_raw_blueprint_inputs(entity: Any, inputs: dict[str, Any] | None) -> bool:
+    """Set the configuration an automation or script was written with.
+
+    Under the name `async_get_raw_blueprint_inputs` reads it from, which is
+    also what Home Assistant's `referenced_blueprint` reads: the public one
+    from Core 2026.12, a private one before. Returns False, and sets
+    nothing, when the entity has none of them.
+    Can be replaced with the attribute once Spook requires Core 2026.12 or
+    later.
+    """
+    for name in _BLUEPRINT_INPUTS_NAMES:
+        if hasattr(entity, name):
+            setattr(entity, name, inputs)
+            return True
+
+    return False
 
 
 # The frontend's themes.

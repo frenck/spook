@@ -28,6 +28,7 @@ from tests.ectoplasms.energy.tools.conftest import (
     ENERGY_TOOLS,
     POWER,
     add_powercalc_energy,
+    add_powercalc_power,
     llm_context,
     offered,
     set_sensor,
@@ -415,29 +416,123 @@ async def test_included_in_where_the_registry_shows_it(
 
 
 @pytest.mark.usefixtures("energy")
-async def test_estimates(
+async def test_powercalc_goes_first(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test an estimate is only recommended when nothing measures.
+    """Test PowerCalc's energy sensor is the pick for its device, always.
 
-    Next to a meter or a power sensor of its device, it stays off. Not
-    every PowerCalc sensor is an estimate: energy from real power is not.
+    Next to a meter of the device and next to a power sensor that measures,
+    and on a device that measures nothing. Marked an estimate, and never
+    called measured.
     """
-    add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
-    add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    plug_estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    washer_estimate = add_powercalc_energy(hass, "washer_estimate", "Washing machine")
     _sensor_on_new_device(hass, "hue_temperature", "Hue bulb", "°C", {})
     hue_estimate = add_powercalc_energy(hass, "hue_estimate", "Hue bulb")
 
     result = await call(_NAME, hass_admin_user)
     rows = _by_id(result.data["devices"])
 
-    assert rows["sensor.smart_plug_energy"]["recommendation"] == "add_existing"
-    assert "smart_plug_estimate stays off" in rows["sensor.smart_plug_energy"]["reason"]
-    assert rows["sensor.washing_machine_power"]["recommendation"] == "create_integral"
-    assert "washer_estimate stays off" in rows["sensor.washing_machine_power"]["reason"]
-    assert rows[hue_estimate]["recommendation"] == "estimate"
-    assert rows[hue_estimate]["estimate"] is True
-    assert rows["sensor.smart_plug_energy"]["estimate"] is False
+    for estimate in (plug_estimate, washer_estimate, hue_estimate):
+        assert rows[estimate]["recommendation"] == "add_existing"
+        assert rows[estimate]["estimate"] is True
+        assert "PowerCalc" in rows[estimate]["reason"]
+        assert "measur" not in rows[estimate]["reason"]
+        assert "call it one" in rows[estimate]["reason"]
+
+    # The meter of the smart plug stays off, and is said: one device, once.
+    assert "sensor.smart_plug_energy stays off" in rows[plug_estimate]["reason"]
+    assert rows[plug_estimate]["alternatives"] == ["sensor.smart_plug_energy"]
+    assert "sensor.smart_plug_energy" not in rows
+    assert "sensor.washing_machine_power" not in rows
+    assert not [
+        row
+        for row in rows.values()
+        if row["recommendation"] == "create_integral"
+        and row["device"] in {"Smart plug", "Washing machine", "Hue bulb"}
+    ]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_that_is_no_estimate_goes_first_too(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test PowerCalc's energy from a real power sensor is picked, not an estimate."""
+    powercalc = add_powercalc_energy(
+        hass, "smart_plug_powercalc", "Smart plug", "real_power"
+    )
+
+    result = await call(_NAME, hass_admin_user)
+    rows = _by_id(result.data["devices"])
+
+    assert rows[powercalc]["recommendation"] == "add_existing"
+    assert rows[powercalc]["estimate"] is False
+    assert "measur" not in rows[powercalc]["reason"]
+    assert "sensor.smart_plug_energy" not in rows
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_power_and_energy(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a device with only PowerCalc's power and energy gets its energy.
+
+    Never an integral of PowerCalc's power, and its power is no measurement.
+    """
+    _sensor_on_new_device(hass, "lamp_temperature", "Lamp", "°C", {})
+    estimate = add_powercalc_energy(hass, "lamp_energy", "Lamp", power="lamp_power")
+
+    result = await call(_NAME, hass_admin_user)
+    rows = _by_id(result.data["devices"])
+
+    assert rows[estimate]["recommendation"] == "add_existing"
+    assert rows[estimate]["estimate"] is True
+    assert "sensor.lamp_power" not in rows
+    assert all("measured power" not in row["reason"] for row in result.data["devices"])
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_power_without_its_energy_sensor(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test PowerCalc's power alone gets the advice to turn its energy on.
+
+    Not an integral: PowerCalc makes its own energy sensor. Also next to a
+    power sensor of the device that measures, and next to its meter.
+    """
+    _sensor_on_new_device(hass, "lamp_temperature", "Lamp", "°C", {})
+    lamp = add_powercalc_power(hass, "lamp_power", "Lamp")
+    washer = add_powercalc_power(hass, "washer_powercalc_power", "Washing machine")
+    plug = add_powercalc_power(hass, "plug_powercalc_power", "Smart plug")
+
+    result = await call(_NAME, hass_admin_user)
+    rows = _by_id(result.data["devices"])
+
+    assert "sensor.smart_plug_energy" not in rows
+    assert "sensor.smart_plug_energy" in rows[plug]["alternatives"]
+    for power in (lamp, washer, plug):
+        assert rows[power]["recommendation"] == "turn_on_powercalc_energy"
+        assert rows[power]["power_entity_id"] == power
+        assert "create energy sensor" in rows[power]["reason"]
+        assert "not an integral helper" in rows[power]["reason"]
+    assert "sensor.washing_machine_power" not in rows
+    assert rows[washer]["alternatives"] == ["sensor.washing_machine_power"]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_energy_the_dashboard_would_not_take(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a device whose PowerCalc energy is not taken gets no integral either."""
+    estimate = add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    get_instance(hass).entity_filter = lambda entity_id: entity_id != estimate
+
+    result = await call(_NAME, hass_admin_user)
+
+    skipped = _by_id(result.data["skipped"])
+    assert estimate in skipped["sensor.washing_machine_power"]["reason"]
+    assert "PowerCalc" in skipped["sensor.washing_machine_power"]["reason"]
+    assert "sensor.washing_machine_power" not in _by_id(result.data["devices"])
 
 
 @pytest.mark.usefixtures("energy")

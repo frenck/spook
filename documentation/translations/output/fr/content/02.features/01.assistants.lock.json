@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "da919fbb9e8429e0",
-      "source": "6e01371d4d2d493d",
+      "hash": "0d6f0b823179d5ad",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -93,10 +93,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "dd33d6d2fcc18213",
-      "source": "1e9e39ebd5cc2a5b",
+      "hash": "74ffe6605786d9f8",
+      "source": "841206bfb8c7ca18",
       "glossary": {
         "area": "pièce",
+        "attribute": "attribut",
         "automation": "automatisation",
         "condition": "condition",
         "dashboard": "tableau de bord",
@@ -110,6 +111,7 @@
         "label": "étiquette",
         "scene": "scène",
         "script": "script",
+        "state": "état",
         "trigger": "déclencheur",
         "list": "liste"
       },
@@ -118,15 +120,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "0376d90431126b77",
-      "source": "6bd3353c7d7a4993",
+      "hash": "b2d45b0be4356525",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "action",
         "AI agent": "agent IA",
         "automation": "automatisation",
+        "blueprint": "blueprint",
         "condition": "condition",
         "device": "appareil",
         "entity": "entité",
+        "entity ID": "ID d'entité",
         "repair": "correction",
         "restart": "redémarrer",
         "scene": "scène",
@@ -169,8 +173,8 @@
     },
     {
       "id": "energy",
-      "hash": "066afec167756a24",
-      "source": "4ca9ea56d0237936",
+      "hash": "f9073bf02698cce4",
+      "source": "16843df62fc91a8c",
       "glossary": {
         "dashboard": "tableau de bord",
         "device": "appareil",
@@ -178,7 +182,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "updates-and-backups",
@@ -213,8 +217,8 @@
     },
     {
       "id": "the-system",
-      "hash": "ade65385ef8d4c39",
-      "source": "3a0bb1f787f653cf",
+      "hash": "dea0674c02c58180",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "redémarrer",
         "list": "liste"

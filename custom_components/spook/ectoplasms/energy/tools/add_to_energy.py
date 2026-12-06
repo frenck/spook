@@ -29,6 +29,7 @@ from ....energy_tools import (
     new_item,
     on_dashboard,
     place_words,
+    powercalc_goes_first,
     sensor_refusal,
     unique_name,
 )
@@ -193,9 +194,11 @@ class SpookTool(AbstractSpookTool):
         "as an individual device, it gets the name and the device it is part "
         "of when those are given. A device that is part of another one, like a "
         "heat pump with its own meter inside the house's main meter, says so "
-        "with 'included_in'. An estimate by PowerCalc and a meter of the same "
-        "device, both on the dashboard, get a warning: they may count the same "
-        "energy. Taking an individual device off again: "
+        "with 'included_in'. PowerCalc goes first: another energy sensor of a "
+        "device with an energy sensor of PowerCalc is added with a warning "
+        "that names PowerCalc's, and so are an estimate by PowerCalc and "
+        "another meter of the same device, both on the dashboard: they may "
+        "count the same energy. Taking an individual device off again: "
         "spook__remove_energy_device. A power sensor needs an energy sensor "
         "first: spook__create_energy_sensor, or spook__energy_setup for both. "
         "Find candidates with spook__energy_gaps, and check the result with "
@@ -286,6 +289,10 @@ class SpookTool(AbstractSpookTool):
             estimate := estimate_next_to_meter(hass, preferences, state.entity_id)
         ) is not None:
             checked.warnings.append(estimate)
+        elif place == "device" and (
+            pick := powercalc_goes_first(hass, state.entity_id)
+        ):
+            checked.warnings.append(pick)
 
         if place in DEVICE_PLACES:
             args = _with_unique_name(

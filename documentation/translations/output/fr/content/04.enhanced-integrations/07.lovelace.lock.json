@@ -427,8 +427,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "88aae6edeb0523c4",
-      "source": "1fe1913cfcb85bef",
+      "hash": "2900c6544df31411",
+      "source": "2eb93297ba042e64",
       "glossary": {
         "Save": "Enregistrer",
         "attribute": "attribut",
@@ -444,7 +444,7 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-states",
@@ -577,8 +577,8 @@
     },
     {
       "id": "missing-dashboard-resources",
-      "hash": "a27d8a2782e1c1e4",
-      "source": "e2596533f7728ad8",
+      "hash": "7b230a55b4a2a59e",
+      "source": "db8043a1f4a88dde",
       "glossary": {
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
@@ -587,12 +587,13 @@
         "integration": "intégration",
         "label": "étiquette",
         "repair": "correction",
+        "restart": "redémarrer",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "duplicate-dashboard-resources",
@@ -618,8 +619,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "1fc120e13cdc3add",
-      "source": "9d30511c63b7b11f",
+      "hash": "571546c1d55fcf08",
+      "source": "239ecd65413af9bb",
       "glossary": {
         "attribute": "attribut",
         "automation": "automatisation",
@@ -639,7 +640,7 @@
         "known limitations": "limites connues"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-06"
     }
   ]
 }

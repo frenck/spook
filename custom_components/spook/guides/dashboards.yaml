@@ -19,6 +19,7 @@ tools:
   - spook__delete_dashboard
   - spook__list_resources
   - spook__add_resource
+  - spook__list_themes
   - spook__marketplace_search
   - spook__marketplace_install
   - spook__check_draft

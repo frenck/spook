@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "12caf7a97caf58c1",
-      "source": "6e01371d4d2d493d",
+      "hash": "cb962c1b93683ebd",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -93,10 +93,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "9bfaa00cc263d52d",
-      "source": "1e9e39ebd5cc2a5b",
+      "hash": "007547adaad1a467",
+      "source": "841206bfb8c7ca18",
       "glossary": {
         "area": "区域",
+        "attribute": "属性",
         "automation": "自动化",
         "condition": "条件",
         "dashboard": "仪表盘",
@@ -110,6 +111,7 @@
         "label": "标签",
         "scene": "场景",
         "script": "脚本",
+        "state": "状态",
         "trigger": "触发条件",
         "list": "列表"
       },
@@ -118,15 +120,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "7f44ec401c98157d",
-      "source": "6bd3353c7d7a4993",
+      "hash": "616519df3e13c580",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
         "automation": "自动化",
+        "blueprint": "蓝图",
         "condition": "条件",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "repair": "修复",
         "restart": "重启",
         "scene": "场景",
@@ -169,8 +173,8 @@
     },
     {
       "id": "energy",
-      "hash": "a18313891804b275",
-      "source": "4ca9ea56d0237936",
+      "hash": "c852eedd5c2336c6",
+      "source": "16843df62fc91a8c",
       "glossary": {
         "dashboard": "仪表盘",
         "device": "设备",
@@ -178,7 +182,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "updates-and-backups",
@@ -213,8 +217,8 @@
     },
     {
       "id": "the-system",
-      "hash": "a9e9887c0e902e2e",
-      "source": "3a0bb1f787f653cf",
+      "hash": "b14553cfaf045f54",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "重启",
         "list": "列表"

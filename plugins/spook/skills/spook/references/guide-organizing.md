@@ -6,7 +6,7 @@ Where floors, areas, labels and categories each fit, so a house stays easy to fi
 
 Documentation: https://www.home-assistant.io/docs/organizing/ and https://www.home-assistant.io/docs/organizing/tables/
 
-Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`, `spook__house_layout`, `spook__organizing_audit`.
+Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`, `spook__house_layout`, `spook__order_floors`, `spook__order_areas`, `spook__organizing_audit`.
 
 See also: [Setting up a home](guide-setup.md), [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-targets.md), [Energy](guide-energy.md), [Devices and networks](guide-devices_and_networks.md).
 
@@ -37,6 +37,14 @@ See also: [Setting up a home](guide-setup.md), [Naming](guide-naming.md), [Targe
   **Not:** One call per floor and per area, making the house up while going.
 
   **Why:** The person sees the whole house before anything changes, and what is there already is found and kept, not made twice.
+
+  Documentation: https://www.home-assistant.io/docs/organizing/floors/
+
+- **Write:** Put the floors in the order of the house, top to bottom, with spook__order_floors, and the areas on each floor in the order the person walks through them, with spook__order_areas.
+
+  **Not:** Leaving the order in which things happened to be made.
+
+  **Why:** Home Assistant lists floors and areas in this order, like on its areas page. In the order of the house, a person finds a room where they expect it.
 
   Documentation: https://www.home-assistant.io/docs/organizing/floors/
 

@@ -448,6 +448,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__list_categories",
         "spook__set_category",
         "spook__house_layout",
+        "spook__order_floors",
+        "spook__order_areas",
         "spook__organizing_audit",
         "spook__new_devices_review",
         "spook__reauth_needed",
@@ -495,6 +497,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__device_automations",
         "spook__rename_impact",
         "spook__replace_reference",
+        "spook__rename_entities",
         "spook__remove_reference",
         "spook__remove_config_entry",
         "spook__remove_config_subentry",
@@ -509,6 +512,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__test_condition",
         "spook__test_trigger",
         "spook__event_listen",
+        "spook__fire_event",
+        "spook__get_states",
         "spook__dry_run",
         "spook__exposure_audit",
         "spook__access_audit",
@@ -537,6 +542,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__save_config",
         "spook__delete_config",
         "spook__replace_reference",
+        "spook__rename_entities",
         "spook__remove_reference",
         "spook__remove_config_entry",
         "spook__remove_config_subentry",
@@ -550,6 +556,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__update_entity_settings",
         "spook__set_category",
         "spook__house_layout",
+        "spook__order_floors",
+        "spook__order_areas",
+        "spook__fire_event",
         "spook__update_sidebar_item",
         "spook__create_sidebar_shortcut",
         "spook__update_sidebar_shortcut",
@@ -580,8 +589,16 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     # Disabling is undone with one call, but everything of the entry stops.
     assert tools["spook__disable_config_entry"].annotations.destructive
     assert not tools["spook__enable_config_entry"].annotations.destructive
+    # A name is safe, but an entity ID change breaks what names the old one
+    # by hand.
+    assert tools["spook__rename_entities"].annotations.destructive
     # It only makes and moves floors and areas, never deletes one.
     assert not tools["spook__house_layout"].annotations.destructive
+    # Only the order changes, and the same order again changes nothing.
+    assert tools["spook__order_floors"].annotations.idempotent
+    assert tools["spook__order_areas"].annotations.idempotent
+    # Each call fires the event again.
+    assert not tools["spook__fire_event"].annotations.idempotent
     assert not tools["spook__ignore_discovery"].annotations.destructive
     assert not tools["spook__unignore_discovery"].annotations.destructive
 

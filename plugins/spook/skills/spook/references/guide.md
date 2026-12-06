@@ -28,6 +28,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 
 - Setting up a home, or rebuilding one: read the setup topic first. The order of the work saves redoing it.
 - Look before writing: find the real entity IDs, never guess one from a name.
+- Asked what a camera shows, who is at the door or whether the parcel is there: look with spook__camera_look. The state of a camera says whether it records, not what it sees.
 - Say in plain words what it will do, and which devices will act, before saving anything that is not trivial.
 - Read what spook__save_config reports back: it checks and lints what it saves. Check a dashboard draft with spook__check_draft before saving it.
 - Read it back after saving, test it, and read the first trace.
@@ -79,11 +80,11 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - [Lights](guide-lights.md): How a light is told what to do today: colour temperature in kelvin, turn_on on a light that is already on, and why toggle is rarely right.
 - [Dashboards](guide-dashboards.md): How a view is built today: sections, heading and tile cards, features, badges, visibility and actions, and what Spook's tools can and cannot do.
 - [Template entities](guide-template_entities.md): For advising a person on a template sensor or binary sensor: the format of today, availability before a default, and what was removed. Spook does not write YAML itself.
-- [Blueprints](guide-blueprints.md): When a blueprint fits, and the rules for inputs when helping a person write one. Short: Spook cannot save a blueprint.
+- [Blueprints](guide-blueprints.md): When a blueprint fits, and the rules for inputs when helping a person write one. Save one with spook__save_blueprint, delete one nothing uses with spook__delete_blueprint, and turn one made from a blueprint into plain config with spook__take_control.
 - [Setting up a home](guide-setup.md): The order to set up or rebuild a home, and why: a backup, the network and the radios, floors and areas, devices in their areas, names, people, and only then automations. Plus when a device needs pairing again, and when it does not.
 - [Naming](guide-naming.md): What to call an automation, a script, a step and an entity, and why an entity ID is never an assistant's to change.
 - [Organizing](guide-organizing.md): Where floors, areas, labels and categories each fit, so a house stays easy to find your way in and easy to automate.
-- [Energy](guide-energy.md): What goes on the energy dashboard and how: a meter the device has, an energy sensor made from its power, or an estimate when nothing is measured. And how never to count the same energy twice.
+- [Energy](guide-energy.md): What goes on the energy dashboard and how: PowerCalc's energy sensor when a device has one, else a meter the device has, else an energy sensor made from its power. And how never to count the same energy twice.
 - [Devices and networks](guide-devices_and_networks.md): How to read the health of a Z-Wave, Zigbee, Matter or Thread device: what a signal says and how old it is, when to ping, interview or reconfigure, what a border router and a preferred network are, and what never to hand out.
 - [Maintenance](guide-maintenance.md): Updates, backups, apps and the Marketplace: read before installing, have a backup that can come back, and know that what comes from the Marketplace is code from GitHub nobody at Home Assistant reviewed.
 - [YAML style](guide-style.md): The official YAML style of Home Assistant, for what you write: quotes, lists, what to leave out. And why the editor's own style is not a mistake.

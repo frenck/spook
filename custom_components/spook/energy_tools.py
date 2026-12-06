@@ -89,6 +89,8 @@ UTILITY_METER_DOMAIN: Final = "utility_meter"
 
 # PowerCalc, a custom integration, estimates the power and energy of a
 # device that measures neither. Its sensors sit on the device they estimate.
+# Someone set it up for that device on purpose, so where PowerCalc has an
+# energy sensor for a device, that is the one every energy tool picks.
 ESTIMATE_PLATFORM: Final = "powercalc"
 
 # The kinds of PowerCalc sensor that estimate, by the sensor type of their
@@ -1027,6 +1029,91 @@ def is_estimate(hass: HomeAssistant, entity_id: str) -> bool:
     return sensor_type in _ESTIMATE_SENSOR_TYPES
 
 
+def is_powercalc(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether the sensor is one of PowerCalc's, power or energy.
+
+    Whatever kind, set up in the UI or in YAML: PowerCalc works its numbers
+    out, and none of them is a measurement of the device.
+    """
+    entry = er.async_get(hass).async_get(entity_id)
+    return entry is not None and entry.platform == ESTIMATE_PLATFORM
+
+
+def powercalc_energy_of(hass: HomeAssistant, entity_id: str) -> list[str]:
+    """Return the energy sensors of PowerCalc for the device of this sensor."""
+    return _powercalc_of(hass, entity_id, SensorDeviceClass.ENERGY)
+
+
+def powercalc_power_of(hass: HomeAssistant, entity_id: str) -> list[str]:
+    """Return the power sensors of PowerCalc for the device of this sensor."""
+    return _powercalc_of(hass, entity_id, SensorDeviceClass.POWER)
+
+
+def _powercalc_of(
+    hass: HomeAssistant, entity_id: str, device_class: SensorDeviceClass
+) -> list[str]:
+    """Return the sensors of PowerCalc of a device class for this sensor's device.
+
+    The ones on its device, and for a sensor of PowerCalc without a device,
+    like a group, the ones of its own config entry: PowerCalc makes the
+    power and the energy sensor of a device from one entry.
+    """
+    entity_registry = er.async_get(hass)
+    if (entry := entity_registry.async_get(entity_id)) is None:
+        return []
+
+    if entry.device_id:
+        others = er.async_entries_for_device(entity_registry, entry.device_id)
+    elif entry.platform == ESTIMATE_PLATFORM and entry.config_entry_id:
+        others = er.async_entries_for_config_entry(
+            entity_registry, entry.config_entry_id
+        )
+    else:
+        return []
+
+    return sorted(
+        other.entity_id
+        for other in others
+        if other.entity_id != entity_id
+        and other.domain == SENSOR_DOMAIN
+        and other.platform == ESTIMATE_PLATFORM
+        and (state := hass.states.get(other.entity_id)) is not None
+        and state.attributes.get(ATTR_DEVICE_CLASS) == device_class
+    )
+
+
+def powercalc_goes_first(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Return why another energy sensor of a device with PowerCalc is not the pick.
+
+    Said, not refused: the person may want this one all the same.
+    """
+    if is_powercalc(hass, entity_id) or not (
+        theirs := powercalc_energy_of(hass, entity_id)
+    ):
+        return None
+    return (
+        f"PowerCalc has an energy sensor for this device, {theirs[0]}, and "
+        f"Spook picks that one over {entity_id}. Both on the dashboard would "
+        "count the same energy twice. Ask the person which one they want."
+    )
+
+
+def powercalc_energy_off(power_entity_id: str) -> str:
+    """Return what to do for a power sensor of PowerCalc without its energy sensor.
+
+    PowerCalc makes the energy sensor itself, from the same numbers. An
+    integral helper of its power would be a second, homemade count of it.
+    """
+    return (
+        f"{power_entity_id} is PowerCalc's estimate of the power, and PowerCalc "
+        "has no energy sensor for it. Turn its energy sensor on in PowerCalc: "
+        "Settings > Devices & services > PowerCalc, Configure the entry of this "
+        "device, and switch on create energy sensor (create_energy_sensor in "
+        "YAML). That one goes on the energy dashboard, not an integral helper "
+        "of its power."
+    )
+
+
 def _is_measured(hass: HomeAssistant, entity_id: str) -> bool:
     """Return whether the sensor is energy that comes from a meter.
 
@@ -1092,11 +1179,12 @@ def estimate_next_to_meter(
         (entity_id, other) if is_estimate(hass, entity_id) else (other, entity_id)
     )
     return (
-        f"{estimate} is an estimate by PowerCalc, and {measured} measures the "
-        f"same device. {other} is on the energy dashboard already. When both "
-        "count what the device uses, that energy is counted twice: keep the "
-        "measured one. The exception is an estimate of what the meter does "
-        "not measure, like a smart plug's own use. Ask the person which it is."
+        f"{estimate} is an estimate by PowerCalc, and {measured} is another "
+        f"meter of the same device. {other} is on the energy dashboard already. "
+        "When both count what the device uses, that energy is counted twice: "
+        f"keep PowerCalc's, {estimate}, and take {measured} off. The exception "
+        "is an estimate of what the meter does not count, like a smart plug's "
+        "own use. Ask the person which it is."
     )
 
 
