@@ -384,13 +384,87 @@ describe("Now", () => {
       '<component.spook.config_panel.xray.energy.tile.sensors_now {"count":1}>',
     );
     expect(bathroom.find("[data-xray-energy-foot]").text()).toBe(
-      "<component.spook.config_panel.xray.energy.tile.not_added_up>",
+      "<component.spook.config_panel.xray.energy.tile.not_counted>",
     );
 
     const hallway = tile(wrapper, "hallway");
     expect(hallway.attributes("data-nothing")).toBeDefined();
     expect(hallway.find("[data-xray-energy-foot]").text()).toBe(
       "<component.spook.config_panel.xray.energy.tile.nothing>",
+    );
+  });
+
+  it("never says a room with a source helper in it is not on the energy dashboard", async () => {
+    // Solar panels by a helper on no device, placed in the bathroom by its
+    // area: the settings name something there.
+    const energy = structuredClone(ENERGY);
+    energy.sources.push({
+      type: "solar",
+      name: null,
+      power: "sensor.solar_power",
+      power_flows: {},
+      energy: { solar: "sensor.solar_energy" },
+      device: null,
+      area: "bathroom",
+    });
+    const { hass } = home(energy);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    expect(
+      tile(wrapper, "bathroom").find("[data-xray-energy-foot]").text(),
+    ).toBe("<component.spook.config_panel.xray.energy.tile.not_added_up>");
+  });
+
+  it("never says a room with a source's other sensor in it is not on the energy dashboard", async () => {
+    // The grid is placed in the cupboard by its power; its import sensor
+    // sits on the bathroom's plug, so the settings name something there.
+    const energy = structuredClone(ENERGY);
+    energy.sensors.push(
+      sensor("sensor.grid_import", "bathroom", "plug", {
+        kind: "energy",
+        counted: false,
+        source: true,
+      }),
+    );
+    for (const when of ["", "&energy=today"]) {
+      const { hass } = home(energy);
+      const { wrapper } = await mountPanel(
+        hass,
+        `/xray?view=picture&lens=energy${when}`,
+      );
+      expect(
+        tile(wrapper, "bathroom").find("[data-xray-energy-foot]").text(),
+      ).not.toBe("<component.spook.config_panel.xray.energy.tile.not_counted>");
+      wrapper.unmount();
+    }
+  });
+
+  it("explains at least in the legend only when a room says it", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy",
+    );
+    expect(wrapper.find("[data-xray-energy-legend-at-least]").exists()).toBe(
+      false,
+    );
+
+    const missing = home();
+    missing.hass.states["sensor.dishwasher_power"] = power(
+      "sensor.dishwasher_power",
+      "unavailable",
+    );
+    const { wrapper: withMissing } = await mountPanel(
+      missing.hass,
+      "/xray?view=picture&lens=energy",
+    );
+    expect(
+      withMissing.find("[data-xray-energy-legend-at-least]").text(),
+    ).toContain(
+      "<component.spook.config_panel.xray.energy.legend.at_least_now>",
     );
   });
 
@@ -441,6 +515,63 @@ describe("Today", () => {
     );
     expect(wrapper.find("[data-xray-energy-placed]").text()).toBe(
       '<component.spook.config_panel.xray.energy.side.place {"value":"6.0 kWh"}>',
+    );
+  });
+
+  /** Every meter with statistics today: no room says at least. */
+  const allKnown = (fake: ReturnType<typeof home>) => {
+    fake.state.xrayEnergyToday.meters = Object.fromEntries(
+      ENERGY.meters.map((each) => [
+        each.energy,
+        { kwh: 1, rest: null, parts_over: false },
+      ]),
+    );
+    return fake;
+  };
+
+  it("says a room that only measures power is not on the energy dashboard", async () => {
+    // The bathroom's plug measures power, which nothing counts: Today it
+    // has nothing to add up, and says why, like Now.
+    const { hass } = allKnown(home());
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy&energy=today",
+    );
+
+    const bathroom = tile(wrapper, "bathroom");
+    expect(bathroom.find("[data-xray-energy-value]").exists()).toBe(false);
+    expect(bathroom.find("[data-xray-energy-foot]").text()).toBe(
+      "<component.spook.config_panel.xray.energy.tile.not_counted>",
+    );
+    // A room with a meter of the settings says how many measure.
+    expect(
+      tile(wrapper, "laundry").find("[data-xray-energy-foot]").text(),
+    ).toBe(
+      '<component.spook.config_panel.xray.energy.tile.measured {"measured":1,"devices":1}>',
+    );
+  });
+
+  it("explains at least in the legend only when a room says it", async () => {
+    const { hass } = allKnown(home());
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy&energy=today",
+    );
+    expect(wrapper.find("[data-xray-energy-legend-at-least]").exists()).toBe(
+      false,
+    );
+
+    const missing = allKnown(home());
+    missing.state.xrayEnergyToday.meters["sensor.oven_energy"]!.kwh = null;
+    missing.state.xrayEnergyToday.areas[1]!.at_least = true;
+    const { wrapper: withMissing } = await mountPanel(
+      missing.hass,
+      "/xray?view=picture&lens=energy&energy=today",
+    );
+    expect(
+      withMissing.find("[data-xray-energy-legend-at-least]").text(),
+    ).toContain(
+      "<component.spook.config_panel.xray.energy.legend.at_least_today>",
     );
   });
 
@@ -755,6 +886,22 @@ describe("the list", () => {
         .map((row) => row.attributes("data-xray-energy-row")),
     ).toEqual(["laundry", "kitchen", "cupboard", "bathroom"]);
     expect(wrapper.find("[data-xray-energy-nothing]").text()).toBe("Hallway");
+  });
+
+  it("says in the row of a room measuring power only that it is not on the energy dashboard, Today too", async () => {
+    for (const when of ["", "&energy=today"]) {
+      const { hass } = home();
+      const { wrapper } = await mountPanel(
+        hass,
+        `/xray?view=list&lens=energy${when}`,
+      );
+      expect(
+        wrapper
+          .find("[data-xray-energy-row=bathroom] .xray-energy-foot")
+          .text(),
+      ).toBe("<component.spook.config_panel.xray.energy.tile.not_counted>");
+      wrapper.unmount();
+    }
   });
 
   it("says at least in the row of a room with a meter that is not reachable", async () => {

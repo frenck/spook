@@ -23,6 +23,7 @@ const room = (overrides: Partial<EnergyRoom> = {}): EnergyRoom => ({
   missing: 0,
   notCounted: 0,
   nothing: false,
+  notOnDashboard: false,
   ...overrides,
 });
 

@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import {
   focusCounting,
   hasToday,
+  measuresPower,
   readFocusEnergy,
   readHours,
 } from "../src/xray-focus-energy";
@@ -248,6 +249,109 @@ describe("how the energy settings count a device", () => {
     expect(focusCounting("stove", overview, ENERGY)?.role).toBe("not_counted");
   });
 
+  it("reads a source also set up as an individual device as the source", () => {
+    // The solar panels' statistic as a device too: by the sensor's source
+    // flag, and by the name the source gives it, without a sensor read.
+    const byFlag: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.solar_energy", "inverter", {
+          power: "sensor.solar_power",
+        }),
+      ],
+    };
+    const byName: XrayEnergy = {
+      ...ENERGY,
+      meters: [...ENERGY.meters, meter("sensor.solar_energy", "inverter")],
+    };
+
+    for (const energy of [byFlag, byName]) {
+      expect(focusCounting("inverter", overview, energy)).toEqual({
+        role: "source",
+        countedAs: null,
+        partOf: null,
+      });
+      expect(hasToday("inverter", overview, energy)).toBe(false);
+      expect(
+        readFocusEnergy("inverter", overview, energy, STATES)?.now,
+      ).toMatchObject({ role: "source", value: 1500 });
+    }
+  });
+
+  it("counts a consumption statistic paired with a source's power today, not now", () => {
+    // The heater's own energy statistic, with the solar panels' power
+    // sensor as its power: the backend counts its energy today, and its
+    // power never.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.heater_energy", "heater", {
+          power: "sensor.solar_power",
+        }),
+      ],
+    };
+    const today = {
+      ...TODAY,
+      devices: { heater: { kwh: 2.4, at_least: false, name: null } },
+    } as unknown as XrayEnergyToday;
+
+    expect(focusCounting("heater", overview, energy)?.role).toBe("counted");
+    expect(hasToday("heater", overview, energy)).toBe(true);
+    const reading = readFocusEnergy("heater", overview, energy, STATES, today)!;
+    expect(reading.today).toMatchObject({ role: "counted", value: 2.4 });
+    expect(reading.now).toMatchObject({ value: null, energyOnly: true });
+    expect(reading.powerSensor).toBeNull();
+    // The solar panels' device stays the source: the heater's meter is
+    // not its.
+    expect(focusCounting("inverter", overview, energy)?.role).toBe("source");
+  });
+
+  it("reads a device with a source's other sensor as that source", () => {
+    // The solar panels are placed on the inverter, by their power; their
+    // energy sensor sits on another device, which is the panels' too.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.solar_energy", "solar_meter", { area: "attic" }),
+      ],
+      sensors: [
+        ...ENERGY.sensors,
+        sensor("sensor.solar_energy", "solar_meter", {
+          kind: "energy",
+          area: "attic",
+          counted: false,
+          source: true,
+        }),
+      ],
+    };
+
+    expect(focusCounting("solar_meter", overview, energy)?.role).toBe("source");
+    expect(
+      readFocusEnergy("solar_meter", overview, energy, STATES)?.now,
+    ).toMatchObject({ role: "source", value: 1500 });
+  });
+
+  it("reads a source's meter on a device as that source, its sensor disabled", () => {
+    // The solar energy statistic as a device too, on its own meter
+    // device, its sensor disabled: in no sensor, but the meter has the
+    // device.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.solar_energy", "solar_meter", { area: "attic" }),
+      ],
+    };
+
+    expect(focusCounting("solar_meter", overview, energy)?.role).toBe("source");
+    expect(
+      readFocusEnergy("solar_meter", overview, energy, STATES)?.now,
+    ).toMatchObject({ role: "source", value: 1500 });
+  });
+
   it("has no block for a device that measures nothing", () => {
     expect(focusCounting("lamp", overview, ENERGY)).toBeUndefined();
     expect(read("lamp")).toBeUndefined();
@@ -327,6 +431,56 @@ describe("what a device uses, gives or reads", () => {
     const reading = read("washer", { ...TODAY, statistics: false })!;
     expect(reading.today).toBeUndefined();
     expect(reading.until).toBeNull();
+  });
+});
+
+describe("whether a device measures power, without the energy read", () => {
+  const hass = {
+    entities: {
+      "sensor.plug_power": {
+        entity_id: "sensor.plug_power",
+        device_id: "washer_tasmota",
+      },
+      "binary_sensor.door": {
+        entity_id: "binary_sensor.door",
+        device_id: "lamp",
+      },
+    },
+    states: {
+      "sensor.plug_power": power("sensor.plug_power", "640"),
+      "binary_sensor.door": {
+        ...power("binary_sensor.door", "off"),
+        attributes: { device_class: "door" },
+      },
+    },
+  };
+
+  it("finds a power sensor on it, or on its twin", () => {
+    expect(measuresPower("washer_tasmota", overview, hass)).toBe(true);
+    expect(measuresPower("washer", overview, hass)).toBe(true);
+  });
+
+  it("finds none on a door sensor, or a device without entities", () => {
+    expect(measuresPower("lamp", overview, hass)).toBe(false);
+    expect(measuresPower("boiler", overview, hass)).toBe(false);
+  });
+
+  it("takes only sensors: a binary sensor of power says there is power, not how much", () => {
+    const withBinary = {
+      entities: {
+        "binary_sensor.power": {
+          entity_id: "binary_sensor.power",
+          device_id: "lamp",
+        },
+      },
+      states: {
+        "binary_sensor.power": {
+          ...power("binary_sensor.power", "on"),
+          attributes: { device_class: "power" },
+        },
+      },
+    };
+    expect(measuresPower("lamp", overview, withBinary)).toBe(false);
   });
 });
 

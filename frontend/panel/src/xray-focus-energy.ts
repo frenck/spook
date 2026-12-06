@@ -6,7 +6,7 @@
  * Read the way the room reads each of its devices (`readEnergyDevice`), so
  * the two pages cannot tell another story.
  */
-import type { HassEntity } from "@spook/shared/hass";
+import type { HassEntity, HomeAssistant } from "@spook/shared/hass";
 import type {
   XrayEnergy,
   XrayEnergyMeter,
@@ -14,7 +14,7 @@ import type {
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { PowerHour } from "@spook/shared/websocket/recorder-statistics";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import { partOfToday } from "./xray-energy";
+import { partOfToday, sourceMeter, sourcesOn, usesIn } from "./xray-energy";
 import { standsFor } from "./xray-energy-home";
 import {
   energyLook,
@@ -67,13 +67,19 @@ export const focusCounting = (
     device !== null && stand(device) === lead;
 
   // Its meter: on it, or measured by a power sensor on it, like a helper
-  // in an area that adds up what one of its sensors says.
+  // in an area that adds up what one of its sensors says. Not by a
+  // source's power sensor: that adds to no one.
   const owns = (meter: XrayEnergyMeter) =>
     on(meter.device) ||
-    energy.sensors.some(
-      (sensor) => sensor.entity_id === meter.power && on(sensor.device),
-    );
-  const meters = energy.meters.filter(owns);
+    (usesIn(energy, meter, "now") &&
+      energy.sensors.some(
+        (sensor) => sensor.entity_id === meter.power && on(sensor.device),
+      ));
+  // A source's meter, like the grid import also set up as an individual
+  // device, is not its counted meter: it reads as the source it is.
+  const meters = energy.meters.filter(
+    (meter) => owns(meter) && !sourceMeter(energy, meter),
+  );
   if (meters.length > 0) {
     const names = new Map(
       overview.devices.map((device) => [device.id, device.name]),
@@ -111,13 +117,42 @@ export const focusCounting = (
             },
     };
   }
-  if (energy.sources.some((source) => on(source.device))) {
+  if (sourcesOn(energy, on).length > 0) {
     return { role: "source", countedAs: null, partOf: null };
   }
   if (energy.sensors.some((sensor) => on(sensor.device) && !sensor.source)) {
     return { role: "not_counted", countedAs: null, partOf: null };
   }
   return undefined;
+};
+
+/** The device classes of what measures power or energy. */
+const MEASURING = new Set(["power", "energy"]);
+
+/**
+ * Whether a device, or a twin of it, has a sensor that measures power or
+ * energy, from what the frontend already holds: the entity registry for
+ * whose an entity is, the states for its device class. Sensors only, like
+ * the backend's `_async_measuring`: a binary sensor of power says whether
+ * there is power, not how much. For when what measures could not be
+ * asked: only then does a failed read concern it.
+ */
+export const measuresPower = (
+  deviceId: string,
+  overview: XrayOverview,
+  hass: Pick<HomeAssistant, "entities" | "states">,
+): boolean => {
+  const stand = standsFor(overview);
+  const lead = stand(deviceId);
+  return Object.values(hass.entities).some(
+    (entry) =>
+      entry.entity_id.startsWith("sensor.") &&
+      entry.device_id !== undefined &&
+      stand(entry.device_id) === lead &&
+      MEASURING.has(
+        String(hass.states[entry.entity_id]?.attributes.device_class),
+      ),
+  );
 };
 
 /**
@@ -141,7 +176,10 @@ export const hasToday = (
   // only gives a helper its power used nothing today of its own.
   if (counting.role === "counted") {
     return energy.meters.some(
-      (meter) => meter.device !== null && stand(meter.device) === lead,
+      (meter) =>
+        meter.device !== null &&
+        stand(meter.device) === lead &&
+        usesIn(energy, meter, "today"),
     );
   }
   return energy.sensors.some(
@@ -184,7 +222,9 @@ export const readFocusEnergy = (
         return (
           meter.power !== null &&
           owner !== null &&
-          nowLook.stand(owner) === lead
+          nowLook.stand(owner) === lead &&
+          // A source's power gives or takes: not what a device used.
+          usesIn(energy, meter, "now")
         );
       })
       .map((meter) => meter.power!),
@@ -196,29 +236,11 @@ export const readFocusEnergy = (
     today: known ? readEnergyDevice(todayLook, [deviceId], null) : undefined,
     until: known ? (today?.until ?? null) : null,
     powerSensor:
-      counting.role === "counted" &&
-      powers.size === 1 &&
-      !now.reads &&
-      !ofSource(energy, [...powers][0]!)
+      counting.role === "counted" && powers.size === 1 && !now.reads
         ? [...powers][0]!
         : null,
   };
 };
-
-/**
- * Whether a power sensor is a source's, like the grid's also set up as an
- * individual device: it gives or takes, its hours are not what a device
- * used.
- */
-const ofSource = (energy: XrayEnergy, entityId: string): boolean =>
-  energy.sensors.some(
-    (sensor) => sensor.entity_id === entityId && sensor.source,
-  ) ||
-  energy.sources.some(
-    (source) =>
-      source.power === entityId ||
-      Object.values(source.power_flows).includes(entityId),
-  );
 
 /** One bar: an hour of today, and what it averaged, null for no number. */
 export interface HourBar {

@@ -108,7 +108,9 @@ const noRoomLabel = computed(() => {
 });
 
 const noRoomFoot = computed(() =>
-  noRoom.value.counted || noRoom.value.notCounted > 0
+  noRoom.value.counted ||
+  noRoom.value.notCounted > 0 ||
+  noRoom.value.notOnDashboard
     ? footSentence(noRoom.value, props.when, reading.value.setUp, t)
     : undefined,
 );
@@ -235,7 +237,11 @@ const noRoomFoot = computed(() =>
                 {{ t("xray.energy.tile.nothing") }}
               </b>
             </li>
-            <li v-if="reading.setUp" class="flex items-center gap-2">
+            <li
+              v-if="reading.setUp && reading.atLeastShown"
+              class="flex items-center gap-2"
+              data-xray-energy-legend-at-least
+            >
               <span
                 class="xray-square"
                 data-measures

@@ -424,6 +424,76 @@ export const partOfNow = (energy: XrayEnergy): Map<string, string | null> => {
   );
 };
 
+/** Every sensor and statistic a source names: its power, flows and energy. */
+const namedBySource = (source: XrayEnergySource): string[] => [
+  ...(source.power === null ? [] : [source.power]),
+  ...Object.values(source.power_flows),
+  ...Object.values(source.energy),
+];
+
+/**
+ * Whether a sensor or statistic is a source's, like the grid's: it gives
+ * or takes, it never uses. By what the sources name too, not only by the
+ * sensors read, like the backend's `_of_a_source`: an external statistic
+ * is a source's all the same.
+ */
+export const ofASource = (energy: XrayEnergy, id: string): boolean =>
+  energy.sensors.some((sensor) => sensor.entity_id === id && sensor.source) ||
+  energy.sources.some((source) => namedBySource(source).includes(id));
+
+/**
+ * Whether a meter is what its device uses in this reading, the way the
+ * backend reads each on its own: right now by its power sensor
+ * (`devices_now`), today by its energy statistic (`today_answer`). A
+ * consumption statistic with the grid's power sensor still used today.
+ */
+export const usesIn = (
+  energy: XrayEnergy,
+  meter: XrayEnergyMeter,
+  when: "now" | "today",
+): boolean =>
+  when === "now"
+    ? meter.power !== null && !ofASource(energy, meter.power)
+    : !ofASource(energy, meter.energy);
+
+/**
+ * Whether a meter is a source's in every reading, like the grid import
+ * also set up as an individual device: never what its device uses. That
+ * device reads as the source it is.
+ */
+export const sourceMeter = (
+  energy: XrayEnergy,
+  meter: XrayEnergyMeter,
+): boolean =>
+  ofASource(energy, meter.energy) &&
+  (meter.power === null || ofASource(energy, meter.power));
+
+/**
+ * The sources on a device: the one the backend places there, and any
+ * source a sensor on it belongs to. A source picks one device, the first
+ * of its sensors that has one; its other sensors' devices are its too.
+ *
+ * Whose an entity is comes from the sensors, and from the meters for an
+ * energy statistic that is in no sensor, like a disabled one: the meter
+ * still has its device, so the source is on that device too.
+ */
+export const sourcesOn = (
+  energy: XrayEnergy,
+  on: (device: string | null) => boolean,
+): XrayEnergySource[] => {
+  const deviceOf = new Map<string, string | null>(
+    energy.meters.map((meter) => [meter.energy, meter.device]),
+  );
+  for (const sensor of energy.sensors) {
+    deviceOf.set(sensor.entity_id, sensor.device);
+  }
+  return energy.sources.filter(
+    (source) =>
+      on(source.device) ||
+      namedBySource(source).some((id) => on(deviceOf.get(id) ?? null)),
+  );
+};
+
 /** What the home and each room use right now, from the states. */
 export const powerNow = (
   energy: XrayEnergy,

@@ -338,6 +338,9 @@ export const homeAssistant = (
       sensors: [],
       devices: {},
     } as XrayEnergy,
+    /** Set to make `spook/xray/energy` fail with this error. */
+    refuseXrayEnergy: undefined as
+      { code: string; message: string } | undefined,
     /** What `recorder/statistics_during_period` answers: no statistics. */
     powerHours: {} as PowerHours,
     /** Set to make `recorder/statistics_during_period` fail with this. */
@@ -647,6 +650,9 @@ export const homeAssistant = (
         }
         return structuredClone(state.xrayLinks);
       case "spook/xray/energy":
+        if (state.refuseXrayEnergy) {
+          throw state.refuseXrayEnergy;
+        }
         return structuredClone(state.xrayEnergy);
       case "spook/xray/energy_today":
         return structuredClone(state.xrayEnergyToday);
