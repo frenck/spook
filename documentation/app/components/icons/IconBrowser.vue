@@ -697,12 +697,7 @@ onBeforeUnmount(() => {
       tabindex="0"
       :aria-label="t('icons.label')"
       :aria-activedescendant="activeId"
-      class="group/grid relative mt-3 overflow-y-auto overscroll-contain rounded-xl border border-default focus-visible:outline-2 focus-visible:outline-primary"
-      :style="{
-        // As high as its rows, up to most of a screen: a short list does
-        // not leave a box of empty space.
-        height: `min(65vh, 56rem, ${Math.max(rows, 1) * ROW_HEIGHT + 2}px)`,
-      }"
+      class="group/grid relative mt-3 h-[min(65vh,56rem)] overflow-y-auto overscroll-contain rounded-xl border border-default focus-visible:outline-2 focus-visible:outline-primary"
       @focus="keepActiveInView"
       @keydown="onKeydown"
       @scroll.passive="onScroll"
