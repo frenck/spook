@@ -331,15 +331,15 @@ def _recommend(
     if (gap := _powercalc_gap(hass, sensors, helpers)) is not None:
         return gap
 
-    # An integral of PowerCalc's power is never offered, also while PowerCalc
+    # A helper counting from PowerCalc is never offered, also while PowerCalc
     # is down: PowerCalc makes its own energy sensor.
-    measured = [state for state in sensors.energy if state.entity_id not in made_from]
-    made = [
+    energy = [
         state
         for state in sensors.energy
-        if state.entity_id in made_from
-        and not is_powercalc(hass, made_from[state.entity_id])
+        if not made_from_powercalc(hass, state.entity_id, helpers=helpers)
     ]
+    measured = [state for state in energy if state.entity_id not in made_from]
+    made = [state for state in energy if state.entity_id in made_from]
     if candidates := [*measured, *made]:
         first, *rest = candidates
         reason = (

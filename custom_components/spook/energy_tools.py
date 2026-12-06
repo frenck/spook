@@ -1298,18 +1298,76 @@ def powercalc_goes_first(
     )
 
 
+def helper_source_of(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> str | None:
+    """Return the sensor an integral helper or a utility meter counts from.
+
+    By the registries, not by states: a source that is down for a moment is
+    still what it counts from. A utility meter set up in YAML keeps its
+    source to itself, and is not known here.
+    """
+    if (source := integral_source_of(hass, entity_id, helpers=helpers)) is not None:
+        return source
+
+    entity_registry = er.async_get(hass)
+    entry = entity_registry.async_get(entity_id)
+    if (
+        entry is None
+        or entry.platform != UTILITY_METER_DOMAIN
+        or entry.config_entry_id is None
+        or (config_entry := hass.config_entries.async_get_entry(entry.config_entry_id))
+        is None
+    ):
+        return None
+    return next(
+        (
+            resolved
+            for source in sorted(async_helper_sources(config_entry))
+            if (resolved := er.async_resolve_entity_id(entity_registry, source))
+        ),
+        None,
+    )
+
+
+def powercalc_source_of(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> str | None:
+    """Return the sensor of PowerCalc a helper counts from, through helpers.
+
+    The one rule for "made from PowerCalc": an integral of PowerCalc's
+    power, a utility meter of PowerCalc's energy, or a helper of either.
+    Each counts what PowerCalc counts, so each is PowerCalc's, never a meter.
+    """
+    if helpers is None:
+        helpers = integral_helpers(hass)
+
+    seen = {entity_id}
+    current = entity_id
+    while (source := helper_source_of(hass, current, helpers=helpers)) is not None:
+        if is_powercalc(hass, source):
+            return source
+        if source in seen:
+            return None
+        seen.add(source)
+        current = source
+    return None
+
+
 def made_from_powercalc(
     hass: HomeAssistant,
     entity_id: str,
     *,
     helpers: Mapping[str, list[str]] | None = None,
 ) -> bool:
-    """Return whether an energy sensor is an integral of a power sensor of PowerCalc.
-
-    By the registries: its source is PowerCalc's also while it is down.
-    """
-    source = integral_source_of(hass, entity_id, helpers=helpers)
-    return source is not None and is_powercalc(hass, source)
+    """Return whether an energy sensor is a helper counting from PowerCalc."""
+    return powercalc_source_of(hass, entity_id, helpers=helpers) is not None
 
 
 def powercalc_energy_off(power_entity_id: str) -> str:

@@ -52,6 +52,7 @@ from .energy_tools import (
     powercalc_goes_first,
     powercalc_not_taken,
     powercalc_pick,
+    powercalc_source_of,
     sensor_refusal,
     unique_name,
 )
@@ -280,6 +281,9 @@ def _energy(
         row.kind = POWERCALC
     elif row.power_entity_id is not None:
         row.kind = INTEGRAL
+    elif made_from_powercalc(hass, entity_id, helpers=helpers):
+        # A utility meter of PowerCalc's energy counts what PowerCalc counts.
+        row.kind = POWERCALC
     else:
         row.kind = MEASURED
 
@@ -293,20 +297,27 @@ def _plan_energy(
 ) -> None:
     """Plan an energy sensor asked for, as it is, or PowerCalc's pick in its place.
 
-    PowerCalc's pick replaces one of PowerCalc's own, and an integral of a
-    power sensor of PowerCalc: PowerCalc makes its own energy. Another meter
-    of the device goes on as asked, with a warning: it can count what
+    PowerCalc's pick replaces one of PowerCalc's own, and a helper counting
+    from PowerCalc, like an integral of its power or a utility meter of its
+    energy: those count what PowerCalc counts. Such a helper without a pick,
+    while PowerCalc is down, is skipped rather than called a meter. Another
+    meter of the device goes on as asked, with a warning: it can count what
     PowerCalc does not. One on the dashboard already stays what it is.
     """
-    if (
-        entity_id not in on_dashboard(preferences)
-        and (
-            is_powercalc(hass, entity_id)
-            or made_from_powercalc(hass, entity_id, helpers=helpers)
-        )
-        and _powercalc_first(hass, row, entity_id, helpers)
-    ):
-        return
+    if entity_id not in on_dashboard(preferences):
+        source = powercalc_source_of(hass, entity_id, helpers=helpers)
+        if (is_powercalc(hass, entity_id) or source is not None) and _powercalc_first(
+            hass, row, entity_id, helpers
+        ):
+            return
+        if source is not None:
+            row.skip(
+                f"{entity_id} counts from {source}, a sensor of PowerCalc, and "
+                "PowerCalc has nothing for the energy dashboard right now: "
+                f"{source} may be down. PowerCalc's own energy sensor goes on, "
+                "not a helper of it. Ask again once PowerCalc is back."
+            )
+            return
 
     _energy(hass, row, entity_id, helpers)
     if (pick := powercalc_goes_first(hass, entity_id, helpers=helpers)) is not None:

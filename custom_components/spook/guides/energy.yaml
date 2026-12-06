@@ -55,9 +55,11 @@ lines:
       for the dashboard. spook__energy_gaps recommends it, and
       spook__energy_setup puts it on for a power sensor of the device. Call
       it an estimate when estimate is true; otherwise it is PowerCalc's,
-      never measured. A power sensor of PowerCalc without its energy
-      sensor: the person turns that energy sensor on in PowerCalc's options
-      for the device. A meter of the same device asked for by name, with
+      never measured, and so is a helper counting from PowerCalc, like a
+      utility meter of its energy. A power sensor of PowerCalc without its
+      energy sensor: the person turns that energy sensor on in PowerCalc's
+      options for the device, or sets create_energy_sensor: true on the
+      sensor when it is set up in YAML. A meter of the same device asked for by name, with
       spook__add_to_energy or spook__energy_setup, goes on as asked, with a
       warning: ask the person whether it counts the same as PowerCalc.
     not: >-

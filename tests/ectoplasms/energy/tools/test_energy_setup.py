@@ -1426,3 +1426,70 @@ async def test_the_integral_helpers_are_read_once_per_plan(
 
     assert not result.error, result.data
     assert reads == 1
+
+
+def _utility_meter_of(hass: HomeAssistant, source: str, object_id: str) -> str:
+    """Make a utility meter helper of a sensor, on its device, the way the dialog does."""
+    entry = MockConfigEntry(domain="utility_meter", options={"source": source})
+    entry.add_to_hass(hass)
+    source_entry = er.async_get(hass).async_get(source)
+    assert source_entry is not None
+    meter = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "utility_meter",
+        object_id,
+        suggested_object_id=object_id,
+        config_entry=entry,
+        device_id=source_entry.device_id,
+    )
+    set_sensor(hass, object_id, "0.4", "kWh", ENERGY)
+    return meter.entity_id
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_utility_meter_of_powercalc_is_powercalc(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a utility meter fed by PowerCalc's energy is PowerCalc's, never measured.
+
+    Asked for by name, PowerCalc's own goes on in its place. Asked for
+    with PowerCalc's own, it goes on once: both count the same energy.
+    """
+    estimate = add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    daily = _utility_meter_of(hass, estimate, "washer_daily")
+
+    alone = await call(_NAME, hass_admin_user, entity_ids=[daily])
+    both = await call(_NAME, hass_admin_user, entity_ids=[estimate, daily])
+
+    (row,) = alone.data["plan"]
+    assert row["energy_entity_id"] == estimate
+    assert row["kind"] == "estimate"
+    assert both.data["will_add"] == 1
+    assert [row["energy_entity_id"] for row in both.data["plan"]] == [
+        estimate,
+        estimate,
+    ]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_an_integral_of_unavailable_powercalc_power_is_not_measured(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an integral of PowerCalc's power is skipped while PowerCalc is down.
+
+    Not offered as a meter: PowerCalc makes its own energy sensor.
+    """
+    power = add_powercalc_power(hass, "group_power", None, "group")
+    state = hass.states.get(power)
+    assert state is not None
+    integral = await energy_tools.async_make_integral(hass, state, "Group energy")
+    assert isinstance(integral, str)
+    hass.states.async_set(power, "unavailable", {})
+    set_sensor(hass, integral.removeprefix("sensor."), "3", "kWh", ENERGY)
+
+    result = await call(_NAME, hass_admin_user, entity_ids=[integral])
+
+    (row,) = result.data["plan"]
+    assert row["status"] == "skipped"
+    assert row["kind"] != "measured"
+    assert power in row["reason"]
