@@ -2,17 +2,22 @@
 /**
  * One check of Spook's happiness: what it looks at, and where it stands.
  *
+ * A failing check says what is wrong, not what passing looks like. One of
+ * Spook's own rules says what it found, by the title of its worst issue.
+ *
  * In a list across the lenses it says which lens it is in, and what it
  * would add to the number instead of its state. With the way, it links to
  * where it gets solved.
  */
+import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import type {
   HappinessCheck,
   HappinessCheckState,
 } from "@spook/shared/websocket/happiness-subscribe";
 import { computed } from "vue";
 import { useStrings } from "../composables/strings";
-import { checkStrings, keptPercent } from "../happiness";
+import { checkStrings, issuesOfRule, keptPercent } from "../happiness";
+import { useHass } from "../hass";
 import HappinessWay from "./HappinessWay.vue";
 
 const props = defineProps<{
@@ -27,8 +32,11 @@ const props = defineProps<{
   finding?: boolean;
   /** Where it gets solved. */
   showWay?: boolean;
+  /** Spook's open issues, to say what one of his own rules found. */
+  issues?: readonly RepairsIssue[];
 }>();
 
+const hass = useHass();
 const t = useStrings();
 
 const STATES: Record<HappinessCheckState, { icon: string; color: string }> = {
@@ -45,10 +53,40 @@ const STATES: Record<HappinessCheckState, { icon: string; color: string }> = {
 
 const strings = computed(() => checkStrings(props.checkKey, props.check));
 
+// What one of Spook's own rules found, while it fails. Empty while its
+// issues are not read yet: then it goes by the rule's name, like when it
+// passes.
+const found = computed(() =>
+  props.check.spook_rule && props.check.state === "failed" && props.issues
+    ? issuesOfRule(props.checkKey, props.issues)
+    : [],
+);
+
+// A failing check goes by its failing name, where it has one. The others
+// read the same either way, like "Low disk space". Spook's own rules have
+// none: they say what they found.
+const failingString = (key: string) =>
+  !props.check.spook_rule && props.check.state === "failed"
+    ? t(`${strings.value}.failing.${key}`)
+    : "";
+
 // A check a newer Spook added, without strings in this panel yet, goes by
 // its key rather than by nothing.
-const name = computed(() => t(`${strings.value}.name`) || props.checkKey);
-const description = computed(() => t(`${strings.value}.description`));
+const name = computed(() => {
+  const [worst] = found.value;
+  if (worst) {
+    return issueTitle(hass.value, worst);
+  }
+  return failingString("name") || t(`${strings.value}.name`) || props.checkKey;
+});
+const description = computed(() => {
+  if (found.value.length) {
+    return found.value.length > 1
+      ? t("happiness.cheer.more", { count: found.value.length - 1 })
+      : "";
+  }
+  return failingString("description") || t(`${strings.value}.description`);
+});
 
 const look = computed(() => {
   // A noticed check found something worth a look, never something broken.

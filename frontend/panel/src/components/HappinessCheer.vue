@@ -4,6 +4,7 @@
  * lenses, the one that adds the most to the number first. Each with the way
  * to where it gets solved. The first few show, the rest is one press away.
  */
+import type { RepairsIssue } from "@spook/shared/repairs";
 import type { SpookHappiness } from "@spook/shared/websocket/happiness-subscribe";
 import { computed, ref } from "vue";
 import { useEntityStrings, useStrings } from "../composables/strings";
@@ -14,7 +15,11 @@ import PanelCard from "./PanelCard.vue";
 /** How many show before the rest is folded away. */
 const FIRST_SHOWN = 3;
 
-const props = defineProps<{ happiness: SpookHappiness }>();
+const props = defineProps<{
+  happiness: SpookHappiness;
+  /** Spook's open issues, for what his own rules found. */
+  issues: readonly RepairsIssue[];
+}>();
 
 const t = useStrings();
 const entity = useEntityStrings();
@@ -63,6 +68,7 @@ const lensName = (lens: string) =>
         :key="item.key"
         :check-key="item.key"
         :check="item.check"
+        :issues="issues"
         :lens="lensName(item.check.lens)"
         finding
         show-way
