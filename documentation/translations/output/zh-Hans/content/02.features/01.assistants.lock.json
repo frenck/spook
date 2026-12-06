@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "884e00fe67e7a740",
-      "source": "4e620399ef479cdc",
+      "hash": "cb962c1b93683ebd",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -93,8 +93,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "c6018a0e569c43be",
-      "source": "0e3dc0db5056ed80",
+      "hash": "1de539a5d97949f4",
+      "source": "a252a606764c0b2c",
       "glossary": {
         "area": "区域",
         "attribute": "属性",
@@ -120,15 +120,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "f655c18c8e6d6e4f",
-      "source": "089a26e7d77e9b3b",
+      "hash": "616519df3e13c580",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
         "automation": "自动化",
+        "blueprint": "蓝图",
         "condition": "条件",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "repair": "修复",
         "restart": "重启",
         "scene": "场景",

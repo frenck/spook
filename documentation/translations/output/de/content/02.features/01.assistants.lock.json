@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "03eadf0ccc13b4f9",
-      "source": "4e620399ef479cdc",
+      "hash": "868f3e7900d714e8",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -86,8 +86,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "73c5d89eab43ddf8",
-      "source": "0e3dc0db5056ed80",
+      "hash": "df0f2da6b1b6934e",
+      "source": "a252a606764c0b2c",
       "glossary": {
         "area": "Bereich",
         "attribute": "Attribut",
@@ -112,15 +112,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "5e12bf582c156aad",
-      "source": "089a26e7d77e9b3b",
+      "hash": "d90fa4cfaeaa1a47",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
         "automation": "Automation",
+        "blueprint": "Blueprint",
         "condition": "Bedingung",
         "device": "Gerät",
         "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "repair": "Reparatur",
         "restart": "neu starten",
         "scene": "Szene",

@@ -50,8 +50,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "5ba418b885bd010b",
-      "source": "4e620399ef479cdc",
+      "hash": "11267d233b1eeb08",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "b6a666904acefa9f",
-      "source": "0e3dc0db5056ed80",
+      "hash": "131275ac7ead8870",
+      "source": "a252a606764c0b2c",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",
@@ -121,15 +121,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "dabbf9c9d7c08c01",
-      "source": "089a26e7d77e9b3b",
+      "hash": "cb554321295a3f36",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
+        "blueprint": "ブループリント",
         "condition": "条件",
         "device": "デバイス",
         "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "repair": "修復",
         "restart": "再起動",
         "scene": "シーン",

@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "2ae6ffbdf54f5121",
-      "source": "4e620399ef479cdc",
+      "hash": "0c9ecf99d6e5ab86",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -87,8 +87,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "47e9b8eef90562ed",
-      "source": "0e3dc0db5056ed80",
+      "hash": "5fe42dd76131aa2d",
+      "source": "a252a606764c0b2c",
       "glossary": {
         "area": "ruimte",
         "attribute": "attribuut",
@@ -113,15 +113,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "e17d4892d2f8fabf",
-      "source": "089a26e7d77e9b3b",
+      "hash": "6c136b6179386dab",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
         "automation": "automatisering",
+        "blueprint": "blueprint",
         "condition": "voorwaarde",
         "device": "apparaat",
         "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "repair": "reparatie",
         "restart": "herstarten",
         "scene": "scène",

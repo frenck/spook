@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "804346291d060f76",
-      "source": "4e620399ef479cdc",
+      "hash": "73e7b17e2f6a7628",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "95fdc53a00ce8256",
-      "source": "0e3dc0db5056ed80",
+      "hash": "fcc58a45dda6bf40",
+      "source": "a252a606764c0b2c",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -122,15 +122,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "4acd71533c277801",
-      "source": "089a26e7d77e9b3b",
+      "hash": "ac43d4a34056cd0f",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "acción",
         "AI agent": "agente de IA",
         "automation": "automatización",
+        "blueprint": "plano",
         "condition": "condición",
         "device": "dispositivo",
         "entity": "entidad",
+        "entity ID": "ID de entidad",
         "repair": "reparación",
         "restart": "reiniciar",
         "scene": "escena",
