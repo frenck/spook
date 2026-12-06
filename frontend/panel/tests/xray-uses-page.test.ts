@@ -259,6 +259,14 @@ describe("the Who uses it lens", () => {
       },
     };
     state.xrayUsageCounts.not_read.dashboards_not_loaded = ["dashboard-wall"];
+    state.xrayUsageCounts.not_read.unsure = [
+      {
+        kind: "dashboard",
+        id: "dashboard-wall",
+        name: "dashboard-wall",
+        unsure: ["drawn_when_opened"],
+      },
+    ];
     state.xrayUsageCounts.not_read.dashboards_drawn_by_home_assistant = [
       "dashboard-gone",
     ];
@@ -267,6 +275,9 @@ describe("the Who uses it lens", () => {
       "/xray?view=picture&lens=who_uses",
     );
 
+    const unsure = wrapper.find("[data-xray-uses-doubt=unsure]");
+    expect(unsure.text()).toContain("Wall tablet");
+    expect(unsure.text()).not.toContain("dashboard-wall");
     const broken = wrapper.find("[data-xray-uses-doubt=dashboards]");
     expect(broken.text()).toContain("Wall tablet");
     expect(broken.text()).not.toContain("dashboard-wall");

@@ -8,6 +8,7 @@
  * It only shows. Nothing here leads to removing anything: found nowhere is
  * not the same as unused.
  */
+import type { XrayUnsurePlace } from "@spook/shared/websocket/xray-usage-counts";
 import { computed } from "vue";
 import { nameOf } from "../../browser-dashboard";
 import { useStrings } from "../../composables/strings";
@@ -40,21 +41,33 @@ const kinds = computed(() => kindsIn(props.reading.kinds));
 const names = (all: readonly string[]) => someNames(all, language.value, t);
 
 /**
- * A dashboard by the name the sidebar shows, not its address. One this
- * person cannot open has no panel: then its address is all there is.
+ * A dashboard by the name the sidebar shows, not its address or the title
+ * inside its configuration. One this person cannot open has no panel: then
+ * what it was called is all there is.
  */
+const dashboardName = (path: string, fallback = path) => {
+  const panel = hass.value.panels[path];
+  return panel ? nameOf(panel, hass.value.localize) : fallback;
+};
+
+/** A place with its kind, a dashboard the way the sidebar names it. */
+const placeNames = (places: readonly XrayUnsurePlace[]) =>
+  names(
+    places.map((place) =>
+      placeName(
+        place.kind === "dashboard"
+          ? { kind: place.kind, name: dashboardName(place.id, place.name) }
+          : place,
+        t,
+      ),
+    ),
+  );
+
 const dashboardNames = (paths: readonly string[]) =>
   names(
-    paths.map((path) => {
-      const panel = hass.value.panels[path];
-      return placeName(
-        {
-          kind: "dashboard",
-          name: panel ? nameOf(panel, hass.value.localize) : path,
-        },
-        t,
-      );
-    }),
+    paths.map((path) =>
+      placeName({ kind: "dashboard", name: dashboardName(path) }, t),
+    ),
   );
 
 /** What I could not read, or am not sure of: each a row, only when it is so. */
@@ -69,7 +82,7 @@ const doubts = computed(() => {
       icon: "i-mdi-help",
       title: t("xray.uses.side.unsure", { count: unsure.length }),
       text: t("xray.uses.side.unsure_text", {
-        names: names(unsure.map((place) => placeName(place, t))),
+        names: placeNames(unsure),
       }),
     });
   }
@@ -79,7 +92,7 @@ const doubts = computed(() => {
       icon: "i-mdi-eye-off-outline",
       title: t("xray.uses.side.not_loaded", { count: notLoaded.length }),
       text: t("xray.uses.side.not_loaded_text", {
-        names: names(notLoaded.map((place) => placeName(place, t))),
+        names: placeNames(notLoaded),
       }),
     });
   }
