@@ -60,6 +60,7 @@ on:
       - "custom_components/spook/template_doubt.py"
       - "custom_components/spook/template_reading.py"
       - "custom_components/spook/usage_finding.py"
+      - "custom_components/spook/usage_roles.py"
       # And the comparison itself.
       - "script/reader_differential.py"
       - "script/reader_differential_expected.jsonl"
