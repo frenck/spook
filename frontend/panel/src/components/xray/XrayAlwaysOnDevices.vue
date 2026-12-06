@@ -113,7 +113,7 @@ const hasCannotTell = computed(() =>
 
     <section :data-xray-always-on-section="section.key">
       <h3
-        class="mb-1 flex items-baseline justify-between text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ section.title }}
         <span>{{ section.count }}</span>

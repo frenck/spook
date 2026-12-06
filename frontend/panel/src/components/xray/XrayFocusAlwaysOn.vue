@@ -338,7 +338,7 @@ const switchId = computed(
           data-xray-focus-always-on-line
         >
           <b
-            class="absolute end-0 bottom-0.5 text-[11px] font-semibold text-(--xray-always)"
+            class="absolute end-0 bottom-0.5 text-xs font-semibold text-(--xray-always)"
           >
             {{ week.line.text }}
           </b>
@@ -351,11 +351,11 @@ const switchId = computed(
           class="min-w-0 flex-1 leading-tight"
         >
           <b
-            class="block truncate text-[11.5px] font-semibold text-(--xray-highlighted)"
+            class="block truncate text-xs font-semibold text-(--xray-highlighted)"
           >
             {{ bar.value ?? "·" }}
           </b>
-          <span class="block truncate text-[11px] text-(--xray-dimmed)">
+          <span class="block truncate text-xs text-(--xray-dimmed)">
             {{ bar.short }}
           </span>
         </span>

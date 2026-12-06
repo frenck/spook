@@ -98,12 +98,10 @@ const cannotTell = computed(() =>
         <template v-if="rows.length > 0">
           <h2
             id="xray-always-on-rooms-title"
-            class="mb-2 flex items-baseline justify-between text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+            class="mb-2 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
           >
             {{ t("xray.energy.list.rooms") }}
-            <small
-              class="text-[11.5px] font-medium tracking-normal normal-case"
-            >
+            <small class="text-xs font-medium tracking-normal normal-case">
               {{ t("xray.energy.list.biggest_first") }}
             </small>
           </h2>
@@ -167,7 +165,7 @@ const cannotTell = computed(() =>
 
         <template v-if="cannotTell.length > 0">
           <h2
-            class="mt-6 mb-2 flex items-baseline justify-between text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+            class="mt-6 mb-2 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
           >
             {{ t("xray.energy.always_on.cannot_tell_title") }}
             <small class="text-[12px] font-semibold tracking-normal">
