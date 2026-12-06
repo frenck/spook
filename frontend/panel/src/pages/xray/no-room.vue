@@ -239,7 +239,6 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
                 <a
                   :href="devicePath(row.id)"
                   class="group flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-(--xray-border) bg-(--xray-panel) px-3 py-2.5 transition-colors hover:border-(--xray-border-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  :class="{ 'opacity-75': row.off }"
                   :data-no-room-row="row.id"
                   :data-off="row.off || undefined"
                   :data-mark="row.mark"
