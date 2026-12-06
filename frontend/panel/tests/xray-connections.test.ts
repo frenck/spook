@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { layoutHome, readHome } from "../src/xray";
 import { cutConnections } from "../src/xray-connections-floor";
 import {
+  type Connections,
   isWeak,
   readConnections,
   weaker,
@@ -1639,6 +1640,32 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
         (summary) => summary.protocol === "zigbee",
       )!.heard,
     ).toBe(false);
+  });
+
+  it("counts only a number of the network a device is drawn on as heard", () => {
+    const { overview, home: drawn } = home();
+    const base = answer();
+    // The bridge's word on Zigbee, and a number a Bluetooth proxy heard.
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [],
+        signals: [
+          hue("bulb", "reached"),
+          signal("bulb", { protocol: "bluetooth", source: "bluetooth" }),
+        ],
+        sources: [...base.sources, HUE_SOURCE],
+      }),
+    );
+    const zigbee = (part: Connections) =>
+      part.protocols.find((summary) => summary.protocol === "zigbee")!.heard;
+
+    expect(connections.devices.get("bulb")!.way).toBe("zigbee");
+    expect(connections.devices.get("bulb")!.heard).toBe(false);
+    // The same answer for the whole home, and for a part of it.
+    expect(zigbee(connections)).toBe(false);
+    expect(zigbee(cutConnections(connections, new Set(["bulb"])))).toBe(false);
   });
 
   it("does not count a device the bridge reaches as weak on its network", () => {

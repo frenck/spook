@@ -619,8 +619,12 @@ export const readConnections = (
       tried: tried.length > 0,
       sleeps: sleepers.has(radio),
       says: saysOf(alone),
+      // Only by the network it is drawn on, as the whole home counts it: a
+      // Bluetooth number says nothing of how well Zigbee hears it.
       heard: readings.some(
-        (reading) => !("status" in reading) || reading.status == null,
+        (reading) =>
+          reading.protocol === way &&
+          (!("status" in reading) || reading.status == null),
       ),
     });
   }
