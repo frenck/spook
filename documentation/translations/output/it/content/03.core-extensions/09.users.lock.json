@@ -50,8 +50,8 @@
     },
     {
       "id": "disable-a-user",
-      "hash": "139b5bdb321ed793",
-      "source": "681612e636cad46a",
+      "hash": "44f3fe14ad16e1a5",
+      "source": "65c18505d8a11ceb",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: Disable a user 👻": "Home Assistant Core Integration: Disattiva un utente 👻",
@@ -94,7 +94,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "enable-a-user",
