@@ -759,6 +759,12 @@ async def test_only_a_script_a_step_runs_is_called(
             True,
             id="templated data_template",
         ),
+        pytest.param(
+            {"data": {"entity_id": "SCRIPT.START"}},
+            ["script.start"],
+            False,
+            id="any case",
+        ),
     ],
 )
 async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
@@ -777,6 +783,27 @@ async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
 
     assert calls == calls_made
     assert (unsure == ["calls_worked_out"]) is worked_out
+
+
+async def test_a_script_switched_off_in_the_registry_is_still_known(
+    hass: HomeAssistant,
+) -> None:
+    """Test calling a script disabled in the entity registry is no call to one that is gone."""
+    er.async_get(hass).async_get_or_create(
+        "script",
+        "script",
+        "stop",
+        suggested_object_id="stop",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    await _calls(hass, [{"action": "script.stop"}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [(call["id"], call["known"]) for call in reach["calls"]] == [
+        ("script.stop", True)
+    ]
 
 
 async def test_a_script_a_template_targets_is_unsure(hass: HomeAssistant) -> None:
@@ -801,6 +828,7 @@ async def test_a_script_a_template_targets_is_unsure(hass: HomeAssistant) -> Non
         pytest.param("light.turn_{{ 'on' }}", False, id="written out domain"),
         pytest.param("{{ 'script' }}.start", True, id="templated domain"),
         pytest.param("script.{{ 'start' }}", True, id="templated script"),
+        pytest.param("SCRIPT.{{ 'start' }}", True, id="templated script in any case"),
     ],
 )
 async def test_only_a_template_that_may_pick_a_script_is_unsure(

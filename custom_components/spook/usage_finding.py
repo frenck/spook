@@ -1914,10 +1914,11 @@ def _scripts_in(value: Any) -> tuple[set[str], bool]:
         if is_template_string(text):
             templated = True
             continue
+        # Home Assistant takes an entity ID in any case, as lowercase.
         found.update(
             entity_id
             for part in text.split(",")
-            if (entity_id := part.strip()).startswith(f"{script.DOMAIN}.")
+            if (entity_id := part.strip().lower()).startswith(f"{script.DOMAIN}.")
         )
     return found, templated
 
@@ -1934,9 +1935,9 @@ def _may_pick_a_script(action: str) -> bool:
 
     Only when the part before the first dot is not written out as another
     domain: `light.turn_{{ x }}` never is, `script.{{ x }}` and `{{ x }}`
-    may be.
+    may be. In any case: Home Assistant lowercases what it renders.
     """
-    domain = action.partition(".")[0]
+    domain = action.partition(".")[0].lower()
     return not domain.isidentifier() or domain == script.DOMAIN
 
 

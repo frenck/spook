@@ -1500,20 +1500,31 @@ def _in_order(roles: Iterable[Role]) -> list[Role]:
 
 
 @callback
-def _async_calls(usages: Usages, place: Place) -> list[dict[str, Any]]:
+def _async_calls(
+    hass: HomeAssistant, usages: Usages, place: Place
+) -> list[dict[str, Any]]:
     """Return the scripts a place calls, see `usage_finding._scripts_called`.
 
     `known` says whether the script is there at all: a place can call one
-    that is gone.
+    that is gone. One switched off in the entity registry is not read as
+    a place, but it is there, with the name the registry has for it.
     """
+    entity_registry = er.async_get(hass)
     calls: list[dict[str, Any]] = []
     for script_id in sorted(place.calls):
         called_place = usages.places.get((script.DOMAIN, script_id))
+        entry = entity_registry.async_get(script_id)
+        if called_place is not None:
+            name = called_place.name
+        elif entry is not None:
+            name = entry.name or entry.original_name
+        else:
+            name = None
         calls.append(
             {
                 "id": script_id,
-                "name": called_place.name if called_place is not None else None,
-                "known": called_place is not None,
+                "name": name,
+                "known": called_place is not None or entry is not None,
             }
         )
     return calls
@@ -1570,7 +1581,7 @@ def async_reach(
             for thing, ways_in in how.ways_in.items()
         },
         "ways": way_rows,
-        "calls": _async_calls(usages, place),
+        "calls": _async_calls(hass, usages, place),
         "hubs": _hubs_under(model, how.ways_in),
     }
 
