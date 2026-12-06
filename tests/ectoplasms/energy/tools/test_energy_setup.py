@@ -1367,3 +1367,25 @@ async def test_gaps_and_setup_agree(
     assert devices["Washing machine"]["recommendation"] == "turn_on_powercalc_energy"
     assert devices["Kettle"]["recommendation"] == "turn_on_powercalc_energy"
     assert devices["Dishwasher"]["recommendation"] == "create_integral"
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_in_yaml_without_a_device_gets_no_integral(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test PowerCalc's power set up in YAML, on no device, is still PowerCalc's.
+
+    No device and no config entry to group it by: alone, it is found all the
+    same. Gaps and setup both say to turn its energy sensor on.
+    """
+    power = add_powercalc_power(hass, "yaml_powercalc_power", None, None)
+
+    gaps = await call("spook__energy_gaps", hass_admin_user)
+    plan = await call(_NAME, hass_admin_user, entity_ids=[power])
+
+    row = {row["entity_id"]: row for row in gaps.data["devices"]}[power]
+    assert row["recommendation"] == "turn_on_powercalc_energy"
+    (planned,) = plan.data["plan"]
+    assert planned["status"] == "skipped"
+    assert "create energy sensor" in planned["reason"]
+    assert not integral_entries(hass)

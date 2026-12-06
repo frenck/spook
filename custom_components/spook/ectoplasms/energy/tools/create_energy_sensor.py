@@ -24,8 +24,9 @@ from ....energy_tools import (
     lookup_sensor,
     on_dashboard,
     power_refusal,
-    powercalc_energy_of,
     powercalc_energy_off,
+    powercalc_not_taken,
+    powercalc_pick,
 )
 from ....llm_tools import AbstractSpookTool, error
 
@@ -48,13 +49,18 @@ def _powercalc(hass: HomeAssistant, state: State) -> str | None:
     """Return why a power sensor of PowerCalc gets no integral, if it is one."""
     if not is_powercalc(hass, state.entity_id):
         return None
-    if energy := powercalc_energy_of(hass, state.entity_id):
+
+    # The same pick spook__energy_gaps and spook__energy_setup make.
+    pick = powercalc_pick(hass, state.entity_id)
+    if pick is not None and pick.energy is not None:
         return (
             f"{state.entity_id} is a power sensor of PowerCalc, and PowerCalc "
-            f"counts its energy already, with {energy[0]}. That one goes on the "
-            "energy dashboard, with spook__add_to_energy, not an integral "
+            f"counts its energy already, with {pick.energy}. That one goes on "
+            "the energy dashboard, with spook__add_to_energy, not an integral "
             "helper of its power. Nothing was made."
         )
+    if pick is not None and pick.not_taken:
+        return f"{powercalc_not_taken(pick.not_taken)} Nothing was made."
     return f"{powercalc_energy_off(state.entity_id)} Nothing was made."
 
 

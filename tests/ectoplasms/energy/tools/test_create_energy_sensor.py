@@ -10,6 +10,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.components.integration.sensor import (
     PLATFORM_SCHEMA as INTEGRAL_PLATFORM_SCHEMA,
 )
+from homeassistant.components.recorder import get_instance
 from homeassistant.components.sensor import DATA_COMPONENT as SENSOR_COMPONENT
 
 import pytest
@@ -221,6 +222,32 @@ async def test_powercalc_power_with_its_energy_names_that_one(
     assert estimate in result.data["error"]
     assert "turn" not in result.data["error"].casefold()
     assert "Nothing was made" in result.data["error"]
+    assert not integral_entries(hass)
+
+
+async def test_powercalc_power_names_the_energy_sensor_the_dashboard_takes(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the refusal names PowerCalc's pick, not one the dashboard would not take."""
+    _ = energy
+    add_powercalc_energy(
+        hass, "washer_a_energy", "Washing machine", power="washer_powercalc_power"
+    )
+    usable = add_powercalc_energy(hass, "washer_b_energy", "Washing machine")
+    get_instance(hass).entity_filter = lambda entity_id: (
+        entity_id != "sensor.washer_a_energy"
+    )
+
+    result = await call(
+        _NAME, hass_admin_user, entity_id="sensor.washer_powercalc_power"
+    )
+
+    assert result.error
+    assert usable in result.data["error"]
+    assert "sensor.washer_a_energy" not in result.data["error"]
     assert not integral_entries(hass)
 
 

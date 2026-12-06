@@ -1050,12 +1050,18 @@ def powercalc_power_of(hass: HomeAssistant, entity_id: str) -> list[str]:
     return _powercalc_of(hass, entity_id, SensorDeviceClass.POWER)
 
 
+# The group of a sensor of PowerCalc with neither a device nor a config
+# entry, like one set up in YAML: by its own entity ID.
+_ALONE: Final = "alone:"
+
+
 def device_bucket(hass: HomeAssistant, entity_id: str) -> str | None:
     """Return what this sensor is grouped by: its device, or PowerCalc's entry.
 
     An integral helper goes with the power sensor it is made from. A sensor
     of PowerCalc without a device, like a group, goes with its config entry:
     PowerCalc makes the power and the energy sensor of one from one entry.
+    One of PowerCalc set up in YAML, with neither, is a group of its own.
     None for any other sensor without a device.
     """
     entity_registry = er.async_get(hass)
@@ -1066,13 +1072,11 @@ def device_bucket(hass: HomeAssistant, entity_id: str) -> str | None:
             return entry.device_id
 
     entry = entity_registry.async_get(anchor)
-    if (
-        entry is not None
-        and entry.platform == ESTIMATE_PLATFORM
-        and entry.config_entry_id
-    ):
+    if entry is None or entry.platform != ESTIMATE_PLATFORM:
+        return None
+    if entry.config_entry_id:
         return f"{ESTIMATE_PLATFORM}:{entry.config_entry_id}"
-    return None
+    return f"{ESTIMATE_PLATFORM}:{_ALONE}{anchor}"
 
 
 def _powercalc_of(
@@ -1087,7 +1091,12 @@ def _powercalc_of(
     if (bucket := device_bucket(hass, entity_id)) is None:
         return []
 
-    if bucket.startswith(f"{ESTIMATE_PLATFORM}:"):
+    if bucket.startswith(f"{ESTIMATE_PLATFORM}:{_ALONE}"):
+        alone = entity_registry.async_get(
+            bucket.removeprefix(f"{ESTIMATE_PLATFORM}:{_ALONE}")
+        )
+        others = [alone] if alone is not None else []
+    elif bucket.startswith(f"{ESTIMATE_PLATFORM}:"):
         others = er.async_entries_for_config_entry(
             entity_registry, bucket.split(":", 1)[1]
         )
@@ -1183,9 +1192,10 @@ def powercalc_goes_first(hass: HomeAssistant, entity_id: str) -> str | None:
 
     Said, not refused, and not swapped: a meter of the device can count
     what PowerCalc does not, like a smart plug's meter next to PowerCalc's
-    estimate of the plug's own use. The person knows which it is.
+    estimate of the plug's own use. The person knows which it is. An
+    integral of PowerCalc's power counts the same energy, always.
     """
-    if made_from_powercalc(hass, entity_id) or is_powercalc(hass, entity_id):
+    if is_powercalc(hass, entity_id):
         return None
     if (pick := powercalc_pick(hass, entity_id)) is None:
         return None
@@ -1201,6 +1211,14 @@ def powercalc_goes_first(hass: HomeAssistant, entity_id: str) -> str | None:
         theirs = (
             f"PowerCalc has a power sensor for this device, {pick.power}, with "
             "its energy sensor turned off"
+        )
+
+    if made_from_powercalc(hass, entity_id):
+        return (
+            f"{theirs}, and Spook picks PowerCalc over {entity_id}. {entity_id} "
+            "is an integral of PowerCalc's power, so it counts the same energy "
+            "as PowerCalc's own: on the dashboard next to it, that energy counts "
+            "twice. Keep PowerCalc's."
         )
     return (
         f"{theirs}, and Spook picks PowerCalc over {entity_id}. When both count "

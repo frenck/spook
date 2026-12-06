@@ -830,6 +830,32 @@ async def test_a_meter_of_a_device_with_powercalc_names_powercalc(
     assert "measur" not in warning
 
 
+@pytest.mark.usefixtures("energy")
+async def test_an_integral_of_powercalc_power_is_warned(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an integral of PowerCalc's power, added by name, names PowerCalc's energy.
+
+    It counts the same energy as PowerCalc's own energy sensor.
+    """
+    estimate = add_powercalc_energy(
+        hass, "washer_estimate", "Washing machine", power="washer_powercalc_power"
+    )
+    power = hass.states.get("sensor.washer_powercalc_power")
+    assert power is not None
+    integral = await energy_tools.async_make_integral(hass, power, "Washer energy")
+    assert isinstance(integral, str)
+
+    result = await call(_NAME, hass_admin_user, entity_id=integral)
+
+    assert not result.error, result.data
+    (warning,) = (
+        warning for warning in result.data["warnings"] if "PowerCalc" in warning
+    )
+    assert estimate in warning
+    assert "counts the same energy" in warning
+
+
 @pytest.mark.parametrize("sensor_type", ["real_power", "group", None])
 async def test_powercalc_that_is_no_estimate_is_not_warned(
     hass: HomeAssistant,
