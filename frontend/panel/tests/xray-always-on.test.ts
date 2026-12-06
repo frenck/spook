@@ -459,10 +459,10 @@ describe("Always on in words", () => {
   });
 
   describe("the ghost beside a room", () => {
-    const kitchen = (devices: XrayAlwaysOnDevice[]) => {
+    const kitchen = (devices: XrayAlwaysOnDevice[], watts = 27) => {
       const reading = read({
         ...ALWAYS_ON,
-        rooms: [{ area: "kitchen", part_missing: false, ...answer(27) }],
+        rooms: [{ area: "kitchen", part_missing: false, ...answer(watts) }],
         devices,
       });
       return roomGhost(
@@ -492,6 +492,14 @@ describe("Always on in words", () => {
       ).toBe(
         '<xray.energy.always_on.room.say_most_meant {"device":"Fridge","watts":"25 W"}>',
       );
+    });
+
+    it("gives the room's number when no device there has one", () => {
+      // An energy helper on no device counts in the room, not in the list.
+      expect(kitchen([])).toBe(
+        '<xray.energy.always_on.room.say_value {"watts":"27 W"}>',
+      );
+      expect(kitchen([], 0)).toBe("<xray.energy.always_on.room.say_zero>");
     });
 
     it("names the biggest one when nobody said it belongs on", () => {
@@ -540,6 +548,11 @@ describe("Always on in words", () => {
     );
     expect(pump.unsure).toBe(true);
     expect(pump.label).toContain("<xray.energy.always_on.reason.unsteady>");
+
+    // Counted, and no answer for it yet: not a confirmed 0 W.
+    const fresh = roomDeviceWords("New plug", "counted", undefined, "en", t);
+    expect(fresh.sub).toBe("<xray.energy.always_on.room.tile_cannot_tell>");
+    expect(fresh.value).toBeUndefined();
 
     const lamp = roomDeviceWords("Lamp", "nothing", undefined, "en", t);
     expect(lamp.sub).toBe("<xray.energy.room.tile.nothing>");

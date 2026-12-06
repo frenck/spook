@@ -311,17 +311,26 @@ export const roomGhost = (
     }).trim();
   }
 
-  return (
-    biggestSaid(
-      devices,
-      {
-        most: "xray.energy.always_on.room.say_most",
-        meant: "xray.energy.always_on.room.say_most_meant",
-      },
-      language,
-      t,
-    ) ?? t("xray.energy.always_on.room.say_zero")
+  const biggest = biggestSaid(
+    devices,
+    {
+      most: "xray.energy.always_on.room.say_most",
+      meant: "xray.energy.always_on.room.say_most_meant",
+    },
+    language,
+    t,
   );
+  if (biggest !== undefined) {
+    return biggest;
+  }
+
+  // No device to name, and still a number: a meter on no device, like an
+  // energy helper, counts in the room. Nothing always on is only for 0 W.
+  return room.watts === 0
+    ? t("xray.energy.always_on.room.say_zero")
+    : t("xray.energy.always_on.room.say_value", {
+        watts: wattsText(room.watts, language),
+      });
 };
 
 /** What a room says on its tile, and in its row of the list. */
@@ -442,6 +451,10 @@ export const roomDeviceWords = (
       t,
     );
     unsure = true;
+  } else if (role === "counted" && (device?.watts ?? null) === null) {
+    // No answer for it yet, like new energy settings before the week that
+    // has them: not a confirmed 0 W.
+    sub = t("xray.energy.always_on.room.tile_cannot_tell");
   } else if (role === "counted" && device?.watts) {
     value = t("xray.energy.always_on.room.tile_value", {
       watts: wattsText(device.watts, language),

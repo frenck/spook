@@ -516,6 +516,58 @@ describe("the whole home", () => {
   });
 });
 
+describe("no room yet", () => {
+  it("says meters on no device beside the picture, with a part missing", async () => {
+    const always = structuredClone(ALWAYS_ON);
+    always.rooms.push({ area: null, part_missing: true, ...answer(9) });
+    const fake = home(always);
+    fake.state.xrayEnergy.meters.push({
+      ...meter("helper", ""),
+      device: null,
+      area: null,
+    });
+    const { wrapper } = await mountPanel(fake.hass, HOME);
+    await flushPromises();
+
+    // No device in no room, so no corner: the side says their number.
+    expect(wrapper.find("[data-xray-corner]").exists()).toBe(false);
+    const line = wrapper.find(
+      "[data-xray-always-on-side] [data-xray-always-on-no-room]",
+    );
+    expect(line.text()).toContain(said("side_no_room", { value: "9 W" }));
+    expect(line.find("[data-xray-always-on-no-room-part-missing]").text()).toBe(
+      said("room.part_missing_text"),
+    );
+  });
+
+  it("draws a part missing in the corner of No room yet", async () => {
+    const always = structuredClone(ALWAYS_ON);
+    always.rooms.push({ area: null, part_missing: true, ...answer(12) });
+    const fake = home(always);
+    fake.state.xray = {
+      ...fake.state.xray,
+      devices: [
+        ...fake.state.xray.devices,
+        { ...device("media"), id: "spare", name: "Spare plug" },
+      ],
+      no_room: ["spare"],
+    };
+    fake.state.xrayEnergy.meters.push({ ...meter("spare", ""), area: null });
+    const { wrapper } = await mountPanel(fake.hass, HOME);
+    await flushPromises();
+
+    const corner = wrapper.find("[data-xray-corner]");
+    expect(corner.exists()).toBe(true);
+    expect(corner.find("[data-xray-always-on-line]").text()).toBe(
+      said("tile.line_part_missing", {
+        kwh: said("kwh_a_day", { value: "0.3" }),
+      }),
+    );
+    // The side says nothing of it: the corner does.
+    expect(wrapper.find("[data-xray-always-on-no-room]").exists()).toBe(false);
+  });
+});
+
 describe("meant to be on", () => {
   it("is said on the device page, never with a switch in the lists", async () => {
     const { hass } = home();

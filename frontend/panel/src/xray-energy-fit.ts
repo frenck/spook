@@ -10,7 +10,13 @@
  * spare beats a name with an ellipsis.
  */
 import type { Translate } from "./composables/strings";
-import { columnsIn, PITCH, type DrawnArea } from "./xray";
+import {
+  columnsIn,
+  COLUMN_WIDTH,
+  CORNER_INSET,
+  PITCH,
+  type DrawnArea,
+} from "./xray";
 import type { EnergyRoom, EnergyWhen } from "./xray-energy-home";
 import {
   amountOf,
@@ -172,3 +178,12 @@ export const alwaysOnTileHeight = (
     : widthOf(String(texts.devices), 12);
   return heightOf(area, width, name, right, texts.line, texts.foot);
 };
+
+/**
+ * What a line under the number of No room yet in Always on adds to its
+ * height: its margin, and every line it wraps to in the narrow corner.
+ */
+export const alwaysOnCornerLineHeight = (line: string | undefined): number =>
+  line === undefined
+    ? 0
+    : 6 + linesOf(line, 12, COLUMN_WIDTH - CORNER_INSET) * SENTENCE_LINE;

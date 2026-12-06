@@ -23,7 +23,10 @@ import {
 } from "../../xray";
 import { readAlwaysOnHome } from "../../xray-always-on";
 import { homeParts, roomWords } from "../../xray-always-on-words";
-import { alwaysOnTileHeight } from "../../xray-energy-fit";
+import {
+  alwaysOnCornerLineHeight,
+  alwaysOnTileHeight,
+} from "../../xray-energy-fit";
 import XrayAlwaysOnList from "./XrayAlwaysOnList.vue";
 import XrayAlwaysOnSide from "./XrayAlwaysOnSide.vue";
 import XrayAlwaysOnTile from "./XrayAlwaysOnTile.vue";
@@ -61,6 +64,19 @@ const wordsOf = (id: string | null, name: string) =>
     t,
   );
 
+const noRoom = computed(() => reading.value.rooms.get(null)!);
+const noRoomWords = computed(() =>
+  wordsOf(null, t("xray.corner.label", { count: props.home.noRoom.length })),
+);
+
+// The corner draws no kWh a day, the tiles do. Only a number with a part
+// missing gets its line there: without it, the number reads as whole.
+const noRoomLine = computed(() =>
+  noRoomWords.value.amount && noRoom.value.partMissing
+    ? noRoomWords.value.line
+    : undefined,
+);
+
 // As tall as it takes to cut nothing, like the tiles of Now and Today.
 const sizes = computed<Sizes>(() => ({
   tile: (area: DrawnArea, width: number) => {
@@ -74,7 +90,8 @@ const sizes = computed<Sizes>(() => ({
       language: language.value,
     });
   },
-  corner: (count: number) => cornerHeight(count) + 40,
+  corner: (count: number) =>
+    cornerHeight(count) + 40 + alwaysOnCornerLineHeight(noRoomLine.value),
 }));
 
 const layout = computed(() =>
@@ -85,11 +102,6 @@ const floorOf = (areaId: string) =>
   props.home.floors.find((floor) =>
     floor.areas.some((area) => area.id === areaId),
   )?.name;
-
-const noRoom = computed(() => reading.value.rooms.get(null)!);
-const noRoomWords = computed(() =>
-  wordsOf(null, t("xray.corner.label", { count: props.home.noRoom.length })),
-);
 </script>
 
 <template>
@@ -147,6 +159,14 @@ const noRoomWords = computed(() =>
           >
             {{ noRoomWords.amount.number
             }}<small>{{ noRoomWords.amount.unit }}</small>
+          </span>
+          <span
+            v-if="noRoomLine"
+            class="xray-energy-share mt-1.5"
+            aria-hidden="true"
+            data-xray-always-on-line
+          >
+            {{ noRoomLine }}
           </span>
           <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
             <span

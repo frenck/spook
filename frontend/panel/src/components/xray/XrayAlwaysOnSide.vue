@@ -38,6 +38,26 @@ const ghost = computed(() =>
   ),
 );
 
+// Meters in no room, on no device, like an energy helper: the picture has
+// no No room yet corner for them, so what they never go below is said
+// here. Like Now and Today do beside the picture.
+const noRoom = computed(() => {
+  const room = props.reading.rooms.get(null);
+  if (!room?.room.counted || room.room.devices > 0) {
+    return undefined;
+  }
+
+  return {
+    text:
+      room.watts === null
+        ? t("xray.energy.always_on.side_no_room_unknown")
+        : t("xray.energy.always_on.side_no_room", {
+            value: wattsText(room.watts, language.value),
+          }),
+    partMissing: room.partMissing,
+  };
+});
+
 /** What I cannot place, when the meters I know do not explain it all. */
 const notPlaced = computed(() => {
   const { home, placed, notPlaced: rest } = props.reading;
@@ -83,6 +103,21 @@ const notPlaced = computed(() => {
       <SpookGhost :light="!hass.themes.darkMode" mood="happy" :size="58" />
       <p class="text-[13.5px] leading-snug text-default">{{ ghost }}</p>
     </div>
+
+    <p
+      v-if="noRoom"
+      class="text-[12.5px] leading-snug text-muted"
+      data-xray-always-on-no-room
+    >
+      {{ noRoom.text }}
+      <span
+        v-if="noRoom.partMissing"
+        class="block text-warning"
+        data-xray-always-on-no-room-part-missing
+      >
+        {{ t("xray.energy.always_on.room.part_missing_text") }}
+      </span>
+    </p>
 
     <XrayAlwaysOnDevices :reading="reading">
       <template #before-cannot-tell>

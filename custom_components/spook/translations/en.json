@@ -9166,6 +9166,8 @@
           "not_placed_row": "Always on, somewhere",
           "not_placed_text": "The meters I know explain {placed} of the {home}.",
           "not_placed_nothing": "Rooms where nothing measures: {count}.",
+          "side_no_room": "Meters in no room, on no device: {value} always on.",
+          "side_no_room_unknown": "Meters in no room, on no device: I cannot tell yet what they never go below.",
           "cannot_tell_title": "I cannot tell yet",
           "reason": {
             "no_settings": "The energy settings are not set up.",
@@ -9218,6 +9220,7 @@
             "say_most": "The biggest one here is {device}, at {watts} day and night.",
             "say_most_meant": "The biggest one here is {device}, at {watts}. You told me it belongs on.",
             "say_zero": "Nothing here is always on, as far as I can read.",
+            "say_value": "This room never goes below {watts}, day and night.",
             "say_nothing": "Nothing here is on your energy dashboard, so I cannot tell what is always on.",
             "say_unknown": "I cannot tell yet what this room never goes below. {reason}",
             "tile_value": "{watts} always on",
