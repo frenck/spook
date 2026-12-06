@@ -1,0 +1,488 @@
+"""Test X-ray's Connections: the backend answers what the panel's readers did."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from custom_components.spook.xray_connections import answer
+from custom_components.spook.xray_connections.reading import is_weak, locale_key, read
+
+from . import xray_connections_cases as cases_helper
+from .xray_connections_cases import answer_case, load_cases, recorded
+
+CASES = load_cases()
+
+
+@pytest.mark.parametrize("key", sorted(CASES["cases"]))
+def test_answers_every_case_as_recorded(key: str) -> None:
+    """Each case is answered the way it is recorded, field for field."""
+    case = CASES["cases"][key]
+    assert answer_case(CASES, case) == recorded(case)
+
+
+def test_a_case_written_again_still_matches() -> None:
+    """Test a case `script/xray_connections_cases.py write` answered again matches.
+
+    The script saves the whole answer, with what the backend says of the
+    whole home on top of what the panel's readers did.
+    """
+    key = next(
+        key for key, case in CASES["cases"].items() if case["scope"]["kind"] == "home"
+    )
+    written = {**CASES["cases"][key]}
+    written["answer"] = answer_case(CASES, written, compare=False)
+
+    assert answer_case(CASES, written) == recorded(written)
+
+
+def test_sorts_an_accent_by_its_letter() -> None:
+    """Test names sort like `localeCompare`: letter, then accent, then case."""
+    names = ["Zebra", "Éclair", "Eclair", "eclair", "attic"]
+
+    assert sorted(names, key=locale_key) == [
+        "attic",
+        "eclair",
+        "Eclair",
+        "Éclair",
+        "Zebra",
+    ]
+
+
+def test_only_a_floor_that_is_gone_has_no_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a mistake in the backend never passes as a floor that is not there.
+
+    `write` would save it as no answer, and the next match would pass.
+    """
+    key = next(
+        key for key, case in CASES["cases"].items() if case["scope"]["kind"] == "floor"
+    )
+
+    def broken(*_args: Any, **_kwargs: Any) -> None:
+        raise KeyError(_args)
+
+    monkeypatch.setattr(cases_helper, "answer", broken)
+
+    with pytest.raises(KeyError):
+        answer_case(CASES, CASES["cases"][key])
+
+
+# The builders of the panel's own tests (`xray-connections.test.ts`), so a
+# test ported from there reads the same.
+TWO_HOURS_AGO = {"at": "2026-12-05T10:00:00Z", "exact": True}
+
+
+def _device(device_id: str, **overrides: Any) -> dict[str, Any]:
+    return {
+        "id": device_id,
+        "name": device_id,
+        "kind": "device",
+        "integration": "zha",
+        "hub": None,
+        "part_of": None,
+        "same_as": [],
+        "state": "ok",
+        "battery": None,
+        "domain": "light",
+        "integration_name": None,
+        "battery_low": False,
+        "area_inherited": False,
+        "twin_of": None,
+    } | overrides
+
+
+def _home(*devices: dict[str, Any]) -> dict[str, Any]:
+    """Return a kitchen with a coordinator and a plug, a hallway with a bridge."""
+    every = [
+        _device("coordinator", kind="hub"),
+        _device("plug"),
+        _device("sensor", domain="binary_sensor"),
+        _device("lamp", integration="wled"),
+        _device("bridge", kind="hub", integration="hue"),
+        _device("bulb", integration="hue", hub="bridge"),
+        *devices,
+    ]
+    return {
+        "floors": [
+            {
+                "id": "down",
+                "name": "Ground floor",
+                "level": 0,
+                "icon": None,
+                "areas": ["kitchen", "hallway"],
+            }
+        ],
+        "areas": [
+            {
+                "id": "kitchen",
+                "name": "Kitchen",
+                "floor": "down",
+                "icon": None,
+                "devices": ["coordinator", "plug", "sensor", "lamp"],
+            },
+            {
+                "id": "hallway",
+                "name": "Hallway",
+                "floor": "down",
+                "icon": None,
+                "devices": ["bridge", "bulb", *(device["id"] for device in devices)],
+            },
+        ],
+        "devices": every,
+        "no_room": [],
+        "services": [],
+    }
+
+
+def _link(source: str, to: str, **overrides: Any) -> dict[str, Any]:
+    return {
+        "from": source,
+        "to": to,
+        "from_node": source,
+        "to_node": to,
+        "protocol": "zigbee",
+        "source": "zha",
+        "entry_id": "zha-entry",
+        "uses": True,
+        "known_from": "route_table",
+        "strength": "strong",
+        "value": 200,
+        "unit": "lqi",
+        "heard_by": "to",
+        "measured": TWO_HOURS_AGO,
+        "to_home": False,
+        "sleeps": False,
+        "route_for": None,
+        "behind": [],
+    } | overrides
+
+
+def _signal(device: str, **overrides: Any) -> dict[str, Any]:
+    return {
+        "device": device,
+        "node": device,
+        "protocol": "zigbee",
+        "source": "mqtt",
+        "entry_id": "mqtt-entry",
+        "strength": "strong",
+        "value": 120,
+        "unit": "lqi",
+        "rssi": None,
+        "measured": TWO_HOURS_AGO,
+        "status": None,
+    } | overrides
+
+
+def _source(**overrides: Any) -> dict[str, Any]:
+    return {
+        "protocol": "zigbee",
+        "integration": "zha",
+        "entry_id": "zha-entry",
+        "title": "Zigbee",
+        "problem": None,
+        "listen_only": [],
+    } | overrides
+
+
+def _links(signals: list[dict[str, Any]], *sources: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "links": [
+            _link("plug", "coordinator", to_home=True),
+            _link("sensor", "plug", known_from="child", sleeps=True),
+        ],
+        "signals": signals,
+        "sources": [_source(), *sources],
+    }
+
+
+def _hue(device: str, status: str) -> dict[str, Any]:
+    return _signal(
+        device,
+        source="hue",
+        entry_id="hue-entry",
+        node=f"mac-{device}",
+        value=None,
+        unit=None,
+        status=status,
+        strength="weak" if status == "one_way" else None,
+    )
+
+
+def test_marks_only_one_way_as_weak() -> None:
+    """Trouble and unreachable can be a switch at the wall: only one way is weak.
+
+    `marks only one way as weak: trouble and unreachable can be a switch at
+    the wall` in the panel.
+    """
+    overview = _home(
+        *(
+            _device(lamp, integration="hue", hub="bridge")
+            for lamp in ("lamp_2", "lamp_3", "lamp_4")
+        )
+    )
+    links = _links(
+        [
+            _hue("bulb", "reached"),
+            _hue("lamp_2", "issue"),
+            _hue("lamp_3", "one_way"),
+            _hue("lamp_4", "unreachable"),
+        ],
+        _source(integration="hue", entry_id="hue-entry", title="Hue Bridge"),
+    )
+
+    reading = read(overview, links)
+
+    for device in ("bulb", "lamp_2", "lamp_4"):
+        assert not is_weak(reading.devices[device]["strength"]), device
+    assert is_weak(reading.devices["lamp_3"]["strength"])
+    assert [(way["device"], way["status"], way["to"]) for way in reading.weak] == [
+        ("lamp_3", "one_way", "Hue Bridge")
+    ]
+
+
+def test_a_box_says_low_and_very_low_weak_and_never_unreachable() -> None:
+    """A box's low and very low are weak; a device or box it cannot reach is not.
+
+    The Overkiz reader says `low` as weak and `verylow` as none. A device the
+    box cannot reach has the box's word, `unreachable`, and a box that cannot
+    be reached (`hub_unreachable`) gives no signal at all: neither is weak.
+    """
+    overview = _home(
+        *(
+            _device(cover, integration="overkiz")
+            for cover in ("blinds", "awning", "shutter", "gate")
+        )
+    )
+    box = {"protocol": "io_homecontrol", "source": "overkiz", "unit": None}
+    links = _links(
+        [
+            _signal("blinds", **box, entry_id="tahoma", strength="weak", value=20),
+            _signal("awning", **box, entry_id="tahoma", strength="none", value=5),
+            _signal(
+                "shutter",
+                **box,
+                entry_id="tahoma",
+                strength=None,
+                value=None,
+                status="unreachable",
+            ),
+        ],
+        _source(
+            protocol="io_homecontrol",
+            integration="overkiz",
+            entry_id="tahoma",
+            title="TaHoma",
+        ),
+        _source(
+            protocol="io_homecontrol",
+            integration="overkiz",
+            entry_id="other-tahoma",
+            title="TaHoma upstairs",
+            problem="hub_unreachable",
+        ),
+    )
+
+    reading = read(overview, links)
+
+    assert [way["device"] for way in reading.weak] == ["awning", "blinds"]
+    assert not is_weak(reading.devices["shutter"]["strength"])
+    assert not is_weak(reading.devices["gate"]["strength"])
+
+
+def test_an_unknown_moment_stays_no_age() -> None:
+    """A reading of no known moment is no age, never now."""
+    unknown = {"at": None, "exact": False}
+    overview = _home()
+    links = _links([])
+    links["links"] = [
+        _link("plug", "coordinator", to_home=True, measured=unknown),
+        _link("sensor", "plug", known_from="child", sleeps=True, measured=unknown),
+    ]
+
+    reading = read(overview, links)
+    found = answer(reading)
+
+    assert reading.devices["plug"]["measured"] == unknown
+    (zigbee,) = found["networks"]
+    assert zigbee["measured"] == unknown
+    # No moment to be the oldest of.
+    assert found["oldest"] is None
+
+
+# What only the backend says of the whole home: the recorded answers of the
+# panel never had it, so these pin it.
+
+
+def _leaned_on() -> dict[str, Any]:
+    """Return the links of the kitchen, with who leans on each hop."""
+    links = _links([])
+    links["links"][0]["behind"] = ["plug", "sensor"]
+    links["links"][1]["behind"] = ["sensor"]
+    return links
+
+
+def test_a_line_of_the_home_says_its_age_and_who_leans_on_it() -> None:
+    """Test a backbone line carries its age, who leans on it, and where it ends."""
+    found = answer(read(_home(), _leaned_on()))
+
+    (line,) = found["lines"]
+    assert (line["from"], line["to"]) == (
+        {"kind": "device", "id": "plug"},
+        {"kind": "device", "id": "coordinator"},
+    )
+    assert line["measured"] == TWO_HOURS_AGO
+    assert line["behind"] == ["plug", "sensor"]
+    assert found["busiest"] == line["key"]
+    assert found["home_ends"] == ["coordinator"]
+
+
+def test_the_first_of_two_as_busy_is_the_busiest() -> None:
+    """Test a tie for busiest goes to the first line, in the order of the lines."""
+    overview = _home(_device("plug_2"), _device("sensor_2", domain="binary_sensor"))
+    links = _leaned_on()
+    links["links"] = [
+        _link("plug_2", "coordinator", to_home=True, behind=["plug_2", "sensor_2"]),
+        _link("sensor_2", "plug_2", known_from="child", behind=["sensor_2"]),
+        *links["links"],
+    ]
+
+    found = answer(read(overview, links))
+
+    assert [len(line["behind"]) for line in found["lines"]] == [2, 2]
+    assert found["busiest"] == found["lines"][0]["key"]
+    assert found["lines"][0]["from"]["id"] == "plug_2"
+
+
+def test_the_line_most_lean_on_is_the_busiest() -> None:
+    """Test the busiest is the line with the most behind it, wherever it is."""
+    overview = _home(
+        _device("plug_2"),
+        _device("sensor_2", domain="binary_sensor"),
+        _device("sensor_3", domain="binary_sensor"),
+    )
+    links = _leaned_on()
+    links["links"] = [
+        _link("plug_2", "coordinator", to_home=True, behind=["plug_2", "sensor_2"]),
+        _link("sensor_2", "plug_2", known_from="child", behind=["sensor_2"]),
+        _link("sensor_3", "plug", known_from="child", behind=["sensor_3"]),
+        *links["links"],
+    ]
+    links["links"][3]["behind"] = ["plug", "sensor", "sensor_3"]
+
+    found = answer(read(overview, links))
+
+    assert [len(line["behind"]) for line in found["lines"]] == [2, 3]
+    assert found["busiest"] == found["lines"][1]["key"]
+
+
+def test_no_line_no_busiest_and_no_end() -> None:
+    """Test a home whose networks say no route has no line, busiest or end."""
+    links = _links([])
+    links["links"] = []
+
+    found = answer(read(_home(), links))
+
+    assert found["lines"] == []
+    assert found["busiest"] is None
+    assert found["home_ends"] == []
+
+
+def test_a_failed_try_makes_no_end_of_the_home() -> None:
+    """Test a hop that did not get through says nothing of where a network ends.
+
+    A Z-Wave device that tried the stick directly and failed: the floor and
+    room never draw that try, so the whole home does not either.
+    """
+    links = _leaned_on()
+    links["links"].append(
+        _link(
+            "lamp",
+            "bridge",
+            protocol="zwave",
+            entry_id="zwave-entry",
+            uses=False,
+            known_from="tried",
+            to_home=True,
+        )
+    )
+
+    found = answer(read(_home(), links))
+
+    assert found["home_ends"] == ["coordinator"]
+
+
+def test_a_line_of_no_known_moment_has_no_age() -> None:
+    """Test a line nobody knows the moment of says no age, never now."""
+    unknown = {"at": None, "exact": False}
+    links = _leaned_on()
+    links["links"][0]["measured"] = unknown
+
+    found = answer(read(_home(), links))
+
+    assert found["lines"][0]["measured"] == unknown
+
+
+def _script() -> Any:
+    """Return `script/xray_connections_cases.py`, which is no package."""
+    spec = importlib.util.spec_from_file_location(
+        "xray_connections_cases_script",
+        Path(__file__).parents[1] / "script" / "xray_connections_cases.py",
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    return script
+
+
+def test_folding_nothing_keeps_the_cases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a recording with nothing in it never empties the cases."""
+    script = _script()
+    cases = tmp_path / "cases.json"
+    cases.write_text("kept")
+    monkeypatch.setattr(script, "CASES", cases)
+    (tmp_path / "record").mkdir()
+    (tmp_path / "record" / "empty.jsonl").write_text("")
+
+    for folder in (tmp_path / "record", tmp_path / "missing"):
+        with pytest.raises(SystemExit, match="Nothing was recorded"):
+            script.fold(folder)
+
+    assert cases.read_text() == "kept"
+
+
+def test_folding_keeps_a_name_as_it_was_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a recorded name comes through whole, whatever its characters.
+
+    The recorder writes UTF-8, one case per line. `JSON.stringify` leaves a
+    line separator in a name as it is, so only a newline ends a case.
+    """
+    script = _script()
+    cases = tmp_path / "cases.json"
+    monkeypatch.setattr(script, "CASES", cases)
+    name = "二階\u2028landing"
+    case = {
+        "overview": {"floors": [{"id": "up", "name": name}]},
+        "links": {"links": []},
+        "scope": {"kind": "home"},
+        "answer": None,
+    }
+    (tmp_path / "record").mkdir()
+    (tmp_path / "record" / "one.jsonl").write_text(
+        json.dumps(case, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+    script.fold(tmp_path / "record")
+
+    (overview,) = json.loads(cases.read_text(encoding="utf-8"))["overviews"].values()
+    assert overview["floors"][0]["name"] == name

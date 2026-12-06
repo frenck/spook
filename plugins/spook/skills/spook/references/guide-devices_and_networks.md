@@ -6,11 +6,11 @@ How to read the health of a Z-Wave, Zigbee, Matter or Thread device: what a sign
 
 Documentation: https://www.home-assistant.io/integrations/zwave_js/ and https://www.home-assistant.io/integrations/zha/ and https://www.home-assistant.io/integrations/matter/ and https://www.home-assistant.io/integrations/thread/
 
-Spook's tools for this: `spook__xray_overview`, `spook__xray_path`, `spook__xray_weak_links`, `spook__xray_neighbours`, `spook__xray_between`, `spook__xray_impact`, `spook__xray_single_points`, `spook__zwave_network`, `spook__zwave_node`, `spook__zwave_ping`, `spook__zwave_config_parameters`, `spook__zha_network`, `spook__zha_device`, `spook__zha_reconfigure`, `spook__matter_network`, `spook__matter_node`, `spook__matter_ping`, `spook__matter_interview`, `spook__thread_network`, `spook__thread_set_preferred_network`, `spook__remove_device`.
+Spook's tools for this: `spook__xray_overview`, `spook__xray_path`, `spook__xray_weak_links`, `spook__xray_connections`, `spook__xray_neighbours`, `spook__xray_between`, `spook__xray_impact`, `spook__xray_single_points`, `spook__zwave_network`, `spook__zwave_node`, `spook__zwave_ping`, `spook__zwave_config_parameters`, `spook__zha_network`, `spook__zha_device`, `spook__zha_reconfigure`, `spook__matter_network`, `spook__matter_node`, `spook__matter_ping`, `spook__matter_interview`, `spook__thread_network`, `spook__thread_set_preferred_network`, `spook__remove_device`.
 
 See also: [Setting up a home](guide-setup.md), [Maintenance](guide-maintenance.md), [Organizing](guide-organizing.md).
 
-- **Write:** Start from the network, then the device. spook__zwave_network, spook__zha_network or spook__matter_network first, then the node or device tool for the one in question. A Matter device on Thread is in spook__matter_network: spook__thread_network lists the networks and their border routers, not the devices. For how it reaches Home Assistant, spook__xray_path and spook__xray_weak_links.
+- **Write:** Start from the network, then the device. spook__zwave_network, spook__zha_network or spook__matter_network first, then the node or device tool for the one in question. A Matter device on Thread is in spook__matter_network: spook__thread_network lists the networks and their border routers, not the devices. For how it reaches Home Assistant, spook__xray_path and spook__xray_weak_links; for how a whole room or floor connects, spook__xray_connections.
 
   **Not:** Answering "why is this sensor slow" from the device alone.
 
