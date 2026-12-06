@@ -281,6 +281,10 @@ describe("a hub under the Who uses it lens", () => {
     expect(wrapper.findAll("[data-xray-hub-section=shows] li")).toHaveLength(
       boards.length,
     );
+    // Each says how many it shows: its names stop at a few.
+    expect(wrapper.find("[data-xray-hub-section=shows] li").text()).toContain(
+      'xray.uses.hub.shows_behind {"count":1}',
+    );
   });
 
   it("keeps the lens and the view on the way up to its room", async () => {

@@ -314,7 +314,11 @@ export const readHub = (
 
   // What I could not read asks of each place whether it leans on it. For a
   // place that is a row here, that is answered.
-  const shown = new Set([...sure, ...behindKeys]);
+  const shown = new Set([
+    ...sure,
+    ...behindKeys,
+    ...reached.map(({ kind, place }) => keyOf(kind, place.id)),
+  ]);
   const notRead = {
     ...impact.not_read,
     unsure: impact.not_read.unsure.filter(
@@ -407,24 +411,31 @@ interface Placed {
  * picture, where the picture is now, and how high the box is.
  */
 export const blocksBelow = (
-  bottoms: readonly number[],
+  blocks: readonly Block[],
   view: Placed,
   boxHeight: number,
 ): number[] =>
-  bottoms.flatMap((bottom, index) =>
+  blocks.flatMap(({ bottom }, index) =>
     view.y + bottom * view.scale > boxHeight + 0.5 ? [index] : [],
   );
 
 /**
- * How far to move the picture up so the next block below shows whole, with
- * `room` under it.
+ * How far to move the picture up for the next block below: far enough to
+ * show it whole, with `room` under it, but never past its top. A block
+ * taller than the box shows its top first, its end on the next press.
  */
 export const panToNext = (
-  bottom: number,
+  block: Block,
   view: Placed,
   boxHeight: number,
   room: number,
-): number => boxHeight - room - (view.y + bottom * view.scale);
+): number => {
+  const top = view.y + block.top * view.scale;
+  const bottom = view.y + block.bottom * view.scale;
+  const toItsEnd = boxHeight - room - bottom;
+  const toItsTop = room - top;
+  return top > room ? Math.max(toItsEnd, toItsTop) : toItsEnd;
+};
 
 /** A block in the picture, top to bottom. */
 export interface Block {
@@ -432,11 +443,15 @@ export interface Block {
   bottom: number;
 }
 
+/** A cut that leaves less than this share of the room is no cut at all. */
+const SMALLEST_CUT = 0.5;
+
 /**
  * Where the box ends at rest: under a block, with `room` under it, where
  * no block is cut in two. The cards come first: when only cutting the
  * Behind card keeps every card whole, it is cut. Undefined when nothing
- * gives a clean cut.
+ * gives a clean cut, or only one that leaves a sliver of a box: then the
+ * box keeps its room, and More below leads on.
  */
 export const wholeCut = (
   behind: Block,
@@ -459,7 +474,8 @@ export const wholeCut = (
   };
 
   const shownCards = cards.map(onScreen);
-  return cutAt([onScreen(behind), ...shownCards]) ?? cutAt(shownCards);
+  const cut = cutAt([onScreen(behind), ...shownCards]) ?? cutAt(shownCards);
+  return cut !== undefined && cut >= limit * SMALLEST_CUT ? cut : undefined;
 };
 
 /** Where an element is in the picture, measured. */

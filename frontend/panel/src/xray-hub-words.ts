@@ -84,6 +84,12 @@ export const hubRowSentence = (
     }),
   ];
 
+  // A dashboard says how many it shows: its names stop at a few.
+  if (row.kind === "dashboard" && row.place.devices !== undefined) {
+    sentences.push(
+      t("xray.uses.hub.shows_behind", { count: row.place.devices.length }),
+    );
+  }
   if (row.place.behind !== undefined && row.place.of !== undefined) {
     sentences.push(
       t("xray.uses.hub.share", {

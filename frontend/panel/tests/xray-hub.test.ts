@@ -273,6 +273,19 @@ describe("readHub", () => {
     expect(reading.places).toBe(1);
   });
 
+  it("does not doubt a place it shows as reached through a room", () => {
+    const hallway = [{ kind: "area" as const, id: "hall", name: "Hall" }];
+    const reading = readHub(
+      impact({}, { automation: [place("hall", { through: hallway })] }, [
+        { kind: "automation", id: "hall", name: "Hall", unsure: ["template"] },
+      ]),
+      overview(),
+    );
+
+    expect(reading.reached.map((row) => row.place.id)).toEqual(["hall"]);
+    expect(reading.unsure).toEqual([]);
+  });
+
   it("counts a place that names the hub for sure, wherever it is shown", () => {
     const reading = readHub(
       impact(
@@ -397,22 +410,50 @@ describe("the picture's geometry", () => {
     expect(y).toBeLessThanOrEqual(behind.top + behind.height);
   });
 
-  it("says which cards are below the cut, and none once the last shows", () => {
-    const bottoms = [100, 220, 340, 460];
+  it("says which blocks are below the cut, and none once the last shows", () => {
+    const blocks = [
+      { top: 0, bottom: 100 },
+      { top: 120, bottom: 220 },
+      { top: 240, bottom: 340 },
+      { top: 360, bottom: 460 },
+    ];
     const atRest = { scale: 1, y: 0 };
-    expect(blocksBelow(bottoms, atRest, 250)).toEqual([2, 3]);
+    expect(blocksBelow(blocks, atRest, 250)).toEqual([2, 3]);
 
     // Pans just far enough to show the next one whole, room under it.
-    const dy = panToNext(bottoms[2]!, atRest, 250, 16);
+    const dy = panToNext(blocks[2]!, atRest, 250, 16);
     expect(dy).toBe(250 - 16 - 340);
-    const panned = { scale: 1, y: dy };
-    expect(blocksBelow(bottoms, panned, 250)).toEqual([3]);
+    expect(blocksBelow(blocks, { scale: 1, y: dy }, 250)).toEqual([3]);
 
     const atEnd = { scale: 1, y: 250 - 16 - 460 };
-    expect(blocksBelow(bottoms, atEnd, 250)).toEqual([]);
+    expect(blocksBelow(blocks, atEnd, 250)).toEqual([]);
 
     // A Behind card longer than every card is below the cut as well.
-    expect(blocksBelow([120, 700], { scale: 12 / 13, y: 0 }, 293)).toEqual([1]);
+    expect(
+      blocksBelow(
+        [
+          { top: 0, bottom: 120 },
+          { top: 0, bottom: 700 },
+        ],
+        { scale: 12 / 13, y: 0 },
+        293,
+      ),
+    ).toEqual([1]);
+  });
+
+  it("shows the top of a card taller than the box first, never past it", () => {
+    // 517 px on screen, in a box of 448.
+    const tall = { top: 168, bottom: 728 };
+    const rest = { scale: 12 / 13, y: 0 };
+
+    const first = panToNext(tall, rest, 448, 16);
+    const top = rest.y + first + tall.top * rest.scale;
+    expect(top).toBeCloseTo(16);
+
+    // Its top in view, the next press goes on to its end.
+    const then = { scale: rest.scale, y: first };
+    const second = panToNext(tall, then, 448, 16);
+    expect(then.y + second + tall.bottom * rest.scale).toBeCloseTo(448 - 16);
   });
 
   it("ends the box under a whole card, never through one", () => {
@@ -430,6 +471,12 @@ describe("the picture's geometry", () => {
     )!;
     expect(cut).toBeCloseTo(300 * (12 / 13) + 16);
     expect(cut).toBeLessThanOrEqual(324 * (12 / 13));
+
+    // A cut that would leave a sliver of the box is no cut: the box keeps
+    // its room and More below leads on.
+    expect(
+      wholeCut(at(24, 520), [at(24, 144), at(168, 528)], rest, 448, 16),
+    ).toBeUndefined();
 
     // When the cards line up with it, the Behind card stays whole too.
     expect(

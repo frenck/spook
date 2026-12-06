@@ -9523,6 +9523,7 @@
           "and_others": "{names} and others",
           "share": "Behind it there: {behind} of {of}.",
           "names_hub": "Names {device} too.",
+          "shows_behind": "Shows from behind it: {count}.",
           "nothing": "Nothing I can read leans on what is behind it.",
           "say": {
             "few": "A few of your home's devices talk through {device}.",

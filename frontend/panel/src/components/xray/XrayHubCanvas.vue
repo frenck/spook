@@ -210,8 +210,6 @@ const behindCard = useTemplateRef<HTMLElement>("behindCard");
 const size = ref({ width: 0, height: 0 });
 /** The room the page has for the picture, before it is cut. */
 const roomSize = ref({ width: 0, height: 0 });
-/** Where each card ends, in the picture, in their order. */
-const cardBottoms = ref<number[]>([]);
 /** Where the Behind card and each card are, top to bottom, in the picture. */
 const behindBlock = ref<Block>({ top: 0, bottom: 0 });
 const cardBlocks = ref<Block[]>([]);
@@ -275,12 +273,12 @@ const boxHeight = computed(() => cut.value ?? roomSize.value.height);
 
 /** The cards below the box, not whole in view. */
 /**
- * Where each block ends, top first: the cards and the Behind card, which
- * can be the one that runs past the cut.
+ * Every block, by where it ends, top first: the cards and the Behind card,
+ * which can be the one that runs past the cut.
  */
-const blockBottoms = computed(() =>
-  [behindBlock.value.bottom, ...cardBottoms.value].sort(
-    (one, other) => one - other,
+const blocks = computed(() =>
+  [behindBlock.value, ...cardBlocks.value].sort(
+    (one, other) => one.bottom - other.bottom,
   ),
 );
 
@@ -288,7 +286,7 @@ const blockBottoms = computed(() =>
 const below = computed(() =>
   boxHeight.value === 0
     ? []
-    : blocksBelow(blockBottoms.value, view.value, boxHeight.value),
+    : blocksBelow(blocks.value, view.value, boxHeight.value),
 );
 
 /** Moves the picture up just far enough to show the next block whole. */
@@ -299,7 +297,7 @@ const showNext = () => {
   }
   panBy(
     0,
-    panToNext(blockBottoms.value[next]!, view.value, boxHeight.value, CUT_ROOM),
+    panToNext(blocks.value[next]!, view.value, boxHeight.value, CUT_ROOM),
   );
 };
 
@@ -348,7 +346,6 @@ const measure = () => {
     ...world.value.querySelectorAll<HTMLElement>("[data-xray-hub-card]"),
   ];
   const cardBoxes = cardElements.map(inWorld);
-  cardBottoms.value = cardBoxes.map((card) => card.top + card.height);
   behindBlock.value = { top: behind.top, bottom: behind.top + behind.height };
   cardBlocks.value = cardBoxes.map((card) => ({
     top: card.top,
