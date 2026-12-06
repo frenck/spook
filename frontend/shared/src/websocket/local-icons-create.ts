@@ -10,10 +10,15 @@
  * An icon of Iconify, like `lucide:heater`, is fetched by Spook again, and
  * saved with where it came from: the source, its licence and its maker.
  *
+ * A recipe, an icon to start from and steps, is composed by Spook again,
+ * and saved with the recipe in the file. One that replaces an icon keeps
+ * the old names of that icon.
+ *
  * Fails with why, as the error code: `invalid_name`, `taken`, `too_many`,
  * `not_found`, `not_written`, `folder`, the code of a file that cannot be
- * cleaned, like `text`, or of Iconify not answering, like
- * `iconify_unreachable`.
+ * cleaned, like `text`, of Iconify not answering, like
+ * `iconify_unreachable`, or of a recipe that makes no icon, like
+ * `unknown_icon` or `own_base`.
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
@@ -22,6 +27,13 @@ import {
   type IconSource,
   type TraceAsked,
 } from "./local-icons-clean";
+import type { ComposeDrawing, IconRecipe } from "./local-icons-compose";
+
+/** A recipe to compose, with the icons of a set Spook cannot read itself. */
+export interface ComposedSource {
+  recipe: IconRecipe;
+  drawings?: Record<string, ComposeDrawing>;
+}
 
 export interface LocalIconCreated {
   /** Its full name, like `my:heat-pump`. */
@@ -30,7 +42,7 @@ export interface LocalIconCreated {
 
 export const createLocalIcon = (
   hass: Pick<HomeAssistant, "callWS">,
-  source: IconSource | { iconify: string },
+  source: IconSource | { iconify: string } | ComposedSource,
   fields: {
     name: string;
     fit?: boolean;

@@ -8,13 +8,19 @@
  *
  * One taken from another set, like from Iconify, says where it came from:
  * the source, its licence and who made it, the way its file has them.
+ *
+ * Any icon can become yours: "Make it mine" saves it as a `my:` icon as it
+ * is, "Compose from this" opens Compose on it. One of yours that was
+ * composed opens there again, with its recipe, to change.
  */
 import type { IconUsages } from "@spook/shared/websocket/icons-usages";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useStrings } from "../composables/strings";
-import { LOCAL_PREFIX, type BrowsedIcon } from "../icon-browser";
+import { LOCAL_PREFIX, tidyIconName, type BrowsedIcon } from "../icon-browser";
+import type { ExistingIcons } from "../icon-uploads";
 import { usagesOf } from "../icon-usages";
 import HomeAssistantIcon from "./HomeAssistantIcon.vue";
+import IconComposer from "./IconComposer.vue";
 import IconUsageList from "./IconUsageList.vue";
 import LocalIconEditor from "./LocalIconEditor.vue";
 
@@ -28,12 +34,20 @@ const props = defineProps<{
   usages?: IconUsages;
   /** Whether Spook could not say where icons are used. */
   usagesFailed?: boolean;
+  /** What `spook/icons/` holds, for the name an icon of yours can get. */
+  existing: ExistingIcons;
 }>();
 const open = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{
   changed: [];
   renamed: [name: string];
   deleted: [];
+  /** Open Compose on this icon. */
+  compose: [icon: string];
+  /** Open Compose on the recipe of this `my:` icon, by its name. */
+  recompose: [name: string];
+  /** Saved as one of yours, as it is: like `my:bell`. */
+  madeMine: [icon: string];
 }>();
 
 // Yours, from your files: those can change. Every other set is read only.
@@ -77,6 +91,20 @@ onScopeDispose(() => clearTimeout(copiedTimer));
 const usedIn = computed(() =>
   props.icon ? usagesOf(props.usages, props.icon.icon) : [],
 );
+
+// Make it mine: the icon as it is, saved as one of yours, from a dialog
+// on top of this one.
+const makingMine = ref(false);
+watch(
+  () => props.icon?.icon,
+  () => {
+    makingMine.value = false;
+  },
+);
+const onMadeMine = (icon: string) => {
+  makingMine.value = false;
+  emit("madeMine", icon);
+};
 
 // Small next to big: 24 is what a tile or a row draws, 48 a big button.
 const SIZES = [
@@ -253,6 +281,56 @@ const keywords = computed(() => {
         </p>
       </section>
 
+      <section v-if="mine && icon.recipe" data-recipe>
+        <h3 class="mb-2 text-sm font-semibold text-highlighted">
+          {{ t("icons_page.detail.composed") }}
+        </h3>
+        <p class="text-sm text-default" data-recipe-base>
+          {{ t("icons_page.detail.composed_from", { icon: icon.recipe.base }) }}
+          <template v-if="icon.recipe.steps.length">
+            {{
+              t("icons_page.detail.composed_steps", {
+                steps: icon.recipe.steps
+                  .map((step) => t(`icons_page.compose.steps.${step.type}`))
+                  .join(", "),
+              })
+            }}
+          </template>
+        </p>
+      </section>
+
+      <div class="flex flex-wrap gap-2" data-compose-actions>
+        <UButton
+          v-if="!mine"
+          icon="i-mdi-account-heart-outline"
+          color="neutral"
+          variant="outline"
+          data-make-mine
+          @click="makingMine = true"
+        >
+          {{ t("icons_page.detail.make_mine") }}
+        </UButton>
+        <UButton
+          v-if="mine && icon.recipe"
+          icon="i-mdi-pencil-ruler-outline"
+          color="neutral"
+          variant="outline"
+          data-recompose
+          @click="emit('recompose', icon.name)"
+        >
+          {{ t("icons_page.detail.recompose") }}
+        </UButton>
+        <UButton
+          icon="i-mdi-shape-plus-outline"
+          color="neutral"
+          variant="outline"
+          data-compose-from
+          @click="emit('compose', icon.icon)"
+        >
+          {{ t("icons_page.detail.compose_from") }}
+        </UButton>
+      </div>
+
       <LocalIconEditor
         v-if="mine"
         :icon="icon"
@@ -277,4 +355,24 @@ const keywords = computed(() => {
       </section>
     </template>
   </USlideover>
+
+  <UModal
+    v-if="icon && !mine"
+    v-model:open="makingMine"
+    :title="t('icons_page.mine_dialog.title', { icon: icon.icon })"
+    :description="t('icons_page.mine_dialog.description')"
+    :ui="{ overlay: 'z-30', content: 'z-30 sm:max-w-2xl' }"
+  >
+    <template #body>
+      <IconComposer
+        :key="icon.icon"
+        plain
+        :base="icon.icon"
+        :name="tidyIconName(icon.name)"
+        :keywords="keywords"
+        :existing="existing"
+        @saved="onMadeMine"
+      />
+    </template>
+  </UModal>
 </template>

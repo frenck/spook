@@ -15,6 +15,10 @@
  * there that Spook cannot use gets cleaned up the same way, opened by
  * `?clean=<file>`, which is where its repair sends you.
  *
+ * Compose makes a new icon of yours from any icon, with steps like off or a
+ * badge: opened on an icon by `?compose=<icon>`, and on the recipe of one
+ * of your composed icons by `?recompose=<name>`, to change it.
+ *
  * Where an icon is used shows on its detail, and the grid can show only
  * the icons something in the home uses. Asked once per visit.
  *
@@ -33,6 +37,7 @@ import {
 } from "vue";
 import { useRoute, useRouter, type LocationQueryValue } from "vue-router";
 import HomeAssistantIcon from "../components/HomeAssistantIcon.vue";
+import IconCompose from "../components/IconCompose.vue";
 import IconDetail from "../components/IconDetail.vue";
 import IconifySearch from "../components/IconifySearch.vue";
 import IconUploads from "../components/IconUploads.vue";
@@ -40,6 +45,7 @@ import PanelCard from "../components/PanelCard.vue";
 import { useIconBrowser } from "../composables/icon-browser";
 import { useIconUsages } from "../composables/icon-usages";
 import { useStrings } from "../composables/strings";
+import type { ComposeStart } from "../icon-composing";
 import type { ExistingIcons } from "../icon-uploads";
 import { useHass } from "../hass";
 import { canDraw } from "../home-assistant-icons";
@@ -236,6 +242,45 @@ const cleanUp = (file: string) => {
   );
 };
 
+// Compose: on an icon, or on the recipe of one of yours, from the address.
+const composeCard = useTemplateRef<InstanceType<typeof IconCompose>>("compose");
+const composeStart = computed<ComposeStart | undefined>(() => {
+  const editing = textOf(route.query.recompose);
+  if (editing) {
+    const icon = local.value?.icons.find((found) => found.name === editing);
+    return icon?.recipe
+      ? {
+          base: icon.recipe.base,
+          steps: icon.recipe.steps,
+          editing,
+          keywords: icon.keywords ?? [],
+        }
+      : undefined;
+  }
+
+  const base = textOf(route.query.compose);
+  return base ? { base } : undefined;
+});
+const toCompose = (query: Record<string, string | undefined>) => {
+  replaceQuery({
+    icon: undefined,
+    compose: undefined,
+    recompose: undefined,
+    ...query,
+  });
+  void nextTick(() =>
+    composeCard.value?.$el?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "start",
+    }),
+  );
+};
+// A new icon of yours, saved: it opens, the composer is done.
+const onComposed = async (icon: string) => {
+  await readLocal();
+  replaceQuery({ compose: undefined, recompose: undefined, icon });
+};
+
 // The grid: as many columns as fit, every row the same height.
 const gridBox = useTemplateRef<HTMLElement>("gridBox");
 const scrollArea = useTemplateRef<{
@@ -394,6 +439,13 @@ const onKey = (event: KeyboardEvent) => {
     />
 
     <IconifySearch :existing="existing" @saved="readLocal" />
+
+    <IconCompose
+      ref="compose"
+      :start="composeStart"
+      :existing="existing"
+      @saved="onComposed"
+    />
 
     <p
       v-if="local && !local.folder_exists"
@@ -572,9 +624,13 @@ const onKey = (event: KeyboardEvent) => {
       :folder="local?.folder ?? FOLDER"
       :usages="usages"
       :usages-failed="usagesFailed"
+      :existing="existing"
       @changed="readLocal"
       @renamed="onRenamed"
       @deleted="onDeleted"
+      @compose="(icon) => toCompose({ compose: icon })"
+      @recompose="(name) => toCompose({ recompose: name })"
+      @made-mine="onComposed"
     />
   </div>
 </template>

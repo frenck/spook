@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from datetime import timedelta
+import json
 import math
 from pathlib import Path
 import re
@@ -95,6 +96,13 @@ HREF: Final = "href"
 
 # What one of those can be: a name, not a story.
 MAX_ORIGIN_LENGTH: Final = 200
+
+# How an icon composed in the panel was made, so it opens there again: the
+# icon it started from and the steps, as JSON, like
+# `<recipe>{"base":"mdi:bell","steps":[{"type":"off"}]}</recipe>`. Only
+# kept and handed back here. What a step means is `icon_composing.py`'s.
+RECIPE: Final = "recipe"
+MAX_RECIPE_LENGTH: Final = 4096
 
 # What a keyword can be. Enough for a few words in any language, and the
 # picker gets every one of every icon.
@@ -177,6 +185,9 @@ class LocalIcon:
 
     # Where it came from, for an icon taken from another set.
     origin: IconOrigin | None = None
+
+    # How it was composed in the panel, as JSON, for one that was.
+    recipe: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,6 +368,30 @@ def _origin(svg: ET.Element) -> IconOrigin | None:
         author=_origin_text(author_element),
         author_url=_origin_link(author_element),
     )
+
+
+def recipe_text(recipe: Any) -> str:
+    """Return a recipe as the one line of JSON it is kept as."""
+    return json.dumps(recipe, ensure_ascii=False, separators=(",", ":"))
+
+
+def _recipe(svg: ET.Element) -> str | None:
+    """Return how an icon was composed, from its `<metadata>`, if it says.
+
+    Kept as it is, tidied to one line. A recipe that is no JSON object, or
+    too long to be one, is passed over: the icon is still the icon.
+    """
+    if (element := words_element(svg, RECIPE)) is None:
+        return None
+    text = (element.text or "").strip()
+    if not text or len(text) > MAX_RECIPE_LENGTH:
+        return None
+    try:
+        recipe = json.loads(text)
+    # Nested a thousand deep, it is no recipe, and Python says so this way.
+    except ValueError, RecursionError:
+        return None
+    return recipe_text(recipe) if isinstance(recipe, dict) else None
 
 
 def suggest_icon_name(stem: str) -> str | None:
@@ -777,6 +812,7 @@ def _icon(
     view_box: str,
     words: tuple[tuple[str, ...], tuple[str, ...]] = ((), ()),
     origin: IconOrigin | None = None,
+    recipe: str | None = None,
 ) -> LocalIcon:
     """Return the icon the paths make: one solid layer, and maybe a light one.
 
@@ -824,6 +860,7 @@ def _icon(
         keywords=words[0],
         aliases=words[1],
         origin=origin,
+        recipe=recipe,
     )
 
 
@@ -894,7 +931,7 @@ def parse_icon(content: bytes) -> LocalIcon:
         msg = "it draws nothing: there is no `<path>` in it"
         raise UnusableIconError(msg)
 
-    return _icon(layers, view_box, _words(svg), _origin(svg))
+    return _icon(layers, view_box, _words(svg), _origin(svg), _recipe(svg))
 
 
 @dataclass(slots=True)
