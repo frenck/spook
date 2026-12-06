@@ -268,6 +268,12 @@ export const homeGhost = (
       ),
     });
   }
+  // A meter on no device can place watts with no device to name.
+  if (reading.placed !== null && reading.placed > 0) {
+    return t("xray.energy.always_on.say_placed", {
+      watts: wattsText(reading.placed, language),
+    });
+  }
   return t("xray.energy.always_on.say_none");
 };
 

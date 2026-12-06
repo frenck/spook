@@ -9154,6 +9154,7 @@
           "say_biggest_meant": "The biggest one I can place is {device}, at {watts}. You told me it belongs on.",
           "say_next": "Of the rest, the biggest is {device}, at {watts} day and night.",
           "say_none": "Nothing I can place is always on.",
+          "say_placed": "What I can place never goes below {watts}, day and night.",
           "say_unknown": "I cannot tell yet what your home never goes below. {reason}",
           "devices_title": "Always on, biggest first",
           "device_in": "{device}, {area}",

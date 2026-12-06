@@ -18,6 +18,7 @@ import {
   dayText,
   deviceRow,
   deviceRowPieces,
+  homeGhost,
   homeParts,
   kwhADayText,
   partsText,
@@ -360,6 +361,19 @@ describe("Always on in words", () => {
       text: '<xray.energy.always_on.tile.cannot_tell {"reason":"<xray.energy.always_on.reason.unsteady>"}>',
       tone: "warn",
     });
+  });
+
+  it("says what it can place when no device can be named", () => {
+    // A meter on no device places watts, and has no name to give.
+    const placed = read({ ...ALWAYS_ON, devices: [] });
+    expect(homeGhost(placed, [], "en", t, [])).toBe(
+      '<xray.energy.always_on.say_placed {"watts":"182 W"}>',
+    );
+
+    const nothing = read({ ...ALWAYS_ON, placed: 0, devices: [] });
+    expect(homeGhost(nothing, [], "en", t, [])).toBe(
+      "<xray.energy.always_on.say_none>",
+    );
   });
 
   it("says nothing always on for a room of 0 W", () => {
