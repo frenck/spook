@@ -327,6 +327,24 @@ async def test_a_reload_without_what_was_saved_keeps_it_running(
     assert component.get_entity(_KITCHEN) is running
 
 
+async def test_a_reload_after_a_newer_save_leaves_it_be(
+    hass: HomeAssistant,
+) -> None:
+    """Test what was saved no longer in the file is not put on what runs.
+
+    The editor's lock is let go before the reload, so a newer save can land
+    and load meanwhile. What runs is that newer one, made from the
+    blueprint here, and it keeps counting as made from it.
+    """
+    plain = {"alias": "Kitchen motion light", **_KITCHEN_FILLED_IN}
+
+    await async_reload(
+        hass, kind_of(AUTOMATION_DOMAIN), "1700000000000", Context(), saved=plain
+    )
+
+    assert _KITCHEN in automations_with_blueprint(hass, MOTION_LIGHT_PATH)
+
+
 async def test_take_control_of_a_script(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:

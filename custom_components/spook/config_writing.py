@@ -79,6 +79,7 @@ except ImportError:
         PLATFORM_SCHEMA as SCENE_SCHEMA,
     )
 
+from .core_compat import async_set_raw_blueprint_inputs
 from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
 from .llm_tools import error
@@ -494,6 +495,15 @@ def _blueprint_of(config: Any) -> str | None:
     return None
 
 
+def _running(hass: HomeAssistant, kind: Kind, key: str) -> Any | None:
+    """Return the automation or script running for this key, if there is one."""
+    if (entity_id := entity_id_of(hass, kind, key)) is None:
+        return None
+    if (component := hass.data.get(DATA_INSTANCES, {}).get(kind.domain)) is None:
+        return None
+    return component.get_entity(entity_id)
+
+
 async def _async_follow_blueprint(
     hass: HomeAssistant, kind: Kind, key: str, saved: dict[str, Any]
 ) -> None:
@@ -509,12 +519,7 @@ async def _async_follow_blueprint(
     Nothing else of it changes. It stays on or off, keeps running what it
     runs, and a reload that failed leaves it alone.
     """
-    if (
-        kind.domain == SCENE_DOMAIN
-        or (entity_id := entity_id_of(hass, kind, key)) is None
-        or (component := hass.data.get(DATA_INSTANCES, {}).get(kind.domain)) is None
-        or (entity := component.get_entity(entity_id)) is None
-    ):
+    if kind.domain == SCENE_DOMAIN or (entity := _running(hass, kind, key)) is None:
         return
 
     # Compared with what runs, not with what the file held: that is what
@@ -522,18 +527,30 @@ async def _async_follow_blueprint(
     if entity.referenced_blueprint == (wanted := _blueprint_of(saved)):
         return
 
-    if wanted is None:
-        entity.raw_blueprint_inputs = None
-        return
+    inputs: dict[str, Any] | None = None
+    if wanted is not None:
+        if (blueprints := hass.data.get(BLUEPRINT_DOMAIN, {}).get(kind.domain)) is None:
+            return
+        try:
+            filled_in = await blueprints.async_inputs_from_config(deepcopy(saved))
+        except HomeAssistantError:
+            return
+        inputs = filled_in.config_with_inputs
 
-    blueprints = hass.data.get(BLUEPRINT_DOMAIN, {}).get(kind.domain)
-    if blueprints is None:
-        return
-    try:
-        inputs = await blueprints.async_inputs_from_config(deepcopy(saved))
-    except HomeAssistantError:
-        return
-    entity.raw_blueprint_inputs = inputs.config_with_inputs
+    # The editor's lock is let go before the reload, so a newer save can
+    # have landed, and loaded, since. Only while the file still holds what
+    # was saved is it the saved one that runs. Under the lock, with nothing
+    # awaited between the look and the change, no save lands in between.
+    async with mutation_lock(hass, kind):
+        current = await async_read(hass, kind)
+        if not isinstance(current, dict | list) or not isinstance(
+            now := stored(hass, kind, current, key), dict
+        ):
+            return
+        if without_id(now) != without_id(saved):
+            return
+        if (entity := _running(hass, kind, key)) is not None:
+            async_set_raw_blueprint_inputs(entity, inputs)
 
 
 async def async_reload(
