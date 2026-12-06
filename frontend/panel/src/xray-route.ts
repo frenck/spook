@@ -239,7 +239,8 @@ export const readRoute = (
         reach: {
           status: said.status,
           by: titleOf(said.entry_id, said.source),
-          last: said.measured.at === null,
+          // A box never says when, so that says nothing of hearing it now.
+          last: said.measured.at === null && !BOX_SOURCES.has(said.source),
         },
       }),
     ...(state === "between" &&

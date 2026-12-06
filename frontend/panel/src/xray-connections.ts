@@ -692,6 +692,10 @@ export const readConnections = (
   }
 
   const protocols: ProtocolSummary[] = [];
+  // The oldest reading of each network that says when. A reading that never
+  // does, like a box's own word, has no age to give: it is left out, not
+  // counted as the oldest, and does not hide the dated ones beside it.
+  const datedOldest = new Map<Protocol, XrayMeasured>();
   for (const protocol of PROTOCOLS) {
     const talking = [...devices.values()].filter(
       (device) => device.way === protocol,
@@ -706,6 +710,12 @@ export const readConnections = (
       ...links.filter((link) => link.protocol === protocol && carries(link)),
       ...signals.filter((signal) => signal.protocol === protocol),
     ];
+    const dated = oldestOf(
+      readings.filter((reading) => reading.measured.at !== null),
+    );
+    if (dated !== undefined) {
+      datedOldest.set(protocol, dated);
+    }
     protocols.push({
       protocol,
       devices: talking.length,
@@ -767,25 +777,16 @@ export const readConnections = (
     }))
     .sort((one, other) => one.title.localeCompare(other.title));
 
-  // A network that never says when, like a box that keeps its own word, has
-  // no age to give: it is left out, not counted as the oldest.
-  const dated = protocols.filter(
-    (summary) => summary.measured !== undefined && summary.measured.at !== null,
-  );
   let oldest: Connections["oldest"];
-  for (const summary of dated) {
-    if (
-      summary.measured !== undefined &&
-      (oldest === undefined ||
-        olderFirst(summary.measured, oldest.measured) < 0)
-    ) {
-      oldest = { protocol: summary.protocol, measured: summary.measured };
+  for (const [protocol, measured] of datedOldest) {
+    if (oldest === undefined || olderFirst(measured, oldest.measured) < 0) {
+      oldest = { protocol, measured };
     }
   }
   // At least, when any network only says at least: that one may be older.
   if (
     oldest !== undefined &&
-    dated.some((summary) => summary.measured?.exact === false)
+    [...datedOldest.values()].some((measured) => measured.exact === false)
   ) {
     oldest = { ...oldest, measured: { ...oldest.measured, exact: false } };
   }

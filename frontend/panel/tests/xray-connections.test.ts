@@ -1774,6 +1774,18 @@ describe("a box every device talks to directly, like an Overkiz box", () => {
     });
   });
 
+  it("keeps the dated readings of a network a box also says something of", () => {
+    // A TaHoma with Zigbee says nothing of when, next to ZHA that does.
+    const connections = read([
+      io("blinds", { protocol: "zigbee", strength: "medium", value: 58 }),
+    ]);
+
+    expect(connections.oldest).toEqual({
+      protocol: "zigbee",
+      measured: TWO_HOURS_AGO,
+    });
+  });
+
   it("draws its devices on io-homecontrol, heard, without a line", () => {
     const connections = read([
       io("blinds", { strength: "medium", value: 58 }),

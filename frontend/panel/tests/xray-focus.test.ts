@@ -1091,6 +1091,46 @@ describe("the way home, as measured", () => {
     expect(read.state).toBe("listen_only");
   });
 
+  it("never says a box's word on a device it cannot reach is only its last", () => {
+    const overkiz = {
+      protocol: "io_homecontrol",
+      integration: "overkiz",
+      entry_id: "overkiz-entry",
+      title: "TaHoma",
+      problem: null,
+      listen_only: [],
+    };
+    const read = readRoute(
+      focusOf({
+        device: device("blinds"),
+        route_sources: [overkiz],
+        signals: [
+          {
+            device: "blinds",
+            node: "io://1234-5678-6508/6380765",
+            protocol: "io_homecontrol",
+            source: "overkiz",
+            entry_id: "overkiz-entry",
+            strength: null,
+            value: null,
+            unit: null,
+            rssi: null,
+            // A box never says when, also while Home Assistant hears it fine.
+            measured: { at: null, exact: false },
+            status: "unreachable",
+          },
+        ],
+      }),
+      undefined,
+    );
+
+    expect(read.reach).toEqual({
+      status: "unreachable",
+      by: "TaHoma",
+      last: false,
+    });
+  });
+
   it("keeps the networks that could not be read", () => {
     const focus = focusOf({
       device: device("lamp"),
