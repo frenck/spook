@@ -13,6 +13,11 @@ import { canDraw, drawIcon, type IconDrawing } from "../home-assistant-icons";
 const props = defineProps<{
   /** Like `mdi:hammer`. */
   icon?: string;
+  /**
+   * How to draw it, for who has that already, like the Icons tab for the
+   * `my:` icons: then nothing is asked.
+   */
+  drawn?: IconDrawing;
 }>();
 
 const drawing = shallowRef<IconDrawing>();
@@ -21,9 +26,13 @@ const drawing = shallowRef<IconDrawing>();
 const loading = shallowRef(false);
 
 watch(
-  () => props.icon,
-  async (icon) => {
-    drawing.value = undefined;
+  () => [props.icon, props.drawn] as const,
+  async ([icon, drawn]) => {
+    drawing.value = drawn;
+    if (drawn) {
+      loading.value = false;
+      return;
+    }
     if (!canDraw(icon)) {
       loading.value = false;
       return;
@@ -32,7 +41,7 @@ watch(
     loading.value = true;
     const found = await drawIcon(icon);
     // Another icon was asked for meanwhile, like while typing.
-    if (props.icon !== icon) {
+    if (props.icon !== icon || props.drawn) {
       return;
     }
     drawing.value = found;

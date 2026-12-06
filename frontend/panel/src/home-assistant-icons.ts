@@ -253,9 +253,15 @@ const customOptions = async (
 /**
  * Every icon to pick from: Spook's own first, then Material Design Icons,
  * then the other sets by prefix, each in the order its set lists them.
+ * Leaves out the sets of the prefixes in `without`, for who has their list
+ * from elsewhere, like the Icons tab its `my:` icons.
  */
-export const loadIconOptions = async (): Promise<IconOption[]> => {
-  const sets = Object.entries(customIconSets());
+export const loadIconOptions = async ({
+  without = [],
+}: { without?: readonly string[] } = {}): Promise<IconOption[]> => {
+  const sets = Object.entries(customIconSets()).filter(
+    ([prefix]) => !without.includes(prefix),
+  );
   const others = sets
     .filter(([prefix]) => prefix !== SPOOK_PREFIX)
     .sort(([a], [b]) => a.localeCompare(b));
@@ -274,17 +280,17 @@ export const loadIconOptions = async (): Promise<IconOption[]> => {
  * keyword, in any case. Those with every word in the name come first, the
  * rest keep the order they were listed in.
  */
-export const searchIcons = (
-  options: IconOption[],
+export const searchIcons = <Option extends IconOption>(
+  options: Option[],
   search: string,
-): IconOption[] => {
+): Option[] => {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) {
     return options;
   }
 
-  const byName: IconOption[] = [];
-  const byKeyword: IconOption[] = [];
+  const byName: Option[] = [];
+  const byKeyword: Option[] = [];
   for (const option of options) {
     const inName = (word: string) => option.icon.includes(word);
     if (words.every(inName)) {

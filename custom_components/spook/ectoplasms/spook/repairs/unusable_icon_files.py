@@ -5,10 +5,9 @@ from __future__ import annotations
 from ....const import DOMAIN, LOGGER
 from ....local_icons import (
     LOCAL_ICONS_FOLDER,
-    LOCAL_PREFIX,
     async_follow_local_icons,
     async_get_local_icons,
-    suggest_icon_name,
+    meant_icon,
 )
 from ....repairs import AbstractSpookRepair, CouldNotLook
 
@@ -52,16 +51,12 @@ class SpookRepair(AbstractSpookRepair):
             return
 
         for file, reason in found.unusable.items():
-            # The icon it is meant to be: for a name no icon can have, the
-            # one it would be once renamed.
-            stem = file.rsplit(".", 1)[0]
-            name = suggest_icon_name(stem) or stem
             self.async_create_issue(
                 issue_id=file,
                 translation_placeholders={
                     "file": file,
                     "folder": LOCAL_ICONS_FOLDER,
-                    "icon": f"{LOCAL_PREFIX}:{name}",
+                    "icon": meant_icon(file),
                     "reason": reason,
                 },
             )

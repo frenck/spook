@@ -23,6 +23,7 @@ import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves
 import type { HappinessThing } from "@spook/shared/websocket/happiness-list-things";
 import type { Inventory } from "@spook/shared/websocket/inventory-list";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
+import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -368,6 +369,16 @@ export const homeAssistant = (
     /** Set to make `spook/xray/subscribe` fail with this error. */
     refuseXraySubscribe: undefined as
       { code: string; message: string } | undefined,
+    /** What `spook/local_icons/inspect` answers: no folder. */
+    localIcons: {
+      folder: "spook/icons",
+      folder_exists: false,
+      icons: [],
+      unusable: [],
+    } as LocalIconsInspected,
+    /** Set to make `spook/local_icons/inspect` fail with this error. */
+    refuseLocalIcons: undefined as
+      { code: string; message: string } | undefined,
     /** Every image uploaded, by ID, like Home Assistant's image upload. */
     images: {} as Record<string, { name: string; content_type: string }>,
     /** Set to make an image upload fail with this HTTP status. */
@@ -656,6 +667,11 @@ export const homeAssistant = (
         return structuredClone(state.xrayEnergy);
       case "spook/xray/energy_today":
         return structuredClone(state.xrayEnergyToday);
+      case "spook/local_icons/inspect":
+        if (state.refuseLocalIcons) {
+          throw state.refuseLocalIcons;
+        }
+        return structuredClone(state.localIcons);
       case "recorder/statistics_during_period":
         if (state.refusePowerHours) {
           throw state.refusePowerHours;

@@ -16,14 +16,17 @@ from typing import TYPE_CHECKING
 from custom_components.spook import icon_search, static_files
 from custom_components.spook.ectoplasms.homeassistant.tools import search_icons
 from custom_components.spook.icon_search import keyword_language, split_keywords
+from custom_components.spook.local_icons import async_setup_local_icons
 import pytest
 from tests.icon_helpers import install_frontend, uninstall_frontend
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
     from pathlib import Path
 
     from pytest_homeassistant.common import MockUser
 
+    from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
     from .conftest import CallTool
@@ -262,3 +265,51 @@ async def test_a_cancelled_search_leaves_the_read_to_the_next(
     result = await call(_TOOL, hass_admin_user, queries=["lamp"])
 
     assert "mdi:lamp" in _icons(result)
+
+
+_BOAT = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+    '<path d="M2 20h20l-3-6H5z"/></svg>'
+)
+
+
+@pytest.fixture
+async def own_icons(hass: HomeAssistant, tmp_path: Path) -> AsyncIterator[None]:
+    """Put a `my:` icon in the configuration, and one file that is no icon."""
+    hass.config.config_dir = str(tmp_path / "config")
+
+    def _write() -> None:
+        folder = tmp_path / "config" / "spook" / "icons"
+        folder.mkdir(parents=True)
+        (folder / "sail-boat.svg").write_text(_BOAT)
+        (folder / "broken-boat.svg").write_text("<svg")
+
+    await hass.async_add_executor_job(_write)
+    unload = await async_setup_local_icons(hass)
+    yield
+    unload()
+
+
+@pytest.mark.usefixtures("frontend", "bundle", "own_icons")
+async def test_own_icons_are_found_by_name(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a `my:` icon is found by the words of its name, a broken file not."""
+    result = await call(_TOOL, hass_admin_user, queries=["sail boat"])
+
+    assert _icons(result)[0] == "my:sail-boat"
+    assert result.data["results"][0] == {"icon": "my:sail-boat", "keywords": []}
+
+    broken = await call(_TOOL, hass_admin_user, queries=["broken boat"])
+    assert "my:broken-boat" not in _icons(broken)
+
+
+@pytest.mark.usefixtures("frontend", "own_icons")
+async def test_own_icons_are_left_out_without_the_bundle(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test without the bundle, nothing draws a `my:` icon, so none is found."""
+    result = await call(_TOOL, hass_admin_user, queries=["sail boat"])
+
+    assert "my:sail-boat" not in _icons(result)
+    assert "'my:'" in result.data["hint"]

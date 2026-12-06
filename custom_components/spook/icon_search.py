@@ -4,7 +4,8 @@ An assistant that sets an icon guesses its name, and a guessed `mdi:` name
 is drawn as nothing at all. This finds the real names by the words people
 use: in the name, and in the keywords the icon picker searches.
 
-Two sets. Spook's own `spook:` icons, a file a family in `icon_sets/spook/`
+Three sets. The person's own `my:` icons, the SVG files in `spook/icons/`,
+by their name only: they have no keywords yet. Spook's own `spook:` icons, a file a family in `icon_sets/spook/`
 with their English keywords, and the keywords Weblate translates in
 `icon_sets/keywords/`. That folder is a link to `design/icons/keywords/`,
 where Weblate writes: the release zip follows the link, so the files ship
@@ -26,6 +27,7 @@ from typing import TYPE_CHECKING, Final
 
 from .const import LOGGER
 from .icon_checking import MDI_PREFIX, SPOOK_PREFIX, frontend_static_folder
+from .local_icons import LOCAL_PREFIX
 from .word_matching import (
     PREFIX_MIN_LENGTH,
     WordField,
@@ -232,6 +234,20 @@ def read_icon_sets(language: str, *, with_spook: bool) -> IconSets:
         has_spook=spook is not None,
         has_mdi=mdi is not None,
         haystacks=tuple(map(_haystack, icons)),
+    )
+
+
+def with_local_icons(icon_sets: IconSets, names: Iterable[str]) -> IconSets:
+    """Return the icons to search, with the `my:` icons of these names first.
+
+    Read every time, not with the rest: a file can come or go at any moment.
+    """
+    local = tuple(Icon(LOCAL_PREFIX, name, None, (), ()) for name in sorted(names))
+    return IconSets(
+        icons=(*local, *icon_sets.icons),
+        has_spook=icon_sets.has_spook,
+        has_mdi=icon_sets.has_mdi,
+        haystacks=(*map(_haystack, local), *icon_sets.haystacks),
     )
 
 
