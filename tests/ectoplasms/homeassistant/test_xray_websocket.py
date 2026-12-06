@@ -274,9 +274,9 @@ async def test_what_one_automation_reaches(
         er.async_get(hass)
         .async_get_or_create(
             "light",
-            "hue",
+            "deconz",
             "lamp",
-            config_entry=hass.config_entries.async_entries("hue")[0],
+            config_entry=hass.config_entries.async_entries("deconz")[0],
             device_id=lamp_id,
         )
         .entity_id
