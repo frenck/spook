@@ -18,10 +18,14 @@ import { focusPath } from "../../xray-focus";
 import {
   roomsInOrder,
   type PlaceDevice,
-  type PlaceLooseEntity,
   type PlaceReading,
 } from "../../xray-place";
-import { ROLE_ICONS, roomSentence } from "../../xray-place-words";
+import {
+  deviceLine,
+  looseLine,
+  ROLE_ICONS,
+  roomSentence,
+} from "../../xray-place-words";
 
 const props = defineProps<{
   reading: PlaceReading;
@@ -35,27 +39,6 @@ const route = useRoute();
 const language = computed(() => hass.value.language || "en");
 
 const rooms = computed(() => roomsInOrder(props.reading, props.overview));
-
-// In the words of this page, where "it" is the automation or script: the
-// device page's "Acts on it" would say the device acts on it.
-const roleWords = (roles: PlaceDevice["roles"]) =>
-  roles.map((role) => t(`xray.uses.place.row_roles.${role}`)).join(" · ");
-
-/** What a device row says: what it does with it, and how it gets there. */
-const deviceLine = (row: PlaceDevice) =>
-  [
-    row.roles.length > 0
-      ? roleWords(row.roles)
-      : t("xray.uses.device.how_unknown"),
-    ...(row.stepped ? [t("xray.uses.place.stepped")] : []),
-  ].join(" · ");
-
-const looseLine = (entity: PlaceLooseEntity) =>
-  entity.known
-    ? entity.roles.length > 0
-      ? roleWords(entity.roles)
-      : t("xray.uses.device.how_unknown")
-    : t("xray.uses.place.gone_entity");
 
 const toDevice = (row: PlaceDevice) => ({
   path: focusPath(row.device.id),
@@ -134,7 +117,7 @@ const roomTitle = (shown: (typeof rooms.value)[number]) =>
                 {{ row.device.name }}
               </span>
               <span class="block text-[13px] text-(--xray-muted)">
-                {{ deviceLine(row) }}
+                {{ deviceLine(row, t) }}
               </span>
             </span>
             <span class="flex shrink-0 gap-1" aria-hidden="true">
@@ -189,7 +172,7 @@ const roomTitle = (shown: (typeof rooms.value)[number]) =>
                 {{ row.device.name }}
               </span>
               <span class="block text-[13px] text-(--xray-muted)">
-                {{ deviceLine(row) }}
+                {{ deviceLine(row, t) }}
               </span>
             </span>
           </RouterLink>
@@ -210,7 +193,7 @@ const roomTitle = (shown: (typeof rooms.value)[number]) =>
               {{ entityName(entity.entityId) }}
             </span>
             <span class="block text-[13px] text-(--xray-muted)">
-              {{ looseLine(entity) }}
+              {{ looseLine(entity, t) }}
             </span>
           </span>
         </li>

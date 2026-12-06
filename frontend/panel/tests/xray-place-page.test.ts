@@ -372,7 +372,7 @@ describe("one automation or script under the Who uses it lens", () => {
     expect(corner.text()).not.toContain("xray.corner.give");
   });
 
-  it("keeps what starts it, checks and changes in the side, for a phone without the strip on the picture", async () => {
+  it("keeps what starts it, checks and changes in the side, below md where the strip on the picture would lie under the lens switch", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PICTURE);
     await flushPromises();
@@ -380,5 +380,52 @@ describe("one automation or script under the Who uses it lens", () => {
     const strip = wrapper.find("[data-xray-place-side-strip]");
     expect(strip.exists()).toBe(true);
     expect(strip.text()).toContain("Remote");
+    // Exactly one of the two shows at any width: md is where the lens
+    // switch moves from under the crumb to the middle of the bar.
+    expect(strip.classes()).toContain("md:hidden");
+    expect(
+      wrapper.find("[data-xray-place-over] [data-xray-place-strip]").classes(),
+    ).toContain("max-md:hidden");
+  });
+
+  it("names what it changes outside the house in the side of the picture, in the list's words", async () => {
+    const reach = answer();
+    reach.entities = [
+      {
+        entity_id: "input_boolean.guests",
+        device: null,
+        area: null,
+        known: true,
+        roles: ["does"],
+      },
+    ];
+    const fake = home(reach);
+    fake.hass.states["input_boolean.guests"] = {
+      entity_id: "input_boolean.guests",
+      state: "off",
+      attributes: { friendly_name: "Guests" },
+      last_changed: "2026-12-05T23:12:00+00:00",
+      last_updated: "2026-12-05T23:12:00+00:00",
+    };
+    const { wrapper } = await mountPanel(fake.hass, PICTURE);
+    await flushPromises();
+
+    const outside = wrapper.find("[data-xray-place-side-outside]");
+    expect(outside.exists()).toBe(true);
+    expect(outside.text()).toContain("xray.uses.place.outside_title");
+    const helper = outside.find(
+      '[data-xray-place-entity="input_boolean.guests"]',
+    );
+    expect(helper.text()).toContain("Guests");
+    expect(helper.text()).toContain("xray.uses.place.row_roles.does");
+    wrapper.unmount();
+
+    // The list names it itself: not twice on one screen.
+    const list = await mountPanel(fake.hass, PAGE);
+    await flushPromises();
+    expect(list.wrapper.find("[data-xray-place-outside]").exists()).toBe(true);
+    expect(list.wrapper.find("[data-xray-place-side-outside]").exists()).toBe(
+      false,
+    );
   });
 });

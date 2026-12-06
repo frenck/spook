@@ -14,7 +14,9 @@ import { shareBand } from "./xray-hub";
 import { someNames } from "./xray-hub-words";
 import {
   PLACE_ROLES,
+  type PlaceDevice,
   type PlaceHub,
+  type PlaceLooseEntity,
   type PlaceReading,
   type PlaceRoom,
 } from "./xray-place";
@@ -24,6 +26,37 @@ export const ROLE_ICONS: Record<XrayReachRole, string> = {
   starts: "i-mdi-play",
   checks: "i-mdi-eye-outline",
   does: "i-mdi-lightning-bolt",
+};
+
+/**
+ * What it does with one thing, in the words of this page, where "it" is the
+ * automation or script: the device page's "Acts on it" would say the device
+ * acts on it.
+ */
+export const roleWords = (
+  roles: readonly XrayReachRole[],
+  t: Translate,
+): string =>
+  roles.map((role) => t(`xray.uses.place.row_roles.${role}`)).join(" · ");
+
+/** What a device row says: what it does with it, and how it gets there. */
+export const deviceLine = (row: PlaceDevice, t: Translate): string =>
+  [
+    row.roles.length > 0
+      ? roleWords(row.roles, t)
+      : t("xray.uses.device.how_unknown"),
+    ...(row.stepped ? [t("xray.uses.place.stepped")] : []),
+  ].join(" · ");
+
+/** What a row of an entity without a device says, or that it is gone. */
+export const looseLine = (entity: PlaceLooseEntity, t: Translate): string => {
+  if (!entity.known) {
+    return t("xray.uses.place.gone_entity");
+  }
+
+  return entity.roles.length > 0
+    ? roleWords(entity.roles, t)
+    : t("xray.uses.device.how_unknown");
 };
 
 /** What starts it, or what it checks: a few names, then "and others". */

@@ -15,7 +15,13 @@ import { deviceIcon } from "../../xray-area-icons";
 import { focusPath } from "../../xray-focus";
 import type { PlaceDevice } from "../../xray-place";
 import { ROLE_ICONS } from "../../xray-place-words";
-import { PLACE_CHIP_GAP_X, PLACE_CHIP_GAP_Y } from "../../xray-place-layout";
+import {
+  PLACE_CHIP_GAP_X,
+  PLACE_CHIP_GAP_Y,
+  PLACE_MARK,
+  PLACE_MARK_GAP,
+  PLACE_MARK_OVERHANG,
+} from "../../xray-place-layout";
 
 defineProps<{ devices: readonly PlaceDevice[] }>();
 const t = useStrings();
@@ -60,12 +66,17 @@ const labelOf = (row: PlaceDevice) =>
       <span
         v-if="row.roles.length > 0"
         class="xray-place-marks"
+        :style="{
+          right: `-${PLACE_MARK_OVERHANG}px`,
+          gap: `${PLACE_MARK_GAP}px`,
+        }"
         aria-hidden="true"
       >
         <span
           v-for="role in row.roles"
           :key="role"
           class="xray-place-mark"
+          :style="{ width: `${PLACE_MARK}px`, height: `${PLACE_MARK}px` }"
           :data-role="role"
         >
           <UIcon :name="ROLE_ICONS[role]" class="size-2.5" />

@@ -102,11 +102,11 @@ const home = (state: XrayDevice["state"] = "ok") => {
   fake.state.xrayImpact.behind.devices = [...LAMPS];
   fake.state.xrayImpact.behind.another_network = ["tv"];
   fake.state.xrayImpact.behind.uses.automation = [
-    place("night", { roles: ["starts"], devices: ["lamp0"] }),
+    place("automation.night", { roles: ["starts"], devices: ["lamp0"] }),
     place("cast", { roles: ["does"], devices: ["tv"], another_network: true }),
   ];
   fake.state.xrayImpact.behind.reached.script = [
-    place("path", {
+    place("script.path", {
       roles: ["checks"],
       through: [{ kind: "area", id: "landing", name: "Landing" }],
       devices: ["lamp1"],
@@ -292,9 +292,9 @@ describe("a hub under the Who uses it lens", () => {
     const { wrapper } = await mountPanel(hass, PAGE);
 
     const night = wrapper.find(
-      "[data-xray-hub-section=starts] [data-xray-impact-place=night]",
+      "[data-xray-hub-section=starts] [data-xray-impact-place='automation.night']",
     );
-    expect(night.attributes("href")).toContain("/xray/place/night");
+    expect(night.attributes("href")).toContain("/xray/place/automation.night");
     expect(night.attributes("href")).toContain("lens=who_uses");
   });
 

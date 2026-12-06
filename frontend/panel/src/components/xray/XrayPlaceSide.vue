@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Beside one automation or script, in words: how much of what it touches
- * talks through one hub, what leans on each hub if it went away, the
- * scripts it calls, what I am not sure of, and how I read it.
+ * talks through one hub, what leans on each hub if it went away, what it
+ * touches outside the house, the scripts it calls, what I am not sure of,
+ * and how I read it.
  *
  * Never a forecast: a hub row says what of this place is behind it, in the
  * words of the hub's own page, not what "would not start". Nothing here
@@ -19,8 +20,10 @@ import { deviceIcon } from "../../xray-area-icons";
 import { focusPath } from "../../xray-focus";
 import { placePath, type PlaceHub, type PlaceReading } from "../../xray-place";
 import {
+  deviceLine,
   ghostSentence,
   hubLines,
+  looseLine,
   unsureSentence,
 } from "../../xray-place-words";
 import SpookGhost from "../SpookGhost.vue";
@@ -31,12 +34,23 @@ const props = defineProps<{
   hubName: (hub: PlaceHub) => string;
   /** Where Home Assistant shows its last run, when it keeps one. */
   lastRun?: string;
+  /**
+   * With it, what it touches outside the house is named here: the picture
+   * has no room for it. The list names it itself.
+   */
+  entityName?: (entityId: string) => string;
 }>();
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 
 const ghost = computed(() => ghostSentence(props.reading, props.hubName, t));
+
+/** A device under Who uses it, the view kept. */
+const toDevice = (id: string) => ({
+  path: focusPath(id),
+  query: { ...keptQuery(route.query), lens: "who_uses" },
+});
 
 /** A hub's own page under Who uses it: If it went away. */
 const toHub = (hub: PlaceHub) => ({
@@ -117,6 +131,64 @@ const openPage = (event: MouseEvent, path: string) => {
           aria-hidden="true"
         />
       </RouterLink>
+    </section>
+
+    <section
+      v-if="
+        entityName && (reading.outside.length > 0 || reading.loose.length > 0)
+      "
+      data-xray-place-side-outside
+    >
+      <h3
+        class="mb-1 text-[12px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.uses.place.outside_title") }}
+      </h3>
+      <p class="mb-1 text-[13px] text-muted">
+        {{ t("xray.uses.place.outside_text") }}
+      </p>
+      <RouterLink
+        v-for="row in reading.outside"
+        :key="row.device.id"
+        :to="toDevice(row.device.id)"
+        class="group flex items-start gap-3 border-b border-default py-2.5 last:border-b-0"
+        :data-xray-place-device="row.device.id"
+      >
+        <UIcon
+          :name="deviceIcon(row.device)"
+          class="mt-0.5 size-4 shrink-0 text-muted"
+          aria-hidden="true"
+        />
+        <span class="min-w-0 flex-1 text-[13px] leading-snug">
+          <strong class="block font-semibold text-highlighted">
+            {{ row.device.name }}
+          </strong>
+          <span class="block text-muted">{{ deviceLine(row, t) }}</span>
+        </span>
+        <UIcon
+          name="i-mdi-chevron-right"
+          class="mt-0.5 size-4 shrink-0 text-dimmed group-hover:text-default"
+          aria-hidden="true"
+        />
+      </RouterLink>
+      <p
+        v-for="entity in reading.loose"
+        :key="entity.entityId"
+        class="flex items-start gap-3 border-b border-default py-2.5 text-[13px] leading-snug last:border-b-0"
+        :data-xray-place-entity="entity.entityId"
+      >
+        <UIcon
+          name="i-mdi-shape-outline"
+          class="mt-0.5 size-4 shrink-0 text-muted"
+          aria-hidden="true"
+        />
+        <span class="min-w-0 flex-1">
+          <strong class="block font-semibold text-highlighted">
+            {{ entityName(entity.entityId) }}
+          </strong>
+          <span class="block text-muted">{{ looseLine(entity, t) }}</span>
+        </span>
+      </p>
     </section>
 
     <section v-if="reading.calls.length > 0" data-xray-place-calls>

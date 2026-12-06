@@ -17,6 +17,14 @@ import {
   tracePath,
 } from "../src/xray-place";
 import {
+  PLACE_CHIP,
+  PLACE_CHIP_GAP_X,
+  PLACE_MARK_GAP,
+  PLACE_MARK_OVERHANG,
+  PLACE_MARKS_APART,
+  placeMarksWidth,
+} from "../src/xray-place-layout";
+import {
   changesLine,
   ghostSentence,
   headLine,
@@ -339,6 +347,24 @@ describe("its words", () => {
     expect(unsureSentence("something_new", t)).toBe(
       "xray.uses.place.unsure.other",
     );
+  });
+});
+
+describe("its icons", () => {
+  it("leaves room between two icons for every mark of both", () => {
+    // Where the marks of an icon lie: past its right edge, and with every
+    // role, back past its left edge.
+    const marks = (left: number, roles: number) => {
+      const right = left + PLACE_CHIP + PLACE_MARK_OVERHANG;
+      return { left: right - placeMarksWidth(roles), right };
+    };
+    const first = marks(0, 3);
+    const second = marks(PLACE_CHIP + PLACE_CHIP_GAP_X, 3);
+
+    // A light it starts on, checks and changes, beside another: apart, so
+    // each reads as its own, not as one row of six.
+    expect(second.left - first.right).toBeGreaterThanOrEqual(PLACE_MARKS_APART);
+    expect(PLACE_MARKS_APART).toBeGreaterThan(PLACE_MARK_GAP);
   });
 });
 

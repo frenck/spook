@@ -100,16 +100,16 @@ const home = () => {
     ],
   });
   fake.state.xrayImpact.uses.automation = [
-    place("night", {
+    place("automation.night", {
       name: "Stair lights at night",
       roles: ["starts", "checks", "does"],
       device: true,
       edit_url: "/config/automation/edit/night",
     }),
-    place("odd", { name: "Odd steps", device: true }),
+    place("automation.odd", { name: "Odd steps", device: true }),
   ];
   fake.state.xrayImpact.uses.script = [
-    place("path", {
+    place("script.path", {
       name: "Night path",
       roles: ["checks"],
       through: [{ kind: "area", id: "landing", name: "Landing" }],
@@ -191,13 +191,15 @@ describe("one device under the Who uses it lens", () => {
       groups.map((group) => group.attributes("data-xray-impact-group")),
     ).toEqual(["starts", "checks", "shows", "builds", "names"]);
     // Starts, checks and acts on it: one place, under Starts only.
-    expect(wrapper.findAll("[data-xray-impact-place=night]")).toHaveLength(1);
-    expect(wrapper.find("[data-xray-impact-place=night]").text()).toContain(
-      "xray.uses.device.also",
-    );
-    expect(wrapper.find("[data-xray-impact-place=odd]").text()).toContain(
-      "xray.uses.device.how_unknown",
-    );
+    expect(
+      wrapper.findAll("[data-xray-impact-place='automation.night']"),
+    ).toHaveLength(1);
+    expect(
+      wrapper.find("[data-xray-impact-place='automation.night']").text(),
+    ).toContain("xray.uses.device.also");
+    expect(
+      wrapper.find("[data-xray-impact-place='automation.odd']").text(),
+    ).toContain("xray.uses.device.how_unknown");
   });
 
   it("counts a place with three roles once beside it too", async () => {
@@ -217,15 +219,17 @@ describe("one device under the Who uses it lens", () => {
     const { wrapper } = await mountPanel(hass, PAGE);
 
     // Its editor is a button on that page, not this row.
-    const night = wrapper.find("[data-xray-impact-place=night]");
+    const night = wrapper.find("[data-xray-impact-place='automation.night']");
     expect(night.element.tagName).toBe("A");
-    expect(night.attributes("href")).toContain("/xray/place/night");
+    expect(night.attributes("href")).toContain("/xray/place/automation.night");
     expect(night.attributes("href")).toContain("lens=who_uses");
     expect(night.attributes("href")).toContain("view=list");
     // Also one without an editor: its page in X-ray is there all the same.
     expect(
-      wrapper.find("[data-xray-impact-place=odd]").attributes("href"),
-    ).toContain("/xray/place/odd");
+      wrapper
+        .find("[data-xray-impact-place='automation.odd']")
+        .attributes("href"),
+    ).toContain("/xray/place/automation.odd");
   });
 
   it("opens a script on its own page in X-ray", async () => {
@@ -233,8 +237,8 @@ describe("one device under the Who uses it lens", () => {
     const { wrapper } = await mountPanel(hass, PAGE);
 
     expect(
-      wrapper.find("[data-xray-impact-place=path]").attributes("href"),
-    ).toContain("/xray/place/path");
+      wrapper.find("[data-xray-impact-place='script.path']").attributes("href"),
+    ).toContain("/xray/place/script.path");
   });
 
   it("keeps a scene, group or dashboard going to Home Assistant", async () => {
@@ -283,7 +287,7 @@ describe("one device under the Who uses it lens", () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
 
-    const path = wrapper.find("[data-xray-impact-place=path]");
+    const path = wrapper.find("[data-xray-impact-place='script.path']");
     expect(path.attributes("data-off")).toBe("switched_off");
     expect(path.text()).toContain("xray.uses.device.off.switched_off");
     expect(path.text()).toContain("xray.uses.device.how.through");
@@ -334,14 +338,16 @@ describe("one device under the Who uses it lens", () => {
     state.xrayImpact.not_read.unsure = [
       {
         kind: "script",
-        id: "path",
+        id: "script.path",
         name: "Night path",
         unsure: ["worked_out_when_it_runs"],
       },
     ];
     const { wrapper } = await mountPanel(hass, PAGE);
 
-    expect(wrapper.findAll("[data-xray-impact-place=path]")).toHaveLength(1);
+    expect(
+      wrapper.findAll("[data-xray-impact-place='script.path']"),
+    ).toHaveLength(1);
     // Nothing left to doubt here: the block is not drawn.
     expect(
       wrapper.find("[data-xray-impact-side] [data-xray-uses-doubts]").exists(),
