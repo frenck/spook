@@ -873,6 +873,24 @@ async def test_a_script_called_by_its_own_action_is_known_after_a_rename(
     assert calls == ["script.morning"]
 
 
+async def test_a_script_renamed_after_the_read_is_called_by_its_new_entity_id(
+    hass: HomeAssistant,
+) -> None:
+    """Test a rename of the called script shows, though the caller is not read again."""
+    calls, _unsure = await _calls(hass, [{"action": "script.start"}])
+    assert calls == ["script.start"]
+
+    er.async_get(hass).async_update_entity(
+        "script.start", new_entity_id="script.morning"
+    )
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [call["id"] for call in reach["calls"]] == ["script.morning"]
+
+
 async def test_a_switched_off_script_removed_from_the_configuration_reads_as_known(
     hass: HomeAssistant,
 ) -> None:

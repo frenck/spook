@@ -1511,8 +1511,16 @@ def _async_calls(
     switched off: Home Assistant keeps the entry of a script that is gone.
     """
     entity_registry = er.async_get(hass)
+    # A script's own action is asked for now: its entity may have been
+    # renamed since the place was read.
+    by_key = {
+        entity_registry.async_get_entity_id(script.DOMAIN, script.DOMAIN, key)
+        or f"{script.DOMAIN}.{key}"
+        for key in place.calls_by_key
+    }
+
     calls: list[dict[str, Any]] = []
-    for script_id in sorted(place.calls):
+    for script_id in sorted(place.calls | by_key):
         called_place = usages.places.get((script.DOMAIN, script_id))
         switched_off = entity_registry.async_get(script_id)
         if switched_off is not None and switched_off.disabled_by is None:

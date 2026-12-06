@@ -18,7 +18,7 @@ import asyncio
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from functools import partial
-from typing import TYPE_CHECKING, Any, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple
 
 from homeassistant.components import automation, lovelace, script
 from homeassistant.core import HassJob, callback
@@ -1692,9 +1692,14 @@ class Place:  # pylint: disable=too-many-instance-attributes
     role_touches: Mapping[tuple[str, str], Mapping[Role, Touches | None]] = field(
         default_factory=dict
     )
-    #: The scripts an automation or script calls, by entity ID, as its
-    #: configuration names them: see `_scripts_called`.
+    #: The scripts an automation or script calls by their entity ID, as a
+    #: `script.turn_on` or `script.toggle` step targets them: see
+    #: `_scripts_called`.
     calls: frozenset[str] = frozenset()
+    #: The scripts it calls by their own action, by the key that action is
+    #: named after. Which entity has that key is asked when answering: a
+    #: rename does not change this configuration, so it is not read again.
+    calls_by_key: frozenset[str] = frozenset()
     #: Whether a template picks an action it calls when it runs.
     calls_worked_out: bool = False
 
@@ -1774,7 +1779,7 @@ async def async_read_automation_or_script(
             if raw_config
             else {}
         )
-        calls, calls_worked_out = _scripts_called(hass, entity)
+        called = _scripts_called(entity)
 
     return Place(
         kind=domain,
@@ -1791,8 +1796,9 @@ async def async_read_automation_or_script(
         touches=touches,
         roles=roles,
         role_touches=role_touches,
-        calls=calls,
-        calls_worked_out=calls_worked_out,
+        calls=called.by_entity_id,
+        calls_by_key=called.by_key,
+        calls_worked_out=called.worked_out,
     )
 
 
@@ -1804,12 +1810,21 @@ _RUNS_A_SCRIPT: Final = frozenset({"script.turn_on", "script.toggle"})
 _ACTION_KEYS: Final = ("action", "service", "service_template")
 
 
-def _scripts_called(hass: HomeAssistant, entity: Any) -> tuple[frozenset[str], bool]:
-    """Return the scripts an automation or script calls, by entity ID.
+class _ScriptsCalled(NamedTuple):
+    """The scripts an automation or script calls, see `_scripts_called`."""
 
-    A script's own action, like `script.wake_up`, and the scripts a
-    `script.turn_on` or `script.toggle` step targets by entity ID: not
-    the one `script.turn_off` stops. And whether a template may pick a
+    by_entity_id: frozenset[str]
+    by_key: frozenset[str]
+    worked_out: bool
+
+
+def _scripts_called(entity: Any) -> _ScriptsCalled:
+    """Return the scripts an automation or script calls, by entity ID and by key.
+
+    By key, a script's own action, like `script.wake_up`: Home Assistant
+    names it after the key, which stays when its entity is renamed. By
+    entity ID, the scripts a `script.turn_on` or `script.toggle` step
+    targets: not the one `script.turn_off` stops. And whether a template may pick a
     script when it runs: one in the action that may be a script's, or in
     the target of a step that runs one. `light.turn_{{ x }}` never is.
 
@@ -1818,10 +1833,10 @@ def _scripts_called(hass: HomeAssistant, entity: Any) -> tuple[frozenset[str], b
     """
     loaded = getattr(entity, "action_script", None) or getattr(entity, "script", None)
     if loaded is None:
-        return frozenset(), False
+        return _ScriptsCalled(frozenset(), frozenset(), worked_out=False)
 
-    entity_registry = er.async_get(hass)
     called: set[str] = set()
+    by_key: set[str] = set()
     worked_out = False
     for step in _steps_in(loaded.sequence):
         action = _text_of(
@@ -1839,18 +1854,13 @@ def _scripts_called(hass: HomeAssistant, entity: Any) -> tuple[frozenset[str], b
             continue
 
         if name not in _SCRIPT_ACTIONS:
-            # A script's own action has the name of its key, which stays
-            # when its entity is renamed.
-            called.add(
-                entity_registry.async_get_entity_id(script.DOMAIN, script.DOMAIN, name)
-                or action
-            )
+            by_key.add(name)
         elif action in _RUNS_A_SCRIPT:
             targeted, templated = _scripts_targeted(step)
             called |= targeted
             worked_out |= templated
 
-    return frozenset(called), worked_out
+    return _ScriptsCalled(frozenset(called), frozenset(by_key), worked_out=worked_out)
 
 
 def _steps_in(sequence: Any) -> Iterator[dict[str, Any]]:
