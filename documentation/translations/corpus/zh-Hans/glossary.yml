@@ -163,3 +163,6 @@ labels:
   Make preferred network:
     translation: "设定首选网络"
     reason: The button on a Thread network in the Thread settings (ui.panel.config.thread.thread_network_make_preferred). The automatic match missed it; the string is Home Assistant's own.
+  Location & customizations:
+    translation: "位置和自定义"
+    reason: The button under Settings > Tools > YAML that reloads the customizations (ui.panel.config.tools.tabs.yaml.section.reloading.core, frontend 20261125.5). The generated file has no entry for it yet; the string is Home Assistant's own.

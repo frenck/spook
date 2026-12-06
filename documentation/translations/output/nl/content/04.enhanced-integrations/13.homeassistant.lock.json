@@ -64,10 +64,9 @@
     },
     {
       "id": "repairs",
-      "hash": "d150a8fbab5282b7",
-      "source": "c691fb640438c57f",
+      "hash": "c31024e9d6a84649",
+      "source": "2473346b3aa8856f",
       "glossary": {
-        "Settings": "Instellingen",
         "area": "ruimte",
         "blueprint": "blueprint",
         "custom integration": "aangepaste integratie",
@@ -80,7 +79,7 @@
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-area-sensors",
@@ -103,9 +102,12 @@
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "80cc458b65e704c4",
-      "source": "08b2e5e9ffb14032",
+      "hash": "4276738725535827",
+      "source": "44284c389382bbb6",
       "glossary": {
+        "Location & customizations": "Locatie & aanpassingen",
+        "Settings": "Instellingen",
+        "Tools": "Hulpmiddelen",
         "attribute": "attribuut",
         "entity": "entiteit",
         "icon": "icoon",
@@ -115,7 +117,7 @@
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-helper-sources",
@@ -230,8 +232,8 @@
     },
     {
       "id": "empty-areas",
-      "hash": "3d50e78a82b04f37",
-      "source": "6bfa37fd3a8b4817",
+      "hash": "f76efd1760216f63",
+      "source": "2ffe8af21e2155dd",
       "glossary": {
         "Remove this empty area": "Verwijder deze lege ruimte",
         "Let me fix it myself": "Ik los het zelf op",
@@ -250,7 +252,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "empty-floors",
@@ -272,8 +274,8 @@
     },
     {
       "id": "unused-labels",
-      "hash": "1a56ef49c65369ed",
-      "source": "dbe4982453f9c784",
+      "hash": "c477f3341d8dee23",
+      "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "Verwijder dit ongebruikte label",
         "Let me fix it myself": "Ik los het zelf op",
@@ -281,12 +283,13 @@
         "area": "ruimte",
         "device": "apparaat",
         "entity": "entiteit",
+        "helper": "helper",
         "label": "label",
         "repair": "reparatie",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unused-blueprints",
@@ -307,12 +310,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "60e414fa6f080305",
-      "source": "67b92ab2bb408678",
+      "hash": "3189f209bd8948d9",
+      "source": "db4eabc835f123a3",
       "glossary": {
         "Let me do it myself": "Laat mij het zelf doen",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
-        "Settings": "Instellingen",
         "automation": "automatisering",
         "condition": "voorwaarde",
         "custom integration": "aangepaste integratie",
@@ -323,7 +325,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",
