@@ -659,8 +659,46 @@ describe("what a tile says, as drawn", () => {
     ).toBe(true);
     // Measured again the same: nothing changed, nothing laid out again.
     expect(
-      nextSaid(after, [[saidKey("garden", SPRINKLER, COLUMN_WIDTH), 20]], []),
+      nextSaid(
+        after,
+        [[saidKey("garden", SPRINKLER, COLUMN_WIDTH), 20]],
+        layoutHome(outside, short, squaresSaid(after)).tiles,
+      ),
     ).toBeUndefined();
+  });
+
+  it("forgets a sentence no area says any more, while the others measure the same", () => {
+    const outside = readHome(
+      home({ up: { a: 1 }, down: { b: 1 } }, { loose: { garden: 1 } }),
+    );
+    const said = (area: { id: string }) =>
+      area.id === "garden"
+        ? SPRINKLER
+        : area.id === "a"
+          ? "Lamp is off."
+          : undefined;
+    const before = new Map([
+      [saidKey("garden", SPRINKLER, COLUMN_WIDTH), 20],
+      [
+        saidKey(
+          "a",
+          "Lamp is off.",
+          tileOf(layoutHome(outside, said), "a").width,
+        ),
+        20,
+      ],
+    ]);
+
+    // The garden says nothing now; the lamp says the same, as tall.
+    const quiet = (area: { id: string }) =>
+      area.id === "a" ? "Lamp is off." : undefined;
+    const drawn = layoutHome(outside, quiet, squaresSaid(before));
+    const lamp = saidKey("a", "Lamp is off.", tileOf(drawn, "a").width);
+    const after = nextSaid(before, [[lamp, 20]], drawn.tiles);
+
+    // Not unchanged: the garden's warning is forgotten, said again it is
+    // measured again.
+    expect(after && [...after.keys()]).toEqual([lamp]);
   });
 
   it("draws the same house with nothing measured as with the guess", () => {

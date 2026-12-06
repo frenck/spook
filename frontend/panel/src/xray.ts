@@ -849,14 +849,17 @@ export const nextSaid = (
   measured: readonly (readonly [string, number])[],
   tiles: readonly PlacedTile[],
 ): Map<string, number> | undefined => {
-  if (!measured.some(([key, height]) => now.get(key) !== height)) {
-    return undefined;
-  }
-
   const saying = new Set(
     tiles.map((tile) => saidOf(saidKey(tile.area.id, tile.say, tile.width))),
   );
   const kept = [...now].filter(([key]) => saying.has(saidOf(key)));
+  // Forgetting is a change too: else a warning said again later would be
+  // laid out on the height it had before.
+  const forgot = kept.length < now.size;
+  if (!forgot && !measured.some(([key, height]) => now.get(key) !== height)) {
+    return undefined;
+  }
+
   return new Map([...kept, ...measured]);
 };
 
