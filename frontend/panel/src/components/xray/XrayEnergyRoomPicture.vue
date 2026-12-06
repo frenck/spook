@@ -6,7 +6,10 @@
  * Dragged, zoomed and fitted by hand, like the room under Rooms.
  *
  * On top of it, where it does not move along: where you are, the lenses,
- * Now or Today, zoom, and the legend.
+ * Now, Today or Always on, zoom, and the legend.
+ *
+ * Always on draws the same room: its number, its devices and its legend
+ * come through the slots `value`, `tile` and `legend`.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
@@ -17,6 +20,7 @@ import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
 import type { RoomLayout } from "../../xray-area";
+import type { EnergyShows } from "../../xray-energy-home";
 import type {
   EnergyDevice,
   EnergyGroupKey,
@@ -35,6 +39,8 @@ const props = defineProps<{
   area: { id: string; name: string; icon: string | null };
   floor: string | undefined;
   areaName: AreaName;
+  /** What the lens shows, when it is not what the reading is of. */
+  shows?: EnergyShows;
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -72,10 +78,15 @@ const underTheBar = computed(() => BAR_TOP + barHeight.value);
 // header takes beyond that pushes the groups down, and the room grows along.
 const head = useTemplateRef<HTMLElement>("head");
 const name = useTemplateRef<HTMLElement>("name");
-const number = useTemplateRef<HTMLElement>("number");
-// One row is as tall as a line of the name, or the number.
+// One row is as tall as a line of the name, or the number. Read from the
+// head, not a template ref: Always on puts its own number in the `value`
+// slot, and a ref in a slot a parent fills stays null.
 const headGrows = useHeadGrows(head, () =>
-  Math.max(lineOf(name.value), number.value?.offsetHeight ?? 0),
+  Math.max(
+    lineOf(name.value),
+    head.value?.querySelector<HTMLElement>("[data-xray-energy-room-number]")
+      ?.offsetHeight ?? 0,
+  ),
 );
 
 const room = computed(() => ({
@@ -242,24 +253,29 @@ const place = (box: {
               }}
             </small>
           </p>
-          <p
-            v-if="amount"
-            class="flex max-w-full min-w-0 items-baseline gap-2"
-            data-xray-energy-room-value
-          >
-            <span ref="number" class="xray-energy-amount shrink-0 text-[22px]!">
-              <small v-if="reading.room.atLeast" class="xray-energy-at-least">
-                {{ t("xray.energy.at_least") }}
-              </small>
-              {{ amount.number }}<small>{{ amount.unit }}</small>
-            </span>
-            <span
-              v-if="share"
-              class="min-w-0 text-[12px] break-words text-(--xray-dimmed)"
+          <slot name="value">
+            <p
+              v-if="amount"
+              class="flex max-w-full min-w-0 items-baseline gap-2"
+              data-xray-energy-room-value
             >
-              {{ share }}
-            </span>
-          </p>
+              <span
+                class="xray-energy-amount shrink-0 text-[22px]!"
+                data-xray-energy-room-number
+              >
+                <small v-if="reading.room.atLeast" class="xray-energy-at-least">
+                  {{ t("xray.energy.at_least") }}
+                </small>
+                {{ amount.number }}<small>{{ amount.unit }}</small>
+              </span>
+              <span
+                v-if="share"
+                class="min-w-0 text-[12px] break-words text-(--xray-dimmed)"
+              >
+                {{ share }}
+              </span>
+            </p>
+          </slot>
         </div>
       </div>
 
@@ -298,14 +314,20 @@ const place = (box: {
         </section>
 
         <template v-for="placed in layout.groups" :key="placed.group.key">
-          <XrayEnergyRoomTile
-            v-for="tile in placed.tiles"
-            :key="tile.device.id"
-            :tile="tile"
-            :device="deviceOf.get(tile.device.id)!"
-            :when="reading.when"
-            :area-name="areaName"
-          />
+          <template v-for="tile in placed.tiles" :key="tile.device.id">
+            <slot
+              name="tile"
+              :tile="tile"
+              :device="deviceOf.get(tile.device.id)!"
+            >
+              <XrayEnergyRoomTile
+                :tile="tile"
+                :device="deviceOf.get(tile.device.id)!"
+                :when="reading.when"
+                :area-name="areaName"
+              />
+            </slot>
+          </template>
         </template>
       </div>
     </div>
@@ -332,7 +354,7 @@ const place = (box: {
         />
       </div>
       <XrayEnergyWhen
-        :when="reading.when"
+        :when="shows ?? reading.when"
         class="xray-float pointer-events-auto"
         @pointerdown.stop
         @wheel.stop
@@ -369,29 +391,31 @@ const place = (box: {
       />
     </div>
 
-    <ul
-      v-if="legend.length > 0"
-      class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-semibold text-(--xray-text)"
-      :aria-label="t('xray.legend.label')"
-      @pointerdown.stop
-      @wheel.stop
-    >
-      <li
-        v-for="item in legend"
-        :key="item.mark"
-        class="flex items-center gap-2"
-        :data-legend="item.mark"
+    <slot name="legend">
+      <ul
+        v-if="legend.length > 0"
+        class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-semibold text-(--xray-text)"
+        :aria-label="t('xray.legend.label')"
+        @pointerdown.stop
+        @wheel.stop
       >
-        <span
-          class="xray-legend-box"
-          :data-mark="item.mark"
-          aria-hidden="true"
-        />
-        {{ item.label }}
-        <span v-if="item.text" class="font-normal text-(--xray-dimmed)">
-          {{ item.text }}
-        </span>
-      </li>
-    </ul>
+        <li
+          v-for="item in legend"
+          :key="item.mark"
+          class="flex items-center gap-2"
+          :data-legend="item.mark"
+        >
+          <span
+            class="xray-legend-box"
+            :data-mark="item.mark"
+            aria-hidden="true"
+          />
+          {{ item.label }}
+          <span v-if="item.text" class="font-normal text-(--xray-dimmed)">
+            {{ item.text }}
+          </span>
+        </li>
+      </ul>
+    </slot>
   </div>
 </template>

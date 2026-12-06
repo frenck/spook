@@ -23,6 +23,9 @@ import { devicesNow, powerNow, sourcesOn, valueOf } from "./xray-energy";
 /** What the lens looks at: power right now, or energy since midnight. */
 export type EnergyWhen = "now" | "today";
 
+/** What the Energy lens shows: Now, Today, or what is always on. */
+export type EnergyShows = EnergyWhen | "always_on";
+
 /** One room, or No room yet, as the lens tells it. */
 export interface EnergyRoom {
   /** Null for No room yet. */
@@ -110,6 +113,8 @@ export interface EnergyHome {
   noStatistics: boolean;
   /** Up to when Today is known, null when nothing is compiled yet. */
   until: string | null;
+  /** What went to things that are always on today, kWh. Today only. */
+  alwaysOnKwh: number | null;
 }
 
 /** Every area of the home, top floor first, then the ones on no floor. */
@@ -467,5 +472,6 @@ export const readEnergyHome = (
     ),
     noStatistics: when === "today" && today !== undefined && !today.statistics,
     until: today?.until ?? null,
+    alwaysOnKwh: todayKnown?.always_on_kwh ?? null,
   };
 };
