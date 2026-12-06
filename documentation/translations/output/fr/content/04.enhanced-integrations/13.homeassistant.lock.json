@@ -67,10 +67,9 @@
     },
     {
       "id": "repairs",
-      "hash": "f8c72865b6bc60b4",
-      "source": "c691fb640438c57f",
+      "hash": "f9dc96bae5fd5575",
+      "source": "2473346b3aa8856f",
       "glossary": {
-        "Settings": "Paramètres",
         "area": "pièce",
         "blueprint": "blueprint",
         "custom integration": "intégration personnalisée",
@@ -84,7 +83,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-area-sensors",
@@ -109,9 +108,12 @@
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "f2daf7b8b82bc149",
-      "source": "08b2e5e9ffb14032",
+      "hash": "224081c32a0975b8",
+      "source": "44284c389382bbb6",
       "glossary": {
+        "Location & customizations": "Emplacement et personnalisations",
+        "Settings": "Paramètres",
+        "Tools": "Outils",
         "attribute": "attribut",
         "entity": "entité",
         "icon": "icône",
@@ -120,10 +122,11 @@
         "repair": "correction",
         "restart": "redémarrer",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie"
+        "how Spook checks this": "comment Spook le vérifie",
+        "tools": "outils"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-helper-sources",
@@ -255,8 +258,8 @@
     },
     {
       "id": "empty-areas",
-      "hash": "8c6a2c9234974b9f",
-      "source": "6bfa37fd3a8b4817",
+      "hash": "c9ed0dbcd2ae8e5f",
+      "source": "2ffe8af21e2155dd",
       "glossary": {
         "Remove this empty area": "Supprimer la pièce vide",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -278,7 +281,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "empty-floors",
@@ -302,8 +305,8 @@
     },
     {
       "id": "unused-labels",
-      "hash": "34f7d3ac706ba966",
-      "source": "dbe4982453f9c784",
+      "hash": "fa74888014aa3fa2",
+      "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "Supprimer l'étiquette inutilisée",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -311,6 +314,7 @@
         "area": "pièce",
         "device": "appareil",
         "entity": "entité",
+        "helper": "entrée",
         "label": "étiquette",
         "repair": "correction",
         "template": "modèle",
@@ -318,7 +322,7 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unused-blueprints",
@@ -341,12 +345,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "94c75c629a011802",
-      "source": "67b92ab2bb408678",
+      "hash": "11568b19c5efd5e2",
+      "source": "db4eabc835f123a3",
       "glossary": {
         "Let me do it myself": "Je m'en occupe moi-même",
         "Keep it, stop telling me": "Gardez-le et arrêtez de me le demander",
-        "Settings": "Paramètres",
         "automation": "automatisation",
         "condition": "condition",
         "custom integration": "intégration personnalisée",
@@ -360,7 +363,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

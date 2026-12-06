@@ -66,10 +66,9 @@
     },
     {
       "id": "repairs",
-      "hash": "a885be4cb497f886",
-      "source": "c691fb640438c57f",
+      "hash": "0cb6a3db38b73b3e",
+      "source": "2473346b3aa8856f",
       "glossary": {
-        "Settings": "设置",
         "area": "区域",
         "blueprint": "蓝图",
         "custom integration": "自定义集成",
@@ -83,7 +82,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-area-sensors",
@@ -108,9 +107,12 @@
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "0eb92cfbde49dbad",
-      "source": "08b2e5e9ffb14032",
+      "hash": "992635947f4fb6aa",
+      "source": "44284c389382bbb6",
       "glossary": {
+        "Location & customizations": "位置和自定义",
+        "Settings": "设置",
+        "Tools": "工具",
         "attribute": "属性",
         "entity": "实体",
         "icon": "图标",
@@ -119,10 +121,11 @@
         "repair": "修复",
         "restart": "重启",
         "how to fix it": "怎么修复",
-        "how Spook checks this": "Spook 怎么检查"
+        "how Spook checks this": "Spook 怎么检查",
+        "tools": "工具"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-helper-sources",
@@ -252,8 +255,8 @@
     },
     {
       "id": "empty-areas",
-      "hash": "58c1d2d5a0cd5368",
-      "source": "6bfa37fd3a8b4817",
+      "hash": "ac7b697f65f7b1f2",
+      "source": "2ffe8af21e2155dd",
       "glossary": {
         "Remove this empty area": "移除此空区域",
         "Let me fix it myself": "让我自己处理",
@@ -275,7 +278,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "empty-floors",
@@ -299,8 +302,8 @@
     },
     {
       "id": "unused-labels",
-      "hash": "b6ebc098d1f6a7ce",
-      "source": "dbe4982453f9c784",
+      "hash": "865bcb99d27b6c53",
+      "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "移除此未使用的标签",
         "Let me fix it myself": "让我自己处理",
@@ -308,6 +311,7 @@
         "area": "区域",
         "device": "设备",
         "entity": "实体",
+        "helper": "辅助元素",
         "label": "标签",
         "repair": "修复",
         "template": "模板",
@@ -315,7 +319,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unused-blueprints",
@@ -338,12 +342,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "f103d510478d8adb",
-      "source": "67b92ab2bb408678",
+      "hash": "2f5bcd440eaf18b3",
+      "source": "db4eabc835f123a3",
       "glossary": {
         "Let me do it myself": "让我自己来",
         "Keep it, stop telling me": "保留，不要再提示我",
-        "Settings": "设置",
         "automation": "自动化",
         "condition": "条件",
         "custom integration": "自定义集成",
@@ -356,7 +359,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",
