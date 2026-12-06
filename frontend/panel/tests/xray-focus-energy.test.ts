@@ -14,6 +14,7 @@ import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import {
   focusCounting,
+  hasAlwaysOn,
   hasToday,
   measuresPower,
   readFocusEnergy,
@@ -518,6 +519,53 @@ describe("whether its block has a Today", () => {
     };
     expect(focusCounting("plug", overview, energy)?.role).toBe("counted");
     expect(hasToday("plug", overview, energy)).toBe(false);
+  });
+});
+
+describe("whether its block has Always on", () => {
+  it("has it for a counted meter on it, from its twin too", () => {
+    expect(hasAlwaysOn("washer", overview, ENERGY)).toBe(true);
+    expect(hasAlwaysOn("boiler", overview, ENERGY)).toBe(true);
+  });
+
+  it("has none for a source, nor for what no energy settings count", () => {
+    expect(hasAlwaysOn("inverter", overview, ENERGY)).toBe(false);
+    expect(hasAlwaysOn("stove", overview, ENERGY)).toBe(false);
+    expect(hasAlwaysOn("lamp", overview, ENERGY)).toBe(false);
+
+    // An energy sensor nothing counts has a Today, never an Always on.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      sensors: [
+        ...ENERGY.sensors,
+        sensor("sensor.stove_energy", "stove", {
+          kind: "energy",
+          counted: false,
+        }),
+      ],
+    };
+    expect(hasToday("stove", overview, energy)).toBe(true);
+    expect(hasAlwaysOn("stove", overview, energy)).toBe(false);
+  });
+
+  it("has none for the grid import also set up as a device", () => {
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      sources: [
+        ...ENERGY.sources,
+        {
+          type: "grid",
+          name: null,
+          power: null,
+          power_flows: {},
+          energy: { from_grid: "sensor.grid_import" },
+          device: "lamp",
+          area: "attic",
+        },
+      ],
+      meters: [...ENERGY.meters, meter("sensor.grid_import", "lamp")],
+    };
+    expect(hasAlwaysOn("lamp", overview, energy)).toBe(false);
   });
 });
 

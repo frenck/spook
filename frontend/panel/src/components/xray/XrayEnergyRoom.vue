@@ -5,16 +5,22 @@
  *
  * The room is followed like under Rooms (`useXrayArea`), what measures like
  * on the whole home (`useXrayEnergy`). Now reads the states every five
- * seconds; Today asks the recorder's statistics, only while it shows.
+ * seconds; Today and Always on ask the recorder's statistics, only while
+ * they show.
  */
 import { computed, onScopeDispose, shallowRef } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { useXrayArea } from "../../composables/xray-area";
-import { useEnergyWhen, useXrayEnergy } from "../../composables/xray-energy";
+import {
+  useEnergyShows,
+  useEnergyWhen,
+  useXrayEnergy,
+} from "../../composables/xray-energy";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
 import SpookGhost from "../SpookGhost.vue";
+import XrayAlwaysOnRoom from "./XrayAlwaysOnRoom.vue";
 import XrayEnergyRoomView from "./XrayEnergyRoomView.vue";
 import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
@@ -31,6 +37,7 @@ const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 const when = useEnergyWhen();
+const shows = useEnergyShows();
 const room = useXrayArea(props.areaId);
 const energy = useXrayEnergy();
 
@@ -110,6 +117,14 @@ const retry = () => {
         class="mt-2"
       />
     </div>
+
+    <XrayAlwaysOnRoom
+      v-else-if="shows === 'always_on'"
+      :view="view"
+      :area="area"
+      :floor="floor"
+      :energy="energy.energy.value"
+    />
 
     <XrayEnergyTodayFollow
       v-else-if="when === 'today' && energy.energy.value.set_up"

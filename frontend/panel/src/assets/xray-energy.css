@@ -172,3 +172,68 @@ a.xray-group-name:focus-visible {
   color: var(--xray-primary);
   outline: none;
 }
+
+/*
+ * Always on: a colour of its own, so a week never reads as today. What
+ * I cannot place is hatched in it: always on, somewhere I do not know.
+ */
+.xray {
+  --xray-always: #4f46e5;
+  --xray-always-soft: rgb(79 70 229 / 0.12);
+}
+
+.dark .xray {
+  --xray-always: #a5b4fc;
+  --xray-always-soft: rgb(165 180 252 / 0.14);
+}
+
+.xray-energy-bar[data-always] > span {
+  background: var(--xray-always);
+}
+
+.xray-energy-bar[data-always][data-split] > span + span {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--xray-always) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.xray-always-hatch {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--xray-always) 0 2px,
+    transparent 2px 4px
+  );
+}
+
+.xray-energy-amount[data-always] {
+  color: var(--xray-always);
+}
+
+.xray-node[data-always] .xray-node-box {
+  border-color: color-mix(in oklab, var(--xray-always) 60%, transparent);
+  box-shadow: 0 0 0 3px var(--xray-always-soft);
+}
+
+.xray-node[data-always] .xray-node-value {
+  color: var(--xray-always);
+}
+
+.xray-legend-box[data-mark="always"] {
+  border-color: var(--xray-always);
+  background: var(--xray-always-soft);
+}
+
+/*
+ * A day of the week off always on, on a device's page: lighter than the
+ * days at it. On dark, lighter means less of the bright accent, not grey.
+ */
+.xray-always-day {
+  background: var(--xray-always);
+  opacity: 0.45;
+}
+
+.dark .xray-always-day {
+  opacity: 0.7;
+}

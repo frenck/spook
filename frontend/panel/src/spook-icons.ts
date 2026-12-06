@@ -13,7 +13,9 @@ import ghost from "virtual:spook-icon/ghost";
 import homeSolarPanel from "virtual:spook-icon/home-solar-panel";
 import meshBridge from "virtual:spook-icon/mesh-bridge";
 import meshNetwork from "virtual:spook-icon/mesh-network";
+import powerSleepOff from "virtual:spook-icon/power-sleep-off";
 import smartPlug from "virtual:spook-icon/smart-plug";
+import smartPlugAlert from "virtual:spook-icon/smart-plug-alert";
 import thread from "virtual:spook-icon/thread";
 import threadBorderRouter from "virtual:spook-icon/thread-border-router";
 import xray from "virtual:spook-icon/xray";
@@ -86,3 +88,12 @@ export const HOME_SOLAR_PANEL_ICON = spookIcon(
 
 /** `spook:smart-plug`: power sensors not on the energy dashboard. */
 export const SMART_PLUG_ICON = spookIcon("smart-plug", smartPlug);
+
+/** `spook:power-sleep-off`: what never sleeps, Always on in the Energy lens. */
+export const POWER_SLEEP_OFF_ICON = spookIcon("power-sleep-off", powerSleepOff);
+
+/** `spook:smart-plug-alert`: a meter that cannot tell what is always on yet. */
+export const SMART_PLUG_ALERT_ICON = spookIcon(
+  "smart-plug-alert",
+  smartPlugAlert,
+);

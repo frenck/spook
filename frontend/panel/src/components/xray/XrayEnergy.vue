@@ -6,16 +6,22 @@
  * What measures is asked for here, and only here: Rooms never pays for it.
  * What it measures right now comes from the states, read again every five
  * seconds: calm numbers, never one per second. Today asks the recorder's
- * statistics, only while it shows. See `composables/xray-energy.ts`.
+ * statistics, only while it shows, and so does Always on. See
+ * `composables/xray-energy.ts`.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { onScopeDispose, shallowRef } from "vue";
 import { useStrings } from "../../composables/strings";
-import { useEnergyWhen, useXrayEnergy } from "../../composables/xray-energy";
+import {
+  useEnergyShows,
+  useEnergyWhen,
+  useXrayEnergy,
+} from "../../composables/xray-energy";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import type { Home } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
+import XrayAlwaysOn from "./XrayAlwaysOn.vue";
 import XrayBar from "./XrayBar.vue";
 import XrayEnergyHome from "./XrayEnergyHome.vue";
 import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
@@ -35,6 +41,7 @@ const STATES_EVERY = 5_000;
 const t = useStrings();
 const hass = useHass();
 const when = useEnergyWhen();
+const shows = useEnergyShows();
 const { energy, problem, retrying, retry } = useXrayEnergy();
 
 // The states, as they were at the last look. Home Assistant hands a new
@@ -69,6 +76,15 @@ onScopeDispose(() => clearInterval(timer));
     <SpookGhost :light="!hass.themes.darkMode" mood="looking" :size="72" />
     <p class="text-sm text-muted">{{ t("xray.loading") }}</p>
   </div>
+
+  <XrayAlwaysOn
+    v-else-if="shows === 'always_on'"
+    :home="home"
+    :overview="overview"
+    :energy="energy"
+    :view="view"
+    @choose="emit('choose', $event)"
+  />
 
   <XrayEnergyTodayFollow
     v-else-if="when === 'today' && energy.set_up"

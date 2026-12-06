@@ -192,6 +192,31 @@ export const hasToday = (
 };
 
 /**
+ * Whether its block has Always on: only for a device with a meter the
+ * energy settings count, the way `spook/xray/always_on` lists devices. A
+ * source's statistic set up as a device too is the source's, never a use.
+ * From the settings alone, so the week is only asked when it shows.
+ */
+export const hasAlwaysOn = (
+  deviceId: string,
+  overview: XrayOverview,
+  energy: XrayEnergy,
+): boolean => {
+  if (focusCounting(deviceId, overview, energy)?.role !== "counted") {
+    return false;
+  }
+
+  const stand = standsFor(overview);
+  const lead = stand(deviceId);
+  return energy.meters.some(
+    (meter) =>
+      meter.device !== null &&
+      stand(meter.device) === lead &&
+      usesIn(energy, meter, "today"),
+  );
+};
+
+/**
  * Read a device for its focus page. `states` for Now; `today` once its
  * first answer is in.
  */

@@ -35,6 +35,51 @@ const widthOf = (text: string, size: number, bold = false): number =>
 const linesOf = (text: string, size: number, width: number): number =>
   Math.max(1, Math.ceil(widthOf(text, size) / width));
 
+/**
+ * The height of a tile: its head, with the name and what is right of it,
+ * the bar and the sentence under it, the squares, and the foot.
+ */
+const heightOf = (
+  area: DrawnArea,
+  width: number,
+  name: number,
+  right: number,
+  sentence: string | undefined,
+  foot: string,
+): number => {
+  const inner = width - INSET;
+  // A name too long for its tile wraps too, beside its icon.
+  const nameLines = Math.max(1, Math.ceil(name / inner));
+  const head =
+    nameLines === 1 && name + NAME_GAP + right <= inner
+      ? HEAD_LINE
+      : (nameLines + 1) * HEAD_LINE;
+
+  // The sentences: each wraps as far as it has to.
+  const extra = (text: string | undefined, size: number) =>
+    text === undefined ? 0 : (linesOf(text, size, inner) - 1) * SENTENCE_LINE;
+
+  const rows =
+    area.devices.length === 0
+      ? 0
+      : Math.ceil(area.devices.length / columnsIn(width));
+
+  // Padding, the head, the bar and its line, the squares, the foot,
+  // padding and the border.
+  return (
+    11 +
+    head +
+    36 +
+    extra(sentence, 11.5) +
+    8 +
+    rows * PITCH +
+    21 +
+    extra(foot, 11) +
+    10 +
+    2
+  );
+};
+
 /** What a tile says, as the tile draws it. */
 const textsOf = (
   room: EnergyRoom,
@@ -68,7 +113,6 @@ export const energyTileHeight = (
     t: Translate;
   },
 ): number => {
-  const inner = width - INSET;
   const texts = textsOf(
     room,
     options.when,
@@ -93,34 +137,38 @@ export const energyTileHeight = (
       widthOf(wide.unit, 11, true) +
       (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 11) + 4 : 0)
     : widthOf(String(room.devices), 12);
-  // A name too long for its tile wraps too, beside its icon.
-  const nameLines = Math.max(1, Math.ceil(name / inner));
-  const head =
-    nameLines === 1 && name + NAME_GAP + right <= inner
-      ? HEAD_LINE
-      : (nameLines + 1) * HEAD_LINE;
-
-  // The sentences: each wraps as far as it has to.
-  const extra = (text: string | undefined, size: number) =>
-    text === undefined ? 0 : (linesOf(text, size, inner) - 1) * SENTENCE_LINE;
-
-  const rows =
-    area.devices.length === 0
-      ? 0
-      : Math.ceil(area.devices.length / columnsIn(width));
-
-  // Padding, the head, the bar and its line, the squares, the foot,
-  // padding and the border.
-  return (
-    11 +
-    head +
-    36 +
-    extra(texts.share ?? texts.sensors, 11.5) +
-    8 +
-    rows * PITCH +
-    21 +
-    extra(texts.foot, 11) +
-    10 +
-    2
+  return heightOf(
+    area,
+    width,
+    name,
+    right,
+    texts.share ?? texts.sensors,
+    texts.foot,
   );
+};
+
+/**
+ * The height of a tile in Always on, at this width: the same tile, with
+ * watts in its head, kWh a day under its bar, and at its foot how many
+ * measure or why I cannot tell yet.
+ */
+export const alwaysOnTileHeight = (
+  area: DrawnArea,
+  width: number,
+  texts: {
+    /** It has a number in its head; else its device count. */
+    amount: boolean;
+    /** The line under the bar. */
+    line: string | undefined;
+    foot: string;
+    devices: number;
+    language: string;
+  },
+): number => {
+  const name = 18 + 7 + widthOf(area.name, 13.5, true);
+  const wide = amountOf(9_990, "now", texts.language);
+  const right = texts.amount
+    ? widthOf(wide.number, 15, true) + 2 + widthOf(wide.unit, 11, true)
+    : widthOf(String(texts.devices), 12);
+  return heightOf(area, width, name, right, texts.line, texts.foot);
 };

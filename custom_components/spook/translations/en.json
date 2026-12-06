@@ -8663,7 +8663,25 @@
           "side_as": "As {name}.",
           "side_part_of": "Part of {meter}.",
           "side_as_part_of": "As {name}, part of {meter}.",
-          "open_energy": "Open the energy dashboard"
+          "side_always_on": "Always on: {value}",
+          "side_always_on_text": "{kwh}.",
+          "open_energy": "Open the energy dashboard",
+          "always_on": {
+            "title": "Always on",
+            "cannot_tell": "I cannot tell yet",
+            "lows": "The lowest hour of each of the last seven days",
+            "day": "{day}: {value}",
+            "day_missing": "{day}: this day does not count",
+            "said": "Its lowest hour was {low} to {high} every day, also at night. That is {kwh} that never switches off.",
+            "said_same": "Its lowest hour was {low} every day, also at night. That is {kwh} that never switches off.",
+            "said_zero": "Its lowest hour reached 0 W this week: nothing of it is always on.",
+            "meant": "It is meant to be on",
+            "meant_off": "Like a fridge or a router. It stays counted, and shows under Meant to be on.",
+            "meant_on": "You told me it belongs on. It stays counted, and shows under Meant to be on.",
+            "refused": "I could not save that",
+            "failed": "I could not read what is always on of it.",
+            "under_tenth": "under 0.1 kWh a day"
+          }
         }
       },
       "hero": {
@@ -8916,7 +8934,8 @@
         "when": {
           "label": "What the Energy lens looks at",
           "now": "Now",
-          "today": "Today"
+          "today": "Today",
+          "always_on": "Always on"
         },
         "at_least": "at least",
         "tile": {
@@ -9106,6 +9125,96 @@
             "rest_unknown_now_many": "{parts} in {areas} are part of {meter} and have no number right now, so what is left of {meter} here is not known.",
             "rest_unknown_today_one": "{parts} in {areas} is part of {meter} and has no statistics today, so what is left of {meter} here is not known.",
             "rest_unknown_today_many": "{parts} in {areas} are part of {meter} and have no statistics today, so what is left of {meter} here is not known."
+          }
+        },
+        "always_on": {
+          "title": "Always on",
+          "lead": "What your home never goes below, from the last seven days.",
+          "kwh_a_day": "{value} kWh a day",
+          "under_tenth": "Under 0.1 kWh a day",
+          "home_line": "Your home never goes below {watts}.",
+          "home_unknown": "I cannot tell yet",
+          "placed": "I can place {value}",
+          "not_placed": "I cannot place {value}",
+          "part_missing": "A part is missing",
+          "part_missing_count": "Meters without a number this week: {count}.",
+          "say_biggest": "The biggest one I can place is {device}, at {watts} day and night.",
+          "say_biggest_meant": "The biggest one I can place is {device}, at {watts}. You told me it belongs on.",
+          "say_next": "Of the rest, the biggest is {device}, at {watts} day and night.",
+          "say_none": "Nothing I can place is always on.",
+          "say_unknown": "I cannot tell yet what your home never goes below. {reason}",
+          "devices_title": "Always on, biggest first",
+          "device_in": "{device}, {area}",
+          "device_row": "{watts}, day and night. {kwh}.",
+          "folded": "{count} more, under {watts} each",
+          "meant_row": "{watts}. You told me it belongs on.",
+          "meant_row_unknown": "You told me it belongs on.",
+          "meant_title": "Meant to be on",
+          "not_placed_title": "I cannot place",
+          "not_placed_row": "Always on, somewhere",
+          "not_placed_text": "The meters I know explain {placed} of the {home}.",
+          "not_placed_nothing": "Rooms where nothing measures: {count}.",
+          "cannot_tell_title": "I cannot tell yet",
+          "reason": {
+            "no_settings": "The energy settings are not set up.",
+            "no_statistics": "I cannot read the statistics right now.",
+            "too_new": "I can tell from {date}.",
+            "too_new_no_date": "It is too new: I need seven full days.",
+            "gaps": "Too many hours missing this week.",
+            "unsteady": "It changes from day to day.",
+            "unsteady_range": "Its lowest hour moves from {low} to {high} from day to day.",
+            "coarse": "Its meter counts in steps too big to tell.",
+            "goes_down": "Its meter went down this week.",
+            "home_parts_missing": "Some hours this week have no statistics from {parts}."
+          },
+          "part": {
+            "grid": "the grid",
+            "solar": "the sun",
+            "battery": "the battery",
+            "home": "your home meter"
+          },
+          "tile": {
+            "cannot_tell": "I cannot tell yet. {reason}",
+            "cannot_tell_count": "Meters here without a number yet: {count}.",
+            "nothing_on": "Nothing always on",
+            "not_counted": "Not on your energy dashboard",
+            "label_value": "Always on: {value}",
+            "line_part_missing": "{kwh}, a part is missing"
+          },
+          "legend": {
+            "label": "What Always on shows",
+            "share": "Always on",
+            "share_text": "its share of the home",
+            "cannot_tell": "I cannot tell yet"
+          },
+          "no_settings": {
+            "title": "I need your energy settings",
+            "text": "Always on counts what your energy settings count. Until they say what counts, I add nothing up."
+          },
+          "no_statistics": {
+            "title": "I cannot read the statistics right now",
+            "text": "The recorder may be busy, like when it upgrades its database."
+          },
+          "today_line": "{kwh} of today's {total} went to things that are always on.",
+          "today_line_no_total": "{kwh} today went to things that are always on.",
+          "see": "See what is always on",
+          "room": {
+            "lead": "Devices that measure: {measured} of {devices}. Over the last seven days:",
+            "value": "always on, {kwh}",
+            "part_missing": "a part is missing",
+            "part_missing_text": "A part is missing: a meter here has no number this week.",
+            "say_most": "The biggest one here is {device}, at {watts} day and night.",
+            "say_most_meant": "The biggest one here is {device}, at {watts}. You told me it belongs on.",
+            "say_zero": "Nothing here is always on, as far as I can read.",
+            "say_nothing": "Nothing here is on your energy dashboard, so I cannot tell what is always on.",
+            "say_unknown": "I cannot tell yet what this room never goes below. {reason}",
+            "tile_value": "{watts} always on",
+            "tile_meant": "meant to be on",
+            "tile_cannot_tell": "I cannot tell yet",
+            "tile_off": "not always on",
+            "legend_always": "Always on",
+            "legend_cannot_tell": "I cannot tell yet",
+            "legend_nothing": "Measures nothing"
           }
         }
       }
