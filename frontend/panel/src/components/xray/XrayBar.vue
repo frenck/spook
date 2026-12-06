@@ -30,7 +30,7 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
     <XrayLenses
       :lens="lens"
       :away="away"
-      class="xray-float pointer-events-auto self-start md:col-start-2 md:self-auto"
+      class="xray-float pointer-events-auto max-w-full self-start overflow-x-auto md:col-start-2 md:self-auto"
     />
     <XrayViews
       :view="view"
