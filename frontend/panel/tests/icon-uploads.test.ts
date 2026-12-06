@@ -1,6 +1,6 @@
 import type { LocalIconCleaned } from "@spook/shared/websocket/local-icons-clean";
 import { flushPromises } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isIconName,
   nameTaken,
@@ -35,6 +35,37 @@ const CLEANED: LocalIconCleaned = {
     notes: [{ code: "fitted", placeholders: {} }],
     original: [{ path: "M0 0H24V24H0Z", color: "#ff0000", opacity: 1 }],
   },
+};
+
+const pictureFile = (name: string, size = 100, type = "image/png") =>
+  new File([new Uint8Array(size)], name, { type });
+
+const TRACED: LocalIconCleaned = {
+  name: "logo",
+  taken: false,
+  icon: {
+    path: "M4 4H20V20H4Z",
+    viewBox: "0 0 24 24",
+    fitted: true,
+    size: 120,
+    notes: [
+      { code: "traced", placeholders: {} },
+      { code: "busy", placeholders: { count: "45" } },
+    ],
+    original: [],
+  },
+  trace: { threshold: 42, smoothing: 50, invert: false },
+};
+
+const TRACED_NOTHING: LocalIconCleaned = {
+  name: "faint",
+  taken: false,
+  refused: {
+    code: "picture_nothing",
+    placeholders: {},
+    message: "at this threshold, nothing of it is left to trace",
+  },
+  trace: { threshold: 99, smoothing: 50, invert: false },
 };
 
 const REFUSED: LocalIconCleaned = {
@@ -74,6 +105,8 @@ const withFolder = () => {
     "Lamp.svg": CLEANED,
     "label.svg": REFUSED,
     "kettle.svg": { ...CLEANED, name: "kettle" },
+    "logo.png": TRACED,
+    "faint.png": TRACED_NOTHING,
   };
   return home;
 };
@@ -97,21 +130,29 @@ afterEach(() => {
 });
 
 describe("the files dropped or picked", () => {
-  it("takes SVG files, and says why it skips the others", () => {
+  it("takes SVG files and pictures, and says why it skips the others", () => {
     const picked = pickFiles([
       svgFile("lamp.svg"),
       svgFile("LAMP.SVG", 100, ""),
-      svgFile("photo.png", 100, "image/png"),
+      pictureFile("photo.png"),
+      pictureFile("Logo.JPG", 100, ""),
+      pictureFile("drawing.pdf", 100, "application/pdf"),
       svgFile("huge.svg", 300 * 1024),
+      pictureFile("big.webp", 300 * 1024, "image/webp"),
+      pictureFile("huge.gif", 3 * 1024 * 1024, "image/gif"),
     ]);
 
-    expect(picked.files.map((file) => file.name)).toEqual([
-      "lamp.svg",
-      "LAMP.SVG",
+    expect(picked.files.map(({ file, kind }) => [file.name, kind])).toEqual([
+      ["lamp.svg", "svg"],
+      ["LAMP.SVG", "svg"],
+      ["photo.png", "picture"],
+      ["Logo.JPG", "picture"],
+      ["big.webp", "picture"],
     ]);
     expect(picked.skipped).toEqual([
-      { file: "photo.png", reason: "not_svg", size: 1 },
-      { file: "huge.svg", reason: "too_big", size: 300 },
+      { file: "drawing.pdf", reason: "not_supported", size: 1 },
+      { file: "huge.svg", reason: "too_big", size: 300, limit: 256 },
+      { file: "huge.gif", reason: "too_big", size: 3072, limit: 2048 },
     ]);
     expect(picked.tooMany).toBe(false);
   });
@@ -230,10 +271,20 @@ describe("adding your own icons on the tab", () => {
   it("lists what it skipped", async () => {
     const { wrapper } = await mountPanel(withFolder().hass, "/icons");
 
-    await drop(wrapper, [svgFile("photo.png", 100, "image/png")]);
+    await drop(wrapper, [
+      pictureFile("drawing.pdf", 100, "application/pdf"),
+      pictureFile("huge.png", 3 * 1024 * 1024),
+    ]);
 
-    expect(wrapper.find('[data-skipped-file="photo.png"]').text()).toBe(
-      text("icons_page.upload.not_svg_file", { file: "photo.png" }),
+    expect(wrapper.find('[data-skipped-file="drawing.pdf"]').text()).toBe(
+      text("icons_page.upload.not_supported_file", { file: "drawing.pdf" }),
+    );
+    expect(wrapper.find('[data-skipped-file="huge.png"]').text()).toBe(
+      text("icons_page.upload.too_big_file", {
+        file: "huge.png",
+        size: "3072",
+        limit: "2048",
+      }),
     );
     wrapper.unmount();
   });
@@ -292,6 +343,102 @@ describe("adding your own icons on the tab", () => {
         reason: text("icons_page.upload.errors.too_many"),
       }),
     );
+    wrapper.unmount();
+  });
+});
+
+/** Drops a picture, and waits until it is read and its card answered. */
+const dropPicture = async (
+  wrapper: Awaited<ReturnType<typeof mountPanel>>["wrapper"],
+  file: File,
+) => {
+  await drop(wrapper, [file]);
+  await vi.waitFor(() => {
+    expect(wrapper.find(`[data-upload="${file.name}"]`).exists()).toBe(true);
+  });
+  await flushPromises();
+};
+
+describe("tracing a picture", () => {
+  it("shows the picture next to what I traced, and warns when it looks like a photo", async () => {
+    const home = withFolder();
+    const { wrapper } = await mountPanel(home.hass, "/icons");
+
+    await dropPicture(wrapper, pictureFile("logo.png"));
+
+    expect(home.state.cleanAsked).toEqual([
+      {
+        picture: btoa("\0".repeat(100)),
+        file_name: "logo.png",
+        smoothing: 50,
+        invert: false,
+      },
+    ]);
+    const card = wrapper.find('[data-upload="logo.png"]');
+    expect(card.find("[data-original-picture]").attributes("src")).toMatch(
+      /^data:image\/png;base64,/,
+    );
+    expect(card.find("[data-original] svg").exists()).toBe(false);
+    expect(card.find('[data-note="busy"]').classes()).toContain("text-warning");
+    expect(card.find('[data-note="traced"]').classes()).not.toContain(
+      "text-warning",
+    );
+    expect(card.find("[data-trace]").exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("traces again once a slider rests, and saves with the settings shown", async () => {
+    const home = withFolder();
+    const { wrapper } = await mountPanel(home.hass, "/icons");
+    await dropPicture(wrapper, pictureFile("logo.png"));
+    vi.useFakeTimers();
+    try {
+      const card = wrapper.find('[data-upload="logo.png"]');
+
+      await card.find("button[data-invert]").trigger("click");
+      expect(home.state.cleanAsked).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(400);
+      await flushPromises();
+
+      expect(home.state.cleanAsked).toHaveLength(2);
+      expect(home.state.cleanAsked[1]).toMatchObject({
+        threshold: 42,
+        smoothing: 50,
+        invert: true,
+        fit: true,
+      });
+
+      await card.find("[data-save]").trigger("click");
+      await flushPromises();
+
+      expect(home.state.createdIcons).toEqual([
+        expect.objectContaining({
+          file_name: "logo.png",
+          name: "logo",
+          fit: true,
+          threshold: 42,
+          smoothing: 50,
+          invert: true,
+          replace: false,
+        }),
+      ]);
+      wrapper.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the sliders when nothing is left to trace", async () => {
+    const { wrapper } = await mountPanel(withFolder().hass, "/icons");
+
+    await dropPicture(wrapper, pictureFile("faint.png"));
+
+    const card = wrapper.find('[data-upload="faint.png"]');
+    expect(card.find("[data-refused]").text()).toContain(
+      text("icons_page.upload.refusals.picture_nothing", {}),
+    );
+    expect(card.find("[data-trace]").exists()).toBe(true);
+    expect(card.find("[data-save]").exists()).toBe(false);
     wrapper.unmount();
   });
 });

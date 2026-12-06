@@ -1,11 +1,15 @@
 <script setup lang="ts">
 /**
- * One SVG file on its way to being one of your icons: the drawing as the
- * file has it, next to what Spook made of it on light and on dark, with
- * what was changed or guessed. A name, and Save.
+ * One file on its way to being one of your icons: the drawing as the file
+ * has it, next to what Spook made of it on light and on dark, with what was
+ * changed or guessed. A name, and Save.
  *
  * Spook cleans it, and cleans it again on Save: this only shows. A file
  * that cannot be an icon says why, and nothing else.
+ *
+ * A picture is traced first. Its card shows the picture itself, and has
+ * sliders for how it is traced, also when Spook could make nothing of it.
+ * Save sends the settings, and Spook traces it again with them.
  *
  * For a file in `spook/icons/` that Spook cannot use, saving puts the icon
  * in its place, after a confirmation, and Spook keeps the file next to it.
@@ -16,7 +20,7 @@ import {
   type LocalIconCleaned,
 } from "@spook/shared/websocket/local-icons-clean";
 import { createLocalIcon } from "@spook/shared/websocket/local-icons-create";
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
 import { LOCAL_PREFIX } from "../icon-browser";
@@ -27,11 +31,14 @@ import {
   saveProblemKey,
   type ExistingIcons,
 } from "../icon-uploads";
+import IconTraceControls from "./IconTraceControls.vue";
 
 const props = defineProps<{
   source: IconSource;
   /** The file's name, as it came. */
   fileName: string;
+  /** Of a picture: where the page shows it from. */
+  picture?: string;
   /** What `spook/icons/` holds: icon names, and files Spook cannot use. */
   existing: ExistingIcons;
   /** Where your icons are, like `spook/icons`. */
@@ -47,6 +54,7 @@ const t = useStrings();
 const toast = useToast();
 
 const cleanUp = computed(() => "file" in props.source);
+const isPicture = computed(() => "picture" in props.source);
 
 const answer = shallowRef<LocalIconCleaned>();
 const failed = ref(false);
@@ -59,13 +67,30 @@ const saving = ref(false);
 const saveProblem = ref<string>();
 const confirming = ref(false);
 
+// How a picture is traced. The threshold is Spook's pick, until moved.
+const threshold = ref<number>();
+const smoothing = ref(50);
+const invert = ref(false);
+const trace = computed(() =>
+  isPicture.value
+    ? {
+        threshold: threshold.value,
+        smoothing: smoothing.value,
+        invert: invert.value,
+      }
+    : undefined,
+);
+
 let asked = 0;
 const clean = async () => {
   const ask = ++asked;
   cleaning.value = true;
   failed.value = false;
   try {
-    const found = await cleanLocalIcon(hass.value, props.source, fit.value);
+    const found = await cleanLocalIcon(hass.value, props.source, {
+      fit: fit.value,
+      trace: trace.value,
+    });
     if (ask !== asked) {
       return;
     }
@@ -75,6 +100,9 @@ const clean = async () => {
     }
     if (found.icon && fit.value === undefined) {
       fit.value = found.icon.fitted;
+    }
+    if (found.trace && threshold.value === undefined) {
+      threshold.value = found.trace.threshold;
     }
   } catch {
     if (ask === asked) {
@@ -94,6 +122,22 @@ watch(fit, (value, before) => {
     void clean();
   }
 });
+
+// A slider moves a lot while it is dragged: trace once it rests.
+const TRACE_WAIT = 300;
+let traceTimer: ReturnType<typeof setTimeout> | undefined;
+const traceAgain = () => {
+  clearTimeout(traceTimer);
+  traceTimer = setTimeout(() => void clean(), TRACE_WAIT);
+};
+watch(threshold, (value, before) => {
+  // Like the fit: the first answer sets it.
+  if (before !== undefined && value !== before) {
+    traceAgain();
+  }
+});
+watch([smoothing, invert], traceAgain);
+onBeforeUnmount(() => clearTimeout(traceTimer));
 
 const icon = computed(() => answer.value?.icon);
 const fullName = computed(() => `${LOCAL_PREFIX}:${name.value}`);
@@ -120,6 +164,9 @@ const canSave = computed(
 const noteText = (code: string, placeholders: Record<string, string>) =>
   t(`icons_page.upload.notes.${code}`, placeholders);
 
+// The notes that say the result is likely not what was hoped for.
+const WARNING_NOTES = new Set(["busy"]);
+
 const refusal = computed(() => {
   const refused = answer.value?.refused;
   return refused
@@ -143,6 +190,7 @@ const save = async () => {
     const created = await createLocalIcon(hass.value, props.source, {
       name: name.value,
       fit: fit.value,
+      trace: trace.value,
       replace: replace.value,
     });
     toast.add({
@@ -224,15 +272,22 @@ const originalFile = computed(() => `${props.fileName}.original`);
       data-upload-failed
     />
 
-    <UAlert
-      v-else-if="refusal"
-      color="warning"
-      variant="subtle"
-      icon="i-mdi-file-cancel-outline"
-      :title="t('icons_page.upload.refused')"
-      :description="refusal"
-      data-refused
-    />
+    <template v-else-if="refusal">
+      <UAlert
+        color="warning"
+        variant="subtle"
+        icon="i-mdi-file-cancel-outline"
+        :title="t('icons_page.upload.refused')"
+        :description="refusal"
+        data-refused
+      />
+      <IconTraceControls
+        v-if="isPicture && threshold !== undefined"
+        v-model:threshold="threshold"
+        v-model:smoothing="smoothing"
+        v-model:invert="invert"
+      />
+    </template>
 
     <template v-else-if="icon">
       <div
@@ -244,7 +299,15 @@ const originalFile = computed(() => `${props.fileName}.original`);
           class="flex flex-col items-center gap-2 rounded-lg border border-default bg-[repeating-conic-gradient(var(--color-ink-100)_0_25%,var(--color-ink-200)_0_50%)] bg-[length:16px_16px] p-3 text-ink-950"
           data-original
         >
+          <img
+            v-if="picture"
+            :src="picture"
+            alt=""
+            class="size-16 object-contain sm:size-24"
+            data-original-picture
+          />
           <svg
+            v-else
             viewBox="0 0 24 24"
             class="size-16 sm:size-24"
             aria-hidden="true"
@@ -259,7 +322,11 @@ const originalFile = computed(() => `${props.fileName}.original`);
             />
           </svg>
           <figcaption class="text-xs font-medium text-ink-700">
-            {{ t("icons_page.upload.original") }}
+            {{
+              picture
+                ? t("icons_page.upload.original_picture")
+                : t("icons_page.upload.original")
+            }}
           </figcaption>
         </figure>
         <figure
@@ -317,15 +384,31 @@ const originalFile = computed(() => `${props.fileName}.original`);
           v-for="note in icon.notes"
           :key="note.code"
           class="flex gap-2"
+          :class="{ 'text-warning': WARNING_NOTES.has(note.code) }"
           :data-note="note.code"
         >
           <UIcon
-            name="i-mdi-information-outline"
-            class="mt-0.5 size-4 shrink-0 text-dimmed"
+            :name="
+              WARNING_NOTES.has(note.code)
+                ? 'i-mdi-alert-outline'
+                : 'i-mdi-information-outline'
+            "
+            class="mt-0.5 size-4 shrink-0"
+            :class="
+              WARNING_NOTES.has(note.code) ? 'text-warning' : 'text-dimmed'
+            "
           />
           <span>{{ noteText(note.code, note.placeholders) }}</span>
         </li>
       </ul>
+
+      <IconTraceControls
+        v-if="isPicture && threshold !== undefined"
+        v-model:threshold="threshold"
+        v-model:smoothing="smoothing"
+        v-model:invert="invert"
+        :disabled="saving"
+      />
 
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="flex flex-col gap-1.5 text-sm">

@@ -179,7 +179,11 @@ describe("what the page works out itself", () => {
     };
     const page = strings.config_panel.icons_page;
 
-    for (const code of Object.keys(page.upload.refusals)) {
+    // Iconify hands out drawings, never a picture to trace.
+    const drawingCodes = Object.keys(page.upload.refusals).filter(
+      (code) => !code.startsWith("picture_"),
+    );
+    for (const code of drawingCodes) {
       expect(refusalKey(code)).toBe(`icons_page.upload.refusals.${code}`);
     }
     for (const code of Object.keys(page.iconify.errors)) {

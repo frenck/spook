@@ -490,6 +490,8 @@ export const homeAssistant = (
       { code: string; message: string } | undefined,
     /** What `spook/local_icons/clean` answers, by file name or file. */
     cleanedIcons: {} as Record<string, LocalIconCleaned>,
+    /** Every `spook/local_icons/clean` asked, in order. */
+    cleanAsked: [] as Record<string, unknown>[],
     /** Every `spook/local_icons/create` asked, in order. */
     createdIcons: [] as Record<string, unknown>[],
     /** Set to make `spook/local_icons/create` fail with this error. */
@@ -817,6 +819,9 @@ export const homeAssistant = (
         }
         return structuredClone(state.localIcons);
       case "spook/local_icons/clean": {
+        const asked: Record<string, unknown> = { ...message };
+        delete asked.type;
+        state.cleanAsked.push(asked);
         const key = String(message.file ?? message.file_name ?? "");
         const answer = state.cleanedIcons[key];
         if (!answer) {

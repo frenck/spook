@@ -10,6 +10,8 @@ repair, and kept next to it as `<file>.original`.
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
+import base64
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
@@ -39,7 +41,6 @@ import voluptuous as vol
 from tests.repair_helpers import wire_fix_flow
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from collections.abc import AsyncIterator
 
     from homeassistant.core import HomeAssistant
@@ -50,6 +51,11 @@ _SQUARE = _SVG.format('<path d="M4 4h16v16H4z"/>')
 _STROKED = _SVG.format(
     '<path d="M4 12H20" fill="none" stroke="currentColor" stroke-width="2"/>'
 )
+
+
+_PICTURES = Path(__file__).parent / "fixtures" / "picture_tracing"
+_CAT = base64.b64encode((_PICTURES / "silhouette-cat.png").read_bytes()).decode()
+_LOGO = base64.b64encode((_PICTURES / "logo.png").read_bytes()).decode()
 
 
 def _files_in(folder: Path) -> list[str]:
@@ -141,6 +147,82 @@ async def test_clean_answers_a_refused_file_with_why(
     assert "icon" not in answer
     assert answer["refused"]["code"] == "text"
     assert answer["refused"]["message"].startswith("it has text in it")
+
+
+async def test_clean_traces_a_picture_and_says_how(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """A picture is traced, the threshold Spook picked said, for the slider."""
+    answer = await _clean(hass, picture=_CAT, file_name="Silhouette Cat.png")
+
+    assert answer["name"] == "silhouette-cat"
+    assert answer["trace"] == {"threshold": 50, "smoothing": 50, "invert": False}
+    icon = answer["icon"]
+    assert icon["fitted"] is True
+    assert icon["notes"] == [{"code": "traced", "placeholders": {}}]
+    # The browser has the picture itself to show next to it.
+    assert icon["original"] == []
+    assert parse_icon(icon_file_content(icon["path"])).path == icon["path"]
+    assert not _files_in(folder)
+
+
+async def test_clean_keeps_the_settings_of_a_refused_picture(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """Nothing left at a threshold is refused, with the settings to try another."""
+    del folder
+    answer = await _clean(hass, picture=_LOGO, threshold=99, smoothing=10)
+
+    assert answer["refused"]["code"] == "picture_nothing"
+    assert answer["trace"] == {"threshold": 99, "smoothing": 10, "invert": False}
+
+
+async def test_clean_says_what_is_no_picture(hass: HomeAssistant, folder: Path) -> None:
+    """A file that is no picture Spook reads is refused, without settings."""
+    del folder
+    answer = await _clean(hass, picture=base64.b64encode(_SQUARE.encode()).decode())
+
+    assert answer["refused"]["code"] == "picture_unreadable"
+    assert "trace" not in answer
+
+
+def test_a_picture_comes_in_base64() -> None:
+    """Anything else is refused by the schema, before it is read."""
+    schema = vol.Schema(local_icons_clean.SpookWebSocketCommand.schema)
+    with pytest.raises(vol.Invalid):
+        schema({"picture": "not base64 at all!"})
+    with pytest.raises(vol.Invalid):
+        schema({"picture": _CAT, "content": _SQUARE})
+    with pytest.raises(vol.Invalid):
+        schema({"picture": _CAT, "threshold": 100})
+
+
+async def test_create_traces_a_picture_again_with_the_settings_asked(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """What the preview showed is never taken: the picture is traced again."""
+    preview = await _clean(hass, picture=_CAT, threshold=30, smoothing=90)
+    connection = await _create(
+        hass, picture=_CAT, threshold=30, smoothing=90, name="cat"
+    )
+
+    connection.send_result.assert_called_once_with(1, {"icon": "my:cat"})
+    written = parse_icon((folder / "cat.svg").read_bytes())
+    assert written.path == preview["icon"]["path"]
+
+    other = await _create(hass, picture=_CAT, name="cat-rough", smoothing=0)
+    other.send_error.assert_not_called()
+    assert parse_icon((folder / "cat-rough.svg").read_bytes()).path != written.path
+
+
+async def test_create_refuses_a_picture_that_cannot_be_traced(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """Nothing is written, and why is the error."""
+    connection = await _create(hass, picture=_LOGO, threshold=99, name="spook")
+
+    assert _error(connection) == "picture_nothing"
+    assert not _files_in(folder)
 
 
 async def test_clean_says_a_name_is_taken(hass: HomeAssistant, folder: Path) -> None:
