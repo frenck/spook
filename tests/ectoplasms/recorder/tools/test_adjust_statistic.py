@@ -121,6 +121,21 @@ def _hour(hours_ago: int) -> datetime:
     return _top_of_the_hour - timedelta(hours=hours_ago)
 
 
+def _hours_ago_at(local_hour: int, at_least: int) -> int:
+    """Return the hours back to the first hour at that hour of the day, in the home.
+
+    Looked for over two days: a day of 25 hours, when the clocks go back,
+    can have one hour of the day twice and another not at all.
+    """
+    found = [
+        hours_ago
+        for hours_ago in range(at_least, at_least + 48)
+        if dt_util.as_local(_hour(hours_ago)).hour == local_hour
+    ]
+    assert found, f"No {local_hour}:00 in the two days from {at_least} hours ago"
+    return found[0]
+
+
 def _change(hours_ago: int) -> float:
     """Return what the meter added in the hour this many hours ago."""
     return {_LEAPT: _LEAP, _DROPPED: _DROP}.get(hours_ago, _TYPICAL)
@@ -206,11 +221,7 @@ async def five_minutes(hass: HomeAssistant, meter: str) -> str:
 @pytest.fixture
 async def solar_meter(hass: HomeAssistant) -> str:
     """Return a solar meter with a leap at the last noon a day or more ago."""
-    noon = next(
-        hours_ago
-        for hours_ago in range(24, 48)
-        if dt_util.as_local(_hour(hours_ago)).hour == _NOON
-    )
+    noon = _hours_ago_at(_NOON, 24)
 
     def _sunny(hours_ago: int) -> float:
         if hours_ago == noon:
@@ -1245,12 +1256,8 @@ async def test_a_solar_meter_after_a_gap_in_the_sun_is_no_jump(
     typically make, not seven times the nothing of 16:00. A real leap at
     noon two days before is the only jump.
     """
-    back_at = next(
-        hours_ago
-        for hours_ago in range(24, 48)
-        if dt_util.as_local(_hour(hours_ago)).hour == _DAYLIGHT.stop
-    )
-    noon = back_at + 48 + _DAYLIGHT.stop - _NOON
+    back_at = _hours_ago_at(_DAYLIGHT.stop, 24)
+    noon = _hours_ago_at(_NOON, back_at + 24)
 
     def _sunny(hours_ago: int) -> float:
         if hours_ago == noon:
@@ -1259,12 +1266,11 @@ async def test_a_solar_meter_after_a_gap_in_the_sun_is_no_jump(
             return _SUNNY
         return 0.0
 
-    meter = await _async_import_meter(
-        hass,
-        _SOLAR_DAYS * 24,
-        _sunny,
-        missing=range(back_at + 1, back_at + 1 + len(_DAYLIGHT)),
+    gap = range(back_at + 1, back_at + 1 + len(_DAYLIGHT))
+    assert sorted(dt_util.as_local(_hour(hours_ago)).hour for hours_ago in gap) == list(
+        _DAYLIGHT
     )
+    meter = await _async_import_meter(hass, _SOLAR_DAYS * 24, _sunny, missing=gap)
     made = _SUNNY * len(_DAYLIGHT)
 
     listing = await call(_NAME, hass_admin_user, statistic_id=meter, limit=2)
