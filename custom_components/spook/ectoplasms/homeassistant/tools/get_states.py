@@ -13,8 +13,8 @@ from homeassistant.components.text import TextMode
 from homeassistant.const import ATTR_FRIENDLY_NAME, ATTR_MODE
 from homeassistant.helpers.llm import ToolResult
 
-from ....house_diagnostics import without_secrets
-from ....listen_tools import compact
+from ....house_diagnostics import text_without_secrets
+from ....listen_tools import compact, is_code
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -47,8 +47,9 @@ def _row(state: State) -> JsonObjectType:
 
     A text in password mode holds the password as its state, and is
     hidden. Any other state is cleaned of what looks like a secret, like a
-    token in a URL a text helper or template sensor holds, by the same
-    check as the attributes, but never cut: a state is short already. The
+    token in a URL a text helper or template sensor holds, or a lock code
+    like user_code=1234, by the same check as the attributes, but never
+    cut: a state is short already. The
     attributes are cut short and cleaned too, like the token in a camera's
     picture URL.
     """
@@ -61,7 +62,7 @@ def _row(state: State) -> JsonObjectType:
     return {
         "entity_id": state.entity_id,
         "name": state.name,
-        "state": REDACTED if password else without_secrets(state.state),
+        "state": (REDACTED if password else text_without_secrets(state.state, is_code)),
         "attributes": compact(attributes),
         "last_changed": state.last_changed.isoformat(),
         "last_updated": state.last_updated.isoformat(),

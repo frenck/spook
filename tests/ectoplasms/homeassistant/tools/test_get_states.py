@@ -109,12 +109,21 @@ async def test_hides_a_secret_in_the_state_itself(
         "input_text.snapshot_url", "https://example.com/snap?token=abcdef123456"
     )
     hass.states.async_set("sensor.porch", "on")
+    hass.states.async_set("input_text.last_lock_call", "user_code=1234")
 
     result = await call(
-        _NAME, hass_admin_user, entity_id=["input_text.snapshot_url", "sensor.porch"]
+        _NAME,
+        hass_admin_user,
+        entity_id=[
+            "input_text.snapshot_url",
+            "input_text.last_lock_call",
+            "sensor.porch",
+        ],
     )
 
-    url, porch = result.data["states"]
+    lock_call, url, porch = result.data["states"]
+    assert "1234" not in lock_call["state"]
+    assert lock_call["state"].startswith("user_code=")
     assert "abcdef123456" not in url["state"]
     assert url["state"].startswith("https://example.com/snap?token=")
     assert porch["state"] == "on"
