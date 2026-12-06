@@ -148,7 +148,7 @@ Documentation: https://spook.boo/backup#purge-backups
 
 ### `blueprint.import`: Import blueprint
 
-Import a blueprint.
+Imports a blueprint from a URL, like a GitHub link or a forum post, and saves it with your blueprints.
 
 Data:
 
@@ -441,7 +441,7 @@ Documentation: https://spook.boo/climate#turn-on-for
 
 ### `counter.create`: Create a counter
 
-Creates a new counter helper on the fly. Returns the entity ID of the new counter.
+Creates a new counter helper. Returns the entity ID of the new counter.
 
 Response: on request.
 
@@ -828,7 +828,7 @@ Documentation: https://spook.boo/floors#add-an-alias-to-a-floor
 
 ### `homeassistant.add_area_to_floor`: Add an area to a floor
 
-Adds an area to a floor. Please note, if the area is already on a floor, it will be removed from the previous floor.
+Puts an area on a floor. An area is on one floor at most, so it leaves the floor it was on.
 
 Data:
 
@@ -850,7 +850,7 @@ Documentation: https://spook.boo/categories#add-a-category-to-an-entity
 
 ### `homeassistant.add_device_to_area`: Add a device to an area
 
-Adds a device to an area. Please note, if the device is already in an area, it will be removed from the previous area.
+Moves a device into an area. A device is in one area at most, so it leaves the area it was in.
 
 Data:
 
@@ -861,7 +861,7 @@ Documentation: https://spook.boo/areas#add-a-device-to-an-area
 
 ### `homeassistant.add_entity_to_area`: Add an entity to an area
 
-Adds an entity to an area. Please note, if the entity is already in an area, it will be removed from the previous area. This will override the area the device, that provides this entity, is in.
+Puts an entity in an area of its own, apart from the area of its device. An entity is in one area at most, so it leaves the area it was in.
 
 Data:
 
@@ -905,7 +905,7 @@ Documentation: https://spook.boo/labels#add-a-label-to-an-entity
 
 ### `homeassistant.create_area`: Create an area
 
-Creates a new area on the fly.
+Creates a new area, to put devices and entities in.
 
 Data:
 
@@ -917,7 +917,7 @@ Documentation: https://spook.boo/areas#create-an-area
 
 ### `homeassistant.create_category`: Create a category
 
-Creates a new category on the fly, for automations, scripts, scenes, or helpers. Returns the ID of the new category.
+Creates a new category for automations, scripts, scenes or helpers. Returns the ID of the new category.
 
 Response: on request.
 
@@ -931,7 +931,7 @@ Documentation: https://spook.boo/categories#create-a-category
 
 ### `homeassistant.create_floor`: Create a floor
 
-Creates a new floor on the fly.
+Creates a new floor, to put areas on.
 
 Data:
 
@@ -944,7 +944,7 @@ Documentation: https://spook.boo/floors#create-a-floor
 
 ### `homeassistant.create_label`: Create a label
 
-Creates a new label on the fly.
+Creates a new label, to hand out to areas, devices, entities, automations and more.
 
 Data:
 
@@ -957,13 +957,13 @@ Documentation: https://spook.boo/labels#create-a-label
 
 ### `homeassistant.delete_all_orphaned_entities`: Delete all orphaned entities
 
-Deletes all orphaned entities that no longer have an integration that claim/provide them. Please note, if the integration was just removed, it might need a restart for Home Assistant to realize they are orphaned. **WARNING** Entities might have been marked orphaned because an integration is offline or not working since Home Assistant started. Calling this action will delete those entities as well.
+Deletes every entity that no integration provides anymore. Careful: an integration that did not start leaves its entities looking the same, and this deletes those too. Just removed an integration? Restart Home Assistant first.
 
 Documentation: https://spook.boo/entities#delete-all-orphaned-entities
 
 ### `homeassistant.delete_area`: Delete an area
 
-Deletes an area on the fly.
+Deletes an area. Its devices and entities stay, without an area.
 
 Data:
 
@@ -984,7 +984,7 @@ Documentation: https://spook.boo/categories#delete-a-category
 
 ### `homeassistant.delete_floor`: Delete a floor
 
-Deletes a floor on the fly.
+Deletes a floor. Its areas stay, without a floor.
 
 Data:
 
@@ -994,7 +994,7 @@ Documentation: https://spook.boo/floors#delete-a-floor
 
 ### `homeassistant.delete_label`: Delete a label
 
-Deletes a label on the fly.
+Deletes a label, and takes it off everything that had it.
 
 Data:
 
@@ -1015,7 +1015,7 @@ Documentation: https://spook.boo/integrations#disable-an-integration
 
 ### `homeassistant.disable_device`: Disable a device
 
-Disables a device on the fly.
+Disables a device, and its entities with it. Home Assistant keeps it, ready to be enabled again.
 
 Data:
 
@@ -1025,7 +1025,7 @@ Documentation: https://spook.boo/devices#disable-a-device
 
 ### `homeassistant.disable_entity`: Disable an entity
 
-Disables an entity (or entities) on the fly.
+Disables an entity (or entities). A disabled entity has no state until it is enabled again.
 
 Data:
 
@@ -1066,7 +1066,7 @@ Documentation: https://spook.boo/integrations#enable-an-integration
 
 ### `homeassistant.enable_device`: Enable a device
 
-Enables a device on the fly.
+Enables a disabled device again, with its entities.
 
 Data:
 
@@ -1076,7 +1076,7 @@ Documentation: https://spook.boo/devices#enable-a-device
 
 ### `homeassistant.enable_entity`: Enable an entity
 
-Enables an entity (or entities) on the fly.
+Enables a disabled entity (or entities) again.
 
 Data:
 
@@ -1129,7 +1129,7 @@ Documentation: https://spook.boo/entities#get-an-entitys-settings
 
 ### `homeassistant.hide_entity`: Hide an entity
 
-Hides an entity (or entities) on the fly.
+Hides an entity (or entities). It keeps working while hidden.
 
 Data:
 
@@ -1170,7 +1170,7 @@ Documentation: https://spook.boo/misc#list-devices-and-entities
 
 ### `homeassistant.list_orphaned_database_entities`: List all orphaned database entities
 
-Lists all orphaned database entities unclaimed by any integration.
+Lists the entity IDs the database keeps history for that no longer exist in Home Assistant.
 
 Response: always. Call it asking for the response, or it fails.
 
@@ -1266,7 +1266,7 @@ Documentation: https://spook.boo/areas#remove-a-device-from-an-area
 
 ### `homeassistant.remove_entity_from_area`: Remove an entity from an area
 
-Removes an entity from an area. As an entity can only be in one area, this call doesn't need to specify the area. Please note, the entity will still be in the area of the device that provides it after this call.
+Takes an entity out of its area. An entity is in one area at most, so there is no area to give. After this, the entity is in the area of its device again.
 
 Data:
 
@@ -1309,7 +1309,7 @@ Documentation: https://spook.boo/labels#remove-a-label-from-an-entity
 
 ### `homeassistant.rename_entity`: Rename an entity
 
-Renames an entity (or entities) on the fly.
+Gives an entity (or entities) a new name. The entity ID stays the same.
 
 Data:
 
@@ -1325,7 +1325,7 @@ Restarts Home Assistant.
 Data:
 
 - `safe_mode` (optional, boolean): If the restart should be done in safe mode. This will disable all custom integrations and frontend modules.
-- `force` (optional, boolean): Force the restart. WARNING! This will not gracefully shut down Home Assistant, it will skip configuration checks and ignore running database migrations. Only use this if you know what you are doing.
+- `force` (optional, boolean): Forces the restart. Home Assistant does not shut down cleanly, skips the configuration check, and ignores database migrations that are still running. Only for when a normal restart does not work.
 
 Documentation: https://spook.boo/misc#restart
 
@@ -1382,7 +1382,7 @@ Documentation: https://spook.boo/entities#set-what-an-entity-is-shown-as
 
 ### `homeassistant.set_entity_icon`: Set the icon of an entity
 
-Sets the icon of an entity (or entities) on the fly. Set it to null to go back to the icon the integration gives it.
+Sets the icon of an entity (or entities). Set it to null to go back to the icon the integration gives it.
 
 Data:
 
@@ -1483,7 +1483,7 @@ Documentation: https://spook.boo/entities#stop-exposing-an-entity-to-assistants
 
 ### `homeassistant.unhide_entity`: Unhide an entity
 
-Unhides an entity (or entities) on the fly.
+Shows a hidden entity (or entities) again.
 
 Data:
 
@@ -1493,7 +1493,7 @@ Documentation: https://spook.boo/entities#unhide-an-entity
 
 ### `homeassistant.update_area`: Update an area
 
-Updates an existing area on the fly. Anything you leave out keeps the value it already has. Aliases and labels replace the ones the area has. The floor, icon, picture and sensors can be cleared by setting them to null.
+Changes an existing area. Anything you leave out keeps the value it already has. Aliases and labels replace the ones the area has. Set the floor, icon, picture or sensors to null to clear them.
 
 Data:
 
@@ -1511,7 +1511,7 @@ Documentation: https://spook.boo/areas#update-an-area
 
 ### `homeassistant.update_category`: Update a category
 
-Updates an existing category on the fly. Anything you leave out keeps the value it already has. The icon can be cleared by setting it to null.
+Changes an existing category. Anything you leave out keeps the value it already has. Set the icon to null to clear it.
 
 Data:
 
@@ -1536,7 +1536,7 @@ Documentation: https://spook.boo/integrations#update-an-integration
 
 ### `homeassistant.update_device`: Update a device
 
-Updates an existing device on the fly. Anything you leave out keeps the value it already has. Labels replace the ones the device has. The name and area can be cleared by setting them to null, which gives the device the name its integration gave it back.
+Changes an existing device. Anything you leave out keeps the value it already has. Labels replace the ones the device has. Set the name or area to null to clear it: a cleared name goes back to the one its integration gave it.
 
 Data:
 
@@ -1550,7 +1550,7 @@ Documentation: https://spook.boo/devices#update-a-device
 
 ### `homeassistant.update_entity_id`: Update an entity's ID
 
-Updates an entity's ID on the fly.
+Gives an entity a new entity ID. Automations, scripts and dashboards that use the old one are not changed along with it.
 
 Data:
 
@@ -1561,7 +1561,7 @@ Documentation: https://spook.boo/entities#update-an-entitys-id
 
 ### `homeassistant.update_floor`: Update a floor
 
-Updates an existing floor on the fly. Anything you leave out keeps the value it already has. Aliases replace the ones the floor has. The icon and level can be cleared by setting them to null.
+Changes an existing floor. Anything you leave out keeps the value it already has. Aliases replace the ones the floor has. Set the icon or level to null to clear it.
 
 Data:
 
@@ -1575,7 +1575,7 @@ Documentation: https://spook.boo/floors#update-a-floor
 
 ### `homeassistant.update_label`: Update a label
 
-Updates an existing label on the fly. Anything you leave out keeps the value it already has. The description, icon and color can be cleared by setting them to null.
+Changes an existing label. Anything you leave out keeps the value it already has. Set the description, icon or color to null to clear it.
 
 Data:
 
@@ -1702,7 +1702,7 @@ Documentation: https://spook.boo/humidifier#turn-on-for
 
 ### `input_boolean.create`: Create an input boolean
 
-Creates a new input boolean (toggle) helper on the fly. Returns the entity ID of the new input boolean.
+Creates a new input boolean (toggle) helper. Returns the entity ID of the new input boolean.
 
 Response: on request.
 
@@ -1767,7 +1767,7 @@ Documentation: https://spook.boo/input-boolean#update-an-input-boolean
 
 ### `input_button.create`: Create an input button
 
-Creates a new input button helper on the fly. Returns the entity ID of the new input button.
+Creates a new input button helper. Returns the entity ID of the new input button.
 
 Response: on request.
 
@@ -1806,7 +1806,7 @@ Documentation: https://spook.boo/input-button#update-an-input-button
 
 ### `input_datetime.create`: Create an input datetime
 
-Creates a new input datetime helper on the fly, holding a date, a time, or both. Returns the entity ID of the new input datetime.
+Creates a new input datetime helper, holding a date, a time, or both. Returns the entity ID of the new input datetime.
 
 Response: on request.
 
@@ -1851,7 +1851,7 @@ Documentation: https://spook.boo/input-datetime#update-an-input-datetime
 
 ### `input_number.create`: Create an input number
 
-Create a new input number helper on the fly. Returns the entity ID of the new input number.
+Creates a new input number helper. Returns the entity ID of the new input number.
 
 Response: on request.
 
@@ -1907,7 +1907,7 @@ Documentation: https://spook.boo/input-number#increase-value
 
 ### `input_number.max`: Set maximum value
 
-Set an input number entity to its maximum value.
+Sets an input number entity to its maximum value.
 
 Target: `input_number` entities, or the devices, areas, floors and labels holding them.
 
@@ -1915,7 +1915,7 @@ Documentation: https://spook.boo/input-number#set-value-to-maximum
 
 ### `input_number.min`: Set minimum value
 
-Set an input number entity to its minimum value.
+Sets an input number entity to its minimum value.
 
 Target: `input_number` entities, or the devices, areas, floors and labels holding them.
 
@@ -1969,7 +1969,7 @@ Documentation: https://spook.boo/input-select#add-options
 
 ### `input_select.create`: Create an input select
 
-Creates a new input select (dropdown) helper on the fly. Returns the entity ID of the new input select.
+Creates a new input select (dropdown) helper. Returns the entity ID of the new input select.
 
 Response: on request.
 
@@ -2060,7 +2060,7 @@ Documentation: https://spook.boo/input-select#update-an-input-select
 
 ### `input_text.create`: Create an input text
 
-Creates a new input text helper on the fly. Returns the entity ID of the new input text.
+Creates a new input text helper. Returns the entity ID of the new input text.
 
 Response: on request.
 
@@ -2685,7 +2685,7 @@ Documentation: https://spook.boo/number#increase-value
 
 ### `number.max`: Set maximum value
 
-Set a number entity to its maximum value.
+Sets a number entity to its maximum value.
 
 Target: `number` entities, or the devices, areas, floors and labels holding them.
 
@@ -2693,7 +2693,7 @@ Documentation: https://spook.boo/number#set-value-to-maximum
 
 ### `number.min`: Set minimum value
 
-Set a number entity to its minimum value.
+Sets a number entity to its minimum value.
 
 Target: `number` entities, or the devices, areas, floors and labels holding them.
 
@@ -2724,7 +2724,7 @@ Documentation: https://spook.boo/persistent-notification#list-notifications
 
 ### `person.add_device_tracker`: Add a device tracker
 
-Add a device tracker to a person.
+Adds a device tracker to a person, so it counts toward where that person is.
 
 Data:
 
@@ -2761,7 +2761,7 @@ Documentation: https://spook.boo/person#delete-a-person
 
 ### `person.remove_device_tracker`: Remove a device tracker
 
-Remove a device tracker from a person.
+Removes a device tracker from a person. It no longer counts toward where that person is.
 
 Data:
 
@@ -2789,7 +2789,7 @@ Documentation: https://spook.boo/person#update-a-person
 
 ### `recorder.import_statistics`: Import statistics
 
-Import long-term statistics.
+Imports long-term statistics: the hourly history that statistics graphs and the energy dashboard show. For an entity, or for statistics of their own.
 
 Data:
 
@@ -2866,7 +2866,7 @@ Data:
 - `title` (required, text): The title of the issue.
 - `description` (required, text): The description of the issue. Supports Markdown.
 - `issue_id` (optional, text): The issue can have an identifier, which allows you to cancel it later with that ID if needed. It also prevents duplicate issues to be created. If not provided, a random ID will be generated.
-- `domain` (optional, text): This field can be used to set the domain of the issue. For example, by default (if not set), it will use "spook". This causes Spook to be shown in the logo/image of the issue. If you set it to "homeassistant", the Home Assistant logo will be used, or use "hue", "zwave_js", "mqtt", etc. to use the logo of that integration.
+- `domain` (optional, text): The integration whose logo the repair shows. Leave it out for Spook's. Use "homeassistant" for the Home Assistant logo, or the domain of an integration, like "hue", "zwave_js" or "mqtt", for its logo.
 - `severity` (optional, one of `warning`, `error`, `critical`): The severity of the issue. This will be used to determine the priority of the issue. If not set, "warning" will be used.
 - `persistent` (optional, boolean): If the issue should be persistent, which means it will survive restarts of Home Assistant. By default, issues are not persistent.
 
@@ -2972,7 +2972,7 @@ Documentation: https://spook.boo/scene#snapshot
 
 ### `schedule.create`: Create a schedule
 
-Creates a new schedule helper on the fly, on during the time blocks given for each day of the week. Returns the entity ID of the new schedule.
+Creates a new schedule helper, on during the time blocks given for each day of the week. Returns the entity ID of the new schedule.
 
 Response: on request.
 
@@ -3149,13 +3149,13 @@ Documentation: https://spook.boo/siren#turn-on-for
 
 ### `spook.boo`: Boo!
 
-Calling this action spooks Home Assistant. Performing this action will always fail.
+Always fails, on purpose. For trying out what your automation does when a step goes wrong.
 
 Documentation: https://spook.boo/other-features#boo
 
 ### `spook.random_fail`: Random fail
 
-Performing this action will randomly fail.
+Fails at random. For trying out what your automation does when a step goes wrong.
 
 Documentation: https://spook.boo/other-features#random-fail
 
@@ -3288,7 +3288,7 @@ Documentation: https://spook.boo/threshold#set-limits
 
 ### `timer.create`: Create a timer
 
-Creates a new timer helper on the fly. Returns the entity ID of the new timer.
+Creates a new timer helper. Returns the entity ID of the new timer.
 
 Response: on request.
 
@@ -3314,7 +3314,7 @@ Documentation: https://spook.boo/timer#delete-a-timer
 
 ### `timer.set_duration`: Set duration
 
-Set duration for an existing timer.
+Sets how long a timer runs when it starts. Works for timers made in the UI.
 
 Target: `timer` entities, or the devices, areas, floors and labels holding them.
 
@@ -3644,7 +3644,7 @@ Documentation: https://spook.boo/weather#set-units
 
 ### `zone.create`: Create a zone
 
-Create a new zone in Home Assistant on the fly.
+Creates a new zone: a place on the map, like home or work, that people and devices can be in.
 
 Data:
 
@@ -3659,7 +3659,7 @@ Documentation: https://spook.boo/zone#create-a-zone
 
 ### `zone.delete`: Delete a zone
 
-Delete a zone. This works only with zones created and managed via the UI. Zones created and managed in YAML cannot be managed by Spook.
+Deletes a zone. Works for zones made in the UI, not for zones set up in YAML.
 
 Data:
 
@@ -3669,7 +3669,7 @@ Documentation: https://spook.boo/zone#delete-a-zone
 
 ### `zone.update`: Update a zone
 
-Update properties of a zone on the fly.
+Changes a zone made in the UI, the home zone included.
 
 Data:
 

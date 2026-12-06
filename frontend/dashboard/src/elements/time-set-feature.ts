@@ -717,7 +717,7 @@ class SpookTimeSetFeature extends LitElement {
 export default defineCardFeature({
   tag: TAG,
   element: SpookTimeSetFeature,
-  name: "Time set (Spook)",
+  name: "Set time (Spook)",
   // Nothing to set: no editor.
   configurable: false,
   // A tile of an entity that holds a time. A helper with only a date is
