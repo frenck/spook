@@ -416,11 +416,17 @@ const words = computed((): SideWords | undefined => {
   };
 });
 
+// Once per read, not per label: every count on the picture asks for names.
+const drawnNames = computed(
+  () =>
+    new Map(
+      (floor.value?.rooms ?? []).flatMap((each) =>
+        each.devices.map((device) => [device.id, device.name] as const),
+      ),
+    ),
+);
 /** A drawn device by name: of this room, or at a line's far end. */
-const deviceName = (id: string): string =>
-  floor.value?.rooms
-    .flatMap((each) => each.devices)
-    .find((device) => device.id === id)?.name ?? "";
+const deviceName = (id: string): string => drawnNames.value.get(id) ?? "";
 /** The room of a device drawn on a room's page. */
 const roomOf = (id: string): string =>
   floor.value?.rooms.find((each) =>
