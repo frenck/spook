@@ -15,17 +15,15 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.energy.validate import async_validate
-from homeassistant.components.recorder import is_entity_recorded
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDeviceClass
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.hass_dict import HassKey
 
 from .energy_tools import (
     ENERGY_DOMAIN,
-    PLACES,
     POWER_UNIT_PREFIXES,
-    accepted_state_class,
     async_preferences,
+    dashboard_takes,
     integral_helpers,
     on_dashboard,
 )
@@ -146,13 +144,6 @@ _POWER_SENSOR = Wanted(
     frozenset(POWER_UNIT_PREFIXES),
 )
 
-# An energy sensor in a unit an individual device on the dashboard takes.
-_ENERGY_SENSOR = Wanted(
-    SENSOR_DOMAIN,
-    frozenset({SensorDeviceClass.ENERGY}),
-    frozenset(PLACES["device"].units[SensorDeviceClass.ENERGY]),
-)
-
 
 def _by_name(states: list[State]) -> list[State]:
     """Return the sensors by name, the way a person looks for one."""
@@ -166,11 +157,7 @@ def _is_power_gap(state: State, helpers: dict[str, list[str]]) -> bool:
 
 def _is_energy_gap(hass: HomeAssistant, state: State) -> bool:
     """Return whether the energy dashboard would take this energy sensor."""
-    return (
-        _ENERGY_SENSOR.matches(state)
-        and accepted_state_class(state)
-        and is_entity_recorded(hass, state.entity_id)
-    )
+    return dashboard_takes(hass, state)
 
 
 def _candidates(hass: HomeAssistant, dashboard: set[str]) -> list[State]:

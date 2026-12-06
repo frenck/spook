@@ -134,7 +134,7 @@ def set_sensor(
 def add_powercalc_energy(
     hass: HomeAssistant,
     object_id: str,
-    device_name: str,
+    device_name: str | None,
     sensor_type: str | None = "virtual_power",
     *,
     power: str | None = None,
@@ -144,7 +144,8 @@ def add_powercalc_energy(
     PowerCalc puts its sensors on the device they are about, each from a
     config entry of the sensor type asked for. None is one set up in YAML,
     with no config entry. With power, the object ID of its power sensor,
-    that one comes along from the same entry. Returns its entity ID.
+    that one comes along from the same entry. Without a device name, on no
+    device, like a group. Returns its entity ID.
     """
     config_entry = _powercalc_entry(hass, sensor_type)
     if power is not None:
@@ -157,7 +158,7 @@ def add_powercalc_energy(
 def add_powercalc_power(
     hass: HomeAssistant,
     object_id: str,
-    device_name: str,
+    device_name: str | None,
     sensor_type: str | None = "virtual_power",
 ) -> str:
     """Put a power sensor of PowerCalc on a device, without its energy sensor.
@@ -187,23 +188,27 @@ def _powercalc_entry(
 def _powercalc_sensor(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
     hass: HomeAssistant,
     object_id: str,
-    device_name: str,
+    device_name: str | None,
     config_entry: MockConfigEntry | None,
     state: str,
     unit: str,
     attributes: dict[str, Any],
 ) -> str:
     """Put one sensor of PowerCalc on a device, and return its entity ID."""
-    device = next(
-        device for device in dr.async_get(hass).devices if device.name == device_name
-    )
+    device_id = None
+    if device_name is not None:
+        device_id = next(
+            device.id
+            for device in dr.async_get(hass).devices
+            if device.name == device_name
+        )
     entry = er.async_get(hass).async_get_or_create(
         "sensor",
         "powercalc",
         object_id,
         suggested_object_id=object_id,
         config_entry=config_entry,
-        device_id=device.id,
+        device_id=device_id,
     )
     set_sensor(hass, object_id, state, unit, attributes)
     return entry.entity_id

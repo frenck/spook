@@ -1062,6 +1062,51 @@ async def test_names_the_dashboard_shows_already(
     assert any("no area" in warning for warning in garage["warnings"])
 
 
+def _assert_follows(
+    hass: HomeAssistant, gap: dict[str, Any], sensor: str, row: dict[str, Any]
+) -> None:
+    """Assert setup, asked for a sensor of a device, does what gaps said of it.
+
+    A meter of the device that is not PowerCalc's goes on as asked, with a
+    warning naming PowerCalc's pick: it can count what PowerCalc does not.
+    """
+    entry = er.async_get(hass).async_get(sensor)
+    assert entry is not None
+    state = hass.states.get(sensor)
+    assert state is not None
+    powercalc_gap = gap["recommendation"] == "turn_on_powercalc_energy" or (
+        er.async_get(hass).async_get(gap["entity_id"]).platform == "powercalc"
+    )
+    a_meter = state.attributes.get(
+        "device_class"
+    ) == "energy" and entry.platform not in {"powercalc", "integration"}
+
+    if powercalc_gap and a_meter:
+        assert row["status"] == "will_add", (sensor, row)
+        assert row["energy_entity_id"] == sensor, (sensor, row)
+        assert any("Ask the person" in warning for warning in row["warnings"])
+    elif gap["recommendation"] == "add_existing":
+        assert row["status"] == "will_add", (sensor, row)
+        assert row["energy_entity_id"] == gap["entity_id"], (sensor, row)
+        assert (row["kind"] == "estimate") is gap["estimate"]
+    elif gap["recommendation"] == "turn_on_powercalc_energy":
+        assert row["status"] == "skipped", (sensor, row)
+        assert "create energy sensor" in row["reason"], (sensor, row)
+    else:
+        assert gap["recommendation"] == "create_integral"
+        assert row["kind"] == "integral"
+        assert row["energy_sensor_to_make"], (sensor, row)
+
+
+def _rename(hass: HomeAssistant, entity_id: str, name: str) -> None:
+    """Give a sensor another friendly name, keeping the rest of its state."""
+    state = hass.states.get(entity_id)
+    assert state is not None
+    hass.states.async_set(
+        entity_id, state.state, {**state.attributes, "friendly_name": name}
+    )
+
+
 def _device_named(hass: HomeAssistant, name: str, *, meter: str | None = None) -> None:
     """Put a device of its own in the house, with a meter of its own if given.
 
@@ -1168,18 +1213,57 @@ async def test_powercalc_power_without_its_energy_sensor(
 
 
 @pytest.mark.usefixtures("energy")
-async def test_a_meter_of_a_device_with_powercalc_gets_powercalc(
+async def test_a_meter_of_a_device_with_powercalc_goes_on_with_a_warning(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test a meter of a device with PowerCalc's energy puts PowerCalc's on."""
+    """Test a meter asked for by name goes on, with PowerCalc's pick named.
+
+    Not swapped: the meter can count what PowerCalc does not, like a smart
+    plug's meter next to PowerCalc's estimate of the plug's own use.
+    """
     estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
 
     result = await call(_NAME, hass_admin_user, entity_ids=["sensor.smart_plug_energy"])
 
     (row,) = result.data["plan"]
     assert row["status"] == "will_add"
-    assert row["kind"] == "estimate"
-    assert row["energy_entity_id"] == estimate
+    assert row["kind"] == "measured"
+    assert row["energy_entity_id"] == "sensor.smart_plug_energy"
+    (warning,) = (warning for warning in row["warnings"] if estimate in warning)
+    assert "Ask the person" in warning
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_counted_power_is_not_counted_again(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a power sensor counted on the dashboard brings no PowerCalc energy along.
+
+    The washing machine's power is the power sensor of the fridge there:
+    its energy is counted. PowerCalc's energy of it would count it twice.
+    """
+    add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                {
+                    "stat_consumption": "sensor.fridge_energy",
+                    "stat_rate": "sensor.washing_machine_power",
+                }
+            ]
+        }
+    )
+
+    result = await call(
+        _NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    )
+
+    (row,) = result.data["plan"]
+    assert row["status"] == "skipped"
+    assert "counted there" in row["reason"]
 
 
 @pytest.mark.usefixtures("energy")
@@ -1197,6 +1281,39 @@ async def test_powercalc_that_is_no_estimate_is_not_measured(
     assert row["kind"] == "powercalc"
 
 
+async def _a_house_with_powercalc(hass: HomeAssistant) -> None:
+    """Put PowerCalc in the house every way the energy tools tell apart."""
+    add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    add_powercalc_power(hass, "washer_powercalc_power", "Washing machine")
+    _device_named(hass, "Kettle", meter="kettle_energy")
+    add_powercalc_power(hass, "kettle_powercalc_power", "Kettle")
+    _device_named(hass, "Lamp")
+    add_powercalc_energy(hass, "lamp_energy", "Lamp", power="lamp_power")
+
+    # By name, the B one comes first, by entity ID the A one.
+    _device_named(hass, "Desk")
+    add_powercalc_energy(hass, "desk_a_energy", "Desk")
+    add_powercalc_energy(hass, "desk_b_energy", "Desk")
+    _rename(hass, "sensor.desk_a_energy", "Zz desk")
+    _rename(hass, "sensor.desk_b_energy", "Aa desk")
+
+    # The first by name is not recorded, so the dashboard would not take it.
+    _device_named(hass, "Porch")
+    add_powercalc_energy(hass, "porch_a_energy", "Porch")
+    add_powercalc_energy(hass, "porch_b_energy", "Porch")
+    get_instance(hass).entity_filter = lambda entity_id: (
+        entity_id != "sensor.porch_a_energy"
+    )
+
+    # An integral of PowerCalc's power, off the dashboard.
+    _device_named(hass, "Attic lamp")
+    add_powercalc_power(hass, "attic_lamp_power", "Attic lamp")
+    attic_state = hass.states.get("sensor.attic_lamp_power")
+    assert attic_state is not None
+    made = await energy_tools.async_make_integral(hass, attic_state, "Attic energy")
+    assert isinstance(made, str)
+
+
 @pytest.mark.usefixtures("energy")
 async def test_gaps_and_setup_agree(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
@@ -1205,14 +1322,11 @@ async def test_gaps_and_setup_agree(
 
     Asked with any sensor of the device, setup picks what gaps picked: on a
     house with PowerCalc next to meters, PowerCalc alone, PowerCalc's power
-    without its energy, and devices without PowerCalc.
+    without its energy, and devices without PowerCalc. With two energy
+    sensors of PowerCalc, the same one: by name, and only one the energy
+    dashboard takes. An integral of PowerCalc's power does not hide it.
     """
-    add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
-    add_powercalc_power(hass, "washer_powercalc_power", "Washing machine")
-    _device_named(hass, "Kettle", meter="kettle_energy")
-    add_powercalc_power(hass, "kettle_powercalc_power", "Kettle")
-    _device_named(hass, "Lamp")
-    add_powercalc_energy(hass, "lamp_energy", "Lamp", power="lamp_power")
+    await _a_house_with_powercalc(hass)
 
     gaps = await call("spook__energy_gaps", hass_admin_user)
     devices = {row["device"]: row for row in gaps.data["devices"]}
@@ -1222,6 +1336,9 @@ async def test_gaps_and_setup_agree(
         "Kettle",
         "Lamp",
         "Dishwasher",
+        "Desk",
+        "Porch",
+        "Attic lamp",
     }
 
     # Every sensor of each device, one plan per sensor.
@@ -1240,20 +1357,158 @@ async def test_gaps_and_setup_agree(
         for sensor in sensors:
             plan = await call(_NAME, hass_admin_user, entity_ids=[sensor])
             (row,) = plan.data["plan"]
-            if gap["recommendation"] == "add_existing":
-                assert row["status"] == "will_add", (sensor, row)
-                assert row["energy_entity_id"] == gap["entity_id"], (sensor, row)
-                assert (row["kind"] == "estimate") is gap["estimate"]
-            elif gap["recommendation"] == "turn_on_powercalc_energy":
-                assert row["status"] == "skipped", (sensor, row)
-                assert "create energy sensor" in row["reason"], (sensor, row)
-            else:
-                assert gap["recommendation"] == "create_integral"
-                assert row["kind"] == "integral"
-                assert row["energy_sensor_to_make"], (sensor, row)
+            _assert_follows(hass, gap, sensor, row)
 
+    assert devices["Desk"]["entity_id"] == "sensor.desk_b_energy"
+    assert devices["Porch"]["entity_id"] == "sensor.porch_b_energy"
+    assert devices["Attic lamp"]["recommendation"] == "turn_on_powercalc_energy"
     assert devices["Smart plug"]["entity_id"] == "sensor.smart_plug_estimate"
     assert devices["Lamp"]["entity_id"] == "sensor.lamp_energy"
     assert devices["Washing machine"]["recommendation"] == "turn_on_powercalc_energy"
     assert devices["Kettle"]["recommendation"] == "turn_on_powercalc_energy"
     assert devices["Dishwasher"]["recommendation"] == "create_integral"
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_in_yaml_without_a_device_gets_no_integral(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test PowerCalc's power set up in YAML, on no device, is still PowerCalc's.
+
+    No device and no config entry to group it by: alone, it is found all the
+    same. Gaps and setup both say to turn its energy sensor on.
+    """
+    power = add_powercalc_power(hass, "yaml_powercalc_power", None, None)
+
+    gaps = await call("spook__energy_gaps", hass_admin_user)
+    plan = await call(_NAME, hass_admin_user, entity_ids=[power])
+
+    row = {row["entity_id"]: row for row in gaps.data["devices"]}[power]
+    assert row["recommendation"] == "turn_on_powercalc_energy"
+    (planned,) = plan.data["plan"]
+    assert planned["status"] == "skipped"
+    assert "create energy sensor" in planned["reason"]
+    assert not integral_entries(hass)
+
+
+@pytest.mark.usefixtures("energy")
+async def test_the_integral_helpers_are_read_once_per_plan(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a plan reads the integral helpers once, not once per lookup.
+
+    Each read walks every helper there is, on the event loop.
+    """
+    add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    reads = 0
+    read = energy_tools.integral_helpers
+
+    def _counted(hass: HomeAssistant) -> dict[str, list[str]]:
+        nonlocal reads
+        reads += 1
+        return read(hass)
+
+    for module in (energy_tools, energy_planning):
+        monkeypatch.setattr(module, "integral_helpers", _counted)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=[
+            "sensor.washing_machine_power",
+            "sensor.smart_plug_energy",
+            "sensor.dishwasher_power",
+        ],
+    )
+
+    assert not result.error, result.data
+    assert reads == 1
+
+
+def _utility_meter_of(hass: HomeAssistant, source: str, object_id: str) -> str:
+    """Make a utility meter helper of a sensor, on its device, the way the dialog does."""
+    entry = MockConfigEntry(domain="utility_meter", options={"source": source})
+    entry.add_to_hass(hass)
+    source_entry = er.async_get(hass).async_get(source)
+    assert source_entry is not None
+    meter = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "utility_meter",
+        object_id,
+        suggested_object_id=object_id,
+        config_entry=entry,
+        device_id=source_entry.device_id,
+    )
+    set_sensor(hass, object_id, "0.4", "kWh", ENERGY)
+    return meter.entity_id
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_utility_meter_of_powercalc_is_powercalc(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a utility meter fed by PowerCalc's energy is PowerCalc's, never measured.
+
+    Asked for by name, PowerCalc's own goes on in its place. Asked for
+    with PowerCalc's own, it goes on once: both count the same energy.
+    """
+    estimate = add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    daily = _utility_meter_of(hass, estimate, "washer_daily")
+
+    alone = await call(_NAME, hass_admin_user, entity_ids=[daily])
+    both = await call(_NAME, hass_admin_user, entity_ids=[estimate, daily])
+
+    (row,) = alone.data["plan"]
+    assert row["energy_entity_id"] == estimate
+    assert row["kind"] == "estimate"
+    assert both.data["will_add"] == 1
+    assert [row["energy_entity_id"] for row in both.data["plan"]] == [
+        estimate,
+        estimate,
+    ]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_an_integral_of_unavailable_powercalc_power_is_not_measured(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an integral of PowerCalc's power is skipped while PowerCalc is down.
+
+    Not offered as a meter: PowerCalc makes its own energy sensor.
+    """
+    power = add_powercalc_power(hass, "group_power", None, "group")
+    state = hass.states.get(power)
+    assert state is not None
+    integral = await energy_tools.async_make_integral(hass, state, "Group energy")
+    assert isinstance(integral, str)
+    hass.states.async_set(power, "unavailable", {})
+    set_sensor(hass, integral.removeprefix("sensor."), "3", "kWh", ENERGY)
+
+    result = await call(_NAME, hass_admin_user, entity_ids=[integral])
+
+    (row,) = result.data["plan"]
+    assert row["status"] == "skipped"
+    assert row["kind"] != "measured"
+    assert power in row["reason"]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_utility_meter_of_a_powercalc_group_without_a_device(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a utility meter of a PowerCalc group on no device finds the group.
+
+    Grouped with PowerCalc's entry through its source, so PowerCalc's own
+    energy sensor goes on in its place: PowerCalc is not down.
+    """
+    group = add_powercalc_energy(hass, "group_energy", None, "group")
+    daily = _utility_meter_of(hass, group, "group_daily")
+
+    result = await call(_NAME, hass_admin_user, entity_ids=[daily])
+
+    (row,) = result.data["plan"]
+    assert row["status"] == "will_add", row
+    assert row["energy_entity_id"] == group
