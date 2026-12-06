@@ -197,8 +197,11 @@ class HueLinks(LinkReader):
             if (known := _STATUSES.get(word)) is None:
                 continue
 
-            # Registered by its Hue device ID (`components/hue/v2/device.py`).
-            device = devices.async_get_device(identifiers={(HUE, hue_device)})
+            # Registered by its Hue device ID (`components/hue/v2/device.py`),
+            # per entry: another bridge may know a device by the same ID.
+            device = devices.async_get_device_by_identifier(
+                (HUE, hue_device), self.entry.entry_id
+            )
             if device is None:
                 continue
 
