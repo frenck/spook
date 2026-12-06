@@ -120,8 +120,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "fc07503b62c0038b",
-      "source": "6a21b9b33c201e80",
+      "hash": "f4f1af614f9aa8bb",
+      "source": "1a77ae5d9bbb5d53",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "Aus der Energiekonfiguration nehmen",
         "Let me do it myself": "Lass es mich selbst machen",
@@ -133,12 +133,13 @@
         "device": "Gerät",
         "entity": "Entität",
         "integration": "Integration",
+        "integration entry": "Integrationseintrag",
         "label": "Label",
         "repair": "Reparatur",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-solar-forecasts",

@@ -160,8 +160,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "461da6c659aacf5c",
-      "source": "6a21b9b33c201e80",
+      "hash": "51039d8da57c945c",
+      "source": "1a77ae5d9bbb5d53",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "これらをエネルギー設定から取り除く",
         "Let me do it myself": "自分でやる",
@@ -169,11 +169,11 @@
         "Dashboards": "ダッシュボード",
         "Energy": "エネルギー",
         "Keep them, stop telling me": "残しておく、もう知らせないで",
-        "cover": "カバー",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "entity": "エンティティ",
         "integration": "統合",
+        "integration entry": "統合エントリ",
         "label": "ラベル",
         "repair": "修復",
         "state": "状態",
@@ -183,7 +183,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-solar-forecasts",

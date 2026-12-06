@@ -120,8 +120,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "3c6b3ac437afb76f",
-      "source": "6a21b9b33c201e80",
+      "hash": "a81740ddae3fd1f3",
+      "source": "1a77ae5d9bbb5d53",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "Haal deze uit de energieconfiguratie",
         "Let me do it myself": "Laat mij het zelf doen",
@@ -129,17 +129,17 @@
         "Dashboards": "Dashboards",
         "Energy": "Energie",
         "Keep them, stop telling me": "Houden, zeg er niets meer over",
-        "cover": "bedekking",
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
         "integration": "integratie",
+        "integration entry": "integratie-instantie",
         "label": "label",
         "repair": "reparatie",
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-solar-forecasts",

@@ -85,20 +85,21 @@
     },
     {
       "id": "repairs",
-      "hash": "4c234c741e9491b9",
-      "source": "9d9b60bc0a41f6fa",
+      "hash": "a75917c9101a1f09",
+      "source": "da41f808bc1154c9",
       "glossary": {
         "dashboard": "仪表盘",
         "repair": "修复",
-        "repairs dashboard": "修复页面"
+        "repairs dashboard": "修复页面",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-engines",
-      "hash": "f460f47f403ebd86",
-      "source": "08641eecc444116e",
+      "hash": "eb47d1ab87a1cdc6",
+      "source": "106e6c136958adfd",
       "glossary": {
         "Settings": "设置",
         "Voice assistants": "语音助手",
@@ -111,7 +112,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

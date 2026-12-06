@@ -67,20 +67,20 @@
     },
     {
       "id": "repairs",
-      "hash": "33a74a28c6d47c09",
-      "source": "9d9b60bc0a41f6fa",
+      "hash": "a42fe1f8c92c5eb0",
+      "source": "da41f808bc1154c9",
       "glossary": {
         "dashboard": "dashboard",
         "repair": "reparo",
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-engines",
-      "hash": "109d09e9e9d47b73",
-      "source": "08641eecc444116e",
+      "hash": "1e8e579e91f37b29",
+      "source": "106e6c136958adfd",
       "glossary": {
         "Settings": "Configurações",
         "Voice assistants": "Assistentes de voz",
@@ -90,7 +90,7 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",
