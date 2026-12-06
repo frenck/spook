@@ -31,8 +31,9 @@ class SpookTool(AbstractSpookTool):
         "every place that uses it, sorted into what follows the rename, what "
         "breaks, and what Spook is not sure of. Use it when someone asks what "
         "breaks, or what they must update, if they rename something, or "
-        "whether a rename is safe. For where something is used now, use "
-        "spook__find_usages. Only says something follows where Home "
+        "whether a rename is safe. For where an entity, area, floor or label "
+        "is used now, use spook__find_usages; for a device, spook__describe. "
+        "Only says something follows where Home "
         "Assistant's own code shows it does. Says what Spook itself picks up "
         "after the rename, and what it did not look at. Renames nothing."
     )

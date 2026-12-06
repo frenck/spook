@@ -102,7 +102,7 @@ class SpookTool(AbstractSpookTool):
         "it. Use it when someone asks how much energy, electricity or kWh "
         "the house used today, or which room or device used the most today; "
         "for another period, solar, gas, water or cost, use "
-        "spook__energy_report. It gives the whole home (`home`), what the "
+        "spook__energy_report. This tool gives the whole home (`home`), what the "
         "meters place (`placed`) and "
         "what they do not (`not_placed`), each room, and the devices that "
         "used the most: only what the energy settings count as a device's "

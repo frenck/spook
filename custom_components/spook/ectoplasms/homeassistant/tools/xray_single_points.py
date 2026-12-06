@@ -35,8 +35,9 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Show the devices the most depends on. Use it when someone asks "
         "about a single point of failure, which hub, coordinator or bridge "
-        "matters most, which hub should have a spare, or what goes down "
-        "when one dies. Those are hubs like a Zigbee "
+        "matters most, or which hub should have a spare; for what goes down "
+        "when one given hub dies, use spook__xray_impact. Those are hubs "
+        "like a Zigbee "
         "coordinator, a bridge or an access point, with how many devices "
         "go for certain with each (`behind`: what connects through it in "
         "its own network, parts and twins included) and how many "

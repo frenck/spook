@@ -120,8 +120,11 @@ class SpookTool(AbstractSpookTool):
             data["credit"] = CREDIT
 
         # Grow shows only the top few ideas. Without a pointer, an agent
-        # takes those as all there is, and never finds the catalogue.
-        if GROW in groups:
+        # takes those as all there is, and never finds the catalogue. Only
+        # while that tool is on offer: a pointer to a missing tool misleads.
+        if GROW in groups and all(
+            row["tool"] != "spook__list_ideas" for row in found.skipped
+        ):
             data["more_ideas"] = (
                 "For more ideas that fit this house, call spook__list_ideas."
             )
