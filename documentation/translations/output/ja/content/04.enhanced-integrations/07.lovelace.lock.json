@@ -431,8 +431,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "87a83c4bd22d93a5",
-      "source": "1fe1913cfcb85bef",
+      "hash": "c5f5c0d4782412ca",
+      "source": "2eb93297ba042e64",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -448,7 +448,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-states",
@@ -579,8 +579,8 @@
     },
     {
       "id": "missing-dashboard-resources",
-      "hash": "2dbe0f0c1ad8113d",
-      "source": "e2596533f7728ad8",
+      "hash": "3daf9ee3bb90ac02",
+      "source": "db8043a1f4a88dde",
       "glossary": {
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
@@ -589,12 +589,13 @@
         "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
+        "restart": "再起動",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "duplicate-dashboard-resources",
@@ -620,8 +621,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "0265b98e5ce2b7e9",
-      "source": "9d30511c63b7b11f",
+      "hash": "e696d1add3007bf6",
+      "source": "239ecd65413af9bb",
       "glossary": {
         "attribute": "属性",
         "automation": "オートメーション",
@@ -641,7 +642,7 @@
         "known limitations": "既知の制限"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-06"
     }
   ]
 }
