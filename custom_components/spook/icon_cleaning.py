@@ -33,6 +33,7 @@ import re
 from typing import TYPE_CHECKING, Any, Final
 from xml.etree import ElementTree as ET
 
+from .icon_drawing import number as drawn_number, path_data as drawn_path_data
 from .local_icons import (
     MAX_FILE_SIZE,
     UnusableIconError,
@@ -1473,43 +1474,9 @@ def _keep(canvas: tuple[float, float, float, float]) -> Matrix:
     )
 
 
-def _number(value: float) -> str:
-    """Return a coordinate, two decimals at most, nothing extra."""
-    text = f"{value:.2f}".rstrip("0").rstrip(".")
-    return "0" if text in {"-0", ""} else text
-
-
 def path_data(path: Any) -> str:
-    """Return a skia-pathops path as short path data, crumbs left out.
-
-    Read verb by verb, not by segment: a run of quadratic curves comes out
-    of the segments with the points between them left out, which path data
-    has no way to say.
-    """
-    parts: list[str] = []
-    for contour in path.contours:
-        if abs(contour.area) < _CRUMB:
-            continue
-        current = start = ("0", "0")
-        for verb, points in contour:
-            rounded = [(_number(x), _number(y)) for x, y in points]
-            name = verb.name
-            if name == "CLOSE":
-                parts.append("Z")
-                current = start
-                continue
-            if name == "MOVE":
-                start = rounded[0]
-                parts.append(f"M{rounded[0][0]} {rounded[0][1]}")
-            elif name == "LINE" and rounded[0][1] == current[1]:
-                parts.append(f"H{rounded[0][0]}")
-            elif name == "LINE" and rounded[0][0] == current[0]:
-                parts.append(f"V{rounded[0][1]}")
-            else:
-                letter = {"LINE": "L", "CUBIC": "C", "QUAD": "Q"}[name]
-                parts.append(letter + " ".join(f"{x} {y}" for x, y in rounded))
-            current = rounded[-1]
-    return "".join(parts)
+    """Return a skia-pathops path as short path data, crumbs left out."""
+    return drawn_path_data(path, crumb=_CRUMB)
 
 
 def icon_file_content(path: str, secondary_path: str | None = None) -> bytes:
@@ -1731,7 +1698,7 @@ def clean_icon(content: bytes, *, fit: bool | None = None) -> CleanedIcon:  # no
     if placement != _IDENTITY:
         reading.note(
             "fitted" if fit else "scaled",
-            view_box=" ".join(_number(value) for value in canvas or ()),
+            view_box=" ".join(drawn_number(value) for value in canvas or ()),
         )
 
     file_content = icon_file_content(*written)

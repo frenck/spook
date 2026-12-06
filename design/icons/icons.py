@@ -101,6 +101,10 @@ KEYWORDS = HERE / "keywords" / "en.json"
 SHEETS = HERE / "sheets"
 GHOST = ROOT / "design" / "spook" / "icons.py"
 
+# The slash of an off icon, its gap and the fit to the grid: in the
+# integration, where the panel's Compose cuts with the same code.
+DRAWING = ROOT / "custom_components" / "spook" / "icon_drawing.py"
+
 # The family of the ghost's icons, which are drawn in code, not in a folder.
 GHOST_FAMILY = "ghost"
 
@@ -133,53 +137,25 @@ FRONTEND_OWN_ICONS = frozenset(
 # cyan Spook outlines himself with on light backgrounds holds on dark too.
 PICTURE_COLOR = "#0e8393"
 
-# The grid, and the live area in it: 20 by 20, 2 from every side. Material
-# Design Icons goes over that edge by up to a unit, the slash of an off icon
-# most of all, so a drawing may too. Not more.
-BOX = 24
-LIVE = (2.0, 22.0)
-TOLERANCE = 1.0
 
-# The slash of an off icon, measured from 129 Material Design Icons drawn
-# with today's slash, like `bell-off`, `power-plug-off` and `home-off`. A
-# band 1.8 wide at 45 degrees, from the top left to the bottom right, with
-# square ends. These are its corners, clockwise from the top left end.
-SLASH = ((1.11, 3.0), (2.39, 1.73), (22.11, 21.46), (20.84, 22.73))
+def _load_drawing() -> ModuleType:
+    """Load the drawing of the integration, by its file: no package, no Home Assistant."""
+    spec = importlib.util.spec_from_file_location("spook_icon_drawing", DRAWING)
+    assert spec is not None  # noqa: S101
+    assert spec.loader is not None  # noqa: S101
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-# Its gap, as a band along the slash: what lies between these two lines,
-# x - y = constant, goes. That is the slash itself, 1.27 below its middle
-# line and 1.28 above it, and a gap of another 1.8 on the top right side
-# only. On the bottom left side the drawing runs into the slash, no gap.
-GAP = (-1.89, 3.2)
 
-# The smallest part of a cut worth keeping, in square units of the grid.
-CRUMB = 0.25
+# It imports nothing that does not come with Python, skia-pathops neither:
+# whoever cuts hands that in.
+drawing_module = _load_drawing()
 
-# How far the drawing reaches under the slash before the two are joined.
-# Cut exactly on the edge of the slash, the drawing and the slash share that
-# edge, and joining them can lose a whole part: the cushion of
-# `car-seat-heater`, a headlight of `car-electric`. Overlapping them a hair
-# joins them cleanly, and the slash covers the overlap.
-OVERLAP = 0.05
-
-# The thinnest a cut may leave a shape, in units of the grid: a pixel at 24.
-# An edge that meets the gap at a shallow angle is cut into a needle, which
-# renders as a smudge. A needle is what an opening this wide wipes, and goes
-# when it is bigger than the bit the opening rounds off a corner of 35
-# degrees: sharper than that is a needle, blunter is a corner to keep.
-NEEDLE = 1.0
-NEEDLE_AREA = 0.5
-
-# How much further an opening grows back than it shrank, so the two never
-# share an edge.
-REGROWTH = 0.01
-
-# The far line of the gap lies a hair off the grid. Right on it, it runs
-# through the points and along the edges of curves Material Design Icons
-# draws, and skia-pathops cuts those wrong without a word: the right half of
-# the middle arc of `wifi` gone, or no cut at all for `wifi-refresh`. A hair
-# off it, every drawing in `mdi/` cuts the way it should.
-OFF_GRID = 0.001
+# The grid, and the live area in it. See `icon_drawing.py`.
+BOX = drawing_module.GRID
+LIVE = drawing_module.LIVE
+TOLERANCE = drawing_module.TOLERANCE
 
 # The families, the folders a drawing goes in, in the order the icon browser
 # on the website shows them as its groups. The website has a name for each
@@ -1182,93 +1158,14 @@ def fetch_mdi(names: list[str]) -> None:
     _svg_path.cache_clear()
 
 
-def _number(value: float) -> str:
-    """Return a coordinate, two decimals at most, nothing extra."""
-    text = f"{value:.2f}".rstrip("0").rstrip(".")
-    return "0" if text == "-0" else text
-
-
 def _path_data(path: Any) -> str:
-    """Return a skia-pathops path as short path data.
-
-    Read verb by verb, not by segment: a run of quadratic curves comes out
-    of the segments with the points between them left out, which path data
-    has no way to say.
-    """
-    parts = []
-    current = start = ("0", "0")
-    for verb, points in path:
-        rounded = [(_number(x), _number(y)) for x, y in points]
-        if verb.name == "CLOSE":
-            parts.append("Z")
-            current = start
-            continue
-        if verb.name == "MOVE":
-            start = rounded[0]
-            parts.append(f"M{rounded[0][0]} {rounded[0][1]}")
-        elif verb.name == "LINE" and rounded[0][1] == current[1]:
-            parts.append(f"H{rounded[0][0]}")
-        elif verb.name == "LINE" and rounded[0][0] == current[0]:
-            parts.append(f"V{rounded[0][1]}")
-        else:
-            letter = {"LINE": "L", "CUBIC": "C", "QUAD": "Q"}[verb.name]
-            parts.append(letter + " ".join(f"{x} {y}" for x, y in rounded))
-        current = rounded[-1]
-    return "".join(parts)
+    """Return a skia-pathops path as short path data, every part of it."""
+    return drawing_module.path_data(path, crumb=0)
 
 
 def _polygon(pathops: ModuleType, *points: tuple[float, float]) -> Any:
     """Return a closed polygon as a skia-pathops path."""
-    shape = pathops.Path()
-    shape.moveTo(*points[0])
-    for point in points[1:]:
-        shape.lineTo(*point)
-    shape.close()
-    return shape
-
-
-def _side(pathops: ModuleType, low: float, high: float) -> Any:
-    """Return where x - y lies between two numbers, far enough out for the grid."""
-    return _polygon(
-        pathops, (-8, -8 - low), (32, 32 - low), (32, 32 - high), (-8, -8 - high)
-    )
-
-
-def _without_needles(pathops: ModuleType, cut: Any) -> Any:
-    """Return a cut drawing without the needles the gap left on its far side."""
-    op = pathops.PathOp
-    radius = NEEDLE / 2
-
-    def rim(shape: Any, width: float) -> Any:
-        # A band along every edge. Stroking works in place.
-        band = pathops.Path(shape)
-        band.stroke(width, pathops.LineCap.BUTT_CAP, pathops.LineJoin.ROUND_JOIN, 4)
-        # Round joins come out as conics, which the boolean operations
-        # do not take.
-        band.convertConicsToQuads()
-        # A stroke overlaps itself at every join, and the boolean operations
-        # give up on some of those: `weather-lightning`, `car-brake-parking`.
-        # Its outline, without the overlaps, they take.
-        return pathops.simplify(band, fix_winding=True)
-
-    # An opening: shrink by the radius and grow back. What is thinner than
-    # NEEDLE does not come back.
-    # It grows back a hair further than it shrank: grown back exactly, its
-    # edges lie on those of the cut, and taking one from the other fails on
-    # the curves of a cloud, like `weather-snowy`.
-    shrunk = pathops.op(cut, rim(cut, 2 * radius), op.DIFFERENCE)
-    grown = pathops.op(shrunk, rim(shrunk, 2 * (radius + REGROWTH)), op.UNION)
-    lost = pathops.op(cut, grown, op.DIFFERENCE)
-
-    # Only what the gap made: a needle on the top right side of the gap,
-    # touching it. On the other side the drawing runs into the slash, and a
-    # point of the drawing away from the gap is drawn that way on purpose.
-    edge = _side(pathops, GAP[1] - 0.01, GAP[1] + 0.05)
-    for part in lost.contours:
-        touches = pathops.op(part, edge, op.INTERSECTION)
-        if abs(part.area) >= NEEDLE_AREA and len(touches):
-            cut = pathops.op(cut, part, op.DIFFERENCE)
-    return cut
+    return drawing_module.polygon(pathops, *points)
 
 
 def cut_off(data: str) -> str:
@@ -1284,16 +1181,7 @@ def cut_off(data: str) -> str:
 
     drawing = pathops.Path()
     parse_path(data, drawing.getPen())
-    drawing = pathops.simplify(drawing, fix_winding=True)
-
-    gap = _side(pathops, GAP[0] + OVERLAP, GAP[1] + OFF_GRID)
-    cut = pathops.op(drawing, gap, pathops.PathOp.DIFFERENCE)
-    cut = _without_needles(pathops, cut)
-    off = pathops.op(cut, _polygon(pathops, *SLASH), pathops.PathOp.UNION)
-
-    # The cut leaves crumbs where an edge of the drawing ran close to the
-    # gap: specks too small to see, but not to render as a smudge.
-    return "".join(_path_data(part) for part in off.contours if abs(part.area) >= CRUMB)
+    return drawing_module.path_data(drawing_module.cut_off(pathops, drawing))
 
 
 def _metadata(keywords: str, next_to: str) -> str:
@@ -1368,13 +1256,8 @@ def derive_off(wanted: str) -> None:  # pylint: disable=too-many-locals
     # the middle until it fits, or the lint turns it down.
     drawing = pathops.Path()
     parse_path(data, drawing.getPen())
-    left, top, right, bottom = drawing.bounds
-    high = LIVE[1] + TOLERANCE
-    reach = max(BOX / 2 - left, BOX / 2 - top, right - BOX / 2, bottom - BOX / 2)
-    if reach > high - BOX / 2:
-        scale = (high - BOX / 2) / reach
-        shift = BOX / 2 * (1 - scale)
-        drawing = drawing.transform(scale, 0, 0, scale, shift, shift)
+    drawing, scale = drawing_module.fit_to_grid(drawing)
+    if scale is not None:
         data = _path_data(drawing)
         shrunk = f"{base} goes over the edge, shrunk to {scale:.0%}: thinner lines"
         print(shrunk)  # noqa: T201

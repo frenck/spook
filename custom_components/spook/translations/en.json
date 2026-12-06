@@ -8332,7 +8332,13 @@
         "use": "Use it in any icon field of Home Assistant, like on an entity, an area or a card.",
         "origin": "Where it came from",
         "license": "Licence",
-        "author": "Made by"
+        "author": "Made by",
+        "make_mine": "Make it mine",
+        "compose_from": "Compose from this",
+        "recompose": "Change it in Compose",
+        "composed": "How it was made",
+        "composed_from": "Composed from {icon}.",
+        "composed_steps": "Steps: {steps}."
       },
       "upload": {
         "title": "Add your own",
@@ -8488,6 +8494,84 @@
           "name_taken": "Another icon has that name, or had it before a rename. Pick another one.",
           "too_big": "With those words its file would be over 16 KB, more than an icon can be. Use fewer keywords.",
           "not_written": "I could not write its file. Check that Home Assistant may write in the folder."
+        }
+      },
+      "mine_dialog": {
+        "title": "Make {icon} yours",
+        "description": "I save it as one of your own icons, in your folder. It is yours from then on: give it your own name and words."
+      },
+      "compose": {
+        "title": "Compose",
+        "title_editing": "Compose {icon}",
+        "intro": "Make a new icon from any icon: slash it off, add a badge in a corner, turn it, or put two together. I place everything the way Material Design Icons does, so it sits right next to Home Assistant's own.",
+        "base": "Start from",
+        "base_placeholder": "Search an icon, like mdi:bell",
+        "base_help": "Any icon Home Assistant draws. Or select Compose from this on an icon in the list below.",
+        "base_invalid": "That is no icon name: a set and a name, like mdi:bell.",
+        "steps_title": "Steps",
+        "add_step": "Add a step",
+        "no_steps": "No steps yet. Add one, or save the icon as it is.",
+        "steps": {
+          "off": "Off",
+          "badge": "Badge",
+          "rotate": "Turn",
+          "mirror": "Mirror",
+          "flip": "Flip",
+          "combine": "Combine",
+          "light": "Light layer"
+        },
+        "badge": "Badge",
+        "corner": "Corner",
+        "badges": {
+          "alert": "Alert",
+          "plus": "Plus",
+          "check": "Check",
+          "clock": "Clock",
+          "cog": "Cog",
+          "sync": "Sync",
+          "arrow-right": "Arrow right",
+          "arrow-left": "Arrow left",
+          "arrow-up": "Arrow up",
+          "arrow-down": "Arrow down"
+        },
+        "corners": {
+          "bottom-right": "Bottom right",
+          "bottom-left": "Bottom left",
+          "top-right": "Top right",
+          "top-left": "Top left"
+        },
+        "alert_side": "On the right, the icon moves left",
+        "angle": "{angle} degrees",
+        "combine_placeholder": "With which icon?",
+        "how_label": "How",
+        "how": {
+          "beside": "Side by side",
+          "over": "One over the other",
+          "cut": "Cut out, with a gap"
+        },
+        "on_light_layer": "On the light layer",
+        "move_up": "Move up",
+        "move_down": "Move down",
+        "remove_step": "Remove this step",
+        "start": "Pick an icon to start from, and I show what you make of it here.",
+        "composing": "Composing…",
+        "failed": "I could not compose this one. Reload the page, and try again.",
+        "refused": "I cannot make an icon of this",
+        "replacing": "Saving changes {icon}. Its old names keep working.",
+        "notes": {
+          "shrunk": "{icon} goes over the edge of the grid, so I shrank it to {scale}: its lines are a little thinner.",
+          "alert_shrunk": "I shrank it to {scale}, to make room for the alert."
+        },
+        "refusals": {
+          "unknown_icon": "I have no drawing of {icon}. Check its name, or pick another one.",
+          "unreadable_icon": "I cannot read how {icon} is drawn.",
+          "no_solid": "Everything is on the light layer now. Home Assistant draws a light layer only on top of a solid one: add a badge after it, or remove the Light layer step.",
+          "empty": "Nothing is left to draw.",
+          "too_big": "The icon would be over 16 KB, more than an icon can be. Use fewer steps.",
+          "came_out_wrong": "The shapes did not come out right. Try the steps in another order.",
+          "own_base": "{icon} is what this icon is made from, so it cannot be saved over it. Pick another name.",
+          "unavailable": "I cannot draw icons right now: a part I need did not load. Restart Home Assistant, and try again.",
+          "unknown": "I could not ask for this one. Reload the page, and try again."
         }
       }
     },

@@ -28,6 +28,7 @@ import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { IconUsages } from "@spook/shared/websocket/icons-usages";
 import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
 import type { LocalIconCleaned } from "@spook/shared/websocket/local-icons-clean";
+import type { ComposeAnswer } from "@spook/shared/websocket/local-icons-compose";
 import type { IconifySet } from "@spook/shared/websocket/iconify-sets";
 import type { IconifyResults } from "@spook/shared/websocket/iconify-search";
 import type { IconifyIcon } from "@spook/shared/websocket/iconify-icon";
@@ -499,6 +500,13 @@ export const homeAssistant = (
     cleanAsked: [] as Record<string, unknown>[],
     /** Every `spook/local_icons/create` asked, in order. */
     createdIcons: [] as Record<string, unknown>[],
+    /**
+     * What `spook/local_icons/compose` answers. By default the base drawn
+     * as a square, and each step a triangle more: a preview that changes.
+     */
+    composeAnswer: undefined as ComposeAnswer | undefined,
+    /** Every `spook/local_icons/compose` asked, in order. */
+    composeAsked: [] as Record<string, unknown>[],
     /** Set to make `spook/local_icons/create` fail with this error. */
     refuseCreateIcon: undefined as
       { code: string; message: string } | undefined,
@@ -847,6 +855,23 @@ export const homeAssistant = (
           throw { code: "not_found", message: `No answer for ${key}` };
         }
         return structuredClone(answer);
+      }
+      case "spook/local_icons/compose": {
+        const asked: Record<string, unknown> = { ...message };
+        delete asked.type;
+        state.composeAsked.push(asked);
+        if (state.composeAnswer) {
+          return structuredClone(state.composeAnswer);
+        }
+        const steps = (message.recipe as { steps: unknown[] }).steps;
+        return {
+          icon: {
+            path: "M4 4H20V20H4Z" + "M2 2L4 2L2 4Z".repeat(steps.length),
+            viewBox: "0 0 24 24",
+            size: 120,
+            notes: [],
+          },
+        };
       }
       case "spook/local_icons/create": {
         if (state.refuseCreateIcon) {

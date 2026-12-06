@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
+from ....icon_composing import read_recipe
 from ....local_icons import (
     LOCAL_ICONS_FOLDER,
+    LocalIcon,
     async_get_local_icons,
     describe_local_icon,
     meant_icon,
@@ -15,6 +17,17 @@ from ....websocket import AbstractSpookWebSocketCommand
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
+
+
+def _described(name: str, icon: LocalIcon) -> dict[str, Any]:
+    """Return an icon as the list has it, with how it was composed, if it was.
+
+    Only here: the panel opens a recipe in Compose, a dashboard never needs it.
+    """
+    described = describe_local_icon(name, icon)
+    if (recipe := read_recipe(icon.recipe)) is not None:
+        described["recipe"] = recipe
+    return described
 
 
 # A command does one thing, so it has one method to show.
@@ -50,8 +63,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 "folder": LOCAL_ICONS_FOLDER,
                 "folder_exists": found.folder_exists,
                 "icons": [
-                    describe_local_icon(name, icon)
-                    for name, icon in sorted(found.icons.items())
+                    _described(name, icon) for name, icon in sorted(found.icons.items())
                 ],
                 "unusable": [
                     {

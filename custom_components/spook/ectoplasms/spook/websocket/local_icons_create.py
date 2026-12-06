@@ -7,6 +7,12 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from ....icon_cleaning import IconCleaningError
+from ....icon_composing import (
+    DRAWINGS_SCHEMA,
+    RECIPE_SCHEMA,
+    IconComposingError,
+    async_save_composed,
+)
 from ....icon_uploads import IconSource, async_icon_source, async_save_icon
 from ....iconify import IconifyError, async_icon_file, origin_of
 from ....local_icon_writing import LocalIconWriteError
@@ -34,6 +40,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     An icon of Iconify, by its name like `lucide:heater`, is fetched again
     here, never taken from the browser, and saved with where it came from:
     the source, its licence and who made it.
+
+    A recipe, an icon to start from and steps, is composed again here, and
+    saved with the recipe in the file, so it opens in Compose again.
     """
 
     command = "spook/local_icons/create"
@@ -41,6 +50,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     schema = {
         **SOURCE_FIELDS,
         vol.Exclusive("iconify", "source"): vol.All(str, vol.Length(min=3, max=200)),
+        vol.Exclusive("recipe", "source"): RECIPE_SCHEMA,
+        # For a recipe: the icons of a set Spook cannot read itself.
+        vol.Optional("drawings"): DRAWINGS_SCHEMA,
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
         vol.Optional("keywords", default=list): vol.All(
             [vol.All(str, vol.Length(max=MAX_KEYWORD_LENGTH))],
@@ -61,9 +73,14 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         Fails with why, as the error code: `invalid_name`, `taken`,
         `too_many`, `not_found`, `not_written`, the code of a file that
-        cannot be cleaned, like `text`, or one of Iconify that gave no
-        answer, like `iconify_unreachable`.
+        cannot be cleaned, like `text`, one of Iconify that gave no
+        answer, like `iconify_unreachable`, or a recipe that makes no icon,
+        like `unknown_icon`.
         """
+        if "recipe" in msg:
+            await self._async_save_composed(hass, connection, msg)
+            return
+
         if not any(key in msg for key in (*SOURCES, "iconify")):
             connection.send_error(
                 msg["id"],
@@ -97,6 +114,28 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 trace=trace_settings(msg),
             )
         except (IconCleaningError, IconifyError, LocalIconWriteError) as err:
+            connection.send_error(msg["id"], err.code, str(err))
+            return
+
+        connection.send_result(msg["id"], {"icon": icon})
+
+    async def _async_save_composed(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Compose the recipe again, write it, and answer with the icon's name."""
+        try:
+            icon, _ = await async_save_composed(
+                hass,
+                msg["recipe"],
+                msg["name"],
+                sent=msg.get("drawings"),
+                keywords=msg["keywords"],
+                replace=msg["replace"],
+            )
+        except (IconComposingError, LocalIconWriteError) as err:
             connection.send_error(msg["id"], err.code, str(err))
             return
 

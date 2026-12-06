@@ -4,6 +4,7 @@
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
+import type { IconRecipe } from "./local-icons-compose";
 
 export interface LocalIcon {
   /** The file's name without `.svg`: `boat` for `my:boat`. */
@@ -30,6 +31,11 @@ export interface LocalIcon {
   aliases?: string[];
   /** Where it came from, for one taken from another set, like Iconify's. */
   origin?: LocalIconOrigin;
+  /**
+   * How it was composed in the panel, for one that was. Only from
+   * `spook/local_icons/inspect`: a dashboard never needs it.
+   */
+  recipe?: IconRecipe;
 }
 
 /** Where an icon came from. Only shown: the icon is the file's now. */

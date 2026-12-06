@@ -45,6 +45,7 @@ from .local_icons import (
     MAX_FILE_SIZE,
     MAX_ICONS,
     METADATA,
+    RECIPE,
     SOURCE,
     IconOrigin,
     LocalIcon,
@@ -265,12 +266,14 @@ def with_words(
     keywords: Iterable[str],
     aliases: Iterable[str],
     origin: IconOrigin | None = None,
+    recipe: str | None = None,
 ) -> bytes:
     """Return the content of an SVG file, with these keywords and old names.
 
     What was there of either is replaced. Without any, the element goes,
-    and a `<metadata>` left empty with it. Where the icon came from is only
-    written when given. Everything else stays.
+    and a `<metadata>` left empty with it. Where the icon came from, and
+    how one composed in the panel was made, are only written when given.
+    Everything else stays.
 
     Raises `UnusableIconError` for content that is no XML, the same way
     `parse_icon` would.
@@ -290,6 +293,8 @@ def with_words(
     _set_words(svg, ALIASES, aliases)
     if origin is not None:
         _set_origin(svg, origin)
+    if recipe is not None:
+        _set_text(svg, RECIPE, recipe)
     _drop_empty_metadata(svg)
     _with_prefixes(svg, namespaces)
 
