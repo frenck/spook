@@ -112,6 +112,34 @@ describe("readUses", () => {
     expect(reading.marks.has("lamp_twin")).toBe(false);
   });
 
+  it("draws a thing as a hub when its twin is one, the way the picture does", () => {
+    const overview = xrayOverview({
+      areas: [
+        {
+          id: "kitchen",
+          name: "Kitchen",
+          floor: null,
+          icon: null,
+          devices: ["bridge"],
+        },
+      ],
+      devices: [
+        device("bridge", { domain: "light" }),
+        device("bridge_twin", { twin_of: "bridge", kind: "hub" }),
+      ],
+    });
+    const hub = readUses(readHome(overview), overview, counts());
+    const plain = readUses(
+      readHome(overview),
+      { ...overview, devices: [device("bridge", { domain: "light" })] },
+      counts(),
+    );
+
+    expect(hub.things.get("bridge")!.icon).not.toBe(
+      plain.things.get("bridge")!.icon,
+    );
+  });
+
   it("calls a thing used by a lot from LOTS places on", () => {
     expect(useMarkOf(0)).toBe("nowhere");
     expect(useMarkOf(LOTS - 1)).toBe("used");

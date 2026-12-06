@@ -6,15 +6,17 @@
  * automation, script, scene, group, helper, template or dashboard came,
  * went or changed. And on one that says `devices`: the counts are by the
  * device that stands for a physical thing, and a twin that came or went
- * can change which one that is. Asking once too often is cheaper than a
- * count on a device that is gone. See `xray-follow.ts`.
+ * can change which one that is. And on one that says `areas` or `floors`:
+ * an area moved to another floor is reached by other places through it.
+ * Asking once too often is cheaper than a count on a device that is gone.
+ * See `xray-follow.ts`.
  */
 import { fetchXrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
 import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
 import { useXrayFollow } from "./xray-follow";
 
 /** What a tick says changed that changes the counts the page shows. */
-const USES_CHANGE = new Set(["usages", "devices"]);
+const USES_CHANGE = new Set(["usages", "devices", "areas", "floors"]);
 
 /** Whether a tick changes what the Who uses it lens shows. */
 export const usesMatter = (tick: XrayTick): boolean =>

@@ -11,7 +11,10 @@
  * A plain function of what it gets, like `readHome`: the same home and the
  * same counts read the same.
  */
-import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import type {
+  XrayDevice,
+  XrayOverview,
+} from "@spook/shared/websocket/xray-overview";
 import type {
   XrayPlaceKinds,
   XrayUnsurePlace,
@@ -139,13 +142,31 @@ export const readUses = (
     overview.devices.map((device) => [device.id, device]),
   );
 
+  const twinsOf = new Map<string, XrayDevice[]>();
+  for (const device of overview.devices) {
+    if (device.twin_of !== null) {
+      twinsOf.set(device.twin_of, [
+        ...(twinsOf.get(device.twin_of) ?? []),
+        device,
+      ]);
+    }
+  }
+
+  // A hub when any of its twins is one, the way the picture reads it.
+  const iconOf = (id: string): Icon => {
+    const own = devices.get(id);
+    const parts = own ? [own, ...(twinsOf.get(id) ?? [])] : [];
+    return deviceIcon({
+      kind: parts.some((part) => part.kind === "hub") ? "hub" : "device",
+      domain: parts.find((part) => part.domain !== null)?.domain ?? null,
+    });
+  };
+
   const things: UsedThing[] = thingsOf(home).map(({ device, area }) => {
     const count = counts.things[device.id];
     return {
       device,
-      icon: deviceIcon(
-        devices.get(device.id) ?? { kind: "device", domain: null },
-      ),
+      icon: iconOf(device.id),
       area,
       places: placesOf(count),
       kinds: count?.kinds ?? {},
