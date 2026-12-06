@@ -25,6 +25,7 @@ import {
   reasonSentence,
   roomDeviceWords,
   roomGhost,
+  roomLead,
   roomWords,
 } from "../src/xray-always-on-words";
 import { xrayOverview } from "./home-assistant";
@@ -70,6 +71,7 @@ const alwaysOnDevice = (
   device: id,
   area,
   meant_on: false,
+  estimated: false,
   ...answer(watts),
   ...overrides,
 });
@@ -572,6 +574,51 @@ describe("Always on in words", () => {
 
     const lamp = roomDeviceWords("Lamp", "nothing", undefined, "en", t);
     expect(lamp.sub).toBe("<xray.energy.room.tile.nothing>");
+  });
+});
+
+describe("PowerCalc's numbers", () => {
+  /** The media cabinet's counted energy is PowerCalc's, the plug's real. */
+  const energy: XrayEnergy = {
+    ...ENERGY,
+    sensors: ["media", "plug"].map((id) => ({
+      entity_id: `sensor.${id}_energy`,
+      kind: "energy" as const,
+      device: id,
+      area: "living",
+      counted: true,
+      source: false,
+      statistics: true,
+      estimated: id === "media",
+    })),
+  };
+  const reading = readAlwaysOnHome(readHome(OVERVIEW), OVERVIEW, energy, {
+    ...ALWAYS_ON,
+    devices: ALWAYS_ON.devices.map((device) =>
+      device.device === "media" ? { ...device, estimated: true } : device,
+    ),
+  });
+  const living = reading.rooms.get("living")!;
+
+  it("counts measured and estimated apart, never one as the other", () => {
+    expect(roomLead(living, t)).toBe(
+      '<xray.energy.always_on.room.lead_estimated {"measured":1,"devices":3,"estimated":1}>',
+    );
+    expect(roomWords(living, "Living room", true, "en", t).foot.text).toBe(
+      '<xray.energy.tile.measured_estimated {"measured":1,"devices":3,"estimated":1}>',
+    );
+  });
+
+  it("reads as it always did without an estimate", () => {
+    expect(roomLead(read().rooms.get("living")!, t)).toBe(
+      '<xray.energy.always_on.room.lead {"measured":2,"devices":3}>',
+    );
+  });
+
+  it("says a device row is PowerCalc's estimate", () => {
+    expect(deviceRow(reading.alwaysOn[0]!, "en", t)).toBe(
+      '<xray.energy.always_on.device_row {"watts":"42 W","kwh":"<xray.energy.always_on.kwh_a_day {\\"value\\":\\"1.0\\"}>"}> <xray.energy.always_on.estimated_row>',
+    );
   });
 });
 

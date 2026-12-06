@@ -14,7 +14,12 @@ import {
   type AlwaysOnHome,
   type AlwaysOnRoom,
 } from "../../xray-always-on";
-import { kwhADayText, roomGhost, wattsOf } from "../../xray-always-on-words";
+import {
+  kwhADayText,
+  roomGhost,
+  roomLead,
+  wattsOf,
+} from "../../xray-always-on-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayAlwaysOnDevices from "./XrayAlwaysOnDevices.vue";
 
@@ -38,6 +43,8 @@ const amount = computed(() =>
       }
     : undefined,
 );
+
+const lead = computed(() => roomLead(props.room, t));
 
 const ghost = computed(() =>
   roomGhost(
@@ -65,14 +72,7 @@ const ghost = computed(() =>
         <UIcon :name="areaIcon(area.icon)" class="size-6 shrink-0 text-muted" />
         {{ area.name }}
       </h2>
-      <p class="text-[13.5px] text-muted">
-        {{
-          t("xray.energy.always_on.room.lead", {
-            measured: room.room.measuring.size,
-            devices: room.room.devices,
-          })
-        }}
-      </p>
+      <p class="text-[13.5px] text-muted">{{ lead }}</p>
       <p
         v-if="amount"
         class="mt-2 flex flex-wrap items-baseline gap-x-2"

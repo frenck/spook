@@ -11,7 +11,12 @@ import type {
   AlwaysOnHome,
   AlwaysOnRoom,
 } from "./xray-always-on";
-import { amountOf, amountText, type Amount } from "./xray-energy-words";
+import {
+  amountOf,
+  amountText,
+  measuredSentence,
+  type Amount,
+} from "./xray-energy-words";
 
 /** Watts the way the lens shows power: W under a kilowatt, else kW. */
 export const wattsOf = (watts: number, language: string) =>
@@ -215,15 +220,18 @@ export const deviceRowPieces = (
   }
 
   const watts = wattsText(device.watts, language);
-  if (device.meantOn) {
-    return withWatts("xray.energy.always_on.meant_row", {}, watts, t);
-  }
-  return withWatts(
-    "xray.energy.always_on.device_row",
-    { kwh: kwhADayText(device.kwhADay ?? 0, language, t) },
-    watts,
-    t,
-  );
+  const pieces = device.meantOn
+    ? withWatts("xray.energy.always_on.meant_row", {}, watts, t)
+    : withWatts(
+        "xray.energy.always_on.device_row",
+        { kwh: kwhADayText(device.kwhADay ?? 0, language, t) },
+        watts,
+        t,
+      );
+  // A number of PowerCalc's says so wherever it shows.
+  return device.estimated
+    ? [...pieces, { text: ` ${t("xray.energy.always_on.estimated_row")}` }]
+    : pieces;
 };
 
 /** What a row of a device says under its name. */
@@ -299,6 +307,22 @@ export const roomCannotTell = (
     });
   }
   return undefined;
+};
+
+/**
+ * What leads a room, under its name: how many of its devices measure, and
+ * apart how many PowerCalc estimates. Without an estimate it reads as it
+ * always did.
+ */
+export const roomLead = (room: AlwaysOnRoom, t: Translate): string => {
+  const estimated = room.room.estimated.size;
+  const values = {
+    measured: room.room.measuring.size - estimated,
+    devices: room.room.devices,
+  };
+  return estimated > 0
+    ? t("xray.energy.always_on.room.lead_estimated", { ...values, estimated })
+    : t("xray.energy.always_on.room.lead", values);
 };
 
 /** What the ghost says beside one room. */
@@ -397,12 +421,7 @@ export const roomWords = (
   } else if (!counted && (!setUp || room.room.notCounted > 0)) {
     foot = { text: t("xray.energy.tile.not_added_up") };
   } else {
-    foot = {
-      text: t("xray.energy.tile.measured", {
-        measured: room.room.measuring.size,
-        devices: room.room.devices,
-      }),
-    };
+    foot = { text: measuredSentence(room.room, t) };
   }
 
   const said = [name];
@@ -479,11 +498,16 @@ export const roomDeviceWords = (
     sub = t("xray.energy.room.tile.nothing");
   }
 
+  // Its number is PowerCalc's: the label says so, the tile has no room.
+  const estimate =
+    value !== undefined && device?.estimated
+      ? t("xray.energy.always_on.estimated_row")
+      : undefined;
   return {
     value,
     sub,
     always,
     unsure,
-    label: [name, value, sub, detail].filter(Boolean).join(". "),
+    label: [name, value, sub, detail, estimate].filter(Boolean).join(". "),
   };
 };

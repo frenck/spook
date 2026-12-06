@@ -24,6 +24,7 @@ from .usage_finding import (
     UNSURE_DRAWN_WHEN_OPENED,
     UNSURE_NOT_LOADED,
 )
+from .xray_energy import KIND_ENERGY, KIND_POWER, estimated_devices
 from .xray_usage import OFF_DISABLED, OFF_FAILED_TO_LOAD, OFF_SWITCHED_OFF
 
 if TYPE_CHECKING:
@@ -382,22 +383,48 @@ ENERGY_COUNTING_DESCRIPTION = (
 )
 
 
+#: What a model needs to know about a number PowerCalc works out.
+ESTIMATED_DESCRIPTION = (
+    "A device row with `estimated` true has a number PowerCalc works out: "
+    "PowerCalc is a custom integration that estimates what a device uses "
+    "from what it does, like a light's brightness. That number is "
+    "PowerCalc's estimate: never call it measured, say it is estimated."
+)
+
+#: What a model needs to know about how many devices in a room have a
+#: number, and about the device rows beside them.
+ROOMS_ESTIMATED_DESCRIPTION = (
+    "`devices_measuring` counts every device in a room with a number, "
+    "measured or estimated. `devices_estimated` is the part of it whose "
+    "number is PowerCalc's estimate: measured are the others. "
+    f"{ESTIMATED_DESCRIPTION}"
+)
+
+
+def estimated_row(row: JsonObjectType, *, estimated: bool) -> JsonObjectType:
+    """Return a device row with `estimated` when its number is PowerCalc's."""
+    return {**row, "estimated": True} if estimated else row
+
+
 def energy_rooms(
     model: Model,
     energy: EnergyMap,
     rooms: Iterable[Mapping[str, Any]],
     unit: str,
 ) -> list[JsonObjectType]:
-    """Return what each room places, by name, with how many devices measure.
+    """Return what each room places, by name, with how many devices have a number.
 
     Biggest first, a room not known last. No room yet is the one with no
     name. A device counts in each room one of its sensors is in, which is
-    the device's own unless a sensor has a room of its own.
+    the device's own unless a sensor has a room of its own. Of those,
+    `devices_estimated` are the ones whose number is PowerCalc's, by the
+    kind the answer is about.
     """
     measuring: dict[str | None, set[str]] = defaultdict(set)
     for sensor in energy.sensors.values():
         if sensor.device_id in model.devices:
             measuring[sensor.area_id].add(sensor.device_id)
+    estimated = estimated_devices(energy, KIND_ENERGY if unit == "kwh" else KIND_POWER)
 
     found: list[JsonObjectType] = []
     for room in sorted(
@@ -412,6 +439,10 @@ def energy_rooms(
                 "at_least": room["at_least"],
                 "parts_over": room["parts_over"],
                 "devices_measuring": len(measuring.get(area_id, ())),
+                "devices_estimated": sum(
+                    energy.stands_for(device_id) in estimated
+                    for device_id in measuring.get(area_id, ())
+                ),
             }
         )
     return found

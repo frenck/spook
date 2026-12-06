@@ -86,6 +86,7 @@ const ENERGY: XrayEnergy = {
       counted: true,
       source: false,
       statistics: true,
+      estimated: false,
     },
     {
       entity_id: "sensor.fridge_energy",
@@ -95,6 +96,7 @@ const ENERGY: XrayEnergy = {
       counted: false,
       source: false,
       statistics: true,
+      estimated: false,
     },
   ],
   devices: {
@@ -199,6 +201,7 @@ describe("readEnergyRoom", () => {
       counted: false,
       source: false,
       statistics: true,
+      estimated: false,
     });
     energy.devices.fridge = { its_power: ["sensor.stove_heat"], energy: [] };
 
@@ -235,6 +238,7 @@ describe("readEnergyRoom", () => {
       counted: false,
       source: false,
       statistics: true,
+      estimated: false,
     });
     energy.devices.boiler = { its_power: ["sensor.boiler_power"], energy: [] };
 
@@ -361,6 +365,49 @@ describe("readEnergyRoom", () => {
     expect(
       reading.devices.find((device) => device.tile.id === "boiler"),
     ).toMatchObject({ role: "source", value: 300 });
+  });
+});
+
+describe("PowerCalc's numbers", () => {
+  /** The plug's counted power is PowerCalc's: an estimate, never measured. */
+  const estimated: XrayEnergy = {
+    ...ENERGY,
+    sensors: ENERGY.sensors.map((sensor) =>
+      sensor.entity_id === "sensor.plug_power"
+        ? { ...sensor, estimated: true }
+        : sensor,
+    ),
+  };
+
+  it("says a device's number is an estimate, by the sensor it comes from", () => {
+    const reading = readEnergyRoom(answer, overview, estimated, "now", states);
+    const plug = reading.devices.find((device) => device.tile.id === "plug")!;
+
+    expect(plug).toMatchObject({ role: "counted", value: 40, estimated: true });
+    expect(tileWords(plug, "now", "en", (key) => key).sub).toBe(
+      "xray.energy.room.tile.estimated",
+    );
+    expect(
+      deviceLabel(
+        plug,
+        "now",
+        "en",
+        (id) => id ?? "",
+        (key) => key,
+      ),
+    ).toContain("xray.energy.room.device.estimated");
+    // Measured is what is left: the room counts the plug apart.
+    expect(reading.room.measuring).toEqual(new Set(["plug"]));
+    expect(reading.room.estimated).toEqual(new Set(["plug"]));
+  });
+
+  it("says nothing of an estimate when the number is measured", () => {
+    const reading = readEnergyRoom(answer, overview, ENERGY, "now", states);
+    const plug = reading.devices.find((device) => device.tile.id === "plug")!;
+
+    expect(plug.estimated).toBe(false);
+    expect(tileWords(plug, "now", "en", (key) => key).sub).toBeUndefined();
+    expect(reading.room.estimated).toEqual(new Set());
   });
 });
 
@@ -523,6 +570,7 @@ describe("sources", () => {
       counted: false,
       source: true,
       statistics: true,
+      estimated: false,
     });
 
     const reading = readEnergyRoom(answer, overview, energy, "now", {

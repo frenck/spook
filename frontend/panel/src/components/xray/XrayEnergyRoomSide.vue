@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Beside one room through the Energy lens, in words: what it uses, now or
- * today, what stands out, what is measured and what nothing adds up, and
+ * today, what stands out, what is counted and what nothing adds up, and
  * what is counted once, where. Facts only: I say what I see, not what to
  * do about it.
  *
@@ -45,7 +45,7 @@ const room = computed(() => props.reading.room);
 const devicesLine = computed(() =>
   t("xray.energy.room.side.devices", {
     devices: props.reading.count,
-    // What the Measured list shows, so the two say the same.
+    // What the Counted list shows, so the two say the same.
     counted: props.reading.devices.filter((device) => device.role === "counted")
       .length,
   }),
@@ -70,9 +70,13 @@ const rowOf = (device: EnergyDevice) => {
   const row = device.atLeast
     ? t(`xray.energy.room.side.row_at_least_${when.value}`, { value })
     : t(`xray.energy.room.side.row_${when.value}`, { value });
-  // What a power sensor the settings leave out reads: said as such.
-  return device.reads
-    ? `${row}, ${t("xray.energy.room.tile.power_not_counted")}`
+  // What a power sensor the settings leave out reads: said as such. So is
+  // a number of PowerCalc's.
+  if (device.reads) {
+    return `${row}, ${t("xray.energy.room.tile.power_not_counted")}`;
+  }
+  return device.estimated
+    ? `${row}, ${t("xray.energy.room.tile.estimated")}`
     : row;
 };
 
@@ -80,7 +84,7 @@ const byValue = (first: EnergyDevice, second: EnergyDevice) =>
   (second.value ?? -1) - (first.value ?? -1) ||
   first.tile.name.localeCompare(second.tile.name);
 
-const measured = computed(() =>
+const counted = computed(() =>
   props.reading.devices
     .filter((device) => device.role === "counted")
     .sort(byValue),
@@ -181,16 +185,16 @@ const openEnergy = (event: MouseEvent) => {
     <slot />
 
     <!-- On a phone, the rows say this already. -->
-    <section v-if="measured.length > 0" class="max-lg:hidden">
+    <section v-if="counted.length > 0" class="max-lg:hidden">
       <h3
         class="mb-1 flex justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.energy.room.side.measured") }}
-        <span>{{ measured.length }}</span>
+        <span>{{ counted.length }}</span>
       </h3>
       <ul class="divide-y divide-default">
         <li
-          v-for="device in measured"
+          v-for="device in counted"
           :key="device.tile.id"
           data-xray-energy-measured
         >

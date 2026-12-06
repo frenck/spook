@@ -222,6 +222,10 @@ const tiles = computed((): Tile[] => {
       atLeast: false,
       number,
       unit,
+      // The same rule as Now and Today: a number of PowerCalc's says so.
+      sub: read.powerSensorEstimated
+        ? t("xray.energy.room.tile.estimated")
+        : undefined,
     });
   }
   return shown;
@@ -344,6 +348,16 @@ const sentence = computed(() => {
     }
     default:
       said.push(t("xray.focus.power.not_counted"));
+  }
+  // What it shows is PowerCalc's. Nothing measures it only when nothing
+  // of its own does: a real meter beside it measures, it only does not
+  // make the number shown.
+  if (read.estimated) {
+    said.push(
+      read.measured
+        ? t("xray.energy.room.device.estimated")
+        : t("xray.focus.power.estimated_only"),
+    );
   }
   return said;
 });

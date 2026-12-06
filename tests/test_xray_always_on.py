@@ -70,6 +70,7 @@ from custom_components.spook.xray_energy import (
 from tests.xray_energy_home import (
     PREFERENCES,
     async_set_energy_settings,
+    add_powercalc,
     async_set_up_home,
 )
 
@@ -1118,6 +1119,27 @@ async def _home_with(
     return ids, await async_get_xray_energy(hass).async_map()
 
 
+async def test_a_device_powercalc_estimates(
+    hass: HomeAssistant, week: list[Day]
+) -> None:
+    """Test a device whose counted meter is PowerCalc's says so, the others not."""
+    ids = async_set_up_home(hass)
+    add_powercalc(hass, ids["Heater"], "heater_estimate")
+    preferences = copy.deepcopy(PREFERENCES)
+    for device in preferences["device_consumption"]:
+        if device["stat_consumption"] == "sensor.heater_energy":
+            device["stat_consumption"] = "sensor.heater_estimate_energy"
+    await async_set_energy_settings(hass, preferences)
+    energy = await async_get_xray_energy(hass).async_map()
+
+    answer = always_on_answer(
+        energy, always_on(energy, _home_rows(week), week), frozenset()
+    )
+
+    estimated = {row["device"] for row in answer["devices"] if row["estimated"]}
+    assert estimated == {ids["Heater"]}
+
+
 # Meant to be on.
 
 
@@ -1668,6 +1690,8 @@ async def test_the_tool(hass: HomeAssistant, asked: list[WeekRows]) -> None:
     assert data["meant_on_total"] == 1
     assert data["cannot_tell_total"] == 0
     assert "money" not in str(data)
+    # A real meter: nothing says it is an estimate.
+    assert "estimated" not in data["always_on"][0]
 
 
 async def test_the_tool_cuts_at_the_limit(

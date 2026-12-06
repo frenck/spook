@@ -20,6 +20,7 @@ import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { readHome } from "./xray";
 import { readRoom, type RoomDevice, type RoomGroup } from "./xray-area";
 import {
+  estimatedDevices,
   partOfNow,
   partOfToday,
   powerNow,
@@ -76,6 +77,8 @@ export interface EnergyDevice {
    * it uses: counted for its energy, its power left out of the settings.
    */
   reads: boolean;
+  /** Its number is PowerCalc's estimate, never a measurement. */
+  estimated: boolean;
 }
 
 /**
@@ -218,6 +221,8 @@ export interface EnergyLook {
   notCountedToday: ReadonlyMap<string, number>;
   notCountedMissing: ReadonlySet<string>;
   ownerOf: (meter: XrayEnergyMeter) => string | null;
+  /** The devices whose number is PowerCalc's, by the device they stand for. */
+  estimated: ReadonlySet<string>;
 }
 
 /**
@@ -305,6 +310,11 @@ export const energyLook = (
     notCountedToday,
     notCountedMissing,
     ownerOf,
+    estimated: estimatedDevices(
+      energy,
+      when === "now" ? "power" : "energy",
+      stand,
+    ),
   };
 };
 
@@ -423,6 +433,12 @@ export const readEnergyDevice = (
   return {
     usedAs: names.length === 1 ? names[0]! : null,
     reads,
+    // Only a number says so: a device that measures nothing here, or a
+    // source, has no estimate to tell.
+    estimated:
+      (role === "counted" || role === "not_counted") &&
+      value !== null &&
+      [...leads].some((lead) => look.estimated.has(lead)),
     role,
     value,
     atLeast,
@@ -593,6 +609,7 @@ export const readEnergyRoom = (
       partsOver: false,
       share: null,
       measuring: new Set(),
+      estimated: new Set(),
       devices: drawn.count,
       missing: 0,
       missingDevices: new Set(),

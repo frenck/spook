@@ -62,11 +62,13 @@ from .xray import async_get_xray
 from .xray_energy import (
     AN_HOUR,
     IN_KWH,
+    KIND_ENERGY,
     TELLING_PARTS,
     Added,
     EnergyMap,
     Meter,
     covered_on_its_device,
+    estimated_devices,
     first_hour_from,
     flows_of,
     home_use,
@@ -1137,6 +1139,8 @@ def always_on_answer(
         found.rooms.items(),
         key=lambda item: (item[1][0].watts is None, -(item[1][0].watts or 0.0)),
     )
+    # Always on goes by the energy statistics, like Today.
+    estimated = estimated_devices(energy, KIND_ENERGY)
     devices = sorted(
         found.devices.items(),
         key=lambda item: (
@@ -1166,6 +1170,7 @@ def always_on_answer(
                 "area": area_id,
                 **answer.as_dict(),
                 "meant_on": device_id in meant_on,
+                "estimated": device_id in estimated,
             }
             for device_id, (answer, area_id) in devices
         ],

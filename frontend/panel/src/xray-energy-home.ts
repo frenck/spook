@@ -18,7 +18,13 @@ import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { Icon } from "./spook-icons";
 import type { DrawnArea, Home } from "./xray";
 import { deviceIcon } from "./xray-area-icons";
-import { devicesNow, powerNow, sourcesOn, valueOf } from "./xray-energy";
+import {
+  devicesNow,
+  estimatedDevices,
+  powerNow,
+  sourcesOn,
+  valueOf,
+} from "./xray-energy";
 
 /** What the lens looks at: power right now, or energy since midnight. */
 export type EnergyWhen = "now" | "today";
@@ -40,8 +46,10 @@ export interface EnergyRoom {
   partsOver: boolean;
   /** Of what the home uses, from 0 to 1, when both are known. */
   share: number | null;
-  /** Its devices that measure power or energy, by ID. */
+  /** Its devices with a power or energy sensor, by ID: measured or estimated. */
   measuring: Set<string>;
+  /** Of `measuring`, the ones whose number is PowerCalc's estimate. */
+  estimated: Set<string>;
   /** How many devices it holds. */
   devices: number;
   /** Its meters without a number: not reachable now, no statistics today. */
@@ -263,6 +271,7 @@ export const readEnergyHome = (
   const now = when === "now" ? powerNow(energy, states) : undefined;
 
   const measuring = new Set(Object.keys(energy.devices).map(stand));
+  const estimated = estimatedDevices(energy, kind, stand);
 
   // A meter without a number, by the room its sensor is in.
   const missingIn = new Map<string | null, number>();
@@ -357,6 +366,7 @@ export const readEnergyHome = (
           ? Math.min(value / homeValue, 1)
           : null,
       measuring: inRoom,
+      estimated: new Set([...inRoom].filter((device) => estimated.has(device))),
       devices: deviceIds.length,
       missing: counted ? (missingIn.get(id) ?? 0) : 0,
       // By the device, not the room the sensor counts in: a sensor can be

@@ -82,7 +82,12 @@ export const tileWords = (
             : t("xray.energy.room.tile.source"),
       };
     case "not_counted":
-      return { value, sub: t("xray.energy.room.tile.not_counted") };
+      return {
+        value,
+        sub: device.estimated
+          ? t("xray.energy.room.tile.estimated_not_counted")
+          : t("xray.energy.room.tile.not_counted"),
+      };
     default:
       break;
   }
@@ -96,12 +101,13 @@ export const tileWords = (
   if (value === undefined) {
     return { sub: t(`xray.energy.room.tile.unknown_${when}`) };
   }
-  return {
-    value,
-    sub: device.missing
-      ? t(`xray.energy.room.tile.unknown_${when}`)
-      : undefined,
-  };
+  let sub: string | undefined;
+  if (device.missing) {
+    sub = t(`xray.energy.room.tile.unknown_${when}`);
+  } else if (device.estimated) {
+    sub = t("xray.energy.room.tile.estimated");
+  }
+  return { value, sub };
 };
 
 /** What a screen reader hears of a device: all of it, in sentences. */
@@ -148,6 +154,9 @@ export const deviceLabel = (
         ? t("xray.energy.room.device.at_least", { value })
         : t("xray.energy.room.device.value", { value }),
     );
+  }
+  if (device.estimated) {
+    said.push(t("xray.energy.room.device.estimated"));
   }
   if (device.role === "source") {
     said.push(

@@ -27,6 +27,7 @@ from tests.xray_energy_home import (
     NOT_PLACED_WATTS,
     PLACED_WATTS,
     PREFERENCES,
+    add_powercalc,
     async_set_energy_settings,
     async_set_up_home,
 )
@@ -83,6 +84,7 @@ async def test_power_now(
         "at_least": False,
         "parts_over": False,
         "devices_measuring": 1,
+        "devices_estimated": 0,
     }
     assert data["rooms_measuring_nothing"] == ["Bathroom"]
     # The desk and the heater measure in the office, and nothing there is
@@ -158,6 +160,45 @@ async def test_devices_measuring_by_the_room_of_the_sensor(
     rooms = {row["area"]: row for row in result.data["rooms"]}
     # The desk, the heater, the inverter and now the media cabinet.
     assert rooms["Office"]["devices_measuring"] == OFFICE_DEVICES
+
+
+async def test_power_now_estimated_by_powercalc(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a lamp PowerCalc estimates: its row says so, its room counts it apart.
+
+    `devices_measuring` keeps every device with a number, and
+    `devices_estimated` is the part of it that is PowerCalc's.
+    """
+    ids = async_set_up_home(hass)
+    lamp = dr.async_get(hass).async_get_or_create(
+        config_entry_id=hass.config_entries.async_entries("test")[0].entry_id,
+        identifiers={("test", "Lamp")},
+        name="Lamp",
+    )
+    dr.async_get(hass).async_update_device(lamp.id, area_id=ids["Laundry"])
+    add_powercalc(hass, lamp.id, "lamp", watts="900")
+    await async_set_energy_settings(
+        hass,
+        {
+            **PREFERENCES,
+            "device_consumption": [
+                *PREFERENCES["device_consumption"],
+                {
+                    "stat_consumption": "sensor.lamp_energy",
+                    "stat_rate": "sensor.lamp_power",
+                },
+            ],
+        },
+    )
+
+    result = await call(POWER_NOW, hass_admin_user)
+
+    laundry = next(row for row in result.data["rooms"] if row["area"] == "Laundry")
+    assert (laundry["devices_measuring"], laundry["devices_estimated"]) == (2, 1)
+    rows = {row["name"]: row for row in result.data["using_most"]}
+    assert rows["Lamp"]["estimated"]
+    assert "estimated" not in rows["Washing machine"]
 
 
 async def test_energy_today_without_a_recorder(

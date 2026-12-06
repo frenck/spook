@@ -45,6 +45,12 @@ export interface FocusEnergy extends FocusCounting {
    * uses and nothing else.
    */
   powerSensor: string | null;
+  /** That power sensor is PowerCalc's: its hours and highest are estimates. */
+  powerSensorEstimated: boolean;
+  /** A number it shows, now or today, is PowerCalc's estimate. */
+  estimated: boolean;
+  /** Something of its own measures it: a sensor that is not PowerCalc's. */
+  measured: boolean;
 }
 
 /**
@@ -255,15 +261,30 @@ export const readFocusEnergy = (
       .map((meter) => meter.power!),
   );
 
+  const powerSensor =
+    counting.role === "counted" && powers.size === 1 && !now.reads
+      ? [...powers][0]!
+      : null;
+  const ofToday = known
+    ? readEnergyDevice(todayLook, [deviceId], null)
+    : undefined;
   return {
     ...counting,
     now,
-    today: known ? readEnergyDevice(todayLook, [deviceId], null) : undefined,
+    today: ofToday,
     until: known ? (today?.until ?? null) : null,
-    powerSensor:
-      counting.role === "counted" && powers.size === 1 && !now.reads
-        ? [...powers][0]!
-        : null,
+    powerSensor,
+    powerSensorEstimated: energy.sensors.some(
+      (sensor) => sensor.entity_id === powerSensor && sensor.estimated,
+    ),
+    estimated: now.estimated || (ofToday?.estimated ?? false),
+    measured: energy.sensors.some(
+      (sensor) =>
+        sensor.device !== null &&
+        nowLook.stand(sensor.device) === lead &&
+        !sensor.source &&
+        !sensor.estimated,
+    ),
   };
 };
 

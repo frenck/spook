@@ -96,6 +96,7 @@ async def test_always_on_without_a_recorder(
         "reason",
         "from",
         "meant_on",
+        "estimated",
     }
     assert heater["area"] == ids["Office"]
     assert all(

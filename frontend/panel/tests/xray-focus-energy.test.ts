@@ -70,6 +70,7 @@ const sensor = (
   counted: true,
   source: false,
   statistics: true,
+  estimated: false,
   ...overrides,
 });
 
@@ -208,6 +209,62 @@ const TODAY: XrayEnergyToday = {
 
 const read = (device: string, today?: XrayEnergyToday) =>
   readFocusEnergy(device, overview, ENERGY, STATES, today);
+
+describe("PowerCalc's numbers", () => {
+  /** The strip's counted power is PowerCalc's; the washer's real. */
+  const withEstimates = (realBeside: boolean): XrayEnergy => ({
+    ...ENERGY,
+    sensors: [
+      ...ENERGY.sensors.map((each) =>
+        each.device === "strip" ? { ...each, estimated: true } : each,
+      ),
+      // A real meter beside the strip, that the energy settings leave out.
+      ...(realBeside
+        ? [sensor("sensor.strip_real", "strip", { counted: false })]
+        : []),
+    ],
+  });
+  const readWith = (energy: XrayEnergy, device: string) =>
+    readFocusEnergy(device, overview, energy, STATES)!;
+
+  it("says nothing measures a device only PowerCalc has a number for", () => {
+    expect(readWith(withEstimates(false), "strip")).toMatchObject({
+      estimated: true,
+      measured: false,
+    });
+  });
+
+  it("knows a real meter beside it measures, even when PowerCalc's counts", () => {
+    expect(readWith(withEstimates(true), "strip")).toMatchObject({
+      estimated: true,
+      measured: true,
+    });
+  });
+
+  it("calls a real meter's number no estimate", () => {
+    expect(readWith(withEstimates(false), "washer")).toMatchObject({
+      estimated: false,
+      measured: true,
+      powerSensorEstimated: false,
+    });
+  });
+
+  it("says its hours are estimates when its one power sensor is PowerCalc's", () => {
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      sensors: ENERGY.sensors.map((each) =>
+        each.entity_id === "sensor.washer_power"
+          ? { ...each, estimated: true }
+          : each,
+      ),
+    };
+
+    expect(readWith(energy, "washer")).toMatchObject({
+      powerSensor: "sensor.washer_power",
+      powerSensorEstimated: true,
+    });
+  });
+});
 
 describe("how the energy settings count a device", () => {
   it("names its meter and the one it counts in, from its twin too", () => {

@@ -93,8 +93,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "2a4d6ff609788325",
-      "source": "08105132569045ca",
+      "hash": "f213ccc3dcd911e4",
+      "source": "5426d2d665cd622b",
       "glossary": {
         "area": "pièce",
         "attribute": "attribut",
@@ -113,7 +113,8 @@
         "script": "script",
         "state": "état",
         "trigger": "déclencheur",
-        "list": "liste"
+        "list": "liste",
+        "number": "nombre"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-06"

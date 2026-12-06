@@ -26,7 +26,12 @@ from ....xray_always_on import (
     async_meant_on,
 )
 from ....xray_energy import async_get_xray_energy
-from ....xray_tools import async_find_device, device_row
+from ....xray_tools import (
+    ESTIMATED_DESCRIPTION,
+    async_find_device,
+    device_row,
+    estimated_row,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -137,7 +142,10 @@ def _device_lists(
         "cannot_tell_total": len(lists["cannot_tell"]),
         **{
             key: [
-                {**device_row(model, row["device"]), **_says(row)}
+                estimated_row(
+                    {**device_row(model, row["device"]), **_says(row)},
+                    estimated=row["estimated"],
+                )
                 for row in rows[:limit]
             ]
             for key, rows in lists.items()
@@ -191,7 +199,8 @@ class SpookTool(AbstractSpookTool):
         "in words. Never money: prices change by the hour, and part of it is "
         "fed by the sun or a battery. There is no tool to say a device is "
         "meant to be on: that is the person's call, made in X-ray, as an "
-        "agent cannot see what is behind a plug."
+        "agent cannot see what is behind a plug. "
+        f"{ESTIMATED_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

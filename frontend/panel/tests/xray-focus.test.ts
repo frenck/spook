@@ -1846,6 +1846,7 @@ describe("its power on the page", () => {
           counted: true,
           source: false,
           statistics: true,
+          estimated: false,
         },
       ],
       devices: {
@@ -2152,6 +2153,7 @@ describe("its power on the page", () => {
             reason: null,
             from: null,
             meant_on: false,
+            estimated: false,
             ...overrides,
           },
         ],

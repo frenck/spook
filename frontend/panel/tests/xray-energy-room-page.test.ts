@@ -71,6 +71,7 @@ const sensor = (
   counted: true,
   source: false,
   statistics: true,
+  estimated: false,
   ...overrides,
 });
 

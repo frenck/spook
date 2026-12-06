@@ -57,6 +57,8 @@ export interface AlwaysOnDevice {
   /** The lowest hour of each day of the week, null for a day that did not count. */
   lows: (number | null)[];
   meantOn: boolean;
+  /** Its number is PowerCalc's estimate, never a measurement. */
+  estimated: boolean;
 }
 
 export interface AlwaysOnHome {
@@ -164,6 +166,7 @@ export const readAlwaysOnHome = (
     from: device.from,
     lows: device.lows,
     meantOn: device.meant_on,
+    estimated: device.estimated,
   });
 
   // The backend sorts them: biggest first, the ones meant to be on after.

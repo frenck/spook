@@ -12,15 +12,19 @@ from homeassistant.helpers.llm import ToolResult
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....xray import async_get_xray
 from ....xray_energy import (
+    KIND_POWER,
     async_get_xray_energy,
     async_power_now,
     devices_now,
+    estimated_devices,
     power_answer,
 )
 from ....xray_tools import (
     ENERGY_COUNTING_DESCRIPTION,
+    ROOMS_ESTIMATED_DESCRIPTION,
     device_row,
     energy_rooms,
+    estimated_row,
     not_on_energy_dashboard,
     rooms_measuring_nothing,
     rooms_not_counted,
@@ -71,12 +75,18 @@ def _biggest(
         ),
         key=lambda item: -item[0],
     )
+    estimated = estimated_devices(energy, KIND_POWER)
     rows: list[JsonObjectType] = []
     for _, device_id, used in found[:limit]:
         row = device_row(model, device_id)
         if used.name and used.name != row["name"]:
             row = {**row, "name": used.name, "device": row["name"]}
-        rows.append({**row, "watts": round(used.value, 1), "at_least": used.at_least})
+        rows.append(
+            estimated_row(
+                {**row, "watts": round(used.value, 1), "at_least": used.at_least},
+                estimated=device_id in estimated,
+            )
+        )
     return rows
 
 
@@ -97,13 +107,13 @@ class SpookTool(AbstractSpookTool):
         "spook__energy_report. "
         "It gives the whole home (`home`), what the meters "
         "place (`placed`) and what they do not (`not_placed`), each room with "
-        "how many devices measure there, the rooms where nothing measures, "
+        "how many devices have a number there, the rooms where nothing measures, "
         "and the devices that use the most now: only what the energy settings "
         "count as a device's consumption, empty without energy settings. A "
         "row the settings name goes by that name, its device in `device`. "
         "`over` true means the meters "
         "place more than the home uses, measured a moment apart. "
-        f"{ENERGY_COUNTING_DESCRIPTION}"
+        f"{ENERGY_COUNTING_DESCRIPTION} {ROOMS_ESTIMATED_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

@@ -49,6 +49,8 @@ export interface XrayAlwaysOnDevice extends XrayAlwaysOnAnswer {
   area: string | null;
   /** Somebody said it is meant to be on, or Spook skips it. */
   meant_on: boolean;
+  /** Its number is PowerCalc's estimate, by the energy statistics counted. */
+  estimated: boolean;
 }
 
 /** A counted meter with no number this week. */

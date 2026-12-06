@@ -116,6 +116,7 @@ const alwaysOnDevice = (
   device: id,
   area,
   meant_on: false,
+  estimated: false,
   ...answer(watts),
   ...overrides,
 });

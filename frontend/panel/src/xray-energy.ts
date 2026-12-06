@@ -682,3 +682,52 @@ export const devicesNow = (
   }
   return used;
 };
+
+/**
+ * The devices whose number is PowerCalc's, by the device they stand for.
+ *
+ * By the sensors the number comes from, never by the device alone: a
+ * device with a real plug and a PowerCalc sensor is measured when the
+ * plug is what counts. Of the kind asked, the ones the energy settings
+ * count: one estimate among them makes the number one. When they count
+ * none of that kind, only all of them being PowerCalc's does: a real
+ * meter beside measures it. A device without one of that kind goes by the
+ * other kind the same way. A source's sensor is never a device's number.
+ * The backend does the same (`estimated_devices`).
+ */
+export const estimatedDevices = (
+  energy: XrayEnergy,
+  kind: "power" | "energy",
+  /** The device a device stands for: twins are one. */
+  standFor: (device: string) => string = (device) => device,
+): Set<string> => {
+  const sensorsOf = new Map<string, XrayEnergy["sensors"]>();
+  for (const sensor of energy.sensors) {
+    if (sensor.device === null || sensor.source) {
+      continue;
+    }
+    const id = standFor(sensor.device);
+    sensorsOf.set(id, [...(sensorsOf.get(id) ?? []), sensor]);
+  }
+
+  const other = kind === "power" ? "energy" : "power";
+  const found = new Set<string>();
+  for (const [device, sensors] of sensorsOf) {
+    const ofKind = [kind, other]
+      .map((wanted) => sensors.filter((sensor) => sensor.kind === wanted))
+      .find((each) => each.length > 0);
+    if (ofKind === undefined) {
+      continue;
+    }
+
+    const counted = ofKind.filter((sensor) => sensor.counted);
+    const estimated =
+      counted.length > 0
+        ? counted.some((sensor) => sensor.estimated)
+        : ofKind.every((sensor) => sensor.estimated);
+    if (estimated) {
+      found.add(device);
+    }
+  }
+  return found;
+};

@@ -18,6 +18,7 @@ const room = (overrides: Partial<EnergyRoom> = {}): EnergyRoom => ({
   partsOver: false,
   share: 0.02,
   measuring: new Set(),
+  estimated: new Set(),
   missingDevices: new Set(),
   devices: 4,
   missing: 0,

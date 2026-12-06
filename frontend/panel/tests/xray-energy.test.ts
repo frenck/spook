@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   devicesNow,
+  estimatedDevices,
   homePower,
   place,
   powerNow,
@@ -334,6 +335,7 @@ describe("devicesNow, by the cases", () => {
           counted: sensor.counted,
           source: sensor.source,
           statistics: true,
+          estimated: false,
         })),
         devices: Object.fromEntries(
           Object.entries(each.its_power).map(([device, its]) => [
@@ -397,6 +399,7 @@ describe("devicesNow", () => {
       counted: setUp,
       source: false,
       statistics: true,
+      estimated: false,
     })),
     devices: {
       strip: {
@@ -515,6 +518,7 @@ describe("devicesNow", () => {
         counted: false,
         source: false,
         statistics: true,
+        estimated: false,
       },
     ];
     energy.devices = {
@@ -546,5 +550,52 @@ describe("devicesNow", () => {
     ]);
 
     expect(devicesNow(strip(false), watts).size).toBe(0);
+  });
+});
+
+describe("estimatedDevices", () => {
+  /** A plug with a real meter, and PowerCalc's power and energy beside it. */
+  const plug = (counted: "real" | "powercalc" | "none"): XrayEnergy => ({
+    set_up: counted !== "none",
+    sources: [],
+    meters: [],
+    sensors: (["real", "powercalc"] as const).flatMap((maker) =>
+      (["power", "energy"] as const).map((kind) => ({
+        entity_id: `sensor.${maker}_${kind}`,
+        kind,
+        device: "plug",
+        area: "office",
+        counted: counted === maker,
+        source: false,
+        statistics: true,
+        estimated: maker === "powercalc",
+      })),
+    ),
+    devices: {},
+  });
+
+  it("goes by what the energy settings count, not by the device", () => {
+    expect(estimatedDevices(plug("real"), "power")).toEqual(new Set());
+    expect(estimatedDevices(plug("powercalc"), "power")).toEqual(
+      new Set(["plug"]),
+    );
+    expect(estimatedDevices(plug("powercalc"), "energy")).toEqual(
+      new Set(["plug"]),
+    );
+  });
+
+  it("calls a device with a real meter beside measured, when nothing counts", () => {
+    expect(estimatedDevices(plug("none"), "power")).toEqual(new Set());
+  });
+
+  it("goes by the other kind for a device without the one asked", () => {
+    const energy = plug("none");
+    energy.sensors = energy.sensors.filter(
+      (sensor) => sensor.entity_id !== "sensor.real_energy",
+    );
+
+    // Today its energy is only PowerCalc's: estimated. Now the plug measures.
+    expect(estimatedDevices(energy, "energy")).toEqual(new Set(["plug"]));
+    expect(estimatedDevices(energy, "power")).toEqual(new Set());
   });
 });

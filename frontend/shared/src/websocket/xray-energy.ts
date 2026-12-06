@@ -56,6 +56,8 @@ export interface XrayEnergySensor {
   source: boolean;
   /** The recorder keeps statistics of it. */
   statistics: boolean;
+  /** PowerCalc's: a number it works out, never one a meter measured. */
+  estimated: boolean;
 }
 
 export interface XrayEnergyDevice {

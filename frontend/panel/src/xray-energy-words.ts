@@ -98,6 +98,33 @@ export const sensorsSentence = (
     : undefined;
 
 /**
+ * How many of a room's devices are measured, and how many PowerCalc
+ * estimates, apart: an estimate is never counted as measured. Without an
+ * estimate it reads as it always did. `missing` adds how many of its
+ * meters have no number.
+ */
+export const measuredSentence = (
+  room: Pick<EnergyRoom, "measuring" | "estimated" | "devices">,
+  t: Translate,
+  missing?: { when: EnergyWhen; count: number },
+): string => {
+  const estimated = room.estimated.size;
+  const values = {
+    measured: room.measuring.size - estimated,
+    devices: room.devices,
+    ...(estimated > 0 ? { estimated } : {}),
+    ...(missing === undefined ? {} : { count: missing.count }),
+  };
+  const key = estimated > 0 ? "measured_estimated" : "measured";
+  return t(
+    missing === undefined
+      ? `xray.energy.tile.${key}`
+      : `xray.energy.tile.${key}_missing_${missing.when}`,
+    values,
+  );
+};
+
+/**
  * What a row of the list says under its name: how many measure, and how
  * many of its meters have no number.
  */
@@ -111,11 +138,7 @@ export const rowSentence = (
     return footSentence(room, when, setUp, t);
   }
   return {
-    text: t(`xray.energy.tile.measured_missing_${when}`, {
-      measured: room.measuring.size,
-      devices: room.devices,
-      count: room.missing,
-    }),
+    text: measuredSentence(room, t, { when, count: room.missing }),
   };
 };
 
@@ -147,12 +170,7 @@ export const footSentence = (
   if (!room.counted && (!setUp || room.notCounted > 0)) {
     return { text: t("xray.energy.tile.not_added_up") };
   }
-  return {
-    text: t("xray.energy.tile.measured", {
-      measured: room.measuring.size,
-      devices: room.devices,
-    }),
-  };
+  return { text: measuredSentence(room, t) };
 };
 
 /** The name of a source: its own, or what it is. */

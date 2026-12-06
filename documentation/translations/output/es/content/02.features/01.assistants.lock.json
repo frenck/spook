@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "41cda0aeb1d32390",
-      "source": "08105132569045ca",
+      "hash": "1a106eff38d6906f",
+      "source": "5426d2d665cd622b",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -115,6 +115,7 @@
         "state": "estado",
         "trigger": "disparador",
         "list": "lista",
+        "number": "número",
         "recorder": "registrador"
       },
       "model": "claude-opus-5-5",

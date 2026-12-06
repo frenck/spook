@@ -236,6 +236,27 @@ def async_set_up_home(hass: HomeAssistant) -> dict[str, str]:  # pylint: disable
     return ids
 
 
+def add_powercalc(
+    hass: HomeAssistant, device_id: str, name: str, watts: str = "8"
+) -> None:
+    """Give a device PowerCalc's power and energy sensor, the way it makes them."""
+    entities = er.async_get(hass)
+    for kind, state, unit in (("power", watts, "W"), ("energy", "1.0", "kWh")):
+        object_id = f"{name}_{kind}"
+        entities.async_get_or_create(
+            "sensor",
+            "powercalc",
+            object_id,
+            suggested_object_id=object_id,
+            device_id=device_id,
+            original_device_class=kind,
+            capabilities={
+                "state_class": "measurement" if kind == "power" else "total_increasing"
+            },
+        )
+        set_sensor(hass, f"sensor.{object_id}", kind, state, unit)
+
+
 async def async_set_energy_settings(
     hass: HomeAssistant, preferences: dict[str, Any] | None = None
 ) -> None:

@@ -51,7 +51,12 @@ from .energy_preferences import (
     SIGNAL_ENERGY_SETTINGS_SAVED,
     async_follow_energy_settings,
 )
-from .energy_tools import ENERGY_DOMAIN
+from .energy_tools import (
+    ENERGY_DOMAIN,
+    integral_helpers,
+    integral_source_of,
+    is_powercalc,
+)
 from .llm_tools import async_on_put_away
 from .recorder_questions import (
     RecorderDidNotAnswer,
@@ -121,7 +126,7 @@ type Span = tuple[float, float]
 
 
 @dataclass(frozen=True, slots=True)
-class EnergySensor:
+class EnergySensor:  # pylint: disable=too-many-instance-attributes
     """A sensor that measures power or energy."""
 
     entity_id: str
@@ -135,6 +140,8 @@ class EnergySensor:
     source: bool
     #: Has a state class, so the recorder keeps statistics of it.
     statistics: bool
+    #: PowerCalc's: a number it works out, never one a meter measured.
+    estimated: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -428,6 +435,20 @@ def _async_measuring(hass: HomeAssistant) -> dict[str, tuple[str, bool]]:
     return found
 
 
+def _is_estimate(
+    hass: HomeAssistant, entity_id: str, helpers: Mapping[str, list[str]]
+) -> bool:
+    """Return whether the sensor is PowerCalc's, or an integral of PowerCalc's power.
+
+    Adding an estimate up over time gives an estimate, never a measurement.
+    """
+    if is_powercalc(hass, entity_id):
+        return True
+
+    source = integral_source_of(hass, entity_id, helpers=helpers)
+    return source is not None and is_powercalc(hass, source)
+
+
 @callback
 def async_read_energy(
     hass: HomeAssistant, model: Model, preferences: Mapping[str, Any]
@@ -441,6 +462,7 @@ def async_read_energy(
         meter.power for meter in meters.values() if meter.power
     }
     of_sources = _named_by_sources(sources)
+    helpers = integral_helpers(hass)
 
     sensors: dict[str, EnergySensor] = {}
     for entity_id, (kind, statistics) in sorted(_async_measuring(hass).items()):
@@ -453,6 +475,7 @@ def async_read_energy(
             counted=entity_id in counted,
             source=entity_id in of_sources,
             statistics=statistics,
+            estimated=_is_estimate(hass, entity_id, helpers),
         )
 
     return EnergyMap(
@@ -545,6 +568,7 @@ def energy_answer(energy: EnergyMap) -> dict[str, Any]:
                 "counted": sensor.counted,
                 "source": sensor.source,
                 "statistics": sensor.statistics,
+                "estimated": sensor.estimated,
             }
             for sensor in energy.sensors.values()
         ],
@@ -556,6 +580,45 @@ def energy_answer(energy: EnergyMap) -> dict[str, Any]:
             for device_id in sorted(energy.its_power.keys() | energy.its_energy.keys())
         },
     }
+
+
+def estimated_devices(energy: EnergyMap, kind: str) -> frozenset[str]:
+    """Return the devices whose number is PowerCalc's, by the device they stand for.
+
+    By the sensors the number comes from, never by the device alone: a
+    device with a real plug and a PowerCalc sensor is measured when the
+    plug is what counts. Of the kind asked, the ones the energy settings
+    count: one estimate among them makes the number one, as a sum with an
+    estimate in it is no measurement. When they count none of that kind,
+    only all of them being PowerCalc's does: a real meter beside measures
+    it. A device without one of that kind goes by the other kind the same
+    way, like a plug with power only on Today. A source's sensor gives or
+    takes, it is never a device's number.
+
+    The panel tells it the same way (`estimatedDevices`).
+    """
+    sensors_of: dict[str, list[EnergySensor]] = defaultdict(list)
+    for sensor in energy.sensors.values():
+        if sensor.device_id is not None and not sensor.source:
+            sensors_of[energy.stands_for(sensor.device_id)].append(sensor)
+
+    other = KIND_ENERGY if kind == KIND_POWER else KIND_POWER
+    found: set[str] = set()
+    for device_id, sensors in sensors_of.items():
+        for wanted in (kind, other):
+            of_kind = [sensor for sensor in sensors if sensor.kind == wanted]
+            if not of_kind:
+                continue
+
+            counted = [sensor for sensor in of_kind if sensor.counted]
+            if (
+                any(sensor.estimated for sensor in counted)
+                if counted
+                else all(sensor.estimated for sensor in of_kind)
+            ):
+                found.add(device_id)
+            break
+    return frozenset(found)
 
 
 def _parts_power(energy: EnergyMap, meter_id: str) -> list[str]:

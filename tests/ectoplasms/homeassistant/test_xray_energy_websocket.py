@@ -81,7 +81,16 @@ async def test_what_measures(
     # What measures, never what it measures: no state and no value.
     assert all(
         set(sensor)
-        == {"entity_id", "kind", "device", "area", "counted", "source", "statistics"}
+        == {
+            "entity_id",
+            "kind",
+            "device",
+            "area",
+            "counted",
+            "source",
+            "statistics",
+            "estimated",
+        }
         for sensor in result["sensors"]
     )
 

@@ -36,6 +36,7 @@ from custom_components.spook.xray_energy import (
     async_power_now,
     devices_now,
     energy_answer,
+    estimated_devices,
     place,
     power_answer,
     power_in_watts,
@@ -47,7 +48,9 @@ from tests.xray_energy_home import (
     PREFERENCES,
     YAML_POWER,
     async_set_energy_settings,
+    add_powercalc,
     async_set_up_home,
+    set_sensor,
 )
 
 if TYPE_CHECKING:
@@ -212,6 +215,7 @@ def test_devices_now(case: dict[str, Any]) -> None:
                 counted=sensor["counted"],
                 source=sensor["source"],
                 statistics=True,
+                estimated=False,
             )
             for sensor in case["sensors"]
         },
@@ -315,7 +319,117 @@ async def test_the_map_of_the_home(hass: HomeAssistant) -> None:
         "counted": False,
         "source": False,
         "statistics": True,
+        "estimated": False,
     }
+
+
+@pytest.mark.parametrize(
+    ("counted", "estimated"),
+    [
+        # The plug is what the energy settings count: measured.
+        (("sensor.plug_energy", "sensor.plug_power"), False),
+        # PowerCalc is: estimated, with the plug right beside it.
+        (("sensor.plug_estimate_energy", "sensor.plug_estimate_power"), True),
+    ],
+)
+async def test_estimated_by_what_counts(
+    hass: HomeAssistant,
+    home: dict[str, str],
+    counted: tuple[str, str],
+    estimated: bool,  # noqa: FBT001
+) -> None:
+    """Test a number is PowerCalc's by the sensor the energy settings count.
+
+    Not by the device: the plug has a real meter and PowerCalc's beside it.
+    """
+    add_powercalc(hass, home["Plug"], "plug_estimate")
+    energy_stat, power_stat = counted
+    await async_set_energy_settings(
+        hass,
+        {
+            **PREFERENCES,
+            "device_consumption": [
+                *PREFERENCES["device_consumption"],
+                {"stat_consumption": energy_stat, "stat_rate": power_stat},
+            ],
+        },
+    )
+    energy = await async_get_xray_energy(hass).async_map()
+    sensors = {
+        sensor["entity_id"]: sensor for sensor in energy_answer(energy)["sensors"]
+    }
+
+    assert sensors["sensor.plug_estimate_power"]["estimated"]
+    assert sensors["sensor.plug_estimate_energy"]["estimated"]
+    assert not sensors["sensor.plug_power"]["estimated"]
+    for kind in ("power", "energy"):
+        assert (home["Plug"] in estimated_devices(energy, kind)) is estimated
+
+
+async def test_an_integral_of_powercalc_power_is_estimated(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test an integral helper made from PowerCalc's power is an estimate too.
+
+    It is no sensor of PowerCalc's, but what it adds up is.
+    """
+    add_powercalc(hass, home["Plug"], "plug_estimate")
+    helper = MockConfigEntry(
+        domain="integration", options={"source": "sensor.plug_estimate_power"}
+    )
+    helper.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "integration",
+        "plug_estimate_integral",
+        suggested_object_id="plug_estimate_integral",
+        config_entry=helper,
+        device_id=home["Plug"],
+        original_device_class="energy",
+        capabilities={"state_class": "total_increasing"},
+    )
+    set_sensor(hass, "sensor.plug_estimate_integral", "energy", "0.4", "kWh")
+    await async_set_energy_settings(
+        hass,
+        {
+            **PREFERENCES,
+            "device_consumption": [
+                *PREFERENCES["device_consumption"],
+                {"stat_consumption": "sensor.plug_estimate_integral"},
+            ],
+        },
+    )
+    energy = await async_get_xray_energy(hass).async_map()
+    sensors = {
+        sensor["entity_id"]: sensor for sensor in energy_answer(energy)["sensors"]
+    }
+
+    assert sensors["sensor.plug_estimate_integral"]["estimated"]
+    assert not sensors["sensor.plug_energy"]["estimated"]
+    assert home["Plug"] in estimated_devices(energy, "energy")
+
+
+async def test_estimated_without_energy_settings(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test what is estimated when the energy settings count nothing.
+
+    Then all of a kind being PowerCalc's makes it an estimate: the lamp has
+    nothing else, the plug a real meter of both kinds beside it. The desk
+    measures power, and only PowerCalc says its energy.
+    """
+    add_powercalc(hass, home["Plug"], "plug_estimate")
+    add_powercalc(hass, home["Desk"], "desk_estimate")
+    lamp = dr.async_get(hass).async_get_or_create(
+        config_entry_id=hass.config_entries.async_entries("test")[0].entry_id,
+        identifiers={("test", "Lamp")},
+        name="Lamp",
+    )
+    add_powercalc(hass, lamp.id, "lamp")
+    energy = await async_get_xray_energy(hass).async_map()
+
+    assert estimated_devices(energy, "power") == {lamp.id}
+    assert estimated_devices(energy, "energy") == {lamp.id, home["Desk"]}
 
 
 @pytest.mark.usefixtures("energy_home")

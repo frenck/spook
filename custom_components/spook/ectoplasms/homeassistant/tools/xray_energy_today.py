@@ -12,11 +12,19 @@ from homeassistant.helpers.llm import ToolResult
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....xray import async_get_xray
 from ....xray_always_on import async_always_on_kwh_today
-from ....xray_energy import async_energy_today, async_get_xray_energy, today_answer
+from ....xray_energy import (
+    KIND_ENERGY,
+    async_energy_today,
+    async_get_xray_energy,
+    estimated_devices,
+    today_answer,
+)
 from ....xray_tools import (
     ENERGY_COUNTING_DESCRIPTION,
+    ROOMS_ESTIMATED_DESCRIPTION,
     device_row,
     energy_rooms,
+    estimated_row,
     not_on_energy_dashboard,
     rooms_not_counted,
 )
@@ -27,6 +35,7 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
     from ....xray import Model
+    from ....xray_energy import EnergyMap
 
 _NO_SETTINGS = (
     "The energy settings of Home Assistant hold no grid, solar panels, "
@@ -63,7 +72,10 @@ _NEXT = (
 
 
 def _biggest(
-    model: Model, devices: dict[str, dict[str, Any]], limit: int
+    model: Model,
+    energy: EnergyMap,
+    devices: dict[str, dict[str, Any]],
+    limit: int,
 ) -> list[JsonObjectType]:
     """Return the devices that used the most today, by what their meters say.
 
@@ -78,6 +90,7 @@ def _biggest(
         ),
         key=lambda item: -item[0],
     )
+    estimated = estimated_devices(energy, KIND_ENERGY)
     rows: list[JsonObjectType] = []
     for _, device_id, row in found[:limit]:
         named = device_row(model, device_id)
@@ -85,7 +98,12 @@ def _biggest(
         # more, goes by that name, with its device beside.
         if row["name"] and row["name"] != named["name"]:
             named = {**named, "name": row["name"], "device": named["name"]}
-        rows.append({**named, "kwh": row["kwh"], "at_least": row["at_least"]})
+        rows.append(
+            estimated_row(
+                {**named, "kwh": row["kwh"], "at_least": row["at_least"]},
+                estimated=device_id in estimated,
+            )
+        )
     return rows
 
 
@@ -116,7 +134,7 @@ class SpookTool(AbstractSpookTool):
         "`always_on_kwh` is the part of today that never goes off: what is "
         "always on in the home times the hours since midnight, null when "
         "that is not known yet (spook__xray_always_on says why). "
-        f"{ENERGY_COUNTING_DESCRIPTION}"
+        f"{ENERGY_COUNTING_DESCRIPTION} {ROOMS_ESTIMATED_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -175,7 +193,7 @@ class SpookTool(AbstractSpookTool):
                 "over": answer["over"],
                 "rooms": energy_rooms(model, energy, answer["areas"], "kwh"),
                 "rooms_not_counted": rooms_not_counted(model, energy, answer["areas"]),
-                "using_most": _biggest(model, answer["devices"], limit),
+                "using_most": _biggest(model, energy, answer["devices"], limit),
             }
         )
         if today.home is None:
