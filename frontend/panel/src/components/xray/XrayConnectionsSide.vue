@@ -86,6 +86,17 @@ const unseen = computed((): Unseen[] => {
       }),
     });
   }
+  if (props.connections.listenOnly.length > 0) {
+    // How RTS works, never a problem: said as plainly as a fact.
+    said.push({
+      key: "listen_only",
+      icon: WAY_ICONS.hub,
+      title: t("xray.connections.side.listen_only", {
+        count: props.connections.listenOnly.length,
+      }),
+      text: t("xray.connections.side.listen_only_text"),
+    });
+  }
   for (const summary of props.connections.protocols) {
     // Only a network that gave numbers gives how well without routes: one
     // that could not be read gave nothing, and says so above, and a bridge
@@ -100,17 +111,18 @@ const unseen = computed((): Unseen[] => {
       continue;
     }
     const network = protocolName(summary.protocol, t);
+    // Bluetooth and io-homecontrol have no mesh at all: their own note.
+    const own =
+      summary.protocol === "bluetooth" || summary.protocol === "io_homecontrol";
     said.push({
       key: `no_routes:${summary.protocol}`,
       icon: WAY_ICONS[summary.protocol],
-      title:
-        summary.protocol === "bluetooth"
-          ? t("xray.connections.side.bluetooth")
-          : t("xray.connections.side.no_routes", { network }),
-      text:
-        summary.protocol === "bluetooth"
-          ? t("xray.connections.side.bluetooth_text")
-          : t("xray.connections.side.no_routes_text"),
+      title: own
+        ? t(`xray.connections.side.${summary.protocol}`)
+        : t("xray.connections.side.no_routes", { network }),
+      text: own
+        ? t(`xray.connections.side.${summary.protocol}_text`)
+        : t("xray.connections.side.no_routes_text"),
     });
   }
   const unread = [...props.connections.devices.values()].filter(

@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....icon_uploads import IconSaveError, async_icon_source, async_save_icon
-from ....local_icon_files import IconFileError
+from ....icon_cleaning import IconCleaningError
+from ....icon_uploads import async_icon_source, async_save_icon
+from ....local_icon_writing import LocalIconWriteError
 from ....websocket import AbstractSpookWebSocketCommand
 from .local_icons_clean import SOURCE_FIELDS
 
@@ -70,7 +71,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 fit=msg.get("fit"),
                 replace=msg["replace"],
             )
-        except (IconFileError, IconSaveError) as err:
+        except (IconCleaningError, LocalIconWriteError) as err:
             connection.send_error(msg["id"], err.code, str(err))
             return
 

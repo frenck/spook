@@ -74,27 +74,44 @@ export const pickFiles = (all: readonly File[]): PickedFiles => {
   return { files, skipped, tooMany: all.length > UPLOAD_MOST };
 };
 
+/** What `spook/icons/` holds, for the names a new icon can have. */
+export interface ExistingIcons {
+  icons: readonly string[];
+  /** The files Spook cannot use. */
+  files: readonly string[];
+  /** Old names, and the icon each still draws. */
+  aliases: Readonly<Record<string, string>>;
+}
+
 /**
- * Whether a name is taken in `spook/icons/`: an icon of it, or a file of it
- * that Spook cannot use. Not the file being cleaned up itself: that one
- * makes way.
+ * How a name is taken in `spook/icons/`: by an icon of it, or a file of it
+ * that Spook cannot use, which can be replaced, or as the old name of
+ * another icon, which cannot. Not by the file being cleaned up itself:
+ * that one makes way.
  */
-export const isNameTaken = (
+export const nameTaken = (
   name: string,
-  existing: { icons: readonly string[]; files: readonly string[] },
+  existing: ExistingIcons,
   source?: IconSource,
-): boolean => {
+): "replaceable" | "old_name" | undefined => {
+  if (existing.aliases[name] !== undefined) {
+    return "old_name";
+  }
+
   const file = `${name}.svg`;
   if (source && "file" in source && source.file === file) {
-    return false;
+    return undefined;
   }
-  return existing.icons.includes(name) || existing.files.includes(file);
+  return existing.icons.includes(name) ||
+    existing.files.some((found) => found.toLowerCase() === file)
+    ? "replaceable"
+    : undefined;
 };
 
 /** The error code of a save that failed, as the panel says it. */
 export const saveProblemKey = (code: string): string =>
   [
-    "taken",
+    "name_taken",
     "too_many",
     "invalid_name",
     "not_found",

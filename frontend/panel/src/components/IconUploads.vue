@@ -12,12 +12,17 @@ import type { IconSource } from "@spook/shared/websocket/local-icons-clean";
 import { UPLOAD_LARGEST } from "@spook/shared/websocket/local-icons-clean";
 import { computed, ref, shallowRef, useTemplateRef } from "vue";
 import { useStrings } from "../composables/strings";
-import { pickFiles, UPLOAD_MOST, type SkippedFile } from "../icon-uploads";
+import {
+  pickFiles,
+  UPLOAD_MOST,
+  type ExistingIcons,
+  type SkippedFile,
+} from "../icon-uploads";
 import IconUploadCard from "./IconUploadCard.vue";
 import PanelCard from "./PanelCard.vue";
 
 const props = defineProps<{
-  existing: { icons: readonly string[]; files: readonly string[] };
+  existing: ExistingIcons;
   folder: string;
   /** The file in the folder to clean up, from the address. */
   cleanFile?: string;

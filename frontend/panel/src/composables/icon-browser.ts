@@ -73,5 +73,6 @@ export const useIconBrowser = () => {
     clearTimeout(retryTimer);
   });
 
-  return { options, local, loaded, problem, refresh: readLocal };
+  // After a change to a file: the folder again, the other sets stay.
+  return { options, local, loaded, problem, readLocal };
 };

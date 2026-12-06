@@ -6885,14 +6885,12 @@
         "overview": "Overview",
         "repairs": "Repairs",
         "rules": "Rules",
-        "exclusions": "Exclusions",
         "timeline": "Timeline",
         "things": "Things",
         "xray": "X-ray",
         "icons": "Icons",
         "sidebar": "Sidebar",
         "sessions": "Signed in",
-        "browser": "This browser",
         "settings": "Settings"
       }
     },
@@ -7680,13 +7678,13 @@
       "label": "Devices that dropped off: {count}"
     },
     "exclusions_page": {
-      "intro": "What is on this list, I leave out of my repairs: no issue for it, and nothing ignored. Take it off, and its repairs come back the way they were, unless my label keeps it out too. On a floor, an area or a device, that goes for everything in it too.",
-      "title": "Kept out",
+      "intro": "I skip what is on this list: no repair for it, and nothing ignored. Take it off, and its repairs come back the way they were, unless my label skips it too. On a floor, an area or a device, I skip everything in it too.",
+      "title": "My list",
       "how": "Put it on something in Home Assistant, in its settings, or on many at once under Settings, Entities or Devices. Only an entity, a device or an area can carry a label: the rest goes on the list.",
-      "limits": "Five rules cannot leave anything out: they file one issue for everything they find, like the one about energy. Ignore a finding in it, or switch the rule off on the Rules page.",
+      "limits": "Five rules cannot skip anything: they file one issue for everything they find, like the one about energy. Ignore a finding in it, or switch the rule off on the Rules page.",
       "manage_labels": "Manage labels",
       "empty": {
-        "title": "Nothing left out",
+        "title": "Nothing skipped",
         "text": "Nothing is on my list, and nothing carries my label, so I look at everything."
       },
       "kinds": {
@@ -7711,11 +7709,11 @@
         "entity": "Open its settings"
       },
       "problems": {
-        "not_set_up": "Home Assistant is still starting. I show what I leave out once it runs.",
-        "not_loaded": "Spook is not loaded right now. I show what I leave out again once it is back.",
-        "failed": "Spook could not ask Home Assistant what it keeps out. Reload this page to try again."
+        "not_set_up": "Home Assistant is still starting. I show what I skip once it runs.",
+        "not_loaded": "Spook is not loaded right now. I show what I skip again once it is back.",
+        "failed": "Spook could not ask Home Assistant what it skips. Reload this page to try again."
       },
-      "left_out": "{count} kept out",
+      "left_out": "{count} skipped",
       "via_label": "via label",
       "remove": "Take off",
       "nothing_has_it": "Nothing has this ID right now. It stays on the list, for when it is back.",
@@ -7728,13 +7726,13 @@
         "make": "Make my label again"
       },
       "keep_out": {
-        "button": "Keep something out",
-        "title": "Keep something out",
+        "button": "Skip something",
+        "title": "Skip something",
         "description": "Pick what kind of thing, then the thing itself.",
         "pick_kind": "What kind of thing?",
         "search": "Search…",
         "every_entity": "Every other entity",
-        "nothing_left": "Nothing left to keep out",
+        "nothing_left": "Nothing left to skip",
         "reaches": "Reaches {count} of my rules"
       },
       "reaches": "reaches {count} of my rules",
@@ -8164,6 +8162,20 @@
     },
     "settings_page": {
       "intro": "What you can switch about me, in one place.",
+      "sections": {
+        "jump": "Parts of this page",
+        "spook": {
+          "title": "My settings",
+          "intro": "How I look at your home, for everybody who uses it. A change is saved by itself."
+        },
+        "skipped": {
+          "title": "What I skip",
+          "intro": "What I leave alone when I look for repairs, for everybody who uses this home."
+        },
+        "browser": {
+          "title": "This browser"
+        }
+      },
       "refused": "I could not confirm that switch. The switches show how things are now.",
       "batteries": {
         "title": "Batteries",
@@ -8304,6 +8316,7 @@
         "fit": "Fit into the live area",
         "fit_help": "Scales the drawing to fill the grid, with the padding every icon in Home Assistant has. Off, it keeps the size and padding of your file.",
         "taken": "There is an icon called {icon} already.",
+        "taken_old_name": "{icon} is the old name of {current}, and still draws it. Pick another name.",
         "replace": "Replace it",
         "save": "Save as {icon}",
         "saving": "Saving…",
@@ -8354,12 +8367,39 @@
           "unavailable": "The part of me that cleans icons did not load. Restart Home Assistant, and try again."
         },
         "errors": {
-          "taken": "There is an icon of that name already.",
+          "name_taken": "Another icon has that name, or had it before a rename.",
           "too_many": "The folder holds 500 icons, as many as it can.",
           "invalid_name": "That is no name an icon can have.",
           "not_found": "The file is not in the folder anymore.",
           "not_written": "Home Assistant could not write the file.",
           "folder": "The spook/icons folder is not a folder I write in."
+        }
+      },
+      "mine": {
+        "keywords_placeholder": "Add a word, like harbour",
+        "keywords_help": "Words that find it, here and in the icon picker. I write them into its file. The icon picker has new words after a reload of the page.",
+        "keywords_saved": "Saved. The icon picker has the new words after a reload of the page.",
+        "save": "Save",
+        "old_names": "Old names",
+        "old_names_help": "It had these names before. Whatever still uses one keeps drawing this icon.",
+        "new_name": "New name",
+        "rename": "Rename",
+        "rename_help": "Lower case letters, digits, and hyphens between words. The old name keeps working, on every dashboard that uses it.",
+        "becomes": "Saved as {icon}.",
+        "renamed": "Renamed to {icon}. {old} keeps working.",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "delete_title": "Delete {icon}?",
+        "delete_text": "I remove its file from {folder}. Wherever {icon} is used, an empty spot shows instead, and my repairs say where. There is no undo.",
+        "delete_old_names": "Its old names stop drawing it too.",
+        "deleted": "Deleted {icon}.",
+        "refused": "I did not change it",
+        "refusals": {
+          "not_found": "That icon is not in the folder anymore. The list shows what is there now.",
+          "invalid_name": "That is no name an icon can have: lower case letters, digits, and hyphens between words.",
+          "name_taken": "Another icon has that name, or had it before a rename. Pick another one.",
+          "too_big": "With those words its file would be over 16 KB, more than an icon can be. Use fewer keywords.",
+          "not_written": "I could not write its file. Check that Home Assistant may write in the folder."
         }
       }
     },
@@ -8745,6 +8785,14 @@
           "reach_one_way": "{by} hears {device}, but {device} does not hear it back.",
           "reach_unreachable": "{by} cannot reach {device}. Switched off at the wall looks the same to it, so this is no weak way in.",
           "reach_last": "Home Assistant cannot hear {by} right now, so this is the last it said.",
+          "between": {
+            "strong": "The signal between {device} and {by} is strong.",
+            "medium": "The signal between {device} and {by} is okay.",
+            "weak": "The signal between {device} and {by} is weak. Messages may drop out.",
+            "none": "The signal between {device} and {by} is too weak to count on.",
+            "unknown": "{by} does not say how the signal between it and {device} is."
+          },
+          "listen_only": "{device} only listens. RTS works that way: its box sends to it and hears nothing back, so there is no signal to show.",
           "tried": "The last message to {device} did not get there. This is the way {integration} last tried, not a way that works. What Home Assistant says is below.",
           "tried_no_name": "The last message to {device} did not get there. This is the way its network last tried, not a way that works. What Home Assistant says is below.",
           "tried_short": "The last message did not get there. No way is known to work.",
@@ -8919,7 +8967,8 @@
           "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, set last seen in Zigbee2MQTT (advanced.last_seen) to ISO_8601, ISO_8601_local or epoch, not relative, then turn on the device's Last seen entity.",
           "server_too_old": "{integration} is loaded, but its server is too old to know its links. Updating the server will help.",
           "bridge_too_old": "{integration} is loaded, but a first Hue Bridge does not tell how its devices reach it.",
-          "not_listening": "{integration} is loaded, but I cannot hear through this scanner right now, like a Bluetooth proxy that is offline. I show its links once it listens again."
+          "not_listening": "{integration} is loaded, but I cannot hear through this scanner right now, like a Bluetooth proxy that is offline. I show its links once it listens again.",
+          "hub_unreachable": "{integration} is loaded, but its box cannot be reached right now, so what it said last is not now."
         }
       },
       "search": {
@@ -8944,6 +8993,7 @@
           "zwave": "Z-Wave",
           "thread": "Thread and Matter",
           "bluetooth": "Bluetooth",
+          "io_homecontrol": "io-homecontrol",
           "wifi": "Wi-Fi"
         },
         "oldest": {
@@ -8969,6 +9019,7 @@
           "zwave": "Z-Wave: {count}.",
           "thread": "Thread and Matter: {count}.",
           "bluetooth": "Bluetooth: {count}.",
+          "io_homecontrol": "io-homecontrol: {count}.",
           "wifi": "Wi-Fi: {count}.",
           "hub": "Through a hub I cannot see into: {count}.",
           "unread": "Nothing I read says how they talk: {count}.",
@@ -8993,6 +9044,10 @@
           "reach_only_text": "It says per device whether it reaches it. Not how well, and not through whom: its devices carry that, and no line. Devices: {count}.",
           "bluetooth": "Bluetooth has no lines here",
           "bluetooth_text": "A device carries how well the proxy Home Assistant uses hears it. Every proxy that hears it is on the device's own page.",
+          "io_homecontrol": "io-homecontrol has no lines here",
+          "io_homecontrol_text": "The box says how the signal between it and each device is. Not which way it goes.",
+          "listen_only": "RTS devices that only listen: {count}",
+          "listen_only_text": "The box sends to them and hears nothing back. That is how RTS works.",
           "unread": "Nothing I read says how these talk: {count}",
           "unread_text": "Like devices on your network, or in the cloud. They are drawn plain, without a line.",
           "pick": "Pick a network",
@@ -9019,6 +9074,8 @@
           "signal_none": "Home Assistant hardly hears {device}.",
           "signal_wifi": "{device} only just hears its access point.",
           "signal_wifi_none": "{device} hardly hears its access point.",
+          "signal_between": "The signal between {by} and {device} is weak.",
+          "signal_between_none": "The signal between {by} and {device} is too weak to count on.",
           "status_one_way": "{by} hears {device}, but {device} does not hear it back.",
           "tried_at": "The last message of {device} did not get there. It broke at {at}.",
           "tried_unknown": "The last message of {device} did not get there. Nobody says where it broke.",
@@ -9028,7 +9085,7 @@
         },
         "empty": {
           "title": "Nothing talks over a network I read",
-          "text": "I read Zigbee, Z-Wave, Thread and Matter, and Bluetooth. None of them is set up here, or they have nothing to tell yet.",
+          "text": "I read Zigbee, Z-Wave, Thread and Matter, Bluetooth, and io-homecontrol. None of them is set up here, or they have nothing to tell yet.",
           "rooms": "Back to Rooms"
         },
         "nodes": {
@@ -9445,6 +9502,64 @@
           "helper": "{name} (helper)",
           "template": "{name} (template)",
           "dashboard": "{name} (dashboard)"
+        },
+        "device": {
+          "canvas_label": "{device}, and what uses it",
+          "list_label": "What uses {device}, by what it does with it",
+          "group_count": "{group}: {count}",
+          "groups": {
+            "starts": { "title": "Starts", "text": "It sets them off" },
+            "checks": { "title": "Checks", "text": "They look at it" },
+            "does": { "title": "Acts on it", "text": "They change it" },
+            "shows": { "title": "Shows it", "text": "You look at it" },
+            "builds": {
+              "title": "Builds on it",
+              "text": "They make something of it"
+            },
+            "names": { "title": "Names it", "text": "How, I cannot tell" }
+          },
+          "line": "{kind}: {how}.",
+          "kind": {
+            "automation": "Automation",
+            "script": "Script",
+            "scene": "Scene",
+            "group": "Group",
+            "helper": "Helper",
+            "template": "Template",
+            "dashboard": "Dashboard"
+          },
+          "how": {
+            "entities": "names {names}",
+            "device": "names the device",
+            "through": "through {ways}"
+          },
+          "way": {
+            "area": "{name} (room)",
+            "floor": "{name} (floor)",
+            "label": "{name} (label)"
+          },
+          "also": "Also {roles}.",
+          "roles": {
+            "starts": "starts on it",
+            "checks": "checks it",
+            "does": "acts on it",
+            "shows": "shows it"
+          },
+          "how_unknown": "How, I cannot tell.",
+          "off": {
+            "switched_off": "Switched off.",
+            "failed_to_load": "Home Assistant could not load it.",
+            "disabled": "Disabled."
+          },
+          "sure_title": "What I am sure of",
+          "sure": "Places that use it: {count}",
+          "sure_text": "By one of its entities, by the device, or through its room, floor or label.",
+          "home_title": "What I could not read in this home",
+          "home_lead": "About the whole home, not this device: any of these may use it, or none.",
+          "way_home": "Show its way home",
+          "open_device": "Open the device",
+          "room_more": "{count} more",
+          "legend": "What the lines mean"
         }
       }
     }

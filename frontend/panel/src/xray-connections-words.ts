@@ -115,6 +115,17 @@ export const weakSentence = (way: WeakWay, t: Translate): Part[] => {
       by: way.to ?? "",
     });
   }
+  if (way.kind === "signal" && way.box) {
+    // A box measures, and does not say who hears whom: the signal is
+    // between the two, true either way round.
+    return withNames(
+      t,
+      way.strength === "none"
+        ? "xray.connections.weak_row.signal_between_none"
+        : "xray.connections.weak_row.signal_between",
+      { by: way.to ?? "", device },
+    );
+  }
   if (way.kind === "signal") {
     return way.strength === "none"
       ? withNames(t, "xray.connections.weak_row.signal_none", { device })

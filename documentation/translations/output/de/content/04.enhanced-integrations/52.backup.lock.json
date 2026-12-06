@@ -16,15 +16,16 @@
     },
     {
       "id": "intro",
-      "hash": "993caa236b9e8b60",
-      "source": "25c0746731121042",
+      "hash": "7703cd226767f8aa",
+      "source": "7a7d9629645c8869",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",
@@ -39,8 +40,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "7b12f8d39f07ca62",
-      "source": "c7a70552cab8b501",
+      "hash": "d5e20f5a146d7ba9",
+      "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Response variable": "Antwortvariable",
@@ -55,7 +56,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-backups",
@@ -79,8 +80,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "15d5bce2eb681a71",
-      "source": "7248e5da8088a82a",
+      "hash": "b17509c5e329d5e2",
+      "source": "069fdb6a998a589d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",
@@ -95,7 +96,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "create-manual-backup",

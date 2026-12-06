@@ -17,17 +17,19 @@
     },
     {
       "id": "intro",
-      "hash": "9d6bda7f36da2afe",
-      "source": "25c0746731121042",
+      "hash": "2c26344d13d38285",
+      "source": "7a7d9629645c8869",
       "glossary": {
         "action": "acción",
+        "AI agent": "agente de IA",
         "automation": "automatización",
         "integration": "integración",
+        "tools": "herramientas",
         "list": "lista",
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",
@@ -42,8 +44,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "e85c583aa9dd256b",
-      "source": "c7a70552cab8b501",
+      "hash": "a0c56268cbaef209",
+      "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "Añadir acción",
         "Response variable": "Variable de respuesta",
@@ -74,7 +76,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-backups",
@@ -116,8 +118,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "1db035f1727ce579",
-      "source": "7248e5da8088a82a",
+      "hash": "b6b353aeda13f857",
+      "source": "069fdb6a998a589d",
       "glossary": {
         "Add action": "Añadir acción",
         "Save": "Guardar",
@@ -152,7 +154,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "create-manual-backup",

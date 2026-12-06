@@ -3,7 +3,7 @@ import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   isIconName,
-  isNameTaken,
+  nameTaken,
   partColor,
   pickFiles,
   saveProblemKey,
@@ -53,7 +53,15 @@ const withFolder = () => {
   home.state.localIcons = {
     folder: "spook/icons",
     folder_exists: true,
-    icons: [{ name: "boat", path: "M2 20h20z", viewBox: "0 0 24 24" }],
+    icons: [
+      { name: "boat", path: "M2 20h20z", viewBox: "0 0 24 24" },
+      {
+        name: "sail-boat",
+        path: "M2 20h20z",
+        viewBox: "0 0 24 24",
+        aliases: ["yacht"],
+      },
+    ],
     unusable: [
       {
         file: "kettle.svg",
@@ -131,12 +139,24 @@ describe("the name of an icon", () => {
   });
 
   it("is taken by an icon, or by a file that cannot be used, but not by the file cleaned up", () => {
-    const existing = { icons: ["boat"], files: ["kettle.svg"] };
+    const existing = { icons: ["boat"], files: ["Kettle.svg"], aliases: {} };
 
-    expect(isNameTaken("boat", existing)).toBe(true);
-    expect(isNameTaken("kettle", existing)).toBe(true);
-    expect(isNameTaken("kettle", existing, { file: "kettle.svg" })).toBe(false);
-    expect(isNameTaken("lamp", existing)).toBe(false);
+    expect(nameTaken("boat", existing)).toBe("replaceable");
+    expect(nameTaken("kettle", existing)).toBe("replaceable");
+    expect(
+      nameTaken("kettle", existing, { file: "kettle.svg" }),
+    ).toBeUndefined();
+    expect(nameTaken("lamp", existing)).toBeUndefined();
+  });
+
+  it("is never free as the old name of another icon", () => {
+    const existing = {
+      icons: ["sail-boat"],
+      files: [],
+      aliases: { boat: "sail-boat" },
+    };
+
+    expect(nameTaken("boat", existing)).toBe("old_name");
   });
 
   it("draws the original in its own colors, and nothing it does not know", () => {
@@ -147,7 +167,9 @@ describe("the name of an icon", () => {
   });
 
   it("says a failed save by the error Spook gave, or what it refused", () => {
-    expect(saveProblemKey("taken")).toBe("icons_page.upload.errors.taken");
+    expect(saveProblemKey("name_taken")).toBe(
+      "icons_page.upload.errors.name_taken",
+    );
     expect(saveProblemKey("came_out_wrong")).toBe(
       "icons_page.upload.refusals.came_out_wrong",
     );
@@ -234,6 +256,25 @@ describe("adding your own icons on the tab", () => {
     expect(home.state.createdIcons).toMatchObject([
       { name: "boat", replace: true },
     ]);
+    wrapper.unmount();
+  });
+
+  it("offers no replace for the old name of another icon", async () => {
+    const home = withFolder();
+    home.state.cleanedIcons["Lamp.svg"] = { ...CLEANED, name: "yacht" };
+    const { wrapper } = await mountPanel(home.hass, "/icons");
+
+    await drop(wrapper, [svgFile("Lamp.svg")]);
+
+    const card = wrapper.find('[data-upload="Lamp.svg"]');
+    expect(card.find("[data-taken]").text()).toBe(
+      text("icons_page.upload.taken_old_name", {
+        icon: "my:yacht",
+        current: "my:sail-boat",
+      }),
+    );
+    expect(card.find("[data-replace]").exists()).toBe(false);
+    expect(card.find("[data-save]").attributes("disabled")).toBeDefined();
     wrapper.unmount();
   });
 

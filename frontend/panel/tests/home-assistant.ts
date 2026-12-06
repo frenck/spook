@@ -23,6 +23,7 @@ import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves
 import type { HappinessThing } from "@spook/shared/websocket/happiness-list-things";
 import type { Inventory } from "@spook/shared/websocket/inventory-list";
 import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
+import type { XrayImpact } from "@spook/shared/websocket/xray-impact";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
 import type { LocalIconCleaned } from "@spook/shared/websocket/local-icons-clean";
@@ -368,6 +369,31 @@ export const homeAssistant = (
     /** Set to make `spook/xray/usage_counts` fail with this error. */
     refuseXrayUsageCounts: undefined as
       { code: string; message: string } | undefined,
+    /** What `spook/xray/impact` answers, for any device: nothing uses it. */
+    xrayImpact: {
+      thing: { device_id: null, entity_id: null },
+      devices: [],
+      uses: {
+        automation: [],
+        script: [],
+        scene: [],
+        group: [],
+        helper: [],
+        template: [],
+        dashboard: [],
+      },
+      not_read: {
+        dashboards_not_loaded: [],
+        dashboards_drawn_by_home_assistant: [],
+        disabled: { automation: 0, script: 0 },
+        unsure: [],
+        devices_read_in: ["automation", "script"],
+        yaml_template_entities_read_for: ["area", "floor", "label"],
+      },
+    } as XrayImpact,
+    /** Set to make `spook/xray/impact` fail with this error. */
+    refuseXrayImpact: undefined as
+      { code: string; message: string } | undefined,
     /** What `spook/xray/energy_today` answers: nothing compiled yet. */
     xrayEnergyToday: {
       set_up: false,
@@ -440,6 +466,9 @@ export const homeAssistant = (
     createdIcons: [] as Record<string, unknown>[],
     /** Set to make `spook/local_icons/create` fail with this error. */
     refuseCreateIcon: undefined as
+      { code: string; message: string } | undefined,
+    /** Set to make `spook/local_icons/update` and `delete` fail with this. */
+    refuseLocalIconChange: undefined as
       { code: string; message: string } | undefined,
     /** Every image uploaded, by ID, like Home Assistant's image upload. */
     images: {} as Record<string, { name: string; content_type: string }>,
@@ -732,6 +761,14 @@ export const homeAssistant = (
           throw state.refuseXrayUsageCounts;
         }
         return structuredClone(state.xrayUsageCounts);
+      case "spook/xray/impact":
+        if (state.refuseXrayImpact) {
+          throw state.refuseXrayImpact;
+        }
+        return {
+          ...structuredClone(state.xrayImpact),
+          thing: { device_id: message.device_id, entity_id: null },
+        };
       case "spook/xray/energy_today":
         return structuredClone(state.xrayEnergyToday);
       case "spook/local_icons/inspect":
@@ -756,6 +793,34 @@ export const homeAssistant = (
         state.createdIcons.push(asked);
         return { icon: `my:${String(message.name)}` };
       }
+      case "spook/local_icons/update": {
+        if (state.refuseLocalIconChange) {
+          throw state.refuseLocalIconChange;
+        }
+        // Like the backend: the old name stays as an alias.
+        const icon = state.localIcons.icons.find(
+          (found) => found.name === message.name,
+        );
+        if (!icon) {
+          throw { code: "not_found", message: "There is no such icon" };
+        }
+        if (Array.isArray(message.keywords)) {
+          icon.keywords = message.keywords as string[];
+        }
+        if (typeof message.new_name === "string") {
+          icon.aliases = [...(icon.aliases ?? []), icon.name];
+          icon.name = message.new_name;
+        }
+        return { icon: structuredClone(icon) };
+      }
+      case "spook/local_icons/delete":
+        if (state.refuseLocalIconChange) {
+          throw state.refuseLocalIconChange;
+        }
+        state.localIcons.icons = state.localIcons.icons.filter(
+          (icon) => icon.name !== message.name,
+        );
+        return null;
       case "recorder/statistics_during_period":
         if (state.refusePowerHours) {
           throw state.refusePowerHours;

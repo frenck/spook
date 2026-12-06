@@ -22,9 +22,10 @@ import { useHass } from "../hass";
 import { LOCAL_PREFIX } from "../icon-browser";
 import {
   isIconName,
-  isNameTaken,
+  nameTaken,
   partColor,
   saveProblemKey,
+  type ExistingIcons,
 } from "../icon-uploads";
 
 const props = defineProps<{
@@ -32,7 +33,7 @@ const props = defineProps<{
   /** The file's name, as it came. */
   fileName: string;
   /** What `spook/icons/` holds: icon names, and files Spook cannot use. */
-  existing: { icons: readonly string[]; files: readonly string[] };
+  existing: ExistingIcons;
   /** Where your icons are, like `spook/icons`. */
   folder: string;
 }>();
@@ -97,9 +98,10 @@ watch(fit, (value, before) => {
 const icon = computed(() => answer.value?.icon);
 const fullName = computed(() => `${LOCAL_PREFIX}:${name.value}`);
 const nameValid = computed(() => isIconName(name.value));
-const taken = computed(
-  () =>
-    nameValid.value && isNameTaken(name.value, props.existing, props.source),
+const taken = computed(() =>
+  nameValid.value
+    ? nameTaken(name.value, props.existing, props.source)
+    : undefined,
 );
 watch(name, () => {
   replace.value = false;
@@ -110,7 +112,7 @@ const canSave = computed(
   () =>
     icon.value !== undefined &&
     nameValid.value &&
-    (!taken.value || replace.value) &&
+    (!taken.value || (taken.value === "replaceable" && replace.value)) &&
     !cleaning.value &&
     !saving.value,
 );
@@ -381,8 +383,19 @@ const originalFile = computed(() => `${props.fileName}.original`);
         class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-warning/10 px-3 py-2 text-[13px] text-highlighted"
         data-taken
       >
-        <span>{{ t("icons_page.upload.taken", { icon: fullName }) }}</span>
+        <span v-if="taken === 'old_name'">
+          {{
+            t("icons_page.upload.taken_old_name", {
+              icon: fullName,
+              current: `${LOCAL_PREFIX}:${existing.aliases[name]}`,
+            })
+          }}
+        </span>
+        <span v-else>{{
+          t("icons_page.upload.taken", { icon: fullName })
+        }}</span>
         <UCheckbox
+          v-if="taken === 'replaceable'"
           v-model="replace"
           :label="t('icons_page.upload.replace')"
           data-replace

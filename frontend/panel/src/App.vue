@@ -68,11 +68,6 @@ const tabs = computed(() => [
     value: "/rules",
   },
   {
-    label: t("shell.tabs.exclusions"),
-    icon: "i-mdi-label-off-outline",
-    value: "/exclusions",
-  },
-  {
     label: t("shell.tabs.sidebar"),
     icon: "i-mdi-page-layout-sidebar-left",
     value: "/sidebar",
@@ -86,11 +81,6 @@ const tabs = computed(() => [
     label: t("shell.tabs.sessions"),
     icon: "i-mdi-account-key-outline",
     value: "/sessions",
-  },
-  {
-    label: t("shell.tabs.browser"),
-    icon: "i-mdi-tablet-dashboard",
-    value: "/browser",
   },
   {
     label: t("shell.tabs.settings"),

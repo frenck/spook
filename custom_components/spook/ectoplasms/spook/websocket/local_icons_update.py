@@ -1,0 +1,65 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+import voluptuous as vol
+
+from ....local_icon_writing import (
+    LocalIconChange,
+    LocalIconWriteError,
+    async_change_local_icon,
+)
+from ....local_icons import MAX_KEYWORDS, describe_local_icon
+from ....websocket import AbstractSpookWebSocketCommand
+
+if TYPE_CHECKING:
+    from homeassistant.components.websocket_api import ActiveConnection
+    from homeassistant.core import HomeAssistant
+
+
+# A command does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+    """Change the keywords or the name of a `my:` icon, in its file.
+
+    A renamed icon keeps its old name as an alias, inside the file: a
+    dashboard or an entity with the old name keeps drawing it. What is left
+    out stays as it is in the file now.
+    """
+
+    command = "spook/local_icons/update"
+    admin_only = True
+    schema = {
+        vol.Required("name"): str,
+        vol.Optional("new_name"): str,
+        # Each tidied the way the picker finds them, and a comma in one
+        # makes two: the file separates them with commas.
+        vol.Optional("keywords"): vol.All([str], vol.Length(max=MAX_KEYWORDS)),
+    }
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Change it, and answer with the icon as the folder has it after.
+
+        Fails with `not_found`, `invalid_name`, `name_taken`, `too_big` or
+        `not_written`, and why in English.
+        """
+        keywords = msg.get("keywords")
+        change = LocalIconChange(
+            new_name=msg.get("new_name"),
+            keywords=tuple(keywords) if keywords is not None else None,
+        )
+        try:
+            name, icon = await async_change_local_icon(hass, msg["name"], change)
+        except LocalIconWriteError as err:
+            connection.send_error(msg["id"], err.code, str(err))
+            return
+
+        connection.send_result(msg["id"], {"icon": describe_local_icon(name, icon)})

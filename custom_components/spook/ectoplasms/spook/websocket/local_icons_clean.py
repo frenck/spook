@@ -14,7 +14,7 @@ from ....icon_uploads import (
     describe_cleaned,
     describe_refusal,
 )
-from ....local_icon_files import IconFileError
+from ....local_icon_writing import LocalIconWriteError
 from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
@@ -72,7 +72,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 file_name=msg.get("file_name"),
                 folder_file_name=msg.get("file"),
             )
-        except IconFileError as err:
+        except LocalIconWriteError as err:
             connection.send_error(msg["id"], err.code, str(err))
             return
 

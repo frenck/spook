@@ -33,16 +33,44 @@ export interface XrayLensItem {
    * another lens would show a room it does not look at.
    */
   room: boolean;
+  /** Has a page for one device, the same way. */
+  device: boolean;
 }
 
 /** Every lens, in the order of the switch. */
 export const LENSES: readonly XrayLensItem[] = [
-  { lens: "rooms", icon: "i-mdi-floor-plan", live: true, room: true },
+  // Rooms on one device is its walk home, with what measures it and its
+  // route: the page the other lenses have no device page of their own for.
+  {
+    lens: "rooms",
+    icon: "i-mdi-floor-plan",
+    live: true,
+    room: true,
+    device: true,
+  },
   // No page for one room yet: inside a room the switch offers Rooms.
-  { lens: "who_uses", icon: USES_ICON, live: true, room: false },
-  { lens: "problems", icon: DEVICES_ALERT_ICON, live: false, room: false },
-  { lens: "connections", icon: MESH_NETWORK_ICON, live: true, room: false },
-  { lens: "energy", icon: ENERGY_MONITOR_ICON, live: true, room: true },
+  { lens: "who_uses", icon: USES_ICON, live: true, room: false, device: true },
+  {
+    lens: "problems",
+    icon: DEVICES_ALERT_ICON,
+    live: false,
+    room: false,
+    device: false,
+  },
+  {
+    lens: "connections",
+    icon: MESH_NETWORK_ICON,
+    live: true,
+    room: false,
+    device: false,
+  },
+  {
+    lens: "energy",
+    icon: ENERGY_MONITOR_ICON,
+    live: true,
+    room: true,
+    device: false,
+  },
 ];
 
 /** The lens without one in the address. */
@@ -60,19 +88,25 @@ export const useXrayLens = (): ComputedRef<XrayLens> => {
   });
 };
 
+/** A page of one thing, where only the lenses with a page for it are offered. */
+export type XrayLensPage = "room" | "device";
+
 /**
- * The lens a room is shown in: the one in the address when it has a page
- * for one room, else Rooms. The address keeps the lens, so the way back to
- * the whole home still opens it.
+ * The lens a room or a device is shown in: the one in the address when it
+ * has a page for one, else Rooms. The address keeps the lens, so the way
+ * back to the whole home still opens it.
  */
-export const useXrayRoomLens = (): ComputedRef<XrayLens> => {
+export const useXrayPageLens = (page: XrayLensPage): ComputedRef<XrayLens> => {
   const lens = useXrayLens();
   return computed(() =>
-    LENSES.some((item) => item.lens === lens.value && item.room)
+    LENSES.some((item) => item.lens === lens.value && item[page])
       ? lens.value
       : FIRST_LENS,
   );
 };
+
+export const useXrayRoomLens = (): ComputedRef<XrayLens> =>
+  useXrayPageLens("room");
 
 /**
  * What a link inside X-ray carries along: the view and the lens it was

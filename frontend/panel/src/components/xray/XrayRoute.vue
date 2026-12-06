@@ -107,6 +107,23 @@ const reachSentence = computed(() => {
     : said;
 });
 
+/**
+ * What a box says of the signal between it and the device, like an
+ * Overkiz box. The box measures it, and does not say who hears whom: the
+ * sentence holds either way round.
+ */
+const betweenSentence = computed(() => {
+  const between = props.route.between;
+  if (!between) {
+    return undefined;
+  }
+  const strength = between.strength ?? "unknown";
+  return t(`xray.focus.route.between.${strength}`, {
+    by: between.by,
+    device: props.device,
+  });
+});
+
 const unknownSentence = computed(() =>
   props.route.integration
     ? t("xray.focus.route.unknown", {
@@ -217,6 +234,31 @@ const isPicked = (node: RouteNode) =>
         class="size-4 shrink-0"
       />
       <span>{{ reachSentence }}</span>
+    </p>
+
+    <p
+      v-if="route.state === 'between' && betweenSentence"
+      class="xray-route-note"
+      :data-tone="
+        route.between?.strength === 'weak' || route.between?.strength === 'none'
+          ? 'warn'
+          : undefined
+      "
+      :data-strength="route.between?.strength ?? 'unknown'"
+      data-xray-route-between
+    >
+      <UIcon name="i-mdi-information-outline" class="size-4 shrink-0" />
+      <span>{{ betweenSentence }}</span>
+    </p>
+
+    <!-- How RTS works, never a problem: no tone of its own. -->
+    <p
+      v-if="route.state === 'listen_only'"
+      class="xray-route-note"
+      data-xray-route-listen-only
+    >
+      <UIcon name="i-mdi-information-outline" class="size-4 shrink-0" />
+      <span>{{ t("xray.focus.route.listen_only", { device }) }}</span>
     </p>
 
     <p

@@ -11,14 +11,14 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from ....const import DOMAIN
 from ....icon_cleaning import MAX_UPLOAD_SIZE, IconCleaningError
 from ....icon_uploads import (
-    IconSaveError,
     IconSource,
     async_clean,
     async_name_taken,
     async_save_icon,
 )
 from ....llm_tools import AbstractSpookTool, error
-from ....local_icon_files import is_icon_name
+from ....local_icon_writing import LocalIconWriteError
+from ....local_icons import is_icon_name
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -83,16 +83,19 @@ class SpookTool(AbstractSpookTool):
             )
         if await async_name_taken(hass, name):
             return error(
-                f"There is an icon called 'my:{name}' already, and this tool "
-                "never replaces one. Pick another name. Nothing changed."
+                f"'my:{name}' is taken, by an icon or as the old name of one, "
+                "and this tool never replaces one. Pick another name. Nothing "
+                "changed."
             )
 
         source = IconSource(args["svg"].encode(), f"{name}.svg")
         try:
             cleaned = await async_clean(hass, source, fit=None)
             icon = await async_save_icon(hass, source, name, fit=None, replace=False)
-        except (IconCleaningError, IconSaveError) as err:
+        except IconCleaningError as err:
             return error(f"The drawing cannot be an icon: {err}. Nothing changed.")
+        except LocalIconWriteError as err:
+            return error(f"{err} Nothing changed.")
 
         return ToolResult(
             data={

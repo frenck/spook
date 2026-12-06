@@ -446,6 +446,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__catalog_detail",
         "spook__search_icons",
         "spook__add_icon",
+        "spook__update_my_icon",
         "spook__list_categories",
         "spook__set_category",
         "spook__house_layout",
@@ -570,6 +571,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__add_note",
         "spook__delete_note",
         "spook__set_browser_tab",
+        "spook__update_my_icon",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent
@@ -582,6 +584,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     # Writing a note over loses what it said, a removed one does not come back.
     assert tools["spook__add_note"].annotations.destructive
     assert tools["spook__delete_note"].annotations.destructive
+    # A renamed icon keeps answering to its old name.
+    assert not tools["spook__update_my_icon"].annotations.destructive
     # Clearing the icon deletes the image uploaded for it.
     assert tools["spook__set_browser_tab"].annotations.destructive
     # A removed entry or device only comes back by adding it again.

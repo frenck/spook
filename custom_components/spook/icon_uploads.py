@@ -18,14 +18,13 @@ from .icon_cleaning import (
     IconCleaningError,
     clean_icon,
 )
-from .local_icon_files import IconFileError, folder_file, write_icon_file
-from .local_icons import (
-    DATA_LOCAL_ICONS,
-    LOCAL_ICONS_FOLDER,
-    LOCAL_PREFIX,
-    MAX_ICONS,
-    async_get_local_icons,
+from .local_icon_writing import (
+    NOT_FOUND,
+    LocalIconWriteError,
+    async_create_local_icon,
+    folder_file,
 )
+from .local_icons import LOCAL_ICONS_FOLDER, LOCAL_PREFIX, async_get_local_icons
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -51,8 +50,8 @@ def _read_folder_file(folder: Path, file_name: str) -> bytes:
     """Read a file in the folder, never more than an upload can be."""
     file = folder_file(folder, file_name)
     if file.is_symlink() or not file.is_file():
-        msg = f"`{file_name}` is not in the folder anymore"
-        raise IconFileError(msg, "not_found")
+        msg = f"{file_name} is not in {LOCAL_ICONS_FOLDER} anymore."
+        raise LocalIconWriteError(NOT_FOUND, msg)
     with file.open("rb") as handle:
         return handle.read(MAX_UPLOAD_SIZE + 1)
 
@@ -111,18 +110,14 @@ def describe_refusal(err: IconCleaningError) -> dict[str, Any]:
 
 
 async def async_name_taken(hass: HomeAssistant, name: str) -> bool:
-    """Return whether a file of that name is in the folder already."""
-    file = _folder(hass) / f"{name}.svg"
-    return await hass.async_add_executor_job(file.exists)
-
-
-class IconSaveError(Exception):
-    """Why an icon was not saved, by a code the panel knows."""
-
-    def __init__(self, message: str, code: str) -> None:
-        """Initialize the error."""
-        super().__init__(message)
-        self.code = code
+    """Return whether an icon, an old name of one, or a file has that name."""
+    found = await async_get_local_icons(hass)
+    own_file = f"{name}.svg"
+    return (
+        name in found.icons
+        or name in found.aliases
+        or any(file.lower() == own_file for file in found.unusable)
+    )
 
 
 async def async_save_icon(
@@ -135,47 +130,17 @@ async def async_save_icon(
 ) -> str:
     """Clean a file again, write it as one of your icons, and return its name.
 
-    Like `my:garden-shed`. Refused when the name is taken and `replace` is
-    off, when the folder holds as many icons as it can, or when it cannot be
-    cleaned. The reader looks at the folder right after, so the repairs and
-    the picker know.
+    Like `my:garden-shed`. Raises `IconCleaningError` for a file that cannot
+    be cleaned, and `LocalIconWriteError` for an icon that is not written:
+    a name taken, a full folder. The reader reads the folder right after,
+    so the repairs and the picker know.
     """
-    try:
-        cleaned = await async_clean(hass, source, fit=fit)
-    except IconCleaningError as err:
-        raise IconSaveError(str(err), err.code) from err
-
-    found = await async_get_local_icons(hass)
-    replaces_own_file = source.folder_file == f"{name}.svg"
-    if (
-        name not in found.icons
-        and not replaces_own_file
-        and len(found.icons) >= MAX_ICONS
-    ):
-        msg = f"there are {MAX_ICONS} icons in the folder, as many as it can hold"
-        raise IconSaveError(msg, "too_many")
-
-    try:
-        await hass.async_add_executor_job(
-            lambda: write_icon_file(
-                _folder(hass),
-                name,
-                cleaned.content,
-                replace=replace,
-                replaces_file=source.folder_file,
-            )
-        )
-    except IconFileError as err:
-        raise IconSaveError(str(err), err.code) from err
-    except OSError as err:
-        msg = f"the file could not be written: {err.strerror}"
-        raise IconSaveError(msg, "not_written") from err
-
-    # Started without a folder, there is no reader yet to tell. The next
-    # start reads it.
-    if DATA_LOCAL_ICONS in hass.data:
-        found = await async_get_local_icons(hass)
-        if name not in found.icons:
-            msg = "the file is written, and Spook cannot read it back as an icon"
-            raise IconSaveError(msg, "unreadable")
+    cleaned = await async_clean(hass, source, fit=fit)
+    await async_create_local_icon(
+        hass,
+        name,
+        cleaned.content,
+        overwrite=replace,
+        replaces_file=source.folder_file,
+    )
     return f"{LOCAL_PREFIX}:{name}"

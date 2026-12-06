@@ -25,9 +25,9 @@ from custom_components.spook.ectoplasms.spook.websocket import (
     local_icons_create,
 )
 from custom_components.spook.icon_cleaning import icon_file_content
-from custom_components.spook.local_icon_files import (
-    IconFileError,
-    write_icon_file,
+from custom_components.spook.local_icon_writing import (
+    LocalIconWriteError,
+    async_create_local_icon,
 )
 from custom_components.spook.local_icons import async_setup_local_icons, parse_icon
 from custom_components.spook.repairs import (
@@ -194,7 +194,7 @@ async def test_create_does_not_write_over_an_icon_unless_asked(
     """Taken, until the panel says to replace it."""
     (folder / "boat.svg").write_text(_SVG.format('<path d="M0 0h2v2z"/>'))
 
-    assert _error(await _create(hass, content=_SQUARE, name="boat")) == "taken"
+    assert _error(await _create(hass, content=_SQUARE, name="boat")) == "name_taken"
 
     connection = await _create(hass, content=_SQUARE, name="boat", replace=True)
     connection.send_result.assert_called_once()
@@ -215,7 +215,7 @@ async def test_create_stops_at_the_most_icons_a_folder_holds(
     hass: HomeAssistant, folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A new name is refused; replacing one that is there is not."""
-    monkeypatch.setattr("custom_components.spook.icon_uploads.MAX_ICONS", 2)
+    monkeypatch.setattr("custom_components.spook.local_icon_writing.MAX_ICONS", 2)
     (folder / "a.svg").write_text(_SQUARE)
     (folder / "b.svg").write_text(_SQUARE)
 
@@ -278,39 +278,64 @@ async def test_a_file_outside_the_folder_is_never_read(
         assert _error(connection) == "not_found"
 
 
-def test_the_writer_never_writes_through_a_link(tmp_path: Path) -> None:
+async def test_create_never_takes_an_old_name(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """An old name still draws the icon renamed from it: not even replaced."""
+    (folder / "sail-boat.svg").write_text(
+        _SVG.format(
+            '<metadata><aliases>boat</aliases></metadata><path d="M4 4h16v16H4z"/>'
+        )
+    )
+
+    connection = await _create(hass, content=_SQUARE, name="boat", replace=True)
+
+    assert _error(connection) == "name_taken"
+    assert _files_in(folder) == ["sail-boat.svg"]
+
+
+async def test_the_writer_never_writes_through_a_link(
+    hass: HomeAssistant, folder: Path
+) -> None:
     """A link in the folder, to anywhere, is not written over."""
-    outside = tmp_path / "outside.svg"
+    outside = folder.parent / "outside.svg"
     outside.write_text("mine")
-    folder = tmp_path / "icons"
-    folder.mkdir()
     (folder / "boat.svg").symlink_to(outside)
 
-    with pytest.raises(IconFileError) as err:
-        write_icon_file(folder, "boat", _SQUARE.encode(), replace=True)
+    with pytest.raises(LocalIconWriteError) as err:
+        await async_create_local_icon(hass, "boat", _SQUARE.encode(), overwrite=True)
 
-    assert err.value.code == "taken"
+    assert err.value.code == "name_taken"
     assert outside.read_text() == "mine"
 
 
-def test_the_writer_refuses_what_the_reader_would(tmp_path: Path) -> None:
+async def test_the_writer_refuses_what_the_reader_would(
+    hass: HomeAssistant, folder: Path
+) -> None:
     """The gate: nothing is written that `parse_icon` does not take."""
-    with pytest.raises(IconFileError) as err:
-        write_icon_file(tmp_path, "ball", b"<svg><circle r='1'/></svg>")
+    with pytest.raises(LocalIconWriteError) as err:
+        await async_create_local_icon(hass, "ball", b"<svg><circle r='1'/></svg>")
 
-    assert err.value.code == "unreadable"
-    assert not _files_in(tmp_path)
+    assert err.value.code == "not_written"
+    assert not _files_in(folder)
 
 
-def test_the_writer_refuses_a_folder_that_is_a_link(tmp_path: Path) -> None:
+async def test_the_writer_refuses_a_folder_that_is_a_link(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
     """The folder itself is not followed somewhere else either."""
+    hass.config.config_dir = str(tmp_path)
     (tmp_path / "elsewhere").mkdir()
-    (tmp_path / "icons").symlink_to(tmp_path / "elsewhere")
+    (tmp_path / "spook").mkdir()
+    (tmp_path / "spook" / "icons").symlink_to(tmp_path / "elsewhere")
+    unload = await async_setup_local_icons(hass)
 
-    with pytest.raises(IconFileError) as err:
-        write_icon_file(tmp_path / "icons", "boat", _SQUARE.encode())
+    with pytest.raises(LocalIconWriteError) as err:
+        await async_create_local_icon(hass, "boat", _SQUARE.encode())
 
+    unload()
     assert err.value.code == "folder"
+    assert not _files_in(tmp_path / "elsewhere")
 
 
 async def test_the_repair_offers_to_clean_up(
@@ -381,7 +406,7 @@ async def test_an_agent_never_replaces_an_icon(
 
     answer = await _add(hass, svg=_STROKED, name="boat")
 
-    assert "already" in answer["error"]
+    assert "is taken" in answer["error"]
     assert (folder / "boat.svg").read_text() == _SQUARE
 
 

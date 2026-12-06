@@ -6,6 +6,9 @@
  * see it big and copy its name. The files in `spook/icons/` that are no
  * icon are listed with why.
  *
+ * Your own `my:` icons can change from their detail: keywords, name,
+ * delete. Every other set is only to look at.
+ *
  * SVG files dropped anywhere on the tab, or picked, become yours: Spook
  * cleans them, and saves them in `spook/icons/` as `my:` icons. A file
  * there that Spook cannot use gets cleaned up the same way, opened by
@@ -31,6 +34,7 @@ import IconUploads from "../components/IconUploads.vue";
 import PanelCard from "../components/PanelCard.vue";
 import { useIconBrowser } from "../composables/icon-browser";
 import { useStrings } from "../composables/strings";
+import type { ExistingIcons } from "../icon-uploads";
 import { useHass } from "../hass";
 import { canDraw } from "../home-assistant-icons";
 import {
@@ -59,7 +63,7 @@ const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 const router = useRouter();
-const { options, local, loaded, problem, refresh } = useIconBrowser();
+const { options, local, loaded, problem, readLocal } = useIconBrowser();
 
 const textOf = (value: LocationQueryValue | LocationQueryValue[]) =>
   typeof value === "string" ? value : "";
@@ -124,10 +128,15 @@ const shown = computed(() =>
 
 const formatted = (count: number) => count.toLocaleString(hass.value.language);
 
-// The icon that is open, by its full name in the address.
+// The icon that is open, by its full name in the address. Right after a
+// rename, the list can have the new name before the address does: the
+// detail stays open on it meanwhile.
+const renamedTo = ref<string>();
 const opened = computed(() => {
   const name = textOf(route.query.icon);
-  return name ? icons.value.find((icon) => icon.icon === name) : undefined;
+  const find = (wanted: string | undefined) =>
+    wanted ? icons.value.find((icon) => icon.icon === wanted) : undefined;
+  return find(name) ?? find(renamedTo.value);
 });
 const detailOpen = computed({
   get: () => opened.value !== undefined,
@@ -138,6 +147,24 @@ const detailOpen = computed({
   },
 });
 const openIcon = (name: string) => replaceQuery({ icon: name });
+
+// After a change, the folder as it is now. A renamed icon stays open under
+// its new name, a deleted one closes.
+const onRenamed = async (name: string) => {
+  renamedTo.value = `${LOCAL_PREFIX}:${name}`;
+  await readLocal();
+  replaceQuery({ icon: renamedTo.value });
+};
+watch(
+  () => route.query.icon,
+  () => {
+    renamedTo.value = undefined;
+  },
+);
+const onDeleted = async () => {
+  replaceQuery({ icon: undefined });
+  await readLocal();
+};
 
 // Without the dashboard bundle, nothing outside this page draws `spook:`
 // and `my:`. The page still shows yours: you have the files regardless.
@@ -150,9 +177,14 @@ const notDrawn = computed(
 
 // Adding your own: files dropped anywhere on the tab go to the upload card.
 const uploads = useTemplateRef<InstanceType<typeof IconUploads>>("uploads");
-const existing = computed(() => ({
+const existing = computed<ExistingIcons>(() => ({
   icons: local.value?.icons.map((icon) => icon.name) ?? [],
   files: local.value?.unusable.map((file) => file.file) ?? [],
+  aliases: Object.fromEntries(
+    (local.value?.icons ?? []).flatMap((icon) =>
+      (icon.aliases ?? []).map((alias) => [alias, icon.name]),
+    ),
+  ),
 }));
 const cleanFile = computed(() => textOf(route.query.clean) || undefined);
 
@@ -335,7 +367,7 @@ const onKey = (event: KeyboardEvent) => {
       :existing="existing"
       :folder="local?.folder ?? FOLDER"
       :clean-file="cleanFile"
-      @saved="refresh"
+      @saved="readLocal"
       @cleaned="replaceQuery({ clean: undefined })"
     />
 
@@ -495,6 +527,10 @@ const onKey = (event: KeyboardEvent) => {
       v-model:open="detailOpen"
       :icon="opened"
       :set-name="opened ? setName(opened.prefix) : undefined"
+      :folder="local?.folder ?? FOLDER"
+      @changed="readLocal"
+      @renamed="onRenamed"
+      @deleted="onDeleted"
     />
   </div>
 </template>

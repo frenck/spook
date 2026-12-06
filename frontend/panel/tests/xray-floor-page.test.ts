@@ -125,6 +125,7 @@ const house = () => {
         entry_id: "zha-entry",
         title: "Zigbee",
         problem: null,
+        listen_only: [],
       },
     ],
   };
@@ -243,6 +244,7 @@ describe("one floor", () => {
           entry_id: "bt",
           title: "Bluetooth",
           problem: null,
+          listen_only: [],
         },
       ],
     };
@@ -287,6 +289,7 @@ describe("one floor", () => {
           entry_id: "bt",
           title: "Bluetooth",
           problem: null,
+          listen_only: [],
         },
       ],
     };
@@ -523,6 +526,7 @@ describe("one floor", () => {
           entry_id: "hue-entry",
           title: "Hue Bridge",
           problem: null,
+          listen_only: [],
         },
       ],
     };
@@ -574,6 +578,7 @@ describe("one floor", () => {
           entry_id: "hue-entry",
           title: "Hue Bridge",
           problem: null,
+          listen_only: [],
         },
       ],
     };
@@ -644,6 +649,7 @@ describe("one floor", () => {
           entry_id: "zha-entry",
           title: "Zigbee",
           problem: "not_loaded",
+          listen_only: [],
         },
         {
           protocol: "zigbee",
@@ -651,6 +657,7 @@ describe("one floor", () => {
           entry_id: "hue-entry",
           title: "Hue Bridge",
           problem: null,
+          listen_only: [],
         },
       ],
     };

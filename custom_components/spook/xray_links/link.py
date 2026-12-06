@@ -25,12 +25,15 @@ PROTOCOL_ZWAVE: Final = "zwave"
 PROTOCOL_THREAD: Final = "thread"
 PROTOCOL_WIFI: Final = "wifi"
 PROTOCOL_BLUETOOTH: Final = "bluetooth"
+# Somfy's radio, of the boxes Overkiz speaks to, like a TaHoma.
+PROTOCOL_IO_HOMECONTROL: Final = "io_homecontrol"
 PROTOCOLS: Final = (
     PROTOCOL_ZIGBEE,
     PROTOCOL_ZWAVE,
     PROTOCOL_THREAD,
     PROTOCOL_WIFI,
     PROTOCOL_BLUETOOTH,
+    PROTOCOL_IO_HOMECONTROL,
 )
 
 # How strong a link is, in words. The same four Home Assistant's Matter
@@ -59,6 +62,9 @@ PROBLEM_NOT_LISTENING: Final = "not_listening"
 # Its bridge speaks only the old API, like a first, round Hue Bridge: that
 # one says nothing about how a device reaches it.
 PROBLEM_BRIDGE_TOO_OLD: Final = "bridge_too_old"
+# It is loaded, but the box its devices talk to cannot be reached. The box
+# keeps the last word of every device, so that word is not now.
+PROBLEM_HUB_UNREACHABLE: Final = "hub_unreachable"
 PROBLEMS: Final = (
     PROBLEM_NOT_LOADED,
     PROBLEM_COULD_NOT_READ,
@@ -66,6 +72,7 @@ PROBLEMS: Final = (
     PROBLEM_SERVER_TOO_OLD,
     PROBLEM_NOT_LISTENING,
     PROBLEM_BRIDGE_TOO_OLD,
+    PROBLEM_HUB_UNREACHABLE,
 )
 
 # How a device reaches its network, in the network's own word, for one that
@@ -311,6 +318,10 @@ class Found:
 
     links: tuple[Link, ...] = ()
     signals: tuple[Signal, ...] = ()
+    #: The devices that only listen: the network sends to them, and hears
+    #: nothing back. Like an RTS blind. Nothing to hear, so no signal, and
+    #: that is how they work, never a problem.
+    listen_only: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -323,6 +334,9 @@ class Source:
     title: str
     #: One of `PROBLEMS`, None when it was read.
     problem: str | None
+    #: The devices of it that only listen, like an RTS blind: nothing to
+    #: hear of them, by how they work.
+    listen_only: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         """Return it the way an answer of X-ray carries it."""
@@ -332,6 +346,7 @@ class Source:
             "entry_id": self.entry_id,
             "title": self.title,
             "problem": self.problem,
+            "listen_only": list(self.listen_only),
         }
 
 

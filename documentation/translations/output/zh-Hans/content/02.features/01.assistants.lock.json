@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "de74a2d7e75f68ee",
-      "source": "4345d60ed16a6877",
+      "hash": "913c60ea60cfcc66",
+      "source": "a6b4d75dfb58d419",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -93,8 +93,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "892f49c3594d7650",
-      "source": "08105132569045ca",
+      "hash": "82fe8fe761077090",
+      "source": "608331c4664e7146",
       "glossary": {
         "area": "区域",
         "attribute": "属性",
