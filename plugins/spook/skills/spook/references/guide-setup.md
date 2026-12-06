@@ -6,7 +6,7 @@ The order to set up or rebuild a home, and why: a backup, the network and the ra
 
 Documentation: https://www.home-assistant.io/common-tasks/general/backups/ and https://www.home-assistant.io/docs/configuration/network/ and https://www.home-assistant.io/docs/organizing/ and https://www.home-assistant.io/integrations/person/
 
-Spook's tools for this: `spook__manifest`, `spook__host_info`, `spook__system_issues`, `spook__setup_info`, `spook__reauth_needed`, `spook__list_backups`, `spook__create_backup`, `spook__zha_network`, `spook__zwave_network`, `spook__thread_network`, `spook__xray_weak_links`, `spook__xray_impact`, `spook__find_usages`, `spook__replace_reference`, `spook__new_devices_review`, `spook__organizing_audit`, `spook__list_people`, `spook__list_users`, `spook__access_audit`, `spook__list_zones`, `spook__create_zone`, `spook__event_listen`, `spook__mqtt_listen`, `spook__device_automations`, `spook__debug_start`, `spook__debug_read`.
+Spook's tools for this: `spook__manifest`, `spook__host_info`, `spook__system_issues`, `spook__setup_info`, `spook__reauth_needed`, `spook__list_backups`, `spook__create_backup`, `spook__zha_network`, `spook__zwave_network`, `spook__thread_network`, `spook__xray_weak_links`, `spook__xray_impact`, `spook__find_usages`, `spook__replace_reference`, `spook__new_devices_review`, `spook__house_layout`, `spook__organizing_audit`, `spook__list_people`, `spook__list_users`, `spook__access_audit`, `spook__list_zones`, `spook__create_zone`, `spook__event_listen`, `spook__mqtt_listen`, `spook__device_automations`, `spook__debug_start`, `spook__debug_read`.
 
 See also: [Maintenance](guide-maintenance.md), [Devices and networks](guide-devices_and_networks.md), [Organizing](guide-organizing.md), [Naming](guide-naming.md), [Automations](guide-automations.md).
 
@@ -54,7 +54,7 @@ See also: [Maintenance](guide-maintenance.md), [Devices and networks](guide-devi
 
   Documentation: https://www.home-assistant.io/blog/2016/02/12/classifying-the-internet-of-things/#classifiers
 
-- **Write:** Make the floors, then the areas on them, before adding devices. Use the areas Home Assistant made in the person's language, and their names for the rest. config__create_floor and config__create_area make them, when the person turned on Home Assistant's administrator API for you.
+- **Write:** Make the floors, then the areas on them, before adding devices. Use the areas Home Assistant made in the person's language, and their names for the rest. Make the plan with the person, then lay it out with spook__house_layout in one go.
 
   **Why:** A device that joins goes straight into an area, and is never left over to sort out later. The organizing topic says what an area, a floor and a label are each for.
 

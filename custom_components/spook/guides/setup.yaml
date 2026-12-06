@@ -25,6 +25,7 @@ tools:
   - spook__find_usages
   - spook__replace_reference
   - spook__new_devices_review
+  - spook__house_layout
   - spook__organizing_audit
   - spook__list_people
   - spook__list_users
@@ -122,9 +123,8 @@ lines:
   - write: >-
       Make the floors, then the areas on them, before adding devices. Use
       the areas Home Assistant made in the person's language, and their
-      names for the rest. config__create_floor and config__create_area make
-      them, when the person turned on Home Assistant's administrator API
-      for you.
+      names for the rest. Make the plan with the person, then lay it out
+      with spook__house_layout in one go.
     why: >-
       A device that joins goes straight into an area, and is never left
       over to sort out later. The organizing topic says what an area, a

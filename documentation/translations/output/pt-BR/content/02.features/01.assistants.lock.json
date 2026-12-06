@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "596c75cc0b2b01db",
-      "source": "c0ffe810e240ef35",
+      "hash": "594af156692d50dd",
+      "source": "6e01371d4d2d493d",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -84,7 +84,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",

@@ -6,7 +6,7 @@ Where floors, areas, labels and categories each fit, so a house stays easy to fi
 
 Documentation: https://www.home-assistant.io/docs/organizing/ and https://www.home-assistant.io/docs/organizing/tables/
 
-Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`, `spook__organizing_audit`.
+Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`, `spook__house_layout`, `spook__organizing_audit`.
 
 See also: [Setting up a home](guide-setup.md), [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-targets.md), [Energy](guide-energy.md), [Devices and networks](guide-devices_and_networks.md).
 
@@ -31,6 +31,14 @@ See also: [Setting up a home](guide-setup.md), [Naming](guide-naming.md), [Targe
   **Why:** A room is an area, a domain is in the entity ID, and exposure is in the voice settings. Such a label says nothing new, and has to be kept in step by hand. A label earns its place when an automation, a filter or a person uses it.
 
   Documentation: https://www.home-assistant.io/docs/organizing/labels/
+
+- **Write:** Make the plan of the house with the person first: the floors, with their level, and the areas on each. Then lay it out with spook__house_layout in one go.
+
+  **Not:** One call per floor and per area, making the house up while going.
+
+  **Why:** The person sees the whole house before anything changes, and what is there already is found and kept, not made twice.
+
+  Documentation: https://www.home-assistant.io/docs/organizing/floors/
 
 - **Write:** Read the areas there are before making one, and use the person's names, in their language. An outdoor place people name, like the garden or the driveway, gets an area of its own. An "Outdoor" label holds the set.
 

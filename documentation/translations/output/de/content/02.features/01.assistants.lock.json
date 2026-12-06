@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "b4a7ea0a0154d170",
-      "source": "c0ffe810e240ef35",
+      "hash": "cbe63f19b7e6c084",
+      "source": "6e01371d4d2d493d",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -82,7 +82,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",
