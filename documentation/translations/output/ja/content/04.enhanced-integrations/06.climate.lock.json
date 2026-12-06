@@ -39,8 +39,8 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "f89c753b7e950bec",
-      "source": "8f74bfe7fbb44992",
+      "hash": "4baba6de3dbc43f9",
+      "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Increase temperature 👻": "空調: 温度を上げる 👻",
@@ -50,6 +50,8 @@
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Settings": "設定",
+        "System": "システム",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -76,12 +78,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-temperature",
-      "hash": "46a7d9f226ce96fc",
-      "source": "3e99bad91cbcffaa",
+      "hash": "5bd9a443bf0f4fa7",
+      "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Decrease temperature 👻": "空調: 温度を下げる 👻",
@@ -91,6 +93,8 @@
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Settings": "設定",
+        "System": "システム",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -115,7 +119,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-humidity",

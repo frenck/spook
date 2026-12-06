@@ -112,9 +112,9 @@ _ENTITY_FIELDS: Final = frozenset(
 _DEVICE_FIELDS: Final = frozenset({"area_id", "disabled_by", "parent_device_id"})
 
 # Statistics are asked in kWh, whatever unit the meter counts in.
-_IN_KWH: Final = {"energy": "kWh"}
+IN_KWH: Final = {"energy": "kWh"}
 # An hour of statistics, in seconds.
-_AN_HOUR: Final = 3600
+AN_HOUR: Final = 3600
 
 # Where a row of statistics starts and ends, as timestamps.
 type Span = tuple[float, float]
@@ -275,7 +275,7 @@ def _place(model: Model, entity_id: str | None) -> tuple[str | None, str | None]
     return entity.device_id, entity.area_id
 
 
-def _nearest_up(
+def nearest_up(
     included_in: Mapping[str, str | None], start: str, takes_part: set[str]
 ) -> str | None:
     """Return the nearest meter up from one that takes part, or None.
@@ -321,9 +321,9 @@ def _meters(model: Model, preferences: Mapping[str, Any]) -> dict[str, Meter]:
             name=device.get("name"),
             included_in=device.get("included_in_stat"),
             part_of_now=(
-                _nearest_up(included_in, energy, with_power) if power else None
+                nearest_up(included_in, energy, with_power) if power else None
             ),
-            part_of_today=_nearest_up(included_in, energy, set(included_in)),
+            part_of_today=nearest_up(included_in, energy, set(included_in)),
             device_id=device_id,
             area_id=area_id,
         )
@@ -783,7 +783,7 @@ class PowerNow:
 # The parts of what the home used that are enough to tell it by, once one of
 # them has a real number. A battery alone is not: it only moves what came
 # from elsewhere.
-_TELLING_PARTS: Final = frozenset({"home", "from_grid", "to_grid", "solar"})
+TELLING_PARTS: Final = frozenset({"home", "from_grid", "to_grid", "solar"})
 
 
 def home_flows(parts: Iterable[tuple[str, float | None]]) -> HomeFlows | None:
@@ -802,12 +802,12 @@ def home_flows(parts: Iterable[tuple[str, float | None]]) -> HomeFlows | None:
     meters say nothing does not use nothing.
     """
     parts = list(parts)
-    if not any(part in _TELLING_PARTS and value is not None for part, value in parts):
+    if not any(part in TELLING_PARTS and value is not None for part, value in parts):
         return None
-    return _flows_of(parts)
+    return flows_of(parts)
 
 
-def _flows_of(parts: Iterable[tuple[str, float | None]]) -> HomeFlows:
+def flows_of(parts: Iterable[tuple[str, float | None]]) -> HomeFlows:
     """Return the flows of the home from its parts, a value of None as 0."""
     totals: dict[str, float] = defaultdict(float)
     for part, value in parts:
@@ -961,17 +961,17 @@ def changes_since(
     way the energy dashboard's day does. The five minutes leave it out too:
     else they count it until its hour is compiled, and today goes down.
     """
-    first_hour = _first_hour_from(since)
+    first_hour = first_hour_from(since)
     # Up to now: an imported row from later is not used yet.
     hours = statistics_during_period(
-        hass, first_hour, now, statistic_ids, "hour", _IN_KWH, {"change"}
+        hass, first_hour, now, statistic_ids, "hour", IN_KWH, {"change"}
     )
     recent = max(
         first_hour,
         now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1),
     )
     fives = statistics_during_period(
-        hass, recent, now, statistic_ids, "5minute", _IN_KWH, {"change"}
+        hass, recent, now, statistic_ids, "5minute", IN_KWH, {"change"}
     )
 
     periods: dict[str, dict[Span, float]] = {}
@@ -1017,7 +1017,7 @@ def _rows_of(
     ]
 
 
-def _first_hour_from(moment: datetime) -> datetime:
+def first_hour_from(moment: datetime) -> datetime:
     """Return the first whole hour, in UTC like statistics, at or after a moment."""
     # Compared in UTC: a local time in an hour that repeats is never equal to
     # another time zone's, even at the same moment.
@@ -1076,7 +1076,7 @@ def home_today(
         statistic_id for _part, statistic_id in parts if statistic_id not in periods
     ]
     told = any(
-        part in _TELLING_PARTS and statistic_id in periods
+        part in TELLING_PARTS and statistic_id in periods
         for part, statistic_id in parts
     )
     if not told:
@@ -1087,7 +1087,7 @@ def home_today(
         {statistic_id for _part, statistic_id in parts}, periods
     ):
         used += home_use(
-            _flows_of(
+            flows_of(
                 (part, in_period.get(statistic_id))
                 for part, statistic_id in parts
                 if part != "home" or statistic_id in in_period
@@ -1110,7 +1110,7 @@ def _periods_of(
     by_hour: dict[float, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     for statistic_id in statistic_ids:
         for (start, _end), change in periods.get(statistic_id, {}).items():
-            by_hour[start - start % _AN_HOUR][statistic_id] += change
+            by_hour[start - start % AN_HOUR][statistic_id] += change
     return list(by_hour.values())
 
 
@@ -1210,11 +1210,11 @@ def _covers_now(
     return (
         meter.power is not None
         and watts.get(meter.power) is not None
-        and not _of_a_source(energy, meter.power)
+        and not of_a_source(energy, meter.power)
     )
 
 
-def _of_a_source(energy: EnergyMap, statistic_id: str) -> bool:
+def of_a_source(energy: EnergyMap, statistic_id: str) -> bool:
     """Return whether a sensor or statistic is a source's: it never uses.
 
     By what the sources name too, not only by the sensors read: a disabled
@@ -1327,14 +1327,14 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
     for meter in energy.meters.values():
         if (
             (device_id := device_of(meter)) is None
-            or _of_a_source(energy, meter.energy)
+            or of_a_source(energy, meter.energy)
             or covered_on_its_device(
                 energy,
                 meter,
                 lambda up: up.part_of_today,
                 lambda up: (
                     today.kwh.get(up.energy) is not None
-                    and not _of_a_source(energy, up.energy)
+                    and not of_a_source(energy, up.energy)
                 ),
                 device_of,
             )

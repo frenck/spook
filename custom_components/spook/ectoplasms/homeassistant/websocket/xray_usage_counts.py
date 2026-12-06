@@ -38,9 +38,13 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         places that name it, or for an area something in it (an entity by
         the room it is in itself), and `through`: places that only reach it
         through an area, floor or label. One that nothing uses is left
-        out. `places` is how many places there are in all. `not_read` says
-        what was not read, like `spook/xray/impact` does: a count that is not
-        there may be one that was not read.
+        out. Each has `kinds`: how many of those places, direct and through
+        together, are an `automation`, `script`, `scene`, `group`,
+        `helper`, `template` or `dashboard`, only the kinds that occur.
+        `places` is how many places there are in all, `kinds` how many of
+        each kind. `not_read` says what was not read, like
+        `spook/xray/impact` does: a count that is not there may be one that
+        was not read.
 
         Apart from the overview, so that stays the size it is. Ask again on
         a tick of `spook/xray/subscribe`.

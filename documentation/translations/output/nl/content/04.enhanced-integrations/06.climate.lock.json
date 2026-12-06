@@ -39,8 +39,8 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "e46b2005041270f4",
-      "source": "8f74bfe7fbb44992",
+      "hash": "357ce9bbf01b01cc",
+      "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Increase temperature 👻": "Klimaat: Temperatuur verhogen 👻",
@@ -50,6 +50,8 @@
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Settings": "Instellingen",
+        "System": "Systeem",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -60,12 +62,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-temperature",
-      "hash": "095da30f9c6d44c4",
-      "source": "3e99bad91cbcffaa",
+      "hash": "1fafbe2d6d189c78",
+      "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Decrease temperature 👻": "Klimaat: Temperatuur verlagen 👻",
@@ -75,6 +77,8 @@
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Settings": "Instellingen",
+        "System": "Systeem",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -83,7 +87,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-humidity",

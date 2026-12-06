@@ -234,6 +234,20 @@ wheels = [
 ]
 
 [[package]]
+name = "aiohue"
+version = "4.9.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "asyncio-throttle" },
+    { name = "awesomeversion" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5d/d9/e41eb6fcf00778a80583106f2d025db0ea1489e06e6387fb9c79562993ca/aiohue-4.9.2.tar.gz", hash = "sha256:3f1e0e33b5f9b4b75b305d852bea0693234acb669cb9d1625842755a28203462", size = 67946, upload-time = "2026-11-16T15:11:16.556Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/85/c8/e72a8bf392c0ba070f832d60de0f9432a3de0d0d0d290fc8a48c989d607d/aiohue-4.9.2-py3-none-any.whl", hash = "sha256:00875688337d34cf68f51957398360cea8b231df3b5599f076a89d62849d78bf", size = 98656, upload-time = "2026-11-16T15:11:15.328Z" },
+]
+
+[[package]]
 name = "aiooui"
 version = "0.1.11"
 source = { registry = "https://pypi.org/simple" }
@@ -408,6 +422,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/23/90/f04f0a0c2001e43b3b5199ef6c63c117e43e80cdbaab3037b24c57feeef5/asyncinotify-4.4.4.tar.gz", hash = "sha256:a8afc92bec6666807ca50524156fca22655325cba6e2b51d842b8ec0d399c708", size = 20868, upload-time = "2026-04-13T20:32:27.416Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/41/31/0ac34c340f517a06cf944c2b4a518c53addf5663df7c704ee711b5e5c662/asyncinotify-4.4.4-py3-none-any.whl", hash = "sha256:9f4236249d78af4451eb689d0c1ed1f52ab5d44a22c7dd699f3dd34f2c3e01f4", size = 20225, upload-time = "2026-04-13T20:32:26.184Z" },
+]
+
+[[package]]
+name = "asyncio-throttle"
+version = "1.0.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/13/6f/0e2d42c0e95d50edf63147b8a742703061945e02760f25d6a0e8f028ccb0/asyncio-throttle-1.0.2.tar.gz", hash = "sha256:2675282e99d9129ecc446f917e174bc205c65e36c602aa18603b4948567fcbd4", size = 3775, upload-time = "2021-04-07T13:37:50.114Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f6/6a/d18c93722fb56dc1ffed5fb7e7fcff4f8031f80f84c5cc0427363a036b0c/asyncio_throttle-1.0.2-py3-none-any.whl", hash = "sha256:4d4c1eb3250f735f59ce842d8d92cd2927c008bd52008797ba030b5787c41f3b", size = 4079, upload-time = "2021-04-07T13:37:48.63Z" },
 ]
 
 [[package]]
@@ -3519,6 +3542,7 @@ dev = [
     { name = "aiodhcpwatcher" },
     { name = "aiodiscover" },
     { name = "aiohasupervisor" },
+    { name = "aiohue" },
     { name = "aiosqlite" },
     { name = "aiousbwatcher" },
     { name = "async-upnp-client" },
@@ -3565,6 +3589,7 @@ dev = [
     { name = "aiodhcpwatcher", specifier = "==1.2.7" },
     { name = "aiodiscover", specifier = "==3.3.2" },
     { name = "aiohasupervisor", specifier = "==0.11.0" },
+    { name = "aiohue", specifier = "==4.9.2" },
     { name = "aiosqlite", specifier = "==0.22.1" },
     { name = "aiousbwatcher", specifier = "==1.1.2" },
     { name = "async-upnp-client", specifier = "==0.49.1" },

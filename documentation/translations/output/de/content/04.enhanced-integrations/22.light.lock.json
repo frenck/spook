@@ -36,8 +36,8 @@
     },
     {
       "id": "set-brightness",
-      "hash": "baf414d193e27d12",
-      "source": "24a2a90c83aae3fc",
+      "hash": "b19efc204fc0151b",
+      "source": "879caff6232509b9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Set brightness 👻": "Leuchte: Helligkeit einstellen 👻",
@@ -56,12 +56,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-brightness",
-      "hash": "5db5ecb04eaef444",
-      "source": "302b1cb3e521796b",
+      "hash": "c5fc1e8dea6071be",
+      "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Increase brightness 👻": "Leuchte: Helligkeit erhöhen 👻",
@@ -80,12 +80,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-brightness",
-      "hash": "c7d9cb2f9c6a3648",
-      "source": "6bc276b1d769b505",
+      "hash": "0592060ee30ad19f",
+      "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Decrease brightness 👻": "Leuchte: Helligkeit verringern 👻",
@@ -104,7 +104,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "set-color",
@@ -225,8 +225,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "c220b8a81c99276b",
-      "source": "8a9355b401b892dc",
+      "hash": "0220421c60e72292",
+      "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Optionen",
         "Add action": "Aktion hinzufügen",
@@ -245,7 +245,7 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-06"
     },
     {
       "id": "turn-on-for",

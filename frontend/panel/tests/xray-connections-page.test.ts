@@ -388,6 +388,61 @@ describe("the Connections lens on the whole home", () => {
     );
   });
 
+  it("never takes a bridge's word for how well, next to a network it could not read", async () => {
+    const fake = kitchen();
+    fake.state.xray.areas[0]!.devices.push("bulb");
+    fake.state.xray.devices.push(
+      device("bulb", { name: "Bulb", integration: "hue" }),
+    );
+    // Zigbee Home Automation is not loaded: no links, no readings. The Hue
+    // Bridge only says it reaches its bulb.
+    fake.state.xrayLinks = {
+      links: [],
+      signals: [
+        {
+          device: "bulb",
+          node: "mac-bulb",
+          protocol: "zigbee",
+          source: "hue",
+          entry_id: "hue-entry",
+          strength: null,
+          value: null,
+          unit: null,
+          rssi: null,
+          measured: { at: "2026-12-05T10:00:00Z", exact: true },
+          status: "reached",
+        },
+      ],
+      sources: [
+        {
+          protocol: "zigbee",
+          integration: "zha",
+          entry_id: "zha-entry",
+          title: "Zigbee",
+          problem: "not_loaded",
+        },
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(
+      wrapper.find("[data-xray-unseen='reach_only:hue-entry']").exists(),
+    ).toBe(true);
+    expect(wrapper.find("[data-xray-unseen='no_routes:zigbee']").exists()).toBe(
+      false,
+    );
+  });
+
   it("says so when nothing talks over a network it reads", async () => {
     const fake = kitchen();
     fake.state.xrayLinks = { links: [], signals: [], sources: [] };

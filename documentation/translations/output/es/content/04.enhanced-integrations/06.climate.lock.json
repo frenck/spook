@@ -39,8 +39,8 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "4670058bd0e2c49c",
-      "source": "8f74bfe7fbb44992",
+      "hash": "991a11ccc4cc9693",
+      "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Increase temperature 👻": "Climatización: Subir la temperatura 👻",
@@ -50,6 +50,8 @@
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obligatorio",
+        "Settings": "Configuración",
+        "System": "Sistema",
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
@@ -76,12 +78,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-temperature",
-      "hash": "da06c56dbd09e127",
-      "source": "3e99bad91cbcffaa",
+      "hash": "84c8561998cf37c7",
+      "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Decrease temperature 👻": "Climatización: Bajar la temperatura 👻",
@@ -91,6 +93,8 @@
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obligatorio",
+        "Settings": "Configuración",
+        "System": "Sistema",
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
@@ -115,7 +119,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-humidity",

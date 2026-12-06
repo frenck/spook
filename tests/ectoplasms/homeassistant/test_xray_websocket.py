@@ -69,11 +69,11 @@ def fixture_set_up_spook(
 def _lamp_in_the_kitchen(hass: HomeAssistant) -> tuple[str, str]:
     """Put a lamp in the kitchen, and return the kitchen's and the lamp's ID."""
     kitchen = ar.async_get(hass).async_create("Kitchen")
-    entry = MockConfigEntry(domain="hue")
+    entry = MockConfigEntry(domain="deconz")
     entry.add_to_hass(hass)
     registry = dr.async_get(hass)
     lamp = registry.async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={("hue", "lamp")}, name="Lamp"
+        config_entry_id=entry.entry_id, identifiers={("deconz", "lamp")}, name="Lamp"
     )
     registry.async_update_device(lamp.id, area_id=kitchen.id)
     return kitchen.id, lamp.id
@@ -119,7 +119,7 @@ async def test_the_overview_is_the_model_s(
     assert response["success"], response
     model = async_read_model(hass, await async_integration_names(hass))
     assert response["result"] == async_overview(hass, model)
-    assert response["result"]["devices"][0]["integration_name"] == "Philips Hue"
+    assert response["result"]["devices"][0]["integration_name"] == "deCONZ"
     assert response["result"]["areas"][0]["id"] == kitchen_id
     assert response["result"]["areas"][0]["devices"] == [lamp_id]
 
@@ -154,9 +154,9 @@ async def test_one_thing_in_focus(
     """Test a device or an entity in focus, and one that is not there."""
     await set_up_spook()
     kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
-    entry = hass.config_entries.async_entries("hue")[0]
+    entry = hass.config_entries.async_entries("deconz")[0]
     light = er.async_get(hass).async_get_or_create(
-        "light", "hue", "lamp", config_entry=entry, device_id=lamp_id
+        "light", "deconz", "lamp", config_entry=entry, device_id=lamp_id
     )
     client = await hass_ws_client(hass)
 
@@ -171,6 +171,7 @@ async def test_one_thing_in_focus(
         "links": [],
         "route_sources": [],
         "route_tried": [],
+        "signals": [],
     }
     assert response["result"]["area"]["id"] == kitchen_id
 
@@ -199,11 +200,11 @@ async def _lamp_an_automation_names(hass: HomeAssistant) -> tuple[str, str, str]
     Returns the IDs of the kitchen, the lamp and its light.
     """
     kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
-    entry = hass.config_entries.async_entries("hue")[0]
+    entry = hass.config_entries.async_entries("deconz")[0]
     light = (
         er.async_get(hass)
         .async_get_or_create(
-            "light", "hue", "lamp", config_entry=entry, device_id=lamp_id
+            "light", "deconz", "lamp", config_entry=entry, device_id=lamp_id
         )
         .entity_id
     )
@@ -246,8 +247,10 @@ async def test_who_uses_one_thing(
 
     response = await _call(client, type=USAGE_COUNTS)
     assert response["success"], response
-    assert response["result"]["things"] == {lamp_id: {"direct": 1, "through": 0}}
-    assert response["result"]["areas"] == {kitchen_id: {"direct": 1, "through": 0}}
+    one_automation = {"direct": 1, "through": 0, "kinds": {"automation": 1}}
+    assert response["result"]["things"] == {lamp_id: one_automation}
+    assert response["result"]["areas"] == {kitchen_id: one_automation}
+    assert response["result"]["kinds"] == {"automation": 1}
 
     for message, code in (
         ({"device_id": "nothing"}, websocket_api.ERR_NOT_FOUND),
@@ -273,9 +276,9 @@ async def test_what_one_automation_reaches(
         er.async_get(hass)
         .async_get_or_create(
             "light",
-            "hue",
+            "deconz",
             "lamp",
-            config_entry=hass.config_entries.async_entries("hue")[0],
+            config_entry=hass.config_entries.async_entries("deconz")[0],
             device_id=lamp_id,
         )
         .entity_id
@@ -527,8 +530,8 @@ async def test_a_hub_or_a_disabled_entity_ticks(
     await set_up_spook()
     _kitchen_id, lamp_id, light = await _lamp_an_automation_names(hass)
     hub = dr.async_get(hass).async_get_or_create(
-        config_entry_id=hass.config_entries.async_entries("hue")[0].entry_id,
-        identifiers={("hue", "bridge")},
+        config_entry_id=hass.config_entries.async_entries("deconz")[0].entry_id,
+        identifiers={("deconz", "bridge")},
         name="Bridge",
     )
     client = await hass_ws_client(hass)
@@ -568,18 +571,20 @@ async def test_since_when_a_thing_in_focus_is_not_reachable(  # pylint: disable=
     that reports says nothing. Not on the overview.
     """
     _kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
-    entry = hass.config_entries.async_entries("hue")[0]
+    entry = hass.config_entries.async_entries("deconz")[0]
     registry = dr.async_get(hass)
     bridge_id = registry.async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={("hue", "bridge")}, name="Bridge"
+        config_entry_id=entry.entry_id,
+        identifiers={("deconz", "bridge")},
+        name="Bridge",
     ).id
     registry.async_update_device(lamp_id, via_device_id=bridge_id)
     entities = er.async_get(hass)
     light = entities.async_get_or_create(
-        "light", "hue", "lamp", config_entry=entry, device_id=lamp_id
+        "light", "deconz", "lamp", config_entry=entry, device_id=lamp_id
     ).entity_id
     bridge = entities.async_get_or_create(
-        "binary_sensor", "hue", "bridge", config_entry=entry, device_id=bridge_id
+        "binary_sensor", "deconz", "bridge", config_entry=entry, device_id=bridge_id
     ).entity_id
     hass.states.async_set(light, "on")
     hass.states.async_set(bridge, "unavailable")
@@ -629,9 +634,9 @@ async def test_a_moment_known_at_settling_ticks(
     nobody knows since when.
     """
     kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
-    entry = hass.config_entries.async_entries("hue")[0]
+    entry = hass.config_entries.async_entries("deconz")[0]
     light = er.async_get(hass).async_get_or_create(
-        "light", "hue", "lamp", config_entry=entry, device_id=lamp_id
+        "light", "deconz", "lamp", config_entry=entry, device_id=lamp_id
     )
     hass.states.async_set(light.entity_id, "unavailable")
     await set_up_spook()

@@ -235,18 +235,40 @@ const words = computed((): SideWords | undefined => {
       .flatMap((line) => line.behind),
     ...read.homeEnds,
   ]);
-  const unknown = [...read.connections.devices.values()].some(
+  const uncounted = [...read.connections.devices.values()].filter(
     (device) =>
       isProtocol(device.way) && !counted.has(device.radio ?? device.id),
   );
-  // No network here says which way: the ghost says why, once.
-  let say = t(
-    read.noTrunks
-      ? "xray.connections.floor.no_trunks"
-      : unknown
-        ? "xray.connections.floor.say_unknown"
-        : "xray.connections.floor.say_none",
-  );
+  // A bridge that only says whether it reaches its devices, like a Hue
+  // Bridge, is said by name: its devices do not make the rest unknown.
+  const reachedBy = new Map<string, number>();
+  for (const device of uncounted) {
+    if (device.says) {
+      reachedBy.set(device.says.by, (reachedBy.get(device.says.by) ?? 0) + 1);
+    }
+  }
+  const unknown = uncounted.some((device) => !device.says);
+  // No network here says which way: the ghost says why, once. Where only a
+  // bridge speaks, its own sentence below is all there is to say: it tells
+  // whether it reaches a device, not how well. Where nobody speaks at all,
+  // the ghost still says why. That the networks say how well, only when one
+  // here does: a network not loaded, or a bridge's word, says nothing of it.
+  const heard = read.connections.protocols.some((summary) => summary.heard);
+  let say = read.noTrunks
+    ? unknown || reachedBy.size === 0
+      ? t(
+          heard
+            ? "xray.connections.floor.no_trunks"
+            : "xray.connections.floor.say_unknown",
+        )
+      : ""
+    : t(
+        unknown
+          ? "xray.connections.floor.say_unknown"
+          : reachedBy.size > 0
+            ? "xray.connections.floor.say_none_known"
+            : "xray.connections.floor.say_none",
+      );
   const busiest = read.busiest;
   if (busiest) {
     const count = busiest.behind.length;
@@ -291,10 +313,14 @@ const words = computed((): SideWords | undefined => {
     }
   }
 
+  for (const [by, count] of reachedBy) {
+    say += ` ${t("xray.connections.floor.say_reach_only", { by, count })}`;
+  }
+
   return {
     title: read.floor.name,
     lead: `${lead}${homeHere}`,
-    say,
+    say: say.trim(),
     waysUnsaid: read.noTrunks,
   };
 });

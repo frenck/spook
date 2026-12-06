@@ -491,6 +491,184 @@ describe("one floor", () => {
     }
   });
 
+  it("names a bridge that only says whether it reaches its devices, and keeps what the rest says", async () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("bulb", { name: "Bulb", integration: "hue", hub: null }),
+    );
+    overview.areas.find((area) => area.id === "hallway")!.devices.push("bulb");
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      signals: [
+        {
+          device: "bulb",
+          node: "mac-bulb",
+          protocol: "zigbee",
+          source: "hue",
+          entry_id: "hue-entry",
+          strength: null,
+          value: null,
+          unit: null,
+          rssi: null,
+          measured: { at: "2026-12-05T10:00:00Z", exact: true },
+          status: "reached",
+        },
+      ],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    // The bulb is the bridge's part, said by its name: the rest stays known.
+    expect(side).toContain(
+      'connections.floor.say_reach_only {"by":"Hue Bridge","count":1}>',
+    );
+    expect(side).not.toContain("connections.floor.say_unknown>");
+  });
+
+  it("says only the bridge's word on a floor where nothing says which way", async () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    // Only the bulb talks here: the rest of the floor talks over nothing.
+    for (const device of overview.devices) {
+      device.integration = "demo";
+    }
+    overview.devices.push(
+      device("bulb", { name: "Bulb", integration: "hue", hub: null }),
+    );
+    overview.areas.find((area) => area.id === "hallway")!.devices.push("bulb");
+    fake.state.xrayLinks = {
+      links: [],
+      signals: [
+        {
+          device: "bulb",
+          node: "mac-bulb",
+          protocol: "zigbee",
+          source: "hue",
+          entry_id: "hue-entry",
+          strength: null,
+          value: null,
+          unit: null,
+          rssi: null,
+          measured: { at: "2026-12-05T10:00:00Z", exact: true },
+          status: "reached",
+        },
+      ],
+      sources: [
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side).toContain(
+      'connections.floor.say_reach_only {"by":"Hue Bridge","count":1}>',
+    );
+    // The bridge tells whether it reaches a device, never how well.
+    expect(side).not.toContain("connections.floor.no_trunks>");
+  });
+
+  it("still says why on a floor where nothing talks over a network I read", async () => {
+    const fake = house();
+    for (const device of fake.state.xray!.devices) {
+      device.integration = "demo";
+    }
+    fake.state.xrayLinks = { links: [], signals: [], sources: [] };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    // Nothing here is heard either: never that the networks say how well.
+    expect(side).toContain("connections.floor.say_unknown>");
+    expect(side).not.toContain("connections.floor.no_trunks>");
+  });
+
+  it("never says how well next to a bridge's word and a network not loaded", async () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    for (const device of overview.devices) {
+      device.integration = "demo";
+    }
+    overview.devices.push(
+      device("bulb", { name: "Bulb", integration: "hue", hub: null }),
+      device("plug", { name: "Plug", integration: "zha", hub: null }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("bulb", "plug");
+    fake.state.xrayLinks = {
+      links: [],
+      signals: [
+        {
+          device: "bulb",
+          node: "mac-bulb",
+          protocol: "zigbee",
+          source: "hue",
+          entry_id: "hue-entry",
+          strength: null,
+          value: null,
+          unit: null,
+          rssi: null,
+          measured: { at: "2026-12-05T10:00:00Z", exact: true },
+          status: "reached",
+        },
+      ],
+      sources: [
+        {
+          protocol: "zigbee",
+          integration: "zha",
+          entry_id: "zha-entry",
+          title: "Zigbee",
+          problem: "not_loaded",
+        },
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    // The plug is on a network that says nothing now, the bulb only has the
+    // bridge's word: nothing here says how well.
+    expect(side).toContain("connections.floor.say_unknown>");
+    expect(side).not.toContain("connections.floor.no_trunks>");
+    expect(side).toContain(
+      'connections.floor.say_reach_only {"by":"Hue Bridge","count":1}>',
+    );
+  });
+
   it("lists the floor's weak ways in, beside its own words", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

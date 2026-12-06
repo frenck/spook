@@ -56,13 +56,32 @@ PROBLEM_SERVER_TOO_OLD: Final = "server_too_old"
 # It is loaded, but its radio is not there to hear anything right now. Like
 # a Bluetooth proxy that is offline.
 PROBLEM_NOT_LISTENING: Final = "not_listening"
+# Its bridge speaks only the old API, like a first, round Hue Bridge: that
+# one says nothing about how a device reaches it.
+PROBLEM_BRIDGE_TOO_OLD: Final = "bridge_too_old"
 PROBLEMS: Final = (
     PROBLEM_NOT_LOADED,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_LINK_QUALITY_OFF,
     PROBLEM_SERVER_TOO_OLD,
     PROBLEM_NOT_LISTENING,
+    PROBLEM_BRIDGE_TOO_OLD,
 )
+
+# How a device reaches its network, in the network's own word, for one that
+# says so and gives no number. Like a Hue Bridge, which knows whether a
+# device reaches it, not how well.
+# It reaches it: Hue's `connected`.
+STATUS_REACHED: Final = "reached"
+# It reaches it, but not as it should: Hue's `connectivity_issue`.
+STATUS_ISSUE: Final = "issue"
+# It talks to the network, but does not hear it back: Hue's
+# `unidirectional_incoming`.
+STATUS_ONE_WAY: Final = "one_way"
+# It does not reach it at all: Hue's `disconnected`. Switched off at the
+# wall looks the same as gone.
+STATUS_UNREACHABLE: Final = "unreachable"
+STATUSES: Final = (STATUS_REACHED, STATUS_ISSUE, STATUS_ONE_WAY, STATUS_UNREACHABLE)
 
 # How a network knows a link. From its own routing table: the route `from`
 # says it takes.
@@ -265,6 +284,9 @@ class Signal:  # pylint: disable=too-many-instance-attributes
     rssi: float | None
     #: When the message arrived.
     measured: Measured
+    #: The network's own word for how the device reaches it, one of
+    #: `STATUSES`, when it says one and no number. None otherwise.
+    status: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Return it the way an answer of X-ray carries it."""
@@ -279,6 +301,7 @@ class Signal:  # pylint: disable=too-many-instance-attributes
             "unit": self.unit,
             "rssi": self.rssi,
             "measured": self.measured.as_dict(),
+            "status": self.status,
         }
 
 

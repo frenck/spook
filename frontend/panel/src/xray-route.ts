@@ -18,6 +18,7 @@ import type {
   XrayMeasured,
   XrayRealLink,
 } from "@spook/shared/websocket/xray-focus";
+import type { XraySignalStatus } from "@spook/shared/websocket/xray-links";
 import { stopOf, type FocusStop } from "./xray-focus";
 
 /** A node on the route: a device, or only an address in its network. */
@@ -54,7 +55,14 @@ export interface RouteHop {
  * - `tried`: no way that works. The way the last message was tried, and
  *   it did not get there.
  */
-export type RouteState = "not_read" | "unknown" | "short" | "home" | "tried";
+export type RouteState =
+  | "not_read"
+  | "unknown"
+  | "short"
+  | "home"
+  | "tried"
+  /** No route, but a bridge says whether it reaches it, like Hue's. */
+  | "reach";
 
 export interface RouteRead {
   state: RouteState;
@@ -69,6 +77,12 @@ export interface RouteRead {
   /** How many hops are weak, and how many did not get there. */
   weak: number;
   none: number;
+  /** For `reach`: the bridge's word, and the bridge. */
+  /**
+   * What a bridge says of it, and whether that is only the last it said:
+   * nobody knows when, like while a Hue Bridge's event stream is down.
+   */
+  reach?: { status: XraySignalStatus; by: string; last: boolean };
 }
 
 /** Measured, but nobody knows when. */
@@ -163,11 +177,15 @@ export const readRoute = (
     measured: link.measured,
   }));
 
+  // A bridge that says a word, not a way: what it says, and its name.
+  const said = (focus.signals ?? []).find((signal) => signal.status != null);
   let state: RouteState;
   if (tried) {
     state = "tried";
   } else if (hops.length > 0) {
     state = focus.route_known ? "home" : "short";
+  } else if (said?.status) {
+    state = "reach";
   } else {
     state = sources.length > 0 ? "unknown" : "not_read";
   }
@@ -186,6 +204,16 @@ export const readRoute = (
     integration: first ? integrationOf(focus, first) : undefined,
     weak: hops.filter((hop) => hop.strength === "weak").length,
     none: hops.filter((hop) => hop.strength === "none").length,
+    ...(state === "reach" &&
+      said?.status && {
+        reach: {
+          status: said.status,
+          by:
+            sources.find((source) => source.entry_id === said.entry_id)
+              ?.title ?? said.source,
+          last: said.measured.at === null,
+        },
+      }),
   };
 };
 
