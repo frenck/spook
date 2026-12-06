@@ -38,6 +38,7 @@ from aiohasupervisor.models import (
     StoreInfo,
     Suggestion,
     SupervisorInfo,
+    SupervisorOptions,
 )
 from aiohasupervisor.models.addons import Repository
 
@@ -75,6 +76,7 @@ APP_TOOLS = {
 
 SYSTEM_TOOLS = {
     "spook__apply_suggestion",
+    "spook__set_update_channel",
     "spook__system_issues",
 }
 
@@ -436,6 +438,8 @@ class Supervisor:
     while_applying: Callable[[], None] | None = None
     # What was done to the resolution center: the action and the uuid.
     resolved: list[tuple[str, UUID]] = field(default_factory=list)
+    # How often the Supervisor was reloaded.
+    reloads: int = 0
 
     def _answer(self) -> None:
         """Fail, the way a Supervisor that is restarting does."""
@@ -591,6 +595,23 @@ class Supervisor:
         self._answer()
         return SupervisorInfo.from_dict(self.system["supervisor"])
 
+    async def set_supervisor_options(self, options: SupervisorOptions) -> None:
+        """Save the Supervisor's options, only what was sent."""
+        self._answer()
+        sent = options.to_dict()
+        self.written.append(("set_supervisor_options", "supervisor", sent))
+        self.system["supervisor"] |= sent
+        self.system["root"] |= {
+            key: value for key, value in sent.items() if key in self.system["root"]
+        }
+
+    async def reload_supervisor(self) -> None:
+        """Reload the Supervisor, or fail the way the write that fails says."""
+        self._answer()
+        if (failure := self.failing_writes.get("reload")) is not None:
+            raise failure
+        self.reloads += 1
+
     async def homeassistant_info(self) -> HomeAssistantInfo:
         """Return Home Assistant, as the Supervisor runs it."""
         self._answer()
@@ -725,7 +746,11 @@ def supervisor_stand_in(hass: HomeAssistant) -> Iterator[Supervisor]:
         os=SimpleNamespace(info=stand_in.os_info),
         network=SimpleNamespace(info=stand_in.network_info),
         mounts=SimpleNamespace(info=stand_in.mounts_info),
-        supervisor=SimpleNamespace(info=stand_in.supervisor_info),
+        supervisor=SimpleNamespace(
+            info=stand_in.supervisor_info,
+            set_options=stand_in.set_supervisor_options,
+            reload=stand_in.reload_supervisor,
+        ),
         homeassistant=SimpleNamespace(info=stand_in.homeassistant_info),
         resolution=SimpleNamespace(
             info=stand_in.resolution_info,

@@ -50,8 +50,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "e9da027923786a6c",
-      "source": "6e01371d4d2d493d",
+      "hash": "11267d233b1eeb08",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -94,10 +94,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "fb3e671a2c854037",
-      "source": "a40efcb9fba3b986",
+      "hash": "42a6d74a86feee59",
+      "source": "841206bfb8c7ca18",
       "glossary": {
         "area": "エリア",
+        "attribute": "属性",
         "automation": "オートメーション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
@@ -111,6 +112,7 @@
         "label": "ラベル",
         "scene": "シーン",
         "script": "スクリプト",
+        "state": "状態",
         "trigger": "トリガー",
         "list": "リスト"
       },
@@ -119,15 +121,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "bdf565d88ab5147a",
-      "source": "6bd3353c7d7a4993",
+      "hash": "cb554321295a3f36",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
+        "blueprint": "ブループリント",
         "condition": "条件",
         "device": "デバイス",
         "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "repair": "修復",
         "restart": "再起動",
         "scene": "シーン",
@@ -214,8 +218,8 @@
     },
     {
       "id": "the-system",
-      "hash": "ff0b26c9fe8bf7cd",
-      "source": "3a0bb1f787f653cf",
+      "hash": "a205b75b77f927c5",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "再起動",
         "list": "リスト"

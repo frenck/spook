@@ -10,7 +10,7 @@ another place, and the place with that ID is the one a filter means.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from homeassistant.core import callback
 from homeassistant.helpers import (
@@ -20,13 +20,57 @@ from homeassistant.helpers import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
+
+#: How a place someone named was found in the house.
+BY_ID: Final = "id"
+BY_NAME: Final = "name"
+BY_ALIAS: Final = "alias"
+
+
+class PlaceMatchError(ValueError):
+    """A name that is more than one place in the house, with why."""
+
+
+def match_place[EntryT: (ar.AreaEntry, fr.FloorEntry)](
+    by_name: EntryT | None, by_alias: list[EntryT], what: str, name: str
+) -> tuple[EntryT | None, str | None]:
+    """Return the existing place a name is, and how it was found.
+
+    By its name first, then by an alias. An alias two of them share says
+    nothing about which one is meant: raises `PlaceMatchError`, rather than
+    guess. The tools that change the house lean on this, so the one they
+    change is the one the person meant.
+    """
+    if by_name is not None:
+        return by_name, BY_NAME
+    if len(by_alias) == 1:
+        return by_alias[0], BY_ALIAS
+    if by_alias:
+        names = ", ".join(sorted(entry.name for entry in by_alias))
+        msg = (
+            f"{name} is an alias of more than one {what}: {names}. Use the "
+            f"name of the {what} that is meant. Nothing was changed."
+        )
+        raise PlaceMatchError(msg)
+    return None, None
 
 
 def _matches(value: str, *names: str) -> bool:
     """Return whether a filter value is one of the names, case aside."""
     folded = value.strip().casefold()
     return any(folded == name.casefold() for name in names)
+
+
+def _by_id[EntryT](get: Callable[[str], EntryT | None], value: str) -> EntryT | None:
+    """Return the place with this ID, in any case.
+
+    Home Assistant looks an ID up as written, and makes every ID it hands
+    out lowercase. Looked up as written first, for one made otherwise.
+    """
+    return get(value) or get(value.casefold())
 
 
 @callback
@@ -69,3 +113,45 @@ def async_find_label(hass: HomeAssistant, value: str) -> lr.LabelEntry | None:
         if _matches(value, label.name):
             return label
     return None
+
+
+@callback
+def async_match_floor(
+    hass: HomeAssistant, value: str
+) -> tuple[fr.FloorEntry | None, str | None]:
+    """Return the floor a name of the person is, and how it was found.
+
+    By its ID first, then like `match_place`: by name, then by an alias
+    only one floor has. Raises `PlaceMatchError` for an alias of several.
+    """
+    registry = fr.async_get(hass)
+    value = value.strip()
+    if (floor := _by_id(registry.async_get_floor, value)) is not None:
+        return floor, BY_ID
+    return match_place(
+        registry.async_get_floor_by_name(value),
+        registry.async_get_floors_by_alias(value),
+        "floor",
+        value,
+    )
+
+
+@callback
+def async_match_area(
+    hass: HomeAssistant, value: str
+) -> tuple[ar.AreaEntry | None, str | None]:
+    """Return the area a name of the person is, and how it was found.
+
+    By its ID first, then like `match_place`: by name, then by an alias
+    only one area has. Raises `PlaceMatchError` for an alias of several.
+    """
+    registry = ar.async_get(hass)
+    value = value.strip()
+    if (area := _by_id(registry.async_get_area, value)) is not None:
+        return area, BY_ID
+    return match_place(
+        registry.async_get_area_by_name(value),
+        registry.async_get_areas_by_alias(value),
+        "area",
+        value,
+    )

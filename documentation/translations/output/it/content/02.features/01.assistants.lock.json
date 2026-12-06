@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "a73b6d83af91dd09",
-      "source": "6e01371d4d2d493d",
+      "hash": "fd86e110491f9ab0",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
@@ -95,10 +95,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "72440177de362f8b",
-      "source": "a40efcb9fba3b986",
+      "hash": "e1f77d86b324fb15",
+      "source": "841206bfb8c7ca18",
       "glossary": {
         "area": "area",
+        "attribute": "attributo",
         "automation": "automazione",
         "condition": "condizione",
         "dashboard": "plancia",
@@ -112,6 +113,7 @@
         "label": "etichetta",
         "scene": "scena",
         "script": "script",
+        "state": "stato",
         "trigger": "attivazione",
         "list": "lista"
       },
@@ -120,15 +122,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "29fa51f4d596c511",
-      "source": "6bd3353c7d7a4993",
+      "hash": "dd89ace443dade3a",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "azione",
         "AI agent": "agente IA",
         "automation": "automazione",
+        "blueprint": "progetto",
         "condition": "condizione",
         "device": "dispositivo",
         "entity": "entità",
+        "entity ID": "ID entità",
         "repair": "riparazione",
         "restart": "riavviare",
         "scene": "scena",
@@ -218,8 +222,8 @@
     },
     {
       "id": "the-system",
-      "hash": "bce6a07435351087",
-      "source": "3a0bb1f787f653cf",
+      "hash": "61440f5c5c18696a",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "riavviare",
         "list": "lista"

@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "cbe63f19b7e6c084",
-      "source": "6e01371d4d2d493d",
+      "hash": "868f3e7900d714e8",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -86,10 +86,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "82a1ed14e1649a33",
-      "source": "a40efcb9fba3b986",
+      "hash": "dacb515cdd84db0d",
+      "source": "841206bfb8c7ca18",
       "glossary": {
         "area": "Bereich",
+        "attribute": "Attribut",
         "automation": "Automation",
         "condition": "Bedingung",
         "dashboard": "Dashboard",
@@ -103,6 +104,7 @@
         "label": "Label",
         "scene": "Szene",
         "script": "Skript",
+        "state": "Zustand",
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
@@ -110,15 +112,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "9fba48ab1702350b",
-      "source": "6bd3353c7d7a4993",
+      "hash": "d90fa4cfaeaa1a47",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
         "automation": "Automation",
+        "blueprint": "Blueprint",
         "condition": "Bedingung",
         "device": "Gerät",
         "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "repair": "Reparatur",
         "restart": "neu starten",
         "scene": "Szene",
@@ -198,8 +202,8 @@
     },
     {
       "id": "the-system",
-      "hash": "9c24e4f1472ee65f",
-      "source": "3a0bb1f787f653cf",
+      "hash": "e9528b795fc8c3c5",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "neu starten"
       },

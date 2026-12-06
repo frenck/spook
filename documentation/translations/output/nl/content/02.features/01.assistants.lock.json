@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "f8a632ecb99b7247",
-      "source": "6e01371d4d2d493d",
+      "hash": "0c9ecf99d6e5ab86",
+      "source": "f2d810a9a75bc6f8",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -87,10 +87,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "5232d0f79f0260d8",
-      "source": "a40efcb9fba3b986",
+      "hash": "348c22b4f634a996",
+      "source": "841206bfb8c7ca18",
       "glossary": {
         "area": "ruimte",
+        "attribute": "attribuut",
         "automation": "automatisering",
         "condition": "voorwaarde",
         "dashboard": "dashboard",
@@ -104,6 +105,7 @@
         "label": "label",
         "scene": "scène",
         "script": "script",
+        "state": "status",
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
@@ -111,15 +113,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "fb49c0c1604c04fe",
-      "source": "6bd3353c7d7a4993",
+      "hash": "6c136b6179386dab",
+      "source": "1c5d0d943bbf4ce0",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
         "automation": "automatisering",
+        "blueprint": "blueprint",
         "condition": "voorwaarde",
         "device": "apparaat",
         "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "repair": "reparatie",
         "restart": "herstarten",
         "scene": "scène",
@@ -199,8 +203,8 @@
     },
     {
       "id": "the-system",
-      "hash": "2eb43ba4ab495e5f",
-      "source": "3a0bb1f787f653cf",
+      "hash": "1ad832f8ed82e02f",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "herstarten"
       },

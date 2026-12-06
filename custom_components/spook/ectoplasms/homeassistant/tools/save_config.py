@@ -311,7 +311,9 @@ async def _async_reloaded(
 ) -> dict[str, Any]:
     """Reload it, and return whether it loaded, or why not."""
     try:
-        await async_reload(hass, save.kind, save.key, caller(llm_context))
+        await async_reload(
+            hass, save.kind, save.key, caller(llm_context), saved=save.config
+        )
     except HomeAssistantError as err:
         return {"loaded": False, "load_error": f"The reload failed: {err}"}
     return loaded(hass, save.kind, save.key)

@@ -306,8 +306,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "300525e917e546b4",
-      "source": "1fe1913cfcb85bef",
+      "hash": "dcd1ec5ea4e8f205",
+      "source": "2eb93297ba042e64",
       "glossary": {
         "Save": "Opslaan",
         "attribute": "attribuut",
@@ -321,7 +321,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-states",
@@ -432,8 +432,8 @@
     },
     {
       "id": "missing-dashboard-resources",
-      "hash": "20c99c00a71f560e",
-      "source": "e2596533f7728ad8",
+      "hash": "1749e1b9a9c7e633",
+      "source": "db8043a1f4a88dde",
       "glossary": {
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
@@ -441,10 +441,11 @@
         "dashboard": "dashboard",
         "integration": "integratie",
         "label": "label",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "duplicate-dashboard-resources",
@@ -466,8 +467,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "a17a755bee181742",
-      "source": "9d30511c63b7b11f",
+      "hash": "2e5c01a0f2c6f6a5",
+      "source": "239ecd65413af9bb",
       "glossary": {
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -483,8 +484,8 @@
         "state": "status",
         "template": "template"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-06"
     }
   ]
 }
