@@ -1786,12 +1786,12 @@
   },
   "issues": {
     "alert_unknown_entity_references": {
-      "title": "Unknown entity watched by alert: {alert}",
-      "description": "Spook has found a ghost in your alerts 👻\n\nThe alert {alert} (`{entity_id}`) watches an entity that is unknown to Home Assistant:\n\n{entities}\n\nAn alert can only fire on the entity it watches, so this one can never fire again. It looks the same as an alert with nothing to report.\n\nTo fix this error, edit the `alert:` section in your configuration and point this alert at an entity that exists.\n\nSpook 👻 Your homie."
+      "title": "{alert} watches an entity that is gone",
+      "description": "{alert} (`{entity_id}`) watches an entity I couldn't find.\n\n{entities}\n\nThe alert stays quiet even when you would expect it to fire.\n\nIn the `alert:` section of your configuration, point the alert at the entity you want it to watch.\n\nSpook 👻 Your homie."
     },
     "alert_unknown_notifiers": {
-      "title": "Unknown notifiers used by alert: {alert}",
-      "description": "Spook has found a ghost in your alerts 👻\n\nThe alert {alert} (`{entity_id}`) notifies through the following actions, which are unknown to Home Assistant:\n\n{notifiers}\n\nThe alert still fires and still does its rounds, but these notifications go nowhere. Home Assistant logs that only at the moment the alert fires, which is a poor moment to find out nobody is listening.\n\nTo fix this error, edit the `notifiers:` list of this alert in your configuration and remove or correct these entries.\n\nSpook 👻 Your homie."
+      "title": "{alert} sends notifications through actions that are gone",
+      "description": "{alert} (`{entity_id}`) sends notifications through actions I couldn't find.\n\n{notifiers}\n\nThe alert still fires, but these notifications never arrive.\n\nIn the alert's `notifiers:` list, pick the replacement notification actions or take the old ones out.\n\nSpook 👻 Your homie."
     },
     "automation_limited_template_functions": {
       "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that Home Assistant renders in its limited environment, and that use the following, which is not allowed there:\n\n{limited_functions}\n\n\n\nA few templates are rendered when the automation is set up, or when a condition is made, in an environment without anything that looks up your home, like `states`, `is_state` or `now`: the `trigger_variables`, the `event_type`, `event_data` and `context` of an event trigger, the `at` of a time trigger, the `topic` of an MQTT trigger, and a templated `enabled` of a trigger or of a condition that is not a step of its own. Using one of those there fails every time:\n\n- In `trigger_variables`, none of the triggers are set up, so the automation never runs.\n- In a trigger, that trigger is not set up, and never fires.\n- In the `enabled` of a condition in the actions, the step it is in fails every time.\n- In a trigger of a `wait_for_trigger`, that trigger is not set up, and the wait ends right away when none is.\n\nTo fix this, [edit the automation]({edit}). A trigger is set up before anything runs, so for the `trigger_variables` and the triggers themselves, use a fixed value, or trigger on what changes instead. For the `enabled` of a condition, put a template condition next to it instead. For a trigger of a `wait_for_trigger`, work the value out in a `variables` step before it.\n\nSpook 👻 Your homie.",
@@ -1818,48 +1818,48 @@
       "title": "States used as numbers in: {automation}"
     },
     "automation_unknown_attribute_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation uses the following attributes, which their entities do not have. Not right now, not as something that kind of entity offers, and not anywhere in what the recorder remembers of them:\n\n{attributes}\n\n\n\nA trigger or condition waiting on an attribute that never shows up never fires, and does not tell you so. A template reading one gets nothing. To fix this, [edit the automation]({edit}) and use an attribute the entity has.\n\nSpook 👻 Your homie.",
-      "title": "Unknown attributes used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) reads attributes I couldn't find.\n\n{attributes}\n\nA check for one of these attributes can miss a change. A template reading it gets no value.\n\n[Edit the automation]({edit}) and use an attribute the entity provides.\n\nSpook 👻 Your homie.",
+      "title": "{automation} reads attributes I couldn't find"
     },
     "automation_unknown_area_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation references the following areas, which are unknown to Home Assistant:\n\n{areas}\n\n\n\nTo fix this error, [edit the automation]({edit}) and remove the use of these non-existing areas.\n\nSpook 👻 Your homie.",
-      "title": "Unknown areas used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses areas I couldn't find in your home.\n\n{areas}\n\nThese areas no longer tell a step which devices to use.\n\n[Edit the automation]({edit}) and pick the areas you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses areas that are gone"
     },
     "automation_unknown_condition_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation uses the following conditions, which cannot be provided by any integration available to Home Assistant:\n\n{conditions}\n\n\n\nThis often happens when the integration providing a condition was removed. To fix this error, [edit the automation]({edit}) and remove the use of these unavailable conditions, or restore the integration providing them.\n\nSpook 👻 Your homie.",
-      "title": "Unknown conditions used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses conditions I couldn't find.\n\n{conditions}\n\nHome Assistant cannot load this automation while a condition type is missing.\n\n[Edit the automation]({edit}) and choose another condition, or restore the integration that provided it.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses conditions I couldn't find"
     },
     "automation_unknown_config_entry_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation hands its actions the following integration entries, which are unknown to Home Assistant, or belong to another integration than the action asks for:\n\n{config_entries}\n\nHome Assistant refuses these when the step runs. This usually happens after an integration was removed and added again: it got a new integration entry, with a new ID.\n\nTo fix this error, [edit the automation]({edit}) and pick the integration entry again in these actions.\n\nSpook 👻 Your homie.",
-      "title": "Unknown integration entries used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) has actions that cannot use the integrations picked for them.\n\n{config_entries}\n\nI found a choice that is gone or belongs to a different integration. A step using it cannot run.\n\n[Edit the automation]({edit}) and pick the integration again in each affected action.\n\nSpook 👻 Your homie.",
+      "title": "{automation} has actions that need you to pick an integration again"
     },
     "automation_unknown_device_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation references the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nTo fix this error, [edit the automation]({edit}) and remove the use of these non-existing devices.\n\nSpook 👻 Your homie.",
-      "title": "Unknown devices used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses devices I couldn't find in your home.\n\n{devices}\n\nSteps that use these devices can no longer reach them.\n\n[Edit the automation]({edit}) and pick the replacement devices, or remove the steps that no longer apply.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses devices that are gone"
     },
     "automation_unknown_entity_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nTo fix this error, [edit the automation]({edit}) and remove the use of these non-existing entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) still uses entity names I couldn't find in your home.\n\n{entities}\n\nSteps that use these names can no longer reach their targets.\n\n[Edit the automation]({edit}) and pick what took their place, or remove them from the steps that use them.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses things that are gone"
     },
     "automation_unknown_floor_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation references the following floors, which are unknown to Home Assistant:\n\n{floors}\n\n\n\nTo fix this error, [edit the automation]({edit}) and remove the use of these non-existing floors.\n\nSpook 👻 Your homie.",
-      "title": "Unknown floors used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses floors I couldn't find in your home.\n\n{floors}\n\nThese floors no longer tell a step which devices to use.\n\n[Edit the automation]({edit}) and pick the floors you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses floors that are gone"
     },
     "automation_unknown_icons": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation hands out the following icons, which do not exist in the Material Design Icons that come with Home Assistant:\n\n{icons}\n\n\n\nEach of these shows up as an empty spot, without a word. This often happens when an icon was mistyped, renamed or removed, or picked from a newer version of Material Design Icons than the one Home Assistant comes with. To fix this error, [edit the automation]({edit}) and replace these with icons that exist.\n\nSpook 👻 Your homie.",
-      "title": "Unknown icons used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses icons I couldn't find.\n\n{icons}\n\nThese icons show up as empty spots.\n\n[Edit the automation]({edit}) and pick replacements from the icon picker.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses icons I couldn't find"
     },
     "automation_unknown_label_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation references the following labels, which are unknown to Home Assistant:\n\n{labels}\n\n\n\nTo fix this error, [edit the automation]({edit}) and remove the use of these non-existing labels.\n\nSpook 👻 Your homie.",
-      "title": "Unknown labels used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses labels I couldn't find in your home.\n\n{labels}\n\nSteps that use these labels can no longer find things by those labels.\n\n[Edit the automation]({edit}) and pick the labels you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses labels that are gone"
     },
     "automation_unknown_service_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation references the following actions, which are unknown to Home Assistant:\n\n{services}\n\n\n\nTo fix this error, [edit the automation]({edit}) and remove the use of these non-existing actions.\n\nSpook 👻 Your homie.",
-      "title": "Unknown actions used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) calls actions I couldn't find in Home Assistant.\n\n{services}\n\nA step that calls one of these actions cannot run it.\n\n[Edit the automation]({edit}) and pick the replacement actions, or restore the integration that provided them.\n\nSpook 👻 Your homie.",
+      "title": "{automation} calls actions that are gone"
     },
     "automation_unknown_state_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA trigger waiting for a state that never comes never fires, a condition checking for one never passes, and neither tells you so. States are case-sensitive: `On` is not `on`. To fix this, [edit the automation]({edit}) and use a state the entity can be in.\n\nSpook 👻 Your homie.",
-      "title": "Unknown states used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) checks for states I haven't seen.\n\n{states}\n\nA trigger waiting for one of these states may never fire. A condition looking for it may never pass.\n\n[Edit the automation]({edit}) and check the spelling against the entity's actual state. `On` and `on` are different.\n\nSpook 👻 Your homie.",
+      "title": "{automation} checks for states I haven't seen"
     },
     "automation_unknown_template_functions": {
       "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that call the following, which Home Assistant does not have:\n\n{functions}\n\n\n\nJinja stops on a call like that every time it gets there, so the trigger, condition or step it is in fails every time. Usually it is a typo, like `state()` where `states()` was meant, or a function from another template language or from an integration that is no longer installed. To fix this, [edit the automation]({edit}) and use a function Home Assistant has, or install the integration that adds it.\n\nSpook 👻 Your homie.",
@@ -1870,16 +1870,16 @@
       "title": "Unknown template variables used in: {automation}"
     },
     "automation_unknown_trigger_id_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation checks for the following trigger IDs, which none of its own triggers has:\n\n{trigger_ids}\n\n\n\nA check for an ID no trigger hands over always comes out the same way: a trigger condition asking for it never passes, so the part it guards never runs, and nothing tells you so. Trigger IDs are case-sensitive, and a trigger without an ID of its own goes by its position in the list, counting from `0`. To fix this, [edit the automation]({edit}) and use the ID of one of its triggers, or give the trigger the ID the automation asks for.\n\nSpook 👻 Your homie.",
-      "title": "Unknown trigger IDs used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) checks for IDs I couldn't find on any of its triggers.\n\n{trigger_ids}\n\nNone of its triggers has these IDs, so a condition waiting for one cannot match it.\n\n[Edit the automation]({edit}) and use the ID of an existing trigger, or give the intended trigger the matching ID.\n\nSpook 👻 Your homie.",
+      "title": "{automation} checks for trigger IDs it never sends"
     },
     "automation_unknown_trigger_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation uses the following triggers, which cannot be provided by any integration available to Home Assistant:\n\n{triggers}\n\n\n\nThis often happens when the integration providing a trigger was removed. To fix this error, [edit the automation]({edit}) and remove the use of these unavailable triggers, or restore the integration providing them.\n\nSpook 👻 Your homie.",
-      "title": "Unknown triggers used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses triggers I couldn't find.\n\n{triggers}\n\nHome Assistant cannot load this automation while a trigger type is missing.\n\n[Edit the automation]({edit}) and choose another trigger, or restore the integration that provided it.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses triggers I couldn't find"
     },
     "automation_unknown_user_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation names the following users, which no longer exist:\n\n{users}\n\n\n\nHome Assistant never gives a user ID out twice, so these users were removed. A trigger waiting for one of them never fires for them, and a template comparing with one of them never matches, without saying so. To fix this, [edit the automation]({edit}) and use the ID of a user that exists, or remove the check.\n\nSpook 👻 Your homie.",
-      "title": "Removed users named in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) still names user accounts that are gone.\n\n{users}\n\nA check for one of these users can no longer match anyone.\n\n[Edit the automation]({edit}) and choose the current users, or remove the check.\n\nSpook 👻 Your homie.",
+      "title": "{automation} names user accounts that are gone"
     },
     "automation_wrong_domain_targets": {
       "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation hands entities to actions that only act on another kind of entity:\n\n{targets}\n\n\n\nAn action like `input_number.set_value` only acts on `input_number` entities. Handed a `number` entity, it does nothing at all. Home Assistant only logs that the entity is missing or not currently available, and the automation carries on as if it worked. To fix this, [edit the automation]({edit}) and use the action of the entity's own kind, like `number.set_value` for a `number` entity, or hand the action the entity it was meant for.\n\nSpook 👻 Your homie.",
@@ -1928,12 +1928,12 @@
       }
     },
     "energy_unknown_references": {
-      "title": "Unknown entities used in the energy dashboard",
+      "title": "Your energy dashboard uses entities I couldn't find",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown entities used in the energy dashboard",
-            "description": "Spook has found a ghost in your energy dashboard 👻\n\nThe energy dashboard references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\nThis usually happens when an entity used in the energy configuration was renamed or removed. Renamed? Then open [Settings > Dashboards > Energy](/config/energy) and pick the new one, so its history stays on the dashboard.\n\nRemoved for good? Spook can take the ones marked as deleted out of the energy configuration for you: Home Assistant deleted those. A missing meter takes its source or device along, a missing price or cost is only cleared. The dashboard then stops showing the history of what is taken out; the statistics themselves stay.\n\nFor any other, Spook cannot tell whether it is gone or just not there yet, like a sensor of an integration that is still starting up. Those are left for you to check.\n\nSpook 👻 Your homie.",
+            "title": "Your energy dashboard uses entities I couldn't find",
+            "description": "Your energy dashboard uses entities I couldn't find.\n\n{entities}\n\nThe dashboard gets no new readings from them. If a sensor was renamed, pick it again in [Energy settings](/config/energy) to keep its history on the dashboard.\n\nI can take out entries marked as deleted. Removing a meter takes its source or device off the dashboard, including its history. Removing a price or cost only clears that setting. The statistics stay saved. Check the other entries yourself, or tell me to skip them.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Take the deleted ones out of the energy configuration",
               "manage": "Let me do it myself",
@@ -1942,10 +1942,10 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about these entities from now on.",
+          "issue_ignored": "I'll keep quiet about these entities from now on.",
           "manage": "You can update or remove these yourself in the [energy configuration](/config/energy).",
-          "nothing_to_remove": "None of these is still unknown and deleted from Home Assistant, so nothing has been taken out. They may be back, or somebody already changed the energy configuration.",
-          "recorder_did_not_answer": "The recorder did not answer Spook in time, so Spook could not look again and nothing has been taken out. Try again in a while."
+          "nothing_to_remove": "Nothing here is still marked as deleted and missing from the energy settings. I left the settings alone.",
+          "recorder_did_not_answer": "The recorder didn't answer in time for me to check again. I left the energy settings alone. Try again in a while."
         }
       }
     },
@@ -1971,12 +1971,12 @@
       }
     },
     "group_unknown_members": {
-      "title": "Unknown group members in: {group}",
+      "title": "{group} has missing members",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown group members in: {group}",
-            "description": "Spook has found a ghost in your groups 👻\n\nThe group {group} (`{entity_id}`) has members that are unknown to Home Assistant:\n\n{entities}\n\nFor a group made in the UI, Spook offers to replace a member marked as renamed with its new entity ID. It offers to remove a member only when it is marked as deleted: Home Assistant deleted it. For any other, Spook cannot tell whether it is gone or just not there yet, like an entity of an integration that is still starting up. Check those yourself.\n\nOr keep them all, and Spook will stop pointing them out.\n\nSpook 👻 Your homie.",
+            "title": "{group} has missing members",
+            "description": "{group} (`{entity_id}`) has members I couldn't find.\n\n{entities}\n\nMissing members cannot contribute their state to the group.\n\nFor a group made in the UI, I can swap a renamed member for its new entity ID. I remove a member only when Home Assistant marked it as deleted. Any other may just not be there yet, like an entity of an integration that is still starting up, so check those yourself. Or tell me to skip them.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "replace": "Replace the renamed members",
               "remove": "Remove the deleted members",
@@ -1986,21 +1986,21 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about this group from now on.",
-          "not_editable": "This group is set up in YAML, so Spook cannot edit it. Update the group in your configuration instead.",
+          "issue_ignored": "I'll keep quiet about this group from now on.",
+          "not_editable": "This group is set up in YAML, so I cannot edit it. Update the group in your configuration instead.",
           "manage": "You can manage this group yourself on the [Helpers page](/config/helpers).",
-          "changed": "None of the members this repair listed is still unknown and deleted from Home Assistant, so nothing has been removed from the group. Spook looks again on its own and updates this repair.",
+          "changed": "I checked the group again. None of the listed members still needs removing, so I left the group alone.",
           "renamed_changed": "None of the renamed members this repair listed is still unknown and renamed to the same entity, so nothing has changed in the group. Spook looks again on its own and updates this repair."
         }
       }
     },
     "homekit_unknown_entity_references": {
-      "description": "Spook has found a ghost in your HomeKit bridge 👻\n\nWhile floating around, Spook crossed path with the following HomeKit bridge:\n\n{bridge}\n\nThis bridge names the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nHomeKit does not follow an entity that is renamed. An included entity that was renamed or removed is gone from the Home app; an excluded entity that was renamed shows up in it again. A sensor linked to an accessory, like its battery or doorbell, takes that part of the accessory along when it goes.\n\nTo fix this error, go to [the HomeKit Bridge integration](/config/integrations/integration/homekit), select **Configure** on this bridge, and pick the entities again. HomeKit links sensors to an accessory by itself, and **Configure** does not show those links: give the sensor its old entity ID back, or remove this bridge and add it again.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities used in HomeKit bridge: {bridge}"
+      "description": "{bridge} uses a filter with entity names I couldn't find.\n\n{entities}\n\nAn entity included under its old name disappears from the Home app. One hidden under its old name can show up again. A sensor linked to an accessory, like its battery or doorbell, takes that part of the accessory along when it goes.\n\nOpen [HomeKit Bridge](/config/integrations/integration/homekit), select **Configure** on this bridge and pick the entities again. HomeKit links sensors to an accessory by itself, and **Configure** does not show those links: give the sensor its old entity ID back, or remove this bridge and add it again.\n\nSpook 👻 Your homie.",
+      "title": "{bridge} names entities that are gone"
     },
     "homekit_unknown_entity_references_yaml": {
-      "description": "Spook has found a ghost in your HomeKit bridge 👻\n\nWhile floating around, Spook crossed path with the following HomeKit bridge:\n\n{bridge}\n\nThis bridge names the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nHomeKit does not follow an entity that is renamed. An included entity that was renamed or removed is gone from the Home app; an excluded entity that was renamed shows up in it again. A sensor linked to an accessory, like its battery or doorbell, takes that part of the accessory along when it goes.\n\nThis bridge is set up in your YAML configuration. To fix this error, edit the `filter` of this bridge under `homekit:` and remove or correct these entities. A linked sensor is in the `entity_config` of the accessory it is linked to.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities used in HomeKit bridge: {bridge}"
+      "description": "{bridge} uses a filter with entity names I couldn't find.\n\n{entities}\n\nAn entity included under its old name disappears from the Home app. One hidden under its old name can show up again. A sensor linked to an accessory, like its battery or doorbell, takes that part of the accessory along when it goes.\n\nEdit this bridge's `filter` under `homekit:` in your YAML configuration. Replace the old names or take them out. A linked sensor is in the `entity_config` of the accessory it is linked to.\n\nSpook 👻 Your homie.",
+      "title": "{bridge} names entities that are gone"
     },
     "lovelace_missing_resources": {
       "description": "Spook has found a ghost in your dashboards 👻\n\nThe following dashboard resources point at files that do not exist:\n\n{resources}\n\n\n\nThis usually happens when a custom card or its files were removed but the resource stayed behind. To fix this error, open the [Resources page](/config/lovelace/resources) and remove or correct these resources. It has no tab of its own: on the Dashboards page it is behind the three dots, top right.\n\nSpook 👻 Your homie.",
@@ -2036,60 +2036,60 @@
       }
     },
     "lovelace_unknown_attribute_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard shows or checks the following attributes, which their entities do not have. Not right now, not as something that kind of entity offers, and not anywhere in what the recorder remembers of them:\n\n{attributes}\n\n\n\nA card showing an attribute that never shows up stays empty, and a visibility condition or filter checking one never passes. Neither tells you so. To fix this, [edit the dashboard]({edit}) and use an attribute the entity has.\n\nSpook 👻 Your homie.",
-      "title": "Unknown attributes used in dashboard: {dashboard}"
+      "description": "[{dashboard}]({edit}) reads attributes I couldn't find.\n\n{attributes}\n\nCards get no value from these attributes. Visibility checks that need those values cannot match them.\n\n[Edit the dashboard]({edit}) and use an attribute the entity provides.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} reads attributes I couldn't find"
     },
     "lovelace_unknown_area_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard references the following areas, which are unknown to Home Assistant:\n\n{areas}\n\n\n\nThis often happens when an area was renamed or removed. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing areas.\n\nSpook 👻 Your homie.",
-      "title": "Unknown areas used in dashboard: {dashboard}"
+      "description": "{dashboard} uses areas I couldn't find in your home.\n\n{areas}\n\nCards that use these areas cannot find the devices in them.\n\n[Edit the dashboard]({edit}) and pick the areas you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} uses areas that are gone"
     },
     "lovelace_unknown_device_references": {
       "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard targets the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nWhat targets a device Home Assistant does not know reaches nothing of it: an action does nothing to it, a card shows nothing of it. This often happens when a device was removed, or replaced by a new one. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing devices, or pick the device again.\n\nSpook 👻 Your homie.",
       "title": "Unknown devices used in dashboard: {dashboard}"
     },
     "lovelace_unknown_entity_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nTo fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities used in: {dashboard}"
+      "description": "[{dashboard}]({edit}) still uses entity names I couldn't find in your home.\n\n{entities}\n\nCards cannot show a current value or control anything using these names.\n\n[Edit the dashboard]({edit}) and pick the current entities, or remove the old ones from the cards that use them.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} uses things that are gone"
     },
     "lovelace_unknown_floor_references": {
       "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard targets the following floors, which are unknown to Home Assistant:\n\n{floors}\n\n\n\nWhat targets a floor Home Assistant does not know reaches nothing on it: an action does nothing there, a card shows nothing of it. This often happens when a floor was renamed or removed. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing floors, or pick a floor that exists.\n\nSpook 👻 Your homie.",
       "title": "Unknown floors used in dashboard: {dashboard}"
     },
     "lovelace_unknown_icons": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard uses the following icons, which do not exist in the Material Design Icons that come with Home Assistant (version {version}):\n\n{icons}\n\n\n\nEach of these shows up as an empty spot, without a word. This often happens when an icon was mistyped, renamed or removed, or picked from a newer version of Material Design Icons than the one Home Assistant comes with. To fix this error, [edit the dashboard]({edit}) and replace these with icons that exist. The icon of the dashboard in the sidebar is changed in the settings of your dashboards.\n\nSpook 👻 Your homie.",
-      "title": "Unknown icons used in dashboard: {dashboard}"
+      "description": "[{dashboard}]({edit}) uses icons I couldn't find.\n\n{icons}\n\nThese icons show up as empty spots. I checked the Material Design Icons included with Home Assistant (version {version}).\n\n[Edit the dashboard]({edit}) and pick replacement icons. For the sidebar icon, open the dashboard settings.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} uses icons I couldn't find"
     },
     "lovelace_unknown_label_references": {
       "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard targets the following labels, which are unknown to Home Assistant:\n\n{labels}\n\n\n\nWhat targets a label Home Assistant does not know reaches nothing with it: an action does nothing there, a card shows nothing of it. This often happens when a label was renamed or removed. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing labels, or pick a label that exists.\n\nSpook 👻 Your homie.",
       "title": "Unknown labels used in dashboard: {dashboard}"
     },
     "lovelace_unknown_service_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard performs the following actions, which are unknown to Home Assistant:\n\n{services}\n\n\n\nA button or card using one of these does nothing when tapped. This often happens when a script was renamed or removed, or an integration was removed. To fix this error, [edit the dashboard]({edit}) and remove or replace these non-existing actions.\n\nSpook 👻 Your homie.",
-      "title": "Unknown actions used in dashboard: {dashboard}"
+      "description": "[{dashboard}]({edit}) calls actions I couldn't find in Home Assistant.\n\n{services}\n\nA button that calls one of these actions does nothing when you select it.\n\n[Edit the dashboard]({edit}) and pick the replacement actions, or restore the integration that provided them.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} calls actions that are gone"
     },
     "lovelace_unknown_state_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard checks for the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA visibility condition or filter checking for a state that never comes never passes, and a picture set for one is never shown. None of them tell you so. States are case-sensitive: `On` is not `on`. To fix this, [edit the dashboard]({edit}) and use a state the entity can be in.\n\nSpook 👻 Your homie.",
-      "title": "Unknown states used in dashboard: {dashboard}"
+      "description": "[{dashboard}]({edit}) checks for states I haven't seen.\n\n{states}\n\nA visibility condition looking for one of these states may never match. A picture chosen for that state may never appear.\n\n[Edit the dashboard]({edit}) and check the spelling against the entity's actual state. `On` and `on` are different.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} checks for states I haven't seen"
     },
     "lovelace_unknown_user_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard names the following users, which no longer exist:\n\n{users}\n\n\n\nHome Assistant never gives a user ID out twice, so these users were removed. A card, badge, section or view shown only to them is now shown to nobody, without saying so. An exemption from a confirmation for them does nothing anymore. To fix this, [edit the dashboard]({edit}) and pick the users that should see it, or remove the condition.\n\nSpook 👻 Your homie.",
-      "title": "Removed users named in dashboard: {dashboard}"
+      "description": "[{dashboard}]({edit}) still names user accounts that are gone.\n\n{users}\n\nAnything visible only to these users is hidden from everyone. A confirmation exemption for them no longer applies.\n\n[Edit the dashboard]({edit}) and update the users in the affected settings, or remove the settings you no longer need.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} names user accounts that are gone"
     },
     "lovelace_unknown_view_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard navigates to the following views, which do not exist:\n\n{paths}\n\n\n\nA button or card navigating to one of these opens the first view of that dashboard instead, without saying so. This often happens when a view was renamed, moved or removed. To fix this error, [edit the dashboard]({edit}) and point these to a view that exists.\n\nSpook 👻 Your homie.",
-      "title": "Unknown views navigated to in dashboard: {dashboard}"
+      "description": "[{dashboard}]({edit}) links to dashboard views I couldn't find.\n\n{paths}\n\nThese links open the first view of the destination dashboard instead.\n\n[Edit the dashboard]({edit}) and point each link at the view you want it to open.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} links to views that are gone"
     },
     "lovelace_unknown_theme_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n[{dashboard}]({edit})\n\nThis dashboard uses the following themes, which do not exist:\n\n{themes}\n\n\n\nA card, section or view with one of these themes gets the default look instead, without saying so. This often happens when a theme was renamed or removed. To fix this error, [edit the dashboard]({edit}) and pick a theme that exists, or add the theme back.\n\nSpook 👻 Your homie.",
-      "title": "Unknown themes used in dashboard: {dashboard}"
+      "description": "[{dashboard}]({edit}) asks for themes I couldn't find.\n\n{themes}\n\nCards, sections and views that use these themes get the default look.\n\n[Edit the dashboard]({edit}) and pick a different theme, or add the missing theme back.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} uses themes that are gone"
     },
     "min_max_unknown_sources": {
-      "title": "Unknown members used in min/max helper: {helper}",
+      "title": "{helper} uses sensors I couldn't find",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown members used in min/max helper: {helper}",
-            "description": "Spook has found a ghost in your helpers 👻\n\nThe min/max helper {helper} (`{entity_id}`) combines the following members, which are unknown to Home Assistant:\n\n{sources}\n\nSpook offers to remove a member only when it is marked as deleted: Home Assistant deleted it. The helper then carries on with the members that remain. For any other, Spook cannot tell whether it is gone or just not there yet, like a sensor of an integration that is still starting up. Check those yourself.\n\nOr keep them all, and Spook will stop pointing them out.\n\nSpook 👻 Your homie.",
+            "title": "{helper} uses sensors I couldn't find",
+            "description": "{helper} (`{entity_id}`) combines readings from sensors I couldn't find.\n\n{sources}\n\nThese sensors contribute no readings to the result.\n\nPick replacement sensors in the helper settings, let me remove the ones marked as deleted, or tell me to skip them.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Remove the deleted members",
               "manage": "Let me fix it myself",
@@ -2098,16 +2098,16 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about this helper from now on.",
+          "issue_ignored": "I'll keep quiet about this helper from now on.",
           "manage": "You can manage this helper yourself on the [Helpers page](/config/helpers).",
-          "changed": "None of the members this repair listed is still unknown and deleted from Home Assistant, so nothing has been removed from the helper. Spook looks again on its own and updates this repair.",
+          "changed": "None of the listed sensors still needs removing. I left the helper alone.",
           "too_few_members": "A min/max helper needs at least two members, so removing the missing ones would leave too few. Reconfigure or remove the helper yourself on the [Helpers page](/config/helpers)."
         }
       }
     },
     "notify_unknown_group_members": {
-      "description": "Spook has found a ghost in your notify groups 👻\n\nThe notify group `{group}` forwards to the following actions, which are unknown to Home Assistant:\n\n{members}\n\nThe group still delivers to the rest of its members, and it still reports success to whatever called it, so nothing upstream notices. The failure surfaces only as a stray \"Task exception was never retrieved\" in the log, which names no group and reads like a bug. Whoever was behind that member simply stops being notified.\n\nTo fix this error, edit the `services:` list of this group in your configuration and remove or correct these entries.\n\nSpook 👻 Your homie.",
-      "title": "Unknown members in notify group: {group}"
+      "description": "The notification group `{group}` sends messages through actions I couldn't find.\n\n{members}\n\nOther members still get their notifications. These recipients get nothing.\n\nIn the group's `services:` list, use the current notification actions or take the old ones out.\n\nSpook 👻 Your homie.",
+      "title": "{group} sends notifications through actions that are gone"
     },
     "orphaned_statistics": {
       "title": "Orphaned long-term statistics found",
@@ -2133,12 +2133,12 @@
       }
     },
     "person_unknown_device_trackers": {
-      "title": "Unknown device trackers tracked by: {person}",
+      "title": "{person} uses trackers I couldn't find",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown device trackers tracked by: {person}",
-            "description": "Spook has found a ghost in your people 👻\n\n{person} tracks the following device trackers, which are unknown to Home Assistant:\n\n{device_trackers}\n\nThis often happens when a device tracker was renamed or its integration was removed.\n\nSpook offers to remove a device tracker only when it is marked as deleted: Home Assistant deleted it. For any other, Spook cannot tell whether it is gone or just not there yet, like one of an integration that is still starting up. Check those yourself.\n\nOr keep them all, and Spook will stop pointing them out.\n\nSpook 👻 Your homie.",
+            "title": "{person} uses trackers I couldn't find",
+            "description": "{person} uses device trackers I couldn't find.\n\n{device_trackers}\n\nThese trackers cannot update this person's location.\n\nUpdate the trackers yourself, let me remove the ones marked as deleted, or tell me to skip them.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Remove the deleted device trackers",
               "ignore": "Keep them, stop telling me",
@@ -2147,24 +2147,24 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about this person from now on.",
-          "not_editable": "This person is set up in YAML, so Spook cannot edit it. Update the person in your configuration instead.",
-          "changed": "None of the device trackers this repair listed is still unknown and deleted from Home Assistant, so nothing has been removed. Spook looks again on its own and updates this repair.",
+          "issue_ignored": "I'll keep quiet about this person from now on.",
+          "not_editable": "This person is set up in YAML, so I cannot edit it. Update the person in your configuration instead.",
+          "changed": "None of the listed trackers still needs removing. I left this person's settings alone.",
           "manage": "You can manage this person yourself on the [People page](/config/person)."
         }
       }
     },
     "proximity_unknown_ignored_zones": {
-      "description": "Spook has found a ghost in your proximity configuration 👻\n\nWhile floating around, Spook crossed path with the following proximity configuration:\n\n{name}\n\nThis configuration is ignoring zones that are unknown to Home Assistant:\n\n{zones}\n\n\n\nTo fix this error, edit the configuration and remove this/these zones.\n\nSpook 👻 Your homie.",
-      "title": "Unknown ignored zones: {name}"
+      "description": "{name} is set to skip zones I couldn't find.\n\n{zones}\n\nThese names have no effect. If a zone was renamed, people in it are no longer skipped.\n\nEdit the proximity settings and select the zones you want to skip, or take the old names out.\n\nSpook 👻 Your homie.",
+      "title": "{name} skips zones that are gone"
     },
     "proximity_unknown_tracked_entities": {
-      "description": "Spook has found a ghost in your proximity configuration 👻\n\nWhile floating around, Spook crossed path with the following proximity configuration:\n\n{name}\n\nThis configuration is tracking persons or devices trackers that are unknown to Home Assistant:\n\n{entities}\n\n\n\nTo fix this error, edit the configuration and remove this/these entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown tracked entities: {name}"
+      "description": "{name} tracks people or device trackers I couldn't find.\n\n{entities}\n\nProximity cannot update distances for them.\n\nEdit the proximity settings and pick the current people or trackers, or take the old ones out.\n\nSpook 👻 Your homie.",
+      "title": "{name} tracks people or devices that are gone"
     },
     "proximity_unknown_zone": {
-      "description": "Spook has found a ghost in your proximity configuration 👻\n\nWhile floating around, Spook crossed path with the following proximity configuration:\n\n{name}\n\nThis configuration is based on a zone that is unknown to Home Assistant:\n\n`{zone}`\n\n\n\nTo fix this error, as you can't change the zone of a proximity configuration, the only option is to remove this specific proximity integration instance.\n\nSpook 👻 Your homie.",
-      "title": "Unknown zone: {zone}"
+      "description": "{name} measures distance to a zone I couldn't find, `{zone}`.\n\nWithout that zone, Proximity cannot tell how far away anyone is.\n\nThe zone is fixed when you set up Proximity. Remove this Proximity setup and, if you still need it, set it up again with the current zone.\n\nSpook 👻 Your homie.",
+      "title": "{zone} is gone"
     },
     "restart_required": {
       "title": "Restart required",
@@ -2178,8 +2178,8 @@
       }
     },
     "scene_unknown_entity_references": {
-      "description": "Spook has found a ghost in your scenes 👻\n\nWhile floating around, Spook crossed path with the following scene:\n\n[{scene}]({edit})\n\nThis scene references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nTo fix this error, [edit the scene]({edit}) and remove the use of these non-existing entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities used in: {scene}"
+      "description": "[{scene}]({edit}) still uses entity names I couldn't find in your home.\n\n{entities}\n\nActivating the scene cannot change these entities.\n\n[Edit the scene]({edit}) and pick the entities that replaced them, or take them out of the scene.\n\nSpook 👻 Your homie.",
+      "title": "{scene} uses things that are gone"
     },
     "script_limited_template_functions": {
       "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that Home Assistant renders in its limited environment, and that use the following, which is not allowed there:\n\n{limited_functions}\n\n\n\nA few templates are rendered when a condition is made, or when a `wait_for_trigger` sets up its triggers, in an environment without anything that looks up your home, like `states`, `is_state` or `now`: a templated `enabled` of a condition, and, in a trigger of a `wait_for_trigger`, the `event_type`, `event_data` and `context` of an event trigger, the `at` of a time trigger, the `topic` of an MQTT trigger, and a templated `enabled`. Using one of those there fails every time:\n\n- In the `enabled` of a condition, the step it is in fails every time.\n- In a trigger of a `wait_for_trigger`, that trigger is not set up, and the wait ends right away when none is.\n\nTo fix this, [edit the script]({edit}). For the `enabled` of a condition, put a template condition next to it instead. For a trigger of a `wait_for_trigger`, work the value out in a `variables` step before it.\n\nSpook 👻 Your homie.",
@@ -2202,60 +2202,60 @@
       "title": "States used as numbers in: {script}"
     },
     "script_unknown_attribute_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script uses the following attributes, which their entities do not have. Not right now, not as something that kind of entity offers, and not anywhere in what the recorder remembers of them:\n\n{attributes}\n\n\n\nA trigger or condition waiting on an attribute that never shows up never fires, and does not tell you so. A template reading one gets nothing. To fix this, [edit the script]({edit}) and use an attribute the entity has.\n\nSpook 👻 Your homie.",
-      "title": "Unknown attributes used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) reads attributes I couldn't find.\n\n{attributes}\n\nA check for one of these attributes can miss a change. A template reading it gets no value.\n\n[Edit the script]({edit}) and use an attribute the entity provides.\n\nSpook 👻 Your homie.",
+      "title": "{script} reads attributes I couldn't find"
     },
     "script_unknown_area_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script references the following areas, which are unknown to Home Assistant:\n\n{areas}\n\n\n\nTo fix this error, [edit the script]({edit}) and remove the use of these non-existing areas.\n\nSpook 👻 Your homie.",
-      "title": "Unknown areas used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses areas I couldn't find in your home.\n\n{areas}\n\nThese areas no longer tell a step which devices to use.\n\n[Edit the script]({edit}) and pick the areas you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses areas that are gone"
     },
     "script_unknown_condition_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script uses the following conditions, which cannot be provided by any integration available to Home Assistant:\n\n{conditions}\n\n\n\nThis often happens when the integration providing a condition was removed. To fix this error, [edit the script]({edit}) and remove the use of these unavailable conditions, or restore the integration providing them.\n\nSpook 👻 Your homie.",
-      "title": "Unknown conditions used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses conditions I couldn't find.\n\n{conditions}\n\nHome Assistant cannot load this script while a condition type is missing.\n\n[Edit the script]({edit}) and choose another condition, or restore the integration that provided it.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses conditions I couldn't find"
     },
     "script_unknown_config_entry_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script hands its actions the following integration entries, which are unknown to Home Assistant, or belong to another integration than the action asks for:\n\n{config_entries}\n\nHome Assistant refuses these when the step runs. This usually happens after an integration was removed and added again: it got a new integration entry, with a new ID.\n\nTo fix this error, [edit the script]({edit}) and pick the integration entry again in these actions.\n\nSpook 👻 Your homie.",
-      "title": "Unknown integration entries used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) has actions that cannot use the integrations picked for them.\n\n{config_entries}\n\nI found a choice that is gone or belongs to a different integration. A step using it cannot run.\n\n[Edit the script]({edit}) and pick the integration again in each affected action.\n\nSpook 👻 Your homie.",
+      "title": "{script} has actions that need you to pick an integration again"
     },
     "script_unknown_device_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script references the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nTo fix this error, [edit the script]({edit}) and remove the use of these non-existing devices.\n\nSpook 👻 Your homie.",
-      "title": "Unknown devices used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses devices I couldn't find in your home.\n\n{devices}\n\nSteps that use these devices can no longer reach them.\n\n[Edit the script]({edit}) and pick the replacement devices, or remove the steps that no longer apply.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses devices that are gone"
     },
     "script_unknown_entity_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nTo fix this error, [edit the script]({edit}) and remove the use of these non-existing entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) still uses entity names I couldn't find in your home.\n\n{entities}\n\nSteps that use these names can no longer reach their targets.\n\n[Edit the script]({edit}) and pick what took their place, or remove them from the steps that use them.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses things that are gone"
     },
     "script_unknown_floor_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script references the following floors, which are unknown to Home Assistant:\n\n{floors}\n\n\n\nTo fix this error, [edit the script]({edit}) and remove the use of these non-existing floors.\n\nSpook 👻 Your homie.",
-      "title": "Unknown floors used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses floors I couldn't find in your home.\n\n{floors}\n\nThese floors no longer tell a step which devices to use.\n\n[Edit the script]({edit}) and pick the floors you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses floors that are gone"
     },
     "script_unknown_icons": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script uses or hands out the following icons, which do not exist in the Material Design Icons that come with Home Assistant:\n\n{icons}\n\n\n\nEach of these shows up as an empty spot, without a word. This often happens when an icon was mistyped, renamed or removed, or picked from a newer version of Material Design Icons than the one Home Assistant comes with. To fix this error, [edit the script]({edit}) and replace these with icons that exist.\n\nSpook 👻 Your homie.",
-      "title": "Unknown icons used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses icons I couldn't find.\n\n{icons}\n\nThese icons show up as empty spots.\n\n[Edit the script]({edit}) and pick replacements from the icon picker.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses icons I couldn't find"
     },
     "script_unknown_label_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script references the following labels, which are unknown to Home Assistant:\n\n{labels}\n\n\n\nTo fix this error, [edit the script]({edit}) and remove the use of these non-existing labels.\n\nSpook 👻 Your homie.",
-      "title": "Unknown labels used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses labels I couldn't find in your home.\n\n{labels}\n\nSteps that use these labels can no longer find things by those labels.\n\n[Edit the script]({edit}) and pick the labels you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses labels that are gone"
     },
     "script_unknown_service_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script references the following actions, which are unknown to Home Assistant:\n\n{services}\n\n\n\nTo fix this error, [edit the script]({edit}) and remove the use of these non-existing actions.\n\nSpook 👻 Your homie.",
-      "title": "Unknown actions used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) calls actions I couldn't find in Home Assistant.\n\n{services}\n\nA step that calls one of these actions cannot run it.\n\n[Edit the script]({edit}) and pick the replacement actions, or restore the integration that provided them.\n\nSpook 👻 Your homie.",
+      "title": "{script} calls actions that are gone"
     },
     "script_unknown_state_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA trigger waiting for a state that never comes never fires, a condition checking for one never passes, and neither tells you so. States are case-sensitive: `On` is not `on`. To fix this, [edit the script]({edit}) and use a state the entity can be in.\n\nSpook 👻 Your homie.",
-      "title": "Unknown states used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) checks for states I haven't seen.\n\n{states}\n\nA trigger waiting for one of these states may never fire. A condition looking for it may never pass.\n\n[Edit the script]({edit}) and check the spelling against the entity's actual state. `On` and `on` are different.\n\nSpook 👻 Your homie.",
+      "title": "{script} checks for states I haven't seen"
     },
     "script_unknown_template_functions": {
       "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that call the following, which Home Assistant does not have:\n\n{functions}\n\n\n\nJinja stops on a call like that every time it gets there, so the step it is in fails every time. Usually it is a typo, like `state()` where `states()` was meant, or a function from another template language or from an integration that is no longer installed. To fix this, [edit the script]({edit}) and use a function Home Assistant has, or install the integration that adds it.\n\nSpook 👻 Your homie.",
       "title": "Unknown template functions used in: {script}"
     },
     "script_unknown_trigger_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script uses the following triggers, which cannot be provided by any integration available to Home Assistant:\n\n{triggers}\n\n\n\nThis often happens when the integration providing a trigger was removed. To fix this error, [edit the script]({edit}) and remove the use of these unavailable triggers, or restore the integration providing them.\n\nSpook 👻 Your homie.",
-      "title": "Unknown triggers used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses triggers I couldn't find.\n\n{triggers}\n\nHome Assistant cannot load this script while a trigger type is missing.\n\n[Edit the script]({edit}) and choose another trigger, or restore the integration that provided it.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses triggers I couldn't find"
     },
     "script_unknown_user_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script names the following users, which no longer exist:\n\n{users}\n\n\n\nHome Assistant never gives a user ID out twice, so these users were removed. A template comparing with one of them never matches, and a trigger waiting for one of them never fires for them, without saying so. To fix this, [edit the script]({edit}) and use the ID of a user that exists, or remove the check.\n\nSpook 👻 Your homie.",
-      "title": "Removed users named in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) still names user accounts that are gone.\n\n{users}\n\nA check for one of these users can no longer match anyone.\n\n[Edit the script]({edit}) and choose the current users, or remove the check.\n\nSpook 👻 Your homie.",
+      "title": "{script} names user accounts that are gone"
     },
     "script_wrong_domain_targets": {
       "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script hands entities to actions that only act on another kind of entity:\n\n{targets}\n\n\n\nAn action like `input_number.set_value` only acts on `input_number` entities. Handed a `number` entity, it does nothing at all. Home Assistant only logs that the entity is missing or not currently available, and the script carries on as if it worked. To fix this, [edit the script]({edit}) and use the action of the entity's own kind, like `number.set_value` for a `number` entity, or hand the action the entity it was meant for.\n\nSpook 👻 Your homie.",
@@ -2304,12 +2304,12 @@
       "title": "Unknown areas used in template entity: {name}"
     },
     "template_unknown_attribute_references": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nThis template helper uses the following attributes, which their entities do not have. Not right now, not as something that kind of entity offers, and not anywhere in what the recorder remembers of them:\n\n{attributes}\n\n\n\nA template reading an attribute that never shows up gets nothing, and a condition in one of its actions waiting on one never passes. Neither tells you so. To fix this, [edit the template helper]({edit}) and use an attribute the entity has.\n\nSpook 👻 Your homie.",
-      "title": "Unknown attributes used in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) reads attributes I couldn't find.\n\n{attributes}\n\nThe template gets no value when it reads one of these attributes.\n\n[Edit the template helper]({edit}) and use attributes the entities provide.\n\nSpook 👻 Your homie.",
+      "title": "{helper} reads attributes I couldn't find"
     },
     "template_unknown_attribute_references_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nThis template entity uses the following attributes, which their entities do not have. Not right now, not as something that kind of entity offers, and not anywhere in what the recorder remembers of them:\n\n{attributes}\n\n\n\nA template reading an attribute that never shows up gets nothing, and a trigger or condition waiting on one never fires or passes. None of them tells you so.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, use an attribute the entity has, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown attributes used in template entity: {name}"
+      "description": "{name} (`{entity_id}`) reads attributes I couldn't find.\n\n{attributes}\n\nThe template gets no value when it reads one of these attributes.\n\nIn the `template:` section of your YAML configuration, use attributes the entities provide. Then reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "{name} reads attributes I couldn't find"
     },
     "template_unknown_device_references": {
       "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nThis often happens when a device was removed. A template looking up a device that is not there gets nothing, and an action targeting one skips it. A helper linked to one loses that link. None of these tell you so. To fix this, [edit the template helper]({edit}) and remove the use of these non-existing devices.\n\nSpook 👻 Your homie.",
@@ -2320,12 +2320,12 @@
       "title": "Unknown devices used in template entity: {name}"
     },
     "template_unknown_entity_references": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIts configuration references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nThis often happens when an entity was renamed or removed. To fix this error, reconfigure the template helper to reference existing entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities used in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) still uses entity names I couldn't find in your home.\n\n{entities}\n\nThe template cannot read a current value from these entities.\n\nEdit the template helper and use the current entity IDs, or remove the old ones.\n\nSpook 👻 Your homie.",
+      "title": "{helper} uses things that are gone"
     },
     "template_unknown_entity_references_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nIts configuration references the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nThis often happens when an entity was renamed or removed. A template reading one gets nothing, and a trigger waiting on one never fires.\n\nThis template entity is set up in your YAML configuration. To fix this error, edit it in the `template:` section of your configuration, reference existing entities, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities used in template entity: {name}"
+      "description": "{name} (`{entity_id}`) still uses entity names I couldn't find in your home.\n\n{entities}\n\nThe template cannot read a current value from these entities.\n\nIn the `template:` section of your YAML configuration, use the current entity IDs, or remove the old ones. Then reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "{name} uses things that are gone"
     },
     "template_unknown_floor_references": {
       "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following floors, which are unknown to Home Assistant:\n\n{floors}\n\n\n\nA template looking up a floor that is not there gets nothing, and an action targeting one skips it. Neither tells you so. To fix this, [edit the template helper]({edit}) and remove the use of these non-existing floors.\n\nSpook 👻 Your homie.",
@@ -2344,12 +2344,12 @@
       "title": "Unknown labels used in template entity: {name}"
     },
     "template_unknown_service_references": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following actions, which are unknown to Home Assistant:\n\n{services}\n\n\n\nThis often happens when an action provider was removed, or a script was renamed or deleted. To fix this error, reconfigure the template helper to use existing actions.\n\nSpook 👻 Your homie.",
-      "title": "Unknown actions used in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) calls actions I couldn't find in Home Assistant.\n\n{services}\n\nThe template cannot run these actions.\n\nEdit the template helper and choose replacement actions, or restore the integration that provided them.\n\nSpook 👻 Your homie.",
+      "title": "{helper} calls actions that are gone"
     },
     "template_unknown_service_references_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nIt references the following actions, which are unknown to Home Assistant:\n\n{services}\n\n\n\nThis often happens when an action provider was removed, or a script was renamed or deleted.\n\nThis template entity is set up in your YAML configuration. To fix this error, edit it in the `template:` section of your configuration, use existing actions, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown actions used in template entity: {name}"
+      "description": "{name} (`{entity_id}`) calls actions I couldn't find in Home Assistant.\n\n{services}\n\nThe template cannot run these actions.\n\nIn the `template:` section of your YAML configuration, choose replacement actions, or restore the integration that provided them. Then reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "{name} calls actions that are gone"
     },
     "template_unknown_state_references": {
       "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nThis template helper waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA template holding an entity to a state it is never in is never true, and a condition in one of its actions checking for one never passes. Neither tells you so. States are case-sensitive: `On` is not `on`. To fix this, [edit the template helper]({edit}) and use a state the entity can be in.\n\nSpook 👻 Your homie.",
@@ -2360,12 +2360,12 @@
       "title": "Unknown states used in template entity: {name}"
     },
     "unknown_area_sensors_temperature": {
-      "title": "Unknown temperature sensor for area: {area}",
+      "title": "{area} has a missing temperature sensor",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown temperature sensor for area: {area}",
-            "description": "Spook has found a ghost in your areas 👻\n\nThe area {area} uses a temperature sensor that is unknown to Home Assistant:\n\n{entities}\n\nHome Assistant only checks this sensor when it is picked, so when it was removed or renamed, the area kept pointing at nothing. Assist and area cards no longer get a temperature reading from it.\n\nSpook offers to clear the setting only when the sensor is marked as deleted: Home Assistant deleted it. Otherwise Spook cannot tell whether it is gone or just not there yet, like a sensor of an integration that is still starting up. Check it yourself.\n\nOr keep the setting, and Spook will stop pointing it out.\n\nSpook 👻 Your homie.",
+            "title": "{area} has a missing temperature sensor",
+            "description": "{area} uses a temperature sensor I couldn't find.\n\n{entities}\n\nAssist and area cards cannot get a temperature reading from it.\n\nPick a replacement sensor in the area settings, or tell me to skip this. I can clear a setting if its sensor is marked as deleted.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Clear the setting",
               "manage": "Let me fix it myself",
@@ -2374,19 +2374,19 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about this area from now on.",
+          "issue_ignored": "I'll keep quiet about this area from now on.",
           "manage": "You can pick a different sensor in the settings of this area on the [Areas page](/config/areas/dashboard).",
-          "changed": "This sensor is back, is no longer known to be deleted, or the setting now points somewhere else, since Spook looked. So nothing has been cleared. Spook looks again on its own and updates this repair."
+          "changed": "The sensor settings changed or I could no longer confirm a sensor was missing and deleted. I left the settings alone."
         }
       }
     },
     "unknown_area_sensors_humidity": {
-      "title": "Unknown humidity sensor for area: {area}",
+      "title": "{area} has a missing humidity sensor",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown humidity sensor for area: {area}",
-            "description": "Spook has found a ghost in your areas 👻\n\nThe area {area} uses a humidity sensor that is unknown to Home Assistant:\n\n{entities}\n\nHome Assistant only checks this sensor when it is picked, so when it was removed or renamed, the area kept pointing at nothing. Assist and area cards no longer get a humidity reading from it.\n\nSpook offers to clear the setting only when the sensor is marked as deleted: Home Assistant deleted it. Otherwise Spook cannot tell whether it is gone or just not there yet, like a sensor of an integration that is still starting up. Check it yourself.\n\nOr keep the setting, and Spook will stop pointing it out.\n\nSpook 👻 Your homie.",
+            "title": "{area} has a missing humidity sensor",
+            "description": "{area} uses a humidity sensor I couldn't find.\n\n{entities}\n\nAssist and area cards cannot get a humidity reading from it.\n\nPick a replacement sensor in the area settings, or tell me to skip this. I can clear a setting if its sensor is marked as deleted.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Clear the setting",
               "manage": "Let me fix it myself",
@@ -2395,19 +2395,19 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about this area from now on.",
+          "issue_ignored": "I'll keep quiet about this area from now on.",
           "manage": "You can pick a different sensor in the settings of this area on the [Areas page](/config/areas/dashboard).",
-          "changed": "This sensor is back, is no longer known to be deleted, or the setting now points somewhere else, since Spook looked. So nothing has been cleared. Spook looks again on its own and updates this repair."
+          "changed": "The sensor settings changed or I could no longer confirm a sensor was missing and deleted. I left the settings alone."
         }
       }
     },
     "unknown_area_sensors_both": {
-      "title": "Unknown temperature and humidity sensors for area: {area}",
+      "title": "{area} has missing temperature and humidity sensors",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown temperature and humidity sensors for area: {area}",
-            "description": "Spook has found a ghost in your areas 👻\n\nThe area {area} uses a temperature and a humidity sensor that are unknown to Home Assistant:\n\n{entities}\n\nHome Assistant only checks these sensors when they are picked, so when they were removed or renamed, the area kept pointing at nothing. Assist and area cards no longer get a reading from them.\n\nSpook offers to clear a setting only when its sensor is marked as deleted: Home Assistant deleted it. For any other, Spook cannot tell whether it is gone or just not there yet, like a sensor of an integration that is still starting up. Check those yourself.\n\nOr keep the settings, and Spook will stop pointing them out.\n\nSpook 👻 Your homie.",
+            "title": "{area} has missing temperature and humidity sensors",
+            "description": "{area} uses temperature and humidity sensors I couldn't find.\n\n{entities}\n\nAssist and area cards cannot get these readings from them.\n\nPick replacement sensors in the area settings, or tell me to skip this. I can clear a setting if its sensor is marked as deleted.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Clear the settings of deleted sensors",
               "manage": "Let me fix it myself",
@@ -2416,27 +2416,27 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about this area from now on.",
+          "issue_ignored": "I'll keep quiet about this area from now on.",
           "manage": "You can pick different sensors in the settings of this area on the [Areas page](/config/areas/dashboard).",
-          "changed": "None of these sensors is still unknown and deleted from Home Assistant, or the settings now point somewhere else, since Spook looked. So nothing has been cleared. Spook looks again on its own and updates this repair."
+          "changed": "The sensor settings changed or I could no longer confirm a sensor was missing and deleted. I left the settings alone."
         }
       }
     },
     "unknown_customized_entities": {
-      "description": "Spook has found a ghost in your customizations 👻\n\nThe `customize:` section pins attributes on the following entities, which are unknown to Home Assistant:\n\n{entities}\n\n\n\nThis often happens when an entity was renamed or removed while its customization stayed behind. To fix this error, edit the `customize:` section in your configuration and remove these entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown entities in your customizations"
+      "description": "Your `customize:` settings name entities I couldn't find.\n\n{entities}\n\nThe names, icons or other settings you chose here no longer apply to anything.\n\nEdit `customize:` in your configuration. Move the settings to the current entity IDs or remove the entries you no longer need.\n\nSpook 👻 Your homie.",
+      "title": "Your customizations name entities that are gone"
     },
     "unknown_engines": {
-      "title": "Assist pipeline uses engines that are gone: {pipeline}",
-      "description": "Spook has found a ghost in your voice assistants 👻\n\nThe Assist pipeline {pipeline} uses the following, which are unknown to Home Assistant:\n\n{engines}\n\nThis usually means the integration behind it was removed. The pipeline was not told, so the next time it is used it fails with an error about a missing provider or agent, and nothing before that points here.\n\nTo fix this, open the settings of this assistant under [Voice assistants](/config/voice-assistants/assistants) and pick an engine that is still around for each of these.\n\nSpook 👻 Your homie."
+      "title": "{pipeline} uses voice engines that are gone",
+      "description": "{pipeline} relies on voice engines I couldn't find.\n\n{engines}\n\nA voice request stops when it reaches a step that needs one of these engines.\n\nOpen this assistant under [Voice assistants](/config/voice-assistants/assistants) and pick a replacement for each missing engine.\n\nSpook 👻 Your homie."
     },
     "unknown_helper_source_references": {
-      "title": "Unknown source entities used in helper: {helper}",
+      "title": "{helper} uses sources I couldn't find",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown source entities used in helper: {helper}",
-            "description": "Spook has found a ghost in your helpers 👻\n\nThe helper {helper} (`{domain}`, `{entity_id}`) references the following source entities, which are unknown to Home Assistant:\n\n{sources}\n\nWithout its sources this helper cannot work. {usage}\n\nSpook offers to remove the helper only when Home Assistant deleted every one of these sources. One that is just not there yet, like a sensor of an integration that is still starting up, looks exactly like one that is gone, and Spook cannot tell them apart. Then it is yours to check.\n\nOr keep it, and Spook will stop pointing it out.\n\nSpook 👻 Your homie.",
+            "title": "{helper} uses sources I couldn't find",
+            "description": "{helper} (`{domain}`, `{entity_id}`) uses sources I couldn't find.\n\n{sources}\n\nThe helper cannot get updates from these sources. {usage}\n\nCheck the source settings yourself, or tell me to skip this helper. If every missing source is marked as deleted, I can remove the whole helper.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Remove this helper",
               "manage": "Let me fix it myself",
@@ -2445,15 +2445,15 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about this helper from now on.",
+          "issue_ignored": "I'll keep quiet about this helper from now on.",
           "manage": "You can manage this helper yourself on the [Helpers page](/config/helpers).",
-          "changed": "The sources of this helper have changed since Spook looked, or Home Assistant no longer has a record of deleting them, so the helper has been left alone. Spook looks again on its own and updates this repair."
+          "changed": "The sources changed or I could no longer confirm they were deleted. I left the helper alone."
         }
       }
     },
     "unknown_icons": {
-      "description": "Spook has found a ghost in your settings 👻\n\nThe following icons do not exist in the Material Design Icons that come with Home Assistant (version {version}):\n\n{icons}\n\n\n\nEach of these shows up as an empty spot, without a word. This often happens when an icon was mistyped, renamed or removed, or picked from a newer version of Material Design Icons than the one Home Assistant comes with. To fix this error, give each of these an icon that exists: an entity, helper or zone in its settings, an area, floor or label in the settings of your areas, labels and zones, a category where it is used, and `customize:` in your configuration.\n\nSpook 👻 Your homie.",
-      "title": "Unknown icons in your settings"
+      "description": "Your settings use icons I couldn't find in the Material Design Icons included with Home Assistant (version {version}).\n\n{icons}\n\nAn empty spot appears in place of each icon.\n\nPick a replacement where the icon was set. For an entity, helper, zone, area, floor or label, open its settings. For a category, open the list where you use it. For a YAML customization, edit `customize:`.\n\nSpook 👻 Your homie.",
+      "title": "Your settings use icons that won't appear"
     },
     "unknown_integration_entities": {
       "title": "Entities of an unknown integration: {domain}",
