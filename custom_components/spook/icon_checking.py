@@ -287,9 +287,10 @@ async def async_require_mdi_icons(hass: HomeAssistant) -> MdiIcons:
 
     if not local.folder_exists:
         return icons
+    # An old name of a renamed icon still draws it: no unknown icon.
     return replace(
         icons,
-        local_names=frozenset(local.icons),
+        local_names=frozenset(local.icons) | frozenset(local.aliases),
         local_unusable_names=local.unusable_names,
     )
 

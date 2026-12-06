@@ -3,7 +3,8 @@
  * configuration, `boat.svg` as `my:boat`.
  *
  * The browser never gets a file. Spook reads them, keeps the path data and
- * hands out that only, through a websocket command. The whole set comes in
+ * hands out that only, through a websocket command, with the keywords and
+ * the old names of each. The whole set comes in
  * one answer, asked the first time an icon of it shows or the picker opens,
  * and kept for as long as the page is open: a file added later shows after
  * a reload of the page.
@@ -75,18 +76,27 @@ const localIcons = (): Promise<LocalIcons> => {
 
 export default defineIconSet({
   prefix: "my",
+  // An old name is left out: the picker offers the name it has now.
   list: () =>
-    localIcons().then(({ icons }) => icons.map(({ name }) => ({ name }))),
+    localIcons().then(({ icons }) =>
+      icons.map(({ name, keywords }) => ({ name, keywords })),
+    ),
   chunks: [
     {
       from: "",
       load: () =>
         localIcons().then(({ icons }) => {
           const paths: IconPaths = {};
-          for (const { name, path, secondaryPath, viewBox } of icons) {
-            paths[name] = secondaryPath
+          for (const { name, path, secondaryPath, viewBox, aliases } of icons) {
+            const drawing = secondaryPath
               ? { path, secondaryPath, viewBox }
               : { path, viewBox };
+            // A renamed icon draws for its old names too, so a dashboard
+            // that has one keeps working. An icon of that name wins.
+            for (const alias of aliases ?? []) {
+              paths[alias] ??= drawing;
+            }
+            paths[name] = drawing;
           }
           return { default: paths };
         }),

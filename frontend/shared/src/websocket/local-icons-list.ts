@@ -17,6 +17,17 @@ export interface LocalIcon {
   secondaryPath?: string;
   /** What the path is drawn in, from the file. */
   viewBox: string;
+  /**
+   * What the picker finds it by, apart from its name: lower case, more
+   * words joined with hyphens. Only there when the file has any.
+   */
+  keywords?: string[];
+  /**
+   * The names it had before a rename. The set draws it for those too, so
+   * a dashboard with an old name keeps working. The picker lists only its
+   * name. Only there when it has any.
+   */
+  aliases?: string[];
 }
 
 export interface LocalIcons {

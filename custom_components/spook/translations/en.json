@@ -8277,6 +8277,33 @@
         "keywords": "Keywords",
         "no_keywords": "No keywords. Its name is what finds it.",
         "use": "Use it in any icon field of Home Assistant, like on an entity, an area or a card."
+      },
+      "mine": {
+        "keywords_placeholder": "Add a word, like harbour",
+        "keywords_help": "Words that find it, here and in the icon picker. I write them into its file. The icon picker has new words after a reload of the page.",
+        "keywords_saved": "Saved. The icon picker has the new words after a reload of the page.",
+        "save": "Save",
+        "old_names": "Old names",
+        "old_names_help": "It had these names before. Whatever still uses one keeps drawing this icon.",
+        "new_name": "New name",
+        "rename": "Rename",
+        "rename_help": "Lower case letters, digits, and hyphens between words. The old name keeps working, on every dashboard that uses it.",
+        "becomes": "Saved as {icon}.",
+        "renamed": "Renamed to {icon}. {old} keeps working.",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "delete_title": "Delete {icon}?",
+        "delete_text": "I remove its file from {folder}. Wherever {icon} is used, an empty spot shows instead, and my repairs say where. There is no undo.",
+        "delete_old_names": "Its old names stop drawing it too.",
+        "deleted": "Deleted {icon}.",
+        "refused": "I did not change it",
+        "refusals": {
+          "not_found": "That icon is not in the folder anymore. The list shows what is there now.",
+          "invalid_name": "That is no name an icon can have: lower case letters, digits, and hyphens between words.",
+          "name_taken": "Another icon has that name, or had it before a rename. Pick another one.",
+          "too_big": "With those words its file would be over 16 KB, more than an icon can be. Use fewer keywords.",
+          "not_written": "I could not write its file. Check that Home Assistant may write in the folder."
+        }
       }
     },
     "sidebar_page": {

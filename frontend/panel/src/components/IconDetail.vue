@@ -2,19 +2,31 @@
 /**
  * One icon of the Icons tab, opened: big, on light and on dark, at the
  * sizes Home Assistant draws it, with its full name to copy and its
- * keywords. Only to look at: nothing here changes a file.
+ * keywords. Only one of your own `my:` icons can change, in its file:
+ * keywords, name, delete. Every other set is only to look at.
  */
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useStrings } from "../composables/strings";
-import type { BrowsedIcon } from "../icon-browser";
+import { LOCAL_PREFIX, type BrowsedIcon } from "../icon-browser";
 import HomeAssistantIcon from "./HomeAssistantIcon.vue";
+import LocalIconEditor from "./LocalIconEditor.vue";
 
 const props = defineProps<{
   icon?: BrowsedIcon;
   /** What the set is called, for its line below the name. */
   setName?: string;
+  /** Where your own icons are, like `spook/icons`. */
+  folder: string;
 }>();
 const open = defineModel<boolean>("open", { required: true });
+const emit = defineEmits<{
+  changed: [];
+  renamed: [name: string];
+  deleted: [];
+}>();
+
+// Yours, from your files: those can change. Every other set is read only.
+const mine = computed(() => props.icon?.prefix === LOCAL_PREFIX);
 
 const t = useStrings();
 const toast = useToast();
@@ -149,7 +161,15 @@ const keywords = computed(() => {
       </div>
       <p class="text-sm text-muted">{{ t("icons_page.detail.use") }}</p>
 
-      <section>
+      <LocalIconEditor
+        v-if="mine"
+        :icon="icon"
+        :folder="folder"
+        @changed="emit('changed')"
+        @renamed="(name) => emit('renamed', name)"
+        @deleted="emit('deleted')"
+      />
+      <section v-else>
         <h3 class="mb-2 text-sm font-semibold text-highlighted">
           {{ t("icons_page.detail.keywords") }}
         </h3>

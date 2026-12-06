@@ -433,6 +433,9 @@ export const homeAssistant = (
     /** Set to make `spook/local_icons/inspect` fail with this error. */
     refuseLocalIcons: undefined as
       { code: string; message: string } | undefined,
+    /** Set to make `spook/local_icons/update` and `delete` fail with this. */
+    refuseLocalIconChange: undefined as
+      { code: string; message: string } | undefined,
     /** Every image uploaded, by ID, like Home Assistant's image upload. */
     images: {} as Record<string, { name: string; content_type: string }>,
     /** Set to make an image upload fail with this HTTP status. */
@@ -731,6 +734,34 @@ export const homeAssistant = (
           throw state.refuseLocalIcons;
         }
         return structuredClone(state.localIcons);
+      case "spook/local_icons/update": {
+        if (state.refuseLocalIconChange) {
+          throw state.refuseLocalIconChange;
+        }
+        // Like the backend: the old name stays as an alias.
+        const icon = state.localIcons.icons.find(
+          (found) => found.name === message.name,
+        );
+        if (!icon) {
+          throw { code: "not_found", message: "There is no such icon" };
+        }
+        if (Array.isArray(message.keywords)) {
+          icon.keywords = message.keywords as string[];
+        }
+        if (typeof message.new_name === "string") {
+          icon.aliases = [...(icon.aliases ?? []), icon.name];
+          icon.name = message.new_name;
+        }
+        return { icon: structuredClone(icon) };
+      }
+      case "spook/local_icons/delete":
+        if (state.refuseLocalIconChange) {
+          throw state.refuseLocalIconChange;
+        }
+        state.localIcons.icons = state.localIcons.icons.filter(
+          (icon) => icon.name !== message.name,
+        );
+        return null;
       case "recorder/statistics_during_period":
         if (state.refusePowerHours) {
           throw state.refusePowerHours;
