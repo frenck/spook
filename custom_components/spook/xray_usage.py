@@ -1518,9 +1518,17 @@ def _async_calls(
         or f"{script.DOMAIN}.{key}"
         for key in place.calls_by_key
     }
+    # A registry ID likewise, and only one of a script is a call: Home
+    # Assistant refuses one it does not know.
+    by_registry_id = {
+        entry.entity_id
+        for registry_id in place.calls_by_registry_id
+        if (entry := entity_registry.entities.get_entry(registry_id)) is not None
+        and entry.domain == script.DOMAIN
+    }
 
     calls: list[dict[str, Any]] = []
-    for script_id in sorted(place.calls | by_key):
+    for script_id in sorted(place.calls | by_key | by_registry_id):
         called_place = usages.places.get((script.DOMAIN, script_id))
         switched_off = entity_registry.async_get(script_id)
         if switched_off is not None and switched_off.disabled_by is None:

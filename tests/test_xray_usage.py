@@ -791,6 +791,49 @@ async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
     assert (unsure == ["calls_worked_out"]) is worked_out
 
 
+@pytest.mark.parametrize(
+    ("place", "named", "calls_made"),
+    [
+        pytest.param("target", "script", ["script.morning"], id="script in target"),
+        pytest.param("data", "script", [], id="script in data"),
+        pytest.param("target", "light", [], id="light in target"),
+        pytest.param("target", "unknown", [], id="unknown in target"),
+    ],
+)
+async def test_a_script_a_target_names_by_registry_id_is_called(
+    hass: HomeAssistant, place: str, named: str, calls_made: list[str]
+) -> None:
+    """Test a registry ID in the target counts, as the script it is when answering.
+
+    Home Assistant resolves one only in the target, and refuses one
+    anywhere else, or one it does not know. Resolved when answering, so a
+    rename after the read shows.
+    """
+    entity_registry = er.async_get(hass)
+    registry_ids = {
+        "script": entity_registry.async_get_or_create(
+            "script", "script", "start", suggested_object_id="start"
+        ).id,
+        "light": entity_registry.async_get_or_create(
+            "light", "demo", "lamp", suggested_object_id="lamp"
+        ).id,
+        "unknown": "0123456789abcdef0123456789abcdef",
+    }
+    await _calls(
+        hass,
+        [{"action": "script.turn_on", place: {"entity_id": registry_ids[named]}}],
+    )
+
+    entity_registry.async_update_entity("script.start", new_entity_id="script.morning")
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [call["id"] for call in reach["calls"]] == calls_made
+    assert reach["place"]["unsure"] == []
+
+
 _START: Final = {"action": "script.start"}
 
 

@@ -18,6 +18,7 @@ import asyncio
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from functools import partial
+import re
 from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple
 
 from homeassistant.components import automation, lovelace, script
@@ -1700,6 +1701,9 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: named after. Which entity has that key is asked when answering: a
     #: rename does not change this configuration, so it is not read again.
     calls_by_key: frozenset[str] = frozenset()
+    #: The entity registry IDs a step's `target` names a script it runs
+    #: by. Which entity has one is asked when answering, like for a key.
+    calls_by_registry_id: frozenset[str] = frozenset()
     #: Whether a template picks an action it calls when it runs.
     calls_worked_out: bool = False
 
@@ -1798,6 +1802,7 @@ async def async_read_automation_or_script(
         role_touches=role_touches,
         calls=called.by_entity_id,
         calls_by_key=called.by_key,
+        calls_by_registry_id=called.by_registry_id,
         calls_worked_out=called.worked_out,
     )
 
@@ -1811,21 +1816,23 @@ _ACTION_KEYS: Final = ("action", "service", "service_template")
 
 
 class _ScriptsCalled(NamedTuple):
-    """The scripts an automation or script calls, see `_scripts_called`."""
+    """The scripts an automation, script or one step calls, see `_scripts_called`."""
 
     by_entity_id: frozenset[str]
     by_key: frozenset[str]
+    by_registry_id: frozenset[str]
     worked_out: bool
 
 
 def _scripts_called(entity: Any) -> _ScriptsCalled:
-    """Return the scripts an automation or script calls, by entity ID and by key.
+    """Return the scripts an automation or script calls, by entity ID, key or registry ID.
 
     By key, a script's own action, like `script.wake_up`: Home Assistant
     names it after the key, which stays when its entity is renamed. By
     entity ID, the scripts a `script.turn_on` or `script.toggle` step
-    targets: not the one `script.turn_off` stops. And whether a template may pick a
-    script when it runs: one in the action that may be a script's, or in
+    targets: not the one `script.turn_off` stops. Its `target` may name
+    one by entity registry ID too, which Home Assistant resolves when it
+    runs. And whether a template may pick a script when it runs: one in the action that may be a script's, or in
     the target of a step that runs one. `light.turn_{{ x }}` never is.
 
     Off the loaded steps, also those switched off: what the configuration
@@ -1833,10 +1840,11 @@ def _scripts_called(entity: Any) -> _ScriptsCalled:
     """
     loaded = getattr(entity, "action_script", None) or getattr(entity, "script", None)
     if loaded is None:
-        return _ScriptsCalled(frozenset(), frozenset(), worked_out=False)
+        return _ScriptsCalled(frozenset(), frozenset(), frozenset(), worked_out=False)
 
     called: set[str] = set()
     by_key: set[str] = set()
+    by_registry_id: set[str] = set()
     worked_out = False
     for step in _steps_in(loaded.sequence):
         action = _text_of(
@@ -1856,11 +1864,17 @@ def _scripts_called(entity: Any) -> _ScriptsCalled:
         if name not in _SCRIPT_ACTIONS:
             by_key.add(name)
         elif action in _RUNS_A_SCRIPT:
-            targeted, templated = _scripts_targeted(step)
-            called |= targeted
-            worked_out |= templated
+            targeted = _scripts_targeted(step)
+            called |= targeted.by_entity_id
+            by_registry_id |= targeted.by_registry_id
+            worked_out |= targeted.worked_out
 
-    return _ScriptsCalled(frozenset(called), frozenset(by_key), worked_out=worked_out)
+    return _ScriptsCalled(
+        frozenset(called),
+        frozenset(by_key),
+        frozenset(by_registry_id),
+        worked_out=worked_out,
+    )
 
 
 def _steps_in(sequence: Any) -> Iterator[dict[str, Any]]:
@@ -1893,18 +1907,22 @@ def _sequences_held(step: dict[str, Any]) -> Iterator[Any]:
 # Where a step names the entities it acts on, the one Home Assistant
 # takes first, first: on the step, its target, `data_template`, `data`.
 _ENTITY_ID_PLACES: Final = ("target", "data_template", "data")
+# What Home Assistant takes as an entity registry ID: `cv.fake_uuid4_hex`.
+_REGISTRY_ID: Final = re.compile(r"[0-9a-f]{32}")
 
 
-def _scripts_targeted(step: dict[str, Any]) -> tuple[set[str], bool]:
-    """Return the scripts a step runs by entity ID, and whether a template picks some.
+def _scripts_targeted(step: dict[str, Any]) -> _ScriptsCalled:
+    """Return the scripts a step runs, and whether a template picks some.
 
     The entity ID that counts is the one Home Assistant takes: on the step
     over the target, the target over the data, and `data_template` over
     `data`. A mapping that is a template as a whole, or has a templated
     key, may set one, so it casts doubt, and the next one is read too.
+    Only in the target an entity registry ID counts: Home Assistant
+    resolves it there, and refuses one anywhere else.
     """
     if "entity_id" in step:
-        return _scripts_in(step["entity_id"])
+        return _scripts_in(step["entity_id"], registry_ids_count=False)
 
     templated = False
     for key in _ENTITY_ID_PLACES:
@@ -1920,14 +1938,20 @@ def _scripts_targeted(step: dict[str, Any]) -> tuple[set[str], bool]:
             for key in held
         )
         if "entity_id" in held:
-            found, in_template = _scripts_in(held["entity_id"])
-            return found, templated or in_template
-    return set(), templated
+            found = _scripts_in(held["entity_id"], registry_ids_count=key == "target")
+            return found._replace(worked_out=templated or found.worked_out)
+    return _ScriptsCalled(frozenset(), frozenset(), frozenset(), worked_out=templated)
 
 
-def _scripts_in(value: Any) -> tuple[set[str], bool]:
-    """Return the scripts an entity ID value names, and whether a template is in it."""
+def _scripts_in(value: Any, *, registry_ids_count: bool) -> _ScriptsCalled:
+    """Return the scripts an entity ID value names, and whether a template is in it.
+
+    By entity ID, or by entity registry ID where `registry_ids_count`:
+    which entity that is, and whether it is a script, is asked when
+    answering.
+    """
     found: set[str] = set()
+    registry_ids: set[str] = set()
     templated = False
     for item in value if isinstance(value, list) else [value]:
         if (text := _text_of(item)) is None:
@@ -1935,13 +1959,22 @@ def _scripts_in(value: Any) -> tuple[set[str], bool]:
         if is_template_string(text):
             templated = True
             continue
-        # Home Assistant takes an entity ID in any case, as lowercase.
-        found.update(
-            entity_id
-            for part in text.split(",")
-            if (entity_id := part.strip().lower()).startswith(f"{script.DOMAIN}.")
-        )
-    return found, templated
+
+        for part in text.split(","):
+            written = part.strip()
+            # Home Assistant takes an entity ID in any case, as lowercase,
+            # and a registry ID only as written.
+            if (entity_id := written.lower()).startswith(f"{script.DOMAIN}."):
+                found.add(entity_id)
+            elif registry_ids_count and _REGISTRY_ID.fullmatch(written):
+                registry_ids.add(written)
+
+    return _ScriptsCalled(
+        frozenset(found),
+        frozenset(),
+        frozenset(registry_ids),
+        worked_out=templated,
+    )
 
 
 def _text_of(value: Any) -> str | None:
