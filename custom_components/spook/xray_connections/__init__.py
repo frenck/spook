@@ -23,6 +23,8 @@ from .scopes import carries_others, read_floor, read_room
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from ..xray import Model
+
 _DEVICE_FIELDS: Final = (
     "id",
     "way",
@@ -199,14 +201,17 @@ def _hidden_row(hub: dict[str, Any]) -> dict[str, Any]:
     return {"id": hub["id"], "devices": hub["devices"]}
 
 
-async def async_read_connections(hass: HomeAssistant) -> Reading | None:
+async def async_read_connections(
+    hass: HomeAssistant,
+) -> tuple[Model, Reading] | None:
     """Return the whole home's Connections as of now, None when Spook is not loaded.
 
     The links first, then the model: a device that joined while a network
-    was read is on its own link.
+    was read is on its own link. The model comes along, so what names the
+    answer is what it was read from.
     """
     if (readers := async_get_links(hass)) is None:
         return None
     found = await readers.async_read()
     model = await async_get_xray(hass).async_index()
-    return read(async_overview(hass, model), links_answer(model, found))
+    return model, read(async_overview(hass, model), links_answer(model, found))

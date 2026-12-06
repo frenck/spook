@@ -5,7 +5,8 @@
  *
  * Read from what the networks hold right now: asking makes no network look
  * again. Ask again on a tick of `spook/xray/subscribe` that says `links`,
- * `devices`, `floors` or `areas`. See
+ * `devices`, `floors` or `areas`. A hop measured again at the same strength
+ * ticks nothing: its `measured` moves on at the next ask. See
  * `custom_components/spook/ectoplasms/homeassistant/websocket/xray_connections.py`.
  *
  * The panel reads it through `fromAnswer` in `xray-connections-answer.ts`.
@@ -103,7 +104,8 @@ export interface XrayConnections {
   networks: XrayConnectionsNetwork[];
   /**
    * The whole home: only the hops of the devices that pass others on. A
-   * floor or room: every hop that touches it.
+   * floor or room: every hop that touches it, except a Bluetooth proxy
+   * elsewhere: it hears, it is no way out.
    */
   lines: XrayConnectionsLine[];
   nodes: XrayConnectionsNode[];

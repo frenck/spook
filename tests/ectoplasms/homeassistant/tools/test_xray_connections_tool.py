@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import (
@@ -206,10 +207,10 @@ async def test_names_the_devices_that_only_listen(hass: HomeAssistant) -> None:
     tell apart from a device nothing was read of when it knows which one.
     """
     house = placed_house(hass)
-    reading = await async_read_connections(hass)
-    assert reading is not None
+    connections = await async_read_connections(hass)
+    assert connections is not None
+    model, reading = connections
     found = {**answer(reading), "listen_only": [house.sensor]}
-    model = await async_get_xray(hass).async_index()
 
     data = connections_data(model, found, 10)
 
@@ -224,11 +225,11 @@ async def test_says_a_box_measured_a_weak_way(hass: HomeAssistant) -> None:
     not how well a last message arrived.
     """
     placed_house(hass)
-    reading = await async_read_connections(hass)
-    assert reading is not None
+    connections = await async_read_connections(hass)
+    assert connections is not None
+    model, reading = connections
     found = answer(reading)
     found["weak"] = [{**found["weak"][0], "kind": "signal", "box": True}]
-    model = await async_get_xray(hass).async_index()
 
     data = connections_data(model, found, 10)
 
@@ -272,3 +273,22 @@ async def test_two_nodes_of_one_name_stay_two(hass: HomeAssistant) -> None:
         {"node": "0a1b", "name": "Home Assistant", "protocol": "thread", "home": True},
         {"node": "0c2d", "name": "Home Assistant", "protocol": "thread", "home": True},
     ]
+
+
+async def test_reads_the_home_once(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the tool names what it found from the model it found it in.
+
+    A registry change between two reads would name a device by its new
+    room on a line of the old one.
+    """
+    placed_house(hass)
+    xray = async_get_xray(hass)
+    index = xray.async_index
+
+    with patch.object(xray, "async_index", wraps=index) as reads:
+        result = await call(CONNECTIONS, hass_admin_user, floor="First floor")
+
+    assert not result.error, result.data
+    assert reads.call_count == 1

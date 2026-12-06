@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from custom_components.spook.xray_connections import answer
-from custom_components.spook.xray_connections.reading import is_weak, read
+from custom_components.spook.xray_connections.reading import is_weak, locale_key, read
 
+from . import xray_connections_cases as cases_helper
 from .xray_connections_cases import answer_case, load_cases, recorded
 
 CASES = load_cases()
@@ -36,6 +38,39 @@ def test_a_case_written_again_still_matches() -> None:
     written["answer"] = answer_case(CASES, written, compare=False)
 
     assert answer_case(CASES, written) == recorded(written)
+
+
+def test_sorts_an_accent_by_its_letter() -> None:
+    """Test names sort like `localeCompare`: letter, then accent, then case."""
+    names = ["Zebra", "Éclair", "Eclair", "eclair", "attic"]
+
+    assert sorted(names, key=locale_key) == [
+        "attic",
+        "eclair",
+        "Eclair",
+        "Éclair",
+        "Zebra",
+    ]
+
+
+def test_only_a_floor_that_is_gone_has_no_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a mistake in the backend never passes as a floor that is not there.
+
+    `write` would save it as no answer, and the next match would pass.
+    """
+    key = next(
+        key for key, case in CASES["cases"].items() if case["scope"]["kind"] == "floor"
+    )
+
+    def broken(*_args: Any, **_kwargs: Any) -> None:
+        raise KeyError(_args)
+
+    monkeypatch.setattr(cases_helper, "answer", broken)
+
+    with pytest.raises(KeyError):
+        answer_case(CASES, CASES["cases"][key])
 
 
 # The builders of the panel's own tests (`xray-connections.test.ts`), so a
@@ -324,6 +359,28 @@ def test_the_first_of_two_as_busy_is_the_busiest() -> None:
     assert found["lines"][0]["from"]["id"] == "plug_2"
 
 
+def test_the_line_most_lean_on_is_the_busiest() -> None:
+    """Test the busiest is the line with the most behind it, wherever it is."""
+    overview = _home(
+        _device("plug_2"),
+        _device("sensor_2", domain="binary_sensor"),
+        _device("sensor_3", domain="binary_sensor"),
+    )
+    links = _leaned_on()
+    links["links"] = [
+        _link("plug_2", "coordinator", to_home=True, behind=["plug_2", "sensor_2"]),
+        _link("sensor_2", "plug_2", known_from="child", behind=["sensor_2"]),
+        _link("sensor_3", "plug", known_from="child", behind=["sensor_3"]),
+        *links["links"],
+    ]
+    links["links"][3]["behind"] = ["plug", "sensor", "sensor_3"]
+
+    found = answer(read(overview, links))
+
+    assert [len(line["behind"]) for line in found["lines"]] == [2, 3]
+    assert found["busiest"] == found["lines"][1]["key"]
+
+
 def test_no_line_no_busiest_and_no_end() -> None:
     """Test a home whose networks say no route has no line, busiest or end."""
     links = _links([])
@@ -334,6 +391,30 @@ def test_no_line_no_busiest_and_no_end() -> None:
     assert found["lines"] == []
     assert found["busiest"] is None
     assert found["home_ends"] == []
+
+
+def test_a_failed_try_makes_no_end_of_the_home() -> None:
+    """Test a hop that did not get through says nothing of where a network ends.
+
+    A Z-Wave device that tried the stick directly and failed: the floor and
+    room never draw that try, so the whole home does not either.
+    """
+    links = _leaned_on()
+    links["links"].append(
+        _link(
+            "lamp",
+            "bridge",
+            protocol="zwave",
+            entry_id="zwave-entry",
+            uses=False,
+            known_from="tried",
+            to_home=True,
+        )
+    )
+
+    found = answer(read(_home(), links))
+
+    assert found["home_ends"] == ["coordinator"]
 
 
 def test_a_line_of_no_known_moment_has_no_age() -> None:
@@ -347,10 +428,8 @@ def test_a_line_of_no_known_moment_has_no_age() -> None:
     assert found["lines"][0]["measured"] == unknown
 
 
-def test_folding_nothing_keeps_the_cases(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Test a recording with nothing in it never empties the cases."""
+def _script() -> Any:
+    """Return `script/xray_connections_cases.py`, which is no package."""
     spec = importlib.util.spec_from_file_location(
         "xray_connections_cases_script",
         Path(__file__).parents[1] / "script" / "xray_connections_cases.py",
@@ -359,6 +438,14 @@ def test_folding_nothing_keeps_the_cases(
     assert spec.loader is not None
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
+    return script
+
+
+def test_folding_nothing_keeps_the_cases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a recording with nothing in it never empties the cases."""
+    script = _script()
     cases = tmp_path / "cases.json"
     cases.write_text("kept")
     monkeypatch.setattr(script, "CASES", cases)
@@ -370,3 +457,32 @@ def test_folding_nothing_keeps_the_cases(
             script.fold(folder)
 
     assert cases.read_text() == "kept"
+
+
+def test_folding_keeps_a_name_as_it_was_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a recorded name comes through whole, whatever its characters.
+
+    The recorder writes UTF-8, one case per line. `JSON.stringify` leaves a
+    line separator in a name as it is, so only a newline ends a case.
+    """
+    script = _script()
+    cases = tmp_path / "cases.json"
+    monkeypatch.setattr(script, "CASES", cases)
+    name = "二階\u2028landing"
+    case = {
+        "overview": {"floors": [{"id": "up", "name": name}]},
+        "links": {"links": []},
+        "scope": {"kind": "home"},
+        "answer": None,
+    }
+    (tmp_path / "record").mkdir()
+    (tmp_path / "record" / "one.jsonl").write_text(
+        json.dumps(case, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+    script.fold(tmp_path / "record")
+
+    (overview,) = json.loads(cases.read_text(encoding="utf-8"))["overviews"].values()
+    assert overview["floors"][0]["name"] == name

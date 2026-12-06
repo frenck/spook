@@ -49,7 +49,7 @@ def _save(cases: dict[str, Any]) -> None:
             for key, value in sorted(cases[section].items())
         )
         parts.append(f" {json.dumps(section)}: {{\n{entries}\n }}")
-    CASES.write_text("{\n" + ",\n".join(parts) + "\n}\n")
+    CASES.write_text("{\n" + ",\n".join(parts) + "\n}\n", encoding="utf-8")
     size = CASES.stat().st_size
     print(  # noqa: T201
         f"{len(cases['cases'])} cases, {len(cases['overviews'])} overviews, "
@@ -63,7 +63,11 @@ def fold(folder: Path) -> None:
     links: dict[str, Any] = {}
     cases: dict[str, Any] = {}
     for path in sorted(folder.glob("*.jsonl")):
-        for line in path.read_text().splitlines():
+        # Only a newline ends a case: `JSON.stringify` leaves a line
+        # separator in a name as it is, which `splitlines` would cut at.
+        for line in path.read_text(encoding="utf-8").split("\n"):
+            if not line:
+                continue
             recorded = json.loads(line)
             overview_key = _key(recorded["overview"])
             links_key = _key(recorded["links"])
@@ -93,7 +97,7 @@ def write() -> None:
         answer_case,
     )
 
-    cases = json.loads(CASES.read_text())
+    cases = json.loads(CASES.read_text(encoding="utf-8"))
     for case in cases["cases"].values():
         case["answer"] = answer_case(cases, case, compare=False)
     _save(cases)

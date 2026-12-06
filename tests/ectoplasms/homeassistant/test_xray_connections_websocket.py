@@ -69,8 +69,9 @@ async def test_the_home_a_floor_and_a_room(
     floor = await _call(client, type=CONNECTIONS, floor=first.floor_id)
     room = await _call(client, type=CONNECTIONS, area=hallway.id)
 
-    reading = await async_read_connections(hass)
-    assert reading is not None
+    connections = await async_read_connections(hass)
+    assert connections is not None
+    _, reading = connections
     assert home["success"], home
     assert home["result"] == answer(reading)
     assert floor["result"] == answer(reading, floor=first.floor_id)

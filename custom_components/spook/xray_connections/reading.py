@@ -24,6 +24,7 @@ from datetime import datetime
 from functools import cmp_to_key
 import json
 from typing import Any, Final
+import unicodedata
 
 # The networks, the way X-ray names them, in the order it shows them. Not
 # `xray_links.link.PROTOCOLS`: that is the order of the readers.
@@ -90,9 +91,19 @@ def is_weak(strength: str | None) -> bool:
     return strength in ("weak", "none")
 
 
-def locale_key(text: str) -> tuple[str, str]:
-    """Sort like the panel's `localeCompare`: by letter first, lower case first."""
-    return text.casefold(), text.swapcase()
+def locale_key(text: str) -> tuple[str, str, str]:
+    """Sort like the panel's `localeCompare`: letter, then accent, then case.
+
+    An accent only decides between names of the same letters, like `É` after
+    `E` and before `F`; lower case before upper case comes last.
+    """
+    folded = text.casefold()
+    letters = "".join(
+        character
+        for character in unicodedata.normalize("NFKD", folded)
+        if not unicodedata.combining(character)
+    )
+    return letters, folded, text.swapcase()
 
 
 def js_key(value: Any) -> str:
@@ -730,11 +741,14 @@ def read(  # noqa: C901, PLR0912, PLR0915
         devices=devices,
         backbones=[{**hop, "behind": list(hop["behind"])} for hop in hops.values()],
         # A Bluetooth proxy hears: it is no place a network ends, on a page.
+        # Nor is the end of a hop only tried: no message got there.
         home_ends=list(
             dict.fromkeys(
                 end
                 for link in links
-                if link["to_home"] and link["protocol"] != "bluetooth"
+                if link["to_home"]
+                and link["protocol"] != "bluetooth"
+                and link["known_from"] != "tried"
                 if (end := drawn_of(link["to"])) is not None
             )
         ),

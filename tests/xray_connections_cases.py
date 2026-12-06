@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from custom_components.spook.xray_connections import answer
+from custom_components.spook.xray_connections import GoneError, answer
 from custom_components.spook.xray_connections.reading import read
 
 CASES = Path(__file__).parent / "xray_connections_cases.json"
@@ -23,7 +23,7 @@ _HOME_LINE_ONLY_BACKEND = ("measured", "behind")
 
 def load_cases() -> dict[str, Any]:
     """Return every case."""
-    return json.loads(CASES.read_text())
+    return json.loads(CASES.read_text(encoding="utf-8"))
 
 
 def answer_case(
@@ -42,7 +42,7 @@ def answer_case(
             floor=scope["id"] if scope["kind"] == "floor" else None,
             area=scope["id"] if scope["kind"] == "area" else None,
         )
-    except LookupError:
+    except GoneError:
         return None
     found = json.loads(json.dumps(found))
     return _without_home_only(scope, found) if compare else found

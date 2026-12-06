@@ -54,7 +54,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         `lines`: in the whole home, only the hops of the devices that pass
         others on; on a floor or in a room, every hop that touches it, its
-        far end `above`, `below`, `loose` or `away` when not drawn there.
+        far end `above`, `below`, `loose` or `away` when not drawn there,
+        except a Bluetooth proxy elsewhere: it hears, it is no way out.
         Each with what leans on it, `behind`. `nodes`: what a line ends at
         that is no device, named once. `home_ends`: the devices where a
         network reaches Home Assistant. `busiest`: the key of the line the
@@ -70,14 +71,17 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         The home is read anew at every ask, from memory: no network is
         asked anything. Ask again on a tick of `spook/xray/subscribe` that
-        says `links`, `devices`, `floors` or `areas`.
+        says `links`, `devices`, `floors` or `areas`. A hop measured again at
+        the same strength ticks nothing: its `measured` moves on at the next
+        ask.
         """
-        if (reading := await async_read_connections(hass)) is None:
+        if (connections := await async_read_connections(hass)) is None:
             connection.send_error(
                 msg["id"], ERR_NOT_LOADED, "Spook is not loaded right now."
             )
             return
 
+        _, reading = connections
         try:
             found = answer(reading, floor=msg.get("floor"), area=msg.get("area"))
         except GoneError:

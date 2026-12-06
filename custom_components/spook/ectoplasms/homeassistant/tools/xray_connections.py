@@ -12,7 +12,6 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 from ....thing_tools import ThingNotFoundError, async_find_thing
-from ....xray import async_get_xray
 from ....xray_connections import GoneError, answer, async_read_connections
 from ....xray_tools import (
     LINK_PROBLEMS,
@@ -306,14 +305,15 @@ class SpookTool(AbstractSpookTool):
             return error(scope)
         floor_id, area_id = scope
 
-        if (reading := await async_read_connections(hass)) is None:
+        if (connections := await async_read_connections(hass)) is None:
             return error("Spook is not loaded right now.")
+
+        model, reading = connections
         try:
             found = answer(reading, floor=floor_id, area=area_id)
         except GoneError:
             return error("That floor or room is not there any more.")
 
-        model = await async_get_xray(hass).async_index()
         data = _data(model, found, args["limit"])
         if floor_id is not None:
             data["leaves"] = {
