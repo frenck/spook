@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta
 import threading
+import time
 from typing import TYPE_CHECKING, Any, override
 from unittest.mock import patch
 
@@ -70,6 +71,10 @@ _GAP_END = 30
 
 #: The hours the hour after the gap covers: five missing, and its own.
 _COVERED = 6
+
+#: How many times the recorder fails an adjustment before it lands, in the
+#: test of the tries it queues again.
+_TRIES_THAT_FAIL = 4
 
 #: How many jumps the listing test asks for.
 _LISTED = 3
@@ -712,7 +717,7 @@ async def test_the_oldest_five_minutes_kept_are_never_a_start(
     )
 
     assert result.error
-    assert "oldest the recorder still keeps" in result.data["error"]
+    assert "the oldest it still keeps" in result.data["error"]
 
     # Their change is the whole sum, so they would be the busiest five
     # minutes of their hour. The ones that did change are pointed at.
@@ -989,22 +994,26 @@ async def test_an_adjustment_queued_again_is_held_past_the_wait(
 async def test_a_retry_after_the_wait_ran_out_is_still_held_for(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, meter: str
 ) -> None:
-    """Test a try the recorder queues again behind the barrier keeps it held.
+    """Test the tries the recorder queues again keep the statistic held.
 
     The recorder is busy past the wait. Then the adjustment fails on a
-    locked database: the recorder queues it again, behind the barrier
-    Spook lets go after. The statistic stays held until the try ran.
+    locked database four times: each time the recorder waits a moment and
+    queues it again, behind the barrier that passed. The statistic stays
+    held until the fifth try landed.
     """
     tries: list[bool] = []
-    second_try = threading.Event()
+    fifth_try = threading.Event()
+    at_the_fifth = threading.Event()
     adjust = recorder_statistics.adjust_statistics
 
     def _adjust(*args: Any) -> bool:
         tries.append(True)
-        if len(tries) == 1:
-            # What it returns after a retryable error: not finished.
+        if len(tries) < _TRIES_THAT_FAIL + 1:
+            # What it does after a retryable error: waits, and is not done.
+            time.sleep(0.2)
             return False
-        second_try.wait(10)
+        at_the_fifth.set()
+        fifth_try.wait(10)
         return adjust(*args)
 
     gate = _Gate()
@@ -1012,6 +1021,7 @@ async def test_a_retry_after_the_wait_ran_out_is_still_held_for(
     with (
         patch.object(recorder_statistics, "adjust_statistics", _adjust),
         patch.object(adjust_statistic, "ADJUSTMENT_TAKES_AT_MOST", 0.5),
+        patch.object(adjust_statistic, "_READ_AGAIN_AFTER", 0.05),
     ):
         result = await call(
             _NAME,
@@ -1024,16 +1034,16 @@ async def test_a_retry_after_the_wait_ran_out_is_still_held_for(
         assert result.error
         assert "did not get to it" in result.data["error"]
 
-        # The barrier Spook let go after passes, with the second try behind it.
-        first_barrier = hass.data[_STILL_LANDING][meter]
+        # Four tries failed, every barrier before the fifth passed.
         gate.through.set()
-        await asyncio.wait_for(first_barrier, 10)
-        await hass.async_block_till_done()
+        assert await hass.async_add_executor_job(at_the_fifth.wait, 10)
+        await asyncio.sleep(0.5)
         assert meter in hass.data.get(_STILL_LANDING, {})
 
-        second_try.set()
+        fifth_try.set()
         await _async_let_go(hass, meter)
 
+    assert len(tries) == _TRIES_THAT_FAIL + 1
     assert await _async_change_in(hass, _LEAPT) == _TYPICAL
 
 
@@ -1068,7 +1078,7 @@ async def test_a_read_back_that_fails_says_it_may_have_landed(
     assert "Nothing was changed" not in result.data["error"]
     assert await _async_change_in(hass, _LEAPT) == _TYPICAL
 
-    # Held until what the recorder has queued now is done.
+    # Held until the hour shows it: it does.
     await _async_let_go(hass, meter)
     assert _STILL_LANDING not in hass.data
 
@@ -1098,7 +1108,7 @@ async def test_the_first_hour_is_never_a_jump_nor_a_start(
         adjustment=UNDO_JUMP,
     )
     assert result.error
-    assert "first the recorder holds" in result.data["error"]
+    assert "from 0: it is the first it holds" in result.data["error"]
 
     # Nor does it count for what is typical of the hours after it.
     preview = await call(
@@ -1172,6 +1182,135 @@ async def test_a_gap_across_the_start_of_the_days_looked_at_is_no_jump(
     ]
     # No third jump: what is left is typical, the hour after the gap too.
     assert [jump["times_typical"] for jump in listing.data["jumps"][2:]] == [1.0]
+
+
+async def test_an_hour_after_a_row_without_a_sum_is_never_a_jump_nor_a_start(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the hour the recorder counts from 0, after a row without a sum.
+
+    The last row before the day looked at has no sum. The recorder then
+    counts the change of the first hour in it from 0, the way it does for
+    the very first hour: it is the whole sum.
+    """
+    first_looked_at, no_sum = 23, _HOURS
+    hass.states.async_set(
+        _METER, "1000", {"unit_of_measurement": "kWh", "state_class": "total"}
+    )
+    rows: list[dict[str, Any]] = [
+        {"start": _hour(_HOURS + 1), "state": 0.0, "sum": 0.0},
+        {"start": _hour(no_sum), "state": 0.0, "sum": None},
+    ]
+    rows.extend(
+        {
+            "start": _hour(hours_ago),
+            "state": _sum_at(hours_ago),
+            "sum": _sum_at(hours_ago),
+        }
+        for hours_ago in range(first_looked_at, 0, -1)
+    )
+    async_import_statistics(hass, _METADATA, rows)
+    await async_wait_recording_done(hass)
+    assert await _async_change_in(hass, first_looked_at) == _sum_at(first_looked_at)
+
+    listing = await call(
+        _NAME, hass_admin_user, statistic_id=_METER, days=1, limit=_LISTED
+    )
+    listed = [jump["start"] for jump in listing.data["jumps"]]
+    assert listed[:2] == [_hour(_LEAPT).isoformat(), _hour(_DROPPED).isoformat()]
+    assert _hour(first_looked_at).isoformat() not in listed
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=_METER,
+        start_time=_hour(first_looked_at).isoformat(),
+        days=1,
+        adjustment=1.0,
+    )
+    assert result.error
+    assert "from 0" in result.data["error"]
+
+
+async def test_hours_without_a_sum_first_count_from_the_first_with_one(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the first hour with a sum, after hours without, is no jump nor start.
+
+    The recorder counts it from 0, as if it were the very first: its change
+    is the whole sum.
+    """
+    first_with_a_sum = _HOURS - 2
+    hass.states.async_set(
+        _METER, "1000", {"unit_of_measurement": "kWh", "state_class": "total"}
+    )
+    rows: list[dict[str, Any]] = [
+        {"start": _hour(hours_ago), "state": 0.0, "sum": None}
+        for hours_ago in range(_HOURS, first_with_a_sum, -1)
+    ]
+    rows.extend(
+        {
+            "start": _hour(hours_ago),
+            "state": _sum_at(hours_ago),
+            "sum": _sum_at(hours_ago),
+        }
+        for hours_ago in range(first_with_a_sum, 0, -1)
+    )
+    async_import_statistics(hass, _METADATA, rows)
+    await async_wait_recording_done(hass)
+    assert await _async_change_in(hass, first_with_a_sum) == _sum_at(first_with_a_sum)
+
+    listing = await call(_NAME, hass_admin_user, statistic_id=_METER, limit=_LISTED)
+    listed = [jump["start"] for jump in listing.data["jumps"]]
+    assert _hour(first_with_a_sum).isoformat() not in listed
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=_METER,
+        start_time=_hour(first_with_a_sum).isoformat(),
+        adjustment=UNDO_JUMP,
+    )
+    assert result.error
+    assert "from 0" in result.data["error"]
+
+
+async def test_five_minutes_without_a_sum_first_count_from_the_first_with_one(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, meter: str
+) -> None:
+    """Test the first five minutes with a sum, after some without, are no start."""
+    leapt = _hour(_LEAPT)
+    rows = [
+        {"start": leapt + timedelta(minutes=minute), "state": 0.0, "sum": None}
+        for minute in (0, 5)
+    ]
+    rows.extend(
+        {
+            "start": leapt + timedelta(minutes=minute),
+            "state": _sum_at(_LEAPT),
+            "sum": _sum_at(_LEAPT),
+        }
+        for minute in range(10, 60, 5)
+    )
+    get_instance(hass).async_import_statistics(_METADATA, rows, StatisticsShortTerm)
+    await async_wait_recording_done(hass)
+    first_with_a_sum = timedelta(minutes=10)
+    assert await _async_change_in(hass, _LEAPT, first_with_a_sum) == _sum_at(_LEAPT)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=(leapt + first_with_a_sum).isoformat(),
+        adjustment=1.0,
+    )
+    assert result.error
+    assert "five minutes" in result.data["error"]
+    assert "from 0" in result.data["error"]
+
+    # Nor what the listing points at: the hour moves them all alike.
+    listing = await call(_NAME, hass_admin_user, statistic_id=meter, limit=1)
+    assert "five_minute_start" not in listing.data["jumps"][0]
 
 
 async def test_a_preview_after_a_gap_longer_than_the_days_looked_at(
@@ -1302,10 +1441,18 @@ async def test_a_solar_meter_after_a_gap_in_the_sun_is_no_jump(
     assert preview.data["typical_change_over_hours_covered"] == made
 
 
+@pytest.mark.parametrize("unit_class", ["temperature", None])
 async def test_an_adjustment_in_a_unit_with_an_offset_is_refused(
-    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    unit_class: str | None,
 ) -> None:
-    """Test +1 °C of a sum kept in °F is refused, not written as +33.8 °F."""
+    """Test +1 °C of a sum kept in °F is refused, not written as +33.8 °F.
+
+    Also without a unit class: the recorder then goes by the unit it keeps
+    the statistic in.
+    """
     rows = []
     total = 0.0
     for hours_ago in range(_HOURS, 0, -1):
@@ -1313,7 +1460,7 @@ async def test_an_adjustment_in_a_unit_with_an_offset_is_refused(
         rows.append({"start": _hour(hours_ago), "state": total, "sum": total})
     async_import_statistics(
         hass,
-        {**_METADATA, "unit_class": "temperature", "unit_of_measurement": "°F"},
+        {**_METADATA, "unit_class": unit_class, "unit_of_measurement": "°F"},
         rows,
     )
     await async_wait_recording_done(hass)
@@ -1346,6 +1493,7 @@ async def test_an_hour_that_did_not_change_is_not_taken_for_landed(
     with (
         patch.object(AdjustStatisticsTask, "run", _fail),
         patch.object(adjust_statistic, "ADJUSTMENT_TAKES_AT_MOST", 1),
+        patch.object(adjust_statistic, "HELD_AT_MOST", 2),
     ):
         result = await call(
             _NAME,
@@ -1356,6 +1504,10 @@ async def test_an_hour_that_did_not_change_is_not_taken_for_landed(
             confirm=True,
         )
 
-    assert result.error
-    assert "does not show it" in result.data["error"]
-    assert await _async_change_in(hass, _LEAPT) == _LEAP
+        assert result.error
+        assert "does not show it" in result.data["error"]
+        assert await _async_change_in(hass, _LEAPT) == _LEAP
+
+        # Never shown: held until the time runs out, and then let go.
+        assert meter in hass.data[_STILL_LANDING]
+        await _async_let_go(hass, meter)

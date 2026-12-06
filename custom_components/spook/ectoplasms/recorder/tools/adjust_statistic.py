@@ -11,7 +11,7 @@ from statistics import median
 from typing import TYPE_CHECKING, Any, Final, cast, override
 
 import probatio
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from homeassistant.components.energy.data import async_get_manager
@@ -22,6 +22,7 @@ from homeassistant.components.recorder.db_schema import (
     StatisticsShortTerm,
 )
 from homeassistant.components.recorder.statistics import (
+    STATISTIC_UNIT_TO_UNIT_CONVERTER,
     UNIT_CLASS_TO_UNIT_CONVERTER,
     get_display_unit,
     get_last_statistics,
@@ -48,6 +49,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+    from homeassistant.util.unit_conversion import BaseUnitConverter
 
 #: The adjustment that takes a jump out: its hour gets the typical change.
 UNDO_JUMP: Final = "undo_jump"
@@ -93,9 +95,12 @@ _STILL_LANDING: HassKey[dict[str, asyncio.Future[None]]] = HassKey(
 #: raised it logs, and gives up on.
 ADJUSTMENT_TAKES_AT_MOST: Final = 30
 
-#: How many times the recorder may have queued an adjustment again, after
-#: Spook stopped waiting, before Spook lets go of the statistic anyway.
-RETRIES_WAITED_FOR: Final = 3
+#: How long a statistic is held at most, from the confirm, while the hour
+#: does not show the adjustment. The recorder queues an adjustment again
+#: for as long as the database stays locked, with no limit of its own. Long
+#: enough for a busy MariaDB or MySQL, short enough that a statistic is not
+#: kept from the person over an adjustment that failed for good.
+HELD_AT_MOST: Final = 600
 
 #: How long to give the recorder between two reads of an hour that does not
 #: show the adjustment yet, so Spook does not keep it busy with reads.
@@ -227,43 +232,36 @@ def _typical_covered(
     )
 
 
-def _oldest(
+def _counted_from(
     hass: HomeAssistant,
     statistic_id: str,
-    table: type[Statistics | StatisticsShortTerm],
-) -> float | None:
-    """Return the start of the oldest row kept of a statistic. In the recorder.
+    rows: list[dict[str, Any]],
+    first: datetime,
+    table: type[Statistics | StatisticsShortTerm] = Statistics,
+) -> tuple[float | None, float | None]:
+    """Return where the recorder counts the rows read from. In the recorder.
 
-    The recorder works out the change of a row from the row before it. The
-    oldest has none, so it counts from 0, and its change is the whole sum.
-    For the five minutes that is the oldest the purge left, for the hours
-    the very first.
+    The start of the last row before them: it works out the change of the
+    first row read from that one, also when rows are missing in between,
+    so those are in that change too. And the start of the row read it
+    counts from 0, if any: the first with a sum, when there is no row
+    before it, like the very first hour or the oldest five minutes the
+    purge left, or that row has no sum. Its change is the whole sum.
     """
     with session_scope(hass=hass, read_only=True) as session:
-        oldest: float | None = session.execute(
-            select(func.min(table.start_ts))
+        last = session.execute(
+            select(table.start_ts, table.sum)
             .join(StatisticsMeta, table.metadata_id == StatisticsMeta.id)
             .where(StatisticsMeta.statistic_id == statistic_id)
-        ).scalar_one()
-    return oldest
+            .where(table.start_ts < first.timestamp())
+            .order_by(table.start_ts.desc())
+            .limit(1)
+        ).first()
 
-
-def _last_hour_before(
-    hass: HomeAssistant, statistic_id: str, before: datetime
-) -> float | None:
-    """Return the start of the last hour kept of a statistic before then. In the recorder.
-
-    The recorder works out the change of the first hour read from it, also
-    when hours are missing in between: those are in that change too.
-    """
-    with session_scope(hass=hass, read_only=True) as session:
-        last: float | None = session.execute(
-            select(func.max(Statistics.start_ts))
-            .join(StatisticsMeta, Statistics.metadata_id == StatisticsMeta.id)
-            .where(StatisticsMeta.statistic_id == statistic_id)
-            .where(Statistics.start_ts < before.timestamp())
-        ).scalar_one()
-    return last
+    if last is not None and last.sum is not None:
+        return last.start_ts, None
+    from_zero = next((row["start"] for row in rows if row["sum"] is not None), None)
+    return (None if last is None else last.start_ts), from_zero
 
 
 def _changes(
@@ -292,37 +290,55 @@ def _read_jumps(
     if not statistic["has_sum"]:
         return statistic
 
+    hours = _changes(hass, statistic_id, start, end, "hour")
+    hour_before, from_zero = _counted_from(hass, statistic_id, hours, start)
+
+    # The recorder keeps these for days only, so often for part of it.
+    five_minutes = _changes(hass, statistic_id, start, end, "5minute")
     return {
         **statistic,
-        "hours": _changes(hass, statistic_id, start, end, "hour"),
-        "hour_before": _last_hour_before(hass, statistic_id, start),
-        # The recorder keeps these for days only, so often for part of it.
-        "five_minutes": _changes(hass, statistic_id, start, end, "5minute"),
-        "oldest_hour": _oldest(hass, statistic_id, Statistics),
-        "oldest_five_minutes": _oldest(hass, statistic_id, StatisticsShortTerm),
+        "hours": hours,
+        "hour_before": hour_before,
+        "from_zero": from_zero,
+        "five_minutes": five_minutes,
+        "five_minutes_from_zero": _counted_from(
+            hass, statistic_id, five_minutes, start, StatisticsShortTerm
+        )[1],
     }
 
 
 def _hours_before(
-    hass: HomeAssistant,
-    statistic_id: str,
-    hours: list[dict[str, Any]],
-    first: datetime,
-) -> tuple[list[dict[str, Any]], float | None, float | None]:
-    """Return the hours before one that tell what is typical. In the recorder.
+    hours: list[dict[str, Any]], hour_before: float | None, from_zero: float | None
+) -> tuple[list[dict[str, Any]], float | None]:
+    """Return the hours before one that tell what is typical.
 
     With the start of the last row before that hour, also when it is
-    before the first hour read, and of the very first hour.
+    before the first hour read.
     """
-    hour_before = _last_hour_before(hass, statistic_id, first)
     covered = _every_hour_covered(hours, hour_before)
 
-    # The first hour is the whole sum: no say in what is typical.
-    oldest_hour = _oldest(hass, statistic_id, Statistics)
+    # The hour counted from 0 is the whole sum: no say in what is typical.
     typical = [
-        row for row in _one_hour_each(hours, covered) if row["start"] != oldest_hour
+        row for row in _one_hour_each(hours, covered) if row["start"] != from_zero
     ]
-    return typical, max(covered, default=hour_before), oldest_hour
+    return typical, max(covered, default=hour_before)
+
+
+def _five_minutes_at(
+    hass: HomeAssistant, statistic_id: str, start_time: datetime
+) -> tuple[dict[str, Any] | None, float | None]:
+    """Return the five minutes that start then, and whether they count from 0.
+
+    In the recorder. The second is their start when the recorder counts
+    their change from 0.
+    """
+    rows = _changes(
+        hass, statistic_id, start_time, start_time + _FIVE_MINUTES, "5minute"
+    )
+    _, from_zero = _counted_from(
+        hass, statistic_id, rows, start_time, StatisticsShortTerm
+    )
+    return (rows[0] if rows else None), from_zero
 
 
 def _read_moment(
@@ -342,19 +358,17 @@ def _read_moment(
     hour = start_time.replace(minute=0)
     first = hour - timedelta(days=days)
     hours = _changes(hass, statistic_id, first, hour + _HOUR, "hour")
+    hour_before, from_zero = _counted_from(hass, statistic_id, hours, first)
     this_hour = (
         hours.pop() if hours and hours[-1]["start"] == hour.timestamp() else None
     )
-    hours, previous, oldest_hour = _hours_before(hass, statistic_id, hours, first)
+    hours, previous = _hours_before(hours, hour_before, from_zero)
 
-    five_minutes = None
-    oldest_five_minutes = None
-    if start_time != hour:
-        rows = _changes(
-            hass, statistic_id, start_time, start_time + _FIVE_MINUTES, "5minute"
-        )
-        five_minutes = rows[0] if rows else None
-        oldest_five_minutes = _oldest(hass, statistic_id, StatisticsShortTerm)
+    five_minutes, five_minutes_from_zero = (
+        (None, None)
+        if start_time == hour
+        else _five_minutes_at(hass, statistic_id, start_time)
+    )
 
     latest = get_last_statistics(
         hass, 1, statistic_id, convert_units=True, types={"sum"}
@@ -365,8 +379,8 @@ def _read_moment(
         "hour": this_hour,
         "hours_covered": _hours_covered(hour.timestamp(), previous),
         "five_minutes": five_minutes,
-        "oldest_hour": oldest_hour,
-        "oldest_five_minutes": oldest_five_minutes,
+        "from_zero": from_zero,
+        "five_minutes_from_zero": five_minutes_from_zero,
         "latest_sum": (latest.get(statistic_id) or [{}])[0].get("sum"),
     }
 
@@ -422,15 +436,15 @@ def _checked(
 def _busiest_five_minutes(statistic: dict[str, Any]) -> dict[float, dict[str, Any]]:
     """Return per hour the five minutes that changed most, where those are kept.
 
-    Not in the hour of the oldest kept: the recorder counts their change
-    from 0, so it is the whole sum, and the purge took the five minutes
-    before them. The jump of that hour may be among those, and the busiest
+    Not in the hour of the five minutes the recorder counts from 0, like
+    the oldest kept: their change is the whole sum, and the purge took the
+    five minutes before them. The jump of that hour may be among those, and the busiest
     of what is left is then an ordinary five minutes. Starting from those
     puts a new jump in the five-minute graph. Starting from the hour moves
     every five minutes kept of it alike, and leaves that graph as it is.
     """
-    oldest = statistic["oldest_five_minutes"]
-    cut_into = None if oldest is None else oldest - oldest % 3600
+    from_zero = statistic["five_minutes_from_zero"]
+    cut_into = None if from_zero is None else from_zero - from_zero % 3600
 
     busiest: dict[float, dict[str, Any]] = {}
     for row in statistic["five_minutes"]:
@@ -469,7 +483,7 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     hours = [
         row
         for row in statistic["hours"]
-        if row["change"] is not None and row["start"] != statistic["oldest_hour"]
+        if row["change"] is not None and row["start"] != statistic["from_zero"]
     ]
     if not hours:
         return {"total_hours": 0, "jumps": []}
@@ -522,6 +536,19 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     return {"total_hours": len(hours), "jumps": jumps}
 
 
+def _converter(statistic: dict[str, Any]) -> type[BaseUnitConverter] | None:
+    """Return the unit converter the recorder adjusts a statistic with.
+
+    The one of its unit class, when that knows the unit it is kept in.
+    Otherwise the one of that unit, also without a unit class.
+    """
+    statistic_unit = statistic["statistic_unit"]
+    converter = UNIT_CLASS_TO_UNIT_CONVERTER.get(statistic["unit_class"])
+    if converter is not None and statistic_unit in converter.VALID_UNITS:
+        return converter
+    return STATISTIC_UNIT_TO_UNIT_CONVERTER.get(statistic_unit)
+
+
 def _in_display_unit(
     statistic: dict[str, Any], adjustment: float, unit: str | None
 ) -> float | str:
@@ -532,7 +559,7 @@ def _in_display_unit(
     """
     display_unit = statistic["unit"]
     statistic_unit = statistic["statistic_unit"]
-    converter = UNIT_CLASS_TO_UNIT_CONVERTER.get(statistic["unit_class"])
+    converter = _converter(statistic)
 
     # The recorder converts the adjustment to the unit it keeps the
     # statistic in as a value, not as a change: with the offset of a unit
@@ -668,32 +695,79 @@ def _let_go(hass: HomeAssistant, statistic_id: str) -> None:
         hass.data.pop(_STILL_LANDING, None)
 
 
-def _let_go_once_passed(
-    hass: HomeAssistant,
-    statistic_id: str,
-    barrier: asyncio.Future[None],
-    retries: int = RETRIES_WAITED_FOR,
-) -> None:
-    """Hold a statistic until a barrier passed, also when nobody waits any more.
+def _shows(planned: _Adjustment, change: float | None) -> bool:
+    """Return whether the change of the hour is the one it is after.
 
-    Unless something holds it by another barrier by then. An adjustment
-    the recorder failed to write, like on a locked MariaDB or MySQL
-    database, it queues again: behind this barrier. Held by a next one,
-    then, which the try queued again is ahead of. That many times.
+    Nearer to the change it is after than to the one it was: an adjustment
+    small next to the hour is within the tolerance of both, and an hour
+    that did not change is no proof.
     """
+    before = planned.seen["hour"]["change"]
+    expected = before + planned.shown
+    return (
+        change is not None
+        and math.isclose(change, expected, rel_tol=1e-6, abs_tol=1e-6)
+        and abs(change - expected) < abs(change - before)
+    )
+
+
+async def _async_change_now(
+    hass: HomeAssistant, planned: _Adjustment
+) -> float | str | None:
+    """Return the change of the hour now, or why Spook could not read it."""
+    after = await _async_ask(
+        hass,
+        _read_moment,
+        planned.statistic_id,
+        planned.start_time,
+        planned.days,
+        nothing_done=_READ_IT_AGAIN,
+    )
+    if isinstance(after, str):
+        return after
+    return ((after or {}).get("hour") or {}).get("change")
+
+
+def _let_go_once_shown(
+    hass: HomeAssistant,
+    planned: _Adjustment,
+    barrier: asyncio.Future[None],
+    held_until: float,
+) -> None:
+    """Hold a statistic until its hour shows the adjustment, also unwatched.
+
+    The recorder queues an adjustment it failed to write, like on a locked
+    MariaDB or MySQL database, again: behind the barrier that passed, for
+    as long as that goes on. So after each barrier the hour is read, and
+    held by the next one while it does not show it. Up to `held_until`.
+    """
+    statistic_id = planned.statistic_id
     _hold(hass, statistic_id, barrier)
 
-    def _passed(_: asyncio.Future[None]) -> None:
-        if hass.data.get(_STILL_LANDING, {}).get(statistic_id) is not barrier:
-            return
-        if retries:
-            _let_go_once_passed(
-                hass, statistic_id, async_queue_barrier(hass), retries - 1
-            )
-            return
+    async def _async_hold(barrier: asyncio.Future[None]) -> None:
+        while True:
+            await asyncio.wait({barrier}, timeout=held_until - hass.loop.time())
+            if hass.data.get(_STILL_LANDING, {}).get(statistic_id) is not barrier:
+                return
+            if not barrier.done() or hass.loop.time() >= held_until:
+                break
+
+            # A read that fails is no proof it landed.
+            change = await _async_change_now(hass, planned)
+            if not isinstance(change, str) and _shows(planned, change):
+                break
+
+            await asyncio.sleep(_READ_AGAIN_AFTER)
+            barrier = async_queue_barrier(hass)
+            _hold(hass, statistic_id, barrier)
+
         _let_go(hass, statistic_id)
 
-    barrier.add_done_callback(_passed)
+    # Home Assistant cancels it when it stops, before the recorder does:
+    # nothing is held over a restart.
+    hass.async_create_background_task(
+        _async_hold(barrier), f"spook_adjust_statistic_hold_{statistic_id}"
+    )
 
 
 def _not_landed_yet(
@@ -714,7 +788,7 @@ def _not_landed_yet(
         )
     return (
         f"{why} Spook refuses another adjustment of {statistic_id} until the "
-        f"recorder has worked through what it has queued now. {_READ_IT_AGAIN}"
+        f"hour shows it, for {HELD_AT_MOST // 60} minutes at most. {_READ_IT_AGAIN}"
     )
 
 
@@ -737,12 +811,13 @@ def _not_readable(
             f"{start_time.isoformat()}. An hour gets its statistics once it "
             "is over. Nothing was changed."
         )
-    if seen["hour"]["start"] == seen["oldest_hour"]:
+    if seen["hour"]["start"] == seen["from_zero"]:
         return (
-            f"The hour of {start_time.isoformat()} is the first the recorder "
-            f"holds of {statistic_id}. With none before it, it counts its "
-            "change from 0, so it shows the whole sum, not what the meter did "
-            "then. Start from a later hour. Nothing was changed."
+            f"The recorder counts the change of the hour of "
+            f"{start_time.isoformat()} from 0: it is the first it holds of "
+            f"{statistic_id} with a sum, or the one before it has none. So "
+            "it shows the whole sum, not what the meter did then. Start from "
+            "a later hour. Nothing was changed."
         )
     if start_time.minute and (
         seen["five_minutes"] is None or seen["five_minutes"]["change"] is None
@@ -753,14 +828,15 @@ def _not_readable(
         )
     if (
         start_time.minute
-        and seen["five_minutes"]["start"] == seen["oldest_five_minutes"]
+        and seen["five_minutes"]["start"] == seen["five_minutes_from_zero"]
     ):
         return (
-            f"The five minutes of {start_time.isoformat()} are the oldest the "
-            f"recorder still keeps of {statistic_id}. With none before them, "
-            "it counts their change from 0, so it shows the whole sum, not "
-            "what the meter did then. Start from the hour, or from later five "
-            "minutes. Nothing was changed."
+            "The recorder counts the change of the five minutes of "
+            f"{start_time.isoformat()} from 0: they are the oldest it still "
+            f"keeps of {statistic_id} with a sum, or the ones before them "
+            "have none. So they show the whole sum, not what the meter did "
+            "then. Start from the hour, or from later five minutes. Nothing "
+            "was changed."
         )
     return None
 
@@ -882,10 +958,11 @@ class SpookTool(AbstractSpookTool):
         "statistics graphs read, for good: the only undo is adjusting back. "
         "Show the preview to the person. Only after they agree, call again "
         "with confirm set to that token. It refuses when the hour changed "
-        "since, and while an earlier adjustment of the statistic has not "
-        "landed yet. Never start from the first hour of a statistic, nor "
-        "from the oldest five minutes kept: the recorder counts their change "
-        "from 0. Refused for a statistic "
+        "since, and while an earlier adjustment of the statistic does not "
+        "show in its hour yet, for ten minutes at most. Never start from the "
+        "first hour of a statistic with a sum, nor from the oldest five "
+        "minutes kept, nor right after a row without a sum: the recorder "
+        "counts their change from 0. Refused for a statistic "
         "without a sum, like a temperature."
     )
     prompt_hint = (
@@ -1062,12 +1139,15 @@ class SpookTool(AbstractSpookTool):
         # says the recorder got to it: a failed adjustment is queued again,
         # behind that barrier.
         _hold(hass, planned.statistic_id, barrier)
+        held_until = hass.loop.time() + HELD_AT_MOST
         try:
-            return await self._async_wait_for_it(hass, planned, described, barrier)
+            return await self._async_wait_for_it(
+                hass, planned, described, barrier, held_until
+            )
         except BaseException:
             # Nobody waits any more, like for a conversation that was
-            # stopped: held until what the recorder has queued now is done.
-            _let_go_once_passed(hass, planned.statistic_id, async_queue_barrier(hass))
+            # stopped: held until the hour shows it.
+            _let_go_once_shown(hass, planned, async_queue_barrier(hass), held_until)
             raise
 
     async def _async_wait_for_it(
@@ -1076,11 +1156,11 @@ class SpookTool(AbstractSpookTool):
         planned: _Adjustment,
         described: dict[str, Any],
         barrier: asyncio.Future[None],
+        held_until: float,
     ) -> ToolResult:
         """Wait for the hour to show the adjustment, barrier after barrier."""
         statistic_id = planned.statistic_id
-        before = planned.seen["hour"]["change"]
-        expected = before + planned.shown
+        expected = planned.seen["hour"]["change"] + planned.shown
         deadline = hass.loop.time() + ADJUSTMENT_TAKES_AT_MOST
         change: float | None = None
         got_to_it = False
@@ -1090,33 +1170,18 @@ class SpookTool(AbstractSpookTool):
             # once it passed, also after Spook stopped waiting.
             await asyncio.wait({barrier}, timeout=deadline - hass.loop.time())
             if not barrier.done():
-                _let_go_once_passed(hass, statistic_id, barrier)
+                _let_go_once_shown(hass, planned, barrier, held_until)
                 return error(
                     _not_landed_yet(statistic_id, change, expected, got_to_it=got_to_it)
                 )
             got_to_it = True
 
-            after = await _async_ask(
-                hass,
-                _read_moment,
-                statistic_id,
-                planned.start_time,
-                planned.days,
-                nothing_done=_READ_IT_AGAIN,
-            )
-            if isinstance(after, str):
-                _let_go_once_passed(hass, statistic_id, async_queue_barrier(hass))
-                return error(f"The recorder got to the adjustment, and then {after}")
+            change = await _async_change_now(hass, planned)
+            if isinstance(change, str):
+                _let_go_once_shown(hass, planned, async_queue_barrier(hass), held_until)
+                return error(f"The recorder got to the adjustment, and then {change}")
 
-            # Nearer to the change it is after than to the one it was: an
-            # adjustment small next to the hour is within the tolerance of
-            # both, and an hour that did not change is no proof.
-            change = ((after or {}).get("hour") or {}).get("change")
-            if (
-                change is not None
-                and math.isclose(change, expected, rel_tol=1e-6, abs_tol=1e-6)
-                and abs(change - expected) < abs(change - before)
-            ):
+            if _shows(planned, change):
                 _let_go(hass, statistic_id)
                 return ToolResult(
                     data={
@@ -1134,7 +1199,7 @@ class SpookTool(AbstractSpookTool):
             # Not there yet: the recorder may have queued it again, behind
             # the barrier that passed. Held by the next one.
             if (left := deadline - hass.loop.time()) <= 0:
-                _let_go_once_passed(hass, statistic_id, async_queue_barrier(hass))
+                _let_go_once_shown(hass, planned, async_queue_barrier(hass), held_until)
                 return error(
                     _not_landed_yet(statistic_id, change, expected, got_to_it=True)
                 )
