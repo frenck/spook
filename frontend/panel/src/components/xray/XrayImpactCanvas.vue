@@ -10,7 +10,8 @@
  * drawn the answer does not back: no line to a place I am not sure of.
  *
  * The lines follow where the places are drawn, measured once they are,
- * and again when the page changes size.
+ * and again when the page or the column of places changes size: a name
+ * that wraps differently moves every card under it.
  */
 import {
   computed,
@@ -54,6 +55,7 @@ const t = useStrings();
 
 const canvas = useTemplateRef<HTMLElement>("canvas");
 const anchor = useTemplateRef<HTMLElement>("anchor");
+const places = useTemplateRef<HTMLElement>("places");
 
 interface Line {
   key: string;
@@ -127,6 +129,9 @@ onMounted(() => {
   if (typeof ResizeObserver !== "undefined" && canvas.value) {
     observer = new ResizeObserver(() => measure());
     observer.observe(canvas.value);
+    if (places.value) {
+      observer.observe(places.value);
+    }
   }
 });
 onBeforeUnmount(() => observer?.disconnect());
@@ -233,7 +238,7 @@ const legend = computed(() =>
         </ul>
       </section>
 
-      <div class="flex flex-col gap-5 py-2">
+      <div ref="places" class="flex flex-col gap-5 py-2">
         <section
           v-for="group in reading.groups"
           :key="group.key"
