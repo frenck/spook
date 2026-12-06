@@ -7,14 +7,34 @@
  *
  * As tall as `xray-uses-layout.ts` says: the same sizes and gaps.
  */
+import { computed } from "vue";
+import { useStrings } from "../../composables/strings";
+import { useHass } from "../../hass";
 import type { DrawnDevice } from "../../xray";
 import type { UsesHome } from "../../xray-uses";
 import { CHIP_GAP_X, CHIP_GAP_Y } from "../../xray-uses-layout";
+import { thingSentence } from "../../xray-uses-words";
 
-defineProps<{
+const props = defineProps<{
   devices: readonly DrawnDevice[];
   reading: UsesHome;
 }>();
+const t = useStrings();
+const hass = useHass();
+
+const language = computed(() => hass.value.language || "en");
+
+// Three lights in a room are three of the same icon: on hover, each says
+// which one it is and what uses it.
+const titleOf = (device: DrawnDevice) =>
+  t("xray.uses.list.thing", {
+    device: device.name,
+    said: thingSentence(
+      props.reading.things.get(device.id)!,
+      language.value,
+      t,
+    ),
+  });
 </script>
 
 <template>
@@ -29,6 +49,7 @@ defineProps<{
       class="xray-uses-chip"
       :data-use="reading.marks.get(device.id)"
       :data-xray-uses-thing="device.id"
+      :title="titleOf(device)"
     >
       <UIcon :name="reading.things.get(device.id)!.icon" class="size-3.5" />
       <span

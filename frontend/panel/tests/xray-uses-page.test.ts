@@ -158,6 +158,18 @@ describe("the Who uses it lens", () => {
     ).toEqual(["5"]);
   });
 
+  it("says on hover which thing an icon is and what uses it: lights look alike", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=who_uses",
+    );
+
+    const lamp = tile(wrapper, "kitchen").find("[data-xray-uses-thing=lamp]");
+    expect(lamp.attributes("title")).toContain('"device":"Lamp"');
+    expect(lamp.attributes("title")).toContain("xray.uses.side.used_by");
+  });
+
   it("leads the foot of a room with what uses something in it, in a neutral tone", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(
