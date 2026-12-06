@@ -48,7 +48,8 @@ const ROOM_HEAD = 50;
 const ROOM_GAP = 14;
 /** At most this many slots side by side in a room, besides its lane. */
 const MOST_COLUMNS = 3;
-const STRIP_HEIGHT = 52;
+/** At least: words that wrap make a strip or the band taller, see `FloorSizes`. */
+export const STRIP_HEIGHT = 52;
 const BAND_HEIGHT = 92;
 /** The room every line along the channel under the rooms gets. */
 const TRACK = 9;
@@ -188,9 +189,27 @@ export const roundedPath = (points: Point[]): string => {
   return d;
 };
 
+/**
+ * How tall what says something on a floor is drawn: the strip of the floors
+ * above, the one of those below, and the band under them. Its words wrap,
+ * never cut off, so the page measures them and lays the floor out again.
+ * Never less than the room the floor keeps for them.
+ */
+export interface FloorSizes {
+  above?: number;
+  below?: number;
+  band?: number;
+}
+
 /** Lays one floor out. */
-export const layoutFloor = (floor: FloorConnections): FloorPicture => {
+export const layoutFloor = (
+  floor: FloorConnections,
+  sizes: FloorSizes = {},
+): FloorPicture => {
   const homeEnds = new Set(floor.homeEnds);
+  const aboveHeight = Math.max(STRIP_HEIGHT, sizes.above ?? 0);
+  const belowHeight = Math.max(STRIP_HEIGHT, sizes.below ?? 0);
+  const bandHeight = Math.max(BAND_HEIGHT, sizes.band ?? 0);
 
   // The lane is the floor's main mesh: the network with the most hops
   // between two devices here. Its routers and where it reaches Home
@@ -307,7 +326,7 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
       (line.from.kind === "above" || line.to.kind === "above") &&
       showsCount(line),
   );
-  const top = floor.above ? STRIP_HEIGHT + (countedUp ? UP_GAP : GAP) : 0;
+  const top = floor.above ? aboveHeight + (countedUp ? UP_GAP : GAP) : 0;
   /** The top of the lane's row: every room's lane on it. */
   const laneTop = top + ROOM_HEAD + mostAbove * SLOT_HEIGHT;
   const rowTop = (row: number) => laneTop + row * SLOT_HEIGHT;
@@ -458,11 +477,11 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
 
   // Under the rooms: the floors below, then what has no floor, then each
   // node without a device.
-  const bandTop = belowTop + (floor.below ? STRIP_HEIGHT + GAP : 0);
+  const bandTop = belowTop + (floor.below ? belowHeight + GAP : 0);
   let bandX = 0;
   let loose: Box | undefined;
   if (floor.loose) {
-    loose = { x: bandX, y: bandTop, width: BAND_WIDTH, height: BAND_HEIGHT };
+    loose = { x: bandX, y: bandTop, width: BAND_WIDTH, height: bandHeight };
     bandX += BAND_WIDTH + GAP;
   }
   const nodes: PlacedNode[] = floor.nodes.map((node) => {
@@ -470,22 +489,22 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
       x: bandX,
       y: bandTop,
       width: BAND_WIDTH,
-      height: BAND_HEIGHT,
+      height: bandHeight,
     };
     bandX += BAND_WIDTH + GAP;
     return {
       node,
       ...box,
-      at: [box.x + 36, box.y + BAND_HEIGHT / 2] as Point,
+      at: [box.x + 36, box.y + bandHeight / 2] as Point,
     };
   });
   const hasBand = loose !== undefined || nodes.length > 0;
 
   const width = Math.max(roomsWidth, bandX - GAP);
   const height = hasBand
-    ? bandTop + BAND_HEIGHT
+    ? bandTop + bandHeight
     : floor.below
-      ? belowTop + STRIP_HEIGHT
+      ? belowTop + belowHeight
       : roomsBottom;
 
   /**
@@ -625,7 +644,7 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
     const there = from ? line.to : line.from;
     let out: Point[] | undefined;
     if (there.kind === "above" && floor.above) {
-      out = outOf(hereId, true, [here.x, STRIP_HEIGHT]);
+      out = outOf(hereId, true, [here.x, aboveHeight]);
     } else if (there.kind === "below" && floor.below) {
       out = outOf(hereId, false, [here.x, belowTop]);
     } else if (there.kind === "loose" && loose) {
@@ -648,8 +667,8 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
   const pills: Point[] = [];
   /** The tops and bottoms of the strips, for a count to stay off. */
   const stripRows = [
-    ...(floor.above ? [[0, STRIP_HEIGHT]] : []),
-    ...(floor.below ? [[belowTop, belowTop + STRIP_HEIGHT]] : []),
+    ...(floor.above ? [[0, aboveHeight]] : []),
+    ...(floor.below ? [[belowTop, belowTop + belowHeight]] : []),
   ];
   /** Whether a count there would cover a name, an icon, a strip or another count. */
   const free = ([x, y]: Point) =>
@@ -773,11 +792,9 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
     lines,
     home,
     homeLines,
-    above: floor.above
-      ? { x: 0, y: 0, width, height: STRIP_HEIGHT }
-      : undefined,
+    above: floor.above ? { x: 0, y: 0, width, height: aboveHeight } : undefined,
     below: floor.below
-      ? { x: 0, y: belowTop, width, height: STRIP_HEIGHT }
+      ? { x: 0, y: belowTop, width, height: belowHeight }
       : undefined,
     loose,
     nodes,

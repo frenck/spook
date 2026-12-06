@@ -15,6 +15,7 @@ import meshBridge from "virtual:spook-icon/mesh-bridge";
 import meshNetwork from "virtual:spook-icon/mesh-network";
 import smartPlug from "virtual:spook-icon/smart-plug";
 import thread from "virtual:spook-icon/thread";
+import threadBorderRouter from "virtual:spook-icon/thread-border-router";
 import xray from "virtual:spook-icon/xray";
 import { defineComponent, h, markRaw, type Component } from "vue";
 
@@ -57,6 +58,14 @@ export const XRAY_ICON = spookIcon("xray", xray);
 /** `spook:thread`: the Thread network, in X-ray's Connections lens. */
 export const THREAD_ICON = spookIcon("thread", thread);
 
+/**
+ * `spook:thread-border-router`: where Thread reaches Home Assistant, in
+ * X-ray's Connections lens.
+ */
+export const THREAD_BORDER_ROUTER_ICON = spookIcon(
+  "thread-border-router",
+  threadBorderRouter,
+);
 /** `spook:mesh-network`: the Connections lens of X-ray. */
 export const MESH_NETWORK_ICON = spookIcon("mesh-network", meshNetwork);
 

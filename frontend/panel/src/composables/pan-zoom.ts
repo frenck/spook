@@ -85,6 +85,22 @@ export const fitView = (picture: Size, box: Size, top?: number): View => {
   };
 };
 
+/**
+ * The scale `fitWidth` opens a picture this wide at, in a box this wide.
+ * What wraps to the width that is in view can wrap to this: it does not
+ * change while the picture pans or zooms.
+ */
+export const fitScale = (
+  options: { smallest: number; largest: number },
+  pictureWidth: number,
+  boxWidth: number,
+): number =>
+  clamp(
+    (boxWidth - 2 * FIT_MARGIN) / pictureWidth,
+    options.smallest,
+    options.largest,
+  );
+
 /** Room around a spot a fit keeps in view, for what is drawn there. */
 const KEEP_ROOM = 80;
 
@@ -101,11 +117,7 @@ const KEEP_ROOM = 80;
 export const fitWidth =
   (options: { top: number; smallest: number; largest: number }) =>
   (picture: Size, box: Size, keep?: { x: number; y: number }): View => {
-    const scale = clamp(
-      (box.width - 2 * FIT_MARGIN) / picture.width,
-      options.smallest,
-      options.largest,
-    );
+    const scale = fitScale(options, picture.width, box.width);
 
     let y = options.top;
     if (keep) {

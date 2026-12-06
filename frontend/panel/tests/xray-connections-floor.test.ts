@@ -547,6 +547,67 @@ describe("one floor", () => {
   });
 });
 
+describe("what wraps on one floor", () => {
+  it("grows the strip above to what its words need, and moves the rooms down", () => {
+    const { overview, home } = house();
+    const found = answer(LINKS);
+    const connections = readConnections(home, overview, found);
+    const floor = readFloor(home, overview, found, connections, "down")!;
+    const plain = layoutFloor(floor);
+    const wrapped = layoutFloor(floor, { above: 100 });
+
+    expect(wrapped.above!.height).toBe(100);
+    const down = 100 - plain.above!.height;
+    expect(wrapped.rooms[0]!.y - plain.rooms[0]!.y).toBe(down);
+    expect(wrapped.height - plain.height).toBe(down);
+  });
+
+  it("grows the strip below to what its words need, and the floor with it", () => {
+    const { overview, home } = house();
+    const found = answer(LINKS);
+    const connections = readConnections(home, overview, found);
+    const floor = readFloor(home, overview, found, connections, "up")!;
+    const plain = layoutFloor(floor);
+    const wrapped = layoutFloor(floor, { below: 90 });
+
+    expect(wrapped.below!.height).toBe(90);
+    expect(wrapped.below!.y).toBe(plain.below!.y);
+    expect(wrapped.height - plain.height).toBe(90 - plain.below!.height);
+  });
+
+  it("never makes a strip or the band smaller than the room it keeps", () => {
+    const { overview, home } = house();
+    const found = answer(LINKS);
+    const connections = readConnections(home, overview, found);
+    const floor = readFloor(home, overview, found, connections, "down")!;
+
+    expect(layoutFloor(floor, { above: 10, below: 10, band: 10 })).toEqual(
+      layoutFloor(floor),
+    );
+  });
+
+  it("grows a node without a device with the band, its line still coming in over its icon", () => {
+    const floor = read([
+      link("hallway_plug", null, {
+        protocol: "thread",
+        entry_id: "thread-entry",
+        to_node: "router-1",
+        to_name: "Living-Room",
+        to_home: true,
+        behind: ["hallway_plug"],
+      }),
+    ])!;
+    const picture = layoutFloor(floor, { band: 150 });
+    const [node] = picture.nodes;
+
+    expect(node!.height).toBe(150);
+    expect(node!.at[1]).toBe(node!.y + 75);
+    const ends = picture.lines[0]!.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+    // The line comes in at the top of the node's box, over its icon.
+    expect(ends.slice(-2)).toEqual([node!.at[0], node!.y]);
+  });
+});
+
 /** Every count on a floor's picture is clear of what it could cover. */
 const checkCounts = (picture: ReturnType<typeof layoutFloor>) => {
   const counted = picture.lines.filter(

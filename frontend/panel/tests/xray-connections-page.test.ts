@@ -268,6 +268,41 @@ describe("the Connections lens on the whole home", () => {
     expect(wrapper.find("[data-xray-network=zigbee]").exists()).toBe(true);
   });
 
+  it("gives a border router without a device a place, and the line to it an end", async () => {
+    const fake = kitchen();
+    const thread = {
+      protocol: "thread",
+      source: "matter",
+      entry_id: "matter-entry",
+      known_from: "hearing",
+    } as const;
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      links: [
+        link("plug", "", {
+          ...thread,
+          to: null,
+          to_node: "br-1",
+          to_name: "Kitchen border router",
+          to_home: true,
+        }),
+        link("sensor", "plug", { ...thread, known_from: "child" }),
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    const nodes = wrapper.find("[data-xray-nodes]");
+    expect(nodes.text()).toContain("Kitchen border router");
+    expect(nodes.text()).toContain("connections.nodes.title>");
+    expect(nodes.text()).toContain("connections.nodes.home");
+    expect(
+      wrapper.findAll("[data-xray-backbone] path.xray-backbone"),
+    ).toHaveLength(1);
+  });
+
   it("shows one network on its own, and all again", async () => {
     const { hass } = kitchen();
     const { wrapper } = await mountPanel(

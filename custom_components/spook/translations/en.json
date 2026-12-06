@@ -8838,6 +8838,12 @@
           "text": "I read Zigbee, Z-Wave, Thread and Matter, and Bluetooth. None of them is set up here, or they have nothing to tell yet.",
           "rooms": "Back to Rooms"
         },
+        "nodes": {
+          "title": "Only on the network",
+          "text": "Home Assistant has no device for these, so I cannot give them a room.",
+          "home": "Reaches Home Assistant",
+          "on": "On {network}"
+        },
         "floor": {
           "label": "{floor}, and how its devices reach Home Assistant",
           "open": "{floor}: how its devices reach Home Assistant",
