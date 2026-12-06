@@ -22,6 +22,7 @@ import re
 from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple
 
 from homeassistant.components import automation, lovelace, script
+from homeassistant.const import ENTITY_MATCH_ALL
 from homeassistant.core import HassJob, callback
 from homeassistant.helpers import (
     area_registry as ar,
@@ -1704,6 +1705,9 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: The entity registry IDs a step's `target` names a script it runs
     #: by. Which entity has one is asked when answering, like for a key.
     calls_by_registry_id: frozenset[str] = frozenset()
+    #: Whether a step runs every script, with `entity_id: all`. Which
+    #: those are is asked when answering.
+    calls_every_script: bool = False
     #: Whether a template picks an action it calls when it runs.
     calls_worked_out: bool = False
 
@@ -1803,6 +1807,7 @@ async def async_read_automation_or_script(
         calls=called.by_entity_id,
         calls_by_key=called.by_key,
         calls_by_registry_id=called.by_registry_id,
+        calls_every_script=called.every_script,
         calls_worked_out=called.worked_out,
     )
 
@@ -1822,6 +1827,7 @@ class _ScriptsCalled(NamedTuple):
     by_key: frozenset[str]
     by_registry_id: frozenset[str]
     worked_out: bool
+    every_script: bool = False
 
 
 def _scripts_called(entity: Any) -> _ScriptsCalled:
@@ -1846,6 +1852,7 @@ def _scripts_called(entity: Any) -> _ScriptsCalled:
     by_key: set[str] = set()
     by_registry_id: set[str] = set()
     worked_out = False
+    every_script = False
     for step in _steps_in(loaded.sequence):
         action = _text_of(
             next((step[key] for key in _ACTION_KEYS if key in step), None)
@@ -1867,6 +1874,7 @@ def _scripts_called(entity: Any) -> _ScriptsCalled:
             targeted = _scripts_targeted(step)
             called |= targeted.by_entity_id
             by_registry_id |= targeted.by_registry_id
+            every_script |= targeted.every_script
             worked_out |= targeted.worked_out
 
     return _ScriptsCalled(
@@ -1874,6 +1882,7 @@ def _scripts_called(entity: Any) -> _ScriptsCalled:
         frozenset(by_key),
         frozenset(by_registry_id),
         worked_out=worked_out,
+        every_script=every_script,
     )
 
 
@@ -1948,8 +1957,13 @@ def _scripts_in(value: Any, *, registry_ids_count: bool) -> _ScriptsCalled:
 
     By entity ID, or by entity registry ID where `registry_ids_count`:
     which entity that is, and whether it is a script, is asked when
-    answering.
+    answering. `all`, in any case and as the whole value, is every script.
     """
+    if isinstance(value, str) and value.lower() == ENTITY_MATCH_ALL:
+        return _ScriptsCalled(
+            frozenset(), frozenset(), frozenset(), worked_out=False, every_script=True
+        )
+
     found: set[str] = set()
     registry_ids: set[str] = set()
     templated = False

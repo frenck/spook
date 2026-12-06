@@ -1526,9 +1526,15 @@ def _async_calls(
         if (entry := entity_registry.entities.get_entry(registry_id)) is not None
         and entry.domain == script.DOMAIN
     }
+    # `entity_id: all` runs every script loaded when it runs.
+    every_script = (
+        {place_id for kind, place_id in usages.places if kind == script.DOMAIN}
+        if place.calls_every_script
+        else set()
+    )
 
     calls: list[dict[str, Any]] = []
-    for script_id in sorted(place.calls | by_key | by_registry_id):
+    for script_id in sorted(place.calls | by_key | by_registry_id | every_script):
         called_place = usages.places.get((script.DOMAIN, script_id))
         switched_off = entity_registry.async_get(script_id)
         if switched_off is not None and switched_off.disabled_by is None:

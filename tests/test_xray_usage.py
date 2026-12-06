@@ -771,6 +771,24 @@ async def test_only_a_script_a_step_runs_is_called(
             True,
             id="templated key",
         ),
+        pytest.param(
+            {"target": {"entity_id": "all"}},
+            ["script.start", "script.stop"],
+            False,
+            id="all in target",
+        ),
+        pytest.param(
+            {"data": {"entity_id": "ALL"}},
+            ["script.start", "script.stop"],
+            False,
+            id="all in any case",
+        ),
+        pytest.param(
+            {"data": {"entity_id": "none"}},
+            [],
+            False,
+            id="none",
+        ),
     ],
 )
 async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
@@ -783,7 +801,7 @@ async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
     """Test the entity ID that counts is the one Home Assistant takes.
 
     On the step over the target, the target over the data, and
-    `data_template` over `data`.
+    `data_template` over `data`. `all` runs every script.
     """
     calls, unsure = await _calls(hass, [{"action": "script.turn_on", **start}])
 
