@@ -27,6 +27,9 @@ import type { XrayImpact } from "@spook/shared/websocket/xray-impact";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
 import type { LocalIconCleaned } from "@spook/shared/websocket/local-icons-clean";
+import type { IconifySet } from "@spook/shared/websocket/iconify-sets";
+import type { IconifyResults } from "@spook/shared/websocket/iconify-search";
+import type { IconifyIcon } from "@spook/shared/websocket/iconify-icon";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -492,6 +495,16 @@ export const homeAssistant = (
     /** Set to make `spook/local_icons/update` and `delete` fail with this. */
     refuseLocalIconChange: undefined as
       { code: string; message: string } | undefined,
+    /** What `spook/iconify/sets` answers. */
+    iconifySets: [] as IconifySet[],
+    /** What `spook/iconify/search` answers, by page. */
+    iconifyPages: [] as IconifyResults[],
+    /** What `spook/iconify/icon` answers, by icon. */
+    iconifyIcons: {} as Record<string, IconifyIcon>,
+    /** Every question to Iconify, in order, without its `type`. */
+    iconifyAsked: [] as Record<string, unknown>[],
+    /** Set to make every `spook/iconify/` command fail with this error. */
+    refuseIconify: undefined as { code: string; message: string } | undefined,
     /** Every image uploaded, by ID, like Home Assistant's image upload. */
     images: {} as Record<string, { name: string; content_type: string }>,
     /** Set to make an image upload fail with this HTTP status. */
@@ -834,6 +847,27 @@ export const homeAssistant = (
           icon.name = message.new_name;
         }
         return { icon: structuredClone(icon) };
+      }
+      case "spook/iconify/sets":
+      case "spook/iconify/search":
+      case "spook/iconify/icon": {
+        const asked: Record<string, unknown> = { ...message };
+        state.iconifyAsked.push(asked);
+        if (state.refuseIconify) {
+          throw state.refuseIconify;
+        }
+        if (message.type === "spook/iconify/sets") {
+          return { sets: structuredClone(state.iconifySets) };
+        }
+        if (message.type === "spook/iconify/search") {
+          const page = state.iconifyPages[Number(message.page ?? 0)];
+          return structuredClone(page ?? { icons: [], more: false });
+        }
+        const icon = state.iconifyIcons[String(message.icon)];
+        if (!icon) {
+          throw { code: "iconify_not_found", message: "No such icon" };
+        }
+        return structuredClone(icon);
       }
       case "spook/local_icons/delete":
         if (state.refuseLocalIconChange) {
