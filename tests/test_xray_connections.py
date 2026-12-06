@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -343,3 +345,28 @@ def test_a_line_of_no_known_moment_has_no_age() -> None:
     found = answer(read(_home(), links))
 
     assert found["lines"][0]["measured"] == unknown
+
+
+def test_folding_nothing_keeps_the_cases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a recording with nothing in it never empties the cases."""
+    spec = importlib.util.spec_from_file_location(
+        "xray_connections_cases_script",
+        Path(__file__).parents[1] / "script" / "xray_connections_cases.py",
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    cases = tmp_path / "cases.json"
+    cases.write_text("kept")
+    monkeypatch.setattr(script, "CASES", cases)
+    (tmp_path / "record").mkdir()
+    (tmp_path / "record" / "empty.jsonl").write_text("")
+
+    for folder in (tmp_path / "record", tmp_path / "missing"):
+        with pytest.raises(SystemExit, match="Nothing was recorded"):
+            script.fold(folder)
+
+    assert cases.read_text() == "kept"

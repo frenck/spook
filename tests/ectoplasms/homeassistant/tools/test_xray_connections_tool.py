@@ -213,3 +213,21 @@ async def test_names_the_devices_that_only_listen(hass: HomeAssistant) -> None:
 
     assert data["listen_only_total"] == 1
     assert [row["id"] for row in data["listen_only"]] == [house.sensor]
+
+
+async def test_says_a_box_measured_a_weak_way(hass: HomeAssistant) -> None:
+    """Test a weak way a box measured says so: no last message, the box's word.
+
+    An Overkiz box says how the signal between it and a device is, which is
+    not how well a last message arrived.
+    """
+    placed_house(hass)
+    reading = await async_read_connections(hass)
+    assert reading is not None
+    found = answer(reading)
+    found["weak"] = [{**found["weak"][0], "kind": "signal", "box": True}]
+    model = await async_get_xray(hass).async_index()
+
+    data = connections_data(model, found, 10)
+
+    assert data["weak"][0]["box"] is True

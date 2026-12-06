@@ -123,6 +123,7 @@ def _weak(model: Model, way: dict[str, Any]) -> JsonObjectType:
         "via": way["via"],
         "broke_at": way["broke_at"],
         "status": way["status"],
+        "box": way["box"],
         "leaning_total": len(way["leaning"] or []),
     }
 
@@ -247,6 +248,8 @@ class SpookTool(AbstractSpookTool):
         "(an area on no floor), counted in `leaves`. `weak` are the weak "
         "ways in, weakest first: `kind` `link` a weak hop, `signal` a last "
         "message that arrived weakly, `tried` one that did not get there. "
+        "A `signal` with `box` is a box's word on the signal between it and "
+        "the device, like an Overkiz box: no last message, never a route. "
         "A bridge's word like `unreachable` or `issue` is no weak way in: "
         "it cannot tell a lamp switched off at the wall from a lost one. "
         "`probably` says a hop was worked out from who hears whom. "

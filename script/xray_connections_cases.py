@@ -79,6 +79,9 @@ def fold(folder: Path) -> None:
             if key in cases and cases[key]["answer"] != recorded["answer"]:
                 sys.exit(f"Case {key} was answered two ways.")
             cases[key] = case
+    # An empty or missing recording would leave the backend nothing to match.
+    if not cases:
+        sys.exit(f"Nothing was recorded in {folder}: the cases stay as they are.")
     _save({"overviews": overviews, "links": links, "cases": cases})
 
 
