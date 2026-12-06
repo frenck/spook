@@ -173,8 +173,9 @@ class OverkizLinks(LinkReader):
         registry = dr.async_get(self.hass)
         gateways: set[str] = set()
         # One signal per registered device: the parts of one, like the two
-        # halves of a thermostat, share it. The one with the word wins.
-        signals: dict[str, tuple[tuple[bool, bool], Signal]] = {}
+        # halves of a thermostat, share it. The box says per part whether it
+        # is available: a part it reaches wins, then the one with the word.
+        signals: dict[str, tuple[tuple[bool, bool, bool], Signal | None]] = {}
         listen_only: set[str] = set()
         for device in devices.values():
             identifier = getattr(device, "identifier", None)
@@ -185,10 +186,6 @@ class OverkizLinks(LinkReader):
                 raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
 
             gateways.add(gateway)
-            # Its box is down, and says what it heard before.
-            if gateway in unreachable:
-                continue
-
             network = _NETWORKS.get(protocol) if isinstance(protocol, str) else None
             if protocol != _RTS and network is None:
                 continue
@@ -203,20 +200,27 @@ class OverkizLinks(LinkReader):
                 continue
 
             if network is None:
-                # RTS: nothing comes back to hear.
+                # RTS: nothing comes back to hear. That is how it works, also
+                # while its box is down.
                 listen_only.add(registered.id)
+                continue
+
+            # Its box is down, and says what it heard before.
+            if gateway in unreachable:
                 continue
 
             found = self._signal(device, network, base_url, registered.id)
             known = signals.get(base_url)
-            if found is not None and (known is None or found[0] > known[0]):
+            if known is None or found[0] > known[0]:
                 signals[base_url] = found
 
         if gateways and gateways <= unreachable:
             raise CouldNotReadError(PROBLEM_HUB_UNREACHABLE)
 
         return Found(
-            signals=tuple(signal for _, signal in signals.values()),
+            signals=tuple(
+                signal for _, signal in signals.values() if signal is not None
+            ),
             listen_only=tuple(sorted(listen_only)),
         )
 
@@ -236,13 +240,16 @@ class OverkizLinks(LinkReader):
 
     def _signal(
         self, device: Any, network: str, node: str, device_id: str
-    ) -> tuple[tuple[bool, bool], Signal] | None:
-        """Return one device's signal, and how much it says: its word, its number.
+    ) -> tuple[tuple[bool, bool, bool], Signal | None]:
+        """Return one device's signal, and how much it says.
+
+        Whether the box reaches it first, then its word, then its number.
 
         A negative number is dBm. Any other is the box's own level, from 0
         to 100: no unit, and no dBm to give. A device the box cannot reach
-        has neither: what it said before is not now. None for a device that
-        says nothing of how it is heard, and is not out of reach either.
+        has neither: what it said before is not now. No signal for a part
+        that says nothing of how it is heard, and is not out of reach either:
+        it still keeps its device reachable.
         """
         states = getattr(device, "states", None)
         word = _state(states, _WORD)
@@ -250,12 +257,12 @@ class OverkizLinks(LinkReader):
         says = (isinstance(word, str), number is not None)
         unreachable = self._unreachable(device, states)
         if says == (False, False) and not unreachable:
-            return None
+            return (True, *says), None
 
         if unreachable:
             word = number = None
         dbm = number is not None and number < 0
-        return says, Signal(
+        return (not unreachable, *says), Signal(
             protocol=network,
             source=OVERKIZ,
             entry_id=self.entry.entry_id,

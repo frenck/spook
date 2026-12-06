@@ -311,6 +311,50 @@ async def test_a_device_the_box_cannot_reach(
         assert (signal.status, signal.strength, signal.value) == (None, MEDIUM, 58)
 
 
+@pytest.mark.parametrize("reachable_first", [True, False])
+async def test_a_part_the_box_cannot_reach(
+    hass: HomeAssistant,
+    readers: XrayLinks,
+    reachable_first: bool,  # noqa: FBT001
+) -> None:
+    """Test a part that cannot be reached never hides a part that can.
+
+    The box says per part whether it is available. A device is reachable
+    while any part of it is, whichever part comes first.
+    """
+    gone = device(KITCHEN_BLINDS, word="good", number=90, available=False)
+    there = device(f"{KITCHEN_BLINDS}#2", word="low")
+    Overkiz(hass, [there, gone] if reachable_first else [gone, there])
+
+    found = await readers.async_read()
+
+    signal = _signal(found, KITCHEN_BLINDS)
+    assert (signal.status, signal.strength) == (None, WEAK)
+
+
+async def test_a_silent_part_the_box_reaches(
+    hass: HomeAssistant, readers: XrayLinks
+) -> None:
+    """Test a part the box reaches keeps its device reachable, even silent.
+
+    It says nothing of how it is heard, so there is no signal to give: but
+    the device is not out of reach either.
+    """
+    Overkiz(
+        hass,
+        [
+            device(KITCHEN_BLINDS, word="good", number=90, available=False),
+            device(f"{KITCHEN_BLINDS}#2"),
+        ],
+    )
+
+    found = await readers.async_read()
+
+    assert [
+        signal.node for signal in found.signals if signal.node == KITCHEN_BLINDS
+    ] == []
+
+
 async def test_a_box_that_cannot_be_reached(
     hass: HomeAssistant, readers: XrayLinks
 ) -> None:
@@ -341,7 +385,11 @@ async def test_a_box_that_cannot_be_reached(
     }
     (source,) = found.sources
     assert source.problem is None
-    assert source.listen_only == (overkiz.devices[PATIO_SHUTTER],)
+    # Listening only is how RTS works, not a word from before: it stays.
+    assert set(source.listen_only) == {
+        overkiz.devices[PATIO_SHUTTER],
+        overkiz.devices[other_rts],
+    }
 
 
 async def test_every_box_that_cannot_be_reached(

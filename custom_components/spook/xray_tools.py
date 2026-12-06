@@ -108,7 +108,7 @@ NETWORKS_DESCRIPTION = (
     "Spook reads seven networks. Zigbee through Zigbee Home Automation: "
     "routes. Zigbee through Zigbee2MQTT: only how well each device's last "
     "message arrived, never a route. Zigbee through Philips Hue: only "
-    "whether the bridge reaches a device, in its own word. Matter and "
+    "whether a device reaches the bridge, in the bridge's word. Matter and "
     "Thread: who hears whom, an end device's parent, and a router "
     "probably straight to a border router it hears; a Wi-Fi device only "
     "how well it hears its access point. "
