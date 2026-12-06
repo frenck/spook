@@ -758,13 +758,14 @@ async def test_a_home_back_from_days_without_rows(
 async def test_not_placed_is_at_most_with_a_meter_without_a_number(
     hass: HomeAssistant, week: list[Day]
 ) -> None:
-    """Test a meter without a number makes `not_placed` at most, never less.
+    """Test a meter without a number sets `not_placed_at_most`.
 
     `not_placed` is the home's always on beyond what the meters' always on
-    adds up to. A load added hour by hour never lowers a day's lowest hour,
-    so the meters' median with the heater is never below it without: the
-    difference with it is at most the one shown. The heater is lowest at
-    another hour than the rest, so the medians do not simply add up.
+    adds up to. On the same full days, a load added hour by hour never
+    lowers a day's lowest hour, so here the meters' median with the heater
+    is not below it without. Not a sure bound in general: counted, a meter
+    can change which days are full. The heater is lowest at another hour
+    than the rest, so the medians do not simply add up.
     """
     _ids, energy = await _home(hass)
 
