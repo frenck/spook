@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from "@nuxt/ui";
 
-const { sections, currentSection, currentGroup } = useDocsNavigation();
+const { sections, currentSection } = useDocsNavigation();
 
 const route = useRoute();
 const { t } = useI18n();
@@ -30,7 +30,7 @@ const compact = (count: number) =>
 
 // Themes and Icons have their own place in the header, so they light up
 // there, and Docs does not.
-const onThemes = computed(() => currentGroup.value?.path === "/themes");
+const onThemes = computed(() => pagePath.value === "/themes");
 const onIcons = computed(() => pagePath.value === "/icons");
 const docs = computed(() =>
   sections.value.find((section) => section.key === "docs"),
