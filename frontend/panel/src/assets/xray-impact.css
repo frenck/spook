@@ -83,9 +83,17 @@
   color: var(--xray-muted);
 }
 
-/* A place that is not working right now: there, quieter. Its line says why. */
-.xray-impact-row[data-off] {
-  opacity: 0.7;
+/*
+ * A place that is not working right now: there, quieter. Its line says why.
+ * Only the icon fades and the name steps down to the line's colour: text
+ * keeps the contrast it needs to be read.
+ */
+.xray-impact-row[data-off] .xray-impact-row-icon {
+  opacity: 0.5;
+}
+
+.xray-impact-row[data-off] [data-xray-impact-name] {
+  color: var(--xray-muted);
 }
 
 a.xray-impact-row:focus-visible {
