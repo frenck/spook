@@ -44,8 +44,8 @@
     },
     {
       "id": "updates",
-      "hash": "753821038e053fe7",
-      "source": "ef8b66361e58018b",
+      "hash": "69a37b7e2d725b8a",
+      "source": "bbaa3f90190e528c",
       "glossary": {
         "Settings": "设置",
         "Create backup": "创建备份",
@@ -67,7 +67,7 @@
         "mapping": "映射"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",

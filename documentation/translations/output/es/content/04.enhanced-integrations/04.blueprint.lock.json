@@ -44,8 +44,8 @@
     },
     {
       "id": "updates",
-      "hash": "5d4773ca542489ed",
-      "source": "ef8b66361e58018b",
+      "hash": "e50ee42896c93072",
+      "source": "bbaa3f90190e528c",
       "glossary": {
         "Settings": "Configuración",
         "Create backup": "Crear copia de seguridad",
@@ -66,7 +66,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",

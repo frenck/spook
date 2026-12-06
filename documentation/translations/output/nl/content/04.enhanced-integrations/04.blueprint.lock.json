@@ -44,8 +44,8 @@
     },
     {
       "id": "updates",
-      "hash": "0337531d08c1f197",
-      "source": "ef8b66361e58018b",
+      "hash": "7196e690b66ecb53",
+      "source": "bbaa3f90190e528c",
       "glossary": {
         "Settings": "Instellingen",
         "Create backup": "Maak back-up",
@@ -63,7 +63,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",

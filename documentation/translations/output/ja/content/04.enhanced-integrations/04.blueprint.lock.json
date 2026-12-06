@@ -44,8 +44,8 @@
     },
     {
       "id": "updates",
-      "hash": "bbf3df7a550137cd",
-      "source": "ef8b66361e58018b",
+      "hash": "e032821505e61b2c",
+      "source": "bbaa3f90190e528c",
       "glossary": {
         "Settings": "設定",
         "Create backup": "バックアップを作成",
@@ -67,7 +67,7 @@
         "mapping": "マッピング"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",

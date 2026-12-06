@@ -44,8 +44,8 @@
     },
     {
       "id": "updates",
-      "hash": "692714088fbddabe",
-      "source": "ef8b66361e58018b",
+      "hash": "4c0548165df28b9b",
+      "source": "bbaa3f90190e528c",
       "glossary": {
         "Settings": "Configurações",
         "Create backup": "Criar backup",
@@ -64,7 +64,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",

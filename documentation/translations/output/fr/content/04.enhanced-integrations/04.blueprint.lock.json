@@ -44,8 +44,8 @@
     },
     {
       "id": "updates",
-      "hash": "7c521342dc64717d",
-      "source": "ef8b66361e58018b",
+      "hash": "9da4ee554510045f",
+      "source": "bbaa3f90190e528c",
       "glossary": {
         "Settings": "Paramètres",
         "Create backup": "Créer une sauvegarde",
@@ -68,7 +68,7 @@
         "mapping": "dictionnaire"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",
