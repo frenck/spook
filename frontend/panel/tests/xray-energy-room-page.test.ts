@@ -223,10 +223,14 @@ describe("a room through the Energy lens", () => {
     const lenses = picture(wrapper).findAll("[data-xray-lens]");
     expect(lenses.map((lens) => lens.attributes("data-xray-lens"))).toEqual([
       "rooms",
+      "connections",
       "energy",
     ]);
     expect(lenses[0]!.attributes("href")).toBe("/xray/area/kitchen");
-    expect(lenses[1]!.attributes("aria-current")).toBe("page");
+    expect(lenses[1]!.attributes("href")).toBe(
+      "/xray/area/kitchen?lens=connections",
+    );
+    expect(lenses[2]!.attributes("aria-current")).toBe("page");
   });
 
   it("offers the same lenses inside a room under Rooms", async () => {
@@ -236,9 +240,10 @@ describe("a room through the Energy lens", () => {
     const lenses = wrapper.findAll("[data-xray-lens]");
     expect(lenses.map((lens) => lens.attributes("data-xray-lens"))).toEqual([
       "rooms",
+      "connections",
       "energy",
     ]);
-    expect(lenses[1]!.attributes("href")).toBe(
+    expect(lenses[2]!.attributes("href")).toBe(
       "/xray/area/kitchen?lens=energy",
     );
   });

@@ -106,6 +106,14 @@
   touch-action: auto;
 }
 
+/*
+ * A canvas inside another, like the picture of a floor over its legend:
+ * the one around it draws the backdrop, once, so the dots run on.
+ */
+.xray-canvas.xray-see-through {
+  background: transparent;
+}
+
 .xray-canvas:focus-visible {
   outline: 2px solid var(--xray-primary);
   outline-offset: -2px;
@@ -538,6 +546,16 @@
   background: var(--xray-panel);
   border: 1px solid var(--xray-border);
   box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.25);
+}
+
+/*
+ * On a room's page, another room: only the devices a line of this room
+ * ends at. Not the room itself, so drawn lighter, like what is elsewhere.
+ */
+.xray-floor-room[data-other] {
+  border: 1.5px dashed var(--xray-border-2);
+  background: color-mix(in oklab, var(--xray-panel) 60%, transparent);
+  box-shadow: none;
 }
 
 /* What is not on this floor: the strip above, the bands below. */

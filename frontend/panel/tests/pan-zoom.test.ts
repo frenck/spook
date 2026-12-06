@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { effectScope, nextTick, ref, shallowRef } from "vue";
 import {
+  FIT_MARGIN,
+  fitCards,
   fitView,
   fitWidth,
   LINE_HEIGHT,
@@ -134,6 +136,64 @@ describe("fitting a floor to the width", () => {
 
     expect(view.y).toBeLessThan(100);
     expect(at).toBe(500 - 80);
+  });
+});
+
+describe("fitting a room and the cards its lines end in", () => {
+  const fit = fitCards({ top: 100, smallest: 12 / 13, largest: 1.15 });
+  /** Three cards of 300, 14 apart: 928 wide. */
+  const cards = [0, 314, 628].map((x) => ({ x, width: 300 }));
+  const picture = { width: 928, height: 400 };
+
+  it("shows every card when the names stay 12 px or more", () => {
+    const view = fit(picture, { width: 1000, height: 800 }, cards);
+    expect(view.x).toBeGreaterThanOrEqual(FIT_MARGIN);
+    expect(view.x + picture.width * view.scale).toBeLessThanOrEqual(
+      1000 - FIT_MARGIN + 0.001,
+    );
+    expect(view.y).toBe(100);
+  });
+
+  it("puts a room with room to spare in the middle", () => {
+    const view = fit(picture, { width: 1200, height: 800 }, cards);
+    expect(view.scale).toBe(1.15);
+    expect(view.x).toBeCloseTo((1200 - picture.width * 1.15) / 2);
+  });
+
+  it("never ends the view on a card that another card crosses", () => {
+    // A node under the rooms ends halfway the second room: that is no
+    // place to stop, or a third of a room shows.
+    const rooms = [
+      { x: 0, width: 380 },
+      { x: 394, width: 156 },
+      { x: 564, width: 156 },
+    ];
+    const node = { x: 0, width: 470 };
+    const view = fit({ width: 720, height: 400 }, { width: 510, height: 800 }, [
+      ...rooms,
+      node,
+    ]);
+    const inView = (510 - 2 * FIT_MARGIN) / view.scale;
+    expect(inView).toBeGreaterThanOrEqual(380);
+    // At most an edge of the second room.
+    expect(inView).toBeLessThan(394 + 156 / 4);
+  });
+
+  it("opens on the room and the whole cards nearest it, never half a card", () => {
+    // 700 wide: all three at 12 px would need 1054.
+    const view = fit(picture, { width: 700, height: 800 }, cards);
+    expect(view.scale).toBeGreaterThanOrEqual(12 / 13);
+    expect(view.x).toBe(FIT_MARGIN);
+    const inView = (700 - 2 * FIT_MARGIN) / view.scale;
+    // The second card ends in view, and the third starts out of it.
+    expect(inView).toBeGreaterThanOrEqual(614);
+    expect(inView).toBeLessThanOrEqual(628);
+  });
+
+  it("opens on the room alone when nothing else fits whole", () => {
+    const view = fit(picture, { width: 300, height: 800 }, cards);
+    expect(view.x).toBe(FIT_MARGIN);
+    expect(view.scale).toBe(12 / 13);
   });
 });
 

@@ -18,6 +18,8 @@ defineProps<{
   floating?: boolean;
   /** Where the other lenses go, for a page only one lens has. */
   away?: string;
+  /** Inside a room: only the lenses that have a page for one. */
+  room?: boolean;
 }>();
 const emit = defineEmits<{ choose: [view: XrayView] }>();
 </script>
@@ -30,6 +32,7 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
     <XrayLenses
       :lens="lens"
       :away="away"
+      :room="room"
       class="xray-float pointer-events-auto max-w-full self-start overflow-x-auto md:col-start-2 md:self-auto"
     />
     <XrayViews
@@ -39,7 +42,12 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
     />
   </div>
   <div v-else class="flex min-w-0 flex-wrap items-center gap-2">
-    <XrayLenses :lens="lens" :away="away" class="max-w-full overflow-x-auto" />
+    <XrayLenses
+      :lens="lens"
+      :away="away"
+      :room="room"
+      class="max-w-full overflow-x-auto"
+    />
     <XrayViews
       :view="view"
       class="sm:ms-auto"

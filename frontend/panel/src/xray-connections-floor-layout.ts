@@ -41,8 +41,11 @@ const HALF_ICON = FLOOR_ICON / 2;
 const ICON_MIDDLE = 33;
 /** From the top of a slot to the middle of the gap over it. */
 const GAP_OVER = -5;
-/** Inside a room, left and right of its slots, and under them. */
-const ROOM_INSET = 10;
+/**
+ * Inside a room, left and right of its slots, and under them. A line in
+ * the gap at the side of a room stays clear of its border.
+ */
+const ROOM_INSET = 22;
 /** The name of a room, over its slots. */
 const ROOM_HEAD = 50;
 const ROOM_GAP = 14;
@@ -54,6 +57,11 @@ const BAND_HEIGHT = 92;
 /** The room every line along the channel under the rooms gets. */
 const TRACK = 9;
 const TRACK_PAD = 12;
+/**
+ * On a room's picture, between the cards and the channel: the count of a
+ * line to another room sits there, on the part of the line that is its own.
+ */
+const COUNT_PAD = 40;
 const BAND_WIDTH = 470;
 const GAP = 22;
 /**
@@ -61,7 +69,7 @@ const GAP = 22;
  * that carries another but not itself. One coming in from elsewhere is that
  * device's own way, nothing to count. Bluetooth is heard, not carried.
  */
-const showsCount = (line: FloorLine): boolean =>
+export const showsCount = (line: FloorLine): boolean =>
   line.protocol !== "bluetooth" &&
   (line.behind.length > 1 ||
     (line.from.kind === "device" && carriesOthers(line)));
@@ -448,12 +456,18 @@ export const layoutFloor = (
   // only the tracks under its own.
   let crossing = 0;
   let leaving = 0;
+  // Which side a device's way to another room leaves it by: a hop into
+  // that device comes in by the other.
+  const exitSide = new Map<string, number>();
   for (const line of floor.lines) {
     const from = line.from.kind === "device" ? at.get(line.from.id) : undefined;
     const to = line.to.kind === "device" ? at.get(line.to.id) : undefined;
     if (from && to) {
       const fromRoom = roomAt.get(`${from.x}:${from.y}`);
       const toRoom = roomAt.get(`${to.x}:${to.y}`);
+      if (fromRoom !== toRoom) {
+        exitSide.set(`${from.x}:${from.y}`, to.x >= from.x ? 1 : -1);
+      }
       if (fromRoom !== toRoom && !clearOnRow([from.x, from.y], [to.x, to.y])) {
         crossing += 1;
       }
@@ -470,10 +484,14 @@ export const layoutFloor = (
   }
   let crossTrack = 0;
   let outTrack = crossing;
-  const trackY = (track: number) => roomsBottom + TRACK_PAD + track * TRACK;
+  const trackPad = floor.own && crossing > 0 ? COUNT_PAD : TRACK_PAD;
+  const trackY = (track: number) => roomsBottom + trackPad + track * TRACK;
   const belowTop =
     roomsBottom +
-    Math.max(GAP, 2 * TRACK_PAD + Math.max(0, crossing + leaving - 1) * TRACK);
+    Math.max(
+      GAP,
+      trackPad + TRACK_PAD + Math.max(0, crossing + leaving - 1) * TRACK,
+    );
 
   // Under the rooms: the floors below, then what has no floor, then each
   // node without a device.
@@ -505,7 +523,10 @@ export const layoutFloor = (
     ? bandTop + bandHeight
     : floor.below
       ? belowTop + belowHeight
-      : roomsBottom;
+      : // The channel under the rooms, when a line runs along it.
+        crossing + leaving > 0
+        ? belowTop
+        : roomsBottom;
 
   /**
    * Between two rooms: down the gap beside the one, along under all the
@@ -566,14 +587,28 @@ export const layoutFloor = (
     }
 
     // To another row: along the gap beside the one, across in the gap
-    // between the rows, and up or down the gap beside the other.
-    const gapX = fx + side * (SLOT_WIDTH / 2) + offset;
+    // between the rows, and up or down the gap beside the other. Right
+    // above or under it: by the side towards the middle of the room, so
+    // the line ends on the device it goes through, apart from a line
+    // that leaves the room by its side.
     const sameColumn = Math.abs(tx - fx) < 1;
+    const lastColumn =
+      fromRoom !== undefined &&
+      fx + SLOT_WIDTH / 2 > fromRoom.x + fromRoom.width - ROOM_INSET - 1;
+    const exit = exitSide.get(`${tx}:${ty}`);
+    const upright = !sameColumn
+      ? side
+      : exit !== undefined
+        ? -exit
+        : lastColumn
+          ? -1
+          : side;
+    const gapX = fx + upright * (SLOT_WIDTH / 2) + offset;
     const backX = sameColumn ? gapX : tx - side * (SLOT_WIDTH / 2) + offset;
     const into = backX > tx ? 1 : -1;
     const y = gapOver(Math.max(fromRow, toRow)) + offset;
     return [
-      [fx + side * HALF_ICON, fy],
+      [fx + upright * HALF_ICON, fy],
       [gapX, fy],
       [gapX, y],
       [backX, y],
@@ -717,8 +752,46 @@ export const layoutFloor = (
       .sort((one, other) => one.away - other.away)
       .map(({ spot }) => spot);
   };
-  const countAt = (points: Point[]): Point => {
-    const spots: Point[] = [];
+  /**
+   * On a room's picture, a line to another room: its count on its own way
+   * up into the device there, between the cards and the channel, where no
+   * other line runs. Not on the channel, where every line to elsewhere
+   * runs side by side.
+   */
+  const farSpot = (line: FloorLine, points: Point[]): Point | undefined => {
+    const own = floor.own;
+    if (own === undefined || crossing === 0) {
+      return undefined;
+    }
+    const far = [line.from, line.to].find(
+      (end) => end.kind === "device" && !own.has(end.id),
+    );
+    const near = [line.from, line.to].find(
+      (end) => end.kind === "device" && own.has(end.id),
+    );
+    const there = far?.kind === "device" ? at.get(far.id) : undefined;
+    if (!there || !near) {
+      return undefined;
+    }
+    const y = roomsBottom + COUNT_PAD / 2;
+    const upright = points
+      .slice(1)
+      .map((point, index) => [points[index]!, point] as const)
+      .filter(
+        ([one, other]) =>
+          one[0] === other[0] &&
+          Math.min(one[1], other[1]) < y &&
+          Math.max(one[1], other[1]) > y,
+      )
+      .sort(
+        ([one], [other]) =>
+          Math.abs(one[0] - there.x) - Math.abs(other[0] - there.x),
+      )[0];
+    return upright ? [upright[0][0], y] : undefined;
+  };
+
+  const countAt = (points: Point[], first?: Point): Point => {
+    const spots: Point[] = first ? [first] : [];
     const runs = points
       .slice(1)
       .map((point, index) => [points[index]!, point] as const);
@@ -766,7 +839,7 @@ export const layoutFloor = (
       line,
       d: roundedPath(points),
       counted,
-      middle: counted ? countAt(points) : points[0]!,
+      middle: counted ? countAt(points, farSpot(line, points)) : points[0]!,
     });
   }
 

@@ -101,6 +101,41 @@ export const fitScale = (
     options.largest,
   );
 
+/**
+ * The view that shows every card of a picture side by side, at `smallest`
+ * or larger. A picture wider than that opens on its first card and the
+ * cards nearest it, each whole: never on half a card. From the top, under
+ * what floats over it, like `fitWidth`.
+ *
+ * Names that stay readable win over a whole card: a first card wider than
+ * the box at `smallest` opens on its start, and pans to the rest.
+ */
+export const fitCards =
+  (options: { top: number; smallest: number; largest: number }) =>
+  (picture: Size, box: Size, cards: { x: number; width: number }[]): View => {
+    const roomy = box.width - 2 * FIT_MARGIN;
+    const first = cards[0];
+    if (first === undefined || roomy / picture.width >= options.smallest) {
+      return fitWidth(options)(picture, box);
+    }
+    const widest = roomy / options.smallest;
+    // A card's end is a place to stop only when no other card goes on
+    // past it, like a node under the rooms ending halfway one.
+    const crossed = (at: number) =>
+      cards.some((card) => card.x < at && at < card.x + card.width);
+    const end = Math.max(
+      first.x + first.width,
+      ...cards
+        .map((card) => card.x + card.width)
+        .filter((cardEnd) => cardEnd <= widest && !crossed(cardEnd)),
+    );
+    return {
+      scale: fitScale(options, end, box.width),
+      x: FIT_MARGIN,
+      y: options.top,
+    };
+  };
+
 /** Room around a spot a fit keeps in view, for what is drawn there. */
 const KEEP_ROOM = 80;
 

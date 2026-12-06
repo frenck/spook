@@ -2,6 +2,7 @@
 /**
  * Beside the Connections lens: how the home talks, in words. Per network,
  * how many devices and how many weak, with the age of its oldest reading.
+ * Then what part of the home has to say, like a room's ways in and out.
  * Then what I cannot see: a hub that keeps its own network, a network I
  * could not read, one that tells how well, not which way.
  */
@@ -207,6 +208,9 @@ const unseen = computed((): Unseen[] => {
         </li>
       </ul>
     </section>
+
+    <!-- Part of the home, like a room: its own rows, after the networks. -->
+    <slot />
 
     <section v-if="unseen.length > 0">
       <h3

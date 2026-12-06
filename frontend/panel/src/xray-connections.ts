@@ -91,7 +91,12 @@ export interface ConnectedDevice {
    * What its network says of it in a word instead of a number, and who
    * says it: like a Hue Bridge that reaches it, or does not.
    */
-  says?: { status: XraySignalStatus; by: string };
+  says?: {
+    status: XraySignalStatus;
+    by: string;
+    /** Not of now: the last word heard, and since when nobody knows. */
+    last: boolean;
+  };
   /**
    * Whether a reading of it says how well it is heard: a link, or a signal
    * that is no bridge's word. Never for a device nothing was read of.
@@ -140,6 +145,12 @@ export interface ProtocolSummary {
   rated: number;
   /** As old as the oldest reading. Undefined without any. */
   measured: XrayMeasured | undefined;
+  /**
+   * Per source of it, like one Zigbee network and one Hue Bridge: how old
+   * its oldest reading is, and the drawn devices it reads. Part of the
+   * home takes the age of only the sources with a device there.
+   */
+  ages?: { measured: XrayMeasured; devices: string[] }[];
   /** The networks of it that could not be read, with why. */
   problems: XrayLinkSource[];
   /** Whether it says which way its devices take, or only how well they are heard. */
@@ -354,7 +365,7 @@ export const isWeak = (strength: XrayLinkStrength | undefined): boolean =>
  * Of every reading, the oldest. Undefined without any. The same `older` as
  * a route on the focus page.
  */
-const oldestOf = (
+export const oldestOf = (
   readings: Iterable<{ measured: XrayMeasured }>,
 ): XrayMeasured | undefined => {
   let oldest: XrayMeasured | undefined;
@@ -531,7 +542,12 @@ export const readConnections = (
   const saysOf = (readings: XraySignal[]): ConnectedDevice["says"] => {
     const said = readings.find((signal) => signal.status != null);
     return said?.status
-      ? { status: said.status, by: titleOf(said.entry_id) }
+      ? {
+          status: said.status,
+          by: titleOf(said.entry_id),
+          // A box never says when, so that says nothing of hearing it now.
+          last: said.measured.at === null && !isBox(said.source),
+        }
       : undefined;
   };
 
@@ -716,12 +732,37 @@ export const readConnections = (
     if (dated !== undefined) {
       datedOldest.set(protocol, dated);
     }
+    const bySource = new Map<string, (typeof readings)[number][]>();
+    for (const reading of readings) {
+      const own = bySource.get(reading.entry_id);
+      if (own === undefined) {
+        bySource.set(reading.entry_id, [reading]);
+      } else {
+        own.push(reading);
+      }
+    }
+    const ages = [...bySource.values()].map((own) => ({
+      measured: oldestOf(own)!,
+      devices: [
+        ...new Set(
+          own
+            .flatMap((reading) =>
+              "device" in reading
+                ? [reading.device]
+                : [reading.from, reading.to],
+            )
+            .map((id) => drawnOf(id))
+            .filter((id) => id !== undefined),
+        ),
+      ],
+    }));
     protocols.push({
       protocol,
       devices: talking.length,
       weak: talking.filter((device) => isWeak(device.strength)).length,
       rated: talking.filter((device) => device.strength != null).length,
       measured: oldestOf(readings),
+      ages,
       problems: sources.filter((source) => source.problem !== null),
       // Bluetooth only says which scanner hears a device: no way to draw.
       routes:

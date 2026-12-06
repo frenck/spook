@@ -61,7 +61,7 @@ export const LENSES: readonly XrayLensItem[] = [
     lens: "connections",
     icon: MESH_NETWORK_ICON,
     live: true,
-    room: false,
+    room: true,
     device: false,
   },
   {

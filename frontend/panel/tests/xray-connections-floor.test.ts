@@ -537,6 +537,46 @@ describe("one floor", () => {
     expect(ends(other!.d)).toEqual(ends(one!.d));
   });
 
+  it("brings a hop into a device by the side its way out does not take", () => {
+    // The hallway on the right this time: its plug goes home to the left,
+    // so a sensor under it comes in from the right, not over that line.
+    const { overview } = house([device("sensor", { name: "Hallway sensor" })]);
+    overview.floors.find((floor) => floor.id === "down")!.areas = [
+      "meter",
+      "hallway",
+    ];
+    const home = readHome(overview);
+    const found = answer([
+      link("hallway_plug", "coordinator", {
+        to_home: true,
+        behind: ["hallway_plug", "sensor"],
+      }),
+      link("sensor", "hallway_plug", { behind: ["sensor"] }),
+    ]);
+    const picture = layoutFloor(
+      readFloor(
+        home,
+        overview,
+        found,
+        readConnections(home, overview, found),
+        "down",
+      )!,
+    );
+    const spot = (id: string) =>
+      picture.devices.find((placed) => placed.device.id === id)!;
+    const plug = spot("hallway_plug");
+    // One column: the sensor right under the plug.
+    expect(spot("sensor").x).toBe(plug.x);
+    expect(spot("coordinator").x).toBeLessThan(plug.x);
+    const hop = picture.lines.find(
+      (placed) =>
+        placed.line.from.kind === "device" && placed.line.from.id === "sensor",
+    )!;
+    const numbers = hop.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+
+    expect(numbers[numbers.length - 2]).toBeGreaterThan(plug.x);
+  });
+
   it("puts every count clear of the icons, the names of the rooms and the strips", () => {
     const { overview, home } = house();
     const found = answer(LINKS);
