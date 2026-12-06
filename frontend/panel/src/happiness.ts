@@ -4,6 +4,7 @@
  * The model does all the arithmetic in Python and sends what it worked out.
  * Nothing here adds up a score: this only orders, groups and names.
  */
+import type { RepairsIssue } from "@spook/shared/repairs";
 import type {
   HappinessCheck,
   HappinessCounts,
@@ -85,6 +86,39 @@ export const lensesOf = (happiness: SpookHappiness): HappinessLens[] => {
  */
 export const checkStrings = (key: string, check: HappinessCheck): string =>
   check.spook_rule ? `rules.${key}` : `happiness.checks.${key}`;
+
+/**
+ * The open issues one of Spook's own rules raised, the way the Repairs
+ * page finds them: every issue ID of a rule starts with the rule's key and
+ * an underscore. Their order stays, so the worst comes first.
+ */
+export const issuesOfRule = (
+  rule: string,
+  issues: readonly RepairsIssue[],
+): RepairsIssue[] =>
+  issues.filter((issue) => issue.issue_id.startsWith(`${rule}_`));
+
+/** Why nothing in a lens counts. */
+export type NotCounting = "could_not_look" | "off" | "ignored" | "not_for_home";
+
+/**
+ * Why nothing in a lens counts, from the counts of a lens without a score:
+ * whatever keeps a check that applies from counting. Without any of those,
+ * every check has nothing to look at: none of them applies to this home,
+ * like the Supervisor's checks on an install without one.
+ */
+export const notCounting = (counts: HappinessCounts): NotCounting => {
+  if (counts.checks_could_not_look > 0) {
+    return "could_not_look";
+  }
+  if (counts.checks_off > 0) {
+    return "off";
+  }
+  if (counts.checks_ignored > 0) {
+    return "ignored";
+  }
+  return "not_for_home";
+};
 
 /** A check of a lens, with its key. */
 export interface KeyedCheck {

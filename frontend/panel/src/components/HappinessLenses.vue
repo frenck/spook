@@ -4,6 +4,7 @@
  * opens its checks in place, below the tiles: one lens at a time, so the
  * page never turns into a wall.
  */
+import type { RepairsIssue } from "@spook/shared/repairs";
 import type {
   HappinessLens,
   SpookHappiness,
@@ -16,12 +17,17 @@ import {
   lensChecks,
   lensDocumentation,
   lensesOf,
+  notCounting,
   type LensChecks,
 } from "../happiness";
 import HappinessCheckRow from "./HappinessCheckRow.vue";
 import PanelCard from "./PanelCard.vue";
 
-const props = defineProps<{ happiness: SpookHappiness }>();
+const props = defineProps<{
+  happiness: SpookHappiness;
+  /** Spook's open issues, for what his own rules found. */
+  issues: readonly RepairsIssue[];
+}>();
 
 const t = useStrings();
 const entity = useEntityStrings();
@@ -48,6 +54,7 @@ const tiles = computed(() =>
       failing: result.failing.length,
       passed: result.counts.checks_passed,
       counted: counted(result.counts),
+      notCounting: notCounting(result.counts),
     };
   }),
 );
@@ -135,6 +142,23 @@ const detail = computed(() => {
         >
           {{ tile.score }}
         </span>
+        <!-- A shape to the number, so 0 and 100 do not look alike. It only
+             takes a colour when the lens has something to look at. -->
+        <UProgress
+          v-if="tile.score !== null"
+          :model-value="tile.score"
+          :max="100"
+          size="sm"
+          :color="tile.failing > 0 ? 'warning' : 'neutral'"
+          :ui="
+            tile.failing > 0
+              ? undefined
+              : { indicator: 'bg-(--ui-text-dimmed)' }
+          "
+          class="my-1 w-full max-w-28"
+          aria-hidden="true"
+          data-lens-bar
+        />
         <span
           v-else
           class="font-display text-[15px] leading-[26px] font-semibold text-dimmed"
@@ -155,7 +179,7 @@ const detail = computed(() => {
                     passed: tile.passed,
                     counted: tile.counted,
                   })
-                : t("happiness.lenses.nothing_counts")
+                : t(`happiness.lenses.not_counting.${tile.notCounting}`)
           }}
         </span>
       </button>
@@ -234,6 +258,7 @@ const detail = computed(() => {
             :key="item.key"
             :check-key="item.key"
             :check="item.check"
+            :issues="issues"
             :show-way="group.key === 'failing'"
           />
         </ul>

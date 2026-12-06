@@ -2,10 +2,9 @@
 /**
  * Overview: how things are, at a glance. Spook's happiness with the home,
  * what would cheer him up most, the lenses it is made of, what he noticed,
- * what Spook found by severity, when it last looked, and which Spook is
+ * what Spook found in one line, when it last looked, and which Spook is
  * running. Once Spook proved itself, and only once, a quiet ask for a star.
  */
-import { SEVERITIES } from "@spook/shared/repairs";
 import { timeAgo } from "@spook/shared/time";
 import { computed } from "vue";
 import HappinessCheer from "../components/HappinessCheer.vue";
@@ -40,7 +39,7 @@ import {
 const hass = useHass();
 const t = useStrings();
 const entity = useEntityStrings();
-const { loaded, problem, counts, ignored } = useSpookIssues();
+const { loaded, problem, counts, open } = useSpookIssues();
 const info = useSpookInfo();
 const {
   loaded: rulesLoaded,
@@ -182,20 +181,10 @@ const lookAgain = async () => {
   }
 };
 
-const cells = computed(() => [
-  ...SEVERITIES.map((severity) => ({
-    key: severity,
-    label: t(`overview.found.${severity}`),
-    value: counts.value[severity],
-    color: severity === "warning" ? "text-warning" : "text-error",
-  })),
-  {
-    key: "ignored",
-    label: t("overview.found.ignored"),
-    value: ignored.value.length,
-    color: "text-highlighted",
-  },
-]);
+// What Spook found, in one line: how much there is to tidy, and how much
+// of it is urgent. Most homes have no critical or error finding at all: a
+// grid with a zero for each said nothing.
+const urgent = computed(() => counts.value.critical + counts.value.error);
 </script>
 
 <template>
@@ -215,24 +204,19 @@ const cells = computed(() => [
       <div class="relative flex flex-wrap items-center gap-5 px-6 py-5.5">
         <SpookGhost :mood="face" :size="64" :light="!dark" class="ghost-glow" />
         <div class="min-w-55 flex-1" data-happiness>
+          <!-- The sentence is the headline: it says the number once. The
+               mood is on the ghost's face, and in words next to him. -->
           <template v-if="hero.kind === 'number'">
-            <div class="mb-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span
-                class="font-display text-[40px] leading-none font-bold tracking-tight text-highlighted tabular-nums"
-                data-number
-              >
-                {{ hero.number }}
-              </span>
-              <span
-                v-if="moodName"
-                class="text-xs tracking-wide text-primary"
-                data-mood-name
-              >
-                {{ moodName }}
-              </span>
+            <div
+              v-if="moodName"
+              class="mb-1 text-sm font-semibold text-primary"
+              data-mood-name
+            >
+              {{ moodName }}
             </div>
             <h2
-              class="mb-1 text-lg font-bold text-highlighted"
+              class="mb-1.5 font-display text-2xl leading-tight font-bold tracking-tight text-highlighted"
+              :data-number="hero.number"
               data-state-title
             >
               {{ t("happiness.hero.number", { number: hero.number }) }}
@@ -304,48 +288,59 @@ const cells = computed(() => [
         <div
           class="flex flex-col items-end gap-2 max-sm:w-full max-sm:items-start"
         >
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              v-if="state !== 'clear'"
-              to="/repairs"
-              :color="state === 'error' ? 'error' : 'neutral'"
-              :variant="state === 'error' ? 'solid' : 'outline'"
-              icon="i-mdi-wrench-outline"
+          <UButton
+            v-if="state !== 'clear'"
+            to="/repairs"
+            :color="state === 'error' ? 'error' : 'neutral'"
+            :variant="state === 'error' ? 'solid' : 'outline'"
+            icon="i-mdi-wrench-outline"
+          >
+            {{ t("overview.show_repairs") }}
+          </UButton>
+          <!-- Looking again is a power tool, not what this page is for: a
+               quiet button next to when Spook last looked. -->
+          <div
+            class="flex items-center gap-1 max-sm:flex-row-reverse max-sm:justify-end"
+          >
+            <!-- Each part whole, and the second on a line of its own when a
+                 phone has no room for both. -->
+            <span
+              class="flex flex-wrap justify-end gap-x-1 text-xs text-muted max-sm:justify-start"
+              data-last-look
             >
-              {{ t("overview.show_repairs") }}
-            </UButton>
+              <template v-if="rulesReady">
+                <span class="whitespace-nowrap">{{ lastLook }}</span>
+                <span v-if="notYet > 0" class="whitespace-nowrap">
+                  ·
+                  {{ t("rule_health.scan.not_looked_yet", { count: notYet }) }}
+                </span>
+              </template>
+              <span v-else-if="rulesProblem">
+                {{ t(`rule_health.scan.problems.${rulesProblem}`) }}
+              </span>
+            </span>
             <UButton
-              color="primary"
-              icon="i-mdi-ghost-outline"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              icon="i-mdi-refresh"
               :loading="scanning"
               loading-icon="i-mdi-loading"
               :disabled="!rulesReady || !canLook || scanning"
+              :aria-label="
+                scanning
+                  ? t('rule_health.scan.looking')
+                  : t('rule_health.scan.look_again')
+              "
+              :title="
+                scanning
+                  ? t('rule_health.scan.looking')
+                  : t('rule_health.scan.look_again')
+              "
               data-scan
               @click="lookAgain"
-            >
-              {{
-                scanning
-                  ? t("rule_health.scan.looking")
-                  : t("rule_health.scan.look_again")
-              }}
-            </UButton>
+            />
           </div>
-          <!-- Each part whole, and the second on a line of its own when a
-               phone has no room for both. -->
-          <span
-            class="flex flex-wrap justify-end gap-x-1 text-xs text-muted max-sm:justify-start"
-            data-last-look
-          >
-            <template v-if="rulesReady">
-              <span class="whitespace-nowrap">{{ lastLook }}</span>
-              <span v-if="notYet > 0" class="whitespace-nowrap">
-                · {{ t("rule_health.scan.not_looked_yet", { count: notYet }) }}
-              </span>
-            </template>
-            <span v-else-if="rulesProblem">
-              {{ t(`rule_health.scan.problems.${rulesProblem}`) }}
-            </span>
-          </span>
           <span
             v-if="info"
             class="text-xs whitespace-nowrap text-muted"
@@ -360,9 +355,13 @@ const cells = computed(() => [
     <template v-if="loaded && !problem && happiness">
       <!-- Only with a number: in a home where nothing counts, nothing
            could cheer him up either. -->
-      <HappinessCheer v-if="happiness.number !== null" :happiness="happiness" />
-      <HappinessLenses :happiness="happiness" />
-      <HappinessNoticed :happiness="happiness" />
+      <HappinessCheer
+        v-if="happiness.number !== null"
+        :happiness="happiness"
+        :issues="open"
+      />
+      <HappinessLenses :happiness="happiness" :issues="open" />
+      <HappinessNoticed :happiness="happiness" :issues="open" />
     </template>
 
     <PanelCard
@@ -370,24 +369,33 @@ const cells = computed(() => [
       :title="t('overview.found.title')"
       icon="i-mdi-ghost-outline"
     >
-      <div class="grid grid-cols-2 sm:grid-cols-4">
-        <div
-          v-for="cell in cells"
-          :key="cell.key"
-          class="border-muted px-5 py-4 max-sm:nth-[n+3]:border-t max-sm:even:border-s sm:not-first:border-s"
-          :data-count="cell.key"
-        >
-          <div
-            class="font-display text-[26px] leading-none font-bold tracking-tight"
-            :class="cell.value > 0 ? cell.color : 'text-dimmed'"
+      <!-- Untidy is not urgent: only what needs you soon gets a colour. -->
+      <RouterLink
+        to="/repairs"
+        class="flex items-center gap-2 px-5 py-4 text-sm text-highlighted transition-colors hover:bg-muted"
+        data-found
+      >
+        <span v-if="open.length === 0" class="text-muted">
+          {{ t("overview.found.nothing") }}
+        </span>
+        <span v-else class="flex flex-wrap gap-x-1.5">
+          <span class="whitespace-nowrap" data-found-tidy>
+            {{ t("overview.found.to_tidy", { count: open.length }) }}
+          </span>
+          <span class="text-muted">·</span>
+          <span
+            v-if="urgent > 0"
+            class="font-semibold whitespace-nowrap text-error"
+            data-found-urgent
           >
-            {{ cell.value }}
-          </div>
-          <div class="mt-1.5 text-xs text-muted">
-            {{ cell.label }}
-          </div>
-        </div>
-      </div>
+            {{ t("overview.found.urgent", { count: urgent }) }}
+          </span>
+          <span v-else class="whitespace-nowrap text-muted">
+            {{ t("overview.found.none_urgent") }}
+          </span>
+        </span>
+        <UIcon name="i-mdi-chevron-right" class="ms-auto size-4 text-muted" />
+      </RouterLink>
       <RouterLink
         v-if="rulesReady && attention > 0"
         :to="{ path: '/rules', query: { filter: 'attention' } }"

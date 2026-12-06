@@ -6890,11 +6890,11 @@
       "show_repairs": "Show repairs",
       "version": "Spook {version}",
       "found": {
-        "title": "What Spook found",
-        "critical": "Critical",
-        "error": "Errors",
-        "warning": "Warnings",
-        "ignored": "Ignored"
+        "title": "What I found",
+        "nothing": "Nothing to tidy right now",
+        "to_tidy": "Things to tidy: {count}",
+        "none_urgent": "None urgent",
+        "urgent": "Needs you soon: {count}"
       },
       "star_ask": {
         "text": "If Spook earned his keep around here, a star on GitHub helps other people find him.",
@@ -6954,7 +6954,7 @@
         "off": "Off",
         "open": "With open issues"
       },
-      "summary": "{on} of {total} rules on",
+      "summary": "{on} of {total} checks on",
       "group_count": "{on}/{total} on",
       "switch_all_on": "Switch all on",
       "switch_all_off": "Switch all off",
@@ -7587,7 +7587,7 @@
       "look_again": "Look again now",
       "look_again_group": "Look again at all of these",
       "refused": "I could not ask for that look. Try again in a moment.",
-      "attention": "Rules that could not look: {count}",
+      "attention": "Checks that could not look: {count}",
       "scan": {
         "look_again": "Look again now",
         "looking": "Looking",
@@ -7598,7 +7598,7 @@
         "problems": {
           "not_set_up": "waiting for Home Assistant to start",
           "not_loaded": "Spook is not there right now",
-          "failed": "could not read the rules"
+          "failed": "could not read the checks"
         }
       }
     },
@@ -7813,7 +7813,12 @@
       "lenses": {
         "title": "How I see your home",
         "passing": "{passed} of {counted} checks pass",
-        "nothing_counts": "No check counts here right now",
+        "not_counting": {
+          "not_for_home": "Nothing here applies to your home",
+          "could_not_look": "I could not look here right now",
+          "off": "Its checks are switched off",
+          "ignored": "You ignored what I found here"
+        },
         "description": {
           "configuration": "Whether your automations, scripts, dashboards and helpers point at things that exist.",
           "reliable": "Whether everything that should be running, is running.",
@@ -7847,8 +7852,9 @@
       "cheer": {
         "title": "What would cheer me up most",
         "empty": "Nothing is haunting me right now.",
-        "gain": "+{gain}",
+        "gain": "+{gain} to my number",
         "gain_title": "What this adds to the number once it passes",
+        "more": "More like it: {count}",
         "show_all": "Show all of them: {count}",
         "show_fewer": "Show fewer"
       },
@@ -7934,7 +7940,11 @@
         },
         "repairs_from_integrations": {
           "name": "Repairs from integrations",
-          "description": "Any other repair an integration marks as an error or critical. Not Spook's, not one already counted by another check, and not one that says in which version it breaks."
+          "description": "Any other repair an integration marks as an error or critical. Not Spook's, not one already counted by another check, and not one that says in which version it breaks.",
+          "failing": {
+            "name": "An integration raised a repair",
+            "description": "One it calls an error or critical. The repair says what to do."
+          }
         },
         "mesh_devices_offline": {
           "name": "Zigbee and Z-Wave devices offline",
@@ -7954,7 +7964,11 @@
         },
         "home_assistant_age": {
           "name": "Home Assistant's age",
-          "description": "How many months Home Assistant is behind the newest release."
+          "description": "How many months Home Assistant is behind the newest release.",
+          "failing": {
+            "name": "Home Assistant could be newer",
+            "description": "It is behind the newest release. The further behind, the more it counts."
+          }
         },
         "unsupported_versions": {
           "name": "Unsupported versions",
@@ -7974,19 +7988,35 @@
         },
         "automatic_backup_on": {
           "name": "Automatic backups are on",
-          "description": "There is a schedule, and somewhere to put the backup."
+          "description": "There is a schedule, and somewhere to put the backup.",
+          "failing": {
+            "name": "No automatic backups yet",
+            "description": "Nothing makes a backup by itself. Give it a schedule and a place to put them."
+          }
         },
         "automatic_backup_works": {
           "name": "The automatic backup works",
-          "description": "It was made, with every app and folder in it, and it is not overdue."
+          "description": "It was made, with every app and folder in it, and it is not overdue.",
+          "failing": {
+            "name": "The automatic backup did not work",
+            "description": "The newest one was not made, misses an app or a folder, or is overdue."
+          }
         },
         "backup_reached_every_location": {
           "name": "The backup reached every location",
-          "description": "The newest automatic backup reached every location it was sent to."
+          "description": "The newest automatic backup reached every location it was sent to.",
+          "failing": {
+            "name": "The backup missed a location",
+            "description": "The newest automatic backup did not reach every location it was sent to."
+          }
         },
         "backup_leaves_machine": {
           "name": "A copy leaves the machine",
-          "description": "Not every location is on the disk of this machine."
+          "description": "Not every location is on the disk of this machine.",
+          "failing": {
+            "name": "Every backup stays on this machine",
+            "description": "If its disk goes, the backups go with it. Add a location somewhere else."
+          }
         },
         "leaked_password": {
           "name": "A leaked password in an app",
