@@ -13,7 +13,7 @@
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
-import { computed } from "vue";
+import { computed, shallowRef } from "vue";
 import { useRoute } from "vue-router";
 import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
@@ -29,7 +29,7 @@ import { useXrayOverview } from "../../composables/xray";
 import { keptQuery, useXrayLens } from "../../composables/xray-lens";
 import { useXrayView } from "../../composables/xray-view";
 import { navigateInHomeAssistant, useHass } from "../../hass";
-import { layoutHome, readHome, type DrawnArea } from "../../xray";
+import { layoutHome, readHome, squaresSaid, type DrawnArea } from "../../xray";
 
 const t = useStrings();
 const route = useRoute();
@@ -78,8 +78,15 @@ const heardOf = (area: DrawnArea): string[] => {
 /** What a tile says under its squares: only the first, there is no room. */
 const sayOf = (area: DrawnArea): string | undefined => heardOf(area)[0];
 
+// How tall what each tile says is drawn, by area ID: the picture measures
+// it, and the house is laid out again around it. Replaced only when a
+// height changes.
+const said = shallowRef<ReadonlyMap<string, number>>(new Map());
+
 const layout = computed(() =>
-  home.value ? layoutHome(home.value, sayOf) : undefined,
+  home.value
+    ? layoutHome(home.value, sayOf, squaresSaid(said.value))
+    : undefined,
 );
 
 // Without a single area, there is no picture to draw yet. The Energy lens
@@ -195,6 +202,7 @@ const openAreas = (event: MouseEvent) => {
           <XrayPicture
             class="min-w-0 flex-1"
             :home="home"
+            v-model:said="said"
             :layout="layout"
             :heard-of="heardOf"
           />

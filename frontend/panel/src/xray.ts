@@ -278,7 +278,10 @@ export const COLUMN_WIDTH = 150;
 const NAME_CHARACTER = 7.4;
 /** The same for the sentence under the squares, at its smaller size. */
 const SAY_CHARACTER = 6.3;
-/** What a tile says under its squares takes two lines at most. */
+/**
+ * The first guess for what a tile says takes two lines at most. The page
+ * measures it once drawn: it wraps, never cut off, however many lines.
+ */
 const SAY_LINES = 2;
 
 /**
@@ -363,11 +366,15 @@ const CORNER_INSET = 2 * 12 + 2 * 1.5;
 export const columnsIn = (width: number, inset = TILE_INSET): number =>
   Math.max(1, Math.floor((width - inset + SQUARE_GAP) / PITCH));
 
-/** How tall a tile is: its name, its squares, and what it says. */
+/**
+ * How tall a tile is: its name, its squares, and what it says. `said` is
+ * how tall the page measured what it says, once drawn.
+ */
 export const tileHeight = (
   area: DrawnArea,
   width: number,
   say: string | undefined,
+  said?: number,
 ): number => {
   const rows = Math.max(
     1,
@@ -376,11 +383,15 @@ export const tileHeight = (
   // Padding, the name, the squares, padding, and the border.
   let height = 11 + 20 + 10 + rows * PITCH - 5 + 10 + 2;
   if (say) {
-    const lines = Math.min(
-      SAY_LINES,
-      Math.ceil((say.length * SAY_CHARACTER) / (width - TILE_INSET)),
-    );
-    height += 6 + 15 * lines;
+    // Until it is drawn, a guess from its length. Characters are not equally
+    // wide in every language, so the measured height wins.
+    const guess =
+      15 *
+      Math.min(
+        SAY_LINES,
+        Math.ceil((say.length * SAY_CHARACTER) / (width - TILE_INSET)),
+      );
+    height += 6 + (said ?? guess);
   }
   return height;
 };
@@ -806,6 +817,16 @@ export const shapeOf = (home: Home): Shape =>
 
 /** The squares of Rooms. */
 const SQUARES: Sizes = { tile: tileHeight, corner: cornerHeight };
+
+/**
+ * The squares of Rooms, with what each tile says as tall as the page
+ * measured it, by area ID. A tile's width never depends on its height: the
+ * sentences wrap at the same width when the house is laid out again.
+ */
+export const squaresSaid = (said: ReadonlyMap<string, number>): Sizes => ({
+  tile: (area, width, say) => tileHeight(area, width, say, said.get(area.id)),
+  corner: cornerHeight,
+});
 
 /** Where everything of this home goes. */
 export const layoutHome = (

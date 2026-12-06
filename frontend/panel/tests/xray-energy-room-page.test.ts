@@ -4,7 +4,7 @@ import type { XrayArea } from "@spook/shared/websocket/xray-area";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
-import { enableAutoUnmount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
@@ -280,6 +280,75 @@ describe("a room through the Energy lens", () => {
     expect(
       picture(wrapper).find("[data-xray-energy-room-value]").text(),
     ).toContain("400");
+  });
+
+  it("moves the groups down by what the header takes beyond one row", async () => {
+    // Happy DOM lays nothing out: the header gets the height of two rows,
+    // the number the height of one, and the observers fire when the test
+    // says so.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const HEAD = 80;
+    const ROW = 30;
+    // An own getter on HTMLElement, put back as it was after: Happy DOM
+    // keeps its own on a prototype further up.
+    const prototype = HTMLElement.prototype;
+    const own = Object.getOwnPropertyDescriptor(prototype, "offsetHeight");
+    Object.defineProperty(prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.matches("[data-xray-energy-room-head]")) {
+          return HEAD;
+        }
+        return this.matches(".xray-energy-amount") ? ROW : 0;
+      },
+    });
+
+    try {
+      const { hass } = home();
+      const { wrapper } = await mountPanel(
+        hass,
+        "/xray/area/kitchen?lens=energy",
+      );
+      const room = () =>
+        Number.parseFloat(
+          picture(wrapper)
+            .find("[data-xray-room]")
+            .attributes("style")!
+            .match(/height: ([\d.]+)px/)![1]!,
+        );
+      const groups = () =>
+        picture(wrapper).find("[data-xray-group]").element.parentElement!.style
+          .transform;
+      const before = room();
+      expect(groups()).toBe("translateY(0px)");
+
+      for (const observer of observers) {
+        observer();
+      }
+      await flushPromises();
+
+      // The number and the share went under the name: a second row.
+      expect(groups()).toBe(`translateY(${HEAD - ROW}px)`);
+      expect(room()).toBe(before + HEAD - ROW);
+    } finally {
+      if (own) {
+        Object.defineProperty(prototype, "offsetHeight", own);
+      } else {
+        delete (prototype as unknown as Record<string, unknown>).offsetHeight;
+      }
+      vi.unstubAllGlobals();
+    }
   });
 
   it("says what is counted once, from the room of the part", async () => {

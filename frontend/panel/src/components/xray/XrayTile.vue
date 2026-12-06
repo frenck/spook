@@ -111,8 +111,9 @@ const tone = computed(() =>
 
     <span
       v-if="tile.say"
-      class="xray-say mt-auto"
+      class="xray-say mt-auto shrink-0"
       :data-tone="tone"
+      :data-xray-say="area.id"
       aria-hidden="true"
     >
       {{ tile.say }}

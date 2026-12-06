@@ -18,6 +18,8 @@ import {
   minWidth,
   readHome,
   shapeOf,
+  squaresSaid,
+  tileHeight,
   type Layout,
   type SayOf,
 } from "../src/xray";
@@ -527,5 +529,56 @@ describe("where everything goes", () => {
     const garden = tileOf(layout, "garden");
     expect(garden.outside).toBe(true);
     expect(garden.y).toBeGreaterThan(card.y + card.height);
+  });
+});
+
+describe("what a tile says, as drawn", () => {
+  // Bedroom upstairs, the kitchen and the hall under it.
+  const twoFloors = () =>
+    readHome(home({ up: { bedroom: 3 }, down: { kitchen: 4, hall: 2 } }));
+  const sayOf: SayOf = (area) =>
+    area.id === "bedroom" ? "Ceiling light is not reachable." : undefined;
+
+  it("takes the measured height over the guess from its length", () => {
+    const [bedroom] = twoFloors().floors[0]!.areas;
+    const guessed = tileHeight(bedroom!, 200, "Short.");
+
+    expect(tileHeight(bedroom!, 200, "Short.", 90)).toBe(guessed - 15 + 90);
+    // However long the guess thought it was.
+    expect(tileHeight(bedroom!, 200, "Long. ".repeat(40), 90)).toBeGreaterThan(
+      guessed + 60,
+    );
+    // Nothing to say, nothing measured counts.
+    expect(tileHeight(bedroom!, 200, undefined, 90)).toBe(
+      tileHeight(bedroom!, 200, undefined),
+    );
+  });
+
+  it("grows the tile and moves what is under it down, at the same widths", () => {
+    const guessed = layoutHome(twoFloors(), sayOf);
+    const measured = layoutHome(
+      twoFloors(),
+      sayOf,
+      squaresSaid(new Map([["bedroom", 150]])),
+    );
+
+    expect(tileOf(measured, "bedroom").height).toBeGreaterThan(
+      tileOf(guessed, "bedroom").height + 100,
+    );
+    expect(tileOf(measured, "kitchen").y).toBeGreaterThan(
+      tileOf(guessed, "kitchen").y + 100,
+    );
+    // The sentence wraps at the width it was measured at: a height that
+    // came back never changes where it wraps, so it is measured once.
+    for (const tile of guessed.tiles) {
+      expect(tileOf(measured, tile.area.id).width).toBe(tile.width);
+      expect(tileOf(measured, tile.area.id).x).toBe(tile.x);
+    }
+  });
+
+  it("draws the same house with nothing measured as with the guess", () => {
+    expect(layoutHome(twoFloors(), sayOf, squaresSaid(new Map()))).toEqual(
+      layoutHome(twoFloors(), sayOf),
+    );
   });
 });

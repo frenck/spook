@@ -11,7 +11,7 @@
  * yet, what goes over all of them, and its legend, each in a slot. Without
  * them, the squares of Rooms.
  */
-import { computed, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
 import { useRoute, type RouteLocationRaw } from "vue-router";
 import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
@@ -33,6 +33,14 @@ const props = defineProps<{
    * Without, the name is only a name.
    */
   floorTo?: (floor: DrawnFloor) => RouteLocationRaw;
+  /**
+   * How tall what each tile says is drawn, by area ID. The page lays the
+   * house out again with it. A lens whose tiles say nothing leaves it out.
+   */
+  said?: ReadonlyMap<string, number>;
+}>();
+const emit = defineEmits<{
+  "update:said": [said: ReadonlyMap<string, number>];
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -78,6 +86,54 @@ const legend = computed((): { mark: Mark; label: string; text?: string }[] => [
   { mark: "off", label: t("xray.legend.off") },
 ]);
 
+// What a tile says wraps, never cut off: measured as drawn, in whatever
+// language, and handed to the page. Only a change is handed on, so laying
+// the house out again ends here: the tiles keep their widths, the sentences
+// their heights.
+const world = useTemplateRef<HTMLElement>("world");
+let measuring: ResizeObserver | undefined;
+const measure = () => {
+  const root = world.value;
+  if (!root) {
+    return;
+  }
+
+  const measured = new Map(
+    [...root.querySelectorAll<HTMLElement>("[data-xray-say]")].map(
+      (element) => [element.dataset.xraySay!, element.offsetHeight] as const,
+    ),
+  );
+  const now = props.said;
+  if (
+    !now ||
+    now.size !== measured.size ||
+    [...measured].some(([area, height]) => now.get(area) !== height)
+  ) {
+    emit("update:said", measured);
+  }
+};
+watch(
+  [world, () => props.layout],
+  ([root]) => {
+    measuring?.disconnect();
+    if (!root || props.said === undefined) {
+      return;
+    }
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    measuring ??= new ResizeObserver(measure);
+    for (const element of root.querySelectorAll<HTMLElement>(
+      "[data-xray-say]",
+    )) {
+      measuring.observe(element);
+    }
+  },
+  { flush: "post" },
+);
+onBeforeUnmount(() => measuring?.disconnect());
+
 const place = (box: {
   x: number;
   y: number;
@@ -102,6 +158,7 @@ const place = (box: {
     @click.capture="onClickCapture"
   >
     <div
+      ref="world"
       class="xray-world absolute top-0 left-0"
       :class="{ gliding }"
       :style="{

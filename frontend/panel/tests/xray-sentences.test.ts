@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const components = join(import.meta.dirname, "../src/components/xray");
+const assets = join(import.meta.dirname, "../src/assets");
 const strings = JSON.parse(
   readFileSync(
     join(
@@ -29,16 +30,35 @@ const english = (key: string): unknown =>
 const isSentence = (text: unknown) =>
   typeof text === "string" && /[.!?]$|[.!?] /.test(text.trim());
 
-// A name may be cut off: its whole is one hover or one tap away. These
-// still are, until their own pull request makes them wrap.
-const STILL_CUT = [
-  { file: "XrayTile.vue", says: "tile.say" },
-  { file: "XrayEnergyRoomPicture.vue", says: "share" },
-];
+// A name may be cut off: its whole is one hover or one tap away. A
+// sentence never is.
 
-// What cuts its text off: Tailwind's classes, and the class the tile's
-// sentence gets from xray.css.
-const CUTS = /\b(truncate|line-clamp-\d|xray-say)\b/;
+/** The classes X-ray's own CSS cuts text off with: a clamp or an ellipsis. */
+const cuttingClasses = () => {
+  const found = new Set<string>();
+  for (const file of readdirSync(assets)) {
+    if (!file.startsWith("xray") || !file.endsWith(".css")) {
+      continue;
+    }
+    const css = readFileSync(join(assets, file), "utf8").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/line-clamp|text-overflow:\s*ellipsis/.test(body!)) {
+        for (const [, name] of selector!.matchAll(/\.([\w-]+)/g)) {
+          found.add(name!);
+        }
+      }
+    }
+  }
+  return [...found];
+};
+
+// What cuts its text off: Tailwind's classes, and the ones of xray*.css.
+const CUTS = new RegExp(
+  `(?<![\\w-])(truncate|line-clamp-\\d|${cuttingClasses().join("|")})(?![\\w-])`,
+);
 
 /** Every element that cuts its text off, with what it holds. */
 const cutOff = (source: string) => {
@@ -99,10 +119,7 @@ describe("what X-ray says", () => {
       const source = readFileSync(join(components, file), "utf8");
       for (const held of cutOff(source)) {
         const why = sentence(held);
-        if (
-          why &&
-          !STILL_CUT.some((each) => each.file === file && each.says === why)
-        ) {
+        if (why) {
           cut.push(`${file}: ${why}`);
         }
       }
@@ -117,11 +134,10 @@ describe("what X-ray says", () => {
     expect(cutOff(source).map(sentence)).toEqual(["what crossingWords() says"]);
   });
 
-  it("still finds the ones that are cut off for now", () => {
-    // Without them the test above would find nothing, and pass for that.
-    for (const { file, says } of STILL_CUT) {
-      const source = readFileSync(join(components, file), "utf8");
-      expect(cutOff(source).map(sentence)).toContain(says);
-    }
+  it("knows the classes of X-ray's own CSS that cut text off", () => {
+    // Without them the test above would miss a clamp in a stylesheet, and
+    // pass for that.
+    expect(cuttingClasses()).toContain("xray-node-name");
+    expect(cuttingClasses()).not.toContain("xray-say");
   });
 });

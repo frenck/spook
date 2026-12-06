@@ -208,14 +208,12 @@
   color: var(--xray-text);
 }
 
+/* Wraps, never cut off: the page measures it and makes the tile fit. */
 .xray-say {
   margin-top: 6px;
   font-size: 11px;
   line-height: 15px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: break-word;
 }
 
 .xray-say[data-tone="bad"] {
