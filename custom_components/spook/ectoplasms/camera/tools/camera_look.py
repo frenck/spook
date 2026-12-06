@@ -14,6 +14,7 @@ from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import dt as dt_util
 
+from ....house_diagnostics import without_secrets
 from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -254,7 +255,8 @@ async def _async_look(
         look["error"] = f"This user may not see {camera}{may_not_use}."
         return look
     except HomeAssistantError as err:
-        reason = str(err) or type(err).__name__
+        # What failed can quote a URL or a header with a credential in it.
+        reason = without_secrets(str(err)) or type(err).__name__
         look["error"] = (
             f"Could not look through {camera}: {reason}. A camera that is off "
             "or gives no picture cannot be looked at."
@@ -266,7 +268,7 @@ async def _async_look(
     # the end of the others. Cancelling is no Exception, so it still stops.
     # pylint: disable-next=broad-exception-caught
     except Exception as err:  # noqa: BLE001
-        reason = str(err) or type(err).__name__
+        reason = without_secrets(str(err)) or type(err).__name__
         look["error"] = f"The AI service could not look through {camera}: {reason}."
         return look
 

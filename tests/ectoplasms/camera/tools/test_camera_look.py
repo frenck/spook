@@ -121,7 +121,9 @@ class _AITask(AITaskEntity):
             )
         self.seen.append(seen)
         if any(picture in self.refuses for _, _, picture in seen.attachments):
-            msg = "The upload was refused"
+            msg = (
+                "The upload was refused by https://example.com/upload?key=abcdef123456"
+            )
             raise RuntimeError(msg)
 
         pictures = ", ".join(picture.decode() for _, _, picture in seen.attachments)
@@ -306,6 +308,8 @@ async def test_a_camera_its_ai_service_fails_on_has_its_own_error(
     assert not result.error
     looks = {look["entity_id"]: look for look in result.data["cameras"]}
     assert "The upload was refused" in looks[FRONT_DOOR]["error"]
+    # What failed can quote a credential: it does not come out.
+    assert "abcdef123456" not in looks[FRONT_DOOR]["error"]
     assert "answer" not in looks[FRONT_DOOR]
     assert looks[GARAGE]["answer"] == "I see an open door"
 
