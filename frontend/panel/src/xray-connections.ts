@@ -73,11 +73,6 @@ export interface ConnectedDevice {
    */
   strength: XrayLinkStrength | undefined;
   measured: XrayMeasured | undefined;
-  /**
-   * Its last message was tried, and did not get there. Only the panel's own
-   * reader says it, for the cuts the backend makes now.
-   */
-  tried?: boolean;
   /** It sleeps: what is known of it is as old as its last word. */
   sleeps: boolean;
   /**

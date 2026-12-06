@@ -10,6 +10,7 @@
 import type { XrayConnections } from "@spook/shared/websocket/xray-connections";
 import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
+import type { ConnectedDevice } from "../src/xray-connections";
 import {
   connectionsFromAnswer,
   floorFromAnswer,
@@ -19,6 +20,39 @@ import { loadCases } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
 const CASES = loadCases();
+
+/** How the lens carries a device of the answer: every field it draws by. */
+const carried = (row: XrayConnections["devices"][number]) => ({
+  way: row.way,
+  radio: row.radio ?? undefined,
+  hub: row.hub ?? undefined,
+  passesOn: row.passes_on,
+  strength: row.strength ?? undefined,
+  measured: row.measured ?? undefined,
+  sleeps: row.sleeps,
+  says: row.says ?? undefined,
+});
+
+/** Every device here, as the lens has it, field by field. */
+const expectCarried = (
+  answer: XrayConnections,
+  devices: Map<string, ConnectedDevice>,
+) => {
+  for (const row of answer.devices.filter((device) => device.here)) {
+    const { way, radio, hub, passesOn, strength, measured, sleeps, says } =
+      devices.get(row.id)!;
+    expect({
+      way,
+      radio,
+      hub,
+      passesOn,
+      strength,
+      measured,
+      sleeps,
+      says,
+    }).toEqual(carried(row));
+  }
+};
 
 describe("the answer of the backend, read back", () => {
   it.each(Object.keys(CASES.cases).sort())("case %s", (key) => {
@@ -40,6 +74,7 @@ describe("the answer of the backend, read back", () => {
       const drawn = connectionsFromAnswer(answer, home, overview);
       // Every device the backend says is here is one the lens draws.
       expect([...drawn.devices.keys()].sort()).toEqual(here);
+      expectCarried(answer, drawn.devices);
       return;
     }
 
@@ -49,6 +84,7 @@ describe("the answer of the backend, read back", () => {
         : roomFromAnswer(answer, home, overview, scope.id!, "No room yet");
     expect(scoped).toBeDefined();
     expect([...scoped!.connections.devices.keys()].sort()).toEqual(here);
+    expectCarried(answer, scoped!.connections.devices);
     // And on the cards: a floor's rooms, or the room itself, never the far
     // ends a room page draws beside it.
     const own =
