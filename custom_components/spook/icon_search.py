@@ -39,7 +39,9 @@ from .word_matching import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
+
+    from .local_icons import LocalIcon
 
 _ICON_SETS: Final = Path(__file__).parent / "icon_sets"
 
@@ -237,12 +239,16 @@ def read_icon_sets(language: str, *, with_spook: bool) -> IconSets:
     )
 
 
-def with_local_icons(icon_sets: IconSets, names: Iterable[str]) -> IconSets:
-    """Return the icons to search, with the `my:` icons of these names first.
+def with_local_icons(icon_sets: IconSets, icons: Mapping[str, LocalIcon]) -> IconSets:
+    """Return the icons to search, with these `my:` icons first.
 
-    Read every time, not with the rest: a file can come or go at any moment.
+    Found by name and by the keywords in their files. Read every time, not
+    with the rest: a file can come or go at any moment.
     """
-    local = tuple(Icon(LOCAL_PREFIX, name, None, (), ()) for name in sorted(names))
+    local = tuple(
+        Icon(LOCAL_PREFIX, name, None, icon.keywords, icon.keywords)
+        for name, icon in sorted(icons.items())
+    )
     return IconSets(
         icons=(*local, *icon_sets.icons),
         has_spook=icon_sets.has_spook,

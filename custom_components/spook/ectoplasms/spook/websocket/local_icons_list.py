@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
-from ....local_icons import async_get_local_icons
+from ....local_icons import async_get_local_icons, describe_local_icon
 from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
@@ -20,6 +20,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     For everybody: an icon on a dashboard is seen by users without admin
     rights too, and the folder holds nothing but what anyone can see drawn.
     The files that cannot be used are left out, the repair is about those.
+
+    With each icon its keywords, for the picker, and its old names, which
+    the set answers to as well, so a dashboard with one keeps drawing it.
     """
 
     command = "spook/local_icons/list"
@@ -38,17 +41,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             msg["id"],
             {
                 "icons": [
-                    {
-                        "name": name,
-                        "path": icon.path,
-                        "viewBox": icon.view_box,
-                        # Only for a duotone icon, like the frontend has it.
-                        **(
-                            {"secondaryPath": icon.secondary_path}
-                            if icon.secondary_path
-                            else {}
-                        ),
-                    }
+                    describe_local_icon(name, icon)
                     for name, icon in sorted(found.icons.items())
                 ]
             },

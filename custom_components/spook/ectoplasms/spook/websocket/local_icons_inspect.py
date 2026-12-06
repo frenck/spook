@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
-from ....local_icons import LOCAL_ICONS_FOLDER, async_get_local_icons, meant_icon
+from ....local_icons import (
+    LOCAL_ICONS_FOLDER,
+    async_get_local_icons,
+    describe_local_icon,
+    meant_icon,
+)
 from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
@@ -45,16 +50,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 "folder": LOCAL_ICONS_FOLDER,
                 "folder_exists": found.folder_exists,
                 "icons": [
-                    {
-                        "name": name,
-                        "path": icon.path,
-                        "viewBox": icon.view_box,
-                        **(
-                            {"secondaryPath": icon.secondary_path}
-                            if icon.secondary_path
-                            else {}
-                        ),
-                    }
+                    describe_local_icon(name, icon)
                     for name, icon in sorted(found.icons.items())
                 ],
                 "unusable": [

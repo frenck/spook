@@ -6,7 +6,8 @@
  * see it big and copy its name. The files in `spook/icons/` that are no
  * icon are listed with why.
  *
- * Only to look at: nothing here changes a file.
+ * Your own `my:` icons can change from their detail: keywords, name,
+ * delete. Every other set is only to look at.
  *
  * Thousands of icons, so the grid is virtual: only the rows on screen
  * exist. The search, the set and the icon that is open are in the address,
@@ -55,7 +56,7 @@ const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 const router = useRouter();
-const { options, local, loaded, problem } = useIconBrowser();
+const { options, local, loaded, problem, readLocal } = useIconBrowser();
 
 const textOf = (value: LocationQueryValue | LocationQueryValue[]) =>
   typeof value === "string" ? value : "";
@@ -120,10 +121,15 @@ const shown = computed(() =>
 
 const formatted = (count: number) => count.toLocaleString(hass.value.language);
 
-// The icon that is open, by its full name in the address.
+// The icon that is open, by its full name in the address. Right after a
+// rename, the list can have the new name before the address does: the
+// detail stays open on it meanwhile.
+const renamedTo = ref<string>();
 const opened = computed(() => {
   const name = textOf(route.query.icon);
-  return name ? icons.value.find((icon) => icon.icon === name) : undefined;
+  const find = (wanted: string | undefined) =>
+    wanted ? icons.value.find((icon) => icon.icon === wanted) : undefined;
+  return find(name) ?? find(renamedTo.value);
 });
 const detailOpen = computed({
   get: () => opened.value !== undefined,
@@ -134,6 +140,24 @@ const detailOpen = computed({
   },
 });
 const openIcon = (name: string) => replaceQuery({ icon: name });
+
+// After a change, the folder as it is now. A renamed icon stays open under
+// its new name, a deleted one closes.
+const onRenamed = async (name: string) => {
+  renamedTo.value = `${LOCAL_PREFIX}:${name}`;
+  await readLocal();
+  replaceQuery({ icon: renamedTo.value });
+};
+watch(
+  () => route.query.icon,
+  () => {
+    renamedTo.value = undefined;
+  },
+);
+const onDeleted = async () => {
+  replaceQuery({ icon: undefined });
+  await readLocal();
+};
 
 // Without the dashboard bundle, nothing outside this page draws `spook:`
 // and `my:`. The page still shows yours: you have the files regardless.
@@ -436,6 +460,10 @@ const onKey = (event: KeyboardEvent) => {
       v-model:open="detailOpen"
       :icon="opened"
       :set-name="opened ? setName(opened.prefix) : undefined"
+      :folder="local?.folder ?? FOLDER"
+      @changed="readLocal"
+      @renamed="onRenamed"
+      @deleted="onDeleted"
     />
   </div>
 </template>

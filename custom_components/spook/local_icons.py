@@ -25,7 +25,7 @@ import math
 from pathlib import Path
 import re
 import stat
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 from xml.etree import ElementTree as ET
 from xml.parsers import expat
 
@@ -41,7 +41,7 @@ from homeassistant.util.signal_type import SignalType
 from .const import LOGGER
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterable, Iterator
     from datetime import datetime
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
@@ -75,8 +75,20 @@ _SVG_NAMESPACE: Final = "http://www.w3.org/2000/svg"
 
 # Parts of an SVG that draw nothing, so whatever they hold is passed over.
 # Editors write their notes in `metadata`, and keep clipping and gradients
-# they may never use in `defs`.
+# they may never use in `defs`. Spook reads its own words from `metadata`,
+# apart from the drawing.
 _DRAWS_NOTHING: Final = frozenset({"defs", "desc", "metadata", "title"})
+
+# Where an icon keeps its words, in its `<metadata>`: the way the drawings
+# of `design/icons/` keep theirs. Each a list, separated by commas.
+METADATA: Final = "metadata"
+KEYWORDS: Final = "keywords"
+ALIASES: Final = "aliases"
+
+# What a keyword can be. Enough for a few words in any language, and the
+# picker gets every one of every icon.
+MAX_KEYWORD_LENGTH: Final = 64
+MAX_KEYWORDS: Final = 50
 
 # The keywords Spook reads in a style, written in any case.
 _KEYWORDS: Final = frozenset(
@@ -145,6 +157,13 @@ class LocalIcon:
     # strength, in the same color.
     secondary_path: str | None = None
 
+    # What the picker finds it by, apart from its name.
+    keywords: tuple[str, ...] = ()
+
+    # The names it had before a rename. It still answers to them, so a
+    # dashboard that has the old name keeps drawing it.
+    aliases: tuple[str, ...] = ()
+
 
 @dataclass(frozen=True, slots=True)
 class _Paint:
@@ -198,6 +217,19 @@ class LocalIcons:
     # Why each file that is not an icon is not, by its file name.
     unusable: dict[str, str] = field(default_factory=dict)
 
+    # The icon each old name answers for. An old name that is an icon of
+    # its own now, or that two icons claim, answers for the first only.
+    aliases: dict[str, str] = field(default_factory=dict)
+
+    # The file of each icon, by its name: `boat.svg`, or `boat.SVG`.
+    files: dict[str, str] = field(default_factory=dict)
+
+    def resolve(self, name: str) -> str | None:
+        """Return the icon a name draws, by its own name or an old one."""
+        if name in self.icons:
+            return name
+        return self.aliases.get(name)
+
     @property
     def unusable_names(self) -> frozenset[str]:
         """Return the names the files that cannot be used would have had."""
@@ -206,6 +238,58 @@ class LocalIcons:
 
 class UnusableIconError(Exception):
     """A file that cannot be an icon, with why, in a sentence."""
+
+
+def is_icon_name(name: str) -> bool:
+    """Return whether a name can be an icon's: `heat-pump`, not `Heat Pump`."""
+    return _NAME.fullmatch(name) is not None
+
+
+def tidy_keywords(keywords: Iterable[str]) -> tuple[str, ...]:
+    """Return keywords the way the picker finds them.
+
+    Lower case, and more words joined with hyphens: the picker turns the
+    spaces of what is typed into hyphens, so `heat pump` is found as
+    `heat-pump` only. A comma separates keywords in the file, so one typed
+    in a keyword makes two. Each once, in the order given.
+    """
+    tidy: dict[str, None] = {}
+    for keyword in keywords:
+        for part in keyword.split(","):
+            if word := "-".join(part.lower().split()):
+                tidy[word[:MAX_KEYWORD_LENGTH]] = None
+    return tuple(tidy)[:MAX_KEYWORDS]
+
+
+def _tidy_names(names: Iterable[str]) -> tuple[str, ...]:
+    """Return the old names an icon can answer to, each once."""
+    return tuple(dict.fromkeys(name for name in names if is_icon_name(name)))
+
+
+def _listed(element: ET.Element) -> list[str]:
+    """Return the comma separated words of an element."""
+    return [word.strip() for word in (element.text or "").split(",")]
+
+
+def words_element(svg: ET.Element, name: str) -> ET.Element | None:
+    """Return the first element of these words in the `<metadata>` of an SVG."""
+    for metadata in svg:
+        if _local_name(metadata.tag) != METADATA:
+            continue
+        for element in metadata:
+            if _local_name(element.tag) == name:
+                return element
+    return None
+
+
+def _words(svg: ET.Element) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return the keywords and old names in the `<metadata>` of an SVG."""
+    keywords = words_element(svg, KEYWORDS)
+    aliases = words_element(svg, ALIASES)
+    return (
+        tidy_keywords(_listed(keywords)) if keywords is not None else (),
+        _tidy_names(_listed(aliases)) if aliases is not None else (),
+    )
 
 
 def suggest_icon_name(stem: str) -> str | None:
@@ -621,7 +705,11 @@ def _paths(element: ET.Element, paint: _Paint, depth: int = 0) -> Iterator[_Laye
             )
 
 
-def _icon(layers: list[_Layer], view_box: str) -> LocalIcon:
+def _icon(
+    layers: list[_Layer],
+    view_box: str,
+    words: tuple[tuple[str, ...], tuple[str, ...]] = ((), ()),
+) -> LocalIcon:
     """Return the icon the paths make: one solid layer, and maybe a light one.
 
     That is what Home Assistant draws: a duotone icon, like the ones of
@@ -665,6 +753,8 @@ def _icon(layers: list[_Layer], view_box: str) -> LocalIcon:
         path=" ".join(layer.data for layer in solid),
         view_box=view_box,
         secondary_path=" ".join(layer.data for layer in light) or None,
+        keywords=words[0],
+        aliases=words[1],
     )
 
 
@@ -735,7 +825,7 @@ def parse_icon(content: bytes) -> LocalIcon:
         msg = "it draws nothing: there is no `<path>` in it"
         raise UnusableIconError(msg)
 
-    return _icon(layers, view_box)
+    return _icon(layers, view_box, _words(svg))
 
 
 @dataclass(slots=True)
@@ -836,6 +926,7 @@ class LocalIconReader:
 
         icons: dict[str, LocalIcon] = {}
         unusable: dict[str, str] = {}
+        files: dict[str, str] = {}
         seen: dict[str, _Read] = {}
 
         for file, changed in self._svg_files():
@@ -862,9 +953,16 @@ class LocalIconReader:
                 unusable[name] = reason
             elif read.icon is not None:
                 icons[stem] = read.icon
+                files[stem] = name
 
         self._read = seen
-        return LocalIcons(folder_exists=True, icons=icons, unusable=unusable)
+        return LocalIcons(
+            folder_exists=True,
+            icons=icons,
+            unusable=unusable,
+            aliases=_aliases(icons),
+            files=files,
+        )
 
     async def async_read(self, hass: HomeAssistant) -> LocalIcons:
         """Read the folder again, and tell the repairs when something changed."""
@@ -874,6 +972,33 @@ class LocalIconReader:
                 self.current = found
                 async_dispatcher_send(hass, SIGNAL_LOCAL_ICONS_CHANGED)
             return found
+
+
+def _aliases(icons: dict[str, LocalIcon]) -> dict[str, str]:
+    """Return the icon each old name answers for.
+
+    An icon of that name wins: somebody made a new one after the rename.
+    Two icons that claim one old name, the first by name gets it.
+    """
+    aliases: dict[str, str] = {}
+    for name, icon in icons.items():
+        for alias in icon.aliases:
+            if alias not in icons and alias not in aliases:
+                aliases[alias] = name
+    return aliases
+
+
+def describe_local_icon(name: str, icon: LocalIcon) -> dict[str, Any]:
+    """Return an icon the way the websocket commands hand it out."""
+    return {
+        "name": name,
+        "path": icon.path,
+        "viewBox": icon.view_box,
+        # Only what an icon has, like the frontend has it.
+        **({"secondaryPath": icon.secondary_path} if icon.secondary_path else {}),
+        **({"keywords": list(icon.keywords)} if icon.keywords else {}),
+        **({"aliases": list(icon.aliases)} if icon.aliases else {}),
+    }
 
 
 def _readable(file_name: str) -> str:
