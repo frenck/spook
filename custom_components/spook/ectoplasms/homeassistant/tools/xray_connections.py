@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
@@ -17,6 +18,7 @@ from ....xray_tools import (
     LINK_PROBLEMS,
     MEASURED_DESCRIPTION,
     NETWORKS_DESCRIPTION,
+    NODE_DESCRIPTION,
     device_row,
 )
 
@@ -66,9 +68,13 @@ def _end(model: Model, end: dict[str, Any], nodes: dict[str, Any]) -> JsonObject
     if end["kind"] in ("device", "away"):
         return _device(model, end["id"]) or {"id": end["id"]}
     if end["kind"] == "node":
+        # By its address in its network, like the other X-ray tools say a
+        # node: two border routers can have one name.
+        _entry, address = json.loads(end["key"])
         node = nodes.get(end["key"], {})
         return {
-            "node": node.get("name"),
+            "node": address,
+            "name": node.get("name"),
             "protocol": node.get("protocol"),
             "home": node.get("home", False),
         }
@@ -261,6 +267,8 @@ class SpookTool(AbstractSpookTool):
         "`listen_only` are devices that only listen, like an RTS blind: their "
         "box sends to them and hears nothing back, so no signal from them is "
         "how they work, never a problem. "
+        f"{NODE_DESCRIPTION} `home` says a node is where its network reaches "
+        "Home Assistant, like a Thread border router. "
         f"{MEASURED_DESCRIPTION} {NETWORKS_DESCRIPTION} A strength is a "
         "hint, never a promise: say 'may drop out', not 'broken'."
     )

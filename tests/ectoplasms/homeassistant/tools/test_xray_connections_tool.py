@@ -16,6 +16,7 @@ import pytest
 from custom_components.spook.ectoplasms.homeassistant.tools.xray_connections import (
     _crossing as connections_crossing,
     _data as connections_data,
+    _end as connections_end,
 )
 from custom_components.spook.xray import DATA_XRAY, async_get_xray
 from custom_components.spook.xray_connections import answer, async_read_connections
@@ -249,3 +250,25 @@ async def test_a_loose_area_is_named_as_an_area(hass: HomeAssistant) -> None:
 
     assert connections_crossing(model, crossing, "loose")["places"] == ["Garden"]
     assert connections_crossing(model, crossing, "below")["places"] == ["Outside"]
+
+
+async def test_two_nodes_of_one_name_stay_two(hass: HomeAssistant) -> None:
+    """Test a line's end without a device goes by its address, its name beside.
+
+    Two Thread border routers can both be called Home Assistant: the way
+    `spook__xray_weak_links` says a node, by its address in the network.
+    """
+    model = await async_get_xray(hass).async_index()
+    nodes = {
+        key: {"key": key, "protocol": "thread", "name": "Home Assistant", "home": True}
+        for key in ('["otbr","0a1b"]', '["otbr","0c2d"]')
+    }
+
+    ends = [
+        connections_end(model, {"kind": "node", "key": key}, nodes) for key in nodes
+    ]
+
+    assert ends == [
+        {"node": "0a1b", "name": "Home Assistant", "protocol": "thread", "home": True},
+        {"node": "0c2d", "name": "Home Assistant", "protocol": "thread", "home": True},
+    ]
