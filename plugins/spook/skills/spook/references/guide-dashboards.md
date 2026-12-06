@@ -6,7 +6,7 @@ How a view is built today: sections, heading and tile cards, features, badges, v
 
 Documentation: https://www.home-assistant.io/dashboards/sections/ and https://www.home-assistant.io/dashboards/cards/ and https://www.home-assistant.io/dashboards/features/
 
-Spook's tools for this: `spook__list_dashboards`, `spook__get_dashboard`, `spook__save_view`, `spook__save_card`, `spook__move_card`, `spook__delete_card`, `spook__move_view`, `spook__delete_view`, `spook__create_dashboard`, `spook__delete_dashboard`, `spook__list_resources`, `spook__add_resource`, `spook__marketplace_search`, `spook__marketplace_install`, `spook__check_draft`.
+Spook's tools for this: `spook__list_dashboards`, `spook__get_dashboard`, `spook__save_view`, `spook__save_card`, `spook__move_card`, `spook__delete_card`, `spook__move_view`, `spook__delete_view`, `spook__create_dashboard`, `spook__delete_dashboard`, `spook__list_resources`, `spook__add_resource`, `spook__list_themes`, `spook__marketplace_search`, `spook__marketplace_install`, `spook__check_draft`.
 
 See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
 

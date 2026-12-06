@@ -2,11 +2,11 @@
 
 # Blueprints
 
-When a blueprint fits, and the rules for inputs when helping a person write one. Short: Spook cannot save a blueprint.
+When a blueprint fits, and the rules for inputs when helping a person write one. Save one with spook__save_blueprint, delete one nothing uses with spook__delete_blueprint, and turn one made from a blueprint into plain config with spook__take_control.
 
 Documentation: https://www.home-assistant.io/docs/blueprint/schema/
 
-Spook's tools for this: `spook__find_usages`.
+Spook's tools for this: `spook__save_blueprint`, `spook__delete_blueprint`, `spook__take_control`, `spook__find_usages`.
 
 See also: [Automations](guide-automations.md), [Templates](guide-templates.md).
 
@@ -18,9 +18,11 @@ See also: [Automations](guide-automations.md), [Templates](guide-templates.md).
 
   Documentation: https://www.home-assistant.io/docs/automation/which-tool-to-use/#combining-the-tools
 
-- **Write:** Change an automation made from a blueprint through its inputs. To change what it does, say so: that is the blueprint's file, or a copy of the automation that no longer follows the blueprint.
+- **Write:** Change an automation made from a blueprint through its inputs. To change what it does, say so: that is the blueprint, saved with spook__save_blueprint, which changes every automation made from it, or spook__take_control, which turns this one into plain config that no longer follows the blueprint.
 
-  **Why:** Such an automation holds only its inputs. Spook's tools leave the blueprint itself to its owner, and Home Assistant refuses to delete a blueprint that is in use.
+  **Not:** Saving over a blueprint someone else wrote, imported from a URL, without telling the person it came from there.
+
+  **Why:** Such an automation holds only its inputs. A blueprint is shared by everything made from it, and Home Assistant refuses to delete one that is in use.
 
   Documentation: https://www.home-assistant.io/docs/blueprint/schema/#the-blueprint-schema
 

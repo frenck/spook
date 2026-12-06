@@ -2,6 +2,7 @@
   "domain": "spook",
   "name": "Spook",
   "after_dependencies": [
+    "ai_task",
     "alarm_control_panel",
     "application_credentials",
     "assist_pipeline",

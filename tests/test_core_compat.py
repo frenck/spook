@@ -27,6 +27,7 @@ from custom_components.spook.core_compat import (
     async_get_child_devices_for_parent,
     async_get_device_entries,
     async_get_raw_blueprint_inputs,
+    async_set_raw_blueprint_inputs,
     async_is_child_device,
     async_is_issue_hidden,
     async_update_any_device,
@@ -433,6 +434,30 @@ def test_blueprint_inputs_read_before_core_made_them_public(
     entity = SimpleNamespace(**{private_name: _INPUTS})
 
     assert async_get_raw_blueprint_inputs(entity) is _INPUTS
+
+
+@pytest.mark.parametrize(
+    "name", ["raw_blueprint_inputs", "_blueprint_inputs", "_raw_blueprint_inputs"]
+)
+def test_blueprint_inputs_set_where_they_are_read(name: str) -> None:
+    """Test the inputs are set under the name this Core keeps them, and read back.
+
+    Set under the public name on Core 2026.11, nothing would read them.
+    """
+    entity = SimpleNamespace(**{name: None})
+
+    assert async_set_raw_blueprint_inputs(entity, _INPUTS)
+
+    assert vars(entity) == {name: _INPUTS}
+    assert async_get_raw_blueprint_inputs(entity) is _INPUTS
+
+
+def test_blueprint_inputs_not_set_on_what_has_none() -> None:
+    """Test an entity with none of the names is left as it is."""
+    entity = SimpleNamespace()
+
+    assert not async_set_raw_blueprint_inputs(entity, _INPUTS)
+    assert vars(entity) == {}
 
 
 def test_blueprint_inputs_nowhere_to_be_found() -> None:

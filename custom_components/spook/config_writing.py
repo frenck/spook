@@ -35,6 +35,7 @@ from homeassistant.components.automation.config import (
 )
 from homeassistant.components.blueprint import (
     CONF_USE_BLUEPRINT,
+    DOMAIN as BLUEPRINT_DOMAIN,
     is_blueprint_instance_config,
 )
 from homeassistant.components.config.automation import EditAutomationConfigView
@@ -61,6 +62,7 @@ from homeassistant.helpers import (
     entity_registry as er,
     issue_registry as ir,
 )
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.json import JSONEncoder
 from homeassistant.util import slugify
 from homeassistant.util.file import write_utf8_file_atomic
@@ -77,6 +79,7 @@ except ImportError:
         PLATFORM_SCHEMA as SCENE_SCHEMA,
     )
 
+from .core_compat import async_set_raw_blueprint_inputs
 from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
 from .llm_tools import error
@@ -150,7 +153,7 @@ def as_it_was(config: Any) -> dict[str, Any]:
         return {
             "before_left_out": (
                 "It holds something that cannot be handed back as JSON. "
-                "A backup of Home Assistant holds it."
+                "A backup of Home Assistant made before holds it, if there is one."
             )
         }
     if characters <= _BEFORE_CHARACTERS:
@@ -159,7 +162,7 @@ def as_it_was(config: Any) -> dict[str, Any]:
     return {
         "before_left_out": (
             f"It was {characters} characters, too big to hand back whole. "
-            "A backup of Home Assistant holds it."
+            "A backup of Home Assistant made before holds it, if there is one."
         )
     }
 
@@ -485,17 +488,94 @@ async def async_new_findings(
     return await async_only_new(hass, found, had)
 
 
+def _blueprint_of(config: Any) -> str | None:
+    """Return the path of the blueprint a config is made from, if any."""
+    if isinstance(config, dict) and is_blueprint_instance_config(config):
+        return str(config[CONF_USE_BLUEPRINT][CONF_PATH])
+    return None
+
+
+def _running(hass: HomeAssistant, kind: Kind, key: str) -> Any | None:
+    """Return the automation or script running for this key, if there is one."""
+    if (entity_id := entity_id_of(hass, kind, key)) is None:
+        return None
+    if (component := hass.data.get(DATA_INSTANCES, {}).get(kind.domain)) is None:
+        return None
+    return component.get_entity(entity_id)
+
+
+async def _async_follow_blueprint(
+    hass: HomeAssistant, kind: Kind, key: str, saved: dict[str, Any]
+) -> None:
+    """Have the running one come from where the saved one comes from.
+
+    Home Assistant keeps one running on a reload when what it runs did not
+    change. Taking control of a blueprint, saving its blueprint config back,
+    or moving it to another blueprint that fills in the same, changes only
+    where it comes from: kept as it was, it would still count as made from
+    the blueprint it was, until a restart, and a delete of a blueprint would
+    be let through or refused for the wrong one. So the one kept running is
+    told, the way Home Assistant tells a new one: by its blueprint inputs.
+    Nothing else of it changes. It stays on or off, keeps running what it
+    runs, and a reload that failed leaves it alone.
+    """
+    if kind.domain == SCENE_DOMAIN or (entity := _running(hass, kind, key)) is None:
+        return
+
+    # Compared with what runs, not with what the file held: that is what
+    # Home Assistant counts a blueprint's users by.
+    if entity.referenced_blueprint == (wanted := _blueprint_of(saved)):
+        return
+
+    inputs: dict[str, Any] | None = None
+    if wanted is not None:
+        if (blueprints := hass.data.get(BLUEPRINT_DOMAIN, {}).get(kind.domain)) is None:
+            return
+        try:
+            filled_in = await blueprints.async_inputs_from_config(deepcopy(saved))
+        except HomeAssistantError:
+            return
+        inputs = filled_in.config_with_inputs
+
+    # The editor's lock is let go before the reload, so a newer save can
+    # have landed, and loaded, since. Only while the file still holds what
+    # was saved is it the saved one that runs. Under the lock, with nothing
+    # awaited between the look and the change, no save lands in between.
+    async with mutation_lock(hass, kind):
+        current = await async_read(hass, kind)
+        if not isinstance(current, dict | list) or not isinstance(
+            now := stored(hass, kind, current, key), dict
+        ):
+            return
+        if without_id(now) != without_id(saved):
+            return
+        if (entity := _running(hass, kind, key)) is not None:
+            async_set_raw_blueprint_inputs(entity, inputs)
+
+
 async def async_reload(
-    hass: HomeAssistant, kind: Kind, key: str, context: Context
+    hass: HomeAssistant,
+    kind: Kind,
+    key: str,
+    context: Context,
+    *,
+    saved: dict[str, Any] | None = None,
 ) -> None:
     """Reload what changed, the way the editor's view does after a save.
 
-    Waited for, unlike the view, to say whether it loaded.
+    Waited for, unlike the view, to say whether it loaded. Given what was
+    saved, one kept running that now comes from another blueprint, or
+    from none, is told so. Without it, like after a reference fix that
+    cannot move one to another blueprint, Home Assistant's own reload
+    decides alone.
     """
     data = {CONF_ID: key} if kind.domain == AUTOMATION_DOMAIN else {}
     await hass.services.async_call(
         kind.domain, SERVICE_RELOAD, data, blocking=True, context=context
     )
+
+    if saved is not None:
+        await _async_follow_blueprint(hass, kind, key, saved)
 
 
 def load_error(hass: HomeAssistant, kind: Kind, entity_id: str) -> str | None:
