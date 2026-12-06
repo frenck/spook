@@ -459,8 +459,8 @@
     },
     {
       "id": "fade",
-      "hash": "41a72e7e2e2652fe",
-      "source": "89798e9b94815320",
+      "hash": "b96e618abc583862",
+      "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -499,12 +499,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade",
-      "hash": "41bdfc18fae870b8",
-      "source": "f527f16c3ac4e8bb",
+      "hash": "9eaa63900f4cb88b",
+      "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -529,7 +529,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     }
   ]
 }

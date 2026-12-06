@@ -113,8 +113,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "f4c400a0a021ca76",
-      "source": "22e43b26fe7502ed",
+      "hash": "6fa5008086eefff3",
+      "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -153,7 +153,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade-volume",
