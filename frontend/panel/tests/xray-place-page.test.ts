@@ -350,6 +350,24 @@ describe("one automation or script under the Who uses it lens", () => {
     }
   });
 
+  it("says where you are once on the picture, whole: the copy that measures it is never read", async () => {
+    const { hass } = home(
+      answer({ name: "Goodnight, every light in the house off" }),
+    );
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    const crumbs = wrapper.findAll("[data-xray-crumb]");
+    const read = crumbs.filter(
+      (crumb) => !crumb.element.closest("[aria-hidden=true][inert]"),
+    );
+    expect(read).toHaveLength(1);
+    expect(read[0]?.find("[aria-current=page]").text()).toBe(
+      "Goodnight, every light in the house off",
+    );
+    expect(read[0]?.html()).not.toContain("truncate");
+  });
+
   it("draws No room yet as a room of its own: its share, no way to another task", async () => {
     const fake = home();
     fake.state.xray!.no_room = ["spare"];

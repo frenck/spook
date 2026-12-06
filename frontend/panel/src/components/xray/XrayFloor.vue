@@ -53,6 +53,7 @@ import SpookGhost from "../SpookGhost.vue";
 import XrayBar from "./XrayBar.vue";
 import XrayConnectionsList from "./XrayConnectionsList.vue";
 import XrayConnectionsSide from "./XrayConnectionsSide.vue";
+import XrayCrumb, { type XrayCrumbStep } from "./XrayCrumb.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayRoomWays from "./XrayRoomWays.vue";
 import type { SideWords } from "./xray-side-words";
@@ -136,6 +137,12 @@ const roomFloor = computed(() => {
       }
     : undefined;
 });
+
+/** Where you are under the whole home: a room's floor, then this page. */
+const crumbSteps = computed((): XrayCrumbStep[] => [
+  ...(roomFloor.value ? [roomFloor.value] : []),
+  { name: floor.value?.floor.name ?? "" },
+]);
 
 /** Where a card of the picture leads: its room, or no room yet. */
 const roomPath = (id: string) =>
@@ -699,38 +706,7 @@ const place = (placed: {
     >
       <XrayConnectionsList :connections="floor.connections" :words="words">
         <template #bar>
-          <nav
-            class="flex items-center gap-1.5 text-sm"
-            :aria-label="t('xray.room.where')"
-          >
-            <RouterLink
-              :to="wholeHome"
-              class="font-medium text-muted hover:text-highlighted"
-            >
-              {{ t("xray.whole_home") }}
-            </RouterLink>
-            <template v-if="roomFloor">
-              <UIcon
-                name="i-mdi-chevron-right"
-                class="size-4 text-dimmed"
-                aria-hidden="true"
-              />
-              <RouterLink
-                :to="roomFloor.to"
-                class="font-medium text-muted hover:text-highlighted"
-              >
-                {{ roomFloor.name }}
-              </RouterLink>
-            </template>
-            <UIcon
-              name="i-mdi-chevron-right"
-              class="size-4 text-dimmed"
-              aria-hidden="true"
-            />
-            <span class="font-semibold text-highlighted" aria-current="page">
-              {{ floor.floor.name }}
-            </span>
-          </nav>
+          <XrayCrumb :home="wholeHome" :steps="crumbSteps" />
           <XrayBar
             lens="connections"
             :view="view"
@@ -1123,57 +1099,24 @@ const place = (placed: {
           ref="bar"
           class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col gap-2"
         >
-          <div class="relative">
-            <nav
-              class="xray-float pointer-events-auto absolute top-0 left-0 z-1 flex h-11 items-center gap-1.5 px-3.5 text-sm"
-              :aria-label="t('xray.room.where')"
-              @pointerdown.stop
-              @wheel.stop
-            >
-              <RouterLink
-                :to="wholeHome"
-                class="flex items-center gap-1.5 rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
-              >
-                <UIcon
-                  name="i-mdi-home-outline"
-                  class="size-4 text-(--xray-dimmed)"
-                />
-                {{ t("xray.whole_home") }}
-              </RouterLink>
-              <template v-if="roomFloor">
-                <UIcon
-                  name="i-mdi-chevron-right"
-                  class="size-4 shrink-0 text-(--xray-dimmed)"
-                  aria-hidden="true"
-                />
-                <RouterLink
-                  :to="roomFloor.to"
-                  class="shrink-0 rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
-                >
-                  {{ roomFloor.name }}
-                </RouterLink>
-              </template>
-              <UIcon
-                name="i-mdi-chevron-right"
-                class="size-4 shrink-0 text-(--xray-dimmed)"
-                aria-hidden="true"
+          <XrayBar
+            lens="connections"
+            :view="view"
+            :away="room ? undefined : '/xray'"
+            :room="room !== undefined"
+            floating
+            @choose="remember"
+          >
+            <template #crumb>
+              <XrayCrumb
+                class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5"
+                :home="wholeHome"
+                :steps="crumbSteps"
+                @pointerdown.stop
+                @wheel.stop
               />
-              <span
-                class="truncate font-semibold text-(--xray-highlighted)"
-                aria-current="page"
-              >
-                {{ floor.floor.name }}
-              </span>
-            </nav>
-            <XrayBar
-              lens="connections"
-              :view="view"
-              :away="room ? undefined : '/xray'"
-              :room="room !== undefined"
-              floating
-              @choose="remember"
-            />
-          </div>
+            </template>
+          </XrayBar>
 
           <div
             class="xray-float xray-segments pointer-events-auto self-start overflow-x-auto"

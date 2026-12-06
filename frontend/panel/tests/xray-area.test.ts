@@ -520,6 +520,22 @@ describe("inside a room", () => {
     expect(crumbs[0]?.find("a").attributes("href")).toBe("/xray");
   });
 
+  it("never cuts a name in where you are, and names the house when it stands alone", async () => {
+    const { hass } = withArea(livingRoom);
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+
+    const crumb = wrapper.find("[data-xray-crumb]");
+    expect(crumb.html()).not.toContain("truncate");
+    // On a phone the whole home is its house alone: still named, and titled.
+    const home = crumb.find("[data-xray-crumb-home]");
+    expect(home.attributes("title")).toBe(
+      "<component.spook.config_panel.xray.whole_home>",
+    );
+    expect(home.find(".max-sm\\:sr-only").text()).toBe(
+      "<component.spook.config_panel.xray.whole_home>",
+    );
+  });
+
   it("goes back to the whole home in the lens it came from", async () => {
     const { hass } = withArea(livingRoom);
     const { wrapper } = await mountPanel(

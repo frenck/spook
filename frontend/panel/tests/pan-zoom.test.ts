@@ -126,16 +126,16 @@ describe("fitting a floor to the width", () => {
     expect(view.y).toBe(100);
   });
 
-  it("moves up just far enough to show a spot further down than the box", () => {
+  it("never moves under what floats on top, not even to show a spot further down", () => {
+    // What floats over the picture wins: nothing of the picture's own text
+    // lies under it at rest. The spot is a pan away.
     const view = fit(
       { width: 2000, height: 1200 },
       { width: 1000, height: 500 },
       { x: 100, y: 858 },
     );
-    const at = view.y + 858 * view.scale;
 
-    expect(view.y).toBeLessThan(100);
-    expect(at).toBe(500 - 80);
+    expect(view.y).toBe(100);
   });
 });
 
