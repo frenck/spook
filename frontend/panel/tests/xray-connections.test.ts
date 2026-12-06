@@ -281,6 +281,79 @@ describe("saying it", () => {
       "xray.connections.weak_row.link_home_none",
     );
   });
+
+  it("says a weak hop of a node without a device on the way of a device", () => {
+    const way = {
+      key: "hop",
+      protocol: "zwave" as const,
+      device: { id: "sensor", name: "Sensor" },
+      area: undefined,
+      to: "Stick",
+      toHome: true,
+      via: "Node 7",
+      strength: "weak" as const,
+      measured: TWO_HOURS_AGO,
+      kind: "link" as const,
+      brokeAt: undefined,
+    };
+    const keys = (parts: { text: string }[]) =>
+      parts.map((part) => part.text).join("");
+
+    expect(keys(weakSentence(way, (key) => key))).toBe(
+      "xray.connections.weak_row.passes",
+    );
+    expect(keys(weakSentence({ ...way, strength: "none" }, (key) => key))).toBe(
+      "xray.connections.weak_row.passes_none",
+    );
+    expect(keys(weakSentence({ ...way, to: undefined }, (key) => key))).toBe(
+      "xray.connections.weak_row.passes_home",
+    );
+    expect(
+      keys(
+        weakSentence({ ...way, to: undefined, toHome: false }, (key) => key),
+      ),
+    ).toBe("xray.connections.weak_row.passes_unnamed");
+    // Hardly is worse than only just, also without a name to reach.
+    expect(
+      keys(
+        weakSentence({ ...way, to: undefined, strength: "none" }, (key) => key),
+      ),
+    ).toBe("xray.connections.weak_row.passes_home_none");
+    expect(
+      keys(
+        weakSentence(
+          { ...way, to: undefined, toHome: false, strength: "none" },
+          (key) => key,
+        ),
+      ),
+    ).toBe("xray.connections.weak_row.passes_unnamed_none");
+  });
+
+  it("says the signal a box measures is between the box and the device", () => {
+    // An Overkiz box does not say who hears whom: either way round.
+    const way = {
+      key: "signal:overkiz-entry:blinds",
+      protocol: "io_homecontrol" as const,
+      device: { id: "blinds", name: "Blinds" },
+      area: undefined,
+      to: "TaHoma",
+      toHome: false,
+      strength: "weak" as const,
+      measured: TWO_HOURS_AGO,
+      kind: "signal" as const,
+      brokeAt: undefined,
+      box: true,
+    };
+    const keys = (parts: { text: string }[]) =>
+      parts.map((part) => part.text).join("");
+
+    expect(keys(weakSentence(way, (key) => key))).toBe(
+      "xray.connections.weak_row.signal_between",
+    );
+    expect(keys(weakSentence({ ...way, strength: "none" }, (key) => key))).toBe(
+      "xray.connections.weak_row.signal_between_none",
+    );
+  });
 });
 
 describe("the place of nodes without a device on the whole home", () => {
