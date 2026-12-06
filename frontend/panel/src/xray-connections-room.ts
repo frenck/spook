@@ -24,8 +24,11 @@ import {
 } from "./xray-connections-floor";
 import { readLines, type Line } from "./xray-connections-lines";
 
-/** The card of the devices in no room yet, among the rooms. */
-export const NO_ROOM = "no_room";
+/**
+ * The card of the devices in no room yet, among the rooms. Not a slug:
+ * Home Assistant makes "no_room" of a room someone called No room.
+ */
+export const NO_ROOM = ":no_room";
 
 /** A device elsewhere: in another room, or in none. */
 export interface RoomAway {
@@ -128,38 +131,35 @@ export const readRoom = (
         : [],
     ),
   );
+  const noRoom: { area: DrawnArea; floor: DrawnFloor | undefined } = {
+    area: {
+      id: NO_ROOM,
+      name: noRoomName,
+      icon: null,
+      devices: home.noRoom,
+      unreachable: [],
+      low: [],
+    },
+    floor: undefined,
+  };
+  const everywhere = [...placed, noRoom];
   const inOrder = [
-    ...placed.filter((each) => wayHome.has(each.area.id)),
-    ...placed.filter((each) => !wayHome.has(each.area.id)),
+    ...everywhere.filter((each) => wayHome.has(each.area.id)),
+    ...everywhere.filter((each) => !wayHome.has(each.area.id)),
   ];
   for (const each of inOrder) {
     const far = farOf.get(each.area.id);
     if (each.area.id === areaId || far === undefined) {
       continue;
     }
+    const reached = each.area.devices.filter((device) => far.has(device.id));
     others.set(each.area.id, { floor: each.floor });
     rooms.push({
-      area: each.area,
-      devices: each.area.devices
-        .filter((device) => far.has(device.id))
-        .map((device) => deviceOf(device.id))
-        .filter((device) => device !== undefined),
-    });
-  }
-  const loose = farOf.get(NO_ROOM);
-  if (loose !== undefined) {
-    others.set(NO_ROOM, { floor: undefined });
-    rooms.push({
-      area: {
-        id: NO_ROOM,
-        name: noRoomName,
-        icon: null,
-        devices: home.noRoom.filter((device) => loose.has(device.id)),
-        unreachable: [],
-        low: [],
-      },
-      devices: home.noRoom
-        .filter((device) => loose.has(device.id))
+      area:
+        each.area.id === NO_ROOM
+          ? { ...each.area, devices: reached }
+          : each.area,
+      devices: reached
         .map((device) => deviceOf(device.id))
         .filter((device) => device !== undefined),
     });

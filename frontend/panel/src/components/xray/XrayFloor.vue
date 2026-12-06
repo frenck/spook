@@ -236,7 +236,8 @@ const looseNames = computed(() => {
 /** One end of a line, by name, as a sentence says it. */
 const endName = (end: FloorEnd): string => {
   if (end.kind === "device") {
-    return floor.value?.connections.devices.get(end.id)?.name ?? "";
+    // Every drawn card: on a room's page, a line ends in another room too.
+    return deviceName(end.id);
   }
   if (end.kind === "node") {
     return end.name;

@@ -446,6 +446,60 @@ describe("one room", () => {
     expect(ageOf("hallway")).toBe("2026-12-05T10:00:00Z");
   });
 
+  it("puts no room yet next to this room when its way home goes there", () => {
+    // The coordinator in no room yet: the hallway's way home, so its card
+    // comes before the rooms that only come in.
+    const { overview } = house();
+    overview.areas.find((area) => area.id === "meter")!.devices = [];
+    overview.no_room.push("coordinator");
+    const home = readHome(overview);
+    const found = answer(LINKS);
+    const room = readRoom(
+      home,
+      overview,
+      found,
+      readConnections(home, overview, found),
+      "hallway",
+      "No room yet",
+    )!;
+
+    expect(room.rooms.map((each) => each.area.id)).toEqual([
+      "hallway",
+      NO_ROOM,
+      "landing",
+      "garden",
+    ]);
+  });
+
+  it("keeps a room someone called No room apart from no room yet", () => {
+    // Home Assistant makes "no_room" of a room by that name.
+    const { overview } = house();
+    overview.areas.find((area) => area.id === "meter")!.id = "no_room";
+    overview.floors
+      .find((floor) => floor.id === "down")!
+      .areas.splice(1, 1, "no_room");
+    const home = readHome(overview);
+    const found = answer(LINKS);
+    const room = readRoom(
+      home,
+      overview,
+      found,
+      readConnections(home, overview, found),
+      "hallway",
+      "No room yet",
+    )!;
+
+    const cards = room.rooms.map((each) => each.area.id);
+    expect(new Set(cards).size).toBe(cards.length);
+    expect(cards).toContain("no_room");
+    expect(cards).toContain(NO_ROOM);
+    expect(room.leaves[0]!.to).toEqual({
+      kind: "away",
+      id: "coordinator",
+      place: "no_room",
+    });
+  });
+
   it("knows no room that is gone", () => {
     expect(read("attic")).toBeUndefined();
   });

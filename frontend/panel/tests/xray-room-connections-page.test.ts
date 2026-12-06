@@ -265,6 +265,42 @@ describe("one room", () => {
     expect(lamp.text()).not.toContain("xray.focus.route.age");
   });
 
+  it("counts a way in that carries one device other than its far end, as the picture does", async () => {
+    // A router upstairs passing on one other device, as a Z-Wave route for
+    // a sensor does: the picture counts one, so the words do too.
+    const { hass } = house([
+      link("plug", "coordinator", { to_home: true, behind: ["plug", "lamp"] }),
+      link("lamp", "plug", { behind: ["coordinator"] }),
+    ]);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?view=list&lens=connections",
+    );
+
+    const lamp = wrapper
+      .find("[data-xray-room-ways=comes_in]")
+      .find("[data-xray-room-way]");
+    expect(lamp.text()).toContain(
+      say("xray.connections.floor.lean", { count: 1 }),
+    );
+  });
+
+  it("names the far end of a counted line for a screen reader", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?view=picture&lens=connections",
+    );
+
+    expect(wrapper.text()).toContain(
+      say("xray.connections.floor.lean_link", {
+        from: "Hallway plug",
+        to: "Coordinator",
+        count: 2,
+      }),
+    );
+  });
+
   it("says a weak signal of a device here, with no line to it", async () => {
     const { hass } = house([], [signal("plug", { strength: "weak" })]);
     const { wrapper } = await mountPanel(

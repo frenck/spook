@@ -17,7 +17,6 @@ import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
 import { WAY_ICONS } from "../../xray-connections-icons";
-import { carriesOthers } from "../../xray-connections-lines";
 import {
   NO_ROOM,
   type RoomConnections,
@@ -67,12 +66,14 @@ const endName = (end: RoomLine["from"]): string => {
 };
 
 const rowOf = (line: RoomLine, mine: RoomLine["from"]) => {
-  // A line into a device here from elsewhere is that device's own way:
-  // only more than one is worth counting, as on the picture.
+  // A line from a device, here or elsewhere, counts when it carries
+  // another than that device, as on the picture. From a node, only more
+  // than one is worth counting.
+  const from = line.from;
   const counted =
-    line.from.kind === "device"
-      ? line.behind.length > 1 || carriesOthers(line)
-      : line.behind.length > 1;
+    line.behind.length > 1 ||
+    (from.kind !== "node" &&
+      line.behind.some((id) => id !== (from as { id: string }).id));
   return {
     key: line.key,
     protocol: line.protocol,

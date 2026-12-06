@@ -724,10 +724,12 @@ export const readConnections = (
     }
     const bySource = new Map<string, (typeof readings)[number][]>();
     for (const reading of readings) {
-      bySource.set(reading.entry_id, [
-        ...(bySource.get(reading.entry_id) ?? []),
-        reading,
-      ]);
+      const own = bySource.get(reading.entry_id);
+      if (own === undefined) {
+        bySource.set(reading.entry_id, [reading]);
+      } else {
+        own.push(reading);
+      }
     }
     const ages = [...bySource.values()].map((own) => ({
       measured: oldestOf(own)!,
