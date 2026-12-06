@@ -1076,6 +1076,67 @@ async def test_an_hour_after_missing_hours_is_set_against_all_of_them(
     assert "An adjustment of nothing" in result.data["error"]
 
 
+async def test_a_solar_meter_after_a_gap_in_the_sun_is_no_jump(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test each hour a gap covers counts by its own hour of the day.
+
+    Home Assistant was off through the sunny hours. The meter is back at
+    16:00 with all they made: the hour after the gap is what those hours
+    typically make, not seven times the nothing of 16:00. A real leap at
+    noon two days before is the only jump.
+    """
+    back_at = next(
+        hours_ago
+        for hours_ago in range(24, 48)
+        if dt_util.as_local(_hour(hours_ago)).hour == _DAYLIGHT.stop
+    )
+    noon = back_at + 48 + _DAYLIGHT.stop - _NOON
+
+    def _sunny(hours_ago: int) -> float:
+        if hours_ago == noon:
+            return _LEAP
+        if dt_util.as_local(_hour(hours_ago)).hour in _DAYLIGHT:
+            return _SUNNY
+        return 0.0
+
+    meter = await _async_import_meter(
+        hass,
+        _SOLAR_DAYS * 24,
+        _sunny,
+        missing=range(back_at + 1, back_at + 1 + len(_DAYLIGHT)),
+    )
+    made = _SUNNY * len(_DAYLIGHT)
+
+    listing = await call(_NAME, hass_admin_user, statistic_id=meter, limit=2)
+    leap, runner_up = listing.data["jumps"]
+    assert leap["start"] == _hour(noon).isoformat()
+    assert runner_up["start"] != _hour(back_at).isoformat()
+
+    # Nothing to undo either.
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=_hour(back_at).isoformat(),
+        adjustment=UNDO_JUMP,
+    )
+    assert result.error
+    assert "An adjustment of nothing" in result.data["error"]
+
+    # What a preview sets it against, with an adjustment that is one.
+    preview = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=_hour(back_at).isoformat(),
+        adjustment=1.0,
+    )
+    assert not preview.error
+    assert preview.data["hours_covered"] == len(_DAYLIGHT) + 1
+    assert preview.data["typical_change_over_hours_covered"] == made
+
+
 async def test_an_adjustment_in_a_unit_with_an_offset_is_refused(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
 ) -> None:

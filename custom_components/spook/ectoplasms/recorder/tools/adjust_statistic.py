@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from functools import partial
 import math
 from statistics import median
-from typing import TYPE_CHECKING, Any, Final, override
+from typing import TYPE_CHECKING, Any, Final, cast, override
 
 import probatio
 from sqlalchemy import func, select
@@ -181,6 +181,21 @@ def _hours_covered(start: float, previous: float | None) -> int:
     if previous is None:
         return 1
     return max(1, round((start - previous) / _HOUR.total_seconds()))
+
+
+def _typical_covered(
+    typical_at: Callable[[float], float], start: float, covered: int
+) -> float:
+    """Return the typical change over every hour the change of an hour covers.
+
+    Each hour by its own hour of the day: a solar meter back at 16:00
+    after a gap since 10:00 made what its sunny hours make, not seven
+    times the nothing of 16:00.
+    """
+    return sum(
+        typical_at(start - hours_back * _HOUR.total_seconds())
+        for hours_back in range(covered)
+    )
 
 
 def _oldest(
@@ -377,14 +392,24 @@ def _every_hour_covered(rows: list[dict[str, Any]]) -> dict[float, int]:
 
 def _typical_per_hour_of_day(
     hours: list[dict[str, Any]],
-) -> dict[int, tuple[float, str]]:
-    """Return the typical change of each hour of the day, and what it is from."""
+) -> Callable[[float], tuple[float, str]]:
+    """Return what tells the typical change of the hour of the day an hour is in.
+
+    Worked out once per hour of the day, when first asked. Also for one
+    with no row of its own: the hour after a gap covers it.
+    """
     typical: dict[int, tuple[float, str]] = {}
-    for row in hours:
-        hour_of_day = _hour_of_day(row["start"])
-        if hour_of_day not in typical and (found := _typical(hours, row["start"])):
-            typical[hour_of_day] = found
-    return typical
+
+    def _typical_at(hour_start: float) -> tuple[float, str]:
+        hour_of_day = _hour_of_day(hour_start)
+        if hour_of_day not in typical:
+            # Never None: every hour handed in has a change.
+            typical[hour_of_day] = cast(
+                "tuple[float, str]", _typical(hours, hour_start)
+            )
+        return typical[hour_of_day]
+
+    return _typical_at
 
 
 def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
@@ -404,11 +429,15 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     if not hours:
         return {"total_hours": 0, "jumps": []}
 
-    typical = _typical_per_hour_of_day(hours)
+    _typical_at = _typical_per_hour_of_day(hours)
 
     def _typical_of(row: dict[str, Any]) -> float:
         """Return the typical change over the hours the change of a row covers."""
-        return typical[_hour_of_day(row["start"])][0] * covered[row["start"]]
+        return _typical_covered(
+            lambda hour_start: _typical_at(hour_start)[0],
+            row["start"],
+            covered[row["start"]],
+        )
 
     busiest = _busiest_five_minutes(statistic)
 
@@ -419,7 +448,7 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     )
     jumps: list[dict[str, Any]] = []
     for row in ranked[:limit]:
-        usual, worked_out_from = typical[_hour_of_day(row["start"])]
+        usual, worked_out_from = _typical_at(row["start"])
         expected = _typical_of(row)
         jump: dict[str, Any] = {
             "start": _moment(row["start"]),
@@ -430,6 +459,7 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
         }
         if covered[row["start"]] > 1:
             jump["hours_covered"] = covered[row["start"]]
+            jump["typical_change_over_hours_covered"] = _number(expected)
         if (five := busiest.get(row["start"])) is not None:
             jump["five_minute_start"] = _moment(five["start"])
             jump["five_minute_change"] = _number(five["change"])
@@ -553,8 +583,11 @@ class _Adjustment:
         if (typical := _typical(self.seen["before"], hour["start"])) is not None:
             described["typical_change"] = _number(typical[0])
             described["typical_from"] = typical[1]
-        if self.seen["hours_covered"] > 1:
+        if typical is not None and self.seen["hours_covered"] > 1:
             described["hours_covered"] = self.seen["hours_covered"]
+            described["typical_change_over_hours_covered"] = _number(
+                _typical_before(self.seen, typical)
+            )
         if (latest := self.seen["latest_sum"]) is not None:
             described["latest_sum"] = {
                 "before": _number(latest),
@@ -665,6 +698,20 @@ def _not_readable(
     return None
 
 
+def _typical_before(seen: dict[str, Any], typical: tuple[float, str]) -> float:
+    """Return the typical change of every hour the hour adjusted covers.
+
+    Over the days before it, each by its own hour of the day. None of them
+    is without one when the hour itself has one: that is only so without
+    any hour before.
+    """
+    return _typical_covered(
+        lambda hour_start: (_typical(seen["before"], hour_start) or typical)[0],
+        seen["hour"]["start"],
+        seen["hours_covered"],
+    )
+
+
 def _adjustment_asked(
     seen: dict[str, Any], args: dict[str, Any]
 ) -> tuple[float, str | None] | str:
@@ -687,7 +734,7 @@ def _adjustment_asked(
         # The hour gets the typical change, also when the adjustment starts
         # at its five minutes: that is the hour the dashboard shows. Of every
         # hour its change covers: after a gap, those hours were used too.
-        adjustment = typical[0] * seen["hours_covered"] - seen["hour"]["change"]
+        adjustment = _typical_before(seen, typical) - seen["hour"]["change"]
 
     if not math.isfinite(adjustment) or adjustment == 0:
         return "An adjustment of nothing changes nothing. Nothing was changed."
@@ -753,11 +800,12 @@ class SpookTool(AbstractSpookTool):
         "changed most where those are still kept. With hours missing before "
         "an hour, like while Home Assistant was off, its change is what the "
         "meter did in all of them: hours_covered says how many, and it is "
-        "set against that many typical hours. With "
+        "set against the typical change of each of those hours, by its own "
+        "hour of the day (typical_change_over_hours_covered). With "
         "start_time and adjustment it previews: the change in that hour and "
         "the sum from then on, before and after, and a confirm token. "
         "Adjustment 'undo_jump' gives that hour the typical change of the "
-        "same hour of the day in the days before it, times the hours it "
+        "same hour of the day in the days before it, of every hour it "
         "covers, so nobody has to work it out; the preview says what it was "
         "worked out from. Start from the "
         "five_minute_start when there is one, or the five-minute graph keeps "
