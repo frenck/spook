@@ -33,10 +33,13 @@ class SpookTool(AbstractSpookTool):
     description = (
         "How each Assist voice pipeline is set up: its language, the "
         "conversation agent, speech-to-text, text-to-speech with its voice, "
-        "the wake word, whether local commands are handled first, which one "
-        "is preferred, and the voice devices that use it. An engine with "
-        "found false is not there anymore. Use spook__pipeline_runs for what "
-        "happened when one was used."
+        "the wake word, whether local commands are handled first, which one is "
+        "preferred, and the voice devices that use it. Use it when someone "
+        "asks which voice assistants there are, what language or voice Assist "
+        "speaks, which wake word, STT or TTS engine it uses, or which pipeline "
+        "a voice satellite uses. An engine with found false is not there "
+        "anymore. Use spook__pipeline_runs for what happened when one was "
+        "used."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema({})

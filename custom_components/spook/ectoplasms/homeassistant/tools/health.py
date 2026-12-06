@@ -63,7 +63,10 @@ class SpookTool(AbstractSpookTool):
     name = "spook__health"
     title = "Health of the house"
     description = (
-        "What is broken in this house right now, in three sections. "
+        "What is broken in this house right now, in three sections. Use it "
+        "when someone asks what is broken, offline, unavailable or not "
+        "working, which integrations failed to load, or which batteries are "
+        "low or need replacing. "
         "'integrations': config entries that did not set up, are retrying, "
         "or would not unload, with the reason Home Assistant gave. "
         "'unavailable': entities unavailable for longer than a number of "

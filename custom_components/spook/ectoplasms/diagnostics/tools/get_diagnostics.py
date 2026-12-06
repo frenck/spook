@@ -85,7 +85,12 @@ class SpookTool(AbstractSpookTool):
     description = (
         "The diagnostics of one integration's config entry: the same data as "
         "the 'Download diagnostics' button on its page, which says what the "
-        "integration knows about its devices and connection. Pick the entry "
+        "integration knows about its devices and connection. "
+        "Use it when an integration or device misbehaves, for a bug report, "
+        "or to see what an integration reports about its hardware, firmware "
+        "or connection. To capture its debug log lines from now on, use "
+        "spook__debug_start instead. "
+        "Pick the entry "
         "by its entry ID, or by its domain when it has only one. Anything "
         "under a key that looks like a secret is redacted. A big answer "
         "comes back as an outline: pass a path to drill into one part. Not "

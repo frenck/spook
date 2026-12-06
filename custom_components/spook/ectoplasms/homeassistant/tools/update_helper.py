@@ -203,7 +203,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Change the settings of one helper made in the UI: a toggle, "
         "number, counter, timer or other, or a helper with an integration of "
-        "its own, like a template, group or derivative. Also a person, like "
+        "its own, like a template, group or derivative. Use it when someone "
+        "wants to change, edit or reconfigure a helper, like the maximum of "
+        "a counter, the options of a dropdown (input_select) or the duration "
+        "of a timer; to make one, use spook__create_helper. Also a person, like "
         "{'user_id': ..., 'device_trackers': [...]}, or the name and "
         "description of a tag. Only what is given "
         "in options changes, and Home Assistant checks it. The entity ID "

@@ -102,13 +102,14 @@ class SpookTool(AbstractSpookTool):
     title = "Read notes"
     description = (
         "The notes people wrote down on why things in the house are the way "
-        "they are, like why an automation waits ten minutes or why a lamp "
-        "is not in its room. For one thing (an entity, automation, script, "
-        "scene, helper, device, area, floor, label or dashboard), or all of "
-        "them. Each note says who wrote it and when. A note on something "
-        "that is gone is kept and marked orphaned, with what it was known "
-        "as. Read these before changing something somebody set up on "
-        "purpose."
+        "they are, like why an automation waits ten minutes or why a lamp is "
+        "not in its room. Use it when someone asks why something is set up "
+        "the way it is, and before changing or removing something somebody "
+        "set up on purpose. To write one, use spook__add_note. For one thing "
+        "(an entity, automation, script, scene, helper, device, area, floor, "
+        "label or dashboard), or all of them. Each note says who wrote it and "
+        "when. A note on something that is gone is kept and marked orphaned, "
+        "with what it was known as."
     )
     prompt_hint = (
         "Before changing something, check spook__notes for why it is the way it is."

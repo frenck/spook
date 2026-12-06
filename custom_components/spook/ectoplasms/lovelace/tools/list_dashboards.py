@@ -95,13 +95,15 @@ class SpookTool(AbstractSpookTool):
     name = "spook__list_dashboards"
     title = "List dashboards"
     description = (
-        "List the dashboards in this house with their views. One row per "
-        "dashboard: its URL path, title and mode, 'storage' for one made "
-        "and edited in the UI, or 'yaml' for one read from a YAML file, "
-        "which only that file changes. Each view with its position, path, "
-        "title, type and how many cards it shows. A dashboard drawn by a "
-        "strategy, or one Home Assistant makes up itself, has no views of "
-        "its own. Look inside a view with spook__get_dashboard."
+        "List the dashboards in this house with their views. Use it when "
+        "someone asks which dashboards, Lovelace UIs, views or tabs they have, "
+        "or to find the dashboard a request is about. One row per dashboard: "
+        "its URL path, title and mode, 'storage' for one made and edited in "
+        "the UI, or 'yaml' for one read from a YAML file, which only that file "
+        "changes. Each view with its position, path, title, type and how many "
+        "cards it shows. A dashboard drawn by a strategy, or one Home "
+        "Assistant makes up itself, has no views of its own. Look inside a "
+        "view with spook__get_dashboard."
     )
     prompt_hint = "Use spook__list_dashboards to find a dashboard and its views."
     annotations = READ_ONLY

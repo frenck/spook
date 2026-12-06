@@ -74,7 +74,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Show which automations, scripts, scenes, groups, helpers, template "
         "helpers and dashboards use one device or entity, and what breaks if "
-        "it goes away. A device counts with its twins, the same physical "
+        "it goes away. Use it when someone asks what uses a device, plug or "
+        "entity, what breaks if they remove, replace or delete it, or what "
+        "depends on a hub; for where an action, label, area or floor is "
+        "used, use spook__find_usages. A device counts with its twins, the "
+        "same physical "
         "device seen by another integration. Each place says how it uses it: "
         "`names` lists the entities it names, with `device` when it names "
         "the device itself, and `through` the areas, floors and labels it "
@@ -107,9 +111,7 @@ class SpookTool(AbstractSpookTool):
         "imported from another file or a filter it does not know, is "
         "`unsure`. Even then, an empty `uses` covers only what X-ray reads: "
         "what lives outside it, like Node-RED or AppDaemon, can use it too. "
-        "Never advise deleting something on that alone. Use "
-        "it to answer 'what uses this plug' or 'what breaks if I remove "
-        "this coordinator'."
+        "Never advise deleting something on that alone."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

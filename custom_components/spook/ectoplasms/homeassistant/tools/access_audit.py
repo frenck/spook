@@ -358,7 +358,10 @@ class SpookTool(AbstractSpookTool):
     title = "Who can get in"
     description = (
         "Check how this Home Assistant can be reached from outside, and by "
-        "whom. Starts with risks: a summary of what stands open, worst "
+        "whom. Use it when someone asks who can get in, whether the house "
+        "is safe, secure or open to the internet, about remote access, "
+        "webhooks, tokens or two-factor authentication, or wants a security "
+        "check. Starts with risks: a summary of what stands open, worst "
         "first, each with a count and why it matters. Then per section: "
         "addresses (external and internal URL, whether the external one is "
         "HTTPS, Home Assistant Cloud remote access, and whether the house "

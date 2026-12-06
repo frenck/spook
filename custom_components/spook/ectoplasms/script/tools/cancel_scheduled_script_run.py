@@ -30,7 +30,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Drop the run scheduled for one script, with "
         "spook__schedule_script_run or the script.run_in and script.run_at "
-        "actions. The same as the script.cancel_scheduled_run action. A "
+        "actions. "
+        "Use it when someone wants to cancel, stop or call off a delayed or "
+        "planned script run, like a reminder they no longer need. "
+        "The same as the script.cancel_scheduled_run action. A "
         "script that has none is left alone, and the result says so. Use "
         "spook__list_scheduled_script_runs to see what is scheduled."
     )

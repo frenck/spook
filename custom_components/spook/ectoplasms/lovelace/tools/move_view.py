@@ -81,11 +81,13 @@ class SpookTool(AbstractSpookTool):
     name = "spook__move_view"
     title = "Move a dashboard view"
     description = (
-        "Move one view of a dashboard made in the UI to another position "
-        "among its views, the order of the tabs. Give the view and its hash "
-        "from spook__get_dashboard, and the position it takes, counted from "
-        "0. The view itself stays exactly as it is, and so does everything "
-        "else. A YAML dashboard is refused, with the file it is in."
+        "Move one view of a dashboard made in the UI to another position among "
+        "its views, the order of the tabs. Use it when someone wants the views "
+        "or tabs of a dashboard reordered, like one moved to the front. Give "
+        "the view and its hash from spook__get_dashboard, and the position it "
+        "takes, counted from 0. The view itself stays exactly as it is, and so "
+        "does everything else. A YAML dashboard is refused, with the file it "
+        "is in."
     )
     # Nothing is lost by a move, and moving it there again leaves it there.
     annotations = ToolAnnotations(

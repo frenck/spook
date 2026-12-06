@@ -33,7 +33,11 @@ class SpookTool(AbstractSpookTool):
     name = "spook__xray_single_points"
     title = "What the home depends on most"
     description = (
-        "Show the devices the most depends on: hubs like a Zigbee "
+        "Show the devices the most depends on. Use it when someone asks "
+        "about a single point of failure, which hub, coordinator or bridge "
+        "matters most, or which hub should have a spare; for what goes down "
+        "when one given hub dies, use spook__xray_impact. Those are hubs "
+        "like a Zigbee "
         "coordinator, a bridge or an access point, with how many devices "
         "go for certain with each (`behind`: what connects through it in "
         "its own network, parts and twins included) and how many "
@@ -51,9 +55,7 @@ class SpookTool(AbstractSpookTool):
         "never all there is: `not_read` says what it could not read, a "
         "template X-ray cannot follow all of counts only what it names for "
         "certain, and what lives outside what X-ray reads, like Node-RED, "
-        "is not in it. So a hub with no places is none found, not unused. "
-        "Use it to answer 'what is my single point of failure' "
-        "or 'which hub should have a spare'."
+        "is not in it. So a hub with no places is none found, not unused."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

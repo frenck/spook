@@ -148,12 +148,15 @@ class SpookTool(AbstractSpookAppTool):
     title = "Search the app store"
     description = (
         "Search the app store of Home Assistant for apps (formerly add-ons): "
-        "the official ones and those of every repository added to the "
-        "store. Looks in the name, slug, description and repository; the "
+        "the official ones and those of every repository added to the store. "
+        "Use it when someone asks which apps or add-ons exist, whether there "
+        "is one for something, or for the slug of an app. For custom "
+        "integrations, cards and themes, use spook__marketplace_search "
+        "instead. Looks in the name, slug, description and repository; the "
         "slug or name as asked comes first. Each app says whether it is "
-        "installed, its installed and latest version, and whether it runs "
-        "on this machine (available). The slug is the app's stable ID for "
-        "the other app tools. Leave the query out to list the whole store."
+        "installed, its installed and latest version, and whether it runs on "
+        "this machine (available). The slug is the app's stable ID for the "
+        "other app tools. Leave the query out to list the whole store."
     )
     annotations = READ_ONLY
     doing = "read the app store"

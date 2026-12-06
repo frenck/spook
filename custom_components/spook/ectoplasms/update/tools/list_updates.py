@@ -28,7 +28,11 @@ class SpookTool(AbstractSpookTool):
     title = "List updates"
     description = (
         "List the updates waiting in Home Assistant: Home Assistant itself, "
-        "its apps, integrations, and devices with firmware. Each with its "
+        "its apps, integrations, and devices with firmware. "
+        "Use it when someone asks what can be updated, which updates or "
+        "upgrades are available, whether they are up to date, or about new "
+        "firmware or versions. "
+        "Each with its "
         "installed and latest version, a short release summary and link, "
         "whether it is skipped, being installed right now, or installs by "
         "itself, and what it supports: installing, a specific version, a "

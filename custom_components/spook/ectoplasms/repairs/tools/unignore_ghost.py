@@ -17,9 +17,10 @@ class SpookTool(AbstractSpookIgnoreTool):
     name = "spook__unignore_ghost"
     title = "Stop ignoring a repair issue"
     description = (
-        "Stop ignoring one repair issue, so it shows up again. Spook's own "
-        "ghosts by default, or any integration's issue from "
-        "repairs__get_issues when its domain is given."
+        "Stop ignoring one repair issue, so it shows up again. Use it when "
+        "someone wants an ignored or snoozed repair back, or to undo an "
+        "ignore. Spook's own ghosts by default, or any integration's issue "
+        "from repairs__get_issues when its domain is given."
     )
     # Undone with spook__ignore_ghost, and an issue shown is shown.
     annotations = ToolAnnotations(

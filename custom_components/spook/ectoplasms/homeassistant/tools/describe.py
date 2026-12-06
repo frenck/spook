@@ -127,7 +127,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Everything around one thing in the house, in one answer: an entity "
         "(automations, scripts, scenes and helpers are entities too), a "
-        "device, an area, a floor or a label. Its state, device, area and "
+        "device, an area, a floor or a label. Use it when someone asks about "
+        "one of those: what it is, where it is, what it belongs to, where "
+        "it is used, or what is wrong with it. To list many devices or "
+        "entities, use spook__list_devices_and_entities instead. Its state, "
+        "device, area and "
         "floor, labels, integration and config entry; for a device its "
         "entities, for an area what is in it, for a label what carries it. "
         "Where it is used, read the way Spook's repairs read it, and Spook's "

@@ -11,7 +11,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....idea_catalogue import CREDIT
 from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....next_steps import GROUPS, async_next_steps
+from ....next_steps import GROUPS, GROW, async_next_steps
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -33,18 +33,20 @@ class SpookTool(AbstractSpookTool):
     title = "Next steps for this house"
     description = (
         "A short, ranked queue of what to do next in this house, in three "
-        "groups: fix (something is broken), maintain (something needs "
-        "upkeep) and grow (something the house could do). Gathered from "
-        "Spook's other tools: repairs, failed integrations, unavailable "
+        "groups: fix (something is broken), maintain (something needs upkeep) "
+        "and grow (something the house could do). Use it when someone asks "
+        "what to do next, what needs attention or fixing, what to clean up or "
+        "improve, or for a to-do list for the house: start here. Gathered "
+        "from Spook's other tools: repairs, failed integrations, unavailable "
         "entities, broken statistics, the energy dashboard, the Marketplace, "
         "saved configuration, assistants, updates, backups, low batteries, "
-        "ideas, energy gaps and helper candidates. Each step is one fact, "
-        "how many it covers, and next: the tool to call, with its "
-        "arguments, for the details or to act. Worst first within a group, "
-        "then the biggest. could_not_read lists the sources that could not "
-        "be looked at, skipped those with nothing to look at in this house, "
-        "so an empty group is not taken as all clear. Start "
-        "here for 'what should I do' or 'what needs attention'."
+        "ideas, energy gaps and helper candidates. Each step is one fact, how "
+        "many it covers, and next: the tool to call, with its arguments, for "
+        "the details or to act. Worst first within a group, then the biggest. "
+        "could_not_read lists the sources that could not be looked at, "
+        "skipped those with nothing to look at in this house, so an empty "
+        "group is not taken as all clear. Grow names only a few ideas: "
+        "more_ideas points to spook__list_ideas for more that fit this house."
     )
     prompt_hint = (
         "Use spook__next_steps for what to do next in a house: what to fix, "
@@ -116,6 +118,16 @@ class SpookTool(AbstractSpookTool):
             data["skipped"] = found.skipped
         if any(step.tool == "spook__list_ideas" for step in shown):
             data["credit"] = CREDIT
+
+        # Grow shows only the top few ideas. Without a pointer, an agent
+        # takes those as all there is, and never finds the catalogue. Only
+        # while that tool is on offer: a pointer to a missing tool misleads.
+        if GROW in groups and all(
+            row["tool"] != "spook__list_ideas" for row in found.skipped
+        ):
+            data["more_ideas"] = (
+                "For more ideas that fit this house, call spook__list_ideas."
+            )
 
         if not shown:
             data["hint"] = (

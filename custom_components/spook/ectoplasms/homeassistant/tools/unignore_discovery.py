@@ -33,7 +33,11 @@ class SpookTool(AbstractSpookTool):
     title = "Stop ignoring a discovery"
     description = (
         "Stop ignoring a discovered device or service, like Stop ignoring "
-        "under the ignored integrations in Settings, Devices & services. It "
+        "under the ignored integrations in Settings, Devices & services. Use "
+        "it when someone wants an ignored device or integration back, or to "
+        "un-ignore something; when they only ask why a discovered device no "
+        "longer shows up, find its ignored entry first and ask. To ignore "
+        "one, use spook__ignore_discovery. It "
         "removes the ignored entry, so Home Assistant can offer the device "
         "again once it finds it: right away when it knows where it found it, "
         "otherwise the next time it sees it. config__get_config_entries "

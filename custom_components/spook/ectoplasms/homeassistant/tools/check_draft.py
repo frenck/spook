@@ -32,7 +32,11 @@ class SpookTool(AbstractSpookTool):
     title = "Check a draft"
     description = (
         "Check a draft automation, script, scene or dashboard card before "
-        "saving it. First the way Spook's repairs would check it after: "
+        "saving it. Use it when someone wants to validate, review or lint "
+        "the YAML of one, find its mistakes or deprecated syntax. For what an "
+        "automation or script would do when it runs, use spook__dry_run "
+        "instead. First the "
+        "way Spook's repairs would check it after: "
         "entities, actions, devices, areas, floors, labels, triggers, "
         "conditions and integration entries that do not exist, users that "
         "were removed, attributes an entity never has, and states an entity "

@@ -33,14 +33,16 @@ class SpookTool(AbstractSpookTool):
     title = "What a device is connected to"
     description = (
         "Show the devices one device is directly connected to, and how. "
+        "Use it when someone asks what a device is connected to or paired "
+        "with, what hangs on a bridge, hub or coordinator, or what a plug is "
+        "part of. "
         "Each link has a kind and a direction: `from` connects `through` "
         "`to` (like a Zigbee sensor through its coordinator, or a device "
         "through a bridge), `from` is `part_of` `to` (like a channel of a "
         "relay), or `from` is the `same_thing` as `to` (the same physical "
         "device seen by another integration, like a plug the router also "
         "sees). What it connects through comes first, then what connects "
-        "through it, its parts, and its twins. Use it to answer questions "
-        "like 'what hangs on this bridge' or 'what is this plug part of'."
+        "through it, its parts, and its twins."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

@@ -37,13 +37,16 @@ class SpookTool(AbstractSpookTool):
     name = "spook__create_pipeline"
     title = "Create a voice pipeline"
     description = (
-        "Create an Assist voice pipeline, like the voice assistants page "
-        "does. Only the name is needed: it then talks to Home Assistant's own "
-        "agent in the house's language, without speech. Each engine has to "
-        "be there and speak the language, and a refusal lists the ones "
-        "there are. A language left out is picked to match. It does not "
-        "become the preferred pipeline: spook__set_preferred_pipeline does "
-        "that."
+        "Create an Assist voice pipeline, like the voice assistants page does. "
+        "Use it when someone wants a new voice assistant, one in another "
+        "language, or to try another speech-to-text, text-to-speech or AI "
+        "conversation agent. To change one that exists, use "
+        "spook__update_pipeline instead. Only the name is needed: it then "
+        "talks to Home Assistant's own agent in the house's language, without "
+        "speech. Each engine has to be there and speak the language, and a "
+        "refusal lists the ones there are. A language left out is picked to "
+        "match. It does not become the preferred pipeline: "
+        "spook__set_preferred_pipeline does that."
     )
     annotations = ToolAnnotations(
         read_only=False, destructive=False, idempotent=False, open_world=False

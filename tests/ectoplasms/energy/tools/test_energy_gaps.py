@@ -174,8 +174,15 @@ async def test_ranked_by_what_was_used(
             "unit_class": "energy",
             "unit_of_measurement": "kWh",
         },
+        # Counting up from nothing: the recorder counts the change of the
+        # first row from 0, so a meter that starts high would count its
+        # whole sum as used on its first day.
         [
-            {"start": now - timedelta(hours=hour), "sum": 100 - hour * 0.1, "state": 0}
+            {
+                "start": now - timedelta(hours=hour),
+                "sum": (len(hours) - hour) * 0.1,
+                "state": 0,
+            }
             for hour in hours
         ],
     )

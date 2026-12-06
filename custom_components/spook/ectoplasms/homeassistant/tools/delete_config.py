@@ -173,7 +173,10 @@ class SpookTool(AbstractSpookTool):
     title = "Delete an automation, script or scene"
     description = (
         "Delete one automation, script or scene made in the UI, the way the "
-        "editor deletes it. Two steps: without confirm it deletes nothing, "
+        "editor deletes it. Use it when someone wants to delete or remove "
+        "one, or clean up the ones they no longer use. For a helper, use "
+        "spook__delete_helper instead. "
+        "Two steps: without confirm it deletes nothing, "
         "and returns every automation, script, scene, dashboard and helper "
         "that uses it, naming any dashboard it could not read, with a "
         "confirm token. Show that to the person. Only after they agree, call "

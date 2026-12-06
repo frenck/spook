@@ -32,7 +32,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Find events in the calendars, by text in their title, description "
         "or place, without minding capitals: the same as the "
-        "calendar.find_events action. Each event comes with its uid, and "
+        "calendar.find_events action. "
+        "Use it when someone asks what is on the calendar or agenda, when "
+        "an appointment, meeting, birthday or trash pickup is, or what is "
+        "planned this week. "
+        "Each event comes with its uid, and "
         "its recurrence_id when it is one occurrence of a repeating event. "
         "The calendar.update_event and calendar.delete_event actions take "
         "that uid to change or delete that event, inside a window that holds "

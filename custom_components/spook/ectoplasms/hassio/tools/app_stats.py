@@ -138,12 +138,14 @@ class SpookTool(AbstractSpookAppTool):
     description = (
         "What the running Home Assistant apps (formerly add-ons) use of the "
         "machine right now: CPU, memory used against its limit, network "
-        "received and sent, and disk read and written since the app "
-        "started. The heaviest on memory first. For every running app, or "
-        "one named. An app on the host network has no network numbers, nor "
-        "has one that might be but could not be checked: those are null, "
-        "with `network_not_measured` saying why. Never read that as no "
-        "traffic. An app the Supervisor could not read is listed as such."
+        "received and sent, and disk read and written since the app started. "
+        "Use it when someone asks which app or add-on uses so much memory, CPU "
+        "or network, or why the machine is slow or busy. The heaviest on "
+        "memory first. For every running app, or one named. An app on the host "
+        "network has no network numbers, nor has one that might be but could "
+        "not be checked: those are null, with `network_not_measured` saying "
+        "why. Never read that as no traffic. An app the Supervisor could not "
+        "read is listed as such."
     )
     annotations = READ_ONLY
     doing = "read what the apps use"

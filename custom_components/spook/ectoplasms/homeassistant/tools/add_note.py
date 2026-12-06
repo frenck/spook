@@ -140,7 +140,9 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Write down why something in the house is the way it is, on that "
         "thing: an entity, automation, script, scene, helper, device, area, "
-        "floor, label or dashboard. Like why a lamp is not in its room, or "
+        "floor, label or dashboard. Use it when someone wants to remember, "
+        "document or explain why something is set up the way it is, or "
+        "leave a comment on it. Like why a lamp is not in its room, or "
         "why an automation waits ten minutes. The note stays through a "
         "rename, and stays when the thing is removed. Only when the person "
         "asks for it, or agrees: this is not a log of changes. Never write a "

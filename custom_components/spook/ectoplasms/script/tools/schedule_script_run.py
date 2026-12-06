@@ -50,7 +50,11 @@ class SpookTool(AbstractSpookTool):
     name = "spook__schedule_script_run"
     title = "Schedule a script run"
     description = (
-        "Start one script once, later: after a duration, or at a time. The "
+        "Start one script once, later: after a duration, or at a time. "
+        "Use it when someone wants to run a script later, in some minutes "
+        "or at a set time, set a reminder, or delay or postpone something "
+        "once, without writing an automation. "
+        "The "
         "same as the script.run_in and script.run_at actions. The run is "
         "written down, so it survives a restart of Home Assistant; one whose "
         "time passed while Home Assistant was down starts once it is back, "

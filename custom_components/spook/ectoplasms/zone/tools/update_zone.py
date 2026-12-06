@@ -79,7 +79,11 @@ class SpookTool(AbstractSpookTool):
     title = "Update a zone"
     description = (
         "Change a zone that was made in the UI: its name, center, radius in "
-        "meters, whether it is passive, or its icon. Only what is given "
+        "meters, whether it is passive, or its icon. "
+        "Use it when someone wants to rename, move or resize a zone, or "
+        "make its radius bigger or smaller because presence or geofencing "
+        "triggers too early or too late. "
+        "Only what is given "
         "changes. Not the home zone, which is the location of the house and "
         "changes in the general settings, and not a zone from YAML, which "
         "only the YAML can change. spook__list_zones says where each zone "

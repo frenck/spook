@@ -109,13 +109,16 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Delete a file from the dashboard resources, like the Resources page "
         "under Settings, Dashboards does, by its URL as spook__list_resources "
-        "gives it. Listed more than once, every one goes. When a dashboard "
-        "uses a custom card named like the file, it is refused with those "
-        "cards and dashboards: they stop showing without it. That match is "
-        "a guess, by name. A dashboard Spook could not read is named, and "
-        "refused the same way: it could be the one using it. delete_anyway "
-        "deletes it all the same, only when the person said so. When the resources are set in YAML, it is "
-        "refused."
+        "gives it. Use it when someone wants a custom card or style file they "
+        "no longer use taken out of the dashboards. Not to tidy up a file "
+        "listed twice: every listing of the URL goes, so nothing of it is "
+        "left. To uninstall a card that came from the Marketplace or HACS, "
+        "with its files, use spook__marketplace_uninstall instead. When a dashboard uses a custom card named like the file, it "
+        "is refused with those cards and dashboards: they stop showing without "
+        "it. That match is a guess, by name. A dashboard Spook could not read "
+        "is named, and refused the same way: it could be the one using it. "
+        "delete_anyway deletes it all the same, only when the person said so. "
+        "When the resources are set in YAML, it is refused."
     )
     # A deleted resource only comes back by adding it again. Asked twice,
     # the second finds nothing left to delete.

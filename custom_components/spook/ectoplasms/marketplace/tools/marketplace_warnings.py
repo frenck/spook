@@ -32,11 +32,13 @@ class SpookTool(AbstractSpookMarketplaceTool):
     title = "List the Marketplace's warnings"
     description = (
         "List the repositories of Home Assistant's Marketplace that concern "
-        "this house and that the Marketplace warns about: critical ones, "
-        "which it removes by itself, and installed ones that were removed "
-        "from its catalog, with the reason given. Answers 'is anything I "
-        "installed unsafe or abandoned'. Use spook__marketplace_uninstall to "
-        "remove one, if the user asks for that."
+        "this house and that the Marketplace warns about: critical ones, which "
+        "it removes by itself, and installed ones that were removed from its "
+        "catalog, with the reason given. Use it when someone asks whether "
+        "anything they installed from the Marketplace or HACS is unsafe, a "
+        "security risk, abandoned, removed or deprecated. Use "
+        "spook__marketplace_uninstall to remove one, if the user asks for "
+        "that."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

@@ -94,11 +94,14 @@ class SpookTool(AbstractSpookMarketplaceTool):
     title = "Show a Marketplace repository"
     description = (
         "Show one repository of Home Assistant's Marketplace in full, as its "
-        "page in the Marketplace does: what it is, its versions, whether it "
-        "is installed, whether an update waits, and whether it would replace "
-        "a built-in integration. On request also its readme and its recent "
-        "releases with their notes, which are fetched from GitHub. Find the "
-        "repository with spook__marketplace_search first."
+        "page in the Marketplace does: what it is, its versions, whether it is "
+        "installed, whether an update waits, and whether it would replace a "
+        "built-in integration. Use it when someone asks about one custom "
+        "integration, card or theme from the Marketplace or HACS: what it "
+        "does, how to set it up, its versions, changelog or release notes. On "
+        "request also its readme and its recent releases with their notes, "
+        "which are fetched from GitHub. Find the repository with "
+        "spook__marketplace_search first."
     )
     annotations = ToolAnnotations(
         read_only=True, destructive=False, idempotent=True, open_world=True

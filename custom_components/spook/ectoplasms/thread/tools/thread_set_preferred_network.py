@@ -31,7 +31,11 @@ class SpookTool(AbstractSpookTool):
     title = "Make a Thread network preferred"
     description = (
         "Make one of the Thread networks Home Assistant knows the preferred "
-        "one, like Make preferred network in Home Assistant's Thread settings. New "
+        "one, like Make preferred network in Home Assistant's Thread settings. "
+        "Use it when new Matter devices fail to commission or pair, or land "
+        "on the wrong Thread network, or someone wants new devices on the "
+        "network of another border router. "
+        "New "
         "Matter devices get the credentials of the preferred network when "
         "they are commissioned, so they join that one. Nothing is lost: the "
         "other networks stay known, and the devices on them stay where they "

@@ -20,12 +20,13 @@ class SpookTool(AbstractSpookIgnoreTool):
     title = "Ignore a repair issue"
     description = (
         "Ignore one repair issue, the same as selecting ignore in the Repairs "
-        "dashboard. Spook's own ghosts by default, or any integration's issue "
-        "from repairs__get_issues when its domain is given. With until, only "
-        "until then: it comes back by itself, a restart in between included, "
-        "like the repairs.snooze action. Refuses an issue of another "
-        "integration that the dashboard has no ignore for, like one that "
-        "comes with a fix."
+        "dashboard. Use it when someone wants to hide, dismiss, silence or "
+        "snooze a repair they do not care about, for good or for a while. "
+        "Spook's own ghosts by default, or any integration's issue from "
+        "repairs__get_issues when its domain is given. With until, only until "
+        "then: it comes back by itself, a restart in between included, like "
+        "the repairs.snooze action. Refuses an issue of another integration "
+        "that the dashboard has no ignore for, like one that comes with a fix."
     )
     # Undone with spook__unignore_ghost, and ignoring it twice is ignoring it.
     annotations = ToolAnnotations(

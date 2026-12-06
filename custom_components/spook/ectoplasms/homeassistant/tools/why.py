@@ -33,7 +33,9 @@ class SpookTool(AbstractSpookTool):
     title = "Explain why something changed"
     description = (
         "Explain why an entity changed, like 'why did the hallway light turn "
-        "on'. Follows the change back through the automations and scripts that "
+        "on'. Use it when someone asks why something happened, turned on or "
+        "off, or changed by itself, or who or what did it. "
+        "Follows the change back through the automations and scripts that "
         "made it and what triggered them, up to "
         f"{MAX_DEPTH} steps, to where it started: a person, an automation's "
         "own trigger like a time or the sun, Home Assistant starting, a "

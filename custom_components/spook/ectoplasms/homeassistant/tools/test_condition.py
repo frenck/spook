@@ -89,7 +89,11 @@ class SpookTool(AbstractSpookTool):
     title = "Test a condition"
     description = (
         "Say whether a condition, written the way an automation writes it, "
-        "passes right now, with Home Assistant's own condition code. Runs "
+        "passes right now, with Home Assistant's own condition code. Use it "
+        "when someone asks whether a condition holds, why an automation's "
+        "condition stops it, or wants to try a state, time or template "
+        "condition before saving; to walk a whole automation or script, use "
+        "spook__dry_run. Runs "
         "nothing and changes nothing. Give a list to test each one on its "
         "own too: the answer says which of them hold, and the result is "
         "whether all do, like the conditions of an automation. A disabled "

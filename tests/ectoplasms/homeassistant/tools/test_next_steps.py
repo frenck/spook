@@ -271,6 +271,49 @@ async def test_grow_holds_ideas_and_helpers(
     assert result.data["credit"] == CREDIT
 
 
+async def test_grow_points_to_more_ideas(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test grow points to spook__list_ideas, and only when grow is answered.
+
+    Grow names only a few ideas. Without the pointer, an agent takes those
+    for all there is, and never finds the catalogue.
+    """
+    for group in (None, "grow"):
+        arguments = {} if group is None else {"group": group}
+        result = await call(_NAME, hass_admin_user, **arguments)
+
+        assert _steps(result) == []
+        assert result.data["more_ideas"] == (
+            "For more ideas that fit this house, call spook__list_ideas."
+        )
+
+    for group in ("fix", "maintain"):
+        result = await call(_NAME, hass_admin_user, group=group)
+
+        assert not result.error
+        assert "more_ideas" not in result.data
+
+
+async def test_no_more_ideas_without_its_tool(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test grow does not point to spook__list_ideas when it is not on offer.
+
+    Like a catalogue that failed to import: the ideas source is skipped,
+    and a pointer to a tool the agent does not have only misleads.
+    """
+    hass.data[DATA_TOOLS] = [
+        tool for tool in hass.data[DATA_TOOLS] if tool.name != "spook__list_ideas"
+    ]
+
+    result = await call(_NAME, hass_admin_user, group="grow")
+
+    assert not result.error
+    assert "ideas" in {row["source"] for row in result.data["skipped"]}
+    assert "more_ideas" not in result.data
+
+
 async def test_a_failing_source_is_said_and_the_rest_answers(
     hass: HomeAssistant,
     call: CallTool,

@@ -90,7 +90,10 @@ class SpookTool(AbstractSpookTool):
     title = "Delete a helper"
     description = (
         "Remove one helper made in the UI, with all of its entities, or a "
-        "person or a tag. A person's user account stays. Two steps: without "
+        "person or a tag. Use it when someone wants to delete or remove a "
+        "helper, like an input_boolean, counter, timer, template sensor or "
+        "group. For an automation, script or scene, use spook__delete_config "
+        "instead. A person's user account stays. Two steps: without "
         "confirm it deletes nothing, and returns the helper and every "
         "automation, script, scene, dashboard and helper that uses it, "
         "naming any dashboard it could not read, with a confirm token. Show "

@@ -71,12 +71,14 @@ class SpookTool(AbstractSpookTool):
     name = "spook__delete_card"
     title = "Delete a dashboard card"
     description = (
-        "Take one card off a view of a dashboard made in the UI. Give its "
-        "position and its hash from spook__get_dashboard: when the card at "
-        "that position is no longer the one with that hash, nothing is "
-        "deleted. A card in a stack goes from the stack, the cards after it "
-        "move up one. Everything else on the dashboard stays exactly as it "
-        "is. A YAML dashboard is refused, with the file it is in."
+        "Take one card off a view of a dashboard made in the UI. Use it when "
+        "someone wants a card or tile removed from a dashboard. For a whole "
+        "view, use spook__delete_view instead. Give its position and its hash "
+        "from spook__get_dashboard: when the card at that position is no "
+        "longer the one with that hash, nothing is deleted. A card in a stack "
+        "goes from the stack, the cards after it move up one. Everything else "
+        "on the dashboard stays exactly as it is. A YAML dashboard is refused, "
+        "with the file it is in."
     )
     # A deleted card only comes back by adding it again.
     annotations = ToolAnnotations(

@@ -27,12 +27,16 @@ class SpookTool(AbstractSpookTool):
     title = "List helpers"
     description = (
         "List the helpers in this house, Home Assistant's and Spook's, with "
-        "the entities each one reads. One row per helper entity: its entity "
-        "ID, name, the helper's domain (like 'min_max' or "
-        "'spook_calibration') and its kind: 'ui' for one made in the helper "
-        "dialog, 'config_entry' for one made with a config flow, 'yaml' for "
-        "one from YAML, which only the YAML can change. A helper that reads "
-        "nothing, like a toggle, has no 'reads'."
+        "the entities each one reads. Use it when someone asks which helpers "
+        "there are, like toggles (input_boolean), counters, timers, number "
+        "inputs, min/max, utility meters or template sensors, or what a "
+        "helper is built from. For templates a helper could replace, use "
+        "spook__helper_candidates. One row per helper entity: its entity ID, "
+        "name, the helper's domain (like 'min_max' or 'spook_calibration') "
+        "and its kind: 'ui' for one made in the helper dialog, 'config_entry' "
+        "for one made with a config flow, 'yaml' for one from YAML, which "
+        "only the YAML can change. A helper that reads nothing, like a "
+        "toggle, has no 'reads'."
     )
     prompt_hint = "Use spook__list_helpers for the helpers a house has."
     annotations = READ_ONLY

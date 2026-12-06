@@ -33,13 +33,16 @@ class SpookTool(AbstractSpookTool):
     name = "spook__add_resource"
     title = "Add a dashboard resource"
     description = (
-        "Add a file to the dashboard resources, like the Resources page "
-        "under Settings, Dashboards does: the URL of a custom card or style, "
-        "from /local, or a web address. A URL only, never code itself. One "
-        "that is listed already, or the same file behind another cache "
+        "Add a file to the dashboard resources, like the Resources page under "
+        "Settings, Dashboards does: the URL of a custom card or style, from "
+        "/local, or a web address. Use it when someone wants a custom card, "
+        "JavaScript module or CSS style loaded in their dashboards, or a card "
+        "says 'Custom element doesn't exist'. A URL only, never code itself. "
+        "One that is listed already, or the same file behind another cache "
         "buster, is refused: the browser would load it twice. When the "
-        "resources are set in YAML, it is refused. A Marketplace or HACS "
-        "card adds its own resource when it is installed."
+        "resources are set in YAML, it is refused. A Marketplace or HACS card "
+        "adds its own resource when it is installed with "
+        "spook__marketplace_install."
     )
     # Asked twice, the second is refused: the URL is listed by then.
     annotations = ToolAnnotations(

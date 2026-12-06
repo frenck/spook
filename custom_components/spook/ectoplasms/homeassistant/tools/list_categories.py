@@ -136,12 +136,15 @@ class SpookTool(AbstractSpookTool):
     title = "List categories"
     description = (
         "List the categories of the automations, scripts, scenes and helpers "
-        "pages. Each page has categories of its own, so per scope: each "
+        "pages. Use it when someone wants to sort, organize or tidy up their "
+        "automations, scripts, scenes or helpers, and to find a category's "
+        "ID. To put things in one, use spook__set_category. "
+        "Each page has categories of its own, so per scope: each "
         "category with its ID, name, icon and the entities in it, the "
         "categories nobody uses, and the entities of that page in no "
         "category. Disabled entities in no category are only counted, in "
-        "`uncategorized_disabled`. Use it before sorting a house, and to find a category's "
-        "ID. A category only sorts its own table; it is no target for an "
+        "`uncategorized_disabled`. A category only sorts its own table; it "
+        "is no target for an "
         "action."
     )
     annotations = READ_ONLY

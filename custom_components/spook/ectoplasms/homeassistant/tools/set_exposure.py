@@ -155,9 +155,12 @@ class SpookTool(AbstractSpookTool):
     title = "Expose or hide entities"
     description = (
         "Expose entities to voice assistants, or hide them, like the "
-        "exposure settings of Home Assistant's voice assistants page. Says "
-        "per entity and assistant what changed, what already was that way, "
-        f"and which entities do not exist. {ASSISTANT_DESCRIPTION} Where a "
+        "exposure settings of Home Assistant's voice assistants page. Use it "
+        "when someone wants Assist, Alexa or Google Assistant to see or "
+        "control a device, or to stop it, or to expose or unexpose entities "
+        "for voice. Says per entity and assistant what changed, what already "
+        "was that way, and which entities do not exist. "
+        f"{ASSISTANT_DESCRIPTION} Where a "
         "YAML filter of Home Assistant Cloud decides for one of those, "
         "nothing is written for it and assistants_not_in_use says so. "
         "Exposing a lock, alarm, cover like a garage door, or camera lets "
@@ -167,7 +170,8 @@ class SpookTool(AbstractSpookTool):
         "Show that to the person. Only after they agree, call again with the "
         "same entities and assistants, and confirm set to that token. It "
         "refuses when anything in the list changed since. Hiding, and "
-        "exposing anything else, is one step. Use spook__exposure_audit to see what is exposed now."
+        "exposing anything else, is one step. To see what is exposed now, "
+        "use spook__exposure_audit."
     )
     prompt_hint = (
         "Before exposing a lock, alarm, cover or camera to an assistant, call "

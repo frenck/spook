@@ -99,7 +99,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Show the energy the home used since midnight, in kWh, from the "
         "statistics of Home Assistant, the way X-ray in Spook's panel shows "
-        "it: the whole home (`home`), what the meters place (`placed`) and "
+        "it. Use it when someone asks how much energy, electricity or kWh "
+        "the house used today, or which room or device used the most today; "
+        "for another period, solar, gas, water or cost, use "
+        "spook__energy_report. This tool gives the whole home (`home`), what the "
+        "meters place (`placed`) and "
         "what they do not (`not_placed`), each room, and the devices that "
         "used the most: only what the energy settings count as a device's "
         "consumption. A row the settings name goes by that name, its device "
@@ -108,8 +112,7 @@ class SpookTool(AbstractSpookTool):
         "an `until` further back means the statistics stopped there. In a time zone a half hour off the "
         "hour, today starts at the first statistics hour after midnight, "
         "like the energy dashboard's day: the first half hour is not in it. "
-        f"{ENERGY_COUNTING_DESCRIPTION} Use it to answer 'how much did the "
-        "house use today' or 'which room used the most today'."
+        f"{ENERGY_COUNTING_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

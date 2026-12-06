@@ -37,7 +37,9 @@ class SpookTool(AbstractSpookTool):
     title = "Enable an integration entry"
     description = (
         "Enable one disabled config entry of an integration again, like "
-        "Enable in its menu under Settings, Devices & services. It sets up, "
+        "Enable in its menu under Settings, Devices & services. Use it when "
+        "someone wants to turn an integration back on, or re-enable one "
+        "that was disabled. It sets up, "
         "and the devices and entities that were disabled along with it come "
         "back. What somebody disabled by hand stays disabled. Returns the "
         "entry with its state after setting up: 'setup_retry' or "

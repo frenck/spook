@@ -31,7 +31,11 @@ class SpookTool(AbstractSpookTool):
     title = "Create a zone"
     description = (
         "Add a zone to Home Assistant, like work, school or the gym: a "
-        "circle on the map, by its center and radius in meters. People are "
+        "circle on the map, by its center and radius in meters. "
+        "Use it when someone wants a new place on the map for presence, "
+        "tracking or geofencing, like knowing when someone gets to work or "
+        "leaves school. "
+        "People are "
         "then seen in it, and automations can trigger on it. The same as "
         "adding one under Settings > Areas, labels & zones > Zones. A zone "
         "by the same name is not added twice: use spook__update_zone to "

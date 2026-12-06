@@ -144,12 +144,14 @@ class SpookTool(AbstractSpookMarketplaceTool):
     title = "Add a repository to the Marketplace"
     description = (
         "Add a GitHub repository that is not in the catalog of Home "
-        "Assistant's Marketplace, so it can be installed from there. Only for "
-        "a repository the user named: one nobody reviewed for the catalog. "
-        "This changes the house, so only do it when the user asked for it. "
-        "Check with spook__marketplace_search first that it is not in the "
-        "catalog already, and install it with spook__marketplace_install "
-        "after. Needs a GitHub account connected to the Marketplace."
+        "Assistant's Marketplace, so it can be installed from there. Use it "
+        "when someone wants a custom repository, a GitHub link or owner/name, "
+        "added to the Marketplace or HACS. Only for a repository the user "
+        "named: one nobody reviewed for the catalog. This changes the house, "
+        "so only do it when the user asked for it. Check with "
+        "spook__marketplace_search first that it is not in the catalog "
+        "already, and install it with spook__marketplace_install after. Needs "
+        "a GitHub account connected to the Marketplace."
     )
     annotations = ToolAnnotations(
         read_only=False, destructive=False, idempotent=True, open_world=True

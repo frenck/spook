@@ -93,7 +93,11 @@ class SpookTool(AbstractSpookTool):
     title = "What assistants can reach"
     description = (
         "What each voice assistant can see and control in this house, per "
-        "assistant: how many entities it gets, per domain, whether new "
+        "assistant. Use it when someone asks what Assist, Alexa or Google "
+        "Assistant can see or control, which entities are exposed to voice, "
+        "or whether a voice assistant can unlock a door or open the garage. "
+        "For who can reach the house from outside, use spook__access_audit "
+        "instead. It says how many entities each gets, per domain, whether new "
         "entities are exposed to it on their own, and the locks, alarms, "
         "covers (garage doors, gates, blinds) and cameras it can reach, "
         "listed by name. Give a domain to list every exposed entity of that "

@@ -64,16 +64,17 @@ class SpookTool(AbstractSpookTool):
     name = "spook__xray_overview"
     title = "X-ray of the home"
     description = (
-        "Show how the home is laid out: the floors, the areas on each with "
+        "Show how the home is laid out. Use it when someone asks for an "
+        "overview or map of their house or setup, which rooms have the most "
+        "devices, what is not in a room yet, or what hangs on the Zigbee "
+        "stick, before looking at one area or device. "
+        "It gives the floors, the areas on each with "
         "how many devices they hold and which of those are unavailable, the "
         "hubs other devices connect through (like a Zigbee coordinator or a "
         "bridge) with how many do, and the devices in no area yet. Devices "
         "that are one physical thing seen by several integrations, like a "
         "plug that the router also sees, count once in `things`, and as "
-        "many times as they are seen in `devices`. Use it to "
-        "answer questions about the home as a whole, like 'which rooms have "
-        "the most devices', 'what is not in a room yet' or 'what hangs on "
-        "the Zigbee stick', before looking at one area or device."
+        "many times as they are seen in `devices`."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
