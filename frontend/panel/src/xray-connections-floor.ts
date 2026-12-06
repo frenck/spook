@@ -159,6 +159,9 @@ export const cutConnections = (
         devices: own.length,
         weak: own.filter((device) => isWeak(device.strength)).length,
         rated: own.filter((device) => device.strength != null).length,
+        // Of these devices only: a number downstairs says nothing of how
+        // well a bulb upstairs is heard, when only its bridge speaks of it.
+        heard: summary.heard && own.some((device) => device.says === undefined),
       };
     })
     .filter((summary) => summary.devices > 0 || over.has(summary.protocol));

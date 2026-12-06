@@ -1569,6 +1569,19 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
     expect(part.reachOnly.map((bridge) => bridge.devices)).toEqual([["bulb"]]);
   });
 
+  it("says how well a part of the home is heard by the devices of that part", () => {
+    // The bulb only has the bridge's word, lamp 2 a number of its own.
+    const connections = read([hue("bulb", "reached"), signal("lamp_2")]);
+    const heardIn = (ids: string[]) =>
+      cutConnections(connections, new Set(ids)).protocols.find(
+        (summary) => summary.protocol === "zigbee",
+      )!.heard;
+
+    expect(heardIn(["bulb", "lamp_2"])).toBe(true);
+    expect(heardIn(["lamp_2"])).toBe(true);
+    expect(heardIn(["bulb"])).toBe(false);
+  });
+
   it("does not count a device the bridge reaches as weak on its network", () => {
     const connections = read([hue("bulb", "reached")]);
     const zigbee = connections.protocols.find(

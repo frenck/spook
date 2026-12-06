@@ -31,6 +31,7 @@ from custom_components.spook.xray_links.link import (
     STATUS_ONE_WAY,
     STATUS_REACHED,
     STATUS_UNREACHABLE,
+    UNKNOWN,
     WEAK,
     Links,
     Measured,
@@ -48,6 +49,7 @@ from tests.xray_hue import (
     SOCKET,
     STRIP,
     Hue,
+    stream,
 )
 
 if TYPE_CHECKING:
@@ -78,6 +80,28 @@ def _signal(found: Links, hue_device: str) -> Signal:
     """Return the one signal of a Hue device."""
     (signal,) = (signal for signal in found.signals if signal.node == MAC[hue_device])
     return signal
+
+
+async def test_no_now_while_the_stream_is_down(
+    hass: HomeAssistant, readers: XrayLinks
+) -> None:
+    """Test the last word heard is no word of now, while the stream is down.
+
+    Home Assistant keeps the last word, and so does X-ray: since when, nobody
+    knows. Connected again, the word is of now again.
+    """
+    hue = Hue(hass)
+    await hue.async_load()
+    stream(hue.api, connected=False)
+
+    found = await readers.async_read()
+
+    assert _signal(found, FLOOR_LAMP).measured == UNKNOWN
+    assert _signal(found, FLOOR_LAMP).status == STATUS_REACHED
+
+    stream(hue.api, connected=True)
+
+    assert (await readers.async_read()).signals[0].measured.exact is True
 
 
 @pytest.mark.usefixtures("freezer")

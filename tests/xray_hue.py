@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Final
 from unittest.mock import Mock
 
 from aiohue import v2 as aiohue_v2
-from aiohue.v2.controllers.events import EventType
+from aiohue.v2.controllers.events import EventStreamStatus, EventType
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
@@ -50,12 +50,23 @@ MAC: Final = {
 }
 
 
+def stream(api: Mock, *, connected: bool) -> None:
+    """Connect or drop the bridge's event stream, with no bridge to talk to.
+
+    `aiohue` keeps whether it is connected to itself: set it as it would.
+    """
+    api.events._status = (  # noqa: SLF001 # pylint: disable=protected-access
+        EventStreamStatus.CONNECTED if connected else EventStreamStatus.DISCONNECTED
+    )
+
+
 def _api() -> Mock:
     """Return a version 2 API with `aiohue`'s real controllers, and no bridge."""
     api = Mock(spec=aiohue_v2.HueBridgeV2)
     api.logger = logging.getLogger(__name__)
     api.config = aiohue_v2.ConfigController(api)
     api.events = aiohue_v2.EventStream(api)
+    stream(api, connected=True)
     api.devices = aiohue_v2.DevicesController(api)
     api.sensors = aiohue_v2.SensorsController(api)
     return api

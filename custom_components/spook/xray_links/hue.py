@@ -19,7 +19,9 @@ What that gives, and what it does not:
   tell that from trouble or from one that is gone. The word itself travels
   along as `status`.
 - When: the bridge pushes a change the moment it sees one, and Home
-  Assistant keeps the last word. So the word is what the bridge says now.
+  Assistant keeps the last word. So the word is what the bridge says now,
+  while its event stream is connected. While it is not, the word is the
+  last one heard, since nobody knows when.
 
 A first, round Hue Bridge speaks only the old API, which has none of this.
 
@@ -43,6 +45,7 @@ from .link import (
     STATUS_ONE_WAY,
     STATUS_REACHED,
     STATUS_UNREACHABLE,
+    UNKNOWN,
     WEAK,
     CouldNotReadError,
     Found,
@@ -119,6 +122,12 @@ class HueLinks(LinkReader):
         # `aiohue` raises AttributeError while it has not found the bridge.
         return _text(getattr(getattr(config, "bridge_device", None), "id", None))
 
+    def _streaming(self) -> bool:
+        """Return whether the bridge's event stream is connected right now."""
+        bridge = getattr(self.entry, "runtime_data", None)
+        events = getattr(getattr(bridge, "api", None), "events", None)
+        return getattr(events, "connected", False) is True
+
     @override
     @callback
     def async_start(self) -> None:
@@ -155,8 +164,12 @@ class HueLinks(LinkReader):
     def _signals(self, items: Iterable[Any], bridge_device: str) -> Iterable[Signal]:
         """Return the signal of each device the bridge says something of."""
         devices = dr.async_get(self.hass)
-        # The word of all of them comes from the same push stream, known now.
-        measured = Measured(dt_util.utcnow(), exact=True)
+        # The word of all of them comes from the same push stream: known now
+        # while it is connected. Without it, the word is the last one heard,
+        # and nobody knows since when. The stream reconnects by itself.
+        measured = (
+            Measured(dt_util.utcnow(), exact=True) if self._streaming() else UNKNOWN
+        )
         for item in items:
             hue_device = _text(getattr(getattr(item, "owner", None), "rid", None))
             if hue_device == bridge_device:
