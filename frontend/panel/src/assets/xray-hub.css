@@ -31,7 +31,8 @@
   border: 1.5px solid var(--xray-fill);
   background: var(--xray-panel);
   color: var(--xray-highlighted);
-  font-size: 12px;
+  /* The smallest text in the picture, like the rest: see SMALLEST_TEXT. */
+  font-size: 13px;
   font-weight: 700;
 }
 

@@ -18,6 +18,8 @@ const props = defineProps<{
   reading: HubReading;
   hub: string;
   deviceName: (deviceId: string) => string;
+  /** The name of one of the hub's entities, for what names the hub itself. */
+  entityName: (entityId: string) => string;
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -80,7 +82,6 @@ const sections = computed<Section[]>(() => {
       group: "names",
       rows: props.reading.hubOnly.map((each) => ({
         ...each,
-        also: [],
         namesHub: true,
       })),
     });
@@ -88,12 +89,10 @@ const sections = computed<Section[]>(() => {
   return all;
 });
 
+/** What a row says. What names the hub itself is said like on the device page. */
 const line = (row: HubRow, section: Section) =>
   section.key === "hub_only"
-    ? t("xray.uses.device.line", {
-        kind: t(`xray.uses.device.kind.${row.kind}`),
-        how: t("xray.uses.device.how.device"),
-      })
+    ? undefined
     : hubRowSentence(
         row,
         section.group,
@@ -102,6 +101,14 @@ const line = (row: HubRow, section: Section) =>
         language.value,
         t,
       );
+
+/** The group a row is said under: its own, for what names the hub itself. */
+const rowGroup = (row: HubRow, section: Section): ImpactGroupKey =>
+  section.key === "hub_only"
+    ? (row.group ?? "names")
+    : section.group === "names"
+      ? "names"
+      : "starts";
 
 const floorName = (floor: HubReading["floors"][number]) =>
   floor.name ??
@@ -151,7 +158,8 @@ const floorName = (floor: HubReading["floors"][number]) =>
         >
           <XrayImpactRow
             :row="row"
-            :group="section.group === 'names' ? 'names' : 'starts'"
+            :group="rowGroup(row, section)"
+            :entity-name="entityName"
             :line="line(row, section)"
           />
         </li>
@@ -201,12 +209,12 @@ const floorName = (floor: HubReading["floors"][number]) =>
     <section
       v-if="reading.mayFindWay.length > 0"
       :aria-label="
-        t('xray.uses.hub.may_side', { count: reading.mayFindWay.length })
+        t('xray.uses.hub.may.title', { count: reading.mayFindWay.length })
       "
       data-xray-hub-may-devices
     >
       <h3 class="mb-1 text-[13px] font-semibold text-(--xray-highlighted)">
-        {{ t("xray.uses.hub.may_side", { count: reading.mayFindWay.length }) }}
+        {{ t("xray.uses.hub.may.title", { count: reading.mayFindWay.length }) }}
       </h3>
       <ul class="flex flex-col gap-0.5 text-[13px] text-(--xray-text)">
         <li

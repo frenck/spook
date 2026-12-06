@@ -15,7 +15,9 @@
  *
  * A place shows once. One that names the hub itself and something behind
  * it is a row behind it, and says it names the hub too. A place that
- * names only the hub itself is in its own card.
+ * names only the hub itself is in its own card. Naming is by the device
+ * or one of its entities: a place that reaches the hub only through an
+ * area, floor or label is with what is reached through a room.
  *
  * A plain function of the answer and the overview, like `readImpact`.
  */
@@ -43,6 +45,16 @@ export interface HubRow {
   also: XrayBehindPlace["roles"];
   /** Whether it names the hub itself as well. */
   namesHub: boolean;
+  /** The group it is said under, for a row said on its own. */
+  group?: ImpactGroupKey;
+}
+
+/** A place that names the hub itself, said the way the device page says it. */
+export interface HubOnlyRow {
+  kind: XrayPlaceKind;
+  place: XrayBehindPlace;
+  group: ImpactGroupKey;
+  also: XrayBehindPlace["roles"];
 }
 
 export interface HubGroup {
@@ -92,7 +104,7 @@ export interface HubReading extends NotReadHome {
   /** The places that only reach something behind it through a room. */
   reached: HubRow[];
   /** The places that name the hub itself and nothing behind it. */
-  hubOnly: { kind: XrayPlaceKind; place: XrayBehindPlace }[];
+  hubOnly: HubOnlyRow[];
   /** Every sure place that leans on it, once: behind it and the hub itself. */
   places: number;
   /** Physical devices in the home, the hub's own family left out. */
@@ -178,7 +190,8 @@ const byFloor = (ids: readonly string[], overview: XrayOverview) => {
     floors: [...onFloors, onNoFloor, ...noRoom].filter(
       (each) => each.devices > 0,
     ),
-    rooms: rooms.size,
+    // No room yet is not a room.
+    rooms: [...rooms.keys()].filter((id) => id !== null).length,
   };
 };
 
@@ -226,8 +239,15 @@ export const readHub = (
   impact: XrayImpact,
   overview: XrayOverview,
 ): HubReading => {
+  // Naming the hub is naming the device or one of its entities. Reaching
+  // it through an area, floor or label is not: that is not sure.
+  const names = (place: XrayBehindPlace) =>
+    place.device || place.entities.length > 0;
+  const hubUses = rowsOf(impact.uses);
   const hubItself = new Set(
-    rowsOf(impact.uses).map(({ kind, place }) => keyOf(kind, place.id)),
+    hubUses
+      .filter(({ place }) => names(place))
+      .map(({ kind, place }) => keyOf(kind, place.id)),
   );
 
   const grouped = new Map<ImpactGroupKey, HubRow[]>();
@@ -260,15 +280,36 @@ export const readHub = (
     };
   });
 
-  const hubOnly = rowsOf(impact.uses).filter(
+  const notBehind = hubUses.filter(
     ({ kind, place }) => !behindKeys.has(keyOf(kind, place.id)),
   );
+  const hubOnly = notBehind
+    .filter(({ place }) => names(place))
+    .map(({ kind, place }) => ({
+      kind,
+      place,
+      ...groupOf(kind, place.roles),
+    }));
+  // Reaching the hub itself only through a room: with what is reached
+  // through a room, never among what is sure.
+  for (const { kind, place } of notBehind.filter(
+    ({ place }) => !names(place),
+  )) {
+    reached.push({
+      kind,
+      place,
+      ...groupOf(kind, place.roles),
+      namesHub: false,
+    });
+  }
 
+  // Every place that names the hub leans on it for sure, wherever it is
+  // shown: behind it, past a twin or through a room.
   const sure = new Set([
     ...[...grouped.values()].flatMap((rows) =>
       rows.map((row) => keyOf(row.kind, row.place.id)),
     ),
-    ...hubOnly.map(({ kind, place }) => keyOf(kind, place.id)),
+    ...hubItself,
   ]);
 
   // What I could not read asks of each place whether it leans on it. For a
@@ -384,3 +425,70 @@ export const panToNext = (
   boxHeight: number,
   room: number,
 ): number => boxHeight - room - (view.y + bottom * view.scale);
+
+/** A block in the picture, top to bottom. */
+export interface Block {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Where the box ends at rest: under a block, with `room` under it, where
+ * no block is cut in two. The cards come first: when only cutting the
+ * Behind card keeps every card whole, it is cut. Undefined when nothing
+ * gives a clean cut.
+ */
+export const wholeCut = (
+  behind: Block,
+  cards: readonly Block[],
+  view: Placed,
+  limit: number,
+  room: number,
+): number | undefined => {
+  const onScreen = ({ top, bottom }: Block) => ({
+    top: view.y + top * view.scale,
+    bottom: view.y + bottom * view.scale,
+  });
+  const cutAt = (blocks: Block[]) => {
+    const fits = (cut: number) =>
+      blocks.every((block) => block.bottom <= cut || block.top >= cut);
+    const cuts = blocks
+      .map((block) => block.bottom + room)
+      .filter((cut) => cut <= limit && fits(cut));
+    return cuts.length > 0 ? Math.max(...cuts) : undefined;
+  };
+
+  const shownCards = cards.map(onScreen);
+  return cutAt([onScreen(behind), ...shownCards]) ?? cutAt(shownCards);
+};
+
+/** Where an element is in the picture, measured. */
+export interface Box {
+  left: number;
+  right: number;
+  top: number;
+  height: number;
+}
+
+/**
+ * The line from the hub itself to the card of what names it: up from the
+ * icon, over the Behind card, into the card. Never out of the Behind card:
+ * those places do not lean on what is behind it.
+ */
+export const hubOnlyLine = (
+  hub: Box,
+  behind: Box,
+  card: Box,
+  above: number,
+): { path: string; overY: number } => {
+  const x = (hub.left + hub.right) / 2;
+  const overY = Math.min(hub.top, behind.top) - above;
+  const turn = card.left - 32;
+  const middle = card.top + card.height / 2;
+  return {
+    overY,
+    path:
+      `M ${x} ${hub.top} V ${overY} H ${turn} ` +
+      `C ${turn + 24} ${overY}, ${card.left - 24} ${middle}, ${card.left} ${middle}`,
+  };
+};

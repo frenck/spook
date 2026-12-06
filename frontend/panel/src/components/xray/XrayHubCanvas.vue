@@ -37,9 +37,12 @@ import { useHass } from "../../hass";
 import type { Icon } from "../../spook-icons";
 import { deviceIcon } from "../../xray-area-icons";
 import {
+  type Block,
   cardsBelow,
   hubLineY,
+  hubOnlyLine,
   panToNext,
+  wholeCut,
   type HubReading,
   type HubRow,
 } from "../../xray-hub";
@@ -75,6 +78,9 @@ const READABLE_SCALE = READABLE_TEXT / SMALLEST_TEXT;
  * the gap between the cards, so none of the next one shows.
  */
 const CUT_ROOM = 16;
+
+/** How far over the Behind card the line of what names the hub runs. */
+const HUB_ONLY_ABOVE = 12;
 
 /** How far from its corners the lines leave the Behind card. */
 const FAN_EDGE = 24;
@@ -200,10 +206,11 @@ const behindCard = useTemplateRef<HTMLElement>("behindCard");
 const size = ref({ width: 0, height: 0 });
 /** The room the page has for the picture, before it is cut. */
 const roomSize = ref({ width: 0, height: 0 });
-/** Where each block in the picture ends, in the picture. */
-const bottoms = ref<number[]>([]);
 /** Where each card ends, in the picture, in their order. */
 const cardBottoms = ref<number[]>([]);
+/** Where the Behind card and each card are, top to bottom, in the picture. */
+const behindBlock = ref<Block>({ top: 0, bottom: 0 });
+const cardBlocks = ref<Block[]>([]);
 
 /**
  * How the picture shows at rest: from the top, as large as fits, never so
@@ -221,7 +228,8 @@ const restView = (picture: Size, space: Size): View => {
 
 /**
  * Where the box ends, when the picture is taller than the room at rest:
- * under the last card that shows whole, never halfway through one.
+ * under the last card that shows whole, never through one, see
+ * `wholeCut`.
  */
 const cut = computed(() => {
   const space = roomSize.value;
@@ -229,15 +237,16 @@ const cut = computed(() => {
     return undefined;
   }
   const rest = restView(size.value, space);
-  const onScreen = (bottom: number) => rest.y + bottom * rest.scale;
-  if (onScreen(size.value.height) <= space.height) {
+  if (rest.y + size.value.height * rest.scale <= space.height) {
     return undefined;
   }
-
-  const whole = bottoms.value
-    .map(onScreen)
-    .filter((bottom) => bottom <= space.height - CUT_ROOM);
-  return whole.length > 0 ? Math.max(...whole) + CUT_ROOM : undefined;
+  return wholeCut(
+    behindBlock.value,
+    cardBlocks.value,
+    rest,
+    space.height,
+    CUT_ROOM,
+  );
 });
 
 const {
@@ -325,10 +334,11 @@ const measure = () => {
   ];
   const cardBoxes = cardElements.map(inWorld);
   cardBottoms.value = cardBoxes.map((card) => card.top + card.height);
-  bottoms.value = [
-    behind.top + behind.height,
-    ...cardBoxes.map((card) => card.top + card.height),
-  ];
+  behindBlock.value = { top: behind.top, bottom: behind.top + behind.height };
+  cardBlocks.value = cardBoxes.map((card) => ({
+    top: card.top,
+    bottom: card.top + card.height,
+  }));
 
   // The lines fan out from one point, level with the middle of the cards
   // where the Behind card reaches, so each has a curve of its own.
@@ -348,10 +358,16 @@ const measure = () => {
     },
     ...cardElements.map((card, index) => {
       const to = cardBoxes[index]!;
+      const key = card.dataset.xrayHubCard!;
       return {
-        key: card.dataset.xrayHubCard!,
+        key,
         line: card.dataset.line!,
-        path: curve(behind.right, fanY, to.left, to.top + to.height / 2),
+        // What names the hub itself leans on the hub, not on what is
+        // behind it: its line comes from the hub, over the Behind card.
+        path:
+          key === "hub_only"
+            ? hubOnlyLine(hub, behind, to, HUB_ONLY_ABOVE).path
+            : curve(behind.right, fanY, to.left, to.top + to.height / 2),
       };
     }),
   ];

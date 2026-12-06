@@ -9508,7 +9508,7 @@
           },
           "reached": {
             "title": "Reach some of them through a room: {count}",
-            "text": "Not sure: only part of what they reach there is behind it."
+            "text": "Not sure: they reach it through a room, floor or label, not by name."
           },
           "may": {
             "title": "May find another way: {count}",
@@ -9538,10 +9538,9 @@
           "quiet_rooms": "Rooms: {count}",
           "may_side": "May find another way",
           "not_behind_title": "Not behind it",
-          "not_behind": "Devices: {count}.",
           "not_behind_hub": "A hub. Devices: {count}.",
           "not_behind_network": "A network. Devices: {count}.",
-          "not_behind_other": "Other networks",
+          "not_behind_unnamed": "A network without a name",
           "how_title": "How I count.",
           "how": "A device is behind {device} when its way home ends there. A place leans on it when it names one of those devices. I only show: nothing here changes your home."
         }

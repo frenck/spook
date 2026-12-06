@@ -30,41 +30,24 @@ const props = defineProps<{
 const t = useStrings();
 const hass = useHass();
 
-/** At most this many hubs and networks named under Not behind it. */
-const ELSEWHERE_SHOWN = 4;
-
 const band = computed(() =>
   shareBand(props.reading.behind, props.reading.home),
 );
 
-const elsewhere = computed(() => {
-  const shown = props.reading.elsewhere.slice(0, ELSEWHERE_SHOWN);
-  const rest = props.reading.elsewhere
-    .slice(ELSEWHERE_SHOWN)
-    .reduce((sum, each) => sum + each.devices, 0);
-  return [
-    ...shown.map((each) => ({
-      key: each.hub?.id ?? `network:${each.network}`,
-      name:
-        each.hub?.name ?? each.network ?? t("xray.uses.hub.not_behind_other"),
-      devices: each.devices,
-      // A hub's name and a network's name read alike: say which it is.
-      count: each.hub
-        ? "xray.uses.hub.not_behind_hub"
-        : "xray.uses.hub.not_behind_network",
-    })),
-    ...(rest > 0
-      ? [
-          {
-            key: "rest",
-            name: t("xray.uses.hub.not_behind_other"),
-            devices: rest,
-            count: "xray.uses.hub.not_behind",
-          },
-        ]
-      : []),
-  ];
-});
+// Every hub and network, never folded into one row: a row that adds hubs
+// and networks up could not say which it is.
+const elsewhere = computed(() =>
+  props.reading.elsewhere.map((each) => ({
+    key: each.hub?.id ?? `network:${each.network}`,
+    name:
+      each.hub?.name ?? each.network ?? t("xray.uses.hub.not_behind_unnamed"),
+    devices: each.devices,
+    // A hub's name and a network's name read alike: say which it is.
+    count: each.hub
+      ? "xray.uses.hub.not_behind_hub"
+      : "xray.uses.hub.not_behind_network",
+  })),
+);
 
 const openPage = (event: MouseEvent, path: string) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {

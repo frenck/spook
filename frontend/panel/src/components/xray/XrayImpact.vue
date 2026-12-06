@@ -219,6 +219,7 @@ const wayHome = computed(() => {
             :reading="hub"
             :hub="device.name"
             :device-name="deviceName"
+            :entity-name="entityName"
           />
         </template>
         <template v-else>

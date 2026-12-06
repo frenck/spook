@@ -16,10 +16,12 @@ import {
   cardsBelow,
   hasBehind,
   hubLineY,
+  hubOnlyLine,
   panToNext,
   readHub,
   SHARE_BANDS,
   shareBand,
+  wholeCut,
 } from "../src/xray-hub";
 
 const place = (
@@ -224,7 +226,10 @@ describe("readHub", () => {
           }),
         },
         {
-          automation: [place("night", { device: true }), place("reboot")],
+          automation: [
+            place("night", { device: true }),
+            place("reboot", { device: true }),
+          ],
         },
       ),
       overview(),
@@ -236,6 +241,72 @@ describe("readHub", () => {
     ]);
     expect(reading.hubOnly.map(({ place }) => place.id)).toEqual(["reboot"]);
     expect(reading.places).toBe(2);
+  });
+
+  it("never takes a place that reaches the hub only through a room as naming it", () => {
+    const hallway = [{ kind: "area" as const, id: "hall", name: "Hall" }];
+    const reading = readHub(
+      impact(
+        {
+          uses: places({
+            automation: [
+              place("night", { roles: ["starts"], devices: ["lamp"] }),
+            ],
+          }),
+        },
+        {
+          automation: [
+            place("night", { through: hallway }),
+            place("hall", { through: hallway }),
+          ],
+        },
+      ),
+      overview(),
+    );
+
+    const rows = reading.groups.flatMap((group) => group.rows);
+    expect(rows.map((row) => [row.place.id, row.namesHub])).toEqual([
+      ["night", false],
+    ]);
+    expect(reading.hubOnly).toEqual([]);
+    expect(reading.reached.map((row) => row.place.id)).toEqual(["hall"]);
+    expect(reading.places).toBe(1);
+  });
+
+  it("counts a place that names the hub for sure, wherever it is shown", () => {
+    const reading = readHub(
+      impact(
+        {
+          reached: places({
+            script: [
+              place("path", {
+                roles: ["checks"],
+                through: [{ kind: "area", id: "hall", name: "Hall" }],
+                devices: ["motion"],
+                behind: 1,
+                of: 4,
+              }),
+            ],
+          }),
+        },
+        { script: [place("path", { entities: ["switch.stick_led"] })] },
+      ),
+      overview(),
+    );
+
+    expect(reading.reached.map((row) => [row.place.id, row.namesHub])).toEqual([
+      ["path", true],
+    ]);
+    expect(reading.places).toBe(1);
+  });
+
+  it("does not count devices in no room yet as a room", () => {
+    const home = overview();
+    home.areas = home.areas.map((area) => ({ ...area, devices: [] }));
+    const reading = readHub(impact(), home);
+
+    expect(reading.behind).toBe(2);
+    expect(reading.rooms).toBe(0);
   });
 
   it("does not doubt a place it shows, and keeps the doubts of the rest of the home", () => {
@@ -339,5 +410,38 @@ describe("the picture's geometry", () => {
 
     const atEnd = { scale: 1, y: 250 - 16 - 460 };
     expect(cardsBelow(bottoms, atEnd, 250)).toEqual([]);
+  });
+
+  it("ends the box under a whole card, never through one", () => {
+    const rest = { scale: 12 / 13, y: 0 };
+    const at = (top: number, bottom: number) => ({ top, bottom });
+
+    // The cards stand apart from the Behind card: a cut under the Behind
+    // card would go through the second card, so it goes under the first.
+    const cut = wholeCut(
+      at(24, 440),
+      [at(24, 300), at(324, 600)],
+      rest,
+      448,
+      16,
+    )!;
+    expect(cut).toBeCloseTo(300 * (12 / 13) + 16);
+    expect(cut).toBeLessThanOrEqual(324 * (12 / 13));
+
+    // When the cards line up with it, the Behind card stays whole too.
+    expect(
+      wholeCut(at(24, 280), [at(24, 300), at(324, 600)], rest, 448, 16),
+    ).toBeCloseTo(300 * (12 / 13) + 16);
+  });
+
+  it("draws what names the hub itself from the hub, over the Behind card", () => {
+    const hub = { left: 40, right: 112, top: 24, height: 72 };
+    const behind = { left: 160, right: 480, top: 24, height: 400 };
+    const card = { left: 576, right: 960, top: 24, height: 108 };
+
+    const { path, overY } = hubOnlyLine(hub, behind, card, 12);
+    expect(overY).toBeLessThan(behind.top);
+    expect(path.startsWith("M 76 24")).toBe(true);
+    expect(path.endsWith(`${card.left} 78`)).toBe(true);
   });
 });

@@ -226,6 +226,43 @@ describe("a hub under the Who uses it lens", () => {
     expect(wrapper.find("[data-xray-impact-way-home]").exists()).toBe(true);
   });
 
+  it("says what names the hub itself the way the device page does", async () => {
+    const { hass, state } = home();
+    state.xrayImpact.uses.automation = [
+      place("reboot", { entities: ["switch.stick_led"], off: "disabled" }),
+    ];
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const row = wrapper
+      .find("[data-xray-hub-section=hub_only]")
+      .find("li")
+      .text();
+    expect(row).toContain("xray.uses.device.how.entities");
+    expect(row).not.toContain("xray.uses.device.how.device");
+    expect(row).toContain("xray.uses.device.off.disabled");
+  });
+
+  it("names every hub and network apart, never folded into one row", async () => {
+    const { hass, state } = home();
+    // Six networks and a hub of their own, more than fit in a few rows.
+    const networks = ["Hue", "Matter", "Thread", "Z-Wave", "Wi-Fi", "KNX"];
+    state.xray.devices.push(
+      ...networks.map((network) =>
+        overviewDevice(network.toLowerCase(), { integration_name: network }),
+      ),
+      overviewDevice("bridge", { name: "Bridge", kind: "hub" }),
+      overviewDevice("bulb", { hub: "bridge" }),
+    );
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const side = wrapper.find("[data-xray-hub-not-behind]").text();
+    for (const network of networks) {
+      expect(side).toContain(network);
+    }
+    expect(side).toContain('xray.uses.hub.not_behind_hub {"count":1}');
+    expect(side).not.toContain("not_behind_unnamed");
+  });
+
   it("keeps the lens and the view on the way up to its room", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
