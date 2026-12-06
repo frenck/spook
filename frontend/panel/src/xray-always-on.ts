@@ -132,7 +132,8 @@ export const readAlwaysOnHome = (
       room,
       watts,
       kwhADay: said?.kwh_a_day ?? null,
-      partMissing: said?.part_missing ?? false,
+      // Kept without its number: the missing part is still worth saying.
+      partMissing: answered?.part_missing ?? false,
       share:
         watts !== null && homeWatts !== null && homeWatts > 0
           ? Math.min(watts / homeWatts, 1)

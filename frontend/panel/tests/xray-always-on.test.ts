@@ -406,6 +406,8 @@ describe("Always on in words", () => {
       ...ALWAYS_ON,
       rooms: [{ area: "garden", part_missing: true, ...answer(0) }],
     });
+    // Its number goes, its missing part stays.
+    expect(unsure.rooms.get("garden")!.partMissing).toBe(true);
     const garden = roomWords(
       unsure.rooms.get("garden")!,
       "Garden",
