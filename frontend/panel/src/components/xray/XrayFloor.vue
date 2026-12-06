@@ -9,7 +9,7 @@
  * end of each line in the card of its own room, with the way into that
  * room. Beside it, what leaves the room and what comes in.
  *
- * The overview and the links, both followed live. Only this lens has a
+ * The overview and the backend's connections, both followed live. Only this lens has a
  * floor: the others lead back to the whole home. A room keeps the lenses
  * that have a page for one.
  */
@@ -26,30 +26,21 @@ import {
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { keptQuery } from "../../composables/xray-lens";
-import { useXrayLinks } from "../../composables/xray-links";
+import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayView } from "../../composables/xray-view";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import { readHome } from "../../xray";
 import { deviceIcon } from "../../xray-area-icons";
+import { isProtocol, isWeak, type Protocol } from "../../xray-connections";
+import { floorFromAnswer, roomFromAnswer } from "../../xray-connections-answer";
 import {
-  isProtocol,
-  isWeak,
-  readConnections,
-  type Protocol,
-} from "../../xray-connections";
-import {
-  readFloor,
   type Crossing,
   type FloorConnections,
   type FloorEnd,
   type FloorLine,
 } from "../../xray-connections-floor";
-import {
-  NO_ROOM,
-  readRoom,
-  type RoomConnections,
-} from "../../xray-connections-room";
+import { NO_ROOM, type RoomConnections } from "../../xray-connections-room";
 import {
   type FloorSizes,
   layoutFloor,
@@ -74,21 +65,25 @@ const route = useRoute();
 const { view, remember } = useXrayView();
 
 const overviewRead = useXrayOverview();
-const linksRead = useXrayLinks();
+const connectionsRead = useXrayConnections(
+  props.areaId === undefined
+    ? { kind: "floor", id: props.floorId ?? "" }
+    : { kind: "area", id: props.areaId },
+);
 
 // Whichever could not be read: trying again asks both.
 const problem = computed(
-  () => overviewRead.problem.value ?? linksRead.problem.value,
+  () => overviewRead.problem.value ?? connectionsRead.problem.value,
 );
 const retrying = computed(
-  () => overviewRead.retrying.value || linksRead.retrying.value,
+  () => overviewRead.retrying.value || connectionsRead.retrying.value,
 );
 const retry = () => {
   if (overviewRead.problem.value) {
     overviewRead.retry();
   }
-  if (linksRead.problem.value) {
-    linksRead.retry();
+  if (connectionsRead.problem.value) {
+    connectionsRead.retry();
   }
 };
 
@@ -106,18 +101,17 @@ const home = computed(() =>
 
 const floor = computed((): FloorConnections | RoomConnections | undefined => {
   const overview = overviewRead.overview.value;
-  const links = linksRead.links.value;
-  if (!home.value || !overview || !links) {
+  const answer = connectionsRead.connections.value;
+  // Null: the backend has no such floor or room any more.
+  if (!home.value || !overview || !answer) {
     return undefined;
   }
-  const connections = readConnections(home.value, overview, links);
   return props.areaId === undefined
-    ? readFloor(home.value, overview, links, connections, props.floorId ?? "")
-    : readRoom(
+    ? floorFromAnswer(answer, home.value, overview, props.floorId ?? "")
+    : roomFromAnswer(
+        answer,
         home.value,
         overview,
-        links,
-        connections,
         props.areaId,
         t("xray.corner.title"),
       );
@@ -151,7 +145,9 @@ const isOther = (id: string) =>
   room.value !== undefined && id !== room.value.area.id;
 
 const loading = computed(
-  () => !overviewRead.overview.value || !linksRead.links.value,
+  () =>
+    !overviewRead.overview.value ||
+    connectionsRead.connections.value === undefined,
 );
 
 // What the strips and the band say wraps, never cut off: the page measures

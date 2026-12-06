@@ -132,6 +132,230 @@ const house = () => {
   return fake;
 };
 
+const asks = (
+  callWS: ReturnType<typeof homeAssistant>["callWS"],
+  type: string,
+) => callWS.mock.calls.filter(([message]) => message.type === type).length;
+
+/** Holds every answer of `spook/xray/connections` until it is let go. */
+const holdConnections = (
+  callWS: ReturnType<typeof homeAssistant>["callWS"],
+) => {
+  const answer = callWS.getMockImplementation()!;
+  const held: (() => void)[] = [];
+  callWS.mockImplementation(async (message) => {
+    if (message.type === "spook/xray/connections") {
+      await new Promise<void>((release) => held.push(release));
+    }
+    return answer(message);
+  });
+  return held;
+};
+
+const floorDevices = (wrapper: {
+  findAll: (
+    selector: string,
+  ) => { attributes: (name: string) => string | undefined }[];
+}) =>
+  wrapper
+    .findAll("[data-xray-floor-device]")
+    .map((each) => each.attributes("data-xray-floor-device"))
+    .sort();
+
+describe("asking the backend", () => {
+  it("asks once for a tick that names the links, devices, floors and areas at once", async () => {
+    const fake = house();
+    await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+    expect(asks(fake.callWS, "spook/xray/connections")).toBe(1);
+
+    // Spook gathers what changed in a moment into one tick.
+    fake.tickXray({
+      changed: ["links", "devices", "floors", "areas"],
+      areas: ["hallway", "bedroom"],
+    });
+    await flushPromises();
+
+    expect(asks(fake.callWS, "spook/xray/connections")).toBe(2);
+  });
+
+  // `entities` too: a device with more entities can take the lead of its
+  // twin, and the answer names the devices as the overview draws them.
+  it.each(["links", "devices", "floors", "areas", "entities"])(
+    "asks again for a tick that names only the %s",
+    async (what) => {
+      const fake = house();
+      await mountPanel(
+        fake.hass,
+        "/xray/floor/down?view=picture&lens=connections",
+      );
+
+      fake.tickXray({ changed: [what], areas: [] });
+      await flushPromises();
+
+      expect(asks(fake.callWS, "spook/xray/connections")).toBe(2);
+    },
+  );
+
+  it("draws the new lead of a twin after a tick of only the entities", async () => {
+    // The plug and a Wi-Fi client are one thing. The plug leads, until the
+    // client gets more entities and takes the lead.
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("client", { name: "Hallway plug", twin_of: "plug" }),
+    );
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+    expect(floorDevices(wrapper)).toEqual(["coordinator", "plug"]);
+
+    overview.devices = overview.devices.map((each) =>
+      each.id === "plug"
+        ? { ...each, twin_of: "client" }
+        : each.id === "client"
+          ? { ...each, twin_of: null }
+          : each,
+    );
+    overview.areas.find((area) => area.id === "hallway")!.devices = [
+      "coordinator",
+      "client",
+    ];
+    fake.tickXray({ changed: ["entities"], areas: ["hallway"] });
+    await flushPromises();
+
+    expect(floorDevices(wrapper)).toEqual(["client", "coordinator"]);
+  });
+
+  it("does not ask again for a tick of only what a device says", async () => {
+    const fake = house();
+    await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    fake.tickXray({ changed: ["states"], areas: [] });
+    await flushPromises();
+
+    expect(asks(fake.callWS, "spook/xray/connections")).toBe(1);
+  });
+
+  it("asks once more, not once a tick, for ticks while an ask is out", async () => {
+    const fake = house();
+    await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+    const held = holdConnections(fake.callWS);
+
+    for (const what of ["links", "devices", "floors", "areas"]) {
+      fake.tickXray({ changed: [what], areas: [] });
+      await flushPromises();
+    }
+    expect(asks(fake.callWS, "spook/xray/connections")).toBe(2);
+    held.shift()!();
+    await flushPromises();
+    // The one out may be from before the last tick: one more, for all four.
+    expect(asks(fake.callWS, "spook/xray/connections")).toBe(3);
+    held.shift()!();
+    await flushPromises();
+
+    expect(asks(fake.callWS, "spook/xray/connections")).toBe(3);
+  });
+
+  it.each([
+    ["the floor", "/xray/floor/down?view=picture&lens=connections"],
+    ["the room", "/xray/area/hallway?view=picture&lens=connections"],
+  ])(
+    "shows %s as on its way until the answer is in, never as gone",
+    async (_, path) => {
+      const fake = house();
+      const held = holdConnections(fake.callWS);
+      const { wrapper } = await mountPanel(fake.hass, path);
+
+      expect(wrapper.find("[data-xray-loading]").exists()).toBe(true);
+      expect(wrapper.find("[data-xray-missing]").exists()).toBe(false);
+      held.shift()!();
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-loading]").exists()).toBe(false);
+      expect(wrapper.find("[data-xray-missing]").exists()).toBe(false);
+      expect(floorDevices(wrapper)).toContain("plug");
+    },
+  );
+
+  it("says why when the answer did not come, and draws the floor after trying again", async () => {
+    const fake = house();
+    fake.state.refuseXrayConnections = {
+      code: "unknown_error",
+      message: "Boom",
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(false);
+    fake.state.refuseXrayConnections = undefined;
+    await wrapper.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+    expect(floorDevices(wrapper)).toEqual(["coordinator", "plug"]);
+  });
+
+  it("keeps drawing while the answer for a device that moved is on its way", async () => {
+    const fake = house();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const held = holdConnections(fake.callWS);
+
+    // The plug goes upstairs: the overview says so before the answer does,
+    // which still has the plug here and its line to the coordinator.
+    const areas = fake.state.xray!.areas;
+    areas.find((area) => area.id === "hallway")!.devices = ["coordinator"];
+    areas.find((area) => area.id === "bedroom")!.devices = ["lamp", "plug"];
+    fake.tickXray({ changed: ["devices"], areas: ["hallway", "bedroom"] });
+    await flushPromises();
+    expect(floorDevices(wrapper)).toEqual(["coordinator"]);
+    held.shift()!();
+    await flushPromises();
+
+    expect(floorDevices(wrapper)).toEqual(["coordinator"]);
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("never paints a late answer of the floor it left over the one it went to", async () => {
+    const fake = house();
+    const { wrapper, router } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+    const held = holdConnections(fake.callWS);
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    const downstairs = held.shift()!;
+
+    await router.push("/xray/floor/up?view=picture&lens=connections");
+    await flushPromises();
+    held.shift()!();
+    await flushPromises();
+    expect(floorDevices(wrapper)).toEqual(["lamp"]);
+    downstairs();
+    await flushPromises();
+
+    expect(floorDevices(wrapper)).toEqual(["lamp"]);
+  });
+});
+
 describe("one floor", () => {
   it("leads from a floor's name on the whole home to that floor", async () => {
     const { hass } = house();

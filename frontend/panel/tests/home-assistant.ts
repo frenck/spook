@@ -52,6 +52,7 @@ import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today"
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
+import { recordedAnswer } from "./connections-cases";
 import {
   BROWSER_TAB_ICON_UPLOAD,
   BROWSER_TAB_TITLE_LONGEST,
@@ -335,10 +336,14 @@ export const homeAssistant = (
       { code: string; message: string } | undefined,
     /** What `spook/xray/overview` answers: a home without anything yet. */
     xray: xrayOverview(),
-    /** What `spook/xray/links` answers: no network read. */
+    /**
+     * The links of the home: with the overview, what `spook/xray/connections`
+     * answers for, from the backend's cases (`connections-cases.ts`).
+     */
     xrayLinks: { links: [], signals: [], sources: [] } as XrayLinks,
-    /** Set to make `spook/xray/links` fail with this error. */
-    refuseXrayLinks: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/xray/connections` fail with this error. */
+    refuseXrayConnections: undefined as
+      { code: string; message: string } | undefined,
     /** What `spook/xray/energy` answers: no energy settings, nothing measures. */
     xrayEnergy: {
       set_up: false,
@@ -786,11 +791,25 @@ export const homeAssistant = (
           throw state.refuseXray;
         }
         return structuredClone(state.xray);
-      case "spook/xray/links":
-        if (state.refuseXrayLinks) {
-          throw state.refuseXrayLinks;
+      case "spook/xray/connections": {
+        if (state.refuseXrayConnections) {
+          throw state.refuseXrayConnections;
         }
-        return structuredClone(state.xrayLinks);
+        const scope =
+          typeof message.floor === "string"
+            ? { kind: "floor" as const, id: message.floor }
+            : typeof message.area === "string"
+              ? { kind: "area" as const, id: message.area }
+              : { kind: "home" as const };
+        const answer = recordedAnswer(state.xray, state.xrayLinks, scope);
+        if (answer === null) {
+          throw {
+            code: "not_found",
+            message: "There is no such floor or area.",
+          };
+        }
+        return answer;
+      }
       case "spook/xray/energy":
         if (state.refuseXrayEnergy) {
           throw state.refuseXrayEnergy;

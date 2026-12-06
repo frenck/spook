@@ -1,12 +1,12 @@
 /** The Connections lens on one room: its lines, where they lead, and what is weak in it. */
 import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
-import type { XrayLinks, XraySignal } from "@spook/shared/websocket/xray-links";
+import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
-import { readConnections } from "../src/xray-connections";
 import { layoutFloor } from "../src/xray-connections-floor-layout";
-import { NO_ROOM, readRoom } from "../src/xray-connections-room";
+import { NO_ROOM } from "../src/xray-connections-room";
+import { recordedRoom } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
 const link = (
@@ -32,24 +32,6 @@ const link = (
   sleeps: false,
   route_for: null,
   behind: [],
-  ...overrides,
-});
-
-const signal = (
-  device: string,
-  overrides: Partial<XraySignal> = {},
-): XraySignal => ({
-  device,
-  node: device,
-  protocol: "zigbee",
-  source: "zha",
-  entry_id: "zha-entry",
-  strength: "strong",
-  value: 120,
-  unit: "lqi",
-  rssi: null,
-  measured: { at: "2026-12-05T10:00:00Z", exact: true },
-  status: null,
   ...overrides,
 });
 
@@ -192,35 +174,44 @@ const LINKS = [
 const read = (
   areaId = "hallway",
   found: XrayLinks = answer(LINKS),
-): ReturnType<typeof readRoom> => {
+): ReturnType<typeof recordedRoom> => {
   const { overview, home } = house();
-  return readRoom(
-    home,
-    overview,
-    found,
-    readConnections(home, overview, found),
-    areaId,
-    "No room yet",
-  );
+  return recordedRoom(home, overview, found, areaId, "No room yet");
 };
+
+describe("drawing one room", () => {
+  it("knows no room that is gone", () => {
+    expect(read("attic")).toBeUndefined();
+  });
+
+  it("lays out like a floor: every card and every line drawn", () => {
+    const room = read()!;
+    const picture = layoutFloor(room);
+    expect(picture.rooms.map((placed) => placed.area.id)).toEqual(
+      room.rooms.map((each) => each.area.id),
+    );
+    expect(picture.lines).toHaveLength(room.lines.length);
+    expect(picture.above).toBeUndefined();
+    expect(picture.below).toBeUndefined();
+    expect(picture.loose).toBeUndefined();
+  });
+});
 
 const ends = (line: { from: unknown; to: unknown }) => [line.from, line.to];
 
-describe("one room", () => {
-  it("draws every hop with an end in it, and counts who leans on it", () => {
-    const room = read()!;
-    // The lamp's own hop is upstairs: no end here, no line.
-    expect(room.lines).toHaveLength(5);
-    const trunk = room.lines.find(
-      (line) => line.from.kind === "device" && line.from.id === "hallway_plug",
-    )!;
-    expect(trunk.to).toEqual({ kind: "device", id: "coordinator" });
-    expect(trunk.behind).toHaveLength(6);
-    expect(room.busiest?.key).toBe(trunk.key);
-    expect(room.own).toEqual(new Set(["hallway_plug", "hallway_lamp"]));
-    expect(room.floor.devices).toBe(2);
-  });
+/** A room of the house, as the backend says it, for a home made to measure. */
+const readIn = (overview: ReturnType<typeof house>["overview"]) =>
+  recordedRoom(
+    readHome(overview),
+    overview,
+    answer(LINKS),
+    "hallway",
+    "No room yet",
+  );
 
+// What the panel puts on top of the backend's answer: the cards and their
+// order, and which line leaves the room and which comes in.
+describe("one room's cards", () => {
   it("draws the room first, its way home next, then only the far ends, in the order of the home", () => {
     const room = read()!;
     expect(room.rooms.map((each) => each.area.id)).toEqual([
@@ -269,17 +260,6 @@ describe("one room", () => {
     ]);
   });
 
-  it("finds where a network reaches Home Assistant at a line's far end", () => {
-    expect(read()!.homeEnds).toEqual(["coordinator"]);
-  });
-
-  it("finds where a network reaches Home Assistant in the room itself", () => {
-    const room = read("meter")!;
-    expect(room.homeEnds).toEqual(["coordinator"]);
-    expect(room.comesIn).toHaveLength(1);
-    expect(room.leaves).toEqual([]);
-  });
-
   it("reads a room on no floor, its way out to a room on one", () => {
     const room = read("garden")!;
     expect(room.roomFloor).toBeUndefined();
@@ -293,157 +273,6 @@ describe("one room", () => {
       "garden",
       "hallway",
     ]);
-  });
-
-  it("puts a node without a device at the end of its line, and says it leaves", () => {
-    const room = read(
-      "hallway",
-      answer([
-        link("hallway_plug", null, {
-          protocol: "thread",
-          entry_id: "thread-entry",
-          to_node: "router-1",
-          to_name: "Living-Room",
-          to_home: true,
-          behind: ["hallway_plug"],
-        }),
-      ]),
-    )!;
-    expect(room.nodes).toEqual([
-      expect.objectContaining({ name: "Living-Room", home: true }),
-    ]);
-    expect(room.leaves[0]?.to).toEqual(
-      expect.objectContaining({ kind: "node", name: "Living-Room" }),
-    );
-    // A node is no room: no card for it among the rooms.
-    expect(room.rooms.map((each) => each.area.id)).toEqual(["hallway"]);
-  });
-
-  it("draws no line for a hop a device only tried", () => {
-    const room = read(
-      "hallway",
-      answer([link("hallway_lamp", "coordinator", { uses: false })]),
-    )!;
-    expect(room.lines).toEqual([]);
-    expect(room.rooms).toHaveLength(1);
-  });
-
-  it("takes hearing over Bluetooth for no way to another room", () => {
-    const bluetooth = { protocol: "bluetooth", entry_id: "bt", source: "bt" };
-    const room = read(
-      "hallway",
-      answer([
-        link("garden_sensor", "hallway_plug", bluetooth),
-        link("hallway_lamp", "hallway_plug", bluetooth),
-      ]),
-    )!;
-    // Heard in the room: drawn. Heard from elsewhere: no way there.
-    expect(room.lines.map(ends)).toEqual([
-      [
-        { kind: "device", id: "hallway_lamp" },
-        { kind: "device", id: "hallway_plug" },
-      ],
-    ]);
-    expect(room.leaves).toEqual([]);
-    expect(room.comesIn).toEqual([]);
-    expect(room.rooms).toHaveLength(1);
-    expect(room.noTrunks).toBe(true);
-  });
-
-  it("makes a line as old as its oldest reading, and of unknown age when one does not say", () => {
-    const twice = (second: XrayRealLink["measured"]) =>
-      read(
-        "hallway",
-        answer([
-          link("hallway_plug", "coordinator", {
-            measured: { at: "2026-12-05T10:00:00Z", exact: true },
-          }),
-          link("hallway_plug", "coordinator", { measured: second }),
-        ]),
-      )!.leaves[0]!.measured;
-
-    expect(twice({ at: "2026-12-05T08:00:00Z", exact: false })).toEqual({
-      at: "2026-12-05T08:00:00Z",
-      exact: false,
-    });
-    expect(twice({ at: null, exact: false }).at).toBeNull();
-  });
-
-  it("keeps the weakest strength of every route over a line", () => {
-    const room = read(
-      "hallway",
-      answer([
-        link("hallway_plug", "coordinator"),
-        link("hallway_plug", "coordinator", { strength: "weak" }),
-      ]),
-    )!;
-    expect(room.leaves[0]!.strength).toBe("weak");
-  });
-
-  it("cuts the words beside it to this room: weak without a line, and listening only", () => {
-    // A network that tells how well, not which way, like Zigbee2MQTT.
-    const room = read(
-      "hallway",
-      answer(
-        [],
-        {
-          signals: [
-            signal("hallway_lamp", { strength: "weak" }),
-            signal("garden_sensor", { strength: "weak" }),
-          ],
-        },
-        ["hallway_lamp", "garden_sensor"],
-      ),
-    )!;
-    expect([...room.connections.devices.keys()].sort()).toEqual([
-      "hallway_lamp",
-      "hallway_plug",
-    ]);
-    expect(
-      room.connections.weak
-        .filter((way) => way.kind === "signal")
-        .map((way) => way.device.id),
-    ).toEqual(["hallway_lamp"]);
-    expect(room.connections.listenOnly).toEqual(["hallway_lamp"]);
-  });
-
-  it("gives a network the age of only the sources with a device in the room", () => {
-    // The Zigbee mesh read two hours ago, a Hue Bridge just now: a room of
-    // Hue lamps only is as old as the bridge.
-    const found = answer(
-      [
-        link("hallway_plug", "coordinator", {
-          measured: { at: "2026-12-05T10:00:00Z", exact: true },
-        }),
-      ],
-      {
-        signals: [
-          signal("garden_sensor", {
-            source: "hue",
-            entry_id: "hue-entry",
-            strength: null,
-            value: null,
-            status: "reached",
-            measured: { at: "2026-12-05T12:00:00Z", exact: true },
-          }),
-        ],
-      },
-    );
-    found.sources.push({
-      protocol: "zigbee",
-      integration: "hue",
-      entry_id: "hue-entry",
-      title: "Hue",
-      problem: null,
-      listen_only: [],
-    });
-    const ageOf = (areaId: string) =>
-      read(areaId, found)!.connections.protocols.find(
-        (summary) => summary.protocol === "zigbee",
-      )?.measured?.at;
-
-    expect(ageOf("garden")).toBe("2026-12-05T12:00:00Z");
-    expect(ageOf("hallway")).toBe("2026-12-05T10:00:00Z");
   });
 
   it("puts the room this one leans on most next to it, before a lighter way out", () => {
@@ -517,18 +346,8 @@ describe("one room", () => {
     const { overview } = house();
     overview.areas.find((area) => area.id === "meter")!.devices = [];
     overview.no_room.push("coordinator");
-    const home = readHome(overview);
-    const found = answer(LINKS);
-    const room = readRoom(
-      home,
-      overview,
-      found,
-      readConnections(home, overview, found),
-      "hallway",
-      "No room yet",
-    )!;
 
-    expect(room.rooms.map((each) => each.area.id)).toEqual([
+    expect(readIn(overview)!.rooms.map((each) => each.area.id)).toEqual([
       "hallway",
       NO_ROOM,
       "landing",
@@ -543,16 +362,7 @@ describe("one room", () => {
     overview.floors
       .find((floor) => floor.id === "down")!
       .areas.splice(1, 1, "no_room");
-    const home = readHome(overview);
-    const found = answer(LINKS);
-    const room = readRoom(
-      home,
-      overview,
-      found,
-      readConnections(home, overview, found),
-      "hallway",
-      "No room yet",
-    )!;
+    const room = readIn(overview)!;
 
     const cards = room.rooms.map((each) => each.area.id);
     expect(new Set(cards).size).toBe(cards.length);
@@ -563,90 +373,6 @@ describe("one room", () => {
       id: "coordinator",
       place: "no_room",
     });
-  });
-
-  it("says no age for a network none of whose readings touch the room", () => {
-    // The mesh read the hallway, a Hue Bridge the garden: nothing read
-    // the landing, so neither time is the landing's.
-    const found = answer([link("hallway_plug", "coordinator")], {
-      signals: [
-        signal("garden_sensor", {
-          source: "hue",
-          entry_id: "hue-entry",
-          strength: null,
-          value: null,
-          status: "reached",
-          measured: { at: "2026-12-05T12:00:00Z", exact: true },
-        }),
-      ],
-    });
-    const zigbee = read("landing", found)!.connections.protocols.find(
-      (summary) => summary.protocol === "zigbee",
-    );
-
-    expect(zigbee).toBeDefined();
-    expect(zigbee!.measured).toBeUndefined();
-  });
-
-  it("gives a part the age of the radio it talks over, in another room", () => {
-    // A socket on the landing that is part of the hallway plug: its way in
-    // is the plug's, read with the mesh.
-    const { overview } = house();
-    overview.devices.push(
-      device("socket", { name: "Landing socket", part_of: "hallway_plug" }),
-    );
-    overview.areas.find((area) => area.id === "landing")!.devices = ["socket"];
-    const home = readHome(overview);
-    const found = answer([
-      link("hallway_plug", "coordinator", {
-        measured: { at: "2026-12-05T10:00:00Z", exact: true },
-      }),
-    ]);
-    const room = readRoom(
-      home,
-      overview,
-      found,
-      readConnections(home, overview, found),
-      "landing",
-      "No room yet",
-    )!;
-    const zigbee = room.connections.protocols.find(
-      (summary) => summary.protocol === "zigbee",
-    );
-
-    expect(room.connections.devices.get("socket")?.radio).toBe("hallway_plug");
-    expect(zigbee?.measured?.at).toBe("2026-12-05T10:00:00Z");
-  });
-
-  it("finds no busiest in a hop from elsewhere that carries only its own start", () => {
-    const room = read(
-      "meter",
-      answer([
-        link("hallway_plug", "coordinator", {
-          to_home: true,
-          behind: ["hallway_plug"],
-        }),
-      ]),
-    )!;
-
-    expect(room.comesIn).toHaveLength(1);
-    expect(room.busiest).toBeUndefined();
-  });
-
-  it("knows no room that is gone", () => {
-    expect(read("attic")).toBeUndefined();
-  });
-
-  it("lays out like a floor: every card and every line drawn", () => {
-    const room = read()!;
-    const picture = layoutFloor(room);
-    expect(picture.rooms.map((placed) => placed.area.id)).toEqual(
-      room.rooms.map((each) => each.area.id),
-    );
-    expect(picture.lines).toHaveLength(room.lines.length);
-    expect(picture.above).toBeUndefined();
-    expect(picture.below).toBeUndefined();
-    expect(picture.loose).toBeUndefined();
   });
 });
 

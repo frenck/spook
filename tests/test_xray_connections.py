@@ -1,4 +1,4 @@
-"""Test X-ray's Connections: the backend answers what the panel's readers did."""
+"""Test X-ray's Connections: the backend answers every case as recorded."""
 
 from __future__ import annotations
 
@@ -73,8 +73,8 @@ def test_only_a_floor_that_is_gone_has_no_answer(
         answer_case(CASES, CASES["cases"][key])
 
 
-# The builders of the panel's own tests (`xray-connections.test.ts`), so a
-# test ported from there reads the same.
+# The builders of the panel's tests (`xray-connections.test.ts`), so a test
+# ported from there reads the same.
 TWO_HOURS_AGO = {"at": "2026-12-05T10:00:00Z", "exact": True}
 
 
@@ -215,11 +215,7 @@ def _hue(device: str, status: str) -> dict[str, Any]:
 
 
 def test_marks_only_one_way_as_weak() -> None:
-    """Trouble and unreachable can be a switch at the wall: only one way is weak.
-
-    `marks only one way as weak: trouble and unreachable can be a switch at
-    the wall` in the panel.
-    """
+    """Trouble and unreachable can be a switch at the wall: only one way is weak."""
     overview = _home(
         *(
             _device(lamp, integration="hue", hub="bridge")
@@ -459,30 +455,80 @@ def test_folding_nothing_keeps_the_cases(
     assert cases.read_text() == "kept"
 
 
-def test_folding_keeps_a_name_as_it_was_written(
+def test_folding_has_the_backend_answer_what_was_asked(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Test a recorded name comes through whole, whatever its characters.
+    """Test a folded ask is answered by the backend, its names whole.
 
-    The recorder writes UTF-8, one case per line. `JSON.stringify` leaves a
-    line separator in a name as it is, so only a newline ends a case.
+    The panel's tests write UTF-8, one ask per line. `JSON.stringify` leaves
+    a line separator in a name as it is, so only a newline ends an ask.
     """
     script = _script()
     cases = tmp_path / "cases.json"
     monkeypatch.setattr(script, "CASES", cases)
     name = "二階\u2028landing"
-    case = {
-        "overview": {"floors": [{"id": "up", "name": name}]},
-        "links": {"links": []},
-        "scope": {"kind": "home"},
-        "answer": None,
+    overview = _home()
+    overview["floors"][0]["name"] = name
+    links = _leaned_on()
+    asked = {
+        "scope": {"kind": "home", "id": None},
+        "overview": overview,
+        "links": links,
     }
     (tmp_path / "record").mkdir()
     (tmp_path / "record" / "one.jsonl").write_text(
-        json.dumps(case, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps(asked, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
     script.fold(tmp_path / "record")
 
-    (overview,) = json.loads(cases.read_text(encoding="utf-8"))["overviews"].values()
-    assert overview["floors"][0]["name"] == name
+    folded = json.loads(cases.read_text(encoding="utf-8"))
+    (kept,) = folded["overviews"].values()
+    assert kept["floors"][0]["name"] == name
+    (case,) = folded["cases"].values()
+    assert case["answer"] == json.loads(json.dumps(answer(read(overview, links))))
+
+
+def test_folding_adds_to_the_cases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test folding keeps every case there, also one no test asks any more.
+
+    The homes of the panel's old reader tests live only in the cases now.
+    A case asked again keeps the answer it has: only `write` answers anew.
+    """
+    script = _script()
+    cases = tmp_path / "cases.json"
+    monkeypatch.setattr(script, "CASES", cases)
+    record = tmp_path / "record"
+    record.mkdir()
+
+    def ask(kind: str) -> None:
+        asked = {
+            "scope": {"kind": kind, "id": None if kind == "home" else "down"},
+            "overview": _home(),
+            "links": _leaned_on(),
+        }
+        (record / f"{kind}.jsonl").write_text(
+            json.dumps(asked) + "\n", encoding="utf-8"
+        )
+
+    ask("home")
+    script.fold(record)
+    (record / "home.jsonl").unlink()
+    # An answer the backend would never give: folding must leave it be.
+    known = json.loads(cases.read_text(encoding="utf-8"))
+    (home_key,) = known["cases"]
+    known["cases"][home_key]["answer"] = {"kept": True}
+    cases.write_text(json.dumps(known), encoding="utf-8")
+
+    ask("home")
+    ask("floor")
+    script.fold(record)
+
+    folded = json.loads(cases.read_text(encoding="utf-8"))
+    assert sorted(case["scope"]["kind"] for case in folded["cases"].values()) == [
+        "floor",
+        "home",
+    ]
+    assert folded["cases"][home_key] == known["cases"][home_key]

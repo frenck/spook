@@ -1,141 +1,99 @@
 /**
  * What `spook/xray/connections` answers, read back into what the lens
- * draws: the same as the panel's own readers make of the same home, on
- * every case of `tests/xray_connections_cases.json`, the backend's cases.
+ * draws: on every case of `tests/xray_connections_cases.json`, the
+ * backend's cases, a floor or room that is there reads back, and one that
+ * is gone reads as nothing to draw.
  *
- * Not compared, as the backend no longer says them: a network's ages per
- * device (the backend cuts the home itself), a source's fields the lens
- * never shows, the whole home's backbone a floor or room carried along
- * without drawing it, and a room's line keys (the backend keys a device
- * elsewhere by its ID alone), and whether a device's last message did not
- * get there or was heard, which only fed the panel's own cuts. Null and
- * left out are the same.
+ * The cases started as what the panel's own readers made of each home,
+ * before the backend took over: its tests hold it to every one.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { XrayConnections } from "@spook/shared/websocket/xray-connections";
-import type { XrayLinks } from "@spook/shared/websocket/xray-links";
-import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
-import { xrayOverview } from "./home-assistant";
-import { readConnections } from "../src/xray-connections";
+import type { ConnectedDevice } from "../src/xray-connections";
 import {
   connectionsFromAnswer,
   floorFromAnswer,
   roomFromAnswer,
 } from "../src/xray-connections-answer";
-import { readFloor } from "../src/xray-connections-floor";
-import { readRoom } from "../src/xray-connections-room";
+import { loadCases } from "./connections-cases";
+import { xrayOverview } from "./home-assistant";
 
-interface Cases {
-  overviews: Record<string, XrayOverview>;
-  links: Record<string, XrayLinks>;
-  cases: Record<
-    string,
-    {
-      overview: string;
-      links: string;
-      scope: { kind: "home" | "floor" | "area"; id: string | null };
-      answer: XrayConnections | null;
-    }
-  >;
-}
+const CASES = loadCases();
 
-const CASES: Cases = JSON.parse(
-  readFileSync(
-    join(import.meta.dirname, "../../../tests/xray_connections_cases.json"),
-    "utf8",
-  ),
-);
+/** How the lens carries a device of the answer: every field it draws by. */
+const carried = (row: XrayConnections["devices"][number]) => ({
+  way: row.way,
+  radio: row.radio ?? undefined,
+  hub: row.hub ?? undefined,
+  passesOn: row.passes_on,
+  strength: row.strength ?? undefined,
+  measured: row.measured ?? undefined,
+  sleeps: row.sleeps,
+  says: row.says ?? undefined,
+});
 
-const NO_ROOM_NAME = "No room yet";
-
-/** Leave out what the backend no longer says, and keys only it gives. */
-const comparable = (value: unknown): unknown =>
-  JSON.parse(
-    JSON.stringify(value, function (this: object, key, inner) {
-      if (key === "ages" || (key !== "" && inner === null)) {
-        return undefined;
-      }
-      // Of a device, only the panel's own reader says these, for its cuts.
-      if ((key === "tried" || key === "heard") && "way" in this) {
-        return undefined;
-      }
-      if (inner instanceof Map) {
-        return Object.fromEntries(inner);
-      }
-      if (inner instanceof Set) {
-        return [...inner];
-      }
-      if (key === "problems" && Array.isArray(inner)) {
-        return inner.map(({ entry_id, title, problem }) => ({
-          entry_id,
-          title,
-          problem,
-        }));
-      }
-      return inner;
-    }),
-  );
-
-/** A floor or room without the whole home's backbone it carried along. */
-const cut = <Scope extends { connections: object }>(
-  scope: Scope | null | undefined,
-) =>
-  scope && {
-    ...scope,
-    connections: { ...scope.connections, backbones: [], nodes: [] },
-  };
-
-/** A room's lines without their keys, which the backend gives its own. */
-const keyless = (value: unknown): unknown =>
-  JSON.parse(
-    JSON.stringify(value, (key, inner) => (key === "key" ? undefined : inner)),
-  );
+/** Every device here, as the lens has it, field by field. */
+const expectCarried = (
+  answer: XrayConnections,
+  devices: Map<string, ConnectedDevice>,
+) => {
+  for (const row of answer.devices.filter((device) => device.here)) {
+    const { way, radio, hub, passesOn, strength, measured, sleeps, says } =
+      devices.get(row.id)!;
+    expect({
+      way,
+      radio,
+      hub,
+      passesOn,
+      strength,
+      measured,
+      sleeps,
+      says,
+    }).toEqual(carried(row));
+  }
+};
 
 describe("the answer of the backend, read back", () => {
   it.each(Object.keys(CASES.cases).sort())("case %s", (key) => {
-    const recorded = CASES.cases[key]!;
+    const { answer, scope, ...recorded } = CASES.cases[key]!;
     const overview = CASES.overviews[recorded.overview]!;
-    const links = CASES.links[recorded.links]!;
     const home = readHome(overview);
-    const connections = readConnections(home, overview, links);
-    const { answer, scope } = recorded;
 
+    if (answer === null) {
+      // Only a floor or room can be gone, never the home.
+      expect(scope.kind).not.toBe("home");
+      return;
+    }
+
+    const here = answer.devices
+      .filter((device) => device.here)
+      .map((device) => device.id)
+      .sort();
     if (scope.kind === "home") {
-      expect(
-        comparable(connectionsFromAnswer(answer!, home, overview)),
-      ).toEqual(comparable(connections));
+      const drawn = connectionsFromAnswer(answer, home, overview);
+      // Every device the backend says is here is one the lens draws.
+      expect([...drawn.devices.keys()].sort()).toEqual(here);
+      expectCarried(answer, drawn.devices);
       return;
     }
 
-    if (scope.kind === "floor") {
-      const floor = readFloor(home, overview, links, connections, scope.id!);
-      expect(
-        comparable(
-          answer && floorFromAnswer(answer, home, overview, scope.id!),
-        ),
-      ).toEqual(comparable(cut(floor) ?? null));
-      return;
-    }
-
-    const room = readRoom(
-      home,
-      overview,
-      links,
-      connections,
-      scope.id!,
-      NO_ROOM_NAME,
+    const scoped =
+      scope.kind === "floor"
+        ? floorFromAnswer(answer, home, overview, scope.id!)
+        : roomFromAnswer(answer, home, overview, scope.id!, "No room yet");
+    expect(scoped).toBeDefined();
+    expect([...scoped!.connections.devices.keys()].sort()).toEqual(here);
+    expectCarried(answer, scoped!.connections.devices);
+    // And on the cards: a floor's rooms, or the room itself, never the far
+    // ends a room page draws beside it.
+    const own =
+      scope.kind === "floor" ? scoped!.rooms : scoped!.rooms.slice(0, 1);
+    // As a set: one test home has a device twice in a room.
+    const onCards = new Set(
+      own.flatMap((card) => card.devices.map((device) => device.id)),
     );
-    expect(
-      keyless(
-        comparable(
-          answer &&
-            roomFromAnswer(answer, home, overview, scope.id!, NO_ROOM_NAME),
-        ),
-      ),
-    ).toEqual(keyless(comparable(cut(room) ?? null)));
+    expect([...onCards].sort()).toEqual(here);
   });
 });
 

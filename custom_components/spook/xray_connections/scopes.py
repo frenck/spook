@@ -8,8 +8,8 @@ What a line's far end is differs: a floor says above, below, or on no
 floor; a room says which device, in which room. The rule of the lines is
 one: `read_lines`.
 
-Ported from the panel's `xray-connections-lines.ts`, `-floor.ts` and
-`-room.ts`, which go when the panel reads this.
+Ported from what the panel cut itself before it asked the backend: the
+recorded cases in `tests/xray_connections_cases.json` hold it to that.
 """
 
 from __future__ import annotations

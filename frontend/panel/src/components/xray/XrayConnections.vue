@@ -5,8 +5,9 @@
  * network, and the backbone of each network over it: the ways in of the
  * devices that pass others on. Not every link: that would be a knot.
  *
- * The links are asked for here, and only here: Rooms never pays for them.
- * Followed live, see `composables/xray-links.ts`.
+ * The connections are asked for here, and only here: Rooms never pays for
+ * them. Worked out by the backend and followed live, see
+ * `composables/xray-connections.ts`.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, ref, watch } from "vue";
@@ -14,7 +15,7 @@ import { useRoute } from "vue-router";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
-import { useXrayLinks } from "../../composables/xray-links";
+import { useXrayConnections } from "../../composables/xray-connections";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { layoutHome, type DrawnFloor, type Home } from "../../xray";
@@ -24,11 +25,11 @@ import {
   THREAD_BORDER_ROUTER_ICON,
 } from "../../spook-icons";
 import {
-  readConnections,
   isWeak,
   type ConnectionNode,
   type Protocol,
 } from "../../xray-connections";
+import { connectionsFromAnswer } from "../../xray-connections-answer";
 import { WAY_ICONS } from "../../xray-connections-icons";
 import {
   connectionSizes,
@@ -54,13 +55,18 @@ const t = useStrings();
 const hass = useHass();
 const now = useNow();
 const route = useRoute();
-const { links, problem, retrying, retry } = useXrayLinks();
+const {
+  connections: answer,
+  problem,
+  retrying,
+  retry,
+} = useXrayConnections({ kind: "home" });
 
 const language = computed(() => hass.value.language || "en");
 
 const connections = computed(() =>
-  links.value
-    ? readConnections(props.home, props.overview, links.value)
+  answer.value
+    ? connectionsFromAnswer(answer.value, props.home, props.overview)
     : undefined,
 );
 
@@ -139,7 +145,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
 
 <template>
   <div v-if="problem" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-    <!-- Rooms needs no links: the way there stays. -->
+    <!-- Rooms needs no connections: the way there stays. -->
     <XrayBar
       lens="connections"
       :view="view"
