@@ -33,7 +33,7 @@
   align-items: center;
   gap: 6px;
   padding: 0 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 16px;
   letter-spacing: 0.09em;
@@ -102,7 +102,7 @@
 
 .xray-node-sub {
   margin-top: -6px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 15px;
   color: var(--xray-dimmed);
   white-space: nowrap;

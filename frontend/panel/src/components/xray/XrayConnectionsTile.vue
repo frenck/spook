@@ -61,7 +61,7 @@ const label = computed(() =>
     </span>
     <span
       v-if="area.devices.length === 0"
-      class="mt-2 text-[11px] text-(--xray-dimmed)"
+      class="mt-2 text-xs text-(--xray-dimmed)"
       aria-hidden="true"
     >
       {{ t("xray.area.no_devices") }}

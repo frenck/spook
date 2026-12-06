@@ -12,13 +12,8 @@
  * badge either. Unavailable is shown: something is off with the helper.
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
-import { property, query, state } from "lit/decorators.js";
-import { styleMap } from "lit/directives/style-map.js";
-import type {
-  HassEntity,
-  HomeAssistant,
-  LocalizeFunc,
-} from "@spook/shared/hass";
+import { property, state } from "lit/decorators.js";
+import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import {
   loadTranslations,
   localize,
@@ -26,6 +21,7 @@ import {
 } from "@spook/shared/localize";
 import { defineBadge } from "../registration";
 import { fireTapAction, setShown } from "./common/cards";
+import { ListDialog, pressByKey, type ListContent } from "./common/list-dialog";
 import { countOf, countedEntities, isCountSensor } from "./count/count";
 import { normalColour } from "./state-badge/colour";
 
@@ -61,9 +57,7 @@ class SpookCountBadge extends LitElement {
 
   @state() private _config?: CountBadgeConfig;
 
-  @state() private _listOpen = false;
-
-  @query("dialog") private _dialog?: HTMLDialogElement;
+  private readonly _list = new ListDialog(this, () => this._listContent());
 
   private _translationsLanguage?: string;
 
@@ -141,11 +135,6 @@ class SpookCountBadge extends LitElement {
     this._config = config;
   }
 
-  public disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this._listOpen = false;
-  }
-
   protected willUpdate(changed: PropertyValues<this>): void {
     if (changed.has("hass") && this.hass) {
       this._loadTranslations();
@@ -154,16 +143,11 @@ class SpookCountBadge extends LitElement {
     setShown(this, "badge", this._shown());
 
     // Nothing to list once the badge is gone, like after the last light
-    // went off while the list was open.
-    if (!this._shown()) {
-      this._listOpen = false;
-    }
-  }
-
-  protected updated(): void {
-    const dialog = this._dialog;
-    if (dialog && this._listOpen && !dialog.open) {
-      dialog.showModal();
+    // went off while the list was open, or the helper itself.
+    const entity = this._config?.entity;
+    const gone = !entity || !this.hass?.states[entity];
+    if ((gone || !this._shown()) && this._list.open) {
+      this._list.close();
     }
   }
 
@@ -202,7 +186,7 @@ class SpookCountBadge extends LitElement {
         .label=${name}
         .accessibleLabel=${name}
         @click=${pressable ? this._press : nothing}
-        @keydown=${pressable ? this._pressByKey : nothing}
+        @keydown=${pressable ? pressByKey(this._press) : nothing}
       >
         <ha-state-icon
           slot="icon"
@@ -212,12 +196,13 @@ class SpookCountBadge extends LitElement {
         ></ha-state-icon>
         ${content}
       </ha-badge>
-      ${this._listOpen ? this._renderList(stateObj, name) : nothing}
     `;
   }
 
-  private _renderList(stateObj: HassEntity, name: string) {
+  /** The list it opens: what counts, each opening its own more info. */
+  private _listContent(): ListContent {
     const hass = this.hass!;
+    const stateObj = hass.states[this._config!.entity!];
     const collator = new Intl.Collator(hass.locale.language);
     const rows = (countedEntities(stateObj) ?? [])
       .map((entityId) => {
@@ -231,69 +216,23 @@ class SpookCountBadge extends LitElement {
       })
       .sort((first, second) => collator.compare(first.name, second.name));
 
-    return html`
-      <dialog
-        aria-labelledby="title"
-        @close=${this._listClosed}
-        @click=${this._clickOutside}
-      >
-        <header>
-          <h2 id="title">${name}</h2>
-          <button
-            class="close"
-            aria-label=${hass.localize("ui.common.close") || "Close"}
-            @click=${this._closeList}
-          >
-            <ha-icon icon="mdi:close"></ha-icon>
-          </button>
-        </header>
-        ${
-          rows.length
-            ? html`<ul>
-                ${rows.map(
-                  (row) => html`
-                    <li>
-                      <button
-                        class="row"
-                        @click=${() => this._moreInfo(row.entityId)}
-                      >
-                        ${
-                          row.stateObj
-                            ? html`<ha-state-icon
-                                .hass=${hass}
-                                .stateObj=${row.stateObj}
-                                style=${styleMap({
-                                  // Coloured by state, like a tile.
-                                  color: normalColour(row.stateObj),
-                                })}
-                              ></ha-state-icon>`
-                            : html`<ha-icon icon="mdi:help-circle"></ha-icon>`
-                        }
-                        <span class="name">${row.name}</span>
-                        ${
-                          row.state
-                            ? html`<span class="state">${row.state}</span>`
-                            : nothing
-                        }
-                      </button>
-                    </li>
-                  `,
-                )}
-              </ul>`
-            : html`<p class="empty">
-                ${localize(hass, "count_badge.nothing_counts")}
-              </p>`
-        }
-        <footer>
-          <button
-            class="details"
-            @click=${() => this._moreInfo(stateObj.entity_id)}
-          >
-            ${localize(hass, "count_badge.details")}
-          </button>
-        </footer>
-      </dialog>
-    `;
+    return {
+      title: hass.formatEntityName(stateObj, this._config!.name),
+      rows: rows.map((row) => ({
+        icon: row.stateObj
+          ? // Coloured by state, like a tile.
+            { stateObj: row.stateObj, colour: normalColour(row.stateObj) }
+          : { icon: "mdi:help-circle" },
+        name: row.name,
+        state: row.state,
+        select: () => this._moreInfo(row.entityId),
+      })),
+      empty: localize(hass, "count_badge.nothing_counts"),
+      footer: {
+        label: localize(hass, "count_badge.details"),
+        select: () => this._moreInfo(stateObj.entity_id),
+      },
+    };
   }
 
   private _shown(): boolean {
@@ -333,44 +272,15 @@ class SpookCountBadge extends LitElement {
       return;
     }
 
-    this._listOpen = true;
+    this._list.show();
   };
 
-  // `ha-badge` is a button for the keyboard, but does not press itself.
-  private _pressByKey = (event: KeyboardEvent): void => {
-    if (event.key !== "Enter" && event.key !== " ") {
-      return;
-    }
-
-    event.preventDefault();
-    this._press();
-  };
-
-  /** Closes the list first: Home Assistant's dialog goes on top of the page. */
   private _moreInfo(entityId: string): void {
-    this._closeList();
     fireTapAction(this, {
       entity: entityId,
       tap_action: { action: "more-info" },
     });
   }
-
-  private _closeList = (): void => {
-    this._dialog?.close();
-    this._listOpen = false;
-  };
-
-  /** Escape closes the dialog by itself; this keeps the state in step. */
-  private _listClosed = (): void => {
-    this._listOpen = false;
-  };
-
-  /** A click on the backdrop lands on the dialog itself, not its content. */
-  private _clickOutside = (event: MouseEvent): void => {
-    if (event.target === event.currentTarget) {
-      this._closeList();
-    }
-  };
 
   private _loadTranslations(): void {
     const hass = this.hass!;
@@ -390,120 +300,19 @@ class SpookCountBadge extends LitElement {
     });
   }
 
-  static styles = css`
-    :host {
-      display: block;
-    }
-    :host([hidden]) {
-      display: none;
-    }
-    ha-badge.error {
-      --badge-color: var(--red-color);
-    }
-    dialog {
-      box-sizing: border-box;
-      width: min(400px, calc(100vw - 32px));
-      max-height: min(560px, calc(100vh - 64px));
-      padding: 0;
-      border: none;
-      border-radius: var(--ha-dialog-border-radius, 24px);
-      background: var(
-        --ha-dialog-surface-background,
-        var(--mdc-theme-surface, var(--card-background-color, white))
-      );
-      color: var(--primary-text-color);
-      box-shadow: var(--ha-card-box-shadow, 0 8px 32px rgb(0 0 0 / 30%));
-    }
-    dialog[open] {
-      display: flex;
-      flex-direction: column;
-    }
-    dialog::backdrop {
-      background: var(--ha-dialog-scrim-color, rgb(0 0 0 / 32%));
-    }
-    header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 16px 12px 8px 24px;
-    }
-    h2 {
-      flex: 1;
-      margin: 0;
-      font-size: var(--ha-font-size-xl, 20px);
-      font-weight: var(--ha-font-weight-normal, 400);
-      line-height: var(--ha-line-height-condensed, 1.2);
-    }
-    button {
-      font: inherit;
-      color: inherit;
-      background: none;
-      border: none;
-      cursor: pointer;
-    }
-    .close {
-      display: flex;
-      padding: 8px;
-      border-radius: 50%;
-      color: var(--secondary-text-color);
-    }
-    ul {
-      flex: 1;
-      overflow-y: auto;
-      margin: 0;
-      padding: 0 8px;
-      list-style: none;
-    }
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      width: 100%;
-      min-height: 48px;
-      padding: 4px 16px;
-      border-radius: 12px;
-      text-align: start;
-    }
-    .row ha-icon {
-      color: var(--state-icon-color, var(--secondary-text-color));
-    }
-    .name {
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .state {
-      color: var(--secondary-text-color);
-      white-space: nowrap;
-    }
-    .close:hover,
-    .row:hover,
-    .details:hover {
-      background: var(--secondary-background-color, rgb(0 0 0 / 6%));
-    }
-    .close:focus-visible,
-    .row:focus-visible,
-    .details:focus-visible {
-      outline: 2px solid var(--primary-color);
-      outline-offset: -2px;
-    }
-    .empty {
-      margin: 8px 24px 16px;
-      color: var(--secondary-text-color);
-    }
-    footer {
-      display: flex;
-      justify-content: flex-end;
-      padding: 8px 16px 16px;
-    }
-    .details {
-      padding: 8px 16px;
-      border-radius: 20px;
-      color: var(--primary-color);
-      font-weight: var(--ha-font-weight-medium, 500);
-    }
-  `;
+  static styles = [
+    css`
+      :host {
+        display: block;
+      }
+      :host([hidden]) {
+        display: none;
+      }
+      ha-badge.error {
+        --badge-color: var(--red-color);
+      }
+    `,
+  ];
 }
 
 export default defineBadge({

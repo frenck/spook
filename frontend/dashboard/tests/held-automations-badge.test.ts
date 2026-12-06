@@ -32,9 +32,17 @@ const show = async (
 const count = (element: BadgeElement) =>
   element.shadowRoot!.querySelector(".content")?.textContent?.trim();
 
-beforeAll(() => {
+beforeAll(async () => {
   register(definition);
   register(cardDefinition);
+
+  // Loaded once up front: the list opens after an `import()` of it.
+  await import("../src/elements/common/list-dialog-view");
+
+  // Not in happy-dom: opening is all the badge asks of it.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
 });
 
 afterEach(() => {
@@ -85,13 +93,45 @@ describe("the held automations badge", () => {
     expect(element.hidden).toBe(true);
   });
 
-  it("has nothing to press", async () => {
-    const { hass, hold } = heldHass([automation("automation.alarm", "off")]);
+  it("lists them when selected, each opening its more info", async () => {
+    const { hass, hold } = heldHass([
+      automation("automation.alarm", "off", "Alarm"),
+    ]);
     const element = await show(hass);
     hold({ "automation.alarm": { state: "off", until: SOON } });
     await settle(element);
+    const actions = vi.fn();
+    element.addEventListener("hass-action", actions);
 
-    expect(element.shadowRoot!.querySelector("a, button")).toBeNull();
+    const badge = element.shadowRoot!.querySelector<HTMLElement>(".badge")!;
+    expect(badge.getAttribute("role")).toBe("button");
+    badge.click();
+    await settle(element);
+
+    const dialog = element.shadowRoot!.querySelector("dialog")!;
+    expect(dialog.querySelector(".row .name")!.textContent).toBe("Alarm");
+    dialog.querySelector<HTMLButtonElement>(".row")!.click();
+    await settle(element);
+
+    expect(actions.mock.calls[0][0].detail.config).toEqual({
+      entity: "automation.alarm",
+      tap_action: { action: "more-info" },
+    });
+    // Ending a hold stays the card's: the list only opens.
+    expect(element.shadowRoot!.querySelector("dialog")).toBeNull();
+  });
+
+  it("has nothing to press when the holds could not be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { hass } = heldHass([], {
+      refuse: { code: "unauthorized", message: "No" },
+    });
+    const element = await show(hass);
+
+    expect(
+      element.shadowRoot!.querySelector(".badge")!.getAttribute("role"),
+    ).toBe("img");
+    vi.restoreAllMocks();
   });
 
   it("stays with a question mark when the holds could not be read", async () => {

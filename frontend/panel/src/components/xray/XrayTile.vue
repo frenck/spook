@@ -101,11 +101,7 @@ const tone = computed(() =>
         :data-mark="device.mark"
       />
     </span>
-    <span
-      v-else
-      class="mt-2 text-[11px] text-(--xray-dimmed)"
-      aria-hidden="true"
-    >
+    <span v-else class="mt-2 text-xs text-(--xray-dimmed)" aria-hidden="true">
       {{ t("xray.area.no_devices") }}
     </span>
 

@@ -102,8 +102,11 @@ const rowsOf = (element: BadgeElement) =>
     name.textContent?.trim(),
   );
 
-beforeAll(() => {
+beforeAll(async () => {
   register(definition);
+
+  // Loaded once up front: the list opens after an `import()` of it.
+  await import("../src/elements/common/list-dialog-view");
 
   // Not in happy-dom: opening is all the badge asks of it.
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {

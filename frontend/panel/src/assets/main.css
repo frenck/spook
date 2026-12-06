@@ -35,6 +35,48 @@
     monospace;
 }
 
+/*
+ * Text the panel puts on its grey surfaces too, like the tab bar and
+ * X-ray's canvas, at 4.5 to 1 at least (WCAG AA). Nuxt UI's defaults are
+ * made for white: its orange is 2.6 to 1 on its own soft badge, and the
+ * muted grey 4.3 on the tab bar. Light takes the darker end of each scale,
+ * and the grey between ink 500 and 600. Dark keeps Nuxt UI's colours, with
+ * the greys a step lighter.
+ *
+ * These sit outside Nuxt UI's theme layer, so they win over its dark values
+ * as well: each one needs its dark value below. Measured in a live panel,
+ * see the pull request that brought them.
+ */
+:root {
+  --ui-text-muted: color-mix(
+    in oklab,
+    var(--color-ink-500),
+    var(--color-ink-600)
+  );
+  --ui-text-dimmed: var(--ui-text-muted);
+  --ui-success: var(--ui-color-success-700);
+  --ui-info: var(--ui-color-info-700);
+  --ui-warning: color-mix(
+    in oklab,
+    var(--ui-color-warning-700) 70%,
+    var(--ui-color-warning-800)
+  );
+  --ui-error: var(--ui-color-error-700);
+}
+
+.dark {
+  --ui-text-muted: color-mix(
+    in oklab,
+    var(--color-ink-300),
+    var(--color-ink-400)
+  );
+  --ui-text-dimmed: var(--color-ink-400);
+  --ui-success: var(--ui-color-success-400);
+  --ui-info: var(--ui-color-info-400);
+  --ui-warning: var(--ui-color-warning-400);
+  --ui-error: var(--ui-color-error-400);
+}
+
 /* Home Assistant gives the iframe a body colour of its own, from variables
    that do not reach in here. */
 body {

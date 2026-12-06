@@ -336,7 +336,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
                 >
                   {{ placed.node.name }}
                 </span>
-                <span class="text-[11px] leading-3.5 text-(--xray-muted)">
+                <span class="text-xs leading-3.5 text-(--xray-muted)">
                   {{
                     placed.node.home
                       ? t("xray.connections.nodes.home")

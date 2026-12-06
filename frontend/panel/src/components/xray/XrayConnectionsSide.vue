@@ -152,7 +152,7 @@ const unseen = computed((): Unseen[] => {
 
     <section v-if="rows.length > 0">
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.connections.side.per_network") }}
       </h3>
@@ -187,7 +187,7 @@ const unseen = computed((): Unseen[] => {
 
     <section v-if="unseen.length > 0">
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.connections.side.cannot_see") }}
       </h3>

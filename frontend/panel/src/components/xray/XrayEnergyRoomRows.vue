@@ -68,7 +68,7 @@ const groups = computed(() => {
       :data-xray-group="group.key"
     >
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         <RouterLink v-if="link" :to="link" class="hover:text-default">
           {{ name }}
