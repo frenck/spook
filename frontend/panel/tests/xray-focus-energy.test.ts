@@ -446,6 +446,24 @@ describe("whether a device measures power, without the energy read", () => {
     expect(measuresPower("lamp", overview, hass)).toBe(false);
     expect(measuresPower("boiler", overview, hass)).toBe(false);
   });
+
+  it("takes only sensors: a binary sensor of power says there is power, not how much", () => {
+    const withBinary = {
+      entities: {
+        "binary_sensor.power": {
+          entity_id: "binary_sensor.power",
+          device_id: "lamp",
+        },
+      },
+      states: {
+        "binary_sensor.power": {
+          ...power("binary_sensor.power", "on"),
+          attributes: { device_class: "power" },
+        },
+      },
+    };
+    expect(measuresPower("lamp", overview, withBinary)).toBe(false);
+  });
 });
 
 describe("whether its block has a Today", () => {

@@ -130,10 +130,12 @@ export const focusCounting = (
 const MEASURING = new Set(["power", "energy"]);
 
 /**
- * Whether a device, or a twin of it, has an entity that measures power or
+ * Whether a device, or a twin of it, has a sensor that measures power or
  * energy, from what the frontend already holds: the entity registry for
- * whose an entity is, the states for its device class. For when what
- * measures could not be asked: only then does a failed read concern it.
+ * whose an entity is, the states for its device class. Sensors only, like
+ * the backend's `_async_measuring`: a binary sensor of power says whether
+ * there is power, not how much. For when what measures could not be
+ * asked: only then does a failed read concern it.
  */
 export const measuresPower = (
   deviceId: string,
@@ -144,6 +146,7 @@ export const measuresPower = (
   const lead = stand(deviceId);
   return Object.values(hass.entities).some(
     (entry) =>
+      entry.entity_id.startsWith("sensor.") &&
       entry.device_id !== undefined &&
       stand(entry.device_id) === lead &&
       MEASURING.has(

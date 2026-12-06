@@ -18,7 +18,7 @@ import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { Icon } from "./spook-icons";
 import type { DrawnArea, Home } from "./xray";
 import { deviceIcon } from "./xray-area-icons";
-import { devicesNow, powerNow, valueOf } from "./xray-energy";
+import { devicesNow, powerNow, sourcesOn, valueOf } from "./xray-energy";
 
 /** What the lens looks at: power right now, or energy since midnight. */
 export type EnergyWhen = "now" | "today";
@@ -304,8 +304,8 @@ export const readEnergyHome = (
 
   // What the energy settings name, of either kind, whatever the lens looks
   // at: the areas of their meters and sources, a source helper on no
-  // device too, and the devices of their meters, of their meters' power
-  // sensors and of their sources.
+  // device too, and the devices of their meters and of their meters' power
+  // sensors. The devices of their sources go by `sourcesOn`, below.
   const namedIn = new Set([
     ...energy.meters.map((meter) => meter.area),
     ...energy.sources
@@ -316,13 +316,11 @@ export const readEnergyHome = (
     energy.sensors.map((sensor) => [sensor.entity_id, sensor.device]),
   );
   const named = new Set(
-    [
-      ...energy.meters.flatMap((meter) => [
+    energy.meters
+      .flatMap((meter) => [
         meter.device,
         meter.power === null ? null : (sensorDevice.get(meter.power) ?? null),
-      ]),
-      ...energy.sources.map((source) => source.device),
-    ]
+      ])
       .filter((device) => device !== null)
       .map(stand),
   );
@@ -340,6 +338,9 @@ export const readEnergyHome = (
     );
     const notCounted = notCountedIn.get(id) ?? 0;
     const nothing = inRoom.size === 0 && !counted && !sensorsIn.has(id);
+    const leads = new Set(deviceIds.map(stand));
+    const here = (device: string | null) =>
+      device !== null && leads.has(stand(device));
     return {
       area,
       counted,
@@ -364,7 +365,9 @@ export const readEnergyHome = (
         energy.set_up &&
         !nothing &&
         !namedIn.has(id) &&
-        !deviceIds.some((device) => named.has(stand(device))),
+        !deviceIds.some((device) => named.has(stand(device))) &&
+        // A source on a device here, by any sensor it names.
+        sourcesOn(energy, here).length === 0,
     };
   };
 

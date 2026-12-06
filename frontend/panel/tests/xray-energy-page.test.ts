@@ -418,6 +418,30 @@ describe("Now", () => {
     ).toBe("<component.spook.config_panel.xray.energy.tile.not_added_up>");
   });
 
+  it("never says a room with a source's other sensor in it is not on the energy dashboard", async () => {
+    // The grid is placed in the cupboard by its power; its import sensor
+    // sits on the bathroom's plug, so the settings name something there.
+    const energy = structuredClone(ENERGY);
+    energy.sensors.push(
+      sensor("sensor.grid_import", "bathroom", "plug", {
+        kind: "energy",
+        counted: false,
+        source: true,
+      }),
+    );
+    for (const when of ["", "&energy=today"]) {
+      const { hass } = home(energy);
+      const { wrapper } = await mountPanel(
+        hass,
+        `/xray?view=picture&lens=energy${when}`,
+      );
+      expect(
+        tile(wrapper, "bathroom").find("[data-xray-energy-foot]").text(),
+      ).not.toBe("<component.spook.config_panel.xray.energy.tile.not_counted>");
+      wrapper.unmount();
+    }
+  });
+
   it("explains at least in the legend only when a room says it", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(
