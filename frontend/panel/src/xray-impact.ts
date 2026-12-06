@@ -89,10 +89,9 @@ export const readImpact = (impact: XrayImpact): ImpactReading => {
   for (const kind of XRAY_PLACE_KINDS) {
     for (const place of impact.uses[kind] ?? []) {
       const { group, also } = groupOf(kind, place.roles);
-      grouped.set(group, [
-        ...(grouped.get(group) ?? []),
-        { kind, place, also },
-      ]);
+      const rows = grouped.get(group) ?? [];
+      rows.push({ kind, place, also });
+      grouped.set(group, rows);
       kinds[kind] = (kinds[kind] ?? 0) + 1;
       places += 1;
     }
@@ -101,7 +100,7 @@ export const readImpact = (impact: XrayImpact): ImpactReading => {
   // What I could not read asks of each place: may it use this device? For
   // a place that is a row here, that is answered: it does. So it is not
   // asked again.
-  const rows = new Set(
+  const shown = new Set(
     [...grouped.values()].flatMap((each) =>
       each.map((row) => `${row.kind}:${row.place.id}`),
     ),
@@ -109,7 +108,7 @@ export const readImpact = (impact: XrayImpact): ImpactReading => {
   const notRead = {
     ...impact.not_read,
     unsure: impact.not_read.unsure.filter(
-      (place) => !rows.has(`${place.kind}:${place.id}`),
+      (place) => !shown.has(`${place.kind}:${place.id}`),
     ),
   };
 

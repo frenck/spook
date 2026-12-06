@@ -4,7 +4,9 @@
  * does with it, as a picture or a list, and beside it in words. Asked only
  * here, so the walk home pays nothing for it. See `xray-impact.ts`.
  *
- * The picture needs width a phone does not have: there it is the list.
+ * The picture needs width: from about 42rem of its own pane, the room and
+ * its places side by side. Below that it is the list, measured on the pane,
+ * not the window: beside the side panel a wide window can still be narrow.
  */
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import type { XrayFocusDevice } from "@spook/shared/websocket/xray-focus";
@@ -128,7 +130,7 @@ const wayHome = computed(() => {
       class="xray-canvas xray-backdrop min-h-0 lg:min-w-0 lg:flex-1 lg:overflow-y-auto"
       data-xray-focus-main
     >
-      <div class="flex flex-col gap-6 p-4 sm:p-6">
+      <div class="@container flex flex-col gap-6 p-4 sm:p-6">
         <h2
           class="sr-only"
           tabindex="-1"
@@ -167,7 +169,7 @@ const wayHome = computed(() => {
         <template v-else>
           <XrayImpactCanvas
             v-if="view === 'picture'"
-            class="max-md:hidden"
+            class="@max-[42rem]:hidden!"
             :reading="reading"
             :device="{
               id: device.id,
@@ -181,7 +183,7 @@ const wayHome = computed(() => {
             :entity-name="entityName"
           />
           <XrayImpactList
-            :class="view === 'picture' ? 'md:hidden' : undefined"
+            :class="view === 'picture' ? '@min-[42rem]:hidden!' : undefined"
             :reading="reading"
             :device="device.name"
             :entity-name="entityName"
