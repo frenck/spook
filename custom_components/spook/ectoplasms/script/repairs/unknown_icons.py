@@ -15,7 +15,7 @@ from ....icon_checking import (
     async_icon_fields,
     async_require_mdi_icons,
     async_suggest,
-    icons_in_actions,
+    icons_of_script,
 )
 from ....local_icons import async_follow_local_icons
 from ....repairs import AbstractSpookEntityComponentUnknownReferencesRepair
@@ -71,14 +71,13 @@ class SpookRepair(AbstractSpookEntityComponentUnknownReferencesRepair):
         if not isinstance(config := entity.raw_config, dict):
             return set()
 
-        icons = self._icons
-
-        found = icons_in_actions(config.get("sequence"), self._icon_fields)
-        if isinstance(own_icon := config.get("icon"), str):
-            found.add(own_icon)
-
-        unknown = {icon for icon in found if icons.unknown_name(icon) is not None}
-        await async_suggest(self.hass, icons, unknown)
+        # The script's own icon, and what its actions hand out.
+        unknown = {
+            icon
+            for icon in icons_of_script(config, self._icon_fields)
+            if self._icons.unknown_name(icon) is not None
+        }
+        await async_suggest(self.hass, self._icons, unknown)
         return unknown
 
     def _format_references(self, references: list[str]) -> str:

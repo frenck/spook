@@ -10,7 +10,6 @@ from homeassistant.const import (
     EVENT_STATE_CHANGED,
 )
 from homeassistant.core import callback
-from homeassistant.core_config import DATA_CUSTOMIZE
 from homeassistant.helpers import (
     area_registry as ar,
     category_registry as cr,
@@ -18,39 +17,26 @@ from homeassistant.helpers import (
     floor_registry as fr,
     label_registry as lr,
 )
-from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from ....const import LOGGER
 from ....customize_reloads import async_follow_customize_reloads
 from ....icon_checking import async_require_mdi_icons, async_suggest
+from ....icon_usage import (
+    HELPER_DOMAINS,
+    ZONE_DOMAIN,
+    IconSetting,
+    helpers_and_zones,
+    icons_in_settings,
+)
 from ....local_icons import async_follow_local_icons
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Mapping
 
     from homeassistant.core import Event
 
     from ....icon_checking import MdiIcons
-
-# Helpers that keep an icon in their own settings, whether made in the UI or
-# in YAML. Each hands it out as its entity's own icon.
-_HELPER_DOMAINS = frozenset(
-    {
-        "counter",
-        "input_boolean",
-        "input_button",
-        "input_datetime",
-        "input_number",
-        "input_select",
-        "input_text",
-        "schedule",
-        "timer",
-    }
-)
-
-# Zones keep one the same way, but are made under areas, not helpers.
-_ZONE_DOMAIN = "zone"
 
 # Said of a zone's or helper's own icon when its entity settings hold one too.
 _COVERED = " itself, covered by the icon in its entity settings"
@@ -89,7 +75,7 @@ class SpookRepair(AbstractSpookRepair):
         """
         await super().async_activate()
 
-        domains = _HELPER_DOMAINS | {_ZONE_DOMAIN}
+        domains = HELPER_DOMAINS | {ZONE_DOMAIN}
 
         @callback
         def _icon_changed(event_data: Mapping[str, Any]) -> bool:
@@ -138,9 +124,9 @@ class SpookRepair(AbstractSpookRepair):
 
         # In the order they are read, so each kind of setting stays together.
         found = [
-            (where, icon)
-            for where, icon in self._icons_in_settings()
-            if icons.unknown_name(icon) is not None
+            (_where(setting), setting.icon)
+            for setting in icons_in_settings(self.hass)
+            if icons.unknown_name(setting.icon) is not None
         ]
         if not found:
             return
@@ -159,35 +145,6 @@ class SpookRepair(AbstractSpookRepair):
             },
         )
 
-    def _icons_in_settings(self) -> Iterator[tuple[str, Any]]:
-        """Yield every icon a setting holds, with where it was set.
-
-        Settings without an icon come along too, as `None`, and are passed
-        over with the icons that are not judged.
-        """
-        yield from self._icons_on_entities()
-        yield from self._icons_in_registries()
-        yield from self._icons_in_customize()
-
-    def _icons_on_entities(self) -> Iterator[tuple[str, Any]]:
-        """Yield the icons set on entities, helpers and zones."""
-        for entry in self.entity_registry.entities.values():
-            yield f"on the entity `{entry.entity_id}`", entry.icon
-
-        for where, entity in self._helpers_and_zones():
-            yield where, entity.icon
-
-    def _helpers_and_zones(self) -> Iterator[tuple[str, Any]]:
-        """Yield every helper and zone, with how a finding says where it is."""
-        instances = self.hass.data.get(DATA_INSTANCES, {})
-        for domain in sorted(_HELPER_DOMAINS | {_ZONE_DOMAIN}):
-            if (component := instances.get(domain)) is None:
-                continue
-
-            kind = "zone" if domain == _ZONE_DOMAIN else "helper"
-            for entity in list(component.entities):
-                yield f"on the {kind} `{entity.entity_id}`", entity
-
     def _covered(self) -> set[str]:
         """Return where a helper's or zone's own icon sits under another one.
 
@@ -198,44 +155,26 @@ class SpookRepair(AbstractSpookRepair):
         about it, so the line of such a finding says which is which. #2058.
         """
         covered = set()
-        for where, entity in self._helpers_and_zones():
+        for kind, entity in helpers_and_zones(self.hass):
             entry = self.entity_registry.async_get(entity.entity_id)
             if entry is not None and entry.icon:
-                covered.add(where)
+                covered.add(f"on the {kind} `{entity.entity_id}`")
         return covered
 
-    def _icons_in_registries(self) -> Iterator[tuple[str, Any]]:
-        """Yield the icons of areas, floors, labels and categories."""
-        for area in self.area_registry.areas.values():
-            yield f"on the area {area.name}", area.icon
 
-        for floor in fr.async_get(self.hass).floors.values():
-            yield f"on the floor {floor.name}", floor.icon
-
-        for label in lr.async_get(self.hass).labels.values():
-            yield f"on the label {label.name}", label.icon
-
-        # A name can be taken once per scope, so the scope says which one.
-        for scope, categories in cr.async_get(self.hass).categories.items():
-            for category in categories.values():
-                yield f"on the category {category.name} ({scope})", category.icon
-
-    def _icons_in_customize(self) -> Iterator[tuple[str, Any]]:
-        """Yield the icons `customize:` and `customize_domain:` give out.
-
-        Not `customize_glob:`. Home Assistant keeps only the patterns compiled
-        from it, which name nothing a person would recognize as theirs.
-        """
-        if (customize := self.hass.data.get(DATA_CUSTOMIZE)) is None:
-            return
-
-        # pylint: disable-next=protected-access
-        for entity_id, attributes in (customize._exact or {}).items():  # noqa: SLF001
-            yield f"in `customize:` for `{entity_id}`", attributes.get("icon")
-
-        # pylint: disable-next=protected-access
-        for domain, attributes in (customize._domain or {}).items():  # noqa: SLF001
-            yield f"in `customize_domain:` for `{domain}`", attributes.get("icon")
+def _where(setting: IconSetting) -> str:
+    """Return how a finding says where an icon was set."""
+    match setting.kind:
+        case "entity":
+            return f"on the entity `{setting.id}`"
+        case "helper" | "zone":
+            return f"on the {setting.kind} `{setting.id}`"
+        case "category":
+            return f"on the category {setting.name} ({setting.scope})"
+        case "customize" | "customize_domain":
+            return f"in `{setting.kind}:` for `{setting.id}`"
+        case _:
+            return f"on the {setting.kind} {setting.name}"
 
 
 def _lines(icons: MdiIcons, found: list[tuple[str, str]], covered: set[str]) -> str:

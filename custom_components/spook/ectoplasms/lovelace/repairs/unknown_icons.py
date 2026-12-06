@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from homeassistant.components.frontend import EVENT_PANELS_UPDATED
 from homeassistant.components.lovelace import DOMAIN
@@ -10,12 +10,11 @@ from homeassistant.const import (
     EVENT_COMPONENT_LOADED,
     EVENT_LOVELACE_UPDATED,
 )
-from homeassistant.core import callback
 
 from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
-from ....dashboard_extraction import extract_icons_from_dashboard_node
 from ....icon_checking import async_require_mdi_icons, async_suggest
+from ....icon_usage import icons_in_views, view_path
 from ....local_icons import async_follow_local_icons
 from ....repairs import AbstractSpookRepair
 from ..dashboards import async_dashboard_configs, has_views
@@ -87,10 +86,12 @@ class SpookRepair(AbstractSpookRepair):
             if icons.unknown_name(sidebar_icon) is None:
                 sidebar_icon = None
 
+            views = (config or {}).get("views") or []
             with reading_dashboard(dashboard):
+                # Each by the first view that shows it.
                 in_views = {
-                    icon: view_path
-                    for icon, view_path in self.__async_extract_icons(config).items()
+                    icon: view_path(views[indexes[0]], indexes[0])
+                    for icon, indexes in icons_in_views(config).items()
                     if icons.unknown_name(icon) is not None
                 }
 
@@ -130,27 +131,3 @@ class SpookRepair(AbstractSpookRepair):
 
         if not anything_to_look_at and not unreadable:
             self.async_found_nothing_to_look_at()
-
-    @callback
-    def __async_extract_icons(self, config: Any) -> dict[str, int | str]:
-        """Extract the icons of a dashboard config, keyed by their view path."""
-        icons: dict[str, int | str] = {}
-        if not isinstance(config, dict) or not isinstance(
-            views := config.get("views"), list
-        ):
-            return icons
-
-        for view_index, view in enumerate(views):
-            if not isinstance(view, dict):
-                continue
-            view_path: int | str = view.get("path") or view_index
-            found = extract_icons_from_dashboard_node(view)
-
-            # The frontend draws the tab of a view, whatever lays it out. A
-            # custom layout only owns what is inside it.
-            if isinstance(view_icon := view.get("icon"), str):
-                found.add(view_icon)
-
-            for icon in sorted(found):
-                icons.setdefault(icon, view_path)
-        return icons

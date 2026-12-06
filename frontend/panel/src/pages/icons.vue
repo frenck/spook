@@ -14,6 +14,9 @@
  * there that Spook cannot use gets cleaned up the same way, opened by
  * `?clean=<file>`, which is where its repair sends you.
  *
+ * Where an icon is used shows on its detail, and the grid can show only
+ * the icons something in the home uses. Asked once per visit.
+ *
  * Thousands of icons, so the grid is virtual: only the rows on screen
  * exist. The search, the set and the icon that is open are in the address,
  * so a search is a link.
@@ -33,6 +36,7 @@ import IconDetail from "../components/IconDetail.vue";
 import IconUploads from "../components/IconUploads.vue";
 import PanelCard from "../components/PanelCard.vue";
 import { useIconBrowser } from "../composables/icon-browser";
+import { useIconUsages } from "../composables/icon-usages";
 import { useStrings } from "../composables/strings";
 import type { ExistingIcons } from "../icon-uploads";
 import { useHass } from "../hass";
@@ -47,6 +51,7 @@ import {
   tileAfterKey,
   TILE_GAP,
 } from "../icon-browser";
+import { iconsInUse } from "../icon-usages";
 
 const DOCUMENTATION = "https://spook.boo/icons#your-own-icons";
 
@@ -64,6 +69,7 @@ const hass = useHass();
 const route = useRoute();
 const router = useRouter();
 const { options, local, loaded, problem, readLocal } = useIconBrowser();
+const { usages, failed: usagesFailed, readUsages } = useIconUsages();
 
 const textOf = (value: LocationQueryValue | LocationQueryValue[]) =>
   typeof value === "string" ? value : "";
@@ -122,8 +128,21 @@ const setName = (prefix: string) =>
     ? t(`icons_page.set_names.${prefix}`)
     : `${prefix}:`;
 
+// Only the icons something in the home uses, by `?used=1`.
+const inUse = computed(() => iconsInUse(usages.value));
+const onlyUsed = computed(() => route.query.used === "1");
+const usedCount = computed(
+  () => icons.value.filter((icon) => inUse.value.has(icon.icon)).length,
+);
+const toggleUsed = () =>
+  replaceQuery({ used: onlyUsed.value ? undefined : "1" });
+
 const shown = computed(() =>
-  filterIcons(icons.value, { search: search.value, set: set.value }),
+  filterIcons(icons.value, {
+    search: search.value,
+    set: set.value,
+    used: onlyUsed.value ? inUse.value : undefined,
+  }),
 );
 
 const formatted = (count: number) => count.toLocaleString(hass.value.language);
@@ -152,7 +171,8 @@ const openIcon = (name: string) => replaceQuery({ icon: name });
 // its new name, a deleted one closes.
 const onRenamed = async (name: string) => {
   renamedTo.value = `${LOCAL_PREFIX}:${name}`;
-  await readLocal();
+  // Its uses now count under the new name, the old one drawing it.
+  await Promise.all([readLocal(), readUsages()]);
   replaceQuery({ icon: renamedTo.value });
 };
 watch(
@@ -163,7 +183,7 @@ watch(
 );
 const onDeleted = async () => {
   replaceQuery({ icon: undefined });
-  await readLocal();
+  await Promise.all([readLocal(), readUsages()]);
 };
 
 // Without the dashboard bundle, nothing outside this page draws `spook:`
@@ -454,6 +474,24 @@ const onKey = (event: KeyboardEvent) => {
           </UButton>
         </div>
 
+        <div class="flex flex-wrap gap-1.5">
+          <UButton
+            size="sm"
+            :variant="onlyUsed ? 'solid' : 'outline'"
+            :color="onlyUsed ? 'primary' : 'neutral'"
+            :aria-pressed="onlyUsed"
+            icon="i-mdi-home-search-outline"
+            :disabled="!usages"
+            data-used
+            @click="toggleUsed"
+          >
+            {{ t("icons_page.used_filter") }}
+            <span v-if="usages" class="font-normal opacity-80">
+              {{ formatted(usedCount) }}
+            </span>
+          </UButton>
+        </div>
+
         <p class="text-[13px] text-muted" aria-live="polite" data-count>
           <template v-if="!loaded">{{ t("icons_page.loading") }}</template>
           <template v-else-if="shown.length === 0">
@@ -528,6 +566,8 @@ const onKey = (event: KeyboardEvent) => {
       :icon="opened"
       :set-name="opened ? setName(opened.prefix) : undefined"
       :folder="local?.folder ?? FOLDER"
+      :usages="usages"
+      :usages-failed="usagesFailed"
       @changed="readLocal"
       @renamed="onRenamed"
       @deleted="onDeleted"
