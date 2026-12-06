@@ -364,7 +364,7 @@ export interface PowerNow {
 
 /**
  * The nearest meter up from one that takes part, or null. A port of
- * `_nearest_up` in `xray_energy.py`: a meter that does not take part, like
+ * `nearest_up` in `xray_energy.py`: a meter that does not take part, like
  * one without power, is stepped over to the one above it, and a meter
  * whose chain comes back round to itself is at the top.
  */
