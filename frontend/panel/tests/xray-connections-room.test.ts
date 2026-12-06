@@ -446,6 +446,45 @@ describe("one room", () => {
     expect(ageOf("hallway")).toBe("2026-12-05T10:00:00Z");
   });
 
+  it("puts the room this one leans on most next to it, before a lighter way out", () => {
+    // The lamp also has a way upstairs, for itself alone: the meter
+    // cupboard carries six, so it comes first, though the landing is
+    // higher up in the home.
+    const room = read(
+      "hallway",
+      answer([
+        ...LINKS,
+        link("hallway_lamp", "landing_plug", { behind: ["hallway_lamp"] }),
+      ]),
+    )!;
+
+    expect(room.rooms.map((each) => each.area.id).slice(0, 3)).toEqual([
+      "hallway",
+      "meter",
+      "landing",
+    ]);
+  });
+
+  it("keeps the home's order between ways out that carry as many", () => {
+    const room = read(
+      "hallway",
+      answer([
+        ...LINKS.slice(1),
+        link("hallway_plug", "coordinator", {
+          to_home: true,
+          behind: ["hallway_plug"],
+        }),
+        link("hallway_lamp", "landing_plug", { behind: ["hallway_lamp"] }),
+      ]),
+    )!;
+
+    expect(room.rooms.map((each) => each.area.id).slice(0, 3)).toEqual([
+      "hallway",
+      "landing",
+      "meter",
+    ]);
+  });
+
   it("puts no room yet next to this room when its way home goes there", () => {
     // The coordinator in no room yet: the hallway's way home, so its card
     // comes before the rooms that only come in.

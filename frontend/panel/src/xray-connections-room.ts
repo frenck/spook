@@ -119,18 +119,21 @@ export const readRoom = (
     },
   ];
   // The way home first: the rooms a line out of this one goes to, next to
-  // it, so they are in view when it opens. Then the rest in the order of
-  // the home: floors top down, then the areas on none, then no room yet.
-  // Within an area, its own order.
-  const wayHome = new Set(
-    read.lines.flatMap((line) =>
+  // it, so they are in view when it opens. The one most lean on first, the
+  // home's order between as many. Then the rest in the order of the home:
+  // floors top down, then the areas on none, then no room yet. Within an
+  // area, its own order.
+  const wayHome = new Map<string, number>();
+  for (const line of read.lines) {
+    if (
       line.protocol !== "bluetooth" &&
       line.from.kind === "device" &&
       isAway(line.to)
-        ? [line.to.place]
-        : [],
-    ),
-  );
+    ) {
+      const place = line.to.place;
+      wayHome.set(place, (wayHome.get(place) ?? 0) + line.behind.length);
+    }
+  }
   const noRoom: { area: DrawnArea; floor: DrawnFloor | undefined } = {
     area: {
       id: NO_ROOM,
@@ -144,7 +147,12 @@ export const readRoom = (
   };
   const everywhere = [...placed, noRoom];
   const inOrder = [
-    ...everywhere.filter((each) => wayHome.has(each.area.id)),
+    // A stable sort: between as many, the home's order stays.
+    ...everywhere
+      .filter((each) => wayHome.has(each.area.id))
+      .sort(
+        (one, other) => wayHome.get(other.area.id)! - wayHome.get(one.area.id)!,
+      ),
     ...everywhere.filter((each) => !wayHome.has(each.area.id)),
   ];
   for (const each of inOrder) {

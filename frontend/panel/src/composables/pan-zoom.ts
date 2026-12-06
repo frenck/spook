@@ -116,11 +116,15 @@ export const fitCards =
       return fitWidth(options)(picture, box);
     }
     const widest = roomy / options.smallest;
+    // A card's end is a place to stop only when no other card goes on
+    // past it, like a node under the rooms ending halfway one.
+    const crossed = (at: number) =>
+      cards.some((card) => card.x < at && at < card.x + card.width);
     const end = Math.max(
       first.x + first.width,
       ...cards
         .map((card) => card.x + card.width)
-        .filter((cardEnd) => cardEnd <= widest),
+        .filter((cardEnd) => cardEnd <= widest && !crossed(cardEnd)),
     );
     return {
       scale: fitScale(options, end, box.width),

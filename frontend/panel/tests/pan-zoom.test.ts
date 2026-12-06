@@ -160,6 +160,25 @@ describe("fitting a room and the cards its lines end in", () => {
     expect(view.x).toBeCloseTo((1200 - picture.width * 1.15) / 2);
   });
 
+  it("never ends the view on a card that another card crosses", () => {
+    // A node under the rooms ends halfway the second room: that is no
+    // place to stop, or a third of a room shows.
+    const rooms = [
+      { x: 0, width: 380 },
+      { x: 394, width: 156 },
+      { x: 564, width: 156 },
+    ];
+    const node = { x: 0, width: 470 };
+    const view = fit({ width: 720, height: 400 }, { width: 510, height: 800 }, [
+      ...rooms,
+      node,
+    ]);
+    const inView = (510 - 2 * FIT_MARGIN) / view.scale;
+    expect(inView).toBeGreaterThanOrEqual(380);
+    // At most an edge of the second room.
+    expect(inView).toBeLessThan(394 + 156 / 4);
+  });
+
   it("opens on the room and the whole cards nearest it, never half a card", () => {
     // 700 wide: all three at 12 px would need 1054.
     const view = fit(picture, { width: 700, height: 800 }, cards);
