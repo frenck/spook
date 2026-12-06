@@ -261,8 +261,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "3449d3dde0ff244b",
-      "source": "727aea75e4f8808d",
+      "hash": "33e480ed4771d398",
+      "source": "23f4218760809af3",
       "glossary": {
         "Statistics": "Statistieken",
         "Settings": "Instellingen",
@@ -277,7 +277,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "radios",

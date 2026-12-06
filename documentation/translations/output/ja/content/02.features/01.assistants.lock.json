@@ -284,8 +284,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "1868f042d916f4b8",
-      "source": "727aea75e4f8808d",
+      "hash": "0930f3fb1e820283",
+      "source": "23f4218760809af3",
       "glossary": {
         "Statistics": "統計",
         "Settings": "設定",
@@ -302,7 +302,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "radios",

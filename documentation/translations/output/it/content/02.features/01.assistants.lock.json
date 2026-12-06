@@ -287,8 +287,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "c389c80b6ba7d064",
-      "source": "727aea75e4f8808d",
+      "hash": "8cd8d8f0fe93d33b",
+      "source": "23f4218760809af3",
       "glossary": {
         "Statistics": "Statistiche",
         "Settings": "Impostazioni",
@@ -305,7 +305,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "radios",
