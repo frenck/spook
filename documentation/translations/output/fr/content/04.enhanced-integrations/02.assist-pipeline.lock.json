@@ -84,20 +84,21 @@
     },
     {
       "id": "repairs",
-      "hash": "06e5dd65a02a24d0",
-      "source": "9d9b60bc0a41f6fa",
+      "hash": "c8aafbc9dc774dce",
+      "source": "da41f808bc1154c9",
       "glossary": {
         "dashboard": "tableau de bord",
         "repair": "correction",
-        "repairs dashboard": "page des corrections"
+        "repairs dashboard": "page des corrections",
+        "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-engines",
-      "hash": "e3eac464703b4fca",
-      "source": "08641eecc444116e",
+      "hash": "343a2c8dc127a959",
+      "source": "106e6c136958adfd",
       "glossary": {
         "Settings": "Paramètres",
         "Voice assistants": "Assistants vocaux",
@@ -110,7 +111,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

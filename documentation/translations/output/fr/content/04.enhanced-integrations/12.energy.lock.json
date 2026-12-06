@@ -161,8 +161,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "6bb3f1fbf144f199",
-      "source": "6a21b9b33c201e80",
+      "hash": "7cf9d8ee88ceb26c",
+      "source": "1a77ae5d9bbb5d53",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "Les retirer de la configuration énergie",
         "Let me do it myself": "Je m'en occupe moi-même",
@@ -170,11 +170,11 @@
         "Dashboards": "Tableaux de bord",
         "Energy": "Énergie",
         "Keep them, stop telling me": "Gardez-les et arrêtez de me le demander",
-        "cover": "ouverture",
         "dashboard": "tableau de bord",
         "device": "appareil",
         "entity": "entité",
         "integration": "intégration",
+        "integration entry": "entrée d'intégration",
         "label": "étiquette",
         "repair": "correction",
         "state": "état",
@@ -183,7 +183,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-solar-forecasts",

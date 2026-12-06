@@ -64,20 +64,20 @@
     },
     {
       "id": "repairs",
-      "hash": "4ffe2baf7a4d86b5",
-      "source": "9d9b60bc0a41f6fa",
+      "hash": "0d837f3aaee84dce",
+      "source": "da41f808bc1154c9",
       "glossary": {
         "dashboard": "dashboard",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-engines",
-      "hash": "8dfdd59f8caf0867",
-      "source": "08641eecc444116e",
+      "hash": "bb12f6427478e7ad",
+      "source": "106e6c136958adfd",
       "glossary": {
         "Settings": "Instellingen",
         "Voice assistants": "Spraakassistenten",
@@ -87,7 +87,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

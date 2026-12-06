@@ -85,20 +85,21 @@
     },
     {
       "id": "repairs",
-      "hash": "5c49ac3760552bed",
-      "source": "9d9b60bc0a41f6fa",
+      "hash": "dd1eb1af11e59b05",
+      "source": "da41f808bc1154c9",
       "glossary": {
         "dashboard": "plancia",
         "repair": "riparazione",
-        "repairs dashboard": "pagina delle riparazioni"
+        "repairs dashboard": "pagina delle riparazioni",
+        "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-engines",
-      "hash": "136d3465f00c27f2",
-      "source": "08641eecc444116e",
+      "hash": "1245920345ef8496",
+      "source": "106e6c136958adfd",
       "glossary": {
         "Settings": "Impostazioni",
         "Voice assistants": "Assistenti vocali",
@@ -111,7 +112,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

@@ -160,8 +160,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "f0d4a9d0da69e34d",
-      "source": "6a21b9b33c201e80",
+      "hash": "16819f2d67a1b986",
+      "source": "1a77ae5d9bbb5d53",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "从能源配置中移除这些",
         "Let me do it myself": "让我自己来",
@@ -169,11 +169,11 @@
         "Dashboards": "仪表盘",
         "Energy": "能源",
         "Keep them, stop telling me": "保留，不要再提示我",
-        "cover": "卷帘",
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
         "integration": "集成",
+        "integration entry": "集成条目",
         "label": "标签",
         "repair": "修复",
         "state": "状态",
@@ -182,7 +182,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-solar-forecasts",

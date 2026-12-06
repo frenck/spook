@@ -161,8 +161,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "6c9a51555d8dc1a6",
-      "source": "6a21b9b33c201e80",
+      "hash": "10f8bce91c795a40",
+      "source": "1a77ae5d9bbb5d53",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "Toglile dalla configurazione energia",
         "Let me do it myself": "Lo faccio da solo",
@@ -170,11 +170,11 @@
         "Dashboards": "Plance",
         "Energy": "Energia",
         "Keep them, stop telling me": "Tienili e non dirmelo più",
-        "cover": "copertura",
         "dashboard": "plancia",
         "device": "dispositivo",
         "entity": "entità",
         "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
         "label": "etichetta",
         "repair": "riparazione",
         "state": "stato",
@@ -183,7 +183,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-solar-forecasts",

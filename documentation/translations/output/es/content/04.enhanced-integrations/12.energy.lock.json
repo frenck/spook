@@ -160,8 +160,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "6df5a3a40de478e1",
-      "source": "6a21b9b33c201e80",
+      "hash": "a3cd5ccf138bdef1",
+      "source": "1a77ae5d9bbb5d53",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "Sacarlas de la configuración de energía",
         "Let me do it myself": "Lo hago yo mismo",
@@ -169,20 +169,21 @@
         "Dashboards": "Paneles de control",
         "Energy": "Energía",
         "Keep them, stop telling me": "Conservarlas, no me avises más",
-        "cover": "persiana",
         "dashboard": "panel de control",
         "device": "dispositivo",
         "entity": "entidad",
         "integration": "integración",
+        "integration entry": "entrada de integración",
         "label": "etiqueta",
         "repair": "reparación",
         "state": "estado",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
-        "list": "lista"
+        "list": "lista",
+        "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-solar-forecasts",
