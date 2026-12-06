@@ -151,6 +151,35 @@ async def test_meant_on_for_a_device_that_is_not_there(
     assert async_get_settings(hass).always_on_meant == set()
 
 
+async def test_meant_on_for_a_device_removed_while_the_map_is_read(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a device removed during the energy read is refused, not kept.
+
+    Its remove event has gone by then: kept, it would stay on the list.
+    """
+    await set_up_spook()
+    ids = async_set_up_home(hass)
+    client = await hass_ws_client(hass)
+    xray_energy = async_get_xray_energy(hass)
+    read_map = xray_energy.async_map
+
+    async def _remove_while_reading() -> Any:
+        dr.async_get(hass).async_remove_device(ids["Heater"])
+        return await read_map()
+
+    monkeypatch.setattr(xray_energy, "async_map", _remove_while_reading)
+
+    response = await _call(client, type=MEANT, device_id=ids["Heater"], meant=True)
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_NOT_FOUND
+    assert async_get_settings(hass).always_on_meant == set()
+
+
 async def test_a_removed_device_leaves_the_list(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
 ) -> None:

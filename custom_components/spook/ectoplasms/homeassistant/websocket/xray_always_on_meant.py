@@ -52,13 +52,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         it goes off, so one thing is on the list once, and off it for good.
         """
         device_id = msg["device_id"]
+        energy = await async_get_xray_energy(hass).async_map()
+
+        # Asked after the read: a device removed during it has had its
+        # remove event, and kept now it would stay on the list for good.
         if dr.async_get(hass).async_get(device_id) is None:
             connection.send_error(
                 msg["id"], ERR_NOT_FOUND, f"There is no device {device_id}."
             )
             return
 
-        energy = await async_get_xray_energy(hass).async_map()
         stands_for = energy.stands_for(device_id)
         settings = async_get_settings(hass)
         for listed in list(settings.always_on_meant):
