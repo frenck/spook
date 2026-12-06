@@ -167,8 +167,8 @@
     },
     {
       "id": "repairs",
-      "hash": "9bb09fd942454ced",
-      "source": "1ec9dce787c8f253",
+      "hash": "e2b53a42af824b91",
+      "source": "39d78d78019740ad",
       "glossary": {
         "dashboard": "panel de control",
         "label": "etiqueta",
@@ -177,7 +177,7 @@
         "scene": "escena"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-entities",

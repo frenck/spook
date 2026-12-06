@@ -79,8 +79,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "3ee5bddd65673e67",
-      "source": "2d5131f888b85804",
+      "hash": "1ed1b9a0249b1ce0",
+      "source": "d70d32474a44d33e",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -103,13 +103,13 @@
         "script": "script",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-06"
     },
     {
       "id": "spooks-label",
-      "hash": "df08ac9a01a9c0a8",
-      "source": "a4abca8a27c971f1",
+      "hash": "e17d79ee8213d9a5",
+      "source": "9144f14f743a131e",
       "glossary": {
         "area": "área",
         "device": "dispositivo",
@@ -119,7 +119,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "an-action-is-not-in-the-list",

@@ -261,8 +261,8 @@
     },
     {
       "id": "repairs",
-      "hash": "5ba75fff7fc8cde4",
-      "source": "255e97737016a6a7",
+      "hash": "4e0e44370f183939",
+      "source": "167390ccdd5e2fe5",
       "glossary": {
         "dashboard": "plancia",
         "device": "dispositivo",
@@ -271,7 +271,7 @@
         "repairs dashboard": "pagina delle riparazioni"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-device-trackers",

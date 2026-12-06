@@ -238,8 +238,8 @@
     },
     {
       "id": "repairs",
-      "hash": "30cf4427c4cc2c09",
-      "source": "1c1eb190de1804cd",
+      "hash": "d0ff899f62379f18",
+      "source": "b8cdd3e08e1bdf15",
       "glossary": {
         "area": "エリア",
         "dashboard": "ダッシュボード",
@@ -252,7 +252,7 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",

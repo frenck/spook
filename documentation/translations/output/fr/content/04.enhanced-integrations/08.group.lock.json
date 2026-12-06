@@ -183,8 +183,8 @@
     },
     {
       "id": "repairs",
-      "hash": "58328f8ec0e9e9af",
-      "source": "231ee185e6f2c073",
+      "hash": "496aaccb484fe532",
+      "source": "63ef47c289c2a060",
       "glossary": {
         "dashboard": "tableau de bord",
         "label": "étiquette",
@@ -192,7 +192,7 @@
         "repairs dashboard": "page des corrections"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-source-entity",

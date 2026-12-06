@@ -170,8 +170,8 @@
     },
     {
       "id": "repairs",
-      "hash": "caf29254d64c7bf4",
-      "source": "1ec9dce787c8f253",
+      "hash": "01b907221d1cf5ea",
+      "source": "39d78d78019740ad",
       "glossary": {
         "dashboard": "tableau de bord",
         "label": "étiquette",
@@ -180,7 +180,7 @@
         "scene": "scène"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-entities",

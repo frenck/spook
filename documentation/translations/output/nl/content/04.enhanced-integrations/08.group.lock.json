@@ -129,8 +129,8 @@
     },
     {
       "id": "repairs",
-      "hash": "2ab67d5ed67a028e",
-      "source": "231ee185e6f2c073",
+      "hash": "ae54c01fe8055a1f",
+      "source": "63ef47c289c2a060",
       "glossary": {
         "dashboard": "dashboard",
         "label": "label",
@@ -138,7 +138,7 @@
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-source-entity",

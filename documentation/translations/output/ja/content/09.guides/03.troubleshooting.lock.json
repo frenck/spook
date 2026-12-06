@@ -77,8 +77,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "6fa92f158a3337df",
-      "source": "2d5131f888b85804",
+      "hash": "724b3403fc2ae8c7",
+      "source": "d70d32474a44d33e",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -102,13 +102,13 @@
         "script": "スクリプト",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-06"
     },
     {
       "id": "spooks-label",
-      "hash": "f8e9a906ae3102e5",
-      "source": "a4abca8a27c971f1",
+      "hash": "ac502b80442457f4",
+      "source": "9144f14f743a131e",
       "glossary": {
         "area": "エリア",
         "device": "デバイス",
@@ -118,7 +118,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "an-action-is-not-in-the-list",
