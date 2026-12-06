@@ -49,8 +49,8 @@
     },
     {
       "id": "create-a-floor",
-      "hash": "fd407e27016b3c6b",
-      "source": "35e7bf5076a9c9d2",
+      "hash": "933fff3942e0485a",
+      "source": "880e4c90402e1eb2",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Create a floor 👻": "Home Assistant Core Integration: Crear una planta 👻",
@@ -91,12 +91,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "update-a-floor",
-      "hash": "97462f83f0fb3a2e",
-      "source": "71ec1988615b4fab",
+      "hash": "46f7bb6f1826c3b8",
+      "source": "b1ad1f41d72a5747",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Update a floor 👻": "Home Assistant Core Integration: Actualizar una planta 👻",
@@ -138,12 +138,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "delete-a-floor",
-      "hash": "7f809d82b0b78363",
-      "source": "8930e46b32d8dc90",
+      "hash": "90113eb883086bff",
+      "source": "7a87c0eda856715b",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Delete a floor 👻": "Home Assistant Core Integration: Eliminar una planta 👻",
@@ -162,6 +162,7 @@
         "script": "script",
         "template": "plantilla",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -177,7 +178,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-alias-to-a-floor",
@@ -304,8 +305,8 @@
     },
     {
       "id": "add-an-area-to-a-floor",
-      "hash": "d67e37d46a313555",
-      "source": "1c6810262930339e",
+      "hash": "2cca0ae009351d6b",
+      "source": "c9088a655007aa1d",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Add an area to a floor 👻": "Home Assistant Core Integration: Añadir un área a una planta 👻",
@@ -325,6 +326,7 @@
         "script": "script",
         "template": "plantilla",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -342,12 +344,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-area-from-a-floor",
-      "hash": "7c37b6b55ae8c5c1",
-      "source": "80cc7ea522f2e963",
+      "hash": "8f41989959488a5a",
+      "source": "7c67d4062ae900fd",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Remove an area from a floor 👻": "Home Assistant Core Integration: Quitar un área de una planta 👻",
@@ -366,6 +368,7 @@
         "script": "script",
         "template": "plantilla",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -383,7 +386,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",
