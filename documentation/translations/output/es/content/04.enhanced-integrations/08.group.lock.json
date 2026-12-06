@@ -180,8 +180,8 @@
     },
     {
       "id": "repairs",
-      "hash": "5e4487b0e0d33f79",
-      "source": "231ee185e6f2c073",
+      "hash": "4aa965e1ee5e3a65",
+      "source": "63ef47c289c2a060",
       "glossary": {
         "dashboard": "panel de control",
         "label": "etiqueta",
@@ -189,7 +189,7 @@
         "repairs dashboard": "página de reparaciones"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-source-entity",

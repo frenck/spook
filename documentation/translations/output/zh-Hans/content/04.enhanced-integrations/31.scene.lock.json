@@ -172,8 +172,8 @@
     },
     {
       "id": "repairs",
-      "hash": "85940ab9bae34e6e",
-      "source": "1ec9dce787c8f253",
+      "hash": "4d7cbf4c06ad25a8",
+      "source": "39d78d78019740ad",
       "glossary": {
         "dashboard": "仪表盘",
         "label": "标签",
@@ -182,7 +182,7 @@
         "scene": "场景"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-entities",

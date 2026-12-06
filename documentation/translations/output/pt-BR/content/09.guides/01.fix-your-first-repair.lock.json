@@ -107,8 +107,8 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "6220fbe5fb91dcd9",
-      "source": "5c31db8fce3fbb07",
+      "hash": "80981a5ee4748b11",
+      "source": "c4876f6e1a06ec03",
       "glossary": {
         "Ignore": "Ignorar",
         "area": "área",
@@ -120,7 +120,7 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "whats-next",
