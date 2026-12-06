@@ -175,6 +175,7 @@ class SpookHeldAutomationsBadge extends LitElement {
         count: rows.length,
       }),
       rows: rows.map((row) => ({
+        key: row.entityId,
         icon: { path: row.state === "off" ? ICON_SNOOZE : ICON_TURN_ON_FOR },
         name: row.name,
         state: this._until(row),

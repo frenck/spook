@@ -20,6 +20,8 @@ export type ListIcon = { colour?: string } & (
 
 /** One thing in the list. */
 export interface ListRow {
+  /** What it is, like its entity ID: the same row, from one update to the next. */
+  key: string;
   icon: ListIcon;
   name: string;
   /** What is going on with it, on the right. */
@@ -56,7 +58,8 @@ type Host = ReactiveControllerHost &
 export class ListDialog implements ReactiveController {
   private _shown?: ShownList;
 
-  private _opening = false;
+  /** Asked for and not closed since: loading, or shown. */
+  private _wanted = false;
 
   /** `content` is asked again on every update of the badge, while open. */
   constructor(
@@ -67,34 +70,41 @@ export class ListDialog implements ReactiveController {
   }
 
   get open(): boolean {
-    return this._opening || this._shown !== undefined;
+    return this._wanted;
   }
 
   show(): void {
-    if (this.open) {
+    if (this._wanted) {
       return;
     }
 
-    this._opening = true;
+    this._wanted = true;
     import("./list-dialog-view")
       .then(({ showList }) => {
-        this._opening = false;
+        // Closed while it loaded, or shown by an earlier load already.
+        if (!this._wanted || this._shown) {
+          return;
+        }
+
         const view = this._view();
         if (!view || !this._host.isConnected) {
+          this._wanted = false;
           return;
         }
 
         this._shown = showList(this._host.renderRoot, view, () => {
           this._shown = undefined;
+          this._wanted = false;
         });
       })
       .catch((error: unknown) => {
-        this._opening = false;
+        this._wanted = false;
         console.error("Spook could not open the list", error);
       });
   }
 
   close(): void {
+    this._wanted = false;
     this._shown?.close();
   }
 

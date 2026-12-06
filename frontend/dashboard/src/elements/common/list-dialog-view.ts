@@ -185,12 +185,17 @@ const signature = (view: ListView): string =>
     view.empty,
     view.footer?.label,
     view.rows.map((row) => [
+      row.key,
+      Boolean(row.select),
       row.name,
       row.state,
       row.icon.colour,
       "stateObj" in row.icon ? row.icon.stateObj : undefined,
     ]),
   ]);
+
+/** The key of the button under the list, which no row has. */
+const FOOTER = "\u0000footer";
 
 export const showList = (
   root: HTMLElement | DocumentFragment,
@@ -237,14 +242,20 @@ export const showList = (
 
   const drawRow = (row: ListRow): HTMLLIElement => {
     const item = element("li");
-    const select = row.select;
-    const line = select ? element("button", "row") : element("div", "row");
+    const line = row.select ? element("button", "row") : element("div", "row");
+    line.dataset.key = row.key;
     line.append(drawIcon(row.icon, view), element("span", "name", row.name));
     if (row.state) {
       line.append(element("span", "state", row.state));
     }
-    if (select) {
-      line.addEventListener("click", selecting(select));
+    if (row.select) {
+      // What the row does now, not what it did when it was drawn.
+      line.addEventListener("click", () => {
+        const select = view.rows.find((now) => now.key === row.key)?.select;
+        if (select) {
+          selecting(select)();
+        }
+      });
     }
 
     item.append(line);
@@ -261,10 +272,13 @@ export const showList = (
     drawn = now;
 
     // A redraw would drop the focus of somebody on the keyboard: it goes
-    // back to the row it was on.
-    const focused = [...body.querySelectorAll("button")].indexOf(
-      (root as ShadowRoot).activeElement as HTMLButtonElement,
-    );
+    // back to the same row, wherever that is now, or to the close button
+    // when the row is gone.
+    const active = (root as ShadowRoot).activeElement;
+    const focused =
+      active instanceof HTMLElement && body.contains(active)
+        ? (active.dataset.key ?? "")
+        : undefined;
 
     title.textContent = view.title;
     closeButton.setAttribute("aria-label", view.closeLabel);
@@ -281,14 +295,22 @@ export const showList = (
     if (view.footer) {
       const footer = element("footer");
       const details = element("button", "details", view.footer.label);
-      details.addEventListener("click", selecting(view.footer.select));
+      details.dataset.key = FOOTER;
+      details.addEventListener("click", () => {
+        if (view.footer) {
+          selecting(view.footer.select)();
+        }
+      });
       footer.append(details);
       parts.push(footer);
     }
     body.replaceChildren(...parts);
 
-    if (focused >= 0) {
-      body.querySelectorAll("button")[focused]?.focus();
+    if (focused !== undefined) {
+      const again = [...body.querySelectorAll("button")].find(
+        (button) => button.dataset.key === focused,
+      );
+      (again ?? closeButton).focus();
     }
   };
 

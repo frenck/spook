@@ -219,6 +219,7 @@ class SpookCountBadge extends LitElement {
     return {
       title: hass.formatEntityName(stateObj, this._config!.name),
       rows: rows.map((row) => ({
+        key: row.entityId,
         icon: row.stateObj
           ? // Coloured by state, like a tile.
             { stateObj: row.stateObj, colour: normalColour(row.stateObj) }

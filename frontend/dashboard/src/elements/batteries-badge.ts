@@ -229,6 +229,7 @@ class SpookBatteriesBadge extends LitElement {
     return {
       title: localize(hass, "batteries_badge.label", { count: rows.length }),
       rows: rows.map((row) => ({
+        key: row.entityId,
         icon: { icon: batteryIcon(row), colour: batteryColour(row) },
         name: row.name,
         state: this._status(row),

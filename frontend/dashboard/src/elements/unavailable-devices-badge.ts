@@ -203,6 +203,7 @@ class SpookUnavailableDevicesBadge extends LitElement {
         count: rows.length,
       }),
       rows: rows.map((row) => ({
+        key: row.key,
         icon: {
           icon:
             row.kind === "integration"

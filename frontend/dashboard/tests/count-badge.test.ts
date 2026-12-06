@@ -266,6 +266,59 @@ describe("the count badge", () => {
     expect(dialogOf(element)).toBeNull();
   });
 
+  it("does not open after all when the count drops while it loads", async () => {
+    const element = await show(count("1", ["light.ceiling"]));
+    badgeOf(element).click();
+    // Before the list is loaded: it was asked for, and is not wanted now.
+    element.hass = countHass(count("0", []));
+    await settle(element);
+
+    expect(dialogOf(element)).toBeNull();
+  });
+
+  it("opens what a row is now, and keeps the focus on it", async () => {
+    const element = await show(
+      count("2", ["light.reading_lamp", "light.ceiling"]),
+    );
+    const actions = vi.fn();
+    element.addEventListener("hass-action", actions);
+    badgeOf(element).click();
+    await settle(element);
+    const row = (key: string) =>
+      element.shadowRoot!.querySelector<HTMLButtonElement>(
+        `.row[data-key="${key}"]`,
+      )!;
+    row("light.reading_lamp").focus();
+
+    // The ceiling goes off: the reading lamp moves up a row.
+    element.hass = countHass(count("1", ["light.reading_lamp"]));
+    await settle(element);
+
+    expect(element.shadowRoot!.activeElement).toBe(row("light.reading_lamp"));
+    row("light.reading_lamp").click();
+    expect(actions.mock.calls[0][0].detail.config.entity).toBe(
+      "light.reading_lamp",
+    );
+  });
+
+  it("puts the focus on close when its row is gone", async () => {
+    const element = await show(
+      count("2", ["light.reading_lamp", "light.ceiling"]),
+    );
+    badgeOf(element).click();
+    await settle(element);
+    element
+      .shadowRoot!.querySelector<HTMLButtonElement>(
+        '.row[data-key="light.ceiling"]',
+      )!
+      .focus();
+
+    element.hass = countHass(count("1", ["light.reading_lamp"]));
+    await settle(element);
+
+    expect(element.shadowRoot!.activeElement?.className).toBe("close");
+  });
+
   it("opens more info for a sensor that lists nothing, like core's badge", async () => {
     const element = await show(count("3"));
     const actions = vi.fn();

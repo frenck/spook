@@ -178,6 +178,7 @@ class SpookFailedIntegrationsBadge extends LitElement {
         count: this._entries.length,
       }),
       rows: this._entries.map((entry) => ({
+        key: entry.entry_id,
         icon: { path: ICON },
         name: this._name(entry),
         select: admin
