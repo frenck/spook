@@ -119,7 +119,7 @@ describe("the Who uses it lens", () => {
     expect(asks(callWS, "spook/xray/usage_counts")).toBe(0);
   });
 
-  it("asks again on a tick of usages, devices, areas or floors, not on one of links", async () => {
+  it("asks again on a tick of usages, devices, entities, areas or floors, not on one of links", async () => {
     const { hass, callWS, tickXray } = home();
     await mountPanel(hass, "/xray?view=picture&lens=who_uses");
     expect(asks(callWS, "spook/xray/usage_counts")).toBe(1);
@@ -144,6 +144,11 @@ describe("the Who uses it lens", () => {
     tickXray({ changed: ["floors"], areas: [] });
     await flushPromises();
     expect(asks(callWS, "spook/xray/usage_counts")).toBe(5);
+
+    // An entity moved to another device, room or label.
+    tickXray({ changed: ["entities"], areas: ["kitchen"] });
+    await flushPromises();
+    expect(asks(callWS, "spook/xray/usage_counts")).toBe(6);
   });
 
   it("marks each thing by how much it is used, a lot with its number", async () => {
