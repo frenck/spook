@@ -1966,18 +1966,34 @@ def _scripts_excluded(step: dict[str, Any]) -> frozenset[str]:
     that counts is the first in the target, `data_template` or `data`.
     Only what it writes out by entity ID is taken out: what it takes out by
     area, device, floor, label, registry ID or template still reads as
-    called, which says too much rather than too little.
+    called, which says too much rather than too little. So does all of it
+    when a template may put another exclude block or entity ID in its
+    place: one earlier in that order, or a templated key.
     """
     for key in _ENTITY_ID_PLACES:
         held = step.get(key)
-        if not isinstance(held, dict) or "exclude" not in held:
+        if held is None:
             continue
-        if not isinstance(exclude := held["exclude"], dict):
+        if not isinstance(held, dict) or _has_templated_key(held):
+            return frozenset()
+        if "exclude" not in held:
+            continue
+
+        exclude = held["exclude"]
+        if not isinstance(exclude, dict) or _has_templated_key(exclude):
             return frozenset()
         return _scripts_in(
             exclude.get("entity_id"), registry_ids_count=False
         ).by_entity_id
     return frozenset()
+
+
+def _has_templated_key(mapping: dict[Any, Any]) -> bool:
+    """Return whether a key of a mapping is a template: Home Assistant renders keys too."""
+    return any(
+        (text := _text_of(key)) is not None and is_template_string(text)
+        for key in mapping
+    )
 
 
 def _scripts_named(step: dict[str, Any]) -> _ScriptsCalled:
@@ -2001,11 +2017,8 @@ def _scripts_named(step: dict[str, Any]) -> _ScriptsCalled:
         if not isinstance(held, dict):
             templated = True
             continue
-        # Home Assistant renders the keys too: one may become `entity_id`.
-        templated |= any(
-            (text := _text_of(key)) is not None and is_template_string(text)
-            for key in held
-        )
+        # One of the keys may become `entity_id`.
+        templated |= _has_templated_key(held)
         if "entity_id" in held:
             found = _scripts_in(held["entity_id"], registry_ids_count=key == "target")
             return found._replace(worked_out=templated or found.worked_out)
