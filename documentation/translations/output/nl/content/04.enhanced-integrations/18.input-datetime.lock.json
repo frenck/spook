@@ -46,8 +46,8 @@
     },
     {
       "id": "create-an-input-datetime",
-      "hash": "832ef3b6dea83cfc",
-      "source": "7a55ea5bdf43f43e",
+      "hash": "d3273f950c96623e",
+      "source": "d26c66427a99fb90",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input datetime: Create an input datetime 👻": "Datum en tijd invoeren: Een invoerdatum/-tijd aanmaken 👻",
@@ -72,7 +72,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-an-input-datetime",
@@ -100,8 +100,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "93105048bba6b74e",
-      "source": "786db0a2752799c5",
+      "hash": "6756246e62c2a3dd",
+      "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -126,7 +126,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

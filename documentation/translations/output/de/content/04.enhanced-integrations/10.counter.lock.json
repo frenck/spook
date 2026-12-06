@@ -85,8 +85,8 @@
     },
     {
       "id": "create-a-counter",
-      "hash": "8b1a4570fcc54c21",
-      "source": "b5888896f3456c51",
+      "hash": "33d698f2088673db",
+      "source": "80d456e2c7e0c6da",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Counter: Create a counter 👻": "Zähler: Zähler anlegen 👻",
@@ -113,7 +113,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-a-counter",
@@ -141,8 +141,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "0ed6fdd3ec0fd067",
-      "source": "c4477017efa4508f",
+      "hash": "266d7331cd71b06b",
+      "source": "eb42ba268a1f728e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -169,7 +169,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

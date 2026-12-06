@@ -117,8 +117,8 @@
     },
     {
       "id": "create-a-counter",
-      "hash": "142b5eca46fa0732",
-      "source": "b5888896f3456c51",
+      "hash": "1cb4d3e55f6534e5",
+      "source": "80d456e2c7e0c6da",
       "glossary": {
         "Add action": "Ajouter une action",
         "Counter: Create a counter 👻": "Compteur: Créer un compteur 👻",
@@ -163,7 +163,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-a-counter",
@@ -210,8 +210,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "635ad73ce4611aca",
-      "source": "c4477017efa4508f",
+      "hash": "c2d7234c1078050e",
+      "source": "eb42ba268a1f728e",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -245,7 +245,6 @@
         "action name": "nom de l'action",
         "action targets": "cibles de l'action",
         "action response": "réponse de l'action",
-        "default / example": "par défaut / exemple",
         "Spook's influence": "influence de Spook",
         "tools": "outils",
         "newly added action": "nouvelle action",
@@ -256,7 +255,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

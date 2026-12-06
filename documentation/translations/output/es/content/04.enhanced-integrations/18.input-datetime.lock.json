@@ -49,8 +49,8 @@
     },
     {
       "id": "create-an-input-datetime",
-      "hash": "02a6197346426b37",
-      "source": "7a55ea5bdf43f43e",
+      "hash": "661045ff54e75200",
+      "source": "d26c66427a99fb90",
       "glossary": {
         "Add action": "Añadir acción",
         "Input datetime: Create an input datetime 👻": "Entrada de fecha y hora: Crear una entrada de fecha y hora 👻",
@@ -93,7 +93,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-an-input-datetime",
@@ -140,8 +140,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "f851ffb5cd2b0246",
-      "source": "786db0a2752799c5",
+      "hash": "9c602fe07e0c96ac",
+      "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -169,7 +169,6 @@
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
-        "default / example": "predeterminado / ejemplo",
         "action name": "nombre de la acción",
         "action targets": "objetivos de la acción",
         "action response": "respuesta de la acción",
@@ -183,7 +182,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",
