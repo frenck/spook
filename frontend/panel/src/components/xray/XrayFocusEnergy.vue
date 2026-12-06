@@ -2,7 +2,9 @@
 /**
  * Its power, on the focus page of a device: what it uses, gives or reads
  * right now and today, its hours of today, and in one sentence how the
- * energy settings count it. In every lens.
+ * energy settings count it. For a device with a counted meter, what is
+ * always on of it too (`XrayFocusAlwaysOn.vue`), which asks for its week
+ * only while it shows. In every lens.
  *
  * Only in the page while it shows: Today comes from the page, which follows
  * the recorder's statistics only when this block has a Today (`hasToday`),
@@ -11,6 +13,7 @@
  * extra: when they fail or there are none, Now, Today and the sentence
  * stay, and nothing says it went wrong.
  */
+import type { XrayAlwaysOnDevice } from "@spook/shared/websocket/xray-always-on";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import {
@@ -28,6 +31,7 @@ import type { EnergyOfDevice } from "../../xray-energy-room";
 import { supplies, tileWords } from "../../xray-energy-room-words";
 import { amountOf, amountText } from "../../xray-energy-words";
 import {
+  hasAlwaysOn,
   hasToday,
   hourNow,
   readFocusEnergy,
@@ -35,6 +39,7 @@ import {
   type FocusHours,
   type HourBar,
 } from "../../xray-focus-energy";
+import XrayFocusAlwaysOn from "./XrayFocusAlwaysOn.vue";
 
 const props = defineProps<{
   deviceId: string;
@@ -42,6 +47,11 @@ const props = defineProps<{
   energy: XrayEnergy;
   /** What the home used today, only when its Today shows: none asked else. */
   today?: XrayEnergyToday;
+}>();
+
+const emit = defineEmits<{
+  /** What is always on of it, once its part has an answer. */
+  alwaysOn: [device: XrayAlwaysOnDevice | undefined];
 }>();
 
 /** How often the numbers of Now are worked out again, like in a room. */
@@ -359,12 +369,14 @@ const sentence = computed(() => {
         class="flex min-w-0 flex-col gap-1 rounded-xl border border-(--xray-border) px-3.5 py-3"
         :data-xray-power-tile="tile.key"
       >
-        <span class="truncate text-[12.5px] text-(--xray-muted)">
+        <span
+          class="text-[12.5px] leading-snug break-words text-(--xray-muted)"
+        >
           {{ tile.title }}
         </span>
         <span
           v-if="tile.number !== undefined"
-          class="flex items-baseline gap-1 text-(--xray-highlighted)"
+          class="mt-auto flex items-baseline gap-1 text-(--xray-highlighted)"
         >
           <span v-if="tile.atLeast" class="text-[12px] text-(--xray-muted)">
             {{ t("xray.energy.at_least") }}
@@ -417,5 +429,12 @@ const sentence = computed(() => {
     <p class="mt-3 text-[13px] text-(--xray-text)" data-xray-power-sentence>
       {{ sentence.join(" ") }}
     </p>
+
+    <XrayFocusAlwaysOn
+      v-if="hasAlwaysOn(deviceId, overview, energy)"
+      :device-id="deviceId"
+      :overview="overview"
+      @answer="emit('alwaysOn', $event)"
+    />
   </section>
 </template>

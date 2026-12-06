@@ -38,6 +38,7 @@ import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
+import type { XrayAlwaysOn } from "@spook/shared/websocket/xray-always-on";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { PowerHours } from "@spook/shared/websocket/recorder-statistics";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
@@ -363,7 +364,41 @@ export const homeAssistant = (
       areas: [],
       devices: {},
       sensors: {},
+      always_on_kwh: null,
     } as XrayEnergyToday,
+    /** What `spook/xray/always_on` answers: no energy settings. */
+    xrayAlwaysOn: {
+      set_up: false,
+      statistics: true,
+      days: [],
+      home: {
+        watts: null,
+        kwh_a_day: null,
+        lows: [],
+        reason: "no_settings",
+        from: null,
+      },
+      home_missing: [],
+      placed: null,
+      not_placed: null,
+      part_missing: false,
+      without_number: [],
+      rooms: [],
+      devices: [],
+    } as XrayAlwaysOn,
+    /** Set to make `spook/xray/always_on` fail with this error. */
+    refuseXrayAlwaysOn: undefined as
+      { code: string; message: string } | undefined,
+    /** Set to make `spook/xray/always_on_meant` fail with this error. */
+    refuseXrayAlwaysOnMeant: undefined as
+      { code: string; message: string } | undefined,
+    /** Set to hold `spook/xray/always_on_meant` until this settles. */
+    holdXrayAlwaysOnMeant: undefined as Promise<void> | undefined,
+    /**
+     * Devices Spook keeps meant to be on whatever it is told, like one on
+     * the Kept out list or with Spook's label.
+     */
+    keptMeantOn: [] as string[],
     /** Set to make `spook/xray/overview` fail with this error. */
     refuseXray: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/xray/subscribe` fail with this error. */
@@ -677,6 +712,35 @@ export const homeAssistant = (
           throw state.refusePowerHours;
         }
         return structuredClone(state.powerHours);
+      case "spook/xray/always_on":
+        if (state.refuseXrayAlwaysOn) {
+          throw state.refuseXrayAlwaysOn;
+        }
+        return structuredClone(state.xrayAlwaysOn);
+      case "spook/xray/always_on_meant": {
+        // Held first, refused after: a test can have a command fail late.
+        await state.holdXrayAlwaysOnMeant;
+        if (state.refuseXrayAlwaysOnMeant) {
+          throw state.refuseXrayAlwaysOnMeant;
+        }
+        // Spook ticks `energy` then: a test sends that tick itself.
+        const { device_id: deviceId, meant } = message as {
+          device_id: string;
+          meant: boolean;
+        };
+        state.xrayAlwaysOn = {
+          ...state.xrayAlwaysOn,
+          devices: state.xrayAlwaysOn.devices.map((device) =>
+            device.device === deviceId
+              ? {
+                  ...device,
+                  meant_on: meant || state.keptMeantOn.includes(deviceId),
+                }
+              : device,
+          ),
+        };
+        return null;
+      }
       default:
         throw new Error(`Not faked: ${String(message.type)}`);
     }

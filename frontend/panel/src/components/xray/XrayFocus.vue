@@ -9,7 +9,8 @@
  */
 import { keptQuery } from "../../composables/xray-lens";
 import type { XrayFocusOn } from "@spook/shared/websocket/xray-focus";
-import { computed, nextTick, useTemplateRef, watch } from "vue";
+import type { XrayAlwaysOnDevice } from "@spook/shared/websocket/xray-always-on";
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { openEntitySettingsInHomeAssistant, useHass } from "../../hass";
 import { useSpookSettings } from "../../composables/settings";
@@ -100,6 +101,12 @@ const withToday = computed(() => {
     hasToday(device.id, view.value.overview, energy.value)
   );
 });
+
+/**
+ * What is always on of it, from the part inside its power: the side says
+ * it too, without asking a second time.
+ */
+const alwaysOn = shallowRef<XrayAlwaysOnDevice>();
 
 /** The whole home, in the view the person came from. */
 const wholeHome = computed(() => ({
@@ -551,6 +558,7 @@ const behindLabel = (stop: FocusStop) =>
                 :overview="view.overview"
                 :energy="energy"
                 :today="follow.today"
+                @always-on="alwaysOn = $event"
               />
             </XrayEnergyTodayFollow>
             <XrayFocusEnergy
@@ -558,6 +566,7 @@ const behindLabel = (stop: FocusStop) =>
               :device-id="focus.device.id"
               :overview="view.overview"
               :energy="energy"
+              @always-on="alwaysOn = $event"
             />
           </div>
           <div v-else-if="energyFailed" class="grid gap-4 xl:grid-cols-2">
@@ -668,6 +677,7 @@ const behindLabel = (stop: FocusStop) =>
         :language="language"
         :now="now"
         :counting="counting"
+        :always-on="alwaysOn"
       />
     </div>
   </div>

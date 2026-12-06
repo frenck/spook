@@ -7,10 +7,12 @@ import type {
   XrayLinkSource,
   XrayRealLink,
 } from "@spook/shared/websocket/xray-focus";
+import type { XrayAlwaysOn } from "@spook/shared/websocket/xray-always-on";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ALWAYS_ON_EVERY } from "../src/composables/xray-energy";
 import { focusTickMatters } from "../src/composables/xray-focus";
 import { readFocus } from "../src/xray-focus";
 import { believableAt, older, readRoute } from "../src/xray-route";
@@ -2118,6 +2120,414 @@ describe("its power on the page", () => {
     expect(wrapper.find("[data-xray-focus-power]").exists()).toBe(false);
     expect(wrapper.find('[data-xray-know="energy"]').exists()).toBe(false);
     expect(statistics()).toHaveLength(0);
+  });
+
+  describe("always on", () => {
+    const LOWS = [41, 42, 42, 43, 42, 41, 42];
+    const DAYS = [
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+    ];
+
+    const withWeek = (
+      overrides: Partial<XrayAlwaysOn["devices"][number]> = {},
+    ) => {
+      const fake = withPower();
+      fake.state.xrayAlwaysOn = {
+        ...fake.state.xrayAlwaysOn,
+        set_up: true,
+        days: DAYS,
+        devices: [
+          {
+            device: "climate",
+            area: "living",
+            watts: 42,
+            kwh_a_day: 1.01,
+            lows: LOWS,
+            reason: null,
+            from: null,
+            meant_on: false,
+            ...overrides,
+          },
+        ],
+      };
+      const weeks = () =>
+        fake.callWS.mock.calls.filter(
+          ([message]) => message.type === "spook/xray/always_on",
+        );
+      return { ...fake, weeks };
+    };
+
+    it("draws the seven lows with always on, and its kWh a day", async () => {
+      const { hass, page } = withWeek();
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+
+      const part = wrapper.find(
+        "[data-xray-focus-power] [data-xray-focus-always-on]",
+      );
+      expect(part.find("[data-xray-focus-always-on-value]").text()).toContain(
+        "42",
+      );
+      expect(part.find("[data-xray-focus-always-on-value]").text()).toContain(
+        said("energy.always_on.kwh_a_day", { value: "1.0" }),
+      );
+      expect(part.findAll("[data-xray-focus-always-on-days] li")).toHaveLength(
+        7,
+      );
+      expect(part.find("[data-xray-focus-always-on-line]").exists()).toBe(true);
+      expect(part.find("[data-xray-focus-always-on-said]").text()).toBe(
+        said("focus.power.always_on.said", {
+          low: "41 W",
+          high: "43 W",
+          kwh: said("energy.always_on.kwh_a_day", { value: "1.0" }),
+        }),
+      );
+      // The days at always on are drawn full: four of the seven.
+      expect(part.findAll("[data-at-median]")).toHaveLength(4);
+      // The side says it too, from the same answer.
+      expect(wrapper.find('[data-xray-know="always_on"]').text()).toContain(
+        said("focus.power.side_always_on", { value: "42 W" }),
+      );
+    });
+
+    it("says one value once, and under 0.1 kWh in the sentence", async () => {
+      const { hass, page } = withWeek({
+        watts: 3,
+        kwh_a_day: 0.07,
+        lows: [3, 3, 3, 3, 3, 3, 3],
+      });
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-focus-always-on-said]").text()).toBe(
+        said("focus.power.always_on.said_same", {
+          low: "3 W",
+          kwh: said("focus.power.always_on.under_tenth"),
+        }),
+      );
+    });
+
+    it("says nothing a day, and has no side row, for 0 W", async () => {
+      const { hass, page } = withWeek({
+        watts: 0,
+        kwh_a_day: 0,
+        lows: [0, 0, 0, 0, 0, 0, 0],
+      });
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-focus-always-on-value]").text()).toBe(
+        "0W",
+      );
+      expect(wrapper.find("[data-xray-focus-always-on-said]").text()).toBe(
+        said("focus.power.always_on.said_zero"),
+      );
+      expect(wrapper.find('[data-xray-know="always_on"]').exists()).toBe(false);
+    });
+
+    it("has no side row without a number, and asks the week once", async () => {
+      const { hass, weeks, page } = withWeek({
+        watts: null,
+        kwh_a_day: null,
+        reason: "gaps",
+      });
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-focus-always-on]").exists()).toBe(true);
+      expect(wrapper.find('[data-xray-know="always_on"]').exists()).toBe(false);
+      expect(weeks()).toHaveLength(1);
+    });
+
+    it("says why it cannot tell yet, in words, with no line", async () => {
+      const { hass, page } = withWeek({
+        watts: null,
+        kwh_a_day: null,
+        lows: [0, 58, 0, 61, 0, 0, 60],
+        reason: "unsteady",
+      });
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+
+      const part = wrapper.find("[data-xray-focus-always-on]");
+      expect(part.find("[data-xray-focus-always-on-value]").text()).toBe(
+        said("focus.power.always_on.cannot_tell"),
+      );
+      expect(part.find("[data-xray-focus-always-on-line]").exists()).toBe(
+        false,
+      );
+      expect(part.find("[data-xray-focus-always-on-said]").text()).toBe(
+        said("energy.always_on.reason.unsteady_range", {
+          low: "0 W",
+          high: "61 W",
+        }),
+      );
+    });
+
+    it("says it is meant to be on, and asks the week again on the tick", async () => {
+      const { hass, callWS, tickXray, weeks, page } = withWeek();
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+      const asked = weeks().length;
+
+      const toggle = wrapper.find(
+        "[data-xray-focus-always-on-meant] [role=switch]",
+      );
+      expect(toggle.attributes("aria-checked")).toBe("false");
+      await toggle.trigger("click");
+      await flushPromises();
+
+      expect(callWS).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "spook/xray/always_on_meant",
+          device_id: "climate",
+          meant: true,
+        }),
+      );
+
+      // The switch waits for the week that says so.
+      tickXray({ changed: ["energy"], areas: [] });
+      await flushPromises();
+      expect(weeks().length).toBeGreaterThan(asked);
+      expect(
+        wrapper
+          .find("[data-xray-focus-always-on-meant] [role=switch]")
+          .attributes("aria-checked"),
+      ).toBe("true");
+      expect(
+        wrapper.find("[data-xray-focus-always-on-meant]").text(),
+      ).toContain(said("focus.power.always_on.meant_on"));
+    });
+
+    it("leaves the switch where Spook holds it when it is refused", async () => {
+      const { hass, state, page } = withWeek();
+      state.refuseXrayAlwaysOnMeant = {
+        code: "not_found",
+        message: "Not there.",
+      };
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+
+      const toggle = () =>
+        wrapper.find("[data-xray-focus-always-on-meant] [role=switch]");
+      await toggle().trigger("click");
+      await flushPromises();
+      expect(toggle().attributes("aria-checked")).toBe("false");
+    });
+
+    it("keeps the switch where the week holds it until the week comes", async () => {
+      const { hass, state, weeks, page } = withWeek();
+      let release = () => {};
+      state.holdXrayAlwaysOnMeant = new Promise((resolve) => {
+        release = resolve;
+      });
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+      const asked = weeks().length;
+
+      const toggle = () =>
+        wrapper.find("[data-xray-focus-always-on-meant] [role=switch]");
+      await toggle().trigger("click");
+      await flushPromises();
+
+      // Busy, and still what the last week said: not what was asked.
+      expect(toggle().attributes("aria-checked")).toBe("false");
+      expect(toggle().attributes("disabled")).toBeDefined();
+      expect(
+        wrapper.find("[data-xray-focus-always-on-meant]").text(),
+      ).toContain(said("focus.power.always_on.meant_off"));
+
+      release();
+      await flushPromises();
+      expect(weeks().length).toBeGreaterThan(asked);
+      expect(toggle().attributes("aria-checked")).toBe("true");
+      expect(toggle().attributes("disabled")).toBeUndefined();
+    });
+
+    it("stops waiting on the next week, and says when Spook keeps it on", async () => {
+      const { hass, state, callWS, page } = withWeek({ meant_on: true });
+      state.keptMeantOn = ["climate"];
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+
+      const toggle = () =>
+        wrapper.find("[data-xray-focus-always-on-meant] [role=switch]");
+      expect(toggle().attributes("aria-checked")).toBe("true");
+      await toggle().trigger("click");
+      await flushPromises();
+
+      expect(callWS).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "spook/xray/always_on_meant",
+          device_id: "climate",
+          meant: false,
+        }),
+      );
+      // The week after it still says on: the switch shows that, and is done.
+      expect(toggle().attributes("aria-checked")).toBe("true");
+      expect(toggle().attributes("disabled")).toBeUndefined();
+      expect(wrapper.find("[data-xray-focus-always-on-kept]").text()).toBe(
+        said("focus.power.always_on.meant_kept"),
+      );
+      expect(
+        wrapper.find("[data-xray-focus-always-on-meant]").text(),
+      ).not.toContain(said("focus.power.always_on.meant_on"));
+    });
+
+    it("stops waiting when no week comes", async () => {
+      vi.useFakeTimers({
+        toFake: [
+          "setInterval",
+          "clearInterval",
+          "setTimeout",
+          "clearTimeout",
+          "Date",
+        ],
+      });
+      vi.setSystemTime(new Date("2026-12-05T12:20:00Z"));
+      const { hass, state, page } = withWeek();
+      state.holdXrayAlwaysOnMeant = new Promise(() => {});
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+
+      const toggle = () =>
+        wrapper.find("[data-xray-focus-always-on-meant] [role=switch]");
+      await toggle().trigger("click");
+      await flushPromises();
+      expect(toggle().attributes("disabled")).toBeDefined();
+
+      vi.advanceTimersByTime(30_000);
+      await flushPromises();
+      expect(toggle().attributes("disabled")).toBeUndefined();
+      expect(toggle().attributes("aria-checked")).toBe("false");
+      expect(wrapper.find("[data-xray-focus-always-on-kept]").exists()).toBe(
+        false,
+      );
+    });
+
+    describe("a command that answers after the wait gave up", () => {
+      /** Flips, gives up after 30 seconds, and flips again: both held. */
+      const flipTwice = async () => {
+        vi.useFakeTimers({
+          toFake: [
+            "setInterval",
+            "clearInterval",
+            "setTimeout",
+            "clearTimeout",
+            "Date",
+          ],
+        });
+        vi.setSystemTime(new Date("2026-12-05T12:20:00Z"));
+        const fake = withWeek();
+        const releases: (() => void)[] = [];
+        const hold = () => {
+          fake.state.holdXrayAlwaysOnMeant = new Promise((resolve) => {
+            releases.push(resolve);
+          });
+        };
+        const { wrapper } = await mountPanel(fake.hass, fake.page);
+        await flushPromises();
+
+        const toggle = () =>
+          wrapper.find("[data-xray-focus-always-on-meant] [role=switch]");
+        hold();
+        await toggle().trigger("click");
+        await flushPromises();
+        vi.advanceTimersByTime(30_000);
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeUndefined();
+
+        hold();
+        await toggle().trigger("click");
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeDefined();
+
+        const [first, second] = releases as [() => void, () => void];
+        return { ...fake, toggle, first, second };
+      };
+
+      it("leaves the newer flip waiting when the first one fails late", async () => {
+        const { state, toggle, first, second } = await flipTwice();
+
+        state.refuseXrayAlwaysOnMeant = {
+          code: "not_found",
+          message: "Not there.",
+        };
+        first();
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeDefined();
+
+        // The newer flip keeps its own wait, and ends on its own week.
+        state.refuseXrayAlwaysOnMeant = undefined;
+        second();
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeUndefined();
+        expect(toggle().attributes("aria-checked")).toBe("true");
+      });
+
+      it("leaves the newer flip waiting when the first one succeeds late", async () => {
+        const { toggle, first, second, tickXray } = await flipTwice();
+
+        first();
+        await flushPromises();
+        tickXray({ changed: ["energy"], areas: [] });
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeDefined();
+
+        second();
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeUndefined();
+        expect(toggle().attributes("aria-checked")).toBe("true");
+      });
+    });
+
+    it("asks the week again every ten minutes, and stops on leaving", async () => {
+      const { hass, weeks, page } = withWeek();
+      const { wrapper } = await mountPanel(hass, page);
+      await flushPromises();
+      const asked = weeks().length;
+
+      vi.advanceTimersByTime(ALWAYS_ON_EVERY - 1);
+      await flushPromises();
+      expect(weeks()).toHaveLength(asked);
+
+      vi.advanceTimersByTime(1);
+      await flushPromises();
+      expect(weeks()).toHaveLength(asked + 1);
+
+      wrapper.unmount();
+      vi.advanceTimersByTime(ALWAYS_ON_EVERY * 2);
+      await flushPromises();
+      expect(weeks()).toHaveLength(asked + 1);
+    });
+
+    it("asks the week only for a device with a counted meter", async () => {
+      const counted = withWeek();
+      await mountPanel(counted.hass, counted.page);
+      await flushPromises();
+      expect(counted.weeks()).not.toHaveLength(0);
+
+      const notCounted = withWeek();
+      notCounted.state.xrayEnergy = {
+        ...notCounted.state.xrayEnergy,
+        meters: [],
+        sensors: notCounted.state.xrayEnergy.sensors.map((sensor) => ({
+          ...sensor,
+          counted: false,
+        })),
+      };
+      const { wrapper } = await mountPanel(notCounted.hass, notCounted.page);
+      await flushPromises();
+      expect(wrapper.find("[data-xray-focus-power]").exists()).toBe(true);
+      expect(wrapper.find("[data-xray-focus-always-on]").exists()).toBe(false);
+      expect(notCounted.weeks()).toHaveLength(0);
+    });
   });
 
   it("offers the energy dashboard under the Energy lens only", async () => {

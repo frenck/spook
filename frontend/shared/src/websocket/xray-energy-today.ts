@@ -54,6 +54,12 @@ export interface XrayEnergyToday {
   >;
   /** Energy sensors the settings do not name, by entity: shown, never added up. */
   sensors: Record<string, number | null>;
+  /**
+   * What is always on (`spook/xray/always_on`) times the hours since
+   * midnight, kWh. Null when the home has no always-on number, or the
+   * week is not read yet.
+   */
+  always_on_kwh: number | null;
 }
 
 export const fetchXrayEnergyToday = (

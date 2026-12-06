@@ -10,10 +10,12 @@
  */
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import {
   HOME_SOLAR_PANEL_ICON,
+  POWER_SLEEP_OFF_ICON,
   SMART_PLUG_ICON,
   type Icon,
 } from "../../spook-icons";
@@ -40,6 +42,7 @@ const props = defineProps<{
 }>();
 const t = useStrings();
 const hass = useHass();
+const route = useRoute();
 
 // Where the energy settings are, in Home Assistant.
 const ENERGY_PATH = "/config/energy";
@@ -68,6 +71,26 @@ const noRoom = computed(() => {
   return room.atLeast
     ? t("xray.energy.side.no_room_at_least", { value })
     : t("xray.energy.side.no_room", { value });
+});
+
+// Today, what went to things that are always on: only with a number. The
+// way there keeps the view and the lens.
+const alwaysOnToday = computed(() => {
+  const { alwaysOnKwh, home } = props.reading;
+  if (when.value !== "today" || alwaysOnKwh === null) {
+    return undefined;
+  }
+  const kwh = amountText(alwaysOnKwh, "today", language.value);
+  return {
+    text:
+      home === null
+        ? t("xray.energy.always_on.today_line_no_total", { kwh })
+        : t("xray.energy.always_on.today_line", {
+            kwh,
+            total: amountText(home, "today", language.value),
+          }),
+    to: { query: { ...route.query, energy: "always_on" } },
+  };
 });
 
 const missing = computed(() =>
@@ -167,6 +190,24 @@ const openEnergy = (event: MouseEvent) => {
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="happy" :size="58" />
       <p class="text-[13.5px] leading-snug text-default">{{ ghost }}</p>
+    </div>
+
+    <div
+      v-if="alwaysOnToday"
+      class="flex flex-col items-start gap-2.5"
+      data-xray-energy-always-on-today
+    >
+      <p class="text-[13.5px] leading-snug text-default">
+        {{ alwaysOnToday.text }}
+      </p>
+      <UButton
+        :to="alwaysOnToday.to"
+        :icon="POWER_SLEEP_OFF_ICON"
+        color="neutral"
+        variant="outline"
+        :label="t('xray.energy.always_on.see')"
+        data-xray-energy-see-always-on
+      />
     </div>
 
     <UButton

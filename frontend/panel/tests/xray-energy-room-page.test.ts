@@ -136,6 +136,7 @@ const TODAY: XrayEnergyToday = {
     oven: { kwh: 1.2, at_least: false },
   },
   sensors: {},
+  always_on_kwh: null,
 };
 
 const AREAS = [

@@ -149,6 +149,7 @@ const TODAY: XrayEnergyToday = {
   ],
   devices: { washer: { kwh: 2, at_least: false } },
   sensors: {},
+  always_on_kwh: null,
 };
 
 const home = (energy: XrayEnergy = ENERGY) => {

@@ -357,7 +357,7 @@ const comfortableWidth = (area: DrawnArea): number =>
 /** What a tile takes off its width for squares: padding and the border. */
 const TILE_INSET = 2 * 12 + 2 * 1;
 /** The same for No room yet, with its thicker dashed border. */
-const CORNER_INSET = 2 * 12 + 2 * 1.5;
+export const CORNER_INSET = 2 * 12 + 2 * 1.5;
 
 /**
  * How many squares fit next to each other in a box this wide. The last

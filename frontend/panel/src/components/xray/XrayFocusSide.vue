@@ -6,6 +6,7 @@
  * Assistant, one select away. Only what the answer says.
  */
 import { keptQuery, useXrayLens } from "../../composables/xray-lens";
+import type { XrayAlwaysOnDevice } from "@spook/shared/websocket/xray-always-on";
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -33,8 +34,13 @@ import {
   routeSummary,
   strengthWord,
 } from "../../xray-route-words";
-import { ENERGY_MONITOR_ICON, type Icon } from "../../spook-icons";
+import {
+  ENERGY_MONITOR_ICON,
+  POWER_SLEEP_OFF_ICON,
+  type Icon,
+} from "../../spook-icons";
 import type { FocusCounting } from "../../xray-focus-energy";
+import { kwhADayText, wattsText } from "../../xray-always-on-words";
 import SpookGhost from "../SpookGhost.vue";
 
 const props = defineProps<{
@@ -50,6 +56,8 @@ const props = defineProps<{
   now?: Date;
   /** How the energy settings count it, undefined for not at all. */
   counting?: FocusCounting;
+  /** What is always on of it, from its power block: never asked here. */
+  alwaysOn?: XrayAlwaysOnDevice;
 }>();
 const t = useStrings();
 const lens = useXrayLens();
@@ -175,7 +183,7 @@ const HOP_TONES = {
 interface Row {
   key: string;
   icon: Icon;
-  tone: "bad" | "warn" | "neutral";
+  tone: "bad" | "warn" | "neutral" | "always";
   title: string;
   text?: string;
 }
@@ -184,6 +192,7 @@ const BUBBLES = {
   bad: "bg-error/12 text-error",
   warn: "bg-warning/12 text-warning",
   neutral: "bg-elevated text-muted",
+  always: "bg-(--xray-always-soft) text-(--xray-always)",
 } as const;
 
 const known = computed((): Row[] => {
@@ -252,6 +261,23 @@ const known = computed((): Row[] => {
         text: t("xray.focus.side.inherited", { device: each.name }),
       });
     }
+  }
+  // Only with a number above 0: why there is none, or that nothing of it
+  // is always on, is said in its power block.
+  const always = props.alwaysOn;
+  if (always && always.watts !== null && always.watts > 0) {
+    const language = props.language ?? "en";
+    rows.push({
+      key: "always_on",
+      icon: POWER_SLEEP_OFF_ICON,
+      tone: "always",
+      title: t("xray.focus.power.side_always_on", {
+        value: wattsText(always.watts, language),
+      }),
+      text: t("xray.focus.power.side_always_on_text", {
+        kwh: kwhADayText(always.kwh_a_day ?? 0, language, t),
+      }),
+    });
   }
   // Only what a meter in the energy settings counts: a sensor they leave
   // out is no part of the energy dashboard.
