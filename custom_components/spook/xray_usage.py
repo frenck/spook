@@ -1521,9 +1521,14 @@ def _async_calls(
         and entry.domain == script.DOMAIN
     }
     # `entity_id: all` runs every script loaded when it runs, but those its
-    # exclude block takes out.
+    # exclude block takes out. Not one that failed to load: Home Assistant
+    # passes over what is unavailable.
     every_script = (
-        {place_id for kind, place_id in usages.places if kind == script.DOMAIN}
+        {
+            place_id
+            for (kind, place_id), loaded in usages.places.items()
+            if kind == script.DOMAIN and not loaded.failed
+        }
         - place.calls_every_script_but
         if place.calls_every_script_but is not None
         else set()

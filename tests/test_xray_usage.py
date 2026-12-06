@@ -820,6 +820,32 @@ async def test_only_a_script_a_step_runs_is_called(
             False,
             id="exclude by area still reads as called",
         ),
+        pytest.param(
+            {
+                "target": {"entity_id": "script.start"},
+                "data": {
+                    "exclude": {"entity_id": "script.start"},
+                    "{{ 'exclude' }}": {"entity_id": "script.stop"},
+                },
+            },
+            ["script.start"],
+            False,
+            id="exclude a templated key may replace",
+        ),
+        pytest.param(
+            {
+                "target": {"entity_id": "script.start"},
+                "data": {
+                    "exclude": {
+                        "entity_id": "script.start",
+                        "{{ 'entity_id' }}": "script.stop",
+                    },
+                },
+            },
+            ["script.start"],
+            False,
+            id="exclude with a templated key of its own",
+        ),
     ],
 )
 async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
@@ -1001,6 +1027,27 @@ async def test_an_action_no_script_has_is_gone_though_its_entity_id_is_taken(
     reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
 
     assert reach["calls"] == [{"id": "script.ghost", "name": None, "known": False}]
+
+
+async def test_all_calls_no_script_that_failed_to_load(hass: HomeAssistant) -> None:
+    """Test `entity_id: all` passes over a script that failed to load, like Home Assistant."""
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "start": {"sequence": []},
+                "broken": {"sequence": [{"action": "not an action"}]},
+            }
+        },
+    )
+    await _calls(hass, [{"action": "script.turn_on", "target": {"entity_id": "all"}}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert usages.places[("script", "script.broken")].failed
+    assert [call["id"] for call in reach["calls"]] == ["script.start"]
 
 
 async def test_an_action_of_another_kind_in_the_script_domain_is_no_call(
