@@ -194,8 +194,11 @@ class OverkizLinks(LinkReader):
                 continue
 
             # Registered by the URL of the device its parts share
-            # (`components/overkiz/entity.py`).
-            registered = registry.async_get_device(identifiers={(OVERKIZ, base_url)})
+            # (`components/overkiz/entity.py`), per entry: a cloud and a local
+            # entry of the same box each have their own.
+            registered = registry.async_get_device_by_identifier(
+                (OVERKIZ, base_url), self.entry.entry_id
+            )
             if registered is None:
                 continue
 

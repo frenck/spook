@@ -213,6 +213,37 @@ async def test_what_is_left_out(hass: HomeAssistant, readers: XrayLinks) -> None
     ]
 
 
+async def test_a_box_with_a_cloud_and_a_local_entry(
+    hass: HomeAssistant, readers: XrayLinks
+) -> None:
+    """Test each entry of the same box names its own devices.
+
+    The same URL is registered once per entry: each entry's signals and
+    listening devices are its own, never the other entry's.
+    """
+    cloud = Overkiz(hass, _home())
+    local = Overkiz(hass, _home(), api_type="local")
+
+    found = await readers.async_read()
+
+    for overkiz in (cloud, local):
+        own = set(overkiz.devices.values())
+        signals = [
+            signal
+            for signal in found.signals
+            if signal.entry_id == overkiz.entry.entry_id
+        ]
+        assert signals
+        assert {signal.device for signal in signals} <= own
+        (source,) = (
+            source
+            for source in found.sources
+            if source.entry_id == overkiz.entry.entry_id
+        )
+        assert set(source.listen_only) <= own
+        assert source.listen_only
+
+
 async def test_listening_only_is_of_its_own_network(
     hass: HomeAssistant, readers: XrayLinks
 ) -> None:
