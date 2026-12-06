@@ -13,7 +13,7 @@ import type {
 } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import {
-  cardsBelow,
+  blocksBelow,
   hasBehind,
   hubLineY,
   hubOnlyLine,
@@ -400,16 +400,19 @@ describe("the picture's geometry", () => {
   it("says which cards are below the cut, and none once the last shows", () => {
     const bottoms = [100, 220, 340, 460];
     const atRest = { scale: 1, y: 0 };
-    expect(cardsBelow(bottoms, atRest, 250)).toEqual([2, 3]);
+    expect(blocksBelow(bottoms, atRest, 250)).toEqual([2, 3]);
 
     // Pans just far enough to show the next one whole, room under it.
     const dy = panToNext(bottoms[2]!, atRest, 250, 16);
     expect(dy).toBe(250 - 16 - 340);
     const panned = { scale: 1, y: dy };
-    expect(cardsBelow(bottoms, panned, 250)).toEqual([3]);
+    expect(blocksBelow(bottoms, panned, 250)).toEqual([3]);
 
     const atEnd = { scale: 1, y: 250 - 16 - 460 };
-    expect(cardsBelow(bottoms, atEnd, 250)).toEqual([]);
+    expect(blocksBelow(bottoms, atEnd, 250)).toEqual([]);
+
+    // A Behind card longer than every card is below the cut as well.
+    expect(blocksBelow([120, 700], { scale: 12 / 13, y: 0 }, 293)).toEqual([1]);
   });
 
   it("ends the box under a whole card, never through one", () => {

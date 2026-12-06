@@ -403,10 +403,10 @@ interface Placed {
 }
 
 /**
- * The cards not whole in view, below the box: by where each ends in the
+ * The blocks not whole in view, below the box: by where each ends in the
  * picture, where the picture is now, and how high the box is.
  */
-export const cardsBelow = (
+export const blocksBelow = (
   bottoms: readonly number[],
   view: Placed,
   boxHeight: number,
@@ -416,7 +416,7 @@ export const cardsBelow = (
   );
 
 /**
- * How far to move the picture up so the next card below shows whole, with
+ * How far to move the picture up so the next block below shows whole, with
  * `room` under it.
  */
 export const panToNext = (

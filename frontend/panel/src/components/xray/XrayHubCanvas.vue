@@ -38,7 +38,7 @@ import type { Icon } from "../../spook-icons";
 import { deviceIcon } from "../../xray-area-icons";
 import {
   type Block,
-  cardsBelow,
+  blocksBelow,
   hubLineY,
   hubOnlyLine,
   panToNext,
@@ -113,15 +113,19 @@ const cards = computed<Card[]>(() => {
       count: group.rows.length,
     }),
     text: t(`xray.uses.hub.groups.${group.key}.text`),
+    // A few, like every card: the list has every dashboard. A card that
+    // grows past the box would hide its own title on the way down.
     like:
       group.key === "shows"
-        ? new Intl.ListFormat(language.value, { type: "unit" }).format(
+        ? someNames(
             group.rows.map((row) =>
               t("xray.uses.hub.dashboard", {
                 name: row.place.name,
                 count: row.place.devices?.length ?? 0,
               }),
             ),
+            language.value,
+            t,
           )
         : t("xray.uses.hub.like", { names: placeNames(group.rows) }),
   }));
@@ -270,13 +274,24 @@ const {
 const boxHeight = computed(() => cut.value ?? roomSize.value.height);
 
 /** The cards below the box, not whole in view. */
+/**
+ * Where each block ends, top first: the cards and the Behind card, which
+ * can be the one that runs past the cut.
+ */
+const blockBottoms = computed(() =>
+  [behindBlock.value.bottom, ...cardBottoms.value].sort(
+    (one, other) => one - other,
+  ),
+);
+
+/** The blocks below the box, not whole in view. */
 const below = computed(() =>
   boxHeight.value === 0
     ? []
-    : cardsBelow(cardBottoms.value, view.value, boxHeight.value),
+    : blocksBelow(blockBottoms.value, view.value, boxHeight.value),
 );
 
-/** Moves the picture up just far enough to show the next card whole. */
+/** Moves the picture up just far enough to show the next block whole. */
 const showNext = () => {
   const next = below.value[0];
   if (next === undefined) {
@@ -284,7 +299,7 @@ const showNext = () => {
   }
   panBy(
     0,
-    panToNext(cardBottoms.value[next]!, view.value, boxHeight.value, CUT_ROOM),
+    panToNext(blockBottoms.value[next]!, view.value, boxHeight.value, CUT_ROOM),
   );
 };
 

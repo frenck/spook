@@ -263,6 +263,26 @@ describe("a hub under the Who uses it lens", () => {
     expect(side).not.toContain("not_behind_unnamed");
   });
 
+  it("names a few dashboards in the picture, and every one in the list", async () => {
+    const { hass, state } = home();
+    const boards = ["a", "b", "c", "d", "e", "f"];
+    state.xrayImpact.behind.uses.dashboard = boards.map((id) =>
+      place(`board_${id}`, { roles: ["shows"], devices: ["lamp0"] }),
+    );
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/device/stick?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+
+    const card = wrapper.find("[data-xray-hub-card=shows]").text();
+    expect(card).toContain("xray.uses.hub.and_others");
+    expect(card).not.toContain('"name":"Board_d"');
+    expect(wrapper.findAll("[data-xray-hub-section=shows] li")).toHaveLength(
+      boards.length,
+    );
+  });
+
   it("keeps the lens and the view on the way up to its room", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
