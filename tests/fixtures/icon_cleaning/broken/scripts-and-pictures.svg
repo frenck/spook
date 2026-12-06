@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" onload="alert(1)">
+  <script>alert(document.cookie)</script>
+  <foreignObject width="24" height="24"><div xmlns="http://www.w3.org/1999/xhtml">hello</div></foreignObject>
+  <image href="https://example.com/tracker.png" width="24" height="24"/>
+  <a href="javascript:alert(1)"><path d="M12 2L2 22h20z" onclick="alert(2)"/></a>
+  <animate attributeName="opacity" from="0" to="1" dur="1s"/>
+</svg>

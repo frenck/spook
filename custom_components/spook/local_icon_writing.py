@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, replace
+import stat
 from typing import TYPE_CHECKING, Final
 from xml.etree import ElementTree as ET
 from xml.parsers import expat
@@ -39,6 +40,7 @@ from .local_icons import (
     KEYWORDS,
     LOCAL_ICONS_FOLDER,
     MAX_FILE_SIZE,
+    MAX_ICONS,
     METADATA,
     LocalIcon,
     LocalIcons,
@@ -63,6 +65,12 @@ NAME_TAKEN: Final = "name_taken"
 INVALID_NAME: Final = "invalid_name"
 TOO_BIG: Final = "too_big"
 NOT_WRITTEN: Final = "not_written"
+TOO_MANY: Final = "too_many"
+FOLDER: Final = "folder"
+
+# What a file that an icon takes the place of is kept as, next to it. The
+# reader passes over it: it does not end in `.svg`.
+SET_ASIDE_SUFFIX: Final = ".original"
 
 # One change at a time, from the panel or an agent: a rename that checks a
 # name is free, while another takes it, would put two icons on one name.
@@ -365,6 +373,154 @@ def _delete_file(file: Path) -> None:
     except OSError as err:
         msg = f"Spook could not remove {file.name}: {err.strerror}"
         raise LocalIconWriteError(NOT_WRITTEN, msg) from err
+
+
+def folder_file(folder: Path, file_name: str) -> Path:
+    """Return a file in the folder by its name, never one outside of it."""
+    if (
+        not file_name
+        or "/" in file_name
+        or "\\" in file_name
+        or file_name in {".", ".."}
+    ):
+        msg = f"{file_name} is not a file in {LOCAL_ICONS_FOLDER}."
+        raise LocalIconWriteError(NOT_FOUND, msg)
+    return folder / file_name
+
+
+def _set_aside(file: Path) -> Path:
+    """Return a free name to keep a file under, like `boat.svg.original`."""
+    candidate = file.with_name(file.name + SET_ASIDE_SUFFIX)
+    number = 2
+    while candidate.exists() or candidate.is_symlink():
+        candidate = file.with_name(f"{file.name}{SET_ASIDE_SUFFIX}.{number}")
+        number += 1
+    return candidate
+
+
+def _create_file(
+    folder: Path, file_name: str, content: bytes, replaces_file: str | None
+) -> None:
+    """Write a new icon's file, in place of another file if asked.
+
+    In the executor. The file it takes the place of is kept next to it, and
+    put back when the new one cannot be written.
+    """
+    if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+        msg = f"{LOCAL_ICONS_FOLDER} is not a folder Spook writes in."
+        raise LocalIconWriteError(FOLDER, msg)
+    folder.mkdir(parents=True, exist_ok=True)
+
+    target = folder / file_name
+    try:
+        existing = target.lstat()
+    except FileNotFoundError:
+        existing = None
+    # Never through a link, to somewhere outside the folder.
+    if existing is not None and not stat.S_ISREG(existing.st_mode):
+        msg = f"{target.name} is not a plain file."
+        raise LocalIconWriteError(NAME_TAKEN, msg)
+
+    original = folder_file(folder, replaces_file) if replaces_file else None
+    kept: Path | None = None
+    if original is not None:
+        if original.is_symlink() or not original.is_file():
+            msg = f"{replaces_file} is not in {LOCAL_ICONS_FOLDER} anymore."
+            raise LocalIconWriteError(NOT_FOUND, msg)
+        kept = _set_aside(original)
+        original.rename(kept)
+
+    try:
+        write_icon_file(target, content)
+    except LocalIconWriteError:
+        if kept is not None and original is not None:
+            kept.rename(original)
+        raise
+
+
+def _check_new_name(  # pylint: disable=too-many-arguments
+    found: LocalIcons,
+    name: str,
+    content: bytes,
+    *,
+    overwrite: bool,
+    replaces_file: str | None,
+) -> None:
+    """Refuse a new icon that cannot be written under this name."""
+    if not is_icon_name(name):
+        msg = (
+            f"{name} is not a name an icon can have: lower case letters, "
+            "digits, and hyphens between words."
+        )
+        raise LocalIconWriteError(INVALID_NAME, msg)
+    if len(content) > MAX_FILE_SIZE:
+        msg = f"An icon can be {MAX_FILE_SIZE // 1024} KB at most."
+        raise LocalIconWriteError(TOO_BIG, msg)
+    try:
+        parse_icon(content)
+    except UnusableIconError as err:
+        msg = f"Spook would write a file it cannot read back: {err}."
+        raise LocalIconWriteError(NOT_WRITTEN, msg) from err
+
+    if replaces_file is not None and replaces_file not in found.unusable:
+        msg = f"{replaces_file} is not in {LOCAL_ICONS_FOLDER} anymore."
+        raise LocalIconWriteError(NOT_FOUND, msg)
+
+    # An old name of another icon still draws that one: never replaced.
+    if name in found.aliases:
+        msg = (
+            f"{name} is an old name of {found.aliases[name]}, and still "
+            "draws that icon."
+        )
+        raise LocalIconWriteError(NAME_TAKEN, msg)
+
+    own_file = f"{name}.svg"
+    taken = name in found.icons or any(
+        file.lower() == own_file and file != replaces_file for file in found.unusable
+    )
+    if taken and not overwrite:
+        msg = f"There is an icon {name} already."
+        raise LocalIconWriteError(NAME_TAKEN, msg)
+
+    adds_one = name not in found.icons and replaces_file is None
+    if adds_one and len(found.icons) >= MAX_ICONS:
+        msg = f"{LOCAL_ICONS_FOLDER} holds {MAX_ICONS} icons, as many as it can."
+        raise LocalIconWriteError(TOO_MANY, msg)
+
+
+async def async_create_local_icon(
+    hass: HomeAssistant,
+    name: str,
+    content: bytes,
+    *,
+    overwrite: bool = False,
+    replaces_file: str | None = None,
+) -> LocalIcon:
+    """Write a new `my:` icon, and return it as the folder has it after.
+
+    `overwrite` writes over an icon of that name. `replaces_file` is a file in
+    the folder that Spook cannot use, which this one takes the place of: it
+    is kept next to it, as `<file>.original`. Raises `LocalIconWriteError`
+    with why, for an icon that is not written.
+    """
+    async with _lock(hass):
+        found = await async_get_local_icons(hass)
+        _check_new_name(
+            found, name, content, overwrite=overwrite, replaces_file=replaces_file
+        )
+
+        reader = hass.data[DATA_LOCAL_ICONS]
+        # Over the file the icon has, like `boat.SVG`, not next to it.
+        file_name = found.files.get(name, f"{name}.svg")
+        await hass.async_add_executor_job(
+            _create_file, reader.folder, file_name, content, replaces_file
+        )
+        found = await _async_read_again(hass)
+
+    if (icon := found.icons.get(name)) is None:
+        msg = f"Spook wrote {name}.svg, but cannot read it back."
+        raise LocalIconWriteError(NOT_WRITTEN, msg)
+    return icon
 
 
 def _lock(hass: HomeAssistant) -> asyncio.Lock:

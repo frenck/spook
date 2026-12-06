@@ -9,6 +9,11 @@
  * Your own `my:` icons can change from their detail: keywords, name,
  * delete. Every other set is only to look at.
  *
+ * SVG files dropped anywhere on the tab, or picked, become yours: Spook
+ * cleans them, and saves them in `spook/icons/` as `my:` icons. A file
+ * there that Spook cannot use gets cleaned up the same way, opened by
+ * `?clean=<file>`, which is where its repair sends you.
+ *
  * Thousands of icons, so the grid is virtual: only the rows on screen
  * exist. The search, the set and the icon that is open are in the address,
  * so a search is a link.
@@ -25,9 +30,11 @@ import {
 import { useRoute, useRouter, type LocationQueryValue } from "vue-router";
 import HomeAssistantIcon from "../components/HomeAssistantIcon.vue";
 import IconDetail from "../components/IconDetail.vue";
+import IconUploads from "../components/IconUploads.vue";
 import PanelCard from "../components/PanelCard.vue";
 import { useIconBrowser } from "../composables/icon-browser";
 import { useStrings } from "../composables/strings";
+import type { ExistingIcons } from "../icon-uploads";
 import { useHass } from "../hass";
 import { canDraw } from "../home-assistant-icons";
 import {
@@ -168,6 +175,45 @@ const notDrawn = computed(
     !canDraw(`${LOCAL_PREFIX}:${local.value!.icons[0]!.name}`),
 );
 
+// Adding your own: files dropped anywhere on the tab go to the upload card.
+const uploads = useTemplateRef<InstanceType<typeof IconUploads>>("uploads");
+const existing = computed<ExistingIcons>(() => ({
+  icons: local.value?.icons.map((icon) => icon.name) ?? [],
+  files: local.value?.unusable.map((file) => file.file) ?? [],
+  aliases: Object.fromEntries(
+    (local.value?.icons ?? []).flatMap((icon) =>
+      (icon.aliases ?? []).map((alias) => [alias, icon.name]),
+    ),
+  ),
+}));
+const cleanFile = computed(() => textOf(route.query.clean) || undefined);
+
+const carriesFiles = (event: DragEvent) =>
+  event.dataTransfer?.types.includes("Files") ?? false;
+const onDragOver = (event: DragEvent) => {
+  if (carriesFiles(event)) {
+    event.preventDefault();
+  }
+};
+const onDrop = (event: DragEvent) => {
+  if (!carriesFiles(event)) {
+    return;
+  }
+
+  event.preventDefault();
+  void uploads.value?.add([...(event.dataTransfer?.files ?? [])]);
+};
+
+const cleanUp = (file: string) => {
+  replaceQuery({ clean: file });
+  void nextTick(() =>
+    uploads.value?.$el?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "start",
+    }),
+  );
+};
+
 // The grid: as many columns as fit, every row the same height.
 const gridBox = useTemplateRef<HTMLElement>("gridBox");
 const scrollArea = useTemplateRef<{
@@ -258,7 +304,7 @@ const onKey = (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-4" @dragover="onDragOver" @drop="onDrop">
     <p class="text-sm text-muted">{{ t("icons_page.intro") }}</p>
 
     <UAlert
@@ -297,12 +343,33 @@ const onKey = (event: KeyboardEvent) => {
             {{ file.file }}
           </p>
           <p class="mt-0.5 text-[13px]/snug text-muted">{{ file.reason }}</p>
-          <p class="mt-1 text-xs text-dimmed">
-            {{ t("icons_page.unusable.meant", { icon: file.icon }) }}
-          </p>
+          <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-dimmed">
+              {{ t("icons_page.unusable.meant", { icon: file.icon }) }}
+            </p>
+            <UButton
+              size="xs"
+              color="neutral"
+              variant="outline"
+              icon="i-mdi-auto-fix"
+              :data-clean-up="file.file"
+              @click="cleanUp(file.file)"
+            >
+              {{ t("icons_page.unusable.clean_up") }}
+            </UButton>
+          </div>
         </li>
       </ul>
     </PanelCard>
+
+    <IconUploads
+      ref="uploads"
+      :existing="existing"
+      :folder="local?.folder ?? FOLDER"
+      :clean-file="cleanFile"
+      @saved="readLocal"
+      @cleaned="replaceQuery({ clean: undefined })"
+    />
 
     <p
       v-if="local && !local.folder_exists"

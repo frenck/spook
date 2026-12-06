@@ -1,0 +1,191 @@
+{
+  "broken/billion-laughs.svg": {
+    "refused": "entities"
+  },
+  "broken/draws-nothing.svg": {
+    "refused": "nothing"
+  },
+  "broken/empty.svg": {
+    "refused": "not_svg"
+  },
+  "broken/external-entity.svg": {
+    "refused": "entities"
+  },
+  "broken/html-page.svg": {
+    "refused": "not_svg"
+  },
+  "broken/picture-renamed.svg": {
+    "refused": "not_svg"
+  },
+  "broken/scripts-and-pictures.svg": {
+    "notes": ["dropped"],
+    "light_layer": false
+  },
+  "broken/stylesheet-import.svg": {
+    "refused": "style"
+  },
+  "broken/text-label.svg": {
+    "refused": "text"
+  },
+  "broken/truncated.svg": {
+    "refused": "not_svg"
+  },
+  "broken/use-from-elsewhere.svg": {
+    "refused": "external"
+  },
+  "exports/figma-fluent-emoji-ghost-flat.svg": {
+    "notes": ["colors", "fitted", "knocked_out"],
+    "light_layer": false
+  },
+  "exports/figma-fluent-emoji-ghost-high-contrast.svg": {
+    "notes": ["fitted"],
+    "light_layer": false
+  },
+  "exports/figma-fluent-emoji-house-color.svg": {
+    "notes": ["colors", "filter", "fitted", "gradient", "outlined"],
+    "light_layer": false
+  },
+  "exports/figma-fluent-emoji-light-bulb-high-contrast.svg": {
+    "notes": ["fitted"],
+    "light_layer": false
+  },
+  "exports/figma-fluent-lightbulb.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "exports/figma-fluent-snowflake.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "exports/illustrator-mdi-2209-file.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "exports/inkscape-mdi-6814-water-pump-no-drop.svg": {
+    "notes": ["colors", "knocked_out", "outlined"],
+    "light_layer": false
+  },
+  "exports/inkscape-mdi-7532-tree.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "exports/mdi-4524-archive-outline-no-namespace.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "exports/mdi-7397-domain-arrow-right.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "exports/mdi-7549-door-closed-unlock.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "exports/svgedit-mdi-7532-field.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/bi--lightbulb-fill.svg": {
+    "notes": ["fitted"],
+    "light_layer": false
+  },
+  "iconify/carbon--temperature.svg": {
+    "notes": ["fitted"],
+    "light_layer": false
+  },
+  "iconify/fa6-solid--fan.svg": {
+    "notes": ["fitted"],
+    "light_layer": false
+  },
+  "iconify/fluent--lightbulb-24-regular.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/fluent-emoji-flat--ghost.svg": {
+    "notes": ["colors", "fitted", "knocked_out"],
+    "light_layer": false
+  },
+  "iconify/game-icons--ghost.svg": {
+    "notes": ["fitted"],
+    "light_layer": false
+  },
+  "iconify/heroicons--bolt-solid.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/heroicons--fire.svg": {
+    "notes": ["outlined"],
+    "light_layer": false
+  },
+  "iconify/iconoir--air-conditioner.svg": {
+    "notes": ["outlined"],
+    "light_layer": false
+  },
+  "iconify/line-md--lightbulb-twotone.svg": {
+    "refused": "dashes"
+  },
+  "iconify/lucide--house.svg": {
+    "notes": ["outlined"],
+    "light_layer": false
+  },
+  "iconify/lucide--thermometer.svg": {
+    "notes": ["outlined"],
+    "light_layer": false
+  },
+  "iconify/material-symbols--heat-pump.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/material-symbols--mode-fan-outline.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/mdi--home.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/mingcute--fan-line.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/noto--house.svg": {
+    "notes": ["colors", "fitted", "knocked_out"],
+    "light_layer": false
+  },
+  "iconify/ph--fan-fill.svg": {
+    "notes": ["fitted"],
+    "light_layer": false
+  },
+  "iconify/ph--lightbulb-duotone.svg": {
+    "notes": ["fitted", "light_layer"],
+    "light_layer": true
+  },
+  "iconify/ph--lightbulb.svg": {
+    "notes": ["fitted"],
+    "light_layer": false
+  },
+  "iconify/ri--home-wifi-line.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/simple-icons--homeassistant.svg": {
+    "notes": [],
+    "light_layer": false
+  },
+  "iconify/solar--lightbulb-bold-duotone.svg": {
+    "notes": ["light_layer"],
+    "light_layer": true
+  },
+  "iconify/tabler--air-conditioning.svg": {
+    "notes": ["outlined"],
+    "light_layer": false
+  },
+  "iconify/tabler--bulb.svg": {
+    "notes": ["outlined"],
+    "light_layer": false
+  },
+  "iconify/twemoji--ghost.svg": {
+    "notes": ["colors", "fitted", "knocked_out"],
+    "light_layer": false
+  }
+}
