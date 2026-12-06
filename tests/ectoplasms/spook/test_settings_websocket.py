@@ -34,9 +34,10 @@ from custom_components.spook.settings import (
 )
 
 from tests.bare_spook_helpers import bare_spook
+from tests.websocket_helpers import next_event, nothing_sent, subscribe_to_events
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+    from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
 
@@ -72,36 +73,6 @@ def fixture_set_up_spook(
     return bare_spook(hass, monkeypatch)
 
 
-async def _subscribe(client: MockHAClientWebSocket) -> int:
-    """Subscribe, check Home Assistant took it, and return its message ID."""
-    await client.send_json_auto_id({"type": SUBSCRIBE})
-    response = await client.receive_json()
-
-    assert response["success"], response
-    return response["id"]
-
-
-async def _next_event(client: MockHAClientWebSocket, msg_id: int) -> dict[str, Any]:
-    """Return the next event of the subscription, which has to be on its way.
-
-    A ping goes after it, answered in order: an event that never comes fails
-    the test on the pong, instead of waiting for it forever.
-    """
-    await client.send_json_auto_id({"type": "ping"})
-    message = await client.receive_json()
-
-    assert message["type"] == "event", f"no event was on its way: {message}"
-    assert message["id"] == msg_id
-    assert (await client.receive_json())["type"] == "pong"
-    return message["event"]
-
-
-async def _nothing_sent(client: MockHAClientWebSocket) -> bool:
-    """Return whether nothing was sent since the last message read."""
-    await client.send_json_auto_id({"type": "ping"})
-    return (await client.receive_json())["type"] == "pong"
-
-
 async def test_every_user_follows_the_settings(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
@@ -114,14 +85,14 @@ async def test_every_user_follows_the_settings(
     """
     await set_up_spook()
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    msg_id = await _subscribe(client)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
 
-    assert await _next_event(client, msg_id) == _settings(low_battery_level=20)
+    assert await next_event(client, msg_id) == _settings(low_battery_level=20)
 
     async_get_settings(hass).async_set_numbers({LOW_BATTERY_LEVEL: 35})
     await hass.async_block_till_done()
 
-    assert await _next_event(client, msg_id) == _settings(low_battery_level=35)
+    assert await next_event(client, msg_id) == _settings(low_battery_level=35)
 
 
 async def test_an_administrator_sets_the_low_battery_level(
@@ -130,8 +101,8 @@ async def test_an_administrator_sets_the_low_battery_level(
     """Test the answer holds every setting as it is now, and followers hear it."""
     await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     await client.send_json_auto_id({"type": UPDATE, "low_battery_level": SET_LEVEL})
 
@@ -153,8 +124,8 @@ async def test_several_settings_are_one_change(
     """Test settings asked together are set together, and heard about once."""
     await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     await client.send_json_auto_id(
         {
@@ -169,7 +140,7 @@ async def test_several_settings_are_one_change(
     )
     assert (await client.receive_json())["event"] == expected
     assert (await client.receive_json())["result"] == expected
-    assert await _nothing_sent(client)
+    assert await nothing_sent(client)
 
 
 async def test_an_administrator_switches_discovery_off(
@@ -178,8 +149,8 @@ async def test_an_administrator_switches_discovery_off(
     """Test discovery is on until switched off, and followers hear the flip."""
     await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    assert (await _next_event(client, msg_id))["settings"]["discovery"] is True
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    assert (await next_event(client, msg_id))["settings"]["discovery"] is True
 
     await client.send_json_auto_id({"type": UPDATE, "discovery": False})
 
@@ -196,8 +167,8 @@ async def test_a_number_and_a_switch_are_one_change(
     """Test a number and a switch asked together are heard about once."""
     await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     await client.send_json_auto_id(
         {"type": UPDATE, "low_battery_level": SET_LEVEL, "discovery": False}
@@ -206,7 +177,7 @@ async def test_a_number_and_a_switch_are_one_change(
     expected = _settings(low_battery_level=SET_LEVEL, discovery=False)
     assert (await client.receive_json())["event"] == expected
     assert (await client.receive_json())["result"] == expected
-    assert await _nothing_sent(client)
+    assert await nothing_sent(client)
 
 
 async def test_a_number_and_a_text_are_one_change(
@@ -215,8 +186,8 @@ async def test_a_number_and_a_text_are_one_change(
     """Test a number and a text asked together are heard about once, as one."""
     await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     await client.send_json_auto_id(
         {
@@ -229,7 +200,7 @@ async def test_a_number_and_a_text_are_one_change(
     expected = _settings(low_battery_level=SET_LEVEL, browser_tab_title="Beach house")
     assert (await client.receive_json())["event"] == expected
     assert (await client.receive_json())["result"] == expected
-    assert await _nothing_sent(client)
+    assert await nothing_sent(client)
 
 
 @pytest.mark.parametrize("switch", [0, 1, "off", "false", None])
@@ -277,14 +248,14 @@ async def test_nothing_asked_changes_nothing(
     """Test an update without a setting answers, and nobody hears a change."""
     await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     await client.send_json_auto_id({"type": UPDATE})
     response = await client.receive_json()
 
     assert response["result"] == _settings(low_battery_level=20)
-    assert await _nothing_sent(client)
+    assert await nothing_sent(client)
 
 
 @pytest.mark.parametrize("level", [0, 100, 20.5, "30", True, None])
@@ -319,8 +290,8 @@ async def test_an_administrator_sets_a_browser_tab_title_and_icon(
     await set_up_spook()
     image_id = await upload()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     await client.send_json_auto_id(
         {
@@ -454,25 +425,25 @@ async def test_an_unload_ends_it_and_says_so(
     """
     entry = await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.NOT_LOADED
 
-    assert await _next_event(client, msg_id) == {"not_loaded": True}
+    assert await next_event(client, msg_id) == {"not_loaded": True}
 
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    new_id = await _subscribe(client)
-    assert await _next_event(client, new_id) == _settings(low_battery_level=20)
+    new_id = await subscribe_to_events(client, SUBSCRIBE)
+    assert await next_event(client, new_id) == _settings(low_battery_level=20)
 
     async_get_settings(hass).async_set_numbers({LOW_BATTERY_LEVEL: 40})
     await hass.async_block_till_done()
 
-    assert await _next_event(client, new_id) == _settings(low_battery_level=40)
-    assert await _nothing_sent(client)
+    assert await next_event(client, new_id) == _settings(low_battery_level=40)
+    assert await nothing_sent(client)
 
 
 async def test_the_frontend_types_match(hass: HomeAssistant) -> None:

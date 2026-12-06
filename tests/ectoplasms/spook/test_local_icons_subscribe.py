@@ -25,10 +25,11 @@ from custom_components.spook.local_icon_writing import (
 )
 
 from tests.bare_spook_helpers import bare_spook
+from tests.websocket_helpers import next_event, nothing_sent, subscribe_to_events
 
 if TYPE_CHECKING:
     from pathlib import Path
-    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+    from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
 
@@ -67,36 +68,6 @@ def fixture_set_up_spook(
     return bare_spook(hass, monkeypatch)
 
 
-async def _subscribe(client: MockHAClientWebSocket) -> int:
-    """Subscribe, check Home Assistant took it, and return its message ID."""
-    await client.send_json_auto_id({"type": SUBSCRIBE})
-    response = await client.receive_json()
-
-    assert response["success"], response
-    return response["id"]
-
-
-async def _next_event(client: MockHAClientWebSocket, msg_id: int) -> dict[str, Any]:
-    """Return the next event of the subscription, which has to be on its way.
-
-    A ping goes after it, answered in order: an event that never comes fails
-    the test on the pong, instead of waiting for it forever.
-    """
-    await client.send_json_auto_id({"type": "ping"})
-    message = await client.receive_json()
-
-    assert message["type"] == "event", f"no event was on its way: {message}"
-    assert message["id"] == msg_id
-    assert (await client.receive_json())["type"] == "pong"
-    return message["event"]
-
-
-async def _nothing_sent(client: MockHAClientWebSocket) -> bool:
-    """Return whether nothing was sent since the last message read."""
-    await client.send_json_auto_id({"type": "ping"})
-    return (await client.receive_json())["type"] == "pong"
-
-
 async def _wait_out(hass: HomeAssistant, seconds: float) -> None:
     """Let this much time go by, and what it set off run.
 
@@ -120,25 +91,25 @@ async def test_every_user_follows_a_rename(
     """
     await set_up_spook()
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    msg_id = await _subscribe(client)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
 
-    assert await _next_event(client, msg_id) == {"icons": [_BOAT_ICON, _SHED_ICON]}
+    assert await next_event(client, msg_id) == {"icons": [_BOAT_ICON, _SHED_ICON]}
 
     await async_change_local_icon(hass, "boat", LocalIconChange(new_name="sailboat"))
     await hass.async_block_till_done()
 
     # Not yet: a change waits a moment for the next one.
-    assert await _nothing_sent(client)
+    assert await nothing_sent(client)
 
     await _wait_out(hass, SEND_AFTER)
 
-    assert await _next_event(client, msg_id) == {
+    assert await next_event(client, msg_id) == {
         "icons": [
             {**_BOAT_ICON, "name": "sailboat", "aliases": ["boat"]},
             _SHED_ICON,
         ]
     }
-    assert await _nothing_sent(client)
+    assert await nothing_sent(client)
 
 
 async def test_changes_close_together_are_one_event(
@@ -147,18 +118,18 @@ async def test_changes_close_together_are_one_event(
     """Test a few writes in a row send the set once, as it is after them."""
     await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     await async_change_local_icon(hass, "boat", LocalIconChange(keywords=("sea",)))
     await async_delete_local_icon(hass, "shed")
     await hass.async_block_till_done()
     await _wait_out(hass, SEND_AFTER)
 
-    assert await _next_event(client, msg_id) == {
+    assert await next_event(client, msg_id) == {
         "icons": [{**_BOAT_ICON, "keywords": ["sea"]}]
     }
-    assert await _nothing_sent(client)
+    assert await nothing_sent(client)
 
 
 async def test_a_file_dropped_in_the_folder_is_sent(
@@ -174,14 +145,14 @@ async def test_a_file_dropped_in_the_folder_is_sent(
     """
     await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     await hass.async_add_executor_job((folder / "ball.svg").write_text, _BALL, "utf-8")
     await _wait_out(hass, timedelta(minutes=1).total_seconds())
     await _wait_out(hass, timedelta(minutes=1).total_seconds() + SEND_AFTER)
 
-    assert await _nothing_sent(client)
+    assert await nothing_sent(client)
 
     await hass.async_add_executor_job(
         (folder / "anchor.svg").write_text,
@@ -191,7 +162,7 @@ async def test_a_file_dropped_in_the_folder_is_sent(
     await _wait_out(hass, timedelta(minutes=2).total_seconds())
     await _wait_out(hass, timedelta(minutes=2).total_seconds() + SEND_AFTER)
 
-    assert await _next_event(client, msg_id) == {
+    assert await next_event(client, msg_id) == {
         "icons": [
             {**_BOAT_ICON, "name": "anchor", "path": "M3 21h20l-3-6H5z"},
             _BOAT_ICON,
@@ -210,14 +181,14 @@ async def test_an_unload_ends_it_and_says_so(
     """
     entry = await set_up_spook()
     client = await hass_ws_client(hass)
-    msg_id = await _subscribe(client)
-    await _next_event(client, msg_id)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    await next_event(client, msg_id)
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.NOT_LOADED
 
-    assert await _next_event(client, msg_id) == {"not_loaded": True}
+    assert await next_event(client, msg_id) == {"not_loaded": True}
 
     await client.send_json_auto_id({"type": SUBSCRIBE})
     response = await client.receive_json()
@@ -225,7 +196,7 @@ async def test_an_unload_ends_it_and_says_so(
 
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    new_id = await _subscribe(client)
+    new_id = await subscribe_to_events(client, SUBSCRIBE)
 
-    assert await _next_event(client, new_id) == {"icons": [_BOAT_ICON, _SHED_ICON]}
-    assert await _nothing_sent(client)
+    assert await next_event(client, new_id) == {"icons": [_BOAT_ICON, _SHED_ICON]}
+    assert await nothing_sent(client)
