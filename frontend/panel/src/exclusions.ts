@@ -1,5 +1,5 @@
 /**
- * The exclusions page without the page: what Spook keeps out, by kind, with
+ * What Spook skips, without the page: what it keeps out, by kind, with
  * the names Home Assistant shows for it. On Spook's own list, by its label,
  * or both. And what could go on the list, for the dialog that puts it
  * there. Plain functions, so the tests need no Home Assistant.

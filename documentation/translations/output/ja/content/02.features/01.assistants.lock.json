@@ -50,8 +50,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "11267d233b1eeb08",
-      "source": "f2d810a9a75bc6f8",
+      "hash": "ba2098e31d9ede97",
+      "source": "b7b0168324a13ae5",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -89,7 +89,7 @@
         "optional": "任意",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-06"
     },
     {

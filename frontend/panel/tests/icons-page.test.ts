@@ -5,6 +5,9 @@ import {
   columnsFor,
   filterIcons,
   iconSetsOf,
+  isIconName,
+  tidyIconName,
+  tidyKeyword,
   tileAfterKey,
 } from "../src/icon-browser";
 import { loadIconOptions } from "../src/home-assistant-icons";
@@ -34,7 +37,8 @@ const withOwnIcons = () => {
   home.state.localIcons = {
     folder: "spook/icons",
     folder_exists: true,
-    icons: [BOAT, SHED],
+    // A copy: a test that renames one changes it.
+    icons: structuredClone([BOAT, SHED]),
     unusable: [
       {
         file: "Big Boat.svg",
@@ -328,7 +332,7 @@ describe("the Icons tab", () => {
     wrapper.unmount();
   });
 
-  it("draws your own icon from the folder, and says it has no keywords yet", async () => {
+  it("draws your own icon from the folder, with its keywords to change", async () => {
     const { wrapper } = await mountPanel(
       withOwnIcons().hass,
       "/icons?icon=my:garden-shed",
@@ -344,7 +348,129 @@ describe("the Icons tab", () => {
         path.getAttribute("d"),
       ),
     ).toEqual(["M0 0z", "M1 1z"]);
-    expect(document.body.querySelector("[data-no-keywords]")).not.toBeNull();
+    expect(
+      document.body.querySelector("[data-local-icon-editor]"),
+    ).not.toBeNull();
+    expect(document.body.querySelector("[data-keywords-input]")).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  it("changes nothing of an icon of another set", async () => {
+    const { wrapper } = await mountPanel(
+      withOwnIcons().hass,
+      "/icons?icon=spook:ghost",
+    );
+    await flushPromises();
+
+    expect(document.body.querySelector("[data-local-icon-editor]")).toBeNull();
+    expect(document.body.querySelector("[data-rename-start]")).toBeNull();
+    expect(document.body.querySelector("[data-delete]")).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("searches your own icons by their keywords", async () => {
+    const home = withOwnIcons();
+    home.state.localIcons.icons[0]!.keywords = ["sailing"];
+    const { wrapper } = await mountPanel(home.hass, "/icons?q=sailing&set=my");
+    await flushPromises();
+
+    expect(wrapper.find("[data-count]").text()).toBe(
+      text("icons_page.count", { count: "1" }),
+    );
+    wrapper.unmount();
+  });
+
+  it("renames your own icon, and keeps it open under its new name", async () => {
+    const home = withOwnIcons();
+    const { wrapper, router } = await mountPanel(
+      home.hass,
+      "/icons?icon=my:boat",
+    );
+    await flushPromises();
+
+    document.body
+      .querySelector<HTMLButtonElement>("[data-rename-start]")!
+      .click();
+    await flushPromises();
+    const input = document.body.querySelector<HTMLInputElement>(
+      "[data-name-input] input, input[data-name-input]",
+    )!;
+    input.value = "Sail Boat";
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+    document.body.querySelector<HTMLButtonElement>("[data-save-name]")!.click();
+    await flushPromises();
+
+    expect(home.hass.callWS).toHaveBeenCalledWith({
+      type: "spook/local_icons/update",
+      name: "boat",
+      new_name: "sail-boat",
+    });
+    expect(router.currentRoute.value.query.icon).toBe("my:sail-boat");
+    expect(
+      document.body.querySelector("[data-icon-name]")?.textContent?.trim(),
+    ).toBe("my:sail-boat");
+    const aliases = document.body.querySelector("[data-aliases]");
+    expect(aliases?.textContent).toContain("my:boat");
+    wrapper.unmount();
+  });
+
+  it("deletes your own icon only after asking", async () => {
+    const home = withOwnIcons();
+    const { wrapper, router } = await mountPanel(
+      home.hass,
+      "/icons?icon=my:boat",
+    );
+    await flushPromises();
+
+    document.body.querySelector<HTMLButtonElement>("[data-delete]")!.click();
+    await flushPromises();
+    expect(home.hass.callWS).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "spook/local_icons/delete" }),
+    );
+
+    document.body.querySelector<HTMLButtonElement>("[data-go]")!.click();
+    await flushPromises();
+
+    expect(home.hass.callWS).toHaveBeenCalledWith({
+      type: "spook/local_icons/delete",
+      name: "boat",
+    });
+    expect(router.currentRoute.value.query.icon).toBeUndefined();
+    expect(home.state.localIcons.icons.map((icon) => icon.name)).toEqual([
+      "garden-shed",
+    ]);
+    wrapper.unmount();
+  });
+
+  it("says why a rename was refused", async () => {
+    const home = withOwnIcons();
+    home.state.refuseLocalIconChange = {
+      code: "name_taken",
+      message: "There is an icon garden-shed already.",
+    };
+    const { wrapper } = await mountPanel(home.hass, "/icons?icon=my:boat");
+    await flushPromises();
+
+    document.body
+      .querySelector<HTMLButtonElement>("[data-rename-start]")!
+      .click();
+    await flushPromises();
+    const input = document.body.querySelector<HTMLInputElement>(
+      "[data-name-input] input, input[data-name-input]",
+    )!;
+    input.value = "garden-shed";
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+    document.body.querySelector<HTMLButtonElement>("[data-save-name]")!.click();
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(
+      text("icons_page.mine.refusals.name_taken"),
+    );
+    expect(
+      document.body.querySelector("[data-icon-name]")?.textContent?.trim(),
+    ).toBe("my:boat");
     wrapper.unmount();
   });
 
@@ -380,5 +506,21 @@ describe("the Icons tab", () => {
     expect(document.body.querySelector("[data-icon-name]")).toBeNull();
     expect(router.currentRoute.value.query.q).toBe("ghost");
     wrapper.unmount();
+  });
+});
+
+describe("names and keywords of your own icons", () => {
+  it("turns what is typed into a name an icon can have", () => {
+    expect(tidyIconName("Garden Shed")).toBe("garden-shed");
+    expect(tidyIconName("  my:Sail_Boat 2 ")).toBe("sail-boat-2");
+    expect(tidyIconName("!!!")).toBe("");
+    expect(isIconName("garden-shed")).toBe(true);
+    expect(isIconName("garden--shed")).toBe(false);
+    expect(isIconName("")).toBe(false);
+  });
+
+  it("writes a keyword of more words the way the picker finds it", () => {
+    expect(tidyKeyword(" Heat  Pump ")).toBe("heat-pump");
+    expect(tidyKeyword("boat")).toBe("boat");
   });
 });

@@ -32,6 +32,8 @@ export interface BrowsedIcon extends IconOption {
   name: string;
   /** How to draw it, when the tab has that already: the `my:` icons. */
   drawn?: IconDrawing;
+  /** The names a `my:` icon had before, which still draw it. */
+  aliases?: string[];
 }
 
 /** A set, and how many icons it has. */
@@ -40,13 +42,18 @@ export interface IconSetCount {
   count: number;
 }
 
-const browsed = (option: IconOption, drawn?: IconDrawing): BrowsedIcon => {
+const browsed = (
+  option: IconOption,
+  drawn?: IconDrawing,
+  aliases?: string[],
+): BrowsedIcon => {
   const split = option.icon.indexOf(":");
   return {
     ...option,
     prefix: option.icon.slice(0, split),
     name: option.icon.slice(split + 1),
     ...(drawn ? { drawn } : {}),
+    ...(aliases?.length ? { aliases } : {}),
   };
 };
 
@@ -58,10 +65,11 @@ export const browsedIcons = (
   options: readonly IconOption[],
   local: readonly LocalIcon[],
 ): BrowsedIcon[] => [
-  ...local.map(({ name, path, secondaryPath, viewBox }) =>
+  ...local.map(({ name, path, secondaryPath, viewBox, keywords, aliases }) =>
     browsed(
-      { icon: `${LOCAL_PREFIX}:${name}`, keywords: [] },
+      { icon: `${LOCAL_PREFIX}:${name}`, keywords: keywords ?? [] },
       { path, viewBox, ...(secondaryPath ? { secondaryPath } : {}) },
+      aliases,
     ),
   ),
   ...options.map((option) => browsed(option)),
@@ -98,6 +106,32 @@ export const filterIcons = (
     set ? icons.filter((icon) => icon.prefix === set) : icons,
     search,
   );
+
+/** What an icon's name can be: lower case, digits, hyphens between words. */
+const ICON_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * A name typed for an icon, the way it can be one: `Garden Shed` is
+ * `garden-shed`. Empty when nothing of it is left.
+ */
+export const tidyIconName = (typed: string): string => {
+  const lower = typed.trim().toLowerCase();
+  const bare = lower.startsWith(`${LOCAL_PREFIX}:`)
+    ? lower.slice(LOCAL_PREFIX.length + 1)
+    : lower;
+  return (bare.match(/[a-z0-9]+/g) ?? []).join("-");
+};
+
+/** Whether a name can be an icon's, as Spook checks it. */
+export const isIconName = (name: string): boolean => ICON_NAME.test(name);
+
+/**
+ * A keyword the way the picker finds it: lower case, and more words joined
+ * with hyphens, as the picker turns the spaces of a search into hyphens.
+ * Spook writes it that way too.
+ */
+export const tidyKeyword = (typed: string): string =>
+  typed.trim().toLowerCase().split(/\s+/).filter(Boolean).join("-");
 
 /** How narrow a tile may get, in pixels: a name of a few words fits. */
 export const TILE_WIDTH = 96;

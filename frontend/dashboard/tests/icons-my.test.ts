@@ -72,6 +72,45 @@ describe("the my: icons", () => {
     expect(sendMessagePromise).toHaveBeenCalledTimes(1);
   });
 
+  it("hands the picker the keywords from the file", async () => {
+    sendMessagePromise.mockResolvedValue({
+      icons: [
+        { ...ICONS.icons[0], keywords: ["sailing", "harbour-town"] },
+        ICONS.icons[1],
+      ],
+    });
+    const helpers = iconHelpers(await localSet());
+
+    expect(await helpers.getIconList?.()).toEqual([
+      { name: "boat", keywords: ["sailing", "harbour-town"] },
+      { name: "shed" },
+    ]);
+  });
+
+  it("draws a renamed icon for its old name, without listing it", async () => {
+    sendMessagePromise.mockResolvedValue({
+      icons: [
+        { ...ICONS.icons[0], name: "sailboat", aliases: ["boat", "shed"] },
+        ICONS.icons[1],
+      ],
+    });
+    const helpers = iconHelpers(await localSet());
+
+    expect(await helpers.getIcon("boat")).toEqual({
+      path: "M2 20h20l-3-6H5z",
+      viewBox: "0 0 24 24",
+    });
+    // An icon of that name wins over an old name of another.
+    expect(await helpers.getIcon("shed")).toEqual({
+      path: "M0 0h48v32z",
+      viewBox: "0 0 48 32",
+    });
+    expect(await helpers.getIconList?.()).toEqual([
+      { name: "sailboat" },
+      { name: "shed" },
+    ]);
+  });
+
   it("waits out a reload of Spook, for the icon that asked", async () => {
     vi.useFakeTimers();
     sendMessagePromise
