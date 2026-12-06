@@ -1582,6 +1582,31 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
     expect(heardIn(["bulb"])).toBe(false);
   });
 
+  it("counts no device nothing was read of as heard, on part of the home", () => {
+    const { overview, home: drawn } = home([
+      device("lamp_2", { integration: "hue", hub: "bridge" }),
+      device("unread", { integration: "zha" }),
+    ]);
+    const base = answer();
+    // A number for lamp 2 elsewhere; the unread ZHA device has nothing.
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [],
+        signals: [hue("bulb", "reached"), signal("lamp_2")],
+        sources: [...base.sources, HUE_SOURCE],
+      }),
+    );
+    const part = cutConnections(connections, new Set(["bulb", "unread"]));
+
+    expect(connections.devices.get("unread")!.way).toBe("zigbee");
+    expect(connections.devices.get("unread")!.heard).toBe(false);
+    expect(
+      part.protocols.find((summary) => summary.protocol === "zigbee")!.heard,
+    ).toBe(false);
+  });
+
   it("does not count a device the bridge reaches as weak on its network", () => {
     const connections = read([hue("bulb", "reached")]);
     const zigbee = connections.protocols.find(

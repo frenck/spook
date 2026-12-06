@@ -987,7 +987,10 @@ describe("the way home, as measured", () => {
       title: "Hue Bridge",
       problem: null,
     };
-    const said = (status: "reached" | "one_way" | "unreachable") =>
+    const said = (
+      status: "reached" | "one_way" | "unreachable",
+      at: string | null = "2026-12-05T10:00:00Z",
+    ) =>
       readRoute(
         focusOf({
           device: device("lamp"),
@@ -1003,7 +1006,7 @@ describe("the way home, as measured", () => {
               value: null,
               unit: null,
               rssi: null,
-              measured: { at: "2026-12-05T10:00:00Z", exact: true },
+              measured: { at, exact: at !== null },
               status,
             },
           ],
@@ -1015,7 +1018,10 @@ describe("the way home, as measured", () => {
     expect(said("reached").reach).toEqual({
       status: "reached",
       by: "Hue Bridge",
+      last: false,
     });
+    // While the bridge cannot be heard: its last word, of no known moment.
+    expect(said("reached", null).reach?.last).toBe(true);
     expect(said("one_way").reach?.status).toBe("one_way");
     expect(said("unreachable").reach?.status).toBe("unreachable");
     // No hops, no number: nothing to draw a bar for.
@@ -1386,6 +1392,49 @@ describe("the page of a device", () => {
       type: "spook/xray/focus",
       entity_id: "sensor.climate_temperature",
     });
+  });
+
+  it("says a bridge's word is its last while nobody knows when it was said", async () => {
+    const lamp = (at: string | null) => (): XrayFocus =>
+      focusOf({
+        device: device("climate", { name: "Lamp", domain: "light" }),
+        route_sources: [
+          {
+            protocol: "zigbee",
+            integration: "hue",
+            entry_id: "hue-entry",
+            title: "Hue Bridge",
+            problem: null,
+          },
+        ],
+        signals: [
+          {
+            device: "climate",
+            node: "mac-lamp",
+            protocol: "zigbee",
+            source: "hue",
+            entry_id: "hue-entry",
+            strength: null,
+            value: null,
+            unit: null,
+            rssi: null,
+            measured: { at, exact: at !== null },
+            status: "reached",
+          },
+        ],
+      });
+    const reachOf = async (at: string | null) => {
+      const { hass } = withFocus(lamp(at));
+      const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+      return wrapper.find("[data-xray-route-reach]").text();
+    };
+
+    const now = await reachOf("2026-12-05T10:00:00Z");
+    expect(now).toContain('xray.focus.route.reach {"by":"Hue Bridge"');
+    expect(now).not.toContain("reach_last");
+    expect(await reachOf(null)).toContain(
+      'xray.focus.route.reach_last {"by":"Hue Bridge"',
+    );
   });
 
   it("gives a screen reader the walk as an ordered list of sentences", async () => {

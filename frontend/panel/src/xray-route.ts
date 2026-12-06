@@ -78,7 +78,11 @@ export interface RouteRead {
   weak: number;
   none: number;
   /** For `reach`: the bridge's word, and the bridge. */
-  reach?: { status: XraySignalStatus; by: string };
+  /**
+   * What a bridge says of it, and whether that is only the last it said:
+   * nobody knows when, like while a Hue Bridge's event stream is down.
+   */
+  reach?: { status: XraySignalStatus; by: string; last: boolean };
 }
 
 /** Measured, but nobody knows when. */
@@ -207,6 +211,7 @@ export const readRoute = (
           by:
             sources.find((source) => source.entry_id === said.entry_id)
               ?.title ?? said.source,
+          last: said.measured.at === null,
         },
       }),
   };

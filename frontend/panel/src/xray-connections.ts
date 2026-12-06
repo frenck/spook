@@ -91,6 +91,11 @@ export interface ConnectedDevice {
    * says it: like a Hue Bridge that reaches it, or does not.
    */
   says?: { status: XraySignalStatus; by: string };
+  /**
+   * Whether a reading of it says how well it is heard: a link, or a signal
+   * that is no bridge's word. Never for a device nothing was read of.
+   */
+  heard: boolean;
 }
 
 /** One hop of the backbone: a device that passes others on, on its way in. */
@@ -614,6 +619,9 @@ export const readConnections = (
       tried: tried.length > 0,
       sleeps: sleepers.has(radio),
       says: saysOf(alone),
+      heard: readings.some(
+        (reading) => !("status" in reading) || reading.status == null,
+      ),
     });
   }
 
