@@ -12,6 +12,7 @@
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
 import type { XrayAreaDevice, XrayAreaEntity, XrayLinkKind } from "./xray-area";
+import type { XraySignal } from "./xray-links";
 import type { XrayDevice } from "./xray-overview";
 
 /**
@@ -195,6 +196,11 @@ export interface XrayFocus {
   route_tried: XrayRealLink[];
   /** Every real link of the device: the route and what it only hears. */
   links: XrayRealLink[];
+  /**
+   * How well its last messages arrived, for a network that says no route,
+   * like a Hue Bridge that says whether it reaches it.
+   */
+  signals: XraySignal[];
   /**
    * The networks of the device X-ray reads. Empty when it reads none: there
    * is no route to look for.

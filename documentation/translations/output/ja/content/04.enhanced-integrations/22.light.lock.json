@@ -36,8 +36,8 @@
     },
     {
       "id": "set-brightness",
-      "hash": "031af7298ced7e8e",
-      "source": "24a2a90c83aae3fc",
+      "hash": "97cd377cfb3eb0a4",
+      "source": "879caff6232509b9",
       "glossary": {
         "Add action": "アクションを追加",
         "Light: Set brightness 👻": "照明: 明るさを設定 👻",
@@ -68,15 +68,16 @@
         "newly added action": "新しく追加されたアクション",
         "no response": "レスポンスなし",
         "optional": "任意",
+        "integer": "整数",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-brightness",
-      "hash": "11653e5deacfee78",
-      "source": "302b1cb3e521796b",
+      "hash": "7d91d0c4bd89a4a4",
+      "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "アクションを追加",
         "Light: Increase brightness 👻": "照明: 明るさを上げる 👻",
@@ -107,15 +108,16 @@
         "newly added action": "新しく追加されたアクション",
         "no response": "レスポンスなし",
         "optional": "任意",
+        "integer": "整数",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-brightness",
-      "hash": "d71dedb7952b2be8",
-      "source": "6bc276b1d769b505",
+      "hash": "605da811be033689",
+      "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "アクションを追加",
         "Light: Decrease brightness 👻": "照明: 明るさを下げる 👻",
@@ -146,10 +148,11 @@
         "newly added action": "新しく追加されたアクション",
         "no response": "レスポンスなし",
         "optional": "任意",
+        "integer": "整数",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "set-color",
@@ -347,8 +350,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "589e4c91dea7d78e",
-      "source": "8a9355b401b892dc",
+      "hash": "a5101ea81fdccbbf",
+      "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "オプション",
         "Add action": "アクションを追加",
@@ -384,7 +387,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-06"
     },
     {
       "id": "turn-on-for",

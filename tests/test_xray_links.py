@@ -716,6 +716,7 @@ async def test_how_well_the_last_message_arrived(hass: HomeAssistant) -> None:
         "unit": "lqi",
         "rssi": -81,
         "measured": {"at": "2025-12-03T22:13:20+00:00", "exact": True},
+        "status": None,
     }
 
 

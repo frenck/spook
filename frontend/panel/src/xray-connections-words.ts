@@ -108,6 +108,13 @@ export const weakSentence = (way: WeakWay, t: Translate): Part[] => {
       ? withNames(t, "xray.connections.weak_row.signal_wifi_none", { device })
       : withNames(t, "xray.connections.weak_row.signal_wifi", { device });
   }
+  if (way.kind === "signal" && way.status === "one_way") {
+    // A bridge that says a word, not how well: the only weak one.
+    return withNames(t, "xray.connections.weak_row.status_one_way", {
+      device,
+      by: way.to ?? "",
+    });
+  }
   if (way.kind === "signal") {
     return way.strength === "none"
       ? withNames(t, "xray.connections.weak_row.signal_none", { device })

@@ -36,8 +36,8 @@
     },
     {
       "id": "set-brightness",
-      "hash": "1b220151f8006c62",
-      "source": "24a2a90c83aae3fc",
+      "hash": "ed6bcd790ac70687",
+      "source": "879caff6232509b9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Light: Set brightness 👻": "Lumière: Régler la luminosité 👻",
@@ -67,16 +67,17 @@
         "tools": "outils",
         "newly added action": "nouvelle action",
         "no response": "pas de réponse",
+        "integer": "entier",
         "number": "nombre",
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-brightness",
-      "hash": "8e11d969b521c7ab",
-      "source": "302b1cb3e521796b",
+      "hash": "d90b66f1e490f72f",
+      "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "Ajouter une action",
         "Light: Increase brightness 👻": "Lumière: Augmenter la luminosité 👻",
@@ -106,16 +107,17 @@
         "tools": "outils",
         "newly added action": "nouvelle action",
         "no response": "pas de réponse",
+        "integer": "entier",
         "number": "nombre",
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-brightness",
-      "hash": "01b76e9d7a7e6637",
-      "source": "6bc276b1d769b505",
+      "hash": "95df4f684831fea4",
+      "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Light: Decrease brightness 👻": "Lumière: Diminuer la luminosité 👻",
@@ -145,11 +147,12 @@
         "tools": "outils",
         "newly added action": "nouvelle action",
         "no response": "pas de réponse",
+        "integer": "entier",
         "number": "nombre",
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "set-color",
@@ -347,8 +350,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "f8f409a14ef5adf1",
-      "source": "8a9355b401b892dc",
+      "hash": "d9e04eb95b616acb",
+      "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Options",
         "Add action": "Ajouter une action",
@@ -384,7 +387,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-06"
     },
     {
       "id": "turn-on-for",

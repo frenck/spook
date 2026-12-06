@@ -159,6 +159,9 @@ export const cutConnections = (
         devices: own.length,
         weak: own.filter((device) => isWeak(device.strength)).length,
         rated: own.filter((device) => device.strength != null).length,
+        // Of these devices only: a number downstairs says nothing of how
+        // well a bulb upstairs is heard, when only its bridge speaks of it.
+        heard: own.some((device) => device.heard),
       };
     })
     .filter((summary) => summary.devices > 0 || over.has(summary.protocol));
@@ -173,6 +176,14 @@ export const cutConnections = (
     .filter((hub) => behind.has(hub.id))
     .map((hub) => ({ ...hub, devices: behind.get(hub.id)! }));
 
+  // A bridge that says whether it reaches its devices: of these, only.
+  const reachOnly = connections.reachOnly
+    .map((bridge) => ({
+      ...bridge,
+      devices: bridge.devices.filter((id) => ids.has(id)),
+    }))
+    .filter((bridge) => bridge.devices.length > 0);
+
   const backbones = connections.backbones.filter(
     (hop) => ids.has(hop.from) || (hop.to !== undefined && ids.has(hop.to)),
   );
@@ -185,6 +196,7 @@ export const cutConnections = (
     nodes: connections.nodes.filter((node) => ending.has(node.key)),
     protocols,
     hidden,
+    reachOnly,
     weak: connections.weak.flatMap((way) => {
       if (ids.has(way.device.id)) {
         return [way];

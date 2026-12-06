@@ -30,6 +30,7 @@ from tests.test_xray_links import (
     STRANGER,
     House,
 )
+from tests.xray_hue import CEILING, FLOOR_LAMP, STRIP, Hue
 from tests.xray_zigbee import COORDINATOR, Zigbee
 
 if TYPE_CHECKING:
@@ -60,7 +61,15 @@ def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """Leave the stand-in network not loaded, once the test is done."""
     yield
     for entry in hass.config_entries.async_entries():
-        if entry.domain in ("zha", "broken", "shared", "scanner", "tried", "joining"):
+        if entry.domain in (
+            "hue",
+            "zha",
+            "broken",
+            "shared",
+            "scanner",
+            "tried",
+            "joining",
+        ):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -201,10 +210,12 @@ async def test_the_networks_read_for_the_focus(
     """
     await set_up_spook()
     house = House(hass)
-    hue = MockConfigEntry(domain="hue", title="Hue")
-    hue.add_to_hass(hass)
+    deconz = MockConfigEntry(domain="deconz", title="deCONZ")
+    deconz.add_to_hass(hass)
     lamp = dr.async_get(hass).async_get_or_create(
-        config_entry_id=hue.entry_id, identifiers={("hue", "lamp")}, name="Lamp"
+        config_entry_id=deconz.entry_id,
+        identifiers={("deconz", "lamp")},
+        name="Lamp",
     )
     client = await hass_ws_client(hass)
 
@@ -527,6 +538,41 @@ async def test_the_networks_a_heard_device_is_heard_through(
         (source["entry_id"], source["title"])
         for source in response["result"]["route_sources"]
     ] == [(kitchen.entry_id, "Kitchen proxy"), (hallway.entry_id, "Hallway proxy")]
+
+
+async def test_the_signals_of_the_focus_only(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test the focus carries the signal of the device in it, and no other.
+
+    The bridge has a word for every one of its devices, on the wire as it is.
+    """
+    hue = Hue(hass)
+    await hue.async_load(**{STRIP: "unidirectional_incoming"})
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=hue.devices[STRIP])
+
+    assert response["success"], response
+    (signal,) = response["result"]["signals"]
+    assert signal["device"] == hue.devices[STRIP]
+    assert (signal["protocol"], signal["source"], signal["status"]) == (
+        "zigbee",
+        "hue",
+        "one_way",
+    )
+    assert signal["strength"] == "weak"
+    assert signal["entry_id"] == hue.entry.entry_id
+
+    response = await _call(client, type=FOCUS, device_id=hue.devices[FLOOR_LAMP])
+
+    assert [signal["device"] for signal in response["result"]["signals"]] == [
+        hue.devices[FLOOR_LAMP]
+    ]
+    assert hue.devices[CEILING] not in {
+        signal["device"] for signal in response["result"]["signals"]
+    }
 
 
 async def test_the_way_last_tried(

@@ -33,7 +33,16 @@ export interface XraySignal {
   unit: string | null;
   rssi: number | null;
   measured: XrayMeasured;
+  /**
+   * The network's own word for how the device reaches it, when it says one
+   * and no number. Like a Hue Bridge: `reached`, `issue`, `one_way` or
+   * `unreachable`. Null when it says a number instead.
+   */
+  status: XraySignalStatus | null;
 }
+
+/** The words a network may say instead of a number. */
+export type XraySignalStatus = "reached" | "issue" | "one_way" | "unreachable";
 
 export interface XrayLinks {
   links: XrayRealLink[];
