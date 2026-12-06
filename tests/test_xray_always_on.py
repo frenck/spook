@@ -412,6 +412,10 @@ async def test_a_clock_change_of_half_an_hour(
     """
     week = await _week_in(hass, freezer, "Australia/Lord_Howe", today)
     assert week[4].hours == hours
+    rows = _hours(week, _steady(40.0))
+    assert week[4].last_hour == max(
+        start for start in rows if week[4].start <= start < week[4].end
+    )
 
     full = judge(Series(watts=_hours(week, _with_low(STEADY_LOWS))), week)
     one_missing = _missing(_with_low(STEADY_LOWS), {4})
@@ -1068,6 +1072,40 @@ async def test_the_skip_list_and_spooks_label_tick(
     assert len(ticks) == TWICE + 2
 
 
+async def test_spooks_label_deleted_ticks(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test deleting Spook's label ticks: the devices with it are not meant on.
+
+    Gone, the label is no label of Spook's any more by the time the devices
+    lose it, so that alone tells nothing. Another label deleted: no tick.
+    """
+    ids = async_set_up_home(hass)
+    ticks: list[tuple[str | None, ...]] = []
+    xray = SimpleNamespace(
+        async_note_energy_changed=lambda areas: ticks.append(tuple(areas))
+    )
+    monkeypatch.setattr(xray_always_on, "async_get_xray", lambda _hass: xray)
+    settings = async_get_settings(hass)
+    labels = lr.async_get(hass)
+    spooks = labels.async_create("Spook skips")
+    other = labels.async_create("Kitchen")
+    settings.async_set_exclusion_label_id(spooks.label_id)
+    dr.async_get(hass).async_update_device(
+        ids["Washing machine"], labels={spooks.label_id, other.label_id}
+    )
+    await hass.async_block_till_done()
+    async_get_always_on_rows(hass)
+
+    labels.async_delete(other.label_id)
+    await hass.async_block_till_done()
+    assert not ticks
+
+    labels.async_delete(spooks.label_id)
+    await hass.async_block_till_done()
+    assert ticks == [()]
+
+
 async def test_a_removed_device_is_forgotten(hass: HomeAssistant) -> None:
     """Test a device meant to be on leaves the list once it is removed."""
     ids = async_set_up_home(hass)
@@ -1174,9 +1212,12 @@ def test_yesterday_compiled_for_each_statistic(week: list[Day]) -> None:
         start: kwh for start, kwh in current.items() if start < yesterday.end - 3600
     }
     dead = {start: kwh for start, kwh in current.items() if start < yesterday.start}
+    # The rows go up to now: today's first hour is no stand-in for the last.
+    late_but_today = {**late, yesterday.end: 5.0}
 
     assert yesterday_compiled([current], yesterday)
     assert not yesterday_compiled([current, late], yesterday)
+    assert not yesterday_compiled([current, late_but_today], yesterday)
     assert yesterday_compiled([current, dead], yesterday)
     assert not yesterday_compiled([dead], yesterday)
 

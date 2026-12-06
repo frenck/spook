@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, label_registry as lr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
@@ -166,6 +166,11 @@ class Day:
     def first_hour(self) -> float:
         """Return the start of its first row, half past in a half hour zone."""
         return first_hour_from(dt_util.utc_from_timestamp(self.start)).timestamp()
+
+    @property
+    def last_hour(self) -> float:
+        """Return the start of its last row."""
+        return self.first_hour + (self.hours - 1) * AN_HOUR
 
 
 def week_before(today: date) -> list[Day]:
@@ -394,7 +399,9 @@ def yesterday_compiled(
     """Return whether every statistic that spoke yesterday has its last hour.
 
     Each on its own: a power sensor that is current says nothing of an
-    imported energy statistic that is late. A statistic without a row
+    imported energy statistic that is late. That very row, not a later
+    one: the rows go up to now, and an hour of today says nothing of an
+    import that skipped yesterday's last. A statistic without a row
     yesterday is not waited for: a meter that is dead never compiles.
     """
     spoke = [
@@ -402,7 +409,7 @@ def yesterday_compiled(
         for rows in streams
         if any(yesterday.start <= start < yesterday.end for start in rows)
     ]
-    return bool(spoke) and all(max(rows) >= yesterday.end - AN_HOUR for rows in spoke)
+    return bool(spoke) and all(yesterday.last_hour in rows for rows in spoke)
 
 
 def _users(energy: EnergyMap) -> list[Meter]:
@@ -859,6 +866,11 @@ class AlwaysOnRows:
                 self._async_meant_on_changed,
                 event_filter=self._spooks_label_moved,
             ),
+            hass.bus.async_listen(
+                lr.EVENT_LABEL_REGISTRY_UPDATED,
+                self._async_meant_on_changed,
+                event_filter=self._spooks_label_came_or_went,
+            ),
         ]
 
     @callback
@@ -894,6 +906,19 @@ class AlwaysOnRows:
         had = label_id in event_data["changes"]["labels"]
         has = device is not None and label_id in device.labels
         return had != has
+
+    @callback
+    def _spooks_label_came_or_went(
+        self, event_data: lr.EventLabelRegistryUpdatedData
+    ) -> bool:
+        """Return whether Spook's label was deleted, or made again.
+
+        Deleted, it is no label of Spook's by the time its devices lose it,
+        so those changes tell nothing: this does.
+        """
+        return event_data["action"] != "update" and (
+            event_data["label_id"] == async_get_settings(self.hass).exclusion_label_id
+        )
 
     @callback
     def _async_meant_on_changed(self, _: Event | str | None = None) -> None:
