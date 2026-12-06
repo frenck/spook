@@ -19,7 +19,7 @@ import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today"
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { readHome } from "./xray";
 import { readRoom, type RoomDevice, type RoomGroup } from "./xray-area";
-import { partOfNow, partOfToday, powerNow } from "./xray-energy";
+import { partOfNow, partOfToday, powerNow, sourceMeter } from "./xray-energy";
 import {
   deviceUsage,
   readEnergyHome,
@@ -321,8 +321,12 @@ export const readEnergyDevice = (
   const on = (device: string | null) =>
     device !== null && leads.has(stand(device));
 
+  // A source's meter, like the grid import also set up as an individual
+  // device, is not what the device uses: the device reads as the source.
   const itsMeters = energy.set_up
-    ? energy.meters.filter((meter) => on(look.ownerOf(meter)))
+    ? energy.meters.filter(
+        (meter) => on(look.ownerOf(meter)) && !sourceMeter(energy, meter),
+      )
     : [];
   const taking = itsMeters.filter(look.takesPart);
   const sources = energy.sources.filter((source) => on(source.device));
@@ -581,6 +585,7 @@ export const readEnergyRoom = (
       missingDevices: new Set(),
       notCounted: 0,
       nothing: true,
+      notOnDashboard: false,
     },
     home: homeReading.home,
     count: drawn.count,

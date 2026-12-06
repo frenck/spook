@@ -41,7 +41,9 @@ const order = (room: EnergyRoom) => (room.counted ? (room.value ?? -1) : -2);
 const rows = computed(() =>
   [...props.reading.rooms.values()]
     .filter((room) =>
-      room.area === null ? room.counted || room.notCounted > 0 : !room.nothing,
+      room.area === null
+        ? room.counted || room.notCounted > 0 || room.notOnDashboard
+        : !room.nothing,
     )
     .map((room) => ({
       room,

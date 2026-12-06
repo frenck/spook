@@ -140,6 +140,10 @@ export const footSentence = (
       tone: "warn",
     };
   }
+  // Of either kind: Today a room with only a power sensor says it too.
+  if (room.notOnDashboard) {
+    return { text: t("xray.energy.tile.not_counted") };
+  }
   if (!room.counted && (!setUp || room.notCounted > 0)) {
     return { text: t("xray.energy.tile.not_added_up") };
   }

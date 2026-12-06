@@ -1955,6 +1955,67 @@ describe("its power on the page", () => {
     expect(block.find("[data-xray-power-bars]").exists()).toBe(false);
   });
 
+  it("says a failed read in place of the block, and shows it once a retry answers", async () => {
+    const { hass, state, page } = withPower();
+    state.refuseXrayEnergy = { code: "unknown_error", message: "Broken." };
+    hass.entities = {
+      ...hass.entities,
+      "sensor.climate_power": {
+        entity_id: "sensor.climate_power",
+        device_id: "climate",
+      },
+    };
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+
+    const problem = () => wrapper.find("[data-xray-focus-power-problem]");
+    expect(problem().text()).toContain(said("focus.power.failed"));
+    expect(wrapper.find("[data-xray-focus-power]").exists()).toBe(false);
+    // The rest of the page stays: only its power could not be read.
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-landing]").exists()).toBe(true);
+
+    // Failing again leaves it there.
+    await problem().find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+    expect(problem().exists()).toBe(true);
+
+    state.refuseXrayEnergy = undefined;
+    await problem().find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+    expect(problem().exists()).toBe(false);
+    expect(wrapper.find("[data-xray-focus-power]").exists()).toBe(true);
+  });
+
+  it("says nothing of a failed read on the page of a device that measures no power", async () => {
+    // Like a door sensor: its one entity is no power or energy sensor.
+    const { hass, state, page } = withPower();
+    state.refuseXrayEnergy = { code: "unknown_error", message: "Broken." };
+    hass.states = {
+      ...hass.states,
+      "binary_sensor.climate_door": {
+        entity_id: "binary_sensor.climate_door",
+        state: "off",
+        attributes: { device_class: "door" },
+      } as unknown as HassEntity,
+    };
+    hass.entities = {
+      ...hass.entities,
+      "binary_sensor.climate_door": {
+        entity_id: "binary_sensor.climate_door",
+        device_id: "climate",
+      },
+    };
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-focus-power-problem]").exists()).toBe(
+      false,
+    );
+    expect(wrapper.find("[data-xray-focus-power]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-landing]").exists()).toBe(true);
+  });
+
   it("has no block, and asks no hours, without energy settings", async () => {
     const { hass, state, statistics, page } = withPower();
     state.xrayEnergy = { ...state.xrayEnergy, set_up: false };

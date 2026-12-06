@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import {
   focusCounting,
   hasToday,
+  measuresPower,
   readFocusEnergy,
   readHours,
 } from "../src/xray-focus-energy";
@@ -248,6 +249,36 @@ describe("how the energy settings count a device", () => {
     expect(focusCounting("stove", overview, ENERGY)?.role).toBe("not_counted");
   });
 
+  it("reads a source also set up as an individual device as the source", () => {
+    // The solar panels' statistic as a device too: by the sensor's source
+    // flag, and by the name the source gives it, without a sensor read.
+    const byFlag: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.solar_energy", "inverter", {
+          power: "sensor.solar_power",
+        }),
+      ],
+    };
+    const byName: XrayEnergy = {
+      ...ENERGY,
+      meters: [...ENERGY.meters, meter("sensor.solar_energy", "inverter")],
+    };
+
+    for (const energy of [byFlag, byName]) {
+      expect(focusCounting("inverter", overview, energy)).toEqual({
+        role: "source",
+        countedAs: null,
+        partOf: null,
+      });
+      expect(hasToday("inverter", overview, energy)).toBe(false);
+      expect(
+        readFocusEnergy("inverter", overview, energy, STATES)?.now,
+      ).toMatchObject({ role: "source", value: 1500 });
+    }
+  });
+
   it("has no block for a device that measures nothing", () => {
     expect(focusCounting("lamp", overview, ENERGY)).toBeUndefined();
     expect(read("lamp")).toBeUndefined();
@@ -327,6 +358,38 @@ describe("what a device uses, gives or reads", () => {
     const reading = read("washer", { ...TODAY, statistics: false })!;
     expect(reading.today).toBeUndefined();
     expect(reading.until).toBeNull();
+  });
+});
+
+describe("whether a device measures power, without the energy read", () => {
+  const hass = {
+    entities: {
+      "sensor.plug_power": {
+        entity_id: "sensor.plug_power",
+        device_id: "washer_tasmota",
+      },
+      "binary_sensor.door": {
+        entity_id: "binary_sensor.door",
+        device_id: "lamp",
+      },
+    },
+    states: {
+      "sensor.plug_power": power("sensor.plug_power", "640"),
+      "binary_sensor.door": {
+        ...power("binary_sensor.door", "off"),
+        attributes: { device_class: "door" },
+      },
+    },
+  };
+
+  it("finds a power sensor on it, or on its twin", () => {
+    expect(measuresPower("washer_tasmota", overview, hass)).toBe(true);
+    expect(measuresPower("washer", overview, hass)).toBe(true);
+  });
+
+  it("finds none on a door sensor, or a device without entities", () => {
+    expect(measuresPower("lamp", overview, hass)).toBe(false);
+    expect(measuresPower("boiler", overview, hass)).toBe(false);
   });
 });
 

@@ -424,6 +424,33 @@ export const partOfNow = (energy: XrayEnergy): Map<string, string | null> => {
   );
 };
 
+/**
+ * Whether a sensor or statistic is a source's, like the grid's: it gives
+ * or takes, it never uses. By what the sources name too, not only by the
+ * sensors read, like the backend's `_of_a_source`: an external statistic
+ * is a source's all the same.
+ */
+export const ofASource = (energy: XrayEnergy, id: string): boolean =>
+  energy.sensors.some((sensor) => sensor.entity_id === id && sensor.source) ||
+  energy.sources.some(
+    (source) =>
+      source.power === id ||
+      Object.values(source.power_flows).includes(id) ||
+      Object.values(source.energy).includes(id),
+  );
+
+/**
+ * Whether a meter is a source's, like the grid import also set up as an
+ * individual device: never what its device uses. That device reads as the
+ * source it is.
+ */
+export const sourceMeter = (
+  energy: XrayEnergy,
+  meter: XrayEnergyMeter,
+): boolean =>
+  ofASource(energy, meter.energy) ||
+  (meter.power !== null && ofASource(energy, meter.power));
+
 /** What the home and each room use right now, from the states. */
 export const powerNow = (
   energy: XrayEnergy,

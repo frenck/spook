@@ -49,6 +49,11 @@ export interface EnergyRoom {
   notCounted: number;
   /** Nothing measures here: no device, no sensor. */
   nothing: boolean;
+  /**
+   * It measures, but the energy settings name nothing here: no meter of
+   * either kind, no device of one, no source. Never without settings.
+   */
+  notOnDashboard: boolean;
 }
 
 /** A device that uses the most, beside the picture. */
@@ -96,6 +101,11 @@ export interface EnergyHome {
   notCounted: { sensors: number; rooms: number };
   /** Rooms where nothing measures. */
   nothing: DrawnArea[];
+  /**
+   * A room in the picture says at least, or has a meter without a number:
+   * only then does the legend say what that means.
+   */
+  atLeastShown: boolean;
   /** The recorder could not answer. Today only. */
   noStatistics: boolean;
   /** Up to when Today is known, null when nothing is compiled yet. */
@@ -292,6 +302,25 @@ export const readEnergyHome = (
   );
   const homeValue = now ? now.home : (today?.home ?? null);
 
+  // What the energy settings name, of either kind, whatever the lens looks
+  // at: the areas of their meters, and the devices of their meters, of
+  // their meters' power sensors and of their sources.
+  const meteredIn = new Set(energy.meters.map((meter) => meter.area));
+  const sensorDevice = new Map(
+    energy.sensors.map((sensor) => [sensor.entity_id, sensor.device]),
+  );
+  const named = new Set(
+    [
+      ...energy.meters.flatMap((meter) => [
+        meter.device,
+        meter.power === null ? null : (sensorDevice.get(meter.power) ?? null),
+      ]),
+      ...energy.sources.map((source) => source.device),
+    ]
+      .filter((device) => device !== null)
+      .map(stand),
+  );
+
   const roomOf = (
     area: DrawnArea | null,
     deviceIds: readonly string[],
@@ -304,6 +333,7 @@ export const readEnergyHome = (
       deviceIds.map(stand).filter((device) => measuring.has(device)),
     );
     const notCounted = notCountedIn.get(id) ?? 0;
+    const nothing = inRoom.size === 0 && !counted && !sensorsIn.has(id);
     return {
       area,
       counted,
@@ -323,7 +353,12 @@ export const readEnergyHome = (
         deviceIds.map(stand).filter((device) => missingDevices.has(device)),
       ),
       notCounted,
-      nothing: inRoom.size === 0 && !counted && !sensorsIn.has(id),
+      nothing,
+      notOnDashboard:
+        energy.set_up &&
+        !nothing &&
+        !meteredIn.has(id) &&
+        !deviceIds.some((device) => named.has(stand(device))),
     };
   };
 
@@ -415,6 +450,12 @@ export const readEnergyHome = (
         !(energy.set_up && sensor.counted),
     ),
     nothing: areasOf(home).filter((area) => rooms.get(area.id)?.nothing),
+    // No room yet is in the picture only when something is in it.
+    atLeastShown: [...rooms].some(
+      ([id, room]) =>
+        (id !== null || home.noRoom.length > 0) &&
+        (room.atLeast || room.missingDevices.size > 0),
+    ),
     noStatistics: when === "today" && today !== undefined && !today.statistics,
     until: today?.until ?? null,
   };
