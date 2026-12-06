@@ -248,16 +248,20 @@ const words = computed((): SideWords | undefined => {
     }
   }
   const unknown = uncounted.some((device) => !device.says);
-  // No network here says which way: the ghost says why, once.
-  let say = t(
-    read.noTrunks
-      ? "xray.connections.floor.no_trunks"
-      : unknown
-        ? "xray.connections.floor.say_unknown"
-        : reachedBy.size > 0
-          ? "xray.connections.floor.say_none_known"
-          : "xray.connections.floor.say_none",
-  );
+  // No network here says which way: the ghost says why, once. Where only a
+  // bridge speaks, its own sentence below is all there is to say: it tells
+  // whether it reaches a device, not how well.
+  let say = read.noTrunks
+    ? unknown
+      ? t("xray.connections.floor.no_trunks")
+      : ""
+    : t(
+        unknown
+          ? "xray.connections.floor.say_unknown"
+          : reachedBy.size > 0
+            ? "xray.connections.floor.say_none_known"
+            : "xray.connections.floor.say_none",
+      );
   const busiest = read.busiest;
   if (busiest) {
     const count = busiest.behind.length;
@@ -302,16 +306,14 @@ const words = computed((): SideWords | undefined => {
     }
   }
 
-  if (!read.noTrunks) {
-    for (const [by, count] of reachedBy) {
-      say += ` ${t("xray.connections.floor.say_reach_only", { by, count })}`;
-    }
+  for (const [by, count] of reachedBy) {
+    say += ` ${t("xray.connections.floor.say_reach_only", { by, count })}`;
   }
 
   return {
     title: read.floor.name,
     lead: `${lead}${homeHere}`,
-    say,
+    say: say.trim(),
     waysUnsaid: read.noTrunks,
   };
 });

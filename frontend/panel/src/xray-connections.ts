@@ -694,8 +694,10 @@ export const readConnections = (
       routes:
         protocol !== "bluetooth" &&
         links.some((link) => link.protocol === protocol && carries(link)),
-      heard: signals.some(
-        (signal) => signal.protocol === protocol && signal.status === null,
+      // A link carries how well too: Bluetooth's are how a scanner hears a
+      // device. Only a bridge's word on a signal says nothing of how well.
+      heard: readings.some(
+        (reading) => !("status" in reading) || reading.status === null,
       ),
     });
   }

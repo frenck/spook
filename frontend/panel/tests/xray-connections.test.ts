@@ -1579,14 +1579,49 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
   });
 
   it("does not count the bridge's word as hearing how well", () => {
-    const zigbeeOf = (connections: ReturnType<typeof read>) =>
-      connections.protocols.find((summary) => summary.protocol === "zigbee")!;
+    // No links: Zigbee Home Automation's routes say how well, the bridge not.
+    const zigbeeOf = (signals: XraySignal[]) => {
+      const { overview, home: drawn } = home([
+        device("lamp_2", { integration: "hue", hub: "bridge" }),
+      ]);
+      return readConnections(
+        drawn,
+        overview,
+        answer({ links: [], signals, sources: [HUE_SOURCE] }),
+      ).protocols.find((summary) => summary.protocol === "zigbee")!;
+    };
 
     // Only the bridge's words: nothing says how well a device is heard.
-    expect(zigbeeOf(read([hue("bulb", "reached")])).heard).toBe(false);
+    expect(zigbeeOf([hue("bulb", "reached")]).heard).toBe(false);
     // One reading with a number next to it is.
-    expect(
-      zigbeeOf(read([hue("bulb", "reached"), signal("lamp_2")])).heard,
-    ).toBe(true);
+    expect(zigbeeOf([hue("bulb", "reached"), signal("lamp_2")]).heard).toBe(
+      true,
+    );
+  });
+
+  it("counts a Bluetooth scanner hearing a device as hearing how well", () => {
+    const { overview, home: drawn } = home([
+      device("tag", { integration: "bluetooth" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("tag", "proxy", {
+            protocol: "bluetooth",
+            source: "bluetooth",
+            unit: "dBm",
+            value: -70,
+          }),
+        ],
+        signals: [],
+      }),
+    );
+    const bluetooth = connections.protocols.find(
+      (summary) => summary.protocol === "bluetooth",
+    );
+
+    expect(bluetooth?.heard).toBe(true);
   });
 });
