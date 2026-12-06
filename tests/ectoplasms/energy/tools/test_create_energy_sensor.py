@@ -13,7 +13,12 @@ from homeassistant.components.integration.sensor import (
 from homeassistant.components.sensor import DATA_COMPONENT as SENSOR_COMPONENT
 
 import pytest
-from tests.ectoplasms.energy.tools.conftest import before, integral_entries, set_sensor
+from tests.ectoplasms.energy.tools.conftest import (
+    add_powercalc_power,
+    before,
+    integral_entries,
+    set_sensor,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -175,6 +180,24 @@ async def test_says_when_the_device_measures_energy_itself(
     assert not result.error
     assert result.data["energy_sensors_on_device"] == ["sensor.smart_plug_energy"]
     assert "sensor.smart_plug_energy" in result.data["note"]
+
+
+async def test_a_power_sensor_of_powercalc_is_refused(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test no integral of PowerCalc's power: PowerCalc makes its own energy."""
+    _ = energy
+    power = add_powercalc_power(hass, "washer_powercalc_power", "Washing machine")
+
+    result = await call(_NAME, hass_admin_user, entity_id=power)
+
+    assert result.error
+    assert "create energy sensor" in result.data["error"]
+    assert "Nothing was made" in result.data["error"]
+    assert not integral_entries(hass)
 
 
 @pytest.mark.parametrize(

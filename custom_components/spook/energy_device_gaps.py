@@ -2,9 +2,11 @@
 
 The sensors that could be on the energy dashboard and are not, grouped by
 the device they are on: one recommendation per device, the way a person
-thinks about it. A meter the device has beats energy made from its power,
-and that beats an estimate. A device that is part of a source on the
-dashboard, like an inverter of the solar panels, is no consumer.
+thinks about it. PowerCalc's energy sensor goes first, always: somebody
+set it up for that device on purpose. It is an estimate, and said to be
+one. Without PowerCalc, a meter the device has beats energy made from its
+power. A device that is part of a source on the dashboard, like an inverter
+of the solar panels, is no consumer.
 
 Only what the registries and the states say counts. Nothing here says a
 lamp hangs behind a metered plug unless the device registry says it is
@@ -28,8 +30,11 @@ from .energy_findings import async_energy_gaps
 from .energy_tools import (
     async_preferences,
     is_estimate,
+    is_powercalc,
     measured_on_device,
     on_dashboard,
+    powercalc_energy_of,
+    powercalc_energy_off,
 )
 from .recorder_questions import (
     RecorderDidNotAnswer,
@@ -44,7 +49,7 @@ if TYPE_CHECKING:
 
 ADD_EXISTING: Final = "add_existing"
 CREATE_INTEGRAL: Final = "create_integral"
-ESTIMATE: Final = "estimate"
+TURN_ON_POWERCALC_ENERGY: Final = "turn_on_powercalc_energy"
 SKIP: Final = "skip"
 
 # The sources on the dashboard whose devices make, store or bring energy in.
@@ -75,7 +80,8 @@ class DeviceGap:  # pylint: disable=too-many-instance-attributes
 
     #: What the person knows it by: the sensor it is about.
     state: State
-    #: What to do: add_existing, create_integral, estimate or skip.
+    #: What to do: add_existing, create_integral, turn_on_powercalc_energy
+    #: or skip.
     recommendation: str
     #: Why, in words.
     reason: str
@@ -91,16 +97,13 @@ class DeviceGap:  # pylint: disable=too-many-instance-attributes
     production: bool = False
     #: A question for the person, when a name hints at energy made.
     ask: str | None = None
+    #: Whether what goes on is an estimate by PowerCalc.
+    estimate: bool = False
 
     @property
     def entity_id(self) -> str:
         """Return the sensor the recommendation is about."""
         return self.state.entity_id
-
-    @property
-    def is_estimate(self) -> bool:
-        """Return whether what goes on is an estimate."""
-        return self.recommendation == ESTIMATE
 
 
 @dataclass(slots=True)
@@ -220,31 +223,61 @@ def _already_a_device_skip(state: State, counted: str) -> DeviceGap:
     )
 
 
-def _estimate_stays_off(estimates: list[State], better: str) -> str:
-    """Return why the estimates of a device stay off, next to something better."""
-    names = ", ".join(state.entity_id for state in estimates)
-    return f"The estimate {names} stays off: {better} beats it."
+def _powercalc_pick(
+    hass: HomeAssistant, powercalc: list[State], others: list[State]
+) -> DeviceGap:
+    """Return PowerCalc's energy sensor of a device, the one that goes on."""
+    first, *rest = powercalc
+    estimate = is_estimate(hass, first.entity_id)
+    reason = (
+        "PowerCalc is set up for this device, and its energy sensor is the "
+        "one that goes on."
+    )
+    if estimate:
+        reason += " It is an estimate: call it one when telling the person."
+    if others:
+        names = ", ".join(state.entity_id for state in others)
+        reason += f" {names} stays off: next to it, the same energy would count twice."
+    return DeviceGap(
+        state=first,
+        recommendation=ADD_EXISTING,
+        reason=reason,
+        alternatives=[state.entity_id for state in [*rest, *others]],
+        estimate=estimate,
+    )
 
 
-def _recommend(  # pylint: disable=too-many-return-statements
+def _recommend(
     hass: HomeAssistant, sensors: _Device, made_from: Mapping[str, str]
 ) -> DeviceGap | None:
     """Return what to do with a device that is not on the dashboard at all.
 
-    A meter of its own first, then energy made from its power before, then
-    energy to make from its power, then an estimate. None when only power
-    sensors are left and its device measures energy in a way the dashboard
-    does not take: that one is said, rather than made around.
+    PowerCalc first: its energy sensor, or the advice to turn that on. Then
+    a meter of its own, then energy made from its power before, then energy
+    to make from its power. Never energy made from a power sensor of
+    PowerCalc: PowerCalc makes its own. None when only power sensors are
+    left and its device measures energy in a way the dashboard does not
+    take: that one is said, rather than made around.
     """
+    powercalc = [
+        state for state in sensors.energy if is_powercalc(hass, state.entity_id)
+    ]
     measured = [
         state
         for state in sensors.energy
-        if state.entity_id not in made_from and not is_estimate(hass, state.entity_id)
+        if state.entity_id not in made_from and not is_powercalc(hass, state.entity_id)
     ]
-    made = [state for state in sensors.energy if state.entity_id in made_from]
-    estimates = [
-        state for state in sensors.energy if is_estimate(hass, state.entity_id)
+    made = [
+        state
+        for state in sensors.energy
+        if state.entity_id in made_from
+        and not is_powercalc(hass, made_from[state.entity_id])
     ]
+
+    if powercalc:
+        return _powercalc_pick(hass, powercalc, [*measured, *made])
+    if (gap := _powercalc_not_there(hass, sensors, [*measured, *made])) is not None:
+        return gap
 
     if candidates := [*measured, *made]:
         first, *rest = candidates
@@ -256,8 +289,6 @@ def _recommend(  # pylint: disable=too-many-return-statements
                 "already: it counts from when it was made."
             )
         )
-        if estimates:
-            reason += f" {_estimate_stays_off(estimates, 'a measurement')}"
         return DeviceGap(
             state=first,
             recommendation=ADD_EXISTING,
@@ -266,46 +297,75 @@ def _recommend(  # pylint: disable=too-many-return-statements
             alternatives=[state.entity_id for state in rest],
         )
 
-    if sensors.power:
-        first, *rest = sensors.power
-        if own := measured_on_device(hass, first.entity_id):
-            return DeviceGap(
-                state=first,
-                recommendation=SKIP,
-                reason=(
-                    f"Its device measures energy itself, with {', '.join(own)}, "
-                    "which the energy dashboard would not take as it is now. "
-                    "spook__add_to_energy says why. That one belongs on the "
-                    "dashboard, not an integral of its power."
-                ),
-            )
-        reason = (
+    return _recommend_power(hass, sensors.power)
+
+
+def _powercalc_not_there(
+    hass: HomeAssistant, sensors: _Device, others: list[State]
+) -> DeviceGap | None:
+    """Return what to do with PowerCalc of a device, with no energy of it to add.
+
+    Its energy sensor the dashboard would not take, or its power without
+    an energy sensor. Either way PowerCalc's energy is the one that goes on
+    once it can, not a meter next to it and not an integral of its power.
+    """
+    first = (sensors.energy or sensors.power)[0]
+    if theirs := powercalc_energy_of(hass, first.entity_id):
+        return DeviceGap(
+            state=first,
+            recommendation=SKIP,
+            reason=(
+                f"PowerCalc has an energy sensor for this device, "
+                f"{', '.join(theirs)}, which the energy dashboard would not "
+                "take as it is now. spook__add_to_energy says why. That one "
+                "belongs on the dashboard, not another sensor of the device."
+            ),
+        )
+
+    power = [state for state in sensors.power if is_powercalc(hass, state.entity_id)]
+    if not power:
+        return None
+    return DeviceGap(
+        state=power[0],
+        recommendation=TURN_ON_POWERCALC_ENERGY,
+        reason=powercalc_energy_off(power[0].entity_id),
+        power_entity_id=power[0].entity_id,
+        alternatives=[
+            state.entity_id
+            for state in [*others, *sensors.power]
+            if state is not power[0]
+        ],
+        estimate=is_estimate(hass, power[0].entity_id),
+    )
+
+
+def _recommend_power(hass: HomeAssistant, power: list[State]) -> DeviceGap | None:
+    """Return what to do with a device that has only power sensors left."""
+    if not power:
+        return None
+
+    first, *rest = power
+    if own := measured_on_device(hass, first.entity_id):
+        return DeviceGap(
+            state=first,
+            recommendation=SKIP,
+            reason=(
+                f"Its device measures energy itself, with {', '.join(own)}, "
+                "which the energy dashboard would not take as it is now. "
+                "spook__add_to_energy says why. That one belongs on the "
+                "dashboard, not an integral of its power."
+            ),
+        )
+    return DeviceGap(
+        state=first,
+        recommendation=CREATE_INTEGRAL,
+        reason=(
             "Only a power sensor: an integral helper makes its energy, and "
             "counts from when it is made."
-        )
-        if estimates:
-            reason += f" {_estimate_stays_off(estimates, 'a measured power')}"
-        return DeviceGap(
-            state=first,
-            recommendation=CREATE_INTEGRAL,
-            reason=reason,
-            power_entity_id=first.entity_id,
-            alternatives=[state.entity_id for state in rest],
-        )
-
-    if estimates:
-        first, *rest = estimates
-        return DeviceGap(
-            state=first,
-            recommendation=ESTIMATE,
-            reason=(
-                "Nothing on its device measures: an estimate by PowerCalc is "
-                "all there is. Call it an estimate when telling the person."
-            ),
-            alternatives=[state.entity_id for state in rest],
-        )
-
-    return None
+        ),
+        power_entity_id=first.entity_id,
+        alternatives=[state.entity_id for state in rest],
+    )
 
 
 async def async_device_gaps(hass: HomeAssistant) -> list[DeviceGap]:

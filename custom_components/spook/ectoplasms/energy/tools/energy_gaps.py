@@ -40,7 +40,7 @@ def _row(
         "unit": gap.state.attributes.get(ATTR_UNIT_OF_MEASUREMENT),
         "power_entity_id": gap.power_entity_id,
         "included_in": gap.included_in,
-        "estimate": gap.is_estimate,
+        "estimate": gap.estimate,
         "production": gap.production,
         USED: None if used is None else used.get(gap.entity_id),
         "reason": gap.reason,
@@ -85,9 +85,14 @@ class SpookTool(AbstractSpookTool):
         "'add_existing' (an energy sensor of the device: "
         "spook__add_to_energy, or spook__energy_setup), 'create_integral' "
         "(only a power sensor: spook__energy_setup makes its energy sensor "
-        "and adds it), 'estimate' (only an estimate by PowerCalc: call it an "
-        "estimate) or 'skip', each with the reason. A device that measures "
-        "its own energy gets that sensor, never an integral of its power. "
+        "and adds it), 'turn_on_powercalc_energy' (PowerCalc estimates its "
+        "power, but its energy sensor is off: the person turns it on in "
+        "PowerCalc) or 'skip', each with the reason. A device with an energy "
+        "sensor of PowerCalc gets that one, always, even next to a meter of "
+        "its own; 'estimate' is true when it is an estimate: call it one. "
+        "Without PowerCalc, a device that measures its own energy gets that "
+        "sensor. Never an integral of a power sensor of PowerCalc, or next to "
+        "an energy sensor of the device. "
         "'included_in' suggests the individual device on the dashboard it is "
         "part of, only where the device registry shows it is connected "
         "through that one's device. 'production' marks a device that is part "

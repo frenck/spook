@@ -170,8 +170,8 @@
     },
     {
       "id": "energy",
-      "hash": "665d9189f32604c7",
-      "source": "4ca9ea56d0237936",
+      "hash": "6fe192d97a3c3f19",
+      "source": "16843df62fc91a8c",
       "glossary": {
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -179,7 +179,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "updates-and-backups",

@@ -169,8 +169,8 @@
     },
     {
       "id": "energy",
-      "hash": "066afec167756a24",
-      "source": "4ca9ea56d0237936",
+      "hash": "f9073bf02698cce4",
+      "source": "16843df62fc91a8c",
       "glossary": {
         "dashboard": "tableau de bord",
         "device": "appareil",
@@ -178,7 +178,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "updates-and-backups",
