@@ -60,7 +60,7 @@ const crumbSteps = computed((): XrayCrumbStep[] => [
 <template>
   <div class="flex flex-wrap items-center gap-3">
     <XrayCrumb
-      class="xray-float min-h-11 self-start px-3.5 py-1.5"
+      class="xray-float min-h-11 self-start px-3.5 py-1.5 max-sm:py-0"
       :home="wholeHome"
       :steps="crumbSteps"
     />

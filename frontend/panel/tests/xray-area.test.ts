@@ -592,6 +592,12 @@ describe("inside a room", () => {
     expect(home.find(".max-sm\\:sr-only").text()).toBe(
       "<component.spook.config_panel.xray.whole_home>",
     );
+    // A whole finger, in a box of its own: never a target stretched over
+    // the name beside or under it.
+    expect(home.classes()).toContain("max-sm:size-11");
+    expect(home.classes().filter((name) => name.includes("after:"))).toEqual(
+      [],
+    );
   });
 
   it("goes back to the whole home in the lens it came from", async () => {

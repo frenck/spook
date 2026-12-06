@@ -393,6 +393,8 @@ describe("one automation or script under the Who uses it lens", () => {
       "Goodnight, every light in the house off",
     );
     expect(read[0]?.html()).not.toContain("truncate");
+    // Its cell is no wider than the bar: one long word breaks, never sticks out.
+    expect(read[0]?.element.parentElement?.classList).toContain("max-w-full");
   });
 
   it("draws No room yet as a room of its own: its share, no way to another task", async () => {

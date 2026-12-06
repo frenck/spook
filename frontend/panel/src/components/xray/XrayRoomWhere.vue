@@ -22,7 +22,7 @@ const wholeHome = computed(() => ({
 
 <template>
   <XrayCrumb
-    class="min-h-11 px-3.5 py-1.5"
+    class="min-h-11 px-3.5 py-1.5 max-sm:py-0"
     :home="wholeHome"
     :steps="[
       ...(floor ? [{ name: floor, hide: 'sm' as const }] : []),

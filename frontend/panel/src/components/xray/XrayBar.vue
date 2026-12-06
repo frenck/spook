@@ -121,7 +121,7 @@ onBeforeUnmount(() => sizing?.disconnect());
     >
       <slot name="crumb" />
     </div>
-    <div class="min-w-0 justify-self-start [grid-area:crumb]">
+    <div class="max-w-full min-w-0 justify-self-start [grid-area:crumb]">
       <slot name="crumb" />
     </div>
     <XrayLenses

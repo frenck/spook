@@ -1109,7 +1109,7 @@ const place = (placed: {
           >
             <template #crumb>
               <XrayCrumb
-                class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5"
+                class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5 max-sm:py-0"
                 :home="wholeHome"
                 :steps="crumbSteps"
               />

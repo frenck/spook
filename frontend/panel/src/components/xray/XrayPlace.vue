@@ -296,7 +296,7 @@ watch(
           <h2 class="sr-only" tabindex="-1" data-xray-landing>{{ title }}</h2>
           <div class="flex flex-wrap items-center gap-3">
             <XrayCrumb
-              class="xray-float min-h-11 self-start px-3.5 py-1.5"
+              class="xray-float min-h-11 self-start px-3.5 py-1.5 max-sm:py-0"
               :home="wholeHome"
               :steps="[{ name: title }]"
             />
@@ -373,7 +373,7 @@ watch(
               >
                 <template #crumb>
                   <XrayCrumb
-                    class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5"
+                    class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5 max-sm:py-0"
                     :home="wholeHome"
                     :steps="[{ name: title }]"
                   />

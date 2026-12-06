@@ -5,7 +5,10 @@
  * name wraps onto the next line like a sentence does.
  *
  * On a phone the whole home is its house alone. Its name stays, for a
- * screen reader and as its title, and the house is a whole finger wide.
+ * screen reader and as its title, and the house is a whole finger wide:
+ * a box of its own in the line, so it never reaches over the name beside
+ * or under it. A crumb that floats drops its own padding there, the house
+ * makes it as tall as a finger already.
  */
 import type { RouteLocationRaw } from "vue-router";
 import { useStrings } from "../../composables/strings";
@@ -41,7 +44,7 @@ const HIDE = { sm: "max-sm:hidden", md: "max-md:hidden" } as const;
         <RouterLink
           :to="home"
           :title="t('xray.whole_home')"
-          class="relative inline-flex items-center gap-1.5 rounded-md align-top font-medium whitespace-nowrap text-(--xray-muted) hover:text-(--xray-highlighted) max-sm:after:absolute max-sm:after:-inset-3.5"
+          class="inline-flex items-center gap-1.5 rounded-md align-top font-medium whitespace-nowrap text-(--xray-muted) hover:text-(--xray-highlighted) max-sm:-my-px max-sm:size-11 max-sm:justify-center max-sm:align-middle"
           data-xray-crumb-home
         >
           <UIcon
