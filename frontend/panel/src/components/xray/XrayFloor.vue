@@ -251,10 +251,16 @@ const words = computed((): SideWords | undefined => {
   // No network here says which way: the ghost says why, once. Where only a
   // bridge speaks, its own sentence below is all there is to say: it tells
   // whether it reaches a device, not how well. Where nobody speaks at all,
-  // the ghost still says why.
+  // the ghost still says why. That the networks say how well, only when one
+  // here does: a network not loaded, or a bridge's word, says nothing of it.
+  const heard = read.connections.protocols.some((summary) => summary.heard);
   let say = read.noTrunks
     ? unknown || reachedBy.size === 0
-      ? t("xray.connections.floor.no_trunks")
+      ? t(
+          heard
+            ? "xray.connections.floor.no_trunks"
+            : "xray.connections.floor.say_unknown",
+        )
       : ""
     : t(
         unknown
