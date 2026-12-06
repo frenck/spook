@@ -90,8 +90,8 @@ export const energyTileHeight = (
     ? widthOf(wide.number, 15, true) +
       2 +
       // The unit is drawn in medium, wider than plain text guesses.
-      widthOf(wide.unit, 11, true) +
-      (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 11) + 4 : 0)
+      widthOf(wide.unit, 12, true) +
+      (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 12) + 4 : 0)
     : widthOf(String(room.devices), 12);
   // A name too long for its tile wraps too, beside its icon.
   const nameLines = Math.max(1, Math.ceil(name / inner));
@@ -115,11 +115,11 @@ export const energyTileHeight = (
     11 +
     head +
     36 +
-    extra(texts.share ?? texts.sensors, 11.5) +
+    extra(texts.share ?? texts.sensors, 12) +
     8 +
     rows * PITCH +
     21 +
-    extra(texts.foot, 11) +
+    extra(texts.foot, 12) +
     10 +
     2
   );
