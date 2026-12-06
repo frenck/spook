@@ -67,7 +67,7 @@ const parts = computed(() => [
   },
   {
     title: t("hub.themes"),
-    to: "/themes",
+    to: "/theme-guide",
     icon: "i-mdi-palette-outline",
     count: t("hub.pages", { count: pagesIn("themes") }, pagesIn("themes")),
     description: t("hub.themesText"),
