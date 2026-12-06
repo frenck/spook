@@ -97,6 +97,7 @@ const focusOf = (overrides: Partial<XrayFocus> = {}): XrayFocus => ({
   links: [],
   route_sources: [],
   route_tried: [],
+  signals: [],
   behind: [],
   parts: [],
   others: {},
@@ -976,6 +977,49 @@ describe("the way home, as measured", () => {
 
     const unread = focusOf({ device: device("lamp") });
     expect(readRoute(unread, undefined).state).toBe("not_read");
+  });
+
+  it("says what a bridge says of a device it gives no way for, like Hue's", () => {
+    const hue = {
+      protocol: "zigbee",
+      integration: "hue",
+      entry_id: "hue-entry",
+      title: "Hue Bridge",
+      problem: null,
+    };
+    const said = (status: "reached" | "one_way" | "unreachable") =>
+      readRoute(
+        focusOf({
+          device: device("lamp"),
+          route_sources: [hue],
+          signals: [
+            {
+              device: "lamp",
+              node: "mac-lamp",
+              protocol: "zigbee",
+              source: "hue",
+              entry_id: "hue-entry",
+              strength: status === "one_way" ? "weak" : null,
+              value: null,
+              unit: null,
+              rssi: null,
+              measured: { at: "2026-12-05T10:00:00Z", exact: true },
+              status,
+            },
+          ],
+        }),
+        undefined,
+      );
+
+    expect(said("reached").state).toBe("reach");
+    expect(said("reached").reach).toEqual({
+      status: "reached",
+      by: "Hue Bridge",
+    });
+    expect(said("one_way").reach?.status).toBe("one_way");
+    expect(said("unreachable").reach?.status).toBe("unreachable");
+    // No hops, no number: nothing to draw a bar for.
+    expect(said("reached").hops).toEqual([]);
   });
 
   it("keeps the networks that could not be read", () => {

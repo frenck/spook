@@ -235,17 +235,28 @@ const words = computed((): SideWords | undefined => {
       .flatMap((line) => line.behind),
     ...read.homeEnds,
   ]);
-  const unknown = [...read.connections.devices.values()].some(
+  const uncounted = [...read.connections.devices.values()].filter(
     (device) =>
       isProtocol(device.way) && !counted.has(device.radio ?? device.id),
   );
+  // A bridge that only says whether it reaches its devices, like a Hue
+  // Bridge, is said by name: its devices do not make the rest unknown.
+  const reachedBy = new Map<string, number>();
+  for (const device of uncounted) {
+    if (device.says) {
+      reachedBy.set(device.says.by, (reachedBy.get(device.says.by) ?? 0) + 1);
+    }
+  }
+  const unknown = uncounted.some((device) => !device.says);
   // No network here says which way: the ghost says why, once.
   let say = t(
     read.noTrunks
       ? "xray.connections.floor.no_trunks"
       : unknown
         ? "xray.connections.floor.say_unknown"
-        : "xray.connections.floor.say_none",
+        : reachedBy.size > 0
+          ? "xray.connections.floor.say_none_known"
+          : "xray.connections.floor.say_none",
   );
   const busiest = read.busiest;
   if (busiest) {
@@ -288,6 +299,12 @@ const words = computed((): SideWords | undefined => {
           from: from.kind === "node" ? from.name : looseNames.value,
         });
       }
+    }
+  }
+
+  if (!read.noTrunks) {
+    for (const [by, count] of reachedBy) {
+      say += ` ${t("xray.connections.floor.say_reach_only", { by, count })}`;
     }
   }
 

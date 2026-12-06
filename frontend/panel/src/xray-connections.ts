@@ -19,7 +19,11 @@ import type {
   XrayMeasured,
   XrayRealLink,
 } from "@spook/shared/websocket/xray-focus";
-import type { XrayLinks, XraySignal } from "@spook/shared/websocket/xray-links";
+import type {
+  XrayLinks,
+  XraySignal,
+  XraySignalStatus,
+} from "@spook/shared/websocket/xray-links";
 import type {
   XrayDevice,
   XrayOverview,
@@ -82,6 +86,11 @@ export interface ConnectedDevice {
   tried: boolean;
   /** It sleeps: what is known of it is as old as its last word. */
   sleeps: boolean;
+  /**
+   * What its network says of it in a word instead of a number, and who
+   * says it: like a Hue Bridge that reaches it, or does not.
+   */
+  says?: { status: XraySignalStatus; by: string };
 }
 
 /** One hop of the backbone: a device that passes others on, on its way in. */
@@ -165,6 +174,8 @@ export interface WeakWay {
   kind: "link" | "signal" | "tried";
   /** For `tried`: whether the network says where it broke. */
   brokeAt: string | undefined;
+  /** For a `signal` in a word, like Hue's: the word, and `to` says who. */
+  status?: XraySignalStatus;
 }
 
 export interface Connections {
@@ -176,6 +187,11 @@ export interface Connections {
   /** The networks with a device or a source, in the order of `PROTOCOLS`. */
   protocols: ProtocolSummary[];
   hidden: HiddenHub[];
+  /**
+   * The networks that say per device whether they reach it, and not which
+   * way: like a Hue Bridge. With how many drawn devices they say it of.
+   */
+  reachOnly: { entry_id: string; title: string; devices: string[] }[];
   /** Weakest first. */
   weak: WeakWay[];
   /** The oldest reading of the whole home, and its network. */
@@ -487,6 +503,17 @@ export const readConnections = (
     return integration ? protocolOfIntegration.get(integration) : undefined;
   };
 
+  // Who says a word instead of a number: the entry's title, like the
+  // bridge's name.
+  const titleOf = (entry: string): string =>
+    answer.sources.find((source) => source.entry_id === entry)?.title ?? "";
+  const saysOf = (readings: XraySignal[]): ConnectedDevice["says"] => {
+    const said = readings.find((signal) => signal.status != null);
+    return said?.status
+      ? { status: said.status, by: titleOf(said.entry_id) }
+      : undefined;
+  };
+
   const saysSomething = (id: string) =>
     ownWays.has(id) || tries.has(id) || signalsOf.has(id) || mentioned.has(id);
 
@@ -581,6 +608,7 @@ export const readConnections = (
       measured,
       tried: tried.length > 0,
       sleeps: sleepers.has(radio),
+      says: saysOf(alone),
     });
   }
 
@@ -676,6 +704,24 @@ export const readConnections = (
 
   const nothing = links.length === 0 && signals.length === 0;
 
+  const reachedBy = new Map<string, Set<string>>();
+  for (const signal of signals) {
+    const device = drawnOf(signal.device);
+    if (signal.status != null && device !== undefined) {
+      reachedBy.set(
+        signal.entry_id,
+        (reachedBy.get(signal.entry_id) ?? new Set()).add(device),
+      );
+    }
+  }
+  const reachOnly = [...reachedBy]
+    .map(([entry, drawnDevices]) => ({
+      entry_id: entry,
+      title: titleOf(entry),
+      devices: [...drawnDevices],
+    }))
+    .sort((one, other) => one.title.localeCompare(other.title));
+
   let oldest: Connections["oldest"];
   for (const summary of protocols) {
     if (
@@ -700,7 +746,8 @@ export const readConnections = (
     nodes: [...nodes.values()],
     protocols,
     hidden,
-    weak: weakWays(links, signals, drawnOf, nameOf, areas),
+    reachOnly,
+    weak: weakWays(links, signals, drawnOf, nameOf, areas, titleOf),
     oldest,
     nothing,
   };
@@ -730,6 +777,7 @@ const weakWays = (
   drawnOf: (id: string | null) => string | undefined,
   nameOf: (id: string) => string,
   areas: Map<string, DrawnArea>,
+  titleOf: (entry: string) => string,
 ): WeakWay[] => {
   const ways: WeakWay[] = [];
   // Weakest first: a try that did not get there, then none, then weak.
@@ -875,12 +923,14 @@ const weakWays = (
         protocol: signal.protocol as Protocol,
         device: { id: device, name: nameOf(device) },
         area: areas.get(device)?.name,
-        to: undefined,
+        // A network that says a word says who reaches it: the bridge.
+        to: signal.status != null ? titleOf(signal.entry_id) : undefined,
         toHome: false,
         strength: signal.strength,
         measured: signal.measured,
         kind: "signal",
         brokeAt: undefined,
+        ...(signal.status != null && { status: signal.status }),
       },
       RANK[signal.strength ?? "weak"] ?? 1,
     );

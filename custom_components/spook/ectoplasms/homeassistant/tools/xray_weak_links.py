@@ -22,12 +22,15 @@ from ....xray_links.behind import (
 from ....xray_links.link import (
     KNOWN_TRIED,
     NONE,
+    PROBLEM_BRIDGE_TOO_OLD,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_LINK_QUALITY_OFF,
     PROBLEM_NOT_LISTENING,
     PROBLEM_NOT_LOADED,
     PROBLEM_SERVER_TOO_OLD,
     PROTOCOLS,
+    STATUS_ISSUE,
+    STATUS_UNREACHABLE,
     WEAK,
 )
 from ....xray_tools import (
@@ -47,7 +50,8 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray_links.link import Link
+    from ....xray import Model
+    from ....xray_links.link import Link, Signal
 
 _DEFAULT_LIMIT: Final = 10
 _MAX_LIMIT: Final = 50
@@ -79,6 +83,10 @@ _PROBLEMS: Final = {
         "Its integration is loaded, but its radio cannot hear right now, like "
         "a Bluetooth proxy that is offline."
     ),
+    PROBLEM_BRIDGE_TOO_OLD: (
+        "Its integration is loaded, but a first Hue Bridge does not tell how "
+        "its devices reach it."
+    ),
 }
 
 
@@ -108,6 +116,43 @@ def _weakest(links: Iterable[Link]) -> list[Link]:
     return sorted(weakest.values(), key=rank)
 
 
+def _rows(
+    model: Model, links: tuple[Link, ...], weak: Iterable[Link]
+) -> list[JsonObjectType]:
+    """Return each weak link, with the devices whose route goes over it."""
+    ending_at = routes_ending_at(links)
+    crossing_hop = crossing(links)
+    rows: list[JsonObjectType] = []
+    for link in weak:
+        things = things_behind(model, link, ending_at, crossing_hop)
+        rows.append(
+            {
+                **link_row(model, link),
+                "behind": [
+                    device_row(model, device_id) for device_id in things[:_NAMED_BEHIND]
+                ],
+                "behind_total": len(things),
+            }
+        )
+
+    return rows
+
+
+def _unreachable(signals: Iterable[Signal]) -> list[Signal]:
+    """Return what a bridge says it does not reach: off at the wall, or gone.
+
+    Never weak: the bridge cannot tell a lamp switched off from a lost one.
+    """
+    return sorted(
+        (
+            signal
+            for signal in signals
+            if signal.status in (STATUS_ISSUE, STATUS_UNREACHABLE)
+        ),
+        key=lambda signal: (signal.status or "", signal.node),
+    )
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -132,7 +177,14 @@ class SpookTool(AbstractSpookTool):
         f"{NODE_DESCRIPTION} `weak_signals` are "
         "devices whose last message arrived weakly: that says nothing about "
         "the way it came, only how it arrived. A Wi-Fi signal goes the other "
-        "way: how well the device hears its access point. `networks` lists every "
+        "way: how well the device hears its access point. A signal with a "
+        "`status` is the network's own word, with no number, like a Hue "
+        "Bridge says: `one_way` (it talks, but does not hear back) is weak. "
+        "`unreachable` are devices such a bridge says it cannot reach "
+        "(`unreachable`) or has trouble reaching (`issue`). The bridge cannot "
+        "tell a lamp switched off at the wall from one that is gone, so "
+        "those are no weak way in: say what the bridge says, never 'a radio "
+        "problem'. `networks` lists every "
         "network that could not be read, and why: those have no links here, "
         "which is not the same as strong links. A strength is a hint, never "
         "a promise: say "
@@ -180,29 +232,19 @@ class SpookTool(AbstractSpookTool):
             ),
         )
 
-        ending_at = routes_ending_at(found.links)
-        crossing_hop = crossing(found.links)
-        rows: list[JsonObjectType] = []
-        for link in weak[:limit]:
-            things = things_behind(model, link, ending_at, crossing_hop)
-            rows.append(
-                {
-                    **link_row(model, link),
-                    "behind": [
-                        device_row(model, device_id)
-                        for device_id in things[:_NAMED_BEHIND]
-                    ],
-                    "behind_total": len(things),
-                }
-            )
+        unreachable = _unreachable(found.signals)
 
         return ToolResult(
             data={
                 "total": len(weak),
-                "links": rows,
+                "links": _rows(model, found.links, weak[:limit]),
                 "weak_signals_total": len(weak_signals),
                 "weak_signals": [
                     signal_row(model, signal) for signal in weak_signals[:limit]
+                ],
+                "unreachable_total": len(unreachable),
+                "unreachable": [
+                    signal_row(model, signal) for signal in unreachable[:limit]
                 ],
                 "networks": [
                     {

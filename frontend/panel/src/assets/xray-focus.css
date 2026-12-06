@@ -523,6 +523,16 @@
   color: var(--xray-bad);
 }
 
+/* Weak, the way a weak hop is: what a bridge hears only one way. */
+.xray-route-note[data-tone="warn"] {
+  border-color: color-mix(in oklab, var(--xray-warn) 50%, transparent);
+  color: var(--xray-text);
+}
+
+.xray-route-note[data-tone="warn"] > :first-child {
+  color: var(--xray-warn);
+}
+
 /*
  * The way home in the side panel: a line from each device down to the next,
  * in the style of its hop, with its word beside it.

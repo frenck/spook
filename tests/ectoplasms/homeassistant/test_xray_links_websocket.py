@@ -201,10 +201,12 @@ async def test_the_networks_read_for_the_focus(
     """
     await set_up_spook()
     house = House(hass)
-    hue = MockConfigEntry(domain="hue", title="Hue")
-    hue.add_to_hass(hass)
+    deconz = MockConfigEntry(domain="deconz", title="deCONZ")
+    deconz.add_to_hass(hass)
     lamp = dr.async_get(hass).async_get_or_create(
-        config_entry_id=hue.entry_id, identifiers={("hue", "lamp")}, name="Lamp"
+        config_entry_id=deconz.entry_id,
+        identifiers={("deconz", "lamp")},
+        name="Lamp",
     )
     client = await hass_ws_client(hass)
 

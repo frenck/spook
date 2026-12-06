@@ -4,6 +4,7 @@ import type { XrayLinks, XraySignal } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { layoutHome, readHome } from "../src/xray";
+import { cutConnections } from "../src/xray-connections-floor";
 import {
   isWeak,
   readConnections,
@@ -60,6 +61,7 @@ const signal = (
   unit: "lqi",
   rssi: null,
   measured: TWO_HOURS_AGO,
+  status: null,
   ...overrides,
 });
 
@@ -1482,5 +1484,97 @@ describe("the place of nodes without a device on the whole home", () => {
     expect(picture.nodes).toBeUndefined();
     expect(picture.width).toBe(layout.width);
     expect(picture.height).toBe(layout.height);
+  });
+});
+
+describe("a bridge that says whether it reaches its devices, like Hue's", () => {
+  const hue = (device: string, status: XraySignal["status"]) =>
+    signal(device, {
+      source: "hue",
+      entry_id: "hue-entry",
+      node: `mac-${device}`,
+      value: null,
+      unit: null,
+      status,
+      strength: status === "one_way" ? "weak" : null,
+    });
+  const HUE_SOURCE = {
+    protocol: "zigbee",
+    integration: "hue",
+    entry_id: "hue-entry",
+    title: "Hue Bridge",
+    problem: null,
+  };
+
+  const read = (signals: XraySignal[]) => {
+    const { overview, home: drawn } = home([
+      device("lamp_2", { integration: "hue", hub: "bridge" }),
+      device("lamp_3", { integration: "hue", hub: "bridge" }),
+      device("lamp_4", { integration: "hue", hub: "bridge" }),
+    ]);
+    const base = answer();
+    return readConnections(
+      drawn,
+      overview,
+      answer({ signals, sources: [...base.sources, HUE_SOURCE] }),
+    );
+  };
+
+  it("draws its devices on Zigbee, with what the bridge says, and keeps no hub note for them", () => {
+    const connections = read([
+      hue("bulb", "reached"),
+      hue("lamp_2", "issue"),
+      hue("lamp_3", "one_way"),
+      hue("lamp_4", "unreachable"),
+    ]);
+
+    for (const id of ["bulb", "lamp_2", "lamp_3", "lamp_4"]) {
+      expect(connections.devices.get(id)!.way).toBe("zigbee");
+    }
+    expect(connections.devices.get("bulb")!.says).toEqual({
+      status: "reached",
+      by: "Hue Bridge",
+    });
+    expect(connections.hidden).toEqual([]);
+    expect(connections.reachOnly).toEqual([
+      {
+        entry_id: "hue-entry",
+        title: "Hue Bridge",
+        devices: ["bulb", "lamp_2", "lamp_3", "lamp_4"],
+      },
+    ]);
+  });
+
+  it("marks only one way as weak: trouble and unreachable can be a switch at the wall", () => {
+    const connections = read([
+      hue("bulb", "reached"),
+      hue("lamp_2", "issue"),
+      hue("lamp_3", "one_way"),
+      hue("lamp_4", "unreachable"),
+    ]);
+
+    expect(isWeak(connections.devices.get("bulb")!.strength)).toBe(false);
+    expect(isWeak(connections.devices.get("lamp_4")!.strength)).toBe(false);
+    expect(isWeak(connections.devices.get("lamp_2")!.strength)).toBe(false);
+    expect(isWeak(connections.devices.get("lamp_3")!.strength)).toBe(true);
+    expect(
+      connections.weak.map((way) => [way.device.id, way.status, way.to]),
+    ).toEqual([["lamp_3", "one_way", "Hue Bridge"]]);
+  });
+
+  it("counts on part of the home only the devices of that part", () => {
+    const connections = read([hue("bulb", "reached"), hue("lamp_2", "issue")]);
+    const part = cutConnections(connections, new Set(["bulb"]));
+
+    expect(part.reachOnly.map((bridge) => bridge.devices)).toEqual([["bulb"]]);
+  });
+
+  it("does not count a device the bridge reaches as weak on its network", () => {
+    const connections = read([hue("bulb", "reached")]);
+    const zigbee = connections.protocols.find(
+      (summary) => summary.protocol === "zigbee",
+    )!;
+
+    expect(zigbee.weak).toBe(0);
   });
 });
