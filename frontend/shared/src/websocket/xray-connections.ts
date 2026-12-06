@@ -11,6 +11,8 @@
  *
  * The panel reads it through `fromAnswer` in `xray-connections-answer.ts`.
  */
+import type { HomeAssistant } from "../hass";
+import { callSpookCommand } from "./command";
 import type { XrayLinkStrength, XrayMeasured } from "./xray-focus";
 import type { XraySignalStatus } from "./xray-links";
 
@@ -123,3 +125,19 @@ export interface XrayConnections {
   below: XrayConnectionsCrossing | null;
   loose: XrayConnectionsCrossing | null;
 }
+
+/** What to ask about: the whole home, one floor or one room. */
+export type XrayConnectionsScope =
+  | { kind: "home" }
+  | { kind: "floor"; id: string }
+  | { kind: "area"; id: string };
+
+/** Ask for the Connections of a scope; a floor or room not there is `not_found`. */
+export const fetchXrayConnections = (
+  hass: HomeAssistant,
+  scope: XrayConnectionsScope,
+): Promise<XrayConnections> =>
+  callSpookCommand<XrayConnections>(hass, "spook/xray/connections", {
+    ...(scope.kind === "floor" && { floor: scope.id }),
+    ...(scope.kind === "area" && { area: scope.id }),
+  });

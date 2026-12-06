@@ -169,12 +169,12 @@ describe("the lenses of X-ray", () => {
     expect(
       wrapper.find("[data-xray-lens=rooms]").attributes("aria-current"),
     ).toBe("page");
-    expect(asks(callWS, "spook/xray/links")).toBe(0);
+    expect(asks(callWS, "spook/xray/connections")).toBe(0);
   });
 });
 
 describe("Rooms pays nothing for Connections", () => {
-  it("never asks for the links, not even on a tick of them", async () => {
+  it("never asks for the connections, not even on a tick of the links", async () => {
     const { hass, callWS, tickXray } = kitchen();
     await mountPanel(hass, "/xray?view=picture");
 
@@ -183,23 +183,23 @@ describe("Rooms pays nothing for Connections", () => {
     tickXray({ changed: ["links"], areas: ["kitchen"] });
     await flushPromises();
 
-    expect(asks(callWS, "spook/xray/links")).toBe(0);
+    expect(asks(callWS, "spook/xray/connections")).toBe(0);
   });
 
-  it("lets go of the links once the lens goes back to Rooms", async () => {
+  it("lets go of the connections once the lens goes back to Rooms", async () => {
     const { hass, callWS, tickXray } = kitchen();
     const { wrapper } = await mountPanel(
       hass,
       "/xray?view=picture&lens=connections",
     );
-    expect(asks(callWS, "spook/xray/links")).toBe(1);
+    expect(asks(callWS, "spook/xray/connections")).toBe(1);
 
     await wrapper.find("[data-xray-lens=rooms]").trigger("click");
     await flushPromises();
     tickXray({ changed: ["links"], areas: [] });
     await flushPromises();
 
-    expect(asks(callWS, "spook/xray/links")).toBe(1);
+    expect(asks(callWS, "spook/xray/connections")).toBe(1);
   });
 });
 
@@ -207,20 +207,20 @@ describe("the Connections lens on the whole home", () => {
   it("asks again on a tick of the links, also one that names no area", async () => {
     const { hass, callWS, tickXray } = kitchen();
     await mountPanel(hass, "/xray?view=picture&lens=connections");
-    expect(asks(callWS, "spook/xray/links")).toBe(1);
+    expect(asks(callWS, "spook/xray/connections")).toBe(1);
 
     // A network that loaded or went ticks without an area.
     tickXray({ changed: ["links"], areas: [] });
     await flushPromises();
-    expect(asks(callWS, "spook/xray/links")).toBe(2);
+    expect(asks(callWS, "spook/xray/connections")).toBe(2);
 
-    // A state changes nothing of the links.
+    // A state changes nothing of how devices connect.
     tickXray({ changed: ["states"], areas: ["kitchen"] });
     await flushPromises();
-    expect(asks(callWS, "spook/xray/links")).toBe(2);
+    expect(asks(callWS, "spook/xray/connections")).toBe(2);
   });
 
-  it("moves a device and its line with the home, without asking the links again", async () => {
+  it("moves a device and its line with the home, and asks again", async () => {
     const fake = kitchen();
     fake.state.xray.areas.push({
       id: "hallway",
@@ -240,15 +240,15 @@ describe("the Connections lens on the whole home", () => {
       wrapper.find("[data-xray-backbone] path.xray-backbone").attributes("d");
     const [before, lineBefore] = [plug(), line()];
 
-    // The plug moves to the hallway. The overview follows every tick, the
-    // links only a tick of theirs: the line comes along from the overview.
+    // The plug moves to the hallway: a tick of the areas asks again, as a
+    // room is part of what the backend answers.
     const [kitchenArea, hallway] = fake.state.xray.areas;
     kitchenArea!.devices = ["coordinator", "sensor"];
     hallway!.devices = ["plug"];
     fake.tickXray({ changed: ["areas"], areas: ["kitchen", "hallway"] });
     await flushPromises();
 
-    expect(asks(fake.callWS, "spook/xray/links")).toBe(1);
+    expect(asks(fake.callWS, "spook/xray/connections")).toBe(2);
     expect(plug()).not.toBe(before);
     expect(line()).not.toBe(lineBefore);
   });
@@ -589,9 +589,36 @@ describe("the Connections lens on the whole home", () => {
     );
   });
 
-  it("says why when the links could not be read, and tries again on request", async () => {
+  it("shows the home as on its way until the answer is in", async () => {
     const fake = kitchen();
-    fake.state.refuseXrayLinks = { code: "unknown_error", message: "Boom" };
+    const answer = fake.callWS.getMockImplementation()!;
+    let release = () => {};
+    fake.callWS.mockImplementation(async (message) => {
+      if (message.type === "spook/xray/connections") {
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      return answer(message);
+    });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-loading]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-icon]").exists()).toBe(false);
+    release();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-loading]").exists()).toBe(false);
+    expect(wrapper.findAll("[data-xray-icon]")).toHaveLength(3);
+  });
+
+  it("says why when the connections could not be read, and tries again on request", async () => {
+    const fake = kitchen();
+    fake.state.refuseXrayConnections = {
+      code: "unknown_error",
+      message: "Boom",
+    };
     const { wrapper } = await mountPanel(
       fake.hass,
       "/xray?view=picture&lens=connections",
@@ -599,7 +626,7 @@ describe("the Connections lens on the whole home", () => {
 
     expect(wrapper.find("[data-xray-connections]").exists()).toBe(false);
     expect(wrapper.text()).toContain("xray.problems");
-    // Rooms needs no links: the way there stays.
+    // Rooms needs no connections: the way there stays.
     expect(wrapper.find("[data-xray-lens=rooms]").exists()).toBe(true);
   });
 
@@ -611,11 +638,14 @@ describe("the Connections lens on the whole home", () => {
     );
     await wrapper.find("[data-xray-only=zigbee]").trigger("click");
 
-    fake.state.refuseXrayLinks = { code: "unknown_error", message: "Boom" };
+    fake.state.refuseXrayConnections = {
+      code: "unknown_error",
+      message: "Boom",
+    };
     fake.tickXray({ changed: ["links"], areas: [] });
     await flushPromises();
     expect(wrapper.find("[data-xray-problem]").exists()).toBe(true);
-    fake.state.refuseXrayLinks = undefined;
+    fake.state.refuseXrayConnections = undefined;
     await wrapper.find("[data-xray-retry]").trigger("click");
     await flushPromises();
 

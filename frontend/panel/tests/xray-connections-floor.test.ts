@@ -4,9 +4,8 @@ import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
-import { readConnections } from "../src/xray-connections";
-import { readFloor } from "../src/xray-connections-floor";
 import { FLOOR_ICON, layoutFloor } from "../src/xray-connections-floor-layout";
+import { recordedFloor } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
 const link = (
@@ -162,70 +161,10 @@ const LINKS = [
 const read = (links = LINKS, extra: XrayDevice[] = []) => {
   const { overview, home } = house(extra);
   const found = answer(links);
-  return readFloor(
-    home,
-    overview,
-    found,
-    readConnections(home, overview, found),
-    "down",
-  );
+  return recordedFloor(home, overview, found, "down");
 };
 
-describe("one floor", () => {
-  it("draws every hop with an end here, and counts who leans on it", () => {
-    const floor = read()!;
-    const trunk = floor.lines.find(
-      (line) => line.from.kind === "device" && line.from.id === "hallway_plug",
-    )!;
-    expect(trunk.to).toEqual({ kind: "device", id: "coordinator" });
-    expect(trunk.behind).toHaveLength(4);
-    expect(floor.homeEnds).toEqual(["coordinator"]);
-    // The lamp's own hop is upstairs: no end here, no line.
-    expect(floor.lines).toHaveLength(3);
-  });
-
-  it("says what comes in from elsewhere by where it comes in", () => {
-    const floor = read()!;
-    expect(floor.above).toEqual({
-      names: ["First floor"],
-      noRoom: false,
-      devices: 2,
-      through: [{ id: "hallway_plug", name: "Hallway plug", count: 2 }],
-    });
-    expect(floor.loose).toEqual({
-      names: ["Garden"],
-      noRoom: false,
-      devices: 1,
-      through: [{ id: "hallway_plug", name: "Hallway plug", count: 1 }],
-    });
-  });
-
-  it("leads a way home that goes on downstairs down, not up", () => {
-    const { overview, home } = house();
-    const found = answer(LINKS);
-    const upstairs = readFloor(
-      home,
-      overview,
-      found,
-      readConnections(home, overview, found),
-      "up",
-    )!;
-    const out = upstairs.lines.find(
-      (line) => line.from.kind === "device" && line.from.id === "landing_plug",
-    )!;
-    expect(out.to).toEqual({ kind: "below" });
-    expect(upstairs.above).toBeUndefined();
-    // The garden sensor's hop has no end up here: no band for it.
-    expect(upstairs.loose).toBeUndefined();
-    // Nobody downstairs goes over this floor: the floor is only named.
-    expect(upstairs.below).toEqual({
-      names: ["Ground floor"],
-      noRoom: false,
-      devices: 0,
-      through: [],
-    });
-  });
-
+describe("drawing one floor", () => {
   it("counts a thing whose other half is on a route once, as the device it draws", () => {
     // A Matter and Zigbee bulb in one: the backend names the half it saw
     // first, the picture draws the other.
@@ -251,263 +190,10 @@ describe("one floor", () => {
     expect(own?.behind).toEqual(["bulb"]);
   });
 
-  it("puts a node without a device at the end of its line", () => {
-    const links = [
-      link("hallway_plug", null, {
-        protocol: "thread",
-        entry_id: "thread-entry",
-        to_node: "router-1",
-        to_name: "Living-Room",
-        to_home: true,
-        behind: ["hallway_plug"],
-      }),
-    ];
-    const floor = read(links)!;
-    expect(floor.nodes).toEqual([
-      {
-        key: JSON.stringify(["thread-entry", "router-1"]),
-        name: "Living-Room",
-        protocol: "thread",
-        home: true,
-      },
-    ]);
-    expect(floor.lines[0]!.to).toEqual({
-      kind: "node",
-      key: JSON.stringify(["thread-entry", "router-1"]),
-      name: "Living-Room",
-    });
-  });
-
-  it("says there is nothing to count when only Bluetooth tells a way here, and no proxy is home", () => {
-    const links = [
-      link("coordinator", "hallway_plug", {
-        protocol: "bluetooth",
-        entry_id: "bt",
-        to_home: true,
-        behind: ["coordinator"],
-      }),
-    ];
-    const floor = read(links)!;
-    expect(floor.noTrunks).toBe(true);
-    expect(floor.above).toBeUndefined();
-    expect(floor.busiest).toBeUndefined();
-    // A proxy hears: it is no place a network ends.
-    expect(floor.homeEnds).toEqual([]);
-  });
-
-  it("names the busiest line, only when more than its own leans on it", () => {
-    expect(read()!.busiest?.behind).toHaveLength(4);
-    const alone = read([
-      link("hallway_plug", "coordinator", { behind: ["hallway_plug"] }),
-    ])!;
-    expect(alone.busiest).toBeUndefined();
-  });
-
-  it("names a device here as the busiest, not a line coming in, on a tie", () => {
-    const floor = read([
-      link("landing_plug", "hallway_plug", {
-        behind: ["landing_plug", "lamp"],
-      }),
-      link("hallway_plug", "coordinator", {
-        to_home: true,
-        behind: ["hallway_plug", "garden_sensor"],
-      }),
-    ])!;
-    expect(floor.busiest?.from).toEqual({ kind: "device", id: "hallway_plug" });
-  });
-
-  it("counts a device from elsewhere where its way crosses into this floor", () => {
-    // Past the hallway plug the routes split: fewer lean on the next hop,
-    // which is still not where the landing plug comes in.
-    const floor = read([
-      link("landing_plug", "hallway_plug", {
-        behind: ["landing_plug", "lamp", "garden_sensor"],
-      }),
-      link("hallway_plug", "coordinator", {
-        to_home: true,
-        behind: ["hallway_plug", "landing_plug"],
-      }),
-    ])!;
-    expect(floor.above?.through).toEqual([
-      { id: "hallway_plug", name: "Hallway plug", count: 2 },
-    ]);
-  });
-
-  it("counts a way in at the first device here on the route, past relays without a device", () => {
-    // Landing plug: R0, Hallway plug, R1, coordinator. Lamp: R0, Hallway
-    // plug, coordinator. R0 and R1 have no device. The hop from R1 carries
-    // fewer, but comes later on the way of the landing plug.
-    const floor = read([
-      link("landing_plug", null, { to_node: "r0", behind: ["landing_plug"] }),
-      link("lamp", null, { to_node: "r0", behind: ["lamp"] }),
-      link(null, "hallway_plug", {
-        from_node: "r0",
-        behind: ["landing_plug", "lamp"],
-      }),
-      link("hallway_plug", null, { to_node: "r1", behind: ["landing_plug"] }),
-      link(null, "coordinator", {
-        from_node: "r1",
-        to_home: true,
-        behind: ["landing_plug"],
-      }),
-      link("hallway_plug", "coordinator", {
-        to_home: true,
-        behind: ["hallway_plug", "lamp"],
-      }),
-    ])!;
-    expect(floor.above?.through).toEqual([
-      { id: "hallway_plug", name: "Hallway plug", count: 2 },
-    ]);
-  });
-
-  it("follows every way of a device, not only the first, to where it comes in", () => {
-    // The lamp on two networks: over Zigbee it stays upstairs, over Z-Wave
-    // it comes in at the hallway plug.
-    const floor = read([
-      link("lamp", "landing_plug", { behind: ["lamp"] }),
-      link("lamp", "hallway_plug", {
-        protocol: "zwave",
-        source: "zwave_js",
-        entry_id: "zwave-entry",
-        behind: ["lamp"],
-      }),
-    ])!;
-    expect(floor.above?.through).toEqual([
-      { id: "hallway_plug", name: "Hallway plug", count: 1 },
-    ]);
-  });
-
-  it("keeps a weak hop over a node without a device on every floor that leans on it", () => {
-    const floor = read([
-      ...LINKS,
-      link(null, "coordinator", {
-        from_node: "repeater",
-        from_name: "Repeater",
-        strength: "weak",
-        value: 40,
-        to_home: true,
-        behind: ["lamp", "hallway_plug"],
-      }),
-    ])!;
-    const via = floor.connections.weak.find((way) => way.via === "Repeater");
-    expect(via?.device).toEqual({ id: "hallway_plug", name: "Hallway plug" });
-    expect(via?.area).toBe("Hallway");
-  });
-
-  it("keeps a weak hop over a repeater upstairs for the device here that leans on it", () => {
-    const floor = read([
-      ...LINKS,
-      link("landing_plug", "coordinator", {
-        strength: "weak",
-        value: 40,
-        to_home: true,
-        behind: ["landing_plug", "hallway_plug"],
-      }),
-    ])!;
-    const over = floor.connections.weak.find(
-      (way) => way.via === "Landing plug",
-    );
-    expect(over?.device).toEqual({ id: "hallway_plug", name: "Hallway plug" });
-    expect(over?.area).toBe("Hallway");
-  });
-
-  it("takes hearing over Bluetooth for no way to another floor", () => {
-    const floor = read([
-      link("hallway_plug", "coordinator", {
-        to_home: true,
-        behind: ["hallway_plug", "garden_sensor"],
-      }),
-      link("lamp", "hallway_plug", {
-        protocol: "bluetooth",
-        entry_id: "bt",
-        behind: ["lamp"],
-      }),
-    ])!;
-    expect(floor.above).toBeUndefined();
-    expect(floor.lines.some((line) => line.from.kind === "above")).toBe(false);
-  });
-
-  it("calls a scanner without a device no place Bluetooth reaches home", () => {
-    const floor = read([
-      link("hallway_plug", null, {
-        protocol: "bluetooth",
-        entry_id: "bt",
-        to_node: "scanner",
-        to_name: "Scanner",
-        to_home: true,
-        behind: ["hallway_plug"],
-      }),
-    ])!;
-    expect(floor.nodes[0]?.home).toBe(false);
-  });
-
-  it("counts a device where its way first comes in, also past a relay without a device", () => {
-    const floor = read([
-      link("landing_plug", "hallway_plug", {
-        behind: ["landing_plug", "lamp"],
-      }),
-      link("hallway_plug", null, {
-        to_node: "relay",
-        behind: ["hallway_plug", "landing_plug", "lamp"],
-      }),
-      link(null, "coordinator", {
-        from_node: "relay",
-        to_home: true,
-        behind: ["landing_plug"],
-      }),
-    ])!;
-    expect(floor.above?.through).toEqual([
-      { id: "hallway_plug", name: "Hallway plug", count: 2 },
-    ]);
-  });
-
-  it("keeps a network a device here talks over too, beside the one it is drawn by", () => {
-    const floor = read([
-      ...LINKS,
-      link("hallway_plug", "coordinator", {
-        protocol: "bluetooth",
-        entry_id: "bt",
-        behind: ["hallway_plug"],
-      }),
-    ])!;
-    expect(
-      floor.connections.protocols.map((summary) => summary.protocol),
-    ).toContain("bluetooth");
-  });
-
-  it("names a hop the busiest that carries only another device", () => {
-    // Z-Wave routes by source: the plug's hop can carry a sensor while the
-    // plug itself goes home another way.
-    const floor = read([
-      link("hallway_plug", "coordinator", {
-        to_home: true,
-        behind: ["garden_sensor"],
-      }),
-    ])!;
-    expect(floor.busiest?.from).toEqual({ kind: "device", id: "hallway_plug" });
-  });
-
-  it("cuts the words beside it to this floor", () => {
-    const floor = read()!;
-    expect([...floor.connections.devices.keys()].sort()).toEqual([
-      "coordinator",
-      "hallway_plug",
-    ]);
-    expect(floor.connections.protocols[0]!.devices).toBe(2);
-  });
-
   it("knows no floor that is gone", () => {
     const { overview, home } = house();
     const found = answer(LINKS);
-    expect(
-      readFloor(
-        home,
-        overview,
-        found,
-        readConnections(home, overview, found),
-        "attic",
-      ),
-    ).toBeUndefined();
+    expect(recordedFloor(home, overview, found, "attic")).toBeUndefined();
   });
 
   it("draws two lines between the same two devices apart, each with its count", () => {
@@ -553,15 +239,7 @@ describe("one floor", () => {
       }),
       link("sensor", "hallway_plug", { behind: ["sensor"] }),
     ]);
-    const picture = layoutFloor(
-      readFloor(
-        home,
-        overview,
-        found,
-        readConnections(home, overview, found),
-        "down",
-      )!,
-    );
+    const picture = layoutFloor(recordedFloor(home, overview, found, "down")!);
     const spot = (id: string) =>
       picture.devices.find((placed) => placed.device.id === id)!;
     const plug = spot("hallway_plug");
@@ -580,11 +258,8 @@ describe("one floor", () => {
   it("puts every count clear of the icons, the names of the rooms and the strips", () => {
     const { overview, home } = house();
     const found = answer(LINKS);
-    const connections = readConnections(home, overview, found);
     for (const floorId of ["down", "up"]) {
-      checkCounts(
-        layoutFloor(readFloor(home, overview, found, connections, floorId)!),
-      );
+      checkCounts(layoutFloor(recordedFloor(home, overview, found, floorId)!));
     }
   });
 });
@@ -593,8 +268,7 @@ describe("what wraps on one floor", () => {
   it("grows the strip above to what its words need, and moves the rooms down", () => {
     const { overview, home } = house();
     const found = answer(LINKS);
-    const connections = readConnections(home, overview, found);
-    const floor = readFloor(home, overview, found, connections, "down")!;
+    const floor = recordedFloor(home, overview, found, "down")!;
     const plain = layoutFloor(floor);
     const wrapped = layoutFloor(floor, { above: 100 });
 
@@ -607,8 +281,7 @@ describe("what wraps on one floor", () => {
   it("grows the strip below to what its words need, and the floor with it", () => {
     const { overview, home } = house();
     const found = answer(LINKS);
-    const connections = readConnections(home, overview, found);
-    const floor = readFloor(home, overview, found, connections, "up")!;
+    const floor = recordedFloor(home, overview, found, "up")!;
     const plain = layoutFloor(floor);
     const wrapped = layoutFloor(floor, { below: 90 });
 
@@ -620,8 +293,7 @@ describe("what wraps on one floor", () => {
   it("never makes a strip or the band smaller than the room it keeps", () => {
     const { overview, home } = house();
     const found = answer(LINKS);
-    const connections = readConnections(home, overview, found);
-    const floor = readFloor(home, overview, found, connections, "down")!;
+    const floor = recordedFloor(home, overview, found, "down")!;
 
     expect(layoutFloor(floor, { above: 10, below: 10, band: 10 })).toEqual(
       layoutFloor(floor),

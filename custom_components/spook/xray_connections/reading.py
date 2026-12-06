@@ -13,8 +13,9 @@ they reach a device.
 Only what the networks say. A device nothing is known of is not fine, and
 a way worked out from who hears whom is never one a routing table names.
 
-Ported from the panel's `xray-connections.ts`, which goes when the panel
-reads this. Plain functions of what they get.
+Ported from what the panel read itself before it asked the backend: the
+recorded cases in `tests/xray_connections_cases.json` hold it to that.
+Plain functions of what they get.
 """
 
 from __future__ import annotations
@@ -334,10 +335,7 @@ class Reading:  # pylint: disable=too-many-instance-attributes
 def read(  # noqa: C901, PLR0912, PLR0915
     overview: dict[str, Any], answer: dict[str, Any]
 ) -> Reading:
-    """Return what the Connections lens knows of the whole home.
-
-    `readConnections` in the panel.
-    """
+    """Return what the Connections lens knows of the whole home."""
     # pylint: disable=too-many-locals,too-many-branches,too-many-statements
     home = read_home(overview)
     rows = {device["id"]: device for device in overview["devices"]}
