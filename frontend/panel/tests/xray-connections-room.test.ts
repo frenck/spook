@@ -562,6 +562,36 @@ describe("one room", () => {
     expect(zigbee!.measured).toBeUndefined();
   });
 
+  it("gives a part the age of the radio it talks over, in another room", () => {
+    // A socket on the landing that is part of the hallway plug: its way in
+    // is the plug's, read with the mesh.
+    const { overview } = house();
+    overview.devices.push(
+      device("socket", { name: "Landing socket", part_of: "hallway_plug" }),
+    );
+    overview.areas.find((area) => area.id === "landing")!.devices = ["socket"];
+    const home = readHome(overview);
+    const found = answer([
+      link("hallway_plug", "coordinator", {
+        measured: { at: "2026-12-05T10:00:00Z", exact: true },
+      }),
+    ]);
+    const room = readRoom(
+      home,
+      overview,
+      found,
+      readConnections(home, overview, found),
+      "landing",
+      "No room yet",
+    )!;
+    const zigbee = room.connections.protocols.find(
+      (summary) => summary.protocol === "zigbee",
+    );
+
+    expect(room.connections.devices.get("socket")?.radio).toBe("hallway_plug");
+    expect(zigbee?.measured?.at).toBe("2026-12-05T10:00:00Z");
+  });
+
   it("finds no busiest in a hop from elsewhere that carries only its own start", () => {
     const room = read(
       "meter",

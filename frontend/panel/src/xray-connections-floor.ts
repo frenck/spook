@@ -130,11 +130,17 @@ export const cutConnections = (
     [...connections.devices].filter(([id]) => ids.has(id)),
   );
   const talking = [...devices.values()];
+  // A part talks over another device's radio, maybe in another room: its
+  // readings are that device's.
+  const heardAs = new Set([
+    ...ids,
+    ...talking.flatMap((device) => (device.radio ? [device.radio] : [])),
+  ]);
   const protocols: ProtocolSummary[] = connections.protocols
     .map((summary) => {
       const own = talking.filter((device) => device.way === summary.protocol);
       const ages = summary.ages?.filter((age) =>
-        age.devices.some((id) => ids.has(id)),
+        age.devices.some((id) => heardAs.has(id)),
       );
       return {
         ...summary,
