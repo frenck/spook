@@ -49,8 +49,8 @@
     },
     {
       "id": "create-an-input-datetime",
-      "hash": "3f2ac838a5e25768",
-      "source": "7a55ea5bdf43f43e",
+      "hash": "9130a58d3e6ff0dc",
+      "source": "d26c66427a99fb90",
       "glossary": {
         "Add action": "添加动作",
         "Input datetime: Create an input datetime 👻": "输入日期时间值: 创建日期时间辅助元素 👻",
@@ -93,7 +93,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-an-input-datetime",
@@ -141,8 +141,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "3e05a345f6ddd638",
-      "source": "786db0a2752799c5",
+      "hash": "ff7d609a008c5808",
+      "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -174,7 +174,6 @@
         "action name": "动作名称",
         "action targets": "动作目标",
         "action response": "动作响应",
-        "default / example": "默认值 / 示例",
         "Spook's influence": "Spook 的作用",
         "tools": "工具",
         "newly added action": "新增动作",
@@ -185,7 +184,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

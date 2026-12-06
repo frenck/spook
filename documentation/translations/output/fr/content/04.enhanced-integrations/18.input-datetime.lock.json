@@ -49,8 +49,8 @@
     },
     {
       "id": "create-an-input-datetime",
-      "hash": "ce32cf9ac512f0c0",
-      "source": "7a55ea5bdf43f43e",
+      "hash": "3b6b865c31fcc25c",
+      "source": "d26c66427a99fb90",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input datetime: Create an input datetime 👻": "Entrée date/heure: Créer une entrée date et heure 👻",
@@ -93,7 +93,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-an-input-datetime",
@@ -141,8 +141,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "d1f7fa099181541c",
-      "source": "786db0a2752799c5",
+      "hash": "b40da0746654494b",
+      "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -174,7 +174,6 @@
         "action name": "nom de l'action",
         "action targets": "cibles de l'action",
         "action response": "réponse de l'action",
-        "default / example": "par défaut / exemple",
         "Spook's influence": "influence de Spook",
         "tools": "outils",
         "newly added action": "nouvelle action",
@@ -185,7 +184,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

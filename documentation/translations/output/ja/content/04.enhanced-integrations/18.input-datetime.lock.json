@@ -46,8 +46,8 @@
     },
     {
       "id": "create-an-input-datetime",
-      "hash": "cccd8daa9772bc1b",
-      "source": "7a55ea5bdf43f43e",
+      "hash": "7ca62d5c7c63ca27",
+      "source": "d26c66427a99fb90",
       "glossary": {
         "Add action": "アクションを追加",
         "Input datetime: Create an input datetime 👻": "日時入力: 日時入力を作成 👻",
@@ -89,7 +89,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-an-input-datetime",
@@ -136,8 +136,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "27f18c6bc24810d0",
-      "source": "786db0a2752799c5",
+      "hash": "dc99e9743082efe4",
+      "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -169,7 +169,6 @@
         "action name": "アクション名",
         "action targets": "アクションの対象",
         "action response": "アクションのレスポンス",
-        "default / example": "デフォルト / 例",
         "Spook's influence": "Spookの影響",
         "tools": "ツール",
         "newly added action": "新しく追加されたアクション",
@@ -179,7 +178,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

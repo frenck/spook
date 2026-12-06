@@ -47,8 +47,8 @@
     },
     {
       "id": "create-an-input-datetime",
-      "hash": "a3ef15970ec7f37c",
-      "source": "7a55ea5bdf43f43e",
+      "hash": "fbb699c514358125",
+      "source": "d26c66427a99fb90",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input datetime: Create an input datetime 👻": "Entrada de data e hora: Criar uma entrada de data e hora 👻",
@@ -76,7 +76,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-an-input-datetime",
@@ -107,8 +107,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "dd4f75c67f146787",
-      "source": "786db0a2752799c5",
+      "hash": "db9c88ad790ff4a1",
+      "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -135,7 +135,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

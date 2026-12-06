@@ -117,8 +117,8 @@
     },
     {
       "id": "create-a-counter",
-      "hash": "755fbf0724da150f",
-      "source": "b5888896f3456c51",
+      "hash": "c8c6bd20a0e6ca98",
+      "source": "80d456e2c7e0c6da",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Counter: Create a counter 👻": "Contatore: Crea un contatore 👻",
@@ -164,7 +164,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-a-counter",
@@ -212,8 +212,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "b12033a240ae96b7",
-      "source": "c4477017efa4508f",
+      "hash": "cc4479dd124ed8f2",
+      "source": "eb42ba268a1f728e",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -244,7 +244,6 @@
         "example actions in YAML": "esempi di azioni in YAML",
         "action properties": "proprietà dell'azione",
         "action data parameters": "parametri dei dati dell'azione",
-        "default / example": "predefinito / esempio",
         "action name": "nome dell'azione",
         "action targets": "destinatari dell'azione",
         "action response": "risposta dell'azione",
@@ -259,7 +258,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

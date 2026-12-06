@@ -87,8 +87,8 @@
     },
     {
       "id": "create-a-counter",
-      "hash": "86ea674649330542",
-      "source": "b5888896f3456c51",
+      "hash": "49a1469e752c8641",
+      "source": "80d456e2c7e0c6da",
       "glossary": {
         "Add action": "Adicionar ação",
         "Counter: Create a counter 👻": "Contador: Criar um contador 👻",
@@ -118,7 +118,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-a-counter",
@@ -150,8 +150,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "c80b2a6ad9797ea5",
-      "source": "c4477017efa4508f",
+      "hash": "0dc01491ddc15bdc",
+      "source": "eb42ba268a1f728e",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -181,7 +181,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",
