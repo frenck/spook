@@ -648,8 +648,115 @@ async def test_reach_of_an_automation(
         home["sensor"],
         home["lamp"],
     }
-    assert reach["devices"][home["lamp"]] == [f"floor:{home['upstairs']}"]
+    assert reach["devices"][home["lamp"]] == {
+        "how": [f"floor:{home['upstairs']}"],
+        "roles": ["does"],
+    }
+    assert reach["ways"] == [
+        {"kind": "floor", "id": home["upstairs"], "roles": ["does"]}
+    ]
+    assert not reach["calls"]
     assert reach["hubs"] == {home["coordinator"]: 3, home["router"]: 1}
+
+
+async def _calls(
+    hass: HomeAssistant, actions: list[dict[str, Any]]
+) -> tuple[list[str], list[str]]:
+    """Return the scripts an automation with these actions calls, and why it is unsure."""
+    assert await async_setup_component(
+        hass,
+        "script",
+        {"script": {"start": {"sequence": []}, "stop": {"sequence": []}}},
+    )
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "calling",
+                "alias": "Calling",
+                "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                "actions": actions,
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+    return [call["id"] for call in reach["calls"]], reach["place"]["unsure"]
+
+
+@pytest.mark.parametrize(
+    "start",
+    [
+        pytest.param(
+            {"action": "script.turn_on", "target": {"entity_id": "script.start"}},
+            id="target",
+        ),
+        pytest.param(
+            {"action": "script.turn_on", "data": {"entity_id": "script.start"}},
+            id="data",
+        ),
+        pytest.param(
+            {"action": "script.toggle", "entity_id": "script.start"}, id="step"
+        ),
+    ],
+)
+async def test_only_a_script_a_step_runs_is_called(
+    hass: HomeAssistant, start: dict[str, Any]
+) -> None:
+    """Test a script that is only stopped is not called.
+
+    The script a `script.turn_on` or `script.toggle` step targets is
+    called, the one `script.turn_off` stops in the same automation not.
+    """
+    calls, unsure = await _calls(
+        hass,
+        [
+            start,
+            {"action": "script.turn_off", "target": {"entity_id": "script.stop"}},
+        ],
+    )
+
+    assert calls == ["script.start"]
+    assert unsure == []
+
+
+async def test_a_script_a_template_targets_is_unsure(hass: HomeAssistant) -> None:
+    """Test `script.turn_on` on a templated target leaves which script open."""
+    calls, unsure = await _calls(
+        hass,
+        [
+            {
+                "action": "script.turn_on",
+                "target": {"entity_id": "{{ 'script.start' }}"},
+            }
+        ],
+    )
+
+    assert calls == []
+    assert unsure == ["calls_worked_out"]
+
+
+@pytest.mark.parametrize(
+    ("action", "worked_out"),
+    [
+        pytest.param("light.turn_{{ 'on' }}", False, id="written out domain"),
+        pytest.param("{{ 'script' }}.start", True, id="templated domain"),
+        pytest.param("script.{{ 'start' }}", True, id="templated script"),
+    ],
+)
+async def test_only_a_template_that_may_pick_a_script_is_unsure(
+    hass: HomeAssistant, action: str, *, worked_out: bool
+) -> None:
+    """Test a templated action casts doubt on the calls only when it may be a script.
+
+    A written out domain that is not `script` can never call one.
+    """
+    _calls_made, unsure = await _calls(hass, [{"action": action}])
+
+    assert (unsure == ["calls_worked_out"]) is worked_out
 
 
 async def test_kept_until_a_place_changes(
@@ -1423,6 +1530,65 @@ def test_a_strategy_anywhere_is_drawn_when_opened(
     place = read_dashboard(SimpleNamespace(config=config), "dash", config)
 
     assert place.unsure == unsure
+
+
+async def test_reach_through_an_area_has_the_roles_of_the_steps_that_touch_each(
+    hass: HomeAssistant,
+) -> None:
+    """Test the kitchen's leak sensor starts and checks, its lamp is what it does.
+
+    One automation with a moisture trigger, a moisture condition and
+    `light.turn_off`, all on the kitchen. The kitchen itself has all three.
+    """
+    for domain in ("light", "moisture"):
+        assert await async_setup_component(hass, domain, {})
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+
+    def device(key: str, domain: str, **attributes: Any) -> str:
+        device_id = device_registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("hue", key)}, name=key
+        ).id
+        device_registry.async_update_device(device_id, area_id=kitchen.id)
+        entity_id = entity_registry.async_get_or_create(
+            domain, "hue", key, config_entry=entry, device_id=device_id
+        ).entity_id
+        hass.states.async_set(entity_id, "off", attributes)
+        return device_id
+
+    lamp = device("lamp", "light")
+    leak = device("leak", "binary_sensor", device_class="moisture")
+
+    area = {"area_id": kitchen.id}
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "leak_lights_off",
+                "alias": "Leak lights off",
+                "triggers": [{"trigger": "moisture.detected", "target": area}],
+                "conditions": [{"condition": "moisture.is_detected", "target": area}],
+                "actions": [{"action": "light.turn_off", "target": area}],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+
+    (key,) = async_find_place(usages, "Leak lights off")
+    reach = async_reach(hass, model, usages, key)
+    assert reach["devices"] == {
+        lamp: {"how": [f"area:{kitchen.id}"], "roles": ["does"]},
+        leak: {"how": [f"area:{kitchen.id}"], "roles": ["starts", "checks"]},
+    }
+    assert reach["ways"] == [
+        {"kind": "area", "id": kitchen.id, "roles": ["starts", "checks", "does"]}
+    ]
 
 
 async def test_an_area_reaches_only_what_its_steps_touch(  # pylint: disable=too-many-locals

@@ -64,7 +64,16 @@ class SpookTool(AbstractSpookTool):
         "area, floor or label it touches only what its steps can: a moisture "
         "trigger on the kitchen touches the moisture sensors there, not the "
         "lamps. A device "
-        "counts once with its twins. `unsure` says when part of it cannot be "
+        "counts once with its twins. Each entity, device, area, floor and "
+        "label has `roles`, what it does with it: `starts` when it starts the "
+        "automation, `checks` when a condition, a test of an if, choose or "
+        "repeat, or a wait looks at it, and `does` when an action works with "
+        "it. What only a template in its variables names has no `roles`. No "
+        "`roles` means none could be told, never that it is unused. `calls` are the scripts it calls "
+        "as written, each with `known` false when that script is gone: ask "
+        "this tool about one for what it touches, which is not counted here. "
+        "A script picked by a template is not in `calls`: that is `unsure`. "
+        "`unsure` says when part of it cannot be "
         "read, like a template that works out its target when it runs: it "
         "may touch more than listed. Use it to answer 'what does this "
         "automation control' or 'what stops this automation if the bridge "
@@ -118,8 +127,12 @@ class SpookTool(AbstractSpookTool):
         reach = async_reach(hass, model, usages, found[0])
         place = reach["place"]
         devices = [
-            {**device_row(model, device_id), "how": [_how(way) for way in ways]}
-            for device_id, ways in sorted(
+            {
+                **device_row(model, device_id),
+                "how": [_how(way) for way in reached["how"]],
+                "roles": reached["roles"],
+            }
+            for device_id, reached in sorted(
                 reach["devices"].items(),
                 key=lambda item: model.devices[item[0]].name.casefold(),
             )
@@ -138,6 +151,7 @@ class SpookTool(AbstractSpookTool):
             },
             "devices": {"total": len(devices), "devices": devices[:limit]},
             "ways": reach["ways"],
+            "calls": reach["calls"],
             "hubs": [
                 {**device_row(model, hub), "devices": count}
                 for hub, count in reach["hubs"].items()

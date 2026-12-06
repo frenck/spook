@@ -31,6 +31,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
+from homeassistant.helpers.template import Template
 from homeassistant.util.hass_dict import HassKey
 
 from .action_extraction import (
@@ -97,6 +98,7 @@ from .target_touching import (
 from .template_doubt import unsure_in_configuration
 from .template_reading import (
     async_entity_ids_in_configuration,
+    is_template_string,
     registry_lookups_in_configuration,
     registry_lookups_in_reading,
 )
@@ -109,6 +111,7 @@ if TYPE_CHECKING:
         Callable,
         Hashable,
         Iterable,
+        Iterator,
         Mapping,
         Set as AbstractSet,
     )
@@ -1639,6 +1642,10 @@ UNSURE_NOT_LOADED: Final = "not_loaded"
 # A dashboard run by a strategy, like the areas dashboard: it makes its views
 # when it is opened. Only the options of the strategy are read.
 UNSURE_DRAWN_WHEN_OPENED: Final = "drawn_when_opened"
+# Why the scripts an automation or script calls cannot all be told: a
+# template picks an action when it runs. Only said with what it reaches:
+# the script it calls uses what it uses itself, as a place of its own.
+UNSURE_CALLS_WORKED_OUT: Final = "calls_worked_out"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1685,6 +1692,11 @@ class Place:  # pylint: disable=too-many-instance-attributes
     role_touches: Mapping[tuple[str, str], Mapping[Role, Touches | None]] = field(
         default_factory=dict
     )
+    #: The scripts an automation or script calls, by entity ID, as its
+    #: configuration names them: see `_scripts_called`.
+    calls: frozenset[str] = frozenset()
+    #: Whether a template picks an action it calls when it runs.
+    calls_worked_out: bool = False
 
     def names(
         self, kind: str, reference: str, also_called: frozenset[str] = frozenset()
@@ -1762,6 +1774,7 @@ async def async_read_automation_or_script(
             if raw_config
             else {}
         )
+        calls, calls_worked_out = _scripts_called(entity)
 
     return Place(
         kind=domain,
@@ -1778,7 +1791,137 @@ async def async_read_automation_or_script(
         touches=touches,
         roles=roles,
         role_touches=role_touches,
+        calls=calls,
+        calls_worked_out=calls_worked_out,
     )
+
+
+# What the script integration calls its own actions, next to one per script.
+_SCRIPT_ACTIONS: Final = frozenset({"turn_on", "turn_off", "toggle", "reload"})
+# The actions that run the scripts they target.
+_RUNS_A_SCRIPT: Final = frozenset({"script.turn_on", "script.toggle"})
+# Where a step writes the action it calls, `action` before the older two.
+_ACTION_KEYS: Final = ("action", "service", "service_template")
+
+
+def _scripts_called(entity: Any) -> tuple[frozenset[str], bool]:
+    """Return the scripts an automation or script calls, as its configuration names them.
+
+    A script's own action, like `script.wake_up`, and the scripts a
+    `script.turn_on` or `script.toggle` step targets by entity ID: not
+    the one `script.turn_off` stops. And whether a template may pick a
+    script when it runs: one in the action that may be a script's, or in
+    the target of a step that runs one. `light.turn_{{ x }}` never is.
+
+    Off the loaded steps, also those switched off: what the configuration
+    names. One that failed to load has no steps to read.
+    """
+    loaded = getattr(entity, "action_script", None) or getattr(entity, "script", None)
+    if loaded is None:
+        return frozenset(), False
+
+    called: set[str] = set()
+    worked_out = False
+    for step in _steps_in(loaded.sequence):
+        action = _text_of(
+            next((step[key] for key in _ACTION_KEYS if key in step), None)
+        )
+        if action is None:
+            continue
+
+        if is_template_string(action):
+            worked_out |= _may_pick_a_script(action)
+            continue
+
+        domain, _, name = action.partition(".")
+        if domain != script.DOMAIN:
+            continue
+
+        if name not in _SCRIPT_ACTIONS:
+            called.add(action)
+        elif action in _RUNS_A_SCRIPT:
+            targeted, templated = _scripts_targeted(step)
+            called |= targeted
+            worked_out |= templated
+
+    return frozenset(called), worked_out
+
+
+def _steps_in(sequence: Any) -> Iterator[dict[str, Any]]:
+    """Return every step of a loaded sequence, also those held by another step."""
+    for step in sequence if isinstance(sequence, list) else []:
+        if not isinstance(step, dict):
+            continue
+
+        yield step
+        for held in _sequences_held(step):
+            yield from _steps_in(held)
+
+
+def _sequences_held(step: dict[str, Any]) -> Iterator[Any]:
+    """Return the sequences a step holds: those of a choose, if, parallel or repeat."""
+    options = step.get("choose")
+    for option in options if isinstance(options, list) else []:
+        if isinstance(option, dict):
+            yield option.get("sequence")
+    branches = step.get("parallel")
+    for branch in branches if isinstance(branches, list) else []:
+        if isinstance(branch, dict):
+            yield branch.get("sequence")
+    if isinstance(repeat := step.get("repeat"), dict):
+        yield repeat.get("sequence")
+    for key in ("default", "then", "else", "sequence"):
+        yield step.get(key)
+
+
+def _scripts_targeted(step: dict[str, Any]) -> tuple[set[str], bool]:
+    """Return the scripts a step names by entity ID, and whether a template picks some.
+
+    In its target, its data or on the step itself, the three places Home
+    Assistant takes them from. A target or data that is a template as a
+    whole may pick one too.
+    """
+    found: set[str] = set()
+    templated = False
+    values: list[Any] = [step.get("entity_id")]
+    for key in ("target", "data"):
+        held = step.get(key)
+        if isinstance(held, dict):
+            values.append(held.get("entity_id"))
+        elif held is not None:
+            templated = True
+
+    for value in values:
+        for item in value if isinstance(value, list) else [value]:
+            if (text := _text_of(item)) is None:
+                continue
+            if is_template_string(text):
+                templated = True
+                continue
+            found.update(
+                entity_id
+                for part in text.split(",")
+                if (entity_id := part.strip()).startswith(f"{script.DOMAIN}.")
+            )
+    return found, templated
+
+
+def _text_of(value: Any) -> str | None:
+    """Return the text of a value as written, also of a template; None for anything else."""
+    if isinstance(value, Template):
+        return value.template
+    return value if isinstance(value, str) else None
+
+
+def _may_pick_a_script(action: str) -> bool:
+    """Return whether a templated action may be a script's.
+
+    Only when the part before the first dot is not written out as another
+    domain: `light.turn_{{ x }}` never is, `script.{{ x }}` and `{{ x }}`
+    may be.
+    """
+    domain = action.partition(".")[0]
+    return not domain.isidentifier() or domain == script.DOMAIN
 
 
 async def _async_roles(

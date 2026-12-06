@@ -26,12 +26,14 @@ DOUBT_ONLY_WALK = "targets_are_references"
 # How every name of the doubt starts, wherever it is handed on from.
 DOUBT_NAMES = ("unsure_", "UNSURE_")
 
-# X-ray's modules: who uses what, its dashboards, its tools, and the tool
-# that tells an assistant where an automation reaches.
+# X-ray's modules: who uses what, its dashboards, what an automation
+# reaches, its tools, and the tool that tells an assistant where an
+# automation reaches.
 READ_BY = frozenset(
     {
         "usage_finding",
         "dashboard_extraction",
+        "xray_usage",
         "xray_tools",
         "ectoplasms.homeassistant.tools.automation_reach",
     }
