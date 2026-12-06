@@ -52,7 +52,7 @@ function marketingPages(
   const wholeTour = englishTours.every((file) => data.includes(file));
 
   return [
-    ...(hasLocale ? ["/"] : []),
+    ...(hasLocale ? ["/", "/icons"] : []),
     ...(wholeTour && tours.length ? ["/tour"] : []),
     ...tours,
     ...(data.includes("answers.yml") ? ["/straight-answers"] : []),
@@ -165,6 +165,7 @@ export default defineNuxtModule({
           "/tour",
           "/tour/:slug()",
           "/straight-answers",
+          "/icons",
           "/blog/:slug()",
         ].includes(route.path),
       );

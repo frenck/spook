@@ -205,9 +205,9 @@
     "none": "No integration matches that. Spook might not do anything with it yet."
   },
   "icons": {
-    "label": "Spook's icons",
+    "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Find an icon, like heat pump, shutter or lamp",
+    "placeholder": "Search Spook and Material Design Icons",
     "groupsLabel": "Show a group",
     "all": "All",
     "groups": {
