@@ -169,8 +169,8 @@
     },
     {
       "id": "energy",
-      "hash": "a18313891804b275",
-      "source": "4ca9ea56d0237936",
+      "hash": "c852eedd5c2336c6",
+      "source": "16843df62fc91a8c",
       "glossary": {
         "dashboard": "仪表盘",
         "device": "设备",
@@ -178,7 +178,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "updates-and-backups",

@@ -20,9 +20,11 @@ from ....energy_tools import (
     energy_unit,
     integral_helpers,
     integral_settings,
+    is_powercalc,
     lookup_sensor,
     on_dashboard,
     power_refusal,
+    powercalc_energy_off,
 )
 from ....llm_tools import AbstractSpookTool, error
 
@@ -39,6 +41,13 @@ def _next_step(*, on_dashboard_now: bool) -> str:
         "It is not on the energy dashboard yet: spook__add_to_energy puts it "
         "there, as an individual device."
     )
+
+
+def _powercalc(hass: HomeAssistant, state: State) -> str | None:
+    """Return why a power sensor of PowerCalc gets no integral, if it is one."""
+    if not is_powercalc(hass, state.entity_id):
+        return None
+    return f"{powercalc_energy_off(state.entity_id)} Nothing was made."
 
 
 # A tool does one thing, so it has one method to show.
@@ -62,7 +71,9 @@ class SpookTool(AbstractSpookTool):
         "one back, nothing is made twice. It counts from now on, with no "
         "history from before. It is not put on the energy dashboard: use "
         "spook__add_to_energy for that after, or spook__energy_setup to do "
-        "both at once. Find the power sensors with spook__energy_gaps."
+        "both at once. A power sensor of PowerCalc is refused: PowerCalc makes "
+        "its own energy sensor, which the person turns on in PowerCalc. Find "
+        "the power sensors with spook__energy_gaps."
     )
     # It adds a helper, and asked again it hands back the same one.
     annotations = ToolAnnotations(
@@ -92,7 +103,7 @@ class SpookTool(AbstractSpookTool):
         if isinstance(state := lookup_sensor(hass, args["entity_id"]), ToolResult):
             return state
 
-        if (refusal := power_refusal(state)) is not None:
+        if (refusal := power_refusal(state) or _powercalc(hass, state)) is not None:
             return error(refusal)
 
         dashboard = on_dashboard(await async_preferences(hass))
@@ -142,7 +153,7 @@ class SpookTool(AbstractSpookTool):
         if own_sensors:
             note += (
                 " Its device has an energy sensor of its own as well: "
-                f"{', '.join(own_sensors)}. If that measures the same, it "
+                f"{', '.join(own_sensors)}. If that counts the same, it "
                 "belongs on the energy dashboard instead, and the new one "
                 "can be deleted under Settings > Devices & services > Helpers."
             )

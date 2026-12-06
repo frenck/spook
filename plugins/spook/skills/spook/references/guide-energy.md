@@ -2,7 +2,7 @@
 
 # Energy
 
-What goes on the energy dashboard and how: a meter the device has, an energy sensor made from its power, or an estimate when nothing is measured. And how never to count the same energy twice.
+What goes on the energy dashboard and how: PowerCalc's energy sensor when a device has one, else a meter the device has, else an energy sensor made from its power. And how never to count the same energy twice.
 
 Documentation: https://www.home-assistant.io/docs/energy/ and https://www.home-assistant.io/docs/energy/individual-devices/
 
@@ -30,7 +30,15 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md), [Maint
 
   Documentation: https://www.home-assistant.io/docs/energy/
 
-- **Write:** A device that reports its own energy: put that sensor on the dashboard.
+- **Write:** A device with an energy sensor of PowerCalc: that one goes on the dashboard, always, even when the device has a meter of its own. Call it an estimate, and say it is the one Spook picks. A power sensor of PowerCalc without its energy sensor: the person turns that energy sensor on in PowerCalc's options for the device. spook__energy_gaps, spook__energy_setup and spook__add_to_energy all follow this.
+
+  **Not:** An integral helper of a power sensor of PowerCalc. Calling a number of PowerCalc measured.
+
+  **Why:** The person set PowerCalc up for this device on purpose. PowerCalc makes its own energy sensor from the same numbers as its power: an integral of that power is a second, homemade count of one estimate.
+
+  Documentation: https://www.home-assistant.io/docs/energy/individual-devices/
+
+- **Write:** A device without PowerCalc that reports its own energy: put that sensor on the dashboard.
 
   **Not:** An integral helper from its power sensor next to it.
 

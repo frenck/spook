@@ -21,9 +21,11 @@ from custom_components.spook.ectoplasms.energy.tools.energy_setup import MAX_SEN
 import probatio
 import pytest
 from tests.ectoplasms.energy.tools.conftest import (
+    ENERGY,
     POWER,
     PREFERENCES,
     add_powercalc_energy,
+    add_powercalc_power,
     before,
     integral_entries,
     set_sensor,
@@ -1058,3 +1060,200 @@ async def test_names_the_dashboard_shows_already(
     assert attic["name"] == "Speaker energy (Attic)"
     assert garage["name"] == "Speaker energy"
     assert any("no area" in warning for warning in garage["warnings"])
+
+
+def _device_named(hass: HomeAssistant, name: str, *, meter: str | None = None) -> None:
+    """Put a device of its own in the house, with a meter of its own if given.
+
+    The meter is an energy sensor, by its object ID.
+    """
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", name)}, name=name
+    )
+    if meter is None:
+        return
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        meter,
+        suggested_object_id=meter,
+        config_entry=entry,
+        device_id=device.id,
+    )
+    set_sensor(hass, meter, "2", "kWh", ENERGY)
+
+
+async def test_powercalc_energy_goes_on_for_a_power_sensor_that_measures(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test PowerCalc's energy goes on, not an integral of the measured power.
+
+    PowerCalc goes first, always: the device is not skipped for it, and no
+    integral is made next to it.
+    """
+    estimate = add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+
+    plan = await call(
+        _NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    )
+
+    (row,) = plan.data["plan"]
+    assert row["status"] == "will_add"
+    assert row["kind"] == "estimate"
+    assert row["energy_entity_id"] == estimate
+    assert row["power_entity_id"] == "sensor.washing_machine_power"
+    assert "energy_sensor_to_make" not in row
+    assert plan.data["will_make"] == 0
+    assert any(estimate in warning for warning in row["warnings"])
+
+    result = await _setup(
+        call, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    )
+
+    assert _rows(result)[0]["status"] == "added"
+    assert not integral_entries(hass)
+    assert energy.data is not None
+    assert energy.data["device_consumption"][-1] == {
+        "stat_consumption": estimate,
+        "stat_rate": "sensor.washing_machine_power",
+    }
+
+
+async def test_powercalc_power_and_energy_only(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test PowerCalc's power of a device that measures nothing adds its energy."""
+    _device_named(hass, "Lamp")
+    estimate = add_powercalc_energy(hass, "lamp_energy", "Lamp", power="lamp_power")
+
+    result = await _setup(call, hass_admin_user, entity_ids=["sensor.lamp_power"])
+
+    (row,) = _rows(result)
+    assert row["status"] == "added"
+    assert row["kind"] == "estimate"
+    assert row["energy_entity_id"] == estimate
+    assert not integral_entries(hass)
+    assert energy.data is not None
+    assert energy.data["device_consumption"][-1]["stat_consumption"] == estimate
+
+
+async def test_powercalc_power_without_its_energy_sensor(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test PowerCalc's power alone makes no integral: its energy is turned on."""
+    _device_named(hass, "Lamp")
+    power = add_powercalc_power(hass, "lamp_power", "Lamp")
+    preferences = before(energy)
+
+    result = await call(_NAME, hass_admin_user, entity_ids=[power])
+
+    (row,) = result.data["plan"]
+    assert row["status"] == "skipped"
+    assert "create energy sensor" in row["reason"]
+    assert "not an integral helper" in row["reason"]
+    assert "confirm" not in result.data
+    assert not integral_entries(hass)
+    assert energy.data == preferences
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_meter_of_a_device_with_powercalc_gets_powercalc(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a meter of a device with PowerCalc's energy puts PowerCalc's on."""
+    estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+
+    result = await call(_NAME, hass_admin_user, entity_ids=["sensor.smart_plug_energy"])
+
+    (row,) = result.data["plan"]
+    assert row["status"] == "will_add"
+    assert row["kind"] == "estimate"
+    assert row["energy_entity_id"] == estimate
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_that_is_no_estimate_is_not_measured(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test PowerCalc's energy from a real power sensor is not called measured."""
+    powercalc = add_powercalc_energy(
+        hass, "smart_plug_powercalc", "Smart plug", "real_power"
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_ids=[powercalc])
+
+    (row,) = result.data["plan"]
+    assert row["kind"] == "powercalc"
+
+
+@pytest.mark.usefixtures("energy")
+async def test_gaps_and_setup_agree(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the energy sensor gaps recommends is the one setup puts on.
+
+    Asked with any sensor of the device, setup picks what gaps picked: on a
+    house with PowerCalc next to meters, PowerCalc alone, PowerCalc's power
+    without its energy, and devices without PowerCalc.
+    """
+    add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    add_powercalc_power(hass, "washer_powercalc_power", "Washing machine")
+    _device_named(hass, "Kettle", meter="kettle_energy")
+    add_powercalc_power(hass, "kettle_powercalc_power", "Kettle")
+    _device_named(hass, "Lamp")
+    add_powercalc_energy(hass, "lamp_energy", "Lamp", power="lamp_power")
+
+    gaps = await call("spook__energy_gaps", hass_admin_user)
+    devices = {row["device"]: row for row in gaps.data["devices"]}
+    assert set(devices) >= {
+        "Smart plug",
+        "Washing machine",
+        "Kettle",
+        "Lamp",
+        "Dishwasher",
+    }
+
+    # Every sensor of each device, one plan per sensor.
+    entity_registry = er.async_get(hass)
+    for device_name, gap in devices.items():
+        if device_name is None:
+            continue
+        entry = entity_registry.async_get(gap["entity_id"])
+        assert entry is not None
+        sensors = [
+            other.entity_id
+            for other in er.async_entries_for_device(entity_registry, entry.device_id)
+            if (state := hass.states.get(other.entity_id)) is not None
+            and state.attributes.get("device_class") in {"power", "energy"}
+        ]
+        for sensor in sensors:
+            plan = await call(_NAME, hass_admin_user, entity_ids=[sensor])
+            (row,) = plan.data["plan"]
+            if gap["recommendation"] == "add_existing":
+                assert row["status"] == "will_add", (sensor, row)
+                assert row["energy_entity_id"] == gap["entity_id"], (sensor, row)
+                assert (row["kind"] == "estimate") is gap["estimate"]
+            elif gap["recommendation"] == "turn_on_powercalc_energy":
+                assert row["status"] == "skipped", (sensor, row)
+                assert "create energy sensor" in row["reason"], (sensor, row)
+            else:
+                assert gap["recommendation"] == "create_integral"
+                assert row["kind"] == "integral"
+                assert row["energy_sensor_to_make"], (sensor, row)
+
+    assert devices["Smart plug"]["entity_id"] == "sensor.smart_plug_estimate"
+    assert devices["Lamp"]["entity_id"] == "sensor.lamp_energy"
+    assert devices["Washing machine"]["recommendation"] == "turn_on_powercalc_energy"
+    assert devices["Kettle"]["recommendation"] == "turn_on_powercalc_energy"
+    assert devices["Dishwasher"]["recommendation"] == "create_integral"

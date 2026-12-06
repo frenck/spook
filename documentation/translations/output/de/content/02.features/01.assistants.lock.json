@@ -158,15 +158,15 @@
     },
     {
       "id": "energy",
-      "hash": "09d49e6b5a503b36",
-      "source": "4ca9ea56d0237936",
+      "hash": "9f3db30ea76dd9cb",
+      "source": "16843df62fc91a8c",
       "glossary": {
         "dashboard": "Dashboard",
         "device": "Gerät",
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "updates-and-backups",

@@ -761,7 +761,8 @@ async def test_an_estimate_next_to_a_meter_of_its_device_is_warned(
         warning for warning in result.data["warnings"] if "PowerCalc" in warning
     )
     assert f"{estimate} is an estimate by PowerCalc" in warning
-    assert "sensor.smart_plug_energy measures the same device" in warning
+    assert "sensor.smart_plug_energy is another meter of the same device" in warning
+    assert f"keep PowerCalc's, {estimate}" in warning
 
 
 async def test_a_meter_next_to_an_estimate_of_its_device_is_warned(
@@ -808,6 +809,27 @@ async def test_an_estimate_without_a_meter_on_the_dashboard_is_not_warned(
         assert not any("PowerCalc" in warning for warning in result.data["warnings"])
 
 
+@pytest.mark.usefixtures("energy")
+async def test_a_meter_of_a_device_with_powercalc_names_powercalc(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a meter of a device with PowerCalc's energy is added, naming PowerCalc's.
+
+    Said, not refused, and not swapped: the person asked for this one.
+    """
+    estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert not result.error, result.data
+    assert result.data["entity_id"] == "sensor.smart_plug_energy"
+    (warning,) = (
+        warning for warning in result.data["warnings"] if "PowerCalc" in warning
+    )
+    assert f"{estimate}, and Spook picks that one" in warning
+    assert "measur" not in warning
+
+
 @pytest.mark.parametrize("sensor_type", ["real_power", "group", None])
 async def test_powercalc_that_is_no_estimate_is_not_warned(
     hass: HomeAssistant,
@@ -848,6 +870,7 @@ async def test_an_integral_next_to_an_estimate_is_no_meter(
     """Test an integral helper is not called a meter next to an estimate.
 
     It works energy out from a power sensor, which may be an estimate too.
+    Its device has PowerCalc's energy sensor, which is the one Spook picks.
     """
     estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
     await energy.async_update(
@@ -866,7 +889,11 @@ async def test_an_integral_next_to_an_estimate_is_no_meter(
     result = await call(_NAME, hass_admin_user, entity_id=integral)
 
     assert not result.error, result.data
-    assert not any("PowerCalc" in warning for warning in result.data["warnings"])
+    (warning,) = (
+        warning for warning in result.data["warnings"] if "PowerCalc" in warning
+    )
+    assert "another meter" not in warning
+    assert f"{estimate}, and Spook picks that one over {integral}" in warning
 
 
 async def test_a_utility_meter_next_to_an_estimate_is_no_meter(
@@ -878,7 +905,8 @@ async def test_a_utility_meter_next_to_an_estimate_is_no_meter(
     """Test a utility meter is not called a meter next to an estimate.
 
     It counts another sensor up per cycle, which may be the estimate itself,
-    and joins that sensor's device.
+    and joins that sensor's device. That device has PowerCalc's energy
+    sensor, which is the one Spook picks.
     """
     estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
     await energy.async_update(
@@ -903,7 +931,11 @@ async def test_a_utility_meter_next_to_an_estimate_is_no_meter(
     result = await call(_NAME, hass_admin_user, entity_id=daily.entity_id)
 
     assert not result.error, result.data
-    assert not any("PowerCalc" in warning for warning in result.data["warnings"])
+    (warning,) = (
+        warning for warning in result.data["warnings"] if "PowerCalc" in warning
+    )
+    assert "another meter" not in warning
+    assert f"Spook picks that one over {daily.entity_id}" in warning
 
 
 async def test_an_estimate_put_on_while_the_recorder_is_asked(
