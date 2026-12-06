@@ -12,8 +12,27 @@ import type { PlaceReading } from "./xray-place";
 
 /** An icon of a thing. */
 export const PLACE_CHIP = 28;
-/** Between two icons side by side: a mark sticks out to the right. */
-export const PLACE_CHIP_GAP_X = 12;
+/** A mark on its corner, one per role. */
+export const PLACE_MARK = 15;
+/** Between two marks of one icon. */
+export const PLACE_MARK_GAP = 1;
+/** How far the marks stick out past the right edge of their icon. */
+export const PLACE_MARK_OVERHANG = 10;
+
+/** How wide the marks of this many roles are. */
+export const placeMarksWidth = (roles: number): number =>
+  roles * PLACE_MARK + (roles - 1) * PLACE_MARK_GAP;
+
+/** Between the marks of two neighbours: apart, so each reads as its own. */
+export const PLACE_MARKS_APART = 4;
+
+/**
+ * Between two icons side by side: wide enough that the marks of two
+ * neighbours with every role never lie on each other. The marks stick out
+ * past the right edge, and three of them reach back past the left edge.
+ */
+export const PLACE_CHIP_GAP_X =
+  placeMarksWidth(3) - PLACE_CHIP + PLACE_MARKS_APART;
 /** Between two rows of icons: the marks of the row below stick up into it. */
 export const PLACE_CHIP_GAP_Y = 12;
 

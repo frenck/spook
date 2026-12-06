@@ -423,10 +423,11 @@ watch(
                   </li>
                 </ol>
               </nav>
-              <!-- On a phone it would leave no room for the house: the
-                   side under the picture shows it instead. -->
+              <!-- On a phone it would leave no room for the house, and
+                   below md the lens switch takes its place under the crumb:
+                   the side under the picture shows it instead. -->
               <XrayPlaceStrip
-                class="xray-float pointer-events-auto max-sm:hidden"
+                class="xray-float pointer-events-auto max-md:hidden"
                 :reading="reading"
                 @pointerdown.stop
               />
@@ -495,7 +496,7 @@ watch(
             </UButton>
             <nav
               v-if="reading.hubs.length > 0"
-              class="xray-float flex shrink-0 items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap sm:flex-wrap"
+              class="xray-float flex shrink-0 items-center sm:min-w-0 sm:shrink gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap sm:flex-wrap"
               :aria-label="t('xray.uses.place.leans_on')"
               data-xray-place-leans
             >
@@ -513,7 +514,7 @@ watch(
               </RouterLink>
             </nav>
             <ul
-              class="xray-float flex shrink-0 items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap text-(--xray-muted) sm:flex-wrap"
+              class="xray-float flex shrink-0 items-center sm:min-w-0 sm:shrink gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap text-(--xray-muted) sm:flex-wrap"
               :aria-label="t('xray.uses.place.legend_label')"
             >
               <li
@@ -590,11 +591,12 @@ watch(
         :reading="reading"
         :hub-name="hubName"
         :last-run="lastRun"
+        :entity-name="entityName"
       >
         <template #head>
           <XrayPlaceHead :place="reach.place" :ran="ran" :reaches="reaches" />
           <XrayPlaceStrip
-            class="xray-float mt-4 sm:hidden"
+            class="xray-float mt-4 md:hidden"
             :reading="reading"
             data-xray-place-side-strip
           />

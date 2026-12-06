@@ -66,14 +66,14 @@
   border-style: dashed;
 }
 
+/* Where and how large: `xray-place-layout.ts`, so the gap between icons fits. */
 .xray-place-marks {
   position: absolute;
   top: -8px;
-  right: -10px;
   display: flex;
-  gap: 1px;
 }
 
+/* `PLACE_MARK` in `xray-place-layout.ts`: the legend draws them too. */
 .xray-place-mark {
   width: 15px;
   height: 15px;
