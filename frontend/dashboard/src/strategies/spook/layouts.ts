@@ -8,8 +8,8 @@
  *
  * Nothing in here comes from the home. Every card finds what it shows by
  * itself, and goes when it has nothing to say, so a big home and a small one
- * get the same few lines. What a card does by default is what these want:
- * the only option they set is its title.
+ * get the same few lines. What a card does by default is what these want,
+ * but for its title and the length of the repairs list (`PART_OPTIONS`).
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { loadTranslations, translationKey } from "@spook/shared/localize";
@@ -36,6 +36,16 @@ export const partName = (part: Part): `spook-${string}` =>
 
 type Card = { type: string } & Record<string, unknown>;
 
+/**
+ * What a part sets beyond its title. The repairs card lists every open
+ * repair by default: twenty of them push the batteries off the screen. Five,
+ * and "And 15 more" that leads to the rest, the same as the card picker
+ * starts it with.
+ */
+const PART_OPTIONS: Partial<Record<Part, Record<string, unknown>>> = {
+  repairs: { max_issues: 5 },
+};
+
 /** Home Assistant's sections view takes grid sections of cards. */
 interface Section {
   type: "grid";
@@ -61,6 +71,8 @@ const card = async (hass: HomeAssistant, part: Part): Promise<Card> => {
     return { type };
   }
 
+  const options = PART_OPTIONS[part];
+
   // The `localize` that comes back, not the one of `hass`: that `hass` is
   // from before the strings loaded, and Home Assistant only hands out a new
   // one later.
@@ -69,10 +81,14 @@ const card = async (hass: HomeAssistant, part: Part): Promise<Card> => {
     localize = await loadTranslations(hass);
   } catch (error) {
     console.error("Spook could not load its strings", error);
-    return { type };
+    return { type, ...options };
   }
 
-  return { type, title: localize(translationKey(`spook_dashboard.${part}`)) };
+  return {
+    type,
+    ...options,
+    title: localize(translationKey(`spook_dashboard.${part}`)),
+  };
 };
 
 /**

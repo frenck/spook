@@ -313,8 +313,8 @@ async def test_the_setting_takes_the_panel_out_of_the_sidebar_and_back(
     await _set_panel_in_sidebar(hass, shown=False)
     registered = _spook_panel(hass)
     assert registered is not None
-    assert registered.sidebar_title is None
-    assert registered.sidebar_icon is None
+    assert registered.sidebar_title == "Spook"
+    assert registered.sidebar_icon == "spook:ghost"
     assert registered.show_in_sidebar is False
     assert registered.config_panel_domain == DOMAIN
     assert registered.require_admin is True
@@ -378,7 +378,8 @@ async def test_the_panel_stays_out_of_the_sidebar_when_switched_off_before(
 
     registered = _spook_panel(hass)
     assert registered is not None
-    assert registered.sidebar_title is None
+    assert registered.show_in_sidebar is False
+    assert registered.sidebar_title == "Spook"
     assert registered.config_panel_domain == DOMAIN
 
 
@@ -399,7 +400,7 @@ async def test_flipping_the_panel_setting_twice_in_a_row_leaves_one_panel(
 
     registered = _spook_panel(hass)
     assert registered is not None
-    assert registered.sidebar_title is None
+    assert registered.show_in_sidebar is False
 
 
 async def test_another_setting_leaves_the_panel_alone(

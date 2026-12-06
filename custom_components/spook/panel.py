@@ -126,8 +126,16 @@ async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
             "sidebar_title": PANEL_TITLE,
             "sidebar_icon": PANEL_ICON,
         },
-        # Out of the sidebar, still behind the gear on Spook's card.
-        when_off={**shared, "config_panel_domain": DOMAIN, "show_in_sidebar": False},
+        # Out of the sidebar, still behind the gear on Spook's card. With its
+        # name and icon all the same: lists of sidebar items, like the one
+        # on the panel's own Sidebar page, show it as Spook, not as `spook`.
+        when_off={
+            **shared,
+            "config_panel_domain": DOMAIN,
+            "sidebar_title": PANEL_TITLE,
+            "sidebar_icon": PANEL_ICON,
+            "show_in_sidebar": False,
+        },
     )
     xray_item = _PanelFollowingSetting(
         hass,
@@ -180,12 +188,12 @@ async def _async_register_panel(
 ) -> None:
     """Register a panel of Spook's build, in the sidebar or kept out of it.
 
-    Without a title a panel has no item, but a name somebody gave it with
-    Home Assistant's own sidebar editing comes back over the registration,
-    and with it the item. Saying it is not shown is what that keeps out,
-    while the name stays for when it is shown again. `panel_custom` cannot
-    say that, so the panel it registered is registered once more, the same
-    but for that.
+    A title puts a panel in the sidebar, and so does a name somebody gave it
+    with Home Assistant's own sidebar editing, which comes back over the
+    registration. Saying it is not shown is what keeps it out, while its
+    name stays: for lists of sidebar items, and for when it is shown again.
+    `panel_custom` cannot say that, so the panel it registered is registered
+    once more, the same but for that.
     """
     await panel_custom.async_register_panel(hass, frontend_url_path=url_path, **options)
     if show_in_sidebar:
@@ -195,6 +203,8 @@ async def _async_register_panel(
     frontend.async_register_built_in_panel(
         hass,
         registered.component_name,
+        registered.sidebar_title,
+        registered.sidebar_icon,
         frontend_url_path=url_path,
         config=registered.config,
         require_admin=registered.require_admin,

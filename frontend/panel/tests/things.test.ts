@@ -356,6 +356,20 @@ describe("the things page", () => {
     expect(wrapper.find("[data-check-shared]").exists()).toBe(false);
   });
 
+  it("starts with the things, the export comes last", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = HOME;
+    state.things = [thing("automation.hall")];
+
+    const { wrapper } = await mountPanel(hass, "/things");
+
+    const page = wrapper.find("[data-thing]").element;
+    const exported = wrapper.find("[data-inventory]").element;
+    expect(
+      page.compareDocumentPosition(exported) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("says when nothing costs anything", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = HOME;
