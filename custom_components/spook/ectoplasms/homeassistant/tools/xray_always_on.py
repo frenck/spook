@@ -68,8 +68,9 @@ _PLACED: Final = (
     "meters' always on adds up to: `home` minus `placed`, never below 0, not "
     "a rest worked out hour by hour. Each room is its own number, so the "
     "rooms do not add up to `placed`. With `placed_at_least`, a meter has no "
-    "number this week (see `cannot_tell`): `placed` is then at least that, "
-    "and `not_placed` at most that."
+    "number this week (see `cannot_tell`) and is left out: `placed` misses "
+    "its part, so it is most likely higher and `not_placed` lower. Not a "
+    "sure bound: counted, the meter can change which days are full."
 )
 
 _NEXT: Final = (
