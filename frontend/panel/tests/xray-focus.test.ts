@@ -2411,6 +2411,82 @@ describe("its power on the page", () => {
       );
     });
 
+    describe("a command that answers after the wait gave up", () => {
+      /** Flips, gives up after 30 seconds, and flips again: both held. */
+      const flipTwice = async () => {
+        vi.useFakeTimers({
+          toFake: [
+            "setInterval",
+            "clearInterval",
+            "setTimeout",
+            "clearTimeout",
+            "Date",
+          ],
+        });
+        vi.setSystemTime(new Date("2026-12-05T12:20:00Z"));
+        const fake = withWeek();
+        const releases: (() => void)[] = [];
+        const hold = () => {
+          fake.state.holdXrayAlwaysOnMeant = new Promise((resolve) => {
+            releases.push(resolve);
+          });
+        };
+        const { wrapper } = await mountPanel(fake.hass, fake.page);
+        await flushPromises();
+
+        const toggle = () =>
+          wrapper.find("[data-xray-focus-always-on-meant] [role=switch]");
+        hold();
+        await toggle().trigger("click");
+        await flushPromises();
+        vi.advanceTimersByTime(30_000);
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeUndefined();
+
+        hold();
+        await toggle().trigger("click");
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeDefined();
+
+        const [first, second] = releases as [() => void, () => void];
+        return { ...fake, toggle, first, second };
+      };
+
+      it("leaves the newer flip waiting when the first one fails late", async () => {
+        const { state, toggle, first, second } = await flipTwice();
+
+        state.refuseXrayAlwaysOnMeant = {
+          code: "not_found",
+          message: "Not there.",
+        };
+        first();
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeDefined();
+
+        // The newer flip keeps its own wait, and ends on its own week.
+        state.refuseXrayAlwaysOnMeant = undefined;
+        second();
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeUndefined();
+        expect(toggle().attributes("aria-checked")).toBe("true");
+      });
+
+      it("leaves the newer flip waiting when the first one succeeds late", async () => {
+        const { toggle, first, second, tickXray } = await flipTwice();
+
+        first();
+        await flushPromises();
+        tickXray({ changed: ["energy"], areas: [] });
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeDefined();
+
+        second();
+        await flushPromises();
+        expect(toggle().attributes("disabled")).toBeUndefined();
+        expect(toggle().attributes("aria-checked")).toBe("true");
+      });
+    });
+
     it("asks the week again every ten minutes, and stops on leaving", async () => {
       const { hass, weeks, page } = withWeek();
       const { wrapper } = await mountPanel(hass, page);

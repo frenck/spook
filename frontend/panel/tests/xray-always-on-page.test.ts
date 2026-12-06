@@ -646,6 +646,31 @@ describe("the list", () => {
     expect(
       list.find("[data-xray-always-on-cannot-tell-room=garden]").text(),
     ).toContain(said("reason.unsteady"));
+
+    // Named by a heading that is there.
+    const named = list.attributes("aria-labelledby")!;
+    expect(list.find(`#${named}`).text()).toContain(
+      "<component.spook.config_panel.xray.energy.list.rooms>",
+    );
+  });
+
+  it("names the list by the rooms I cannot tell when no room has a number", async () => {
+    const always = structuredClone(ALWAYS_ON);
+    always.rooms = always.rooms.map((room) => ({
+      ...room,
+      ...answer(null, { reason: "unsteady" }),
+    }));
+    const { hass } = home(always);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=list&lens=energy&energy=always_on",
+    );
+
+    const list = wrapper.find("[data-xray-always-on-list]");
+    expect(list.findAll("[data-xray-always-on-row]")).toHaveLength(0);
+    const named = list.attributes("aria-labelledby");
+    expect(named).toBeDefined();
+    expect(list.find(`#${named}`).text()).toContain(said("cannot_tell_title"));
   });
 });
 

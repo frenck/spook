@@ -702,10 +702,11 @@ export const homeAssistant = (
         }
         return structuredClone(state.xrayAlwaysOn);
       case "spook/xray/always_on_meant": {
+        // Held first, refused after: a test can have a command fail late.
+        await state.holdXrayAlwaysOnMeant;
         if (state.refuseXrayAlwaysOnMeant) {
           throw state.refuseXrayAlwaysOnMeant;
         }
-        await state.holdXrayAlwaysOnMeant;
         // Spook ticks `energy` then: a test sends that tick itself.
         const { device_id: deviceId, meant } = message as {
           device_id: string;

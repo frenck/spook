@@ -182,6 +182,10 @@ const told = ref<boolean>();
 let asked: boolean | undefined;
 let sent = false;
 let giveUp: ReturnType<typeof setTimeout> | undefined;
+// Counts up for every flip. After the wait gave up, the switch can flip
+// again while the first command still runs: what that one answers late
+// belongs to no flip anymore, and changes nothing.
+let flips = 0;
 
 const stopWaiting = () => {
   clearTimeout(giveUp);
@@ -212,15 +216,25 @@ const flip = async (value: boolean) => {
     return;
   }
 
+  const thisFlip = ++flips;
   asked = value;
+  sent = false;
   told.value = undefined;
   waiting.value = true;
   // No week came: the switch stops waiting, at what Spook holds.
-  giveUp = setTimeout(stopWaiting, WAIT_AT_MOST);
+  giveUp = setTimeout(() => {
+    if (thisFlip === flips) {
+      stopWaiting();
+    }
+  }, WAIT_AT_MOST);
 
   try {
     await setXrayAlwaysOnMeant(hass.value, found.device, value);
   } catch (error) {
+    if (thisFlip !== flips) {
+      return;
+    }
+
     stopWaiting();
     toast.add({
       color: "error",
@@ -228,6 +242,12 @@ const flip = async (value: boolean) => {
       title: t("xray.focus.power.always_on.refused"),
       description: (error as { message?: string } | undefined)?.message,
     });
+    return;
+  }
+
+  // Gave up on it already, or flipped again since: the week shows how it
+  // is, without this one.
+  if (thisFlip !== flips || !waiting.value) {
     return;
   }
 

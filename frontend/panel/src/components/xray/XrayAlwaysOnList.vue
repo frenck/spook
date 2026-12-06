@@ -73,6 +73,17 @@ const cannotTell = computed(() =>
         t("xray.energy.always_on.room.tile_cannot_tell"),
     })),
 );
+
+// The section is named by the first heading it shows: with no room that
+// has a number, that is the one of the rooms I cannot tell yet.
+const labelledBy = computed(() => {
+  if (rows.value.length > 0) {
+    return "xray-always-on-rooms-title";
+  }
+  return cannotTell.value.length > 0
+    ? "xray-always-on-cannot-tell-title"
+    : undefined;
+});
 </script>
 
 <template>
@@ -92,7 +103,7 @@ const cannotTell = computed(() =>
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
       <section
         class="min-w-0 flex-1"
-        aria-labelledby="xray-always-on-rooms-title"
+        :aria-labelledby="labelledBy"
         data-xray-always-on-list
       >
         <template v-if="rows.length > 0">
@@ -165,7 +176,9 @@ const cannotTell = computed(() =>
 
         <template v-if="cannotTell.length > 0">
           <h2
-            class="mt-6 mb-2 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+            id="xray-always-on-cannot-tell-title"
+            class="mb-2 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+            :class="{ 'mt-6': rows.length > 0 }"
           >
             {{ t("xray.energy.always_on.cannot_tell_title") }}
             <small class="text-[12px] font-semibold tracking-normal">
