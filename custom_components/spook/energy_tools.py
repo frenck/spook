@@ -957,15 +957,20 @@ def accepted_state_class(state: State) -> bool:
     )
 
 
-def power_sensor_of(hass: HomeAssistant, entity_id: str) -> str | None:
+def power_sensor_of(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> str | None:
     """Return the power sensor an energy sensor is made from, if it is one.
 
     An individual device on the energy dashboard can show its power too,
     and for an energy sensor made from a power sensor, that is the one.
+    With the integral helpers when they were read already: reading them
+    walks every helper there is.
     """
-    for source, helpers in integral_helpers(hass).items():
-        if entity_id not in helpers:
-            continue
+    if (source := integral_source_of(hass, entity_id, helpers=helpers)) is not None:
         state = hass.states.get(source)
         if (
             state is not None
@@ -976,17 +981,25 @@ def power_sensor_of(hass: HomeAssistant, entity_id: str) -> str | None:
 
 
 def counted_twice(
-    hass: HomeAssistant, preferences: Mapping[str, Any], entity_id: str
+    hass: HomeAssistant,
+    preferences: Mapping[str, Any],
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
 ) -> str | None:
     """Return why an energy sensor on the dashboard would count energy twice.
 
     Its power sensor may be counted next to another meter, or another
     energy sensor made from the same power sensor may be on it already.
     """
-    if (other := counts_same_energy_as(hass, preferences, entity_id)) is None:
+    if helpers is None:
+        helpers = integral_helpers(hass)
+    if (
+        other := counts_same_energy_as(hass, preferences, entity_id, helpers=helpers)
+    ) is None:
         return None
 
-    if other == power_sensor_of(hass, entity_id):
+    if other == power_sensor_of(hass, entity_id, helpers=helpers):
         return power_counted_elsewhere(preferences, other, [entity_id])
 
     return (
@@ -996,19 +1009,25 @@ def counted_twice(
 
 
 def counts_same_energy_as(
-    hass: HomeAssistant, preferences: Mapping[str, Any], entity_id: str
+    hass: HomeAssistant,
+    preferences: Mapping[str, Any],
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
 ) -> str | None:
     """Return what on the dashboard counts the energy of this sensor already.
 
     The power sensor it is made from, counted next to another meter, or
     another energy sensor made from the same power sensor.
     """
-    if (power := power_sensor_of(hass, entity_id)) is not None and (
+    if helpers is None:
+        helpers = integral_helpers(hass)
+    if (power := power_sensor_of(hass, entity_id, helpers=helpers)) is not None and (
         power_counted_elsewhere(preferences, power, [entity_id]) is not None
     ):
         return power
 
-    return sibling_on_dashboard(hass, preferences, entity_id)
+    return sibling_on_dashboard(hass, preferences, entity_id, helpers=helpers)
 
 
 def is_estimate(hass: HomeAssistant, entity_id: str) -> bool:
@@ -1040,14 +1059,40 @@ def is_powercalc(hass: HomeAssistant, entity_id: str) -> bool:
     return entry is not None and entry.platform == ESTIMATE_PLATFORM
 
 
-def powercalc_energy_of(hass: HomeAssistant, entity_id: str) -> list[str]:
+def powercalc_energy_of(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> list[str]:
     """Return the energy sensors of PowerCalc for the device of this sensor."""
-    return _powercalc_of(hass, entity_id, SensorDeviceClass.ENERGY)
+    return _powercalc_of(hass, entity_id, SensorDeviceClass.ENERGY, helpers)
 
 
-def powercalc_power_of(hass: HomeAssistant, entity_id: str) -> list[str]:
+def powercalc_power_of(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> list[str]:
     """Return the power sensors of PowerCalc for the device of this sensor."""
-    return _powercalc_of(hass, entity_id, SensorDeviceClass.POWER)
+    return _powercalc_of(hass, entity_id, SensorDeviceClass.POWER, helpers)
+
+
+def integral_source_of(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> str | None:
+    """Return the sensor an integral helper is made from, if it is one.
+
+    By the registries, not by its state: a source that is unavailable for
+    a moment is still what it is made from.
+    """
+    if helpers is None:
+        helpers = integral_helpers(hass)
+    return next((source for source, made in helpers.items() if entity_id in made), None)
 
 
 # The group of a sensor of PowerCalc with neither a device nor a config
@@ -1055,7 +1100,12 @@ def powercalc_power_of(hass: HomeAssistant, entity_id: str) -> list[str]:
 _ALONE: Final = "alone:"
 
 
-def device_bucket(hass: HomeAssistant, entity_id: str) -> str | None:
+def device_bucket(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> str | None:
     """Return what this sensor is grouped by: its device, or PowerCalc's entry.
 
     An integral helper goes with the power sensor it is made from. A sensor
@@ -1065,13 +1115,15 @@ def device_bucket(hass: HomeAssistant, entity_id: str) -> str | None:
     None for any other sensor without a device.
     """
     entity_registry = er.async_get(hass)
-    anchor = power_sensor_of(hass, entity_id) or entity_id
-    for candidate in (entity_id, anchor):
-        entry = entity_registry.async_get(candidate)
-        if entry is not None and entry.device_id:
-            return entry.device_id
+    entry = entity_registry.async_get(entity_id)
+    if entry is not None and entry.device_id:
+        return entry.device_id
 
+    # Only now the integral helpers: most sensors have a device of their own.
+    anchor = integral_source_of(hass, entity_id, helpers=helpers) or entity_id
     entry = entity_registry.async_get(anchor)
+    if entry is not None and entry.device_id:
+        return entry.device_id
     if entry is None or entry.platform != ESTIMATE_PLATFORM:
         return None
     if entry.config_entry_id:
@@ -1080,7 +1132,10 @@ def device_bucket(hass: HomeAssistant, entity_id: str) -> str | None:
 
 
 def _powercalc_of(
-    hass: HomeAssistant, entity_id: str, device_class: SensorDeviceClass
+    hass: HomeAssistant,
+    entity_id: str,
+    device_class: SensorDeviceClass,
+    helpers: Mapping[str, list[str]] | None,
 ) -> list[str]:
     """Return the sensors of PowerCalc of a device class for this sensor's device.
 
@@ -1088,7 +1143,7 @@ def _powercalc_of(
     By name, the way a person looks for one.
     """
     entity_registry = er.async_get(hass)
-    if (bucket := device_bucket(hass, entity_id)) is None:
+    if (bucket := device_bucket(hass, entity_id, helpers=helpers)) is None:
         return []
 
     if bucket.startswith(f"{ESTIMATE_PLATFORM}:{_ALONE}"):
@@ -1155,13 +1210,20 @@ class PowerCalcPick:
     power: str | None = None
 
 
-def powercalc_pick(hass: HomeAssistant, entity_id: str) -> PowerCalcPick | None:
+def powercalc_pick(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> PowerCalcPick | None:
     """Return what PowerCalc has for the device of this sensor, None if nothing.
 
     The one selection every energy tool makes, so they never pick apart:
     the first energy sensor of PowerCalc by name that the dashboard takes.
     """
-    energy = powercalc_energy_of(hass, entity_id)
+    if helpers is None:
+        helpers = integral_helpers(hass)
+    energy = powercalc_energy_of(hass, entity_id, helpers=helpers)
     taken = [
         other
         for other in energy
@@ -1172,7 +1234,7 @@ def powercalc_pick(hass: HomeAssistant, entity_id: str) -> PowerCalcPick | None:
         return PowerCalcPick(energy=taken[0])
     if energy:
         return PowerCalcPick(not_taken=tuple(energy))
-    if power := powercalc_power_of(hass, entity_id):
+    if power := powercalc_power_of(hass, entity_id, helpers=helpers):
         return PowerCalcPick(power=power[0])
     return None
 
@@ -1187,7 +1249,12 @@ def powercalc_not_taken(not_taken: Iterable[str]) -> str:
     )
 
 
-def powercalc_goes_first(hass: HomeAssistant, entity_id: str) -> str | None:
+def powercalc_goes_first(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> str | None:
     """Return what PowerCalc has for the device of another energy sensor, if any.
 
     Said, not refused, and not swapped: a meter of the device can count
@@ -1197,7 +1264,9 @@ def powercalc_goes_first(hass: HomeAssistant, entity_id: str) -> str | None:
     """
     if is_powercalc(hass, entity_id):
         return None
-    if (pick := powercalc_pick(hass, entity_id)) is None:
+    if helpers is None:
+        helpers = integral_helpers(hass)
+    if (pick := powercalc_pick(hass, entity_id, helpers=helpers)) is None:
         return None
 
     if pick.energy is not None:
@@ -1213,7 +1282,7 @@ def powercalc_goes_first(hass: HomeAssistant, entity_id: str) -> str | None:
             "its energy sensor turned off"
         )
 
-    if made_from_powercalc(hass, entity_id):
+    if made_from_powercalc(hass, entity_id, helpers=helpers):
         return (
             f"{theirs}, and Spook picks PowerCalc over {entity_id}. {entity_id} "
             "is an integral of PowerCalc's power, so it counts the same energy "
@@ -1229,10 +1298,18 @@ def powercalc_goes_first(hass: HomeAssistant, entity_id: str) -> str | None:
     )
 
 
-def made_from_powercalc(hass: HomeAssistant, entity_id: str) -> bool:
-    """Return whether an energy sensor is an integral of a power sensor of PowerCalc."""
-    power = power_sensor_of(hass, entity_id)
-    return power is not None and is_powercalc(hass, power)
+def made_from_powercalc(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
+) -> bool:
+    """Return whether an energy sensor is an integral of a power sensor of PowerCalc.
+
+    By the registries: its source is PowerCalc's also while it is down.
+    """
+    source = integral_source_of(hass, entity_id, helpers=helpers)
+    return source is not None and is_powercalc(hass, source)
 
 
 def powercalc_energy_off(power_entity_id: str) -> str:
@@ -1328,7 +1405,11 @@ def estimate_next_to_meter(
 
 
 def sibling_on_dashboard(
-    hass: HomeAssistant, preferences: Mapping[str, Any], entity_id: str
+    hass: HomeAssistant,
+    preferences: Mapping[str, Any],
+    entity_id: str,
+    *,
+    helpers: Mapping[str, list[str]] | None = None,
 ) -> str | None:
     """Return another energy sensor of the same power sensor on the dashboard.
 
@@ -1336,10 +1417,12 @@ def sibling_on_dashboard(
     same energy, so only one belongs on the energy dashboard.
     """
     dashboard = on_dashboard(preferences)
-    for helpers in integral_helpers(hass).values():
-        if entity_id not in helpers:
+    if helpers is None:
+        helpers = integral_helpers(hass)
+    for made in helpers.values():
+        if entity_id not in made:
             continue
-        for other in helpers:
+        for other in made:
             if other != entity_id and other in dashboard:
                 return other
     return None

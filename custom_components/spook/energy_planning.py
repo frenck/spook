@@ -200,13 +200,13 @@ def _power(
     # is counted on the dashboard already, unless with PowerCalc's energy.
     made = helpers.get(state.entity_id) or []
     if not any(helper in dashboard for helper in made):
-        pick = powercalc_pick(hass, state.entity_id)
+        pick = powercalc_pick(hass, state.entity_id, helpers=helpers)
         if (counted := counted_already(state.entity_id, dashboard)) is not None and (
             pick is None or pick.energy not in dashboard
         ):
             row.skip(counted)
             return
-        if _powercalc_first(hass, row, state.entity_id):
+        if _powercalc_first(hass, row, state.entity_id, helpers):
             row.power_entity_id = state.entity_id
             return
 
@@ -240,7 +240,9 @@ def _power(
         row.make = default_name(state)
 
 
-def _powercalc_first(hass: HomeAssistant, row: Planned, entity_id: str) -> bool:
+def _powercalc_first(
+    hass: HomeAssistant, row: Planned, entity_id: str, helpers: Mapping[str, list[str]]
+) -> bool:
     """Plan what PowerCalc has for the device of the sensor, if it has any.
 
     The pick spook__energy_gaps makes too: its energy sensor, in place of
@@ -248,11 +250,11 @@ def _powercalc_first(hass: HomeAssistant, row: Planned, entity_id: str) -> bool:
     around it. Its power alone: the advice to turn its energy sensor on,
     rather than an integral helper.
     """
-    if (pick := powercalc_pick(hass, entity_id)) is None:
+    if (pick := powercalc_pick(hass, entity_id, helpers=helpers)) is None:
         return False
 
     if pick.energy is not None:
-        _energy(hass, row, pick.energy)
+        _energy(hass, row, pick.energy, helpers)
         if pick.energy != row.entity_id:
             row.warnings.append(
                 f"PowerCalc has an energy sensor for this device, {pick.energy}, "
@@ -266,10 +268,12 @@ def _powercalc_first(hass: HomeAssistant, row: Planned, entity_id: str) -> bool:
     return True
 
 
-def _energy(hass: HomeAssistant, row: Planned, entity_id: str) -> None:
+def _energy(
+    hass: HomeAssistant, row: Planned, entity_id: str, helpers: Mapping[str, list[str]]
+) -> None:
     """Plan an energy sensor: it goes on as it is."""
     row.energy_entity_id = entity_id
-    row.power_entity_id = power_sensor_of(hass, entity_id)
+    row.power_entity_id = power_sensor_of(hass, entity_id, helpers=helpers)
     if is_estimate(hass, entity_id):
         row.kind = ESTIMATE
     elif is_powercalc(hass, entity_id):
@@ -281,7 +285,11 @@ def _energy(hass: HomeAssistant, row: Planned, entity_id: str) -> None:
 
 
 def _plan_energy(
-    hass: HomeAssistant, row: Planned, entity_id: str, preferences: Mapping[str, Any]
+    hass: HomeAssistant,
+    row: Planned,
+    entity_id: str,
+    preferences: Mapping[str, Any],
+    helpers: Mapping[str, list[str]],
 ) -> None:
     """Plan an energy sensor asked for, as it is, or PowerCalc's pick in its place.
 
@@ -292,13 +300,16 @@ def _plan_energy(
     """
     if (
         entity_id not in on_dashboard(preferences)
-        and (is_powercalc(hass, entity_id) or made_from_powercalc(hass, entity_id))
-        and _powercalc_first(hass, row, entity_id)
+        and (
+            is_powercalc(hass, entity_id)
+            or made_from_powercalc(hass, entity_id, helpers=helpers)
+        )
+        and _powercalc_first(hass, row, entity_id, helpers)
     ):
         return
 
-    _energy(hass, row, entity_id)
-    if (pick := powercalc_goes_first(hass, entity_id)) is not None:
+    _energy(hass, row, entity_id, helpers)
+    if (pick := powercalc_goes_first(hass, entity_id, helpers=helpers)) is not None:
         row.warnings.append(pick)
 
 
@@ -324,15 +335,18 @@ def _plan_sensor(
         row.skip(refusal)
         return row
     else:
-        _plan_energy(hass, row, state.entity_id, preferences)
+        _plan_energy(hass, row, state.entity_id, preferences, helpers)
 
     if row.status == WILL_ADD and row.energy_entity_id is not None:
-        _on_dashboard_or_twice(hass, row, preferences)
+        _on_dashboard_or_twice(hass, row, preferences, helpers)
     return row
 
 
 def _on_dashboard_or_twice(
-    hass: HomeAssistant, row: Planned, preferences: Mapping[str, Any]
+    hass: HomeAssistant,
+    row: Planned,
+    preferences: Mapping[str, Any],
+    helpers: Mapping[str, list[str]],
 ) -> None:
     """Take an energy sensor off the plan that is on the dashboard, or counts twice."""
     energy_entity_id = str(row.energy_entity_id)
@@ -348,7 +362,9 @@ def _on_dashboard_or_twice(
         )
         return
 
-    if (twice := counted_twice(hass, preferences, energy_entity_id)) is not None:
+    if (
+        twice := counted_twice(hass, preferences, energy_entity_id, helpers=helpers)
+    ) is not None:
         row.skip(f"{energy_entity_id} is not added. {twice}")
         return
 

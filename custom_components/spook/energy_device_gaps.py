@@ -30,6 +30,7 @@ from .energy_findings import async_energy_gaps
 from .energy_tools import (
     async_preferences,
     device_bucket,
+    integral_helpers,
     is_estimate,
     is_powercalc,
     made_from_powercalc,
@@ -124,7 +125,9 @@ def _device_of(entity_registry: er.EntityRegistry, entity_id: str) -> str | None
 
 
 def _devices_on_dashboard(
-    hass: HomeAssistant, preferences: Mapping[str, Any]
+    hass: HomeAssistant,
+    preferences: Mapping[str, Any],
+    helpers: Mapping[str, list[str]],
 ) -> tuple[dict[str, dict[str, set[str]]], dict[str, str]]:
     """Return what the devices on the dashboard are there as.
 
@@ -139,11 +142,13 @@ def _devices_on_dashboard(
     # a device is the one named.
     for item in preferences.get("device_consumption") or []:
         statistic_id = item.get("stat_consumption")
-        if (device_id := device_bucket(hass, statistic_id)) is not None:
+        if (
+            device_id := device_bucket(hass, statistic_id, helpers=helpers)
+        ) is not None:
             individual.setdefault(device_id, statistic_id)
 
     for statistic_id, found in on_dashboard(preferences).items():
-        if (device_id := device_bucket(hass, statistic_id)) is None:
+        if (device_id := device_bucket(hass, statistic_id, helpers=helpers)) is None:
             continue
         for place in found:
             places[device_id][place].add(statistic_id)
@@ -226,7 +231,9 @@ def _already_a_device_skip(state: State, counted: str) -> DeviceGap:
     )
 
 
-def _powercalc_gap(hass: HomeAssistant, sensors: _Device) -> DeviceGap | None:
+def _powercalc_gap(
+    hass: HomeAssistant, sensors: _Device, helpers: Mapping[str, list[str]]
+) -> DeviceGap | None:
     """Return what to do with a device PowerCalc has something for.
 
     The same pick spook__energy_setup makes: its energy sensor that goes on,
@@ -235,7 +242,7 @@ def _powercalc_gap(hass: HomeAssistant, sensors: _Device) -> DeviceGap | None:
     turn its energy sensor on. Never an integral of PowerCalc's power.
     """
     first = (sensors.energy or sensors.power)[0]
-    if (pick := powercalc_pick(hass, first.entity_id)) is None:
+    if (pick := powercalc_pick(hass, first.entity_id, helpers=helpers)) is None:
         return None
 
     others = [
@@ -264,7 +271,8 @@ def _powercalc_gap(hass: HomeAssistant, sensors: _Device) -> DeviceGap | None:
         same = [
             other
             for other in stays_off
-            if is_powercalc(hass, other) or made_from_powercalc(hass, other)
+            if is_powercalc(hass, other)
+            or made_from_powercalc(hass, other, helpers=helpers)
         ]
         if same:
             reason += (
@@ -307,7 +315,10 @@ def _powercalc_gap(hass: HomeAssistant, sensors: _Device) -> DeviceGap | None:
 
 
 def _recommend(
-    hass: HomeAssistant, sensors: _Device, made_from: Mapping[str, str]
+    hass: HomeAssistant,
+    sensors: _Device,
+    made_from: Mapping[str, str],
+    helpers: Mapping[str, list[str]],
 ) -> DeviceGap | None:
     """Return what to do with a device that is not on the dashboard at all.
 
@@ -317,11 +328,18 @@ def _recommend(
     device measures energy in a way the dashboard does not take: that one
     is said, rather than made around.
     """
-    if (gap := _powercalc_gap(hass, sensors)) is not None:
+    if (gap := _powercalc_gap(hass, sensors, helpers)) is not None:
         return gap
 
+    # An integral of PowerCalc's power is never offered, also while PowerCalc
+    # is down: PowerCalc makes its own energy sensor.
     measured = [state for state in sensors.energy if state.entity_id not in made_from]
-    made = [state for state in sensors.energy if state.entity_id in made_from]
+    made = [
+        state
+        for state in sensors.energy
+        if state.entity_id in made_from
+        and not is_powercalc(hass, made_from[state.entity_id])
+    ]
     if candidates := [*measured, *made]:
         first, *rest = candidates
         reason = (
@@ -382,14 +400,16 @@ async def async_device_gaps(hass: HomeAssistant) -> list[DeviceGap]:
     """
     preferences = await async_preferences(hass)
     gaps = await async_energy_gaps(hass)
-    places, individual = _devices_on_dashboard(hass, preferences)
+    # Read once: each read walks every integral helper there is.
+    helpers = integral_helpers(hass)
+    places, individual = _devices_on_dashboard(hass, preferences, helpers)
 
     devices: dict[str, _Device] = defaultdict(_Device)
     for state in gaps.energy:
-        key = device_bucket(hass, state.entity_id) or state.entity_id
+        key = device_bucket(hass, state.entity_id, helpers=helpers) or state.entity_id
         devices[key].energy.append(state)
     for state in gaps.power:
-        key = device_bucket(hass, state.entity_id) or state.entity_id
+        key = device_bucket(hass, state.entity_id, helpers=helpers) or state.entity_id
         devices[key].power.append(state)
 
     found: list[DeviceGap] = []
@@ -405,7 +425,7 @@ async def async_device_gaps(hass: HomeAssistant) -> list[DeviceGap]:
                 found.append(_already_a_device_skip(sensors.energy[0], individual[key]))
             continue
 
-        if (gap := _recommend(hass, sensors, gaps.made_from)) is None:
+        if (gap := _recommend(hass, sensors, gaps.made_from, helpers)) is None:
             continue
         if gap.recommendation != SKIP:
             gap.included_in = _upstream(hass, gap.state, individual)

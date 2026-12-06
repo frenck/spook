@@ -601,6 +601,29 @@ async def test_powercalc_power_with_an_integral_made_from_it(
 
 
 @pytest.mark.usefixtures("energy")
+async def test_an_integral_of_unavailable_powercalc_power_is_no_meter(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an integral of PowerCalc's power stays PowerCalc's while that is down.
+
+    Without a device, and with its source unavailable, the registry still
+    says the source is PowerCalc's: the integral is never offered to add.
+    """
+    power = add_powercalc_power(hass, "group_power", None, "group")
+    state = hass.states.get(power)
+    assert state is not None
+    integral = await energy_tools.async_make_integral(hass, state, "Group energy")
+    assert isinstance(integral, str)
+    assert er.async_get(hass).async_get(integral).device_id is None
+    hass.states.async_set(power, "unavailable", {})
+    set_sensor(hass, integral.removeprefix("sensor."), "3", "kWh", ENERGY)
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert integral not in _by_id(result.data["devices"])
+
+
+@pytest.mark.usefixtures("energy")
 async def test_powercalc_power_that_is_no_estimate(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:

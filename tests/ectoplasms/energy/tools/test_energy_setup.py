@@ -1389,3 +1389,40 @@ async def test_powercalc_in_yaml_without_a_device_gets_no_integral(
     assert planned["status"] == "skipped"
     assert "create energy sensor" in planned["reason"]
     assert not integral_entries(hass)
+
+
+@pytest.mark.usefixtures("energy")
+async def test_the_integral_helpers_are_read_once_per_plan(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a plan reads the integral helpers once, not once per lookup.
+
+    Each read walks every helper there is, on the event loop.
+    """
+    add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+    reads = 0
+    read = energy_tools.integral_helpers
+
+    def _counted(hass: HomeAssistant) -> dict[str, list[str]]:
+        nonlocal reads
+        reads += 1
+        return read(hass)
+
+    for module in (energy_tools, energy_planning):
+        monkeypatch.setattr(module, "integral_helpers", _counted)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=[
+            "sensor.washing_machine_power",
+            "sensor.smart_plug_energy",
+            "sensor.dishwasher_power",
+        ],
+    )
+
+    assert not result.error, result.data
+    assert reads == 1
