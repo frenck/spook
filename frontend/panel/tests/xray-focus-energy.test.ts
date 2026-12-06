@@ -334,6 +334,24 @@ describe("how the energy settings count a device", () => {
     ).toMatchObject({ role: "source", value: 1500 });
   });
 
+  it("reads a source's meter on a device as that source, its sensor disabled", () => {
+    // The solar energy statistic as a device too, on its own meter
+    // device, its sensor disabled: in no sensor, but the meter has the
+    // device.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.solar_energy", "solar_meter", { area: "attic" }),
+      ],
+    };
+
+    expect(focusCounting("solar_meter", overview, energy)?.role).toBe("source");
+    expect(
+      readFocusEnergy("solar_meter", overview, energy, STATES)?.now,
+    ).toMatchObject({ role: "source", value: 1500 });
+  });
+
   it("has no block for a device that measures nothing", () => {
     expect(focusCounting("lamp", overview, ENERGY)).toBeUndefined();
     expect(read("lamp")).toBeUndefined();

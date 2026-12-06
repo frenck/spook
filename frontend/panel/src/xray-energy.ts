@@ -472,14 +472,21 @@ export const sourceMeter = (
  * The sources on a device: the one the backend places there, and any
  * source a sensor on it belongs to. A source picks one device, the first
  * of its sensors that has one; its other sensors' devices are its too.
+ *
+ * Whose an entity is comes from the sensors, and from the meters for an
+ * energy statistic that is in no sensor, like a disabled one: the meter
+ * still has its device, so the source is on that device too.
  */
 export const sourcesOn = (
   energy: XrayEnergy,
   on: (device: string | null) => boolean,
 ): XrayEnergySource[] => {
-  const deviceOf = new Map(
-    energy.sensors.map((sensor) => [sensor.entity_id, sensor.device]),
+  const deviceOf = new Map<string, string | null>(
+    energy.meters.map((meter) => [meter.energy, meter.device]),
   );
+  for (const sensor of energy.sensors) {
+    deviceOf.set(sensor.entity_id, sensor.device);
+  }
   return energy.sources.filter(
     (source) =>
       on(source.device) ||
