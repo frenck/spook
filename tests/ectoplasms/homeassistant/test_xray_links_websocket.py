@@ -30,6 +30,7 @@ from tests.test_xray_links import (
     STRANGER,
     House,
 )
+from tests import xray_overkiz
 from tests.xray_hue import CEILING, FLOOR_LAMP, STRIP, Hue
 from tests.xray_zigbee import COORDINATOR, Zigbee
 
@@ -69,6 +70,7 @@ def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
             "scanner",
             "tried",
             "joining",
+            "overkiz",
         ):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
@@ -98,6 +100,7 @@ async def test_the_links_of_the_home(
             "entry_id": house.zigbee.entry.entry_id,
             "title": "Zigbee",
             "problem": None,
+            "listen_only": [],
         }
     ]
     first = result["links"][0]
@@ -227,6 +230,7 @@ async def test_the_networks_read_for_the_focus(
             "entry_id": house.zigbee.entry.entry_id,
             "title": "Zigbee",
             "problem": None,
+            "listen_only": [],
         }
     ]
 
@@ -292,6 +296,7 @@ async def test_the_networks_of_the_focus_unreadable(
             "entry_id": broken.entry_id,
             "title": "Broken",
             "problem": "could_not_read",
+            "listen_only": [],
         }
     ]
 
@@ -636,3 +641,52 @@ async def test_the_way_last_tried(
         for link in result["route_tried"]
     ] == [("4", "3", None), ("3", "1", NONE)]
     assert light.id in result["others"]
+
+
+async def test_a_box_and_what_only_listens(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test an Overkiz box on the wire: its io-homecontrol signal, and RTS.
+
+    An RTS device only listens: on its source, and in focus, as that. A
+    device the box hears is no such thing.
+    """
+    await set_up_spook()
+    blinds = f"io://{xray_overkiz.TAHOMA}/6380765"
+    shutter = f"rts://{xray_overkiz.TAHOMA}/16730022"
+    overkiz = xray_overkiz.Overkiz(
+        hass,
+        [
+            xray_overkiz.device(blinds, word="low", number=20),
+            xray_overkiz.device(shutter, status=None),
+        ],
+    )
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=LINKS, protocol="io_homecontrol")
+
+    assert response["success"], response
+    assert response["result"]["sources"] == [
+        {
+            "protocol": "io_homecontrol",
+            "integration": "overkiz",
+            "entry_id": overkiz.entry.entry_id,
+            "title": "TaHoma",
+            "problem": None,
+            "listen_only": [overkiz.devices[shutter]],
+        }
+    ]
+    assert [
+        (signal["device"], signal["protocol"], signal["strength"], signal["value"])
+        for signal in response["result"]["signals"]
+    ] == [(overkiz.devices[blinds], "io_homecontrol", "weak", 20)]
+
+    response = await _call(client, type=FOCUS, device_id=overkiz.devices[shutter])
+    assert response["success"], response
+    assert response["result"]["listen_only"] is True
+    assert response["result"]["signals"] == []
+
+    response = await _call(client, type=FOCUS, device_id=overkiz.devices[blinds])
+    assert response["success"], response
+    assert response["result"]["listen_only"] is False
+    assert [signal["strength"] for signal in response["result"]["signals"]] == ["weak"]

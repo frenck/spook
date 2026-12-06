@@ -1,0 +1,258 @@
+"""Spook - Your homie. How well the devices of an Overkiz box are heard.
+
+Overkiz is the cloud and the local API behind Somfy's TaHoma and Connexoon,
+Atlantic's Cozytouch and more. The box speaks io-homecontrol, Somfy's own
+radio, and some speak Zigbee too. Home Assistant's Overkiz integration
+keeps every device of the box on its coordinator (`entry.runtime_data`,
+`HomeAssistantOverkizData`), as `pyoverkiz` `Device`s, up to date from the
+events the box sends.
+
+What that gives, and what it does not:
+
+- io-homecontrol is a star: every device talks to its box directly. No
+  routes, no neighbours, nothing passes anything on. So these are signals,
+  never links.
+- Per device, the box's word for how well it hears it
+  (`core:DiscreteRSSILevelState`: good, normal, low, verylow) and a number
+  (`core:RSSILevelState`). Strength comes from the word alone: the box
+  knows its radio, and the number is a level from 0 to 100 on one box and
+  dBm on another. Without a word, no strength. The number travels along.
+- Zigbee devices of a TaHoma's own Zigbee network say the same two, so
+  they are signals too, under Zigbee.
+- RTS devices only listen: the box sends, and nothing comes back. There is
+  nothing to hear, so they have no signal. That is how RTS works, never a
+  problem: they are named as listening only.
+- When: the box says nothing of when it measured. Nobody knows.
+
+A box that cannot be reached keeps serving the last word of its devices,
+and nothing in a device says so. Its devices are left out: a stale word is
+no signal.
+
+Nothing here asks the box anything. It reads what Home Assistant's Overkiz
+integration already holds, and hears when its coordinator has news.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Final, override
+
+from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
+
+from .link import (
+    MEDIUM,
+    NONE,
+    PROBLEM_COULD_NOT_READ,
+    PROBLEM_HUB_UNREACHABLE,
+    PROTOCOL_IO_HOMECONTROL,
+    PROTOCOL_ZIGBEE,
+    STATUS_UNREACHABLE,
+    STRONG,
+    UNKNOWN,
+    WEAK,
+    CouldNotReadError,
+    Found,
+    LinkReader,
+    Signal,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+OVERKIZ: Final = "overkiz"
+
+# The protocol of a device, in its URL, and the network X-ray says it as.
+# Only these two say how well they are heard.
+_NETWORKS: Final[dict[str, str]] = {
+    "io": PROTOCOL_IO_HOMECONTROL,
+    "zigbee": PROTOCOL_ZIGBEE,
+}
+# Devices that only listen: the box sends, nothing comes back.
+_RTS: Final = "rts"
+
+# The box's word for how well it hears a device, as X-ray says it. Its own
+# four, so no table of numbers: verylow still arrives, but barely, which
+# is X-ray's too weak.
+_STRENGTHS: Final[dict[str, str]] = {
+    "good": STRONG,
+    "normal": MEDIUM,
+    "low": WEAK,
+    "verylow": NONE,
+}
+
+_WORD: Final = "core:DiscreteRSSILevelState"
+_NUMBER: Final = "core:RSSILevelState"
+_STATUS: Final = "core:StatusState"
+_AVAILABLE: Final = "available"
+
+# How the entry talks to the box (`components/overkiz/const.py`).
+_API_TYPE: Final = "api_type"
+_API_LOCAL: Final = "local"
+_API_CLOUD: Final = "cloud"
+
+
+def _state(states: Any, name: str) -> Any:
+    """Return the value of one state of a device, None when it has none."""
+    get = getattr(states, "get", None)
+    if not callable(get):
+        raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
+    state = get(name)
+    return None if state is None else getattr(state, "value", None)
+
+
+def _number(value: Any) -> float | None:
+    """Return a number the box gave, None for anything else."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return value
+
+
+class OverkizLinks(LinkReader):
+    """How well one Overkiz box hears each of its devices."""
+
+    domain = OVERKIZ
+    protocol = PROTOCOL_IO_HOMECONTROL
+    gives = (PROTOCOL_IO_HOMECONTROL, PROTOCOL_ZIGBEE)
+
+    _stop_listening: Callable[[], None] | None = None
+
+    def _coordinator(self) -> Any:
+        """Return the coordinator that holds every device of the box.
+
+        Kept on the entry while it is loaded (`components/overkiz/__init__.py`,
+        `HomeAssistantOverkizData`).
+        """
+        data = getattr(self.entry, "runtime_data", None)
+        if (coordinator := getattr(data, "coordinator", None)) is None:
+            raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
+        return coordinator
+
+    @override
+    @callback
+    def async_start(self) -> None:
+        """Hear when the coordinator has news. Asks the box for none."""
+        self._stop_listening = self._coordinator().async_add_listener(self._async_heard)
+
+    @override
+    @callback
+    def async_stop(self) -> None:
+        """Stop listening."""
+        if self._stop_listening is not None:
+            self._stop_listening()
+            self._stop_listening = None
+
+    @callback
+    def _async_heard(self) -> None:
+        """Compare again: a device may have another word, or its box went."""
+        self.changed()
+
+    @override
+    async def async_read(self) -> Found:  # pylint: disable=too-many-locals
+        """Return how well the box hears each device, as it said last.
+
+        From memory in one go: nothing in here waits or sends.
+        """
+        coordinator = self._coordinator()
+        devices = getattr(coordinator, "data", None)
+        unreachable = getattr(coordinator, "unreachable_gateways", None)
+        if not isinstance(devices, dict) or not isinstance(
+            unreachable, set | frozenset
+        ):
+            raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
+
+        registry = dr.async_get(self.hass)
+        gateways: set[str] = set()
+        # One signal per registered device: the parts of one, like the two
+        # halves of a thermostat, share it. The one with the word wins.
+        signals: dict[str, tuple[tuple[bool, bool], Signal]] = {}
+        listen_only: set[str] = set()
+        for device in devices.values():
+            identifier = getattr(device, "identifier", None)
+            gateway = getattr(identifier, "gateway_id", None)
+            base_url = getattr(identifier, "base_device_url", None)
+            protocol = getattr(identifier, "protocol", None)
+            if not isinstance(gateway, str) or not isinstance(base_url, str):
+                raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
+
+            gateways.add(gateway)
+            # Its box is down, and says what it heard before.
+            if gateway in unreachable:
+                continue
+
+            network = _NETWORKS.get(protocol) if isinstance(protocol, str) else None
+            if protocol != _RTS and network is None:
+                continue
+
+            # Registered by the URL of the device its parts share
+            # (`components/overkiz/entity.py`).
+            registered = registry.async_get_device(identifiers={(OVERKIZ, base_url)})
+            if registered is None:
+                continue
+
+            if network is None:
+                # RTS: nothing comes back to hear.
+                listen_only.add(registered.id)
+                continue
+
+            found = self._signal(device, network, base_url, registered.id)
+            known = signals.get(base_url)
+            if found is not None and (known is None or found[0] > known[0]):
+                signals[base_url] = found
+
+        if gateways and gateways <= unreachable:
+            raise CouldNotReadError(PROBLEM_HUB_UNREACHABLE)
+
+        return Found(
+            signals=tuple(signal for _, signal in signals.values()),
+            listen_only=tuple(sorted(listen_only)),
+        )
+
+    def _unreachable(self, device: Any, states: Any) -> bool:
+        """Return whether the box says it cannot reach a device.
+
+        The way Home Assistant's own entities say it (`entity.py`,
+        `available`): the local API may say a device is not available
+        while it is (Somfy-TaHoma-Developer-Mode#217). There, its status
+        has the last word.
+        """
+        if getattr(device, "available", None) is not False:
+            return False
+        if self.entry.data.get(_API_TYPE, _API_CLOUD) != _API_LOCAL:
+            return True
+        return _state(states, _STATUS) != _AVAILABLE
+
+    def _signal(
+        self, device: Any, network: str, node: str, device_id: str
+    ) -> tuple[tuple[bool, bool], Signal] | None:
+        """Return one device's signal, and how much it says: its word, its number.
+
+        A negative number is dBm. Any other is the box's own level, from 0
+        to 100: no unit, and no dBm to give. A device the box cannot reach
+        has neither: what it said before is not now. None for a device that
+        says nothing of how it is heard, and is not out of reach either.
+        """
+        states = getattr(device, "states", None)
+        word = _state(states, _WORD)
+        number = _number(_state(states, _NUMBER))
+        says = (isinstance(word, str), number is not None)
+        unreachable = self._unreachable(device, states)
+        if says == (False, False) and not unreachable:
+            return None
+
+        if unreachable:
+            word = number = None
+        dbm = number is not None and number < 0
+        return says, Signal(
+            protocol=network,
+            source=OVERKIZ,
+            entry_id=self.entry.entry_id,
+            node=node,
+            device=device_id,
+            strength=_STRENGTHS.get(word) if isinstance(word, str) else None,
+            value=number,
+            unit="dBm" if dbm else None,
+            rssi=number if dbm else None,
+            # The box says nothing of when it measured.
+            measured=UNKNOWN,
+            status=STATUS_UNREACHABLE if unreachable else None,
+        )

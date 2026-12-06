@@ -73,7 +73,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         through, each with its problem or none. `signals`: how well its
         last messages arrived, each a signal the way `spook/xray/links`
         gives one, for a network that says no route, like a Hue Bridge
-        that says whether it reaches the device.
+        that says whether it reaches the device. `listen_only`: whether
+        the device, or its one thing, only listens, like an RTS blind: its
+        network sends to it and hears nothing back. No signal is then how
+        it works, never a problem.
 
         It has no subscription of its own: ask again on a tick of
         `spook/xray/subscribe`.
@@ -112,6 +115,7 @@ async def _async_with_links(
     links: list[Link] = []
     signals: list[Signal] = []
     sources: list[Source] = []
+    listen_only = False
     device = model.devices.get(focus["device"]["id"]) if focus["device"] else None
     if device is not None and (readers := async_get_links(hass)) is not None:
         found = await readers.async_read()
@@ -122,6 +126,11 @@ async def _async_with_links(
         links = links_of(found.links, thing)
         signals = [signal for signal in found.signals if signal.device in thing]
         sources = _sources_of(hass, found.sources, thing, (*route, *tried, *links))
+        listen_only = any(
+            device_id in source.listen_only
+            for source in found.sources
+            for device_id in thing
+        )
 
     ends = {
         end
@@ -138,6 +147,7 @@ async def _async_with_links(
         "links": [link.as_dict() for link in links],
         "signals": [signal.as_dict() for signal in signals],
         "route_sources": [source.as_dict() for source in sources],
+        "listen_only": listen_only,
         "others": {**focus["others"], **async_focus_rows(hass, model, ends)},
     }
 

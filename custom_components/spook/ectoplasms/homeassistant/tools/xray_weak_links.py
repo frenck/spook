@@ -24,6 +24,7 @@ from ....xray_links.link import (
     NONE,
     PROBLEM_BRIDGE_TOO_OLD,
     PROBLEM_COULD_NOT_READ,
+    PROBLEM_HUB_UNREACHABLE,
     PROBLEM_LINK_QUALITY_OFF,
     PROBLEM_NOT_LISTENING,
     PROBLEM_NOT_LOADED,
@@ -86,6 +87,9 @@ _PROBLEMS: Final = {
     PROBLEM_BRIDGE_TOO_OLD: (
         "Its integration is loaded, but a first Hue Bridge does not tell how "
         "its devices reach it."
+    ),
+    PROBLEM_HUB_UNREACHABLE: (
+        "Its box cannot be reached right now, so what it said last is not now."
     ),
 }
 
@@ -185,7 +189,12 @@ class SpookTool(AbstractSpookTool):
         "(`unreachable`) or has trouble reaching (`issue`). The bridge cannot "
         "tell a lamp switched off at the wall from one that is gone, so "
         "those are no weak way in: say what the bridge says, never 'a radio "
-        "problem'. `networks` lists every "
+        "problem'. The same for an io-homecontrol device its box cannot "
+        "reach. An io-homecontrol signal is the box's word for the signal "
+        "between it and the device: a star, never a route. `listen_only_total` "
+        "counts RTS devices: they only listen, the box sends to them and "
+        "hears nothing back, so no signal from them is how RTS works, never "
+        "a problem. `networks` lists every "
         "network that could not be read, and why: those have no links here, "
         "which is not the same as strong links. A strength is a hint, never "
         "a promise: say "
@@ -260,5 +269,12 @@ class SpookTool(AbstractSpookTool):
                 "networks_read": [
                     source.title for source in found.sources if source.problem is None
                 ],
+                "listen_only_total": len(
+                    {
+                        device
+                        for source in found.sources
+                        for device in source.listen_only
+                    }
+                ),
             }
         )

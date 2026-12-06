@@ -105,16 +105,22 @@ MEASURED_DESCRIPTION = (
 
 #: What a model needs to know about which networks have links at all.
 NETWORKS_DESCRIPTION = (
-    "Spook reads five networks. Zigbee through Zigbee Home Automation: "
+    "Spook reads seven networks. Zigbee through Zigbee Home Automation: "
     "routes. Zigbee through Zigbee2MQTT: only how well each device's last "
-    "message arrived, never a route. Matter and Thread: who hears whom, an "
-    "end device's parent, and a router probably straight to a border router "
-    "it hears; a Wi-Fi device only how well it hears its access point. "
+    "message arrived, never a route. Zigbee through Philips Hue: only "
+    "whether the bridge reaches a device, in its own word. Matter and "
+    "Thread: who hears whom, an end device's parent, and a router "
+    "probably straight to a border router it hears; a Wi-Fi device only "
+    "how well it hears its access point. "
     "Z-Wave through Z-Wave JS: the route of the last message Home "
     "Assistant sent the device, each hop as strong as the device's answer "
     "came back over it; when that message did not get there, no route, "
     "only the way it was last tried. "
-    "Bluetooth: which scanners hear a device."
+    "Bluetooth: which scanners hear a device. "
+    "io-homecontrol through Overkiz, like a Somfy TaHoma: a star, every "
+    "device straight to its box, and the box's word for the signal between "
+    "the two, never a route; a TaHoma's own Zigbee devices the same way. "
+    "RTS devices of such a box only listen: nothing to hear, by design."
 )
 
 

@@ -18,7 +18,10 @@ import type {
   XrayMeasured,
   XrayRealLink,
 } from "@spook/shared/websocket/xray-focus";
-import type { XraySignalStatus } from "@spook/shared/websocket/xray-links";
+import type {
+  XraySignal,
+  XraySignalStatus,
+} from "@spook/shared/websocket/xray-links";
 import { stopOf, type FocusStop } from "./xray-focus";
 
 /** A node on the route: a device, or only an address in its network. */
@@ -54,6 +57,10 @@ export interface RouteHop {
  * - `home`: the way, all the way to Home Assistant.
  * - `tried`: no way that works. The way the last message was tried, and
  *   it did not get there.
+ * - `reach`: no route, but a bridge says whether it reaches it.
+ * - `between`: no route, and none to have: it talks to its box directly,
+ *   and the box says how the signal between them is.
+ * - `listen_only`: it only listens, like an RTS blind. Nothing to hear.
  */
 export type RouteState =
   | "not_read"
@@ -62,7 +69,9 @@ export type RouteState =
   | "home"
   | "tried"
   /** No route, but a bridge says whether it reaches it, like Hue's. */
-  | "reach";
+  | "reach"
+  | "between"
+  | "listen_only";
 
 export interface RouteRead {
   state: RouteState;
@@ -83,7 +92,20 @@ export interface RouteRead {
    * nobody knows when, like while a Hue Bridge's event stream is down.
    */
   reach?: { status: XraySignalStatus; by: string; last: boolean };
+  /** For `between`: how strong the signal is, and the box. */
+  between?: { strength: XrayLinkStrength; by: string };
 }
+
+/**
+ * Integrations whose box says how well each of its devices comes across,
+ * like an Overkiz box. The box measures: Home Assistant hears none of it.
+ * Who hears whom it does not say, so the signal is between the two.
+ */
+const BOX_SOURCES = new Set(["overkiz"]);
+
+/** Whether a signal is a box's word on the signal between it and a device. */
+export const isBoxSignal = (signal: XraySignal): boolean =>
+  signal.status == null && BOX_SOURCES.has(signal.source);
 
 /** Measured, but nobody knows when. */
 export const UNKNOWN_WHEN: XrayMeasured = { at: null, exact: false };
@@ -179,6 +201,10 @@ export const readRoute = (
 
   // A bridge that says a word, not a way: what it says, and its name.
   const said = (focus.signals ?? []).find((signal) => signal.status != null);
+  // A box that says how the signal between it and the device is.
+  const box = (focus.signals ?? []).find(isBoxSignal);
+  const titleOf = (entry: string, fallback: string) =>
+    sources.find((source) => source.entry_id === entry)?.title ?? fallback;
   let state: RouteState;
   if (tried) {
     state = "tried";
@@ -186,6 +212,10 @@ export const readRoute = (
     state = focus.route_known ? "home" : "short";
   } else if (said?.status) {
     state = "reach";
+  } else if (box) {
+    state = "between";
+  } else if (focus.listen_only) {
+    state = "listen_only";
   } else {
     state = sources.length > 0 ? "unknown" : "not_read";
   }
@@ -208,10 +238,15 @@ export const readRoute = (
       said?.status && {
         reach: {
           status: said.status,
-          by:
-            sources.find((source) => source.entry_id === said.entry_id)
-              ?.title ?? said.source,
+          by: titleOf(said.entry_id, said.source),
           last: said.measured.at === null,
+        },
+      }),
+    ...(state === "between" &&
+      box && {
+        between: {
+          strength: box.strength,
+          by: titleOf(box.entry_id, box.source),
         },
       }),
   };

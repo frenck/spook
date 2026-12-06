@@ -35,12 +35,14 @@
   --xray-zwave: #2563eb;
   --xray-thread: #7c3aed;
   --xray-bluetooth: #db2777;
+  --xray-io-homecontrol: #0e7490;
   --xray-wifi: #047857;
   --xray-other: var(--color-ink-500);
   --xray-zigbee-line: #d19a0a;
   --xray-zwave-line: #3b82f6;
   --xray-thread-line: #8b5cf6;
   --xray-bluetooth-line: #ec4899;
+  --xray-io-homecontrol-line: #0891b2;
   --xray-wifi-line: #10b981;
 }
 
@@ -70,12 +72,14 @@
   --xray-zwave: #60a5fa;
   --xray-thread: #a78bfa;
   --xray-bluetooth: #f472b6;
+  --xray-io-homecontrol: #67e8f9;
   --xray-wifi: #34d399;
   --xray-other: #8a929d;
   --xray-zigbee-line: #fde047;
   --xray-zwave-line: #60a5fa;
   --xray-thread-line: #a78bfa;
   --xray-bluetooth-line: #f472b6;
+  --xray-io-homecontrol-line: #67e8f9;
   --xray-wifi-line: #34d399;
 }
 
@@ -352,6 +356,11 @@
 [data-way="bluetooth"] {
   --xray-way: var(--xray-bluetooth);
   --xray-way-line: var(--xray-bluetooth-line);
+}
+
+[data-way="io_homecontrol"] {
+  --xray-way: var(--xray-io-homecontrol);
+  --xray-way-line: var(--xray-io-homecontrol-line);
 }
 
 [data-way="wifi"] {

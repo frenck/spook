@@ -101,6 +101,7 @@ const kitchen = () => {
         entry_id: "zha-entry",
         title: "Zigbee",
         problem: null,
+        listen_only: [],
       },
     ],
   };
@@ -351,6 +352,7 @@ describe("the Connections lens on the whole home", () => {
       entry_id: "zwave-entry",
       title: "Z-Wave JS",
       problem: "not_loaded",
+      listen_only: [],
     });
     const { wrapper } = await mountPanel(
       fake.hass,
@@ -374,6 +376,7 @@ describe("the Connections lens on the whole home", () => {
       entry_id: "zwave-entry",
       title: "Z-Wave JS",
       problem: "not_loaded",
+      listen_only: [],
     });
     const { wrapper } = await mountPanel(
       fake.hass,
@@ -420,6 +423,7 @@ describe("the Connections lens on the whole home", () => {
           entry_id: "zha-entry",
           title: "Zigbee",
           problem: "not_loaded",
+          listen_only: [],
         },
         {
           protocol: "zigbee",
@@ -427,6 +431,7 @@ describe("the Connections lens on the whole home", () => {
           entry_id: "hue-entry",
           title: "Hue Bridge",
           problem: null,
+          listen_only: [],
         },
       ],
     };
@@ -442,6 +447,105 @@ describe("the Connections lens on the whole home", () => {
       false,
     );
   });
+
+  it("gives io-homecontrol its row and note, and says RTS only listens", async () => {
+    const fake = kitchen();
+    fake.state.xray.areas[0]!.devices.push("blinds", "shutter");
+    fake.state.xray.devices.push(
+      device("blinds", { name: "Blinds", integration: "overkiz" }),
+      device("shutter", { name: "Shutter", integration: "overkiz" }),
+    );
+    fake.state.xrayLinks.signals.push({
+      device: "blinds",
+      node: "io://1234-5678-6508/6380765",
+      protocol: "io_homecontrol",
+      source: "overkiz",
+      entry_id: "overkiz-entry",
+      strength: "weak",
+      value: 20,
+      unit: null,
+      rssi: null,
+      measured: { at: null, exact: false },
+      status: null,
+    });
+    fake.state.xrayLinks.sources.push({
+      protocol: "io_homecontrol",
+      integration: "overkiz",
+      entry_id: "overkiz-entry",
+      title: "TaHoma",
+      problem: null,
+      listen_only: ["shutter"],
+    });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(
+      wrapper.find("[data-xray-network='io_homecontrol']").text(),
+    ).toContain("xray.connections.protocols.io_homecontrol");
+    const note = wrapper.find("[data-xray-unseen='no_routes:io_homecontrol']");
+    expect(note.text()).toContain("xray.connections.side.io_homecontrol");
+    expect(note.text()).toContain("xray.connections.side.io_homecontrol_text");
+    const listening = wrapper.find("[data-xray-unseen='listen_only']");
+    expect(listening.text()).toContain("xray.connections.side.listen_only");
+    expect(listening.text()).toContain(
+      "xray.connections.side.listen_only_text",
+    );
+    // How RTS works is no problem: nothing of it in the weak list.
+    expect(wrapper.text()).not.toContain("Shutter");
+  });
+
+  it.each(["picture", "list"])(
+    "keeps no card for a box whose devices it hears, in the %s",
+    async (view) => {
+      const fake = kitchen();
+      fake.state.xray.areas[0]!.devices.push("tahoma", "blinds", "shutter");
+      fake.state.xray.devices.push(
+        device("tahoma", {
+          name: "TaHoma Switch",
+          kind: "hub",
+          integration: "overkiz",
+        }),
+        device("blinds", { integration: "overkiz", hub: "tahoma" }),
+        device("shutter", { integration: "overkiz", hub: "tahoma" }),
+      );
+      fake.state.xrayLinks.signals.push({
+        device: "blinds",
+        node: "io://1234-5678-6508/6380765",
+        protocol: "io_homecontrol",
+        source: "overkiz",
+        entry_id: "overkiz-entry",
+        strength: "weak",
+        value: 20,
+        unit: null,
+        rssi: null,
+        measured: { at: null, exact: false },
+        status: null,
+      });
+      fake.state.xrayLinks.sources.push({
+        protocol: "io_homecontrol",
+        integration: "overkiz",
+        entry_id: "overkiz-entry",
+        title: "TaHoma",
+        problem: null,
+        listen_only: ["shutter"],
+      });
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray?view=${view}&lens=connections`,
+      );
+
+      // The io device is heard, the RTS one has its own card: nothing of the
+      // box is hidden.
+      expect(wrapper.find("[data-xray-unseen='listen_only']").exists()).toBe(
+        true,
+      );
+      expect(wrapper.find("[data-xray-unseen='hub:tahoma']").exists()).toBe(
+        false,
+      );
+    },
+  );
 
   it("says so when nothing talks over a network it reads", async () => {
     const fake = kitchen();
