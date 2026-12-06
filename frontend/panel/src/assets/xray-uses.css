@@ -50,7 +50,8 @@
   padding: 0 3.5px;
   border-radius: 99px;
   background: var(--xray-fill);
-  color: var(--xray-panel);
+  /* Ink on cyan in both themes: white on it is too faint for text this small. */
+  color: var(--color-ink-950);
   font-size: 9.5px;
   font-weight: 700;
   line-height: 15px;

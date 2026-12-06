@@ -9156,6 +9156,7 @@
         },
         "list": {
           "label": "Rooms, and who uses what in them",
+          "thing": "{device}: {said}",
           "loose": "Not on a floor",
           "rooms": "Rooms"
         },

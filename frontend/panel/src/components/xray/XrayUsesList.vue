@@ -13,9 +13,9 @@ import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
-import type { DrawnArea, Home } from "../../xray";
+import type { DrawnArea, DrawnDevice, Home } from "../../xray";
 import type { UsesHome } from "../../xray-uses";
-import { roomSentence } from "../../xray-uses-words";
+import { roomSentence, thingSentence } from "../../xray-uses-words";
 import XrayUsesSide from "./XrayUsesSide.vue";
 
 const props = defineProps<{
@@ -28,12 +28,30 @@ const hass = useHass();
 
 const language = computed(() => hass.value.language || "en");
 
+/**
+ * Every thing of a room and what uses it, for a screen reader: the picture
+ * shows it with icons only, the row says the room as a whole.
+ */
+const thingsSaid = (devices: readonly DrawnDevice[]) =>
+  devices.map((device) => ({
+    id: device.id,
+    said: t("xray.uses.list.thing", {
+      device: device.name,
+      said: thingSentence(
+        props.reading.things.get(device.id)!,
+        language.value,
+        t,
+      ),
+    }),
+  }));
+
 const rowOf = (area: DrawnArea) => ({
   key: area.id,
   name: area.name,
   icon: areaIcon(area.icon),
   path: `/xray/area/${encodeURIComponent(area.id)}`,
   said: roomSentence(props.reading.rooms.get(area.id)!, language.value, t),
+  things: thingsSaid(area.devices),
 });
 
 // Floors top down, then the rooms on none, then No room yet: the order of
@@ -74,6 +92,7 @@ const groups = computed(() => {
           icon: "i-mdi-help-circle-outline",
           path: "/xray/no-room",
           said: roomSentence(props.reading.rooms.get(null)!, language.value, t),
+          things: thingsSaid(props.home.noRoom),
         },
       ],
     });
@@ -136,6 +155,15 @@ const groups = computed(() => {
                   class="size-4 shrink-0 text-dimmed group-hover:text-default"
                 />
               </RouterLink>
+              <ul v-if="row.things.length > 0" class="sr-only">
+                <li
+                  v-for="thing in row.things"
+                  :key="thing.id"
+                  :data-xray-uses-said="thing.id"
+                >
+                  {{ thing.said }}
+                </li>
+              </ul>
             </li>
           </ul>
         </div>

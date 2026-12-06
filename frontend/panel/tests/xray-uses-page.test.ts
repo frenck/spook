@@ -302,6 +302,21 @@ describe("the Who uses it lens", () => {
     expect(wrapper.find("[data-xray-uses-side]").exists()).toBe(true);
   });
 
+  it("tells a screen reader what uses each thing in the list, not only the room", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, "/xray?view=list&lens=who_uses");
+
+    const said = wrapper.findAll(
+      "[data-xray-uses-row=kitchen] [data-xray-uses-said]",
+    );
+    expect(
+      said.map((thing) => thing.attributes("data-xray-uses-said")),
+    ).toEqual(["lamp", "fridge", "plug"]);
+    expect(said[0]!.text()).toContain('"device":"Lamp"');
+    expect(said[0]!.text()).toContain("xray.uses.side.used_by");
+    expect(said[2]!.text()).toContain("xray.uses.side.nowhere_short");
+  });
+
   it("offers Rooms inside a room: it has no page for one yet", async () => {
     const { hass, callWS } = home();
     const { wrapper } = await mountPanel(
