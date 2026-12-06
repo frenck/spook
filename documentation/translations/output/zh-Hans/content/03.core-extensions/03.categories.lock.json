@@ -177,8 +177,8 @@
     },
     {
       "id": "add-a-category-to-an-entity",
-      "hash": "dd2d1acbc887da1b",
-      "source": "6354d97e47f7d95b",
+      "hash": "b170c14e9678cfec",
+      "source": "0a5399689ab06950",
       "glossary": {
         "Scope": "范围",
         "Add action": "添加动作",
@@ -219,12 +219,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "remove-a-category-from-an-entity",
-      "hash": "0440c7ac2090a87e",
-      "source": "a466399d3f7b77b6",
+      "hash": "a112cc82a4f3d520",
+      "source": "fe23ebb79e985109",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Remove a category from an entity 👻": "Home Assistant Core Integration: 从实体移除类别 👻",
@@ -263,7 +263,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "blueprints-tutorials",

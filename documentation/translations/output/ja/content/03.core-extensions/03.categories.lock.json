@@ -177,8 +177,8 @@
     },
     {
       "id": "add-a-category-to-an-entity",
-      "hash": "f55fc90f633b34f3",
-      "source": "6354d97e47f7d95b",
+      "hash": "9f0ab3e49c579fb6",
+      "source": "0a5399689ab06950",
       "glossary": {
         "Scope": "スコープ",
         "Add action": "アクションを追加",
@@ -219,12 +219,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "remove-a-category-from-an-entity",
-      "hash": "a2aa05be8a675cbd",
-      "source": "a466399d3f7b77b6",
+      "hash": "23b767728b27ec21",
+      "source": "fe23ebb79e985109",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Remove a category from an entity 👻": "Home Assistant Core Integration: エンティティからカテゴリーを削除 👻",
@@ -263,7 +263,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "blueprints-tutorials",
