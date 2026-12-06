@@ -279,6 +279,61 @@ describe("how the energy settings count a device", () => {
     }
   });
 
+  it("counts a consumption statistic paired with a source's power today, not now", () => {
+    // The heater's own energy statistic, with the solar panels' power
+    // sensor as its power: the backend counts its energy today, and its
+    // power never.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.heater_energy", "heater", {
+          power: "sensor.solar_power",
+        }),
+      ],
+    };
+    const today = {
+      ...TODAY,
+      devices: { heater: { kwh: 2.4, at_least: false, name: null } },
+    } as unknown as XrayEnergyToday;
+
+    expect(focusCounting("heater", overview, energy)?.role).toBe("counted");
+    expect(hasToday("heater", overview, energy)).toBe(true);
+    const reading = readFocusEnergy("heater", overview, energy, STATES, today)!;
+    expect(reading.today).toMatchObject({ role: "counted", value: 2.4 });
+    expect(reading.now).toMatchObject({ value: null, energyOnly: true });
+    expect(reading.powerSensor).toBeNull();
+    // The solar panels' device stays the source: the heater's meter is
+    // not its.
+    expect(focusCounting("inverter", overview, energy)?.role).toBe("source");
+  });
+
+  it("reads a device with a source's other sensor as that source", () => {
+    // The solar panels are placed on the inverter, by their power; their
+    // energy sensor sits on another device, which is the panels' too.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.solar_energy", "solar_meter", { area: "attic" }),
+      ],
+      sensors: [
+        ...ENERGY.sensors,
+        sensor("sensor.solar_energy", "solar_meter", {
+          kind: "energy",
+          area: "attic",
+          counted: false,
+          source: true,
+        }),
+      ],
+    };
+
+    expect(focusCounting("solar_meter", overview, energy)?.role).toBe("source");
+    expect(
+      readFocusEnergy("solar_meter", overview, energy, STATES)?.now,
+    ).toMatchObject({ role: "source", value: 1500 });
+  });
+
   it("has no block for a device that measures nothing", () => {
     expect(focusCounting("lamp", overview, ENERGY)).toBeUndefined();
     expect(read("lamp")).toBeUndefined();

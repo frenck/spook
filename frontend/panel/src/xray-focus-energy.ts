@@ -14,7 +14,7 @@ import type {
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { PowerHour } from "@spook/shared/websocket/recorder-statistics";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import { partOfToday, sourceMeter } from "./xray-energy";
+import { partOfToday, sourceMeter, sourcesOn, usesIn } from "./xray-energy";
 import { standsFor } from "./xray-energy-home";
 import {
   energyLook,
@@ -67,12 +67,14 @@ export const focusCounting = (
     device !== null && stand(device) === lead;
 
   // Its meter: on it, or measured by a power sensor on it, like a helper
-  // in an area that adds up what one of its sensors says.
+  // in an area that adds up what one of its sensors says. Not by a
+  // source's power sensor: that adds to no one.
   const owns = (meter: XrayEnergyMeter) =>
     on(meter.device) ||
-    energy.sensors.some(
-      (sensor) => sensor.entity_id === meter.power && on(sensor.device),
-    );
+    (usesIn(energy, meter, "now") &&
+      energy.sensors.some(
+        (sensor) => sensor.entity_id === meter.power && on(sensor.device),
+      ));
   // A source's meter, like the grid import also set up as an individual
   // device, is not its counted meter: it reads as the source it is.
   const meters = energy.meters.filter(
@@ -115,7 +117,7 @@ export const focusCounting = (
             },
     };
   }
-  if (energy.sources.some((source) => on(source.device))) {
+  if (sourcesOn(energy, on).length > 0) {
     return { role: "source", countedAs: null, partOf: null };
   }
   if (energy.sensors.some((sensor) => on(sensor.device) && !sensor.source)) {
@@ -174,7 +176,7 @@ export const hasToday = (
       (meter) =>
         meter.device !== null &&
         stand(meter.device) === lead &&
-        !sourceMeter(energy, meter),
+        usesIn(energy, meter, "today"),
     );
   }
   return energy.sensors.some(
@@ -219,7 +221,7 @@ export const readFocusEnergy = (
           owner !== null &&
           nowLook.stand(owner) === lead &&
           // A source's power gives or takes: not what a device used.
-          !sourceMeter(energy, meter)
+          usesIn(energy, meter, "now")
         );
       })
       .map((meter) => meter.power!),

@@ -303,9 +303,15 @@ export const readEnergyHome = (
   const homeValue = now ? now.home : (today?.home ?? null);
 
   // What the energy settings name, of either kind, whatever the lens looks
-  // at: the areas of their meters, and the devices of their meters, of
-  // their meters' power sensors and of their sources.
-  const meteredIn = new Set(energy.meters.map((meter) => meter.area));
+  // at: the areas of their meters and sources, a source helper on no
+  // device too, and the devices of their meters, of their meters' power
+  // sensors and of their sources.
+  const namedIn = new Set([
+    ...energy.meters.map((meter) => meter.area),
+    ...energy.sources
+      .filter((source) => source.area !== null)
+      .map((source) => source.area),
+  ]);
   const sensorDevice = new Map(
     energy.sensors.map((sensor) => [sensor.entity_id, sensor.device]),
   );
@@ -357,7 +363,7 @@ export const readEnergyHome = (
       notOnDashboard:
         energy.set_up &&
         !nothing &&
-        !meteredIn.has(id) &&
+        !namedIn.has(id) &&
         !deviceIds.some((device) => named.has(stand(device))),
     };
   };

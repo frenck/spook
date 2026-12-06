@@ -19,7 +19,14 @@ import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today"
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { readHome } from "./xray";
 import { readRoom, type RoomDevice, type RoomGroup } from "./xray-area";
-import { partOfNow, partOfToday, powerNow, sourceMeter } from "./xray-energy";
+import {
+  partOfNow,
+  partOfToday,
+  powerNow,
+  sourceMeter,
+  sourcesOn,
+  usesIn,
+} from "./xray-energy";
 import {
   deviceUsage,
   readEnergyHome,
@@ -273,13 +280,15 @@ export const energyLook = (
 
   // Whose a meter is: Now by its power sensor's device, which is whose
   // number it adds to; Today by the meter itself. An energy sensor of a
-  // helper in an area has no device, its power sensor may have one.
+  // helper in an area has no device, its power sensor may have one. A
+  // source's power sensor adds to no one: then the meter is its own.
   const sensorDevice = new Map(
     energy.sensors.map((sensor) => [sensor.entity_id, sensor.device]),
   );
   const ownerOf = (meter: XrayEnergyMeter): string | null =>
-    (now && meter.power !== null ? sensorDevice.get(meter.power) : undefined) ??
-    meter.device;
+    (now && usesIn(energy, meter, "now")
+      ? sensorDevice.get(meter.power!)
+      : undefined) ?? meter.device;
 
   return {
     energy,
@@ -328,8 +337,12 @@ export const readEnergyDevice = (
         (meter) => on(look.ownerOf(meter)) && !sourceMeter(energy, meter),
       )
     : [];
-  const taking = itsMeters.filter(look.takesPart);
-  const sources = energy.sources.filter((source) => on(source.device));
+  // Only what it uses in this reading: a consumption statistic with the
+  // grid's power sensor uses today, not right now.
+  const taking = itsMeters.filter(
+    (meter) => look.takesPart(meter) && usesIn(energy, meter, when),
+  );
+  const sources = sourcesOn(energy, on);
   const sensors = energy.sensors.filter(
     (sensor) => on(sensor.device) && !sensor.source,
   );

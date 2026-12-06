@@ -394,6 +394,30 @@ describe("Now", () => {
     );
   });
 
+  it("never says a room with a source helper in it is not on the energy dashboard", async () => {
+    // Solar panels by a helper on no device, placed in the bathroom by its
+    // area: the settings name something there.
+    const energy = structuredClone(ENERGY);
+    energy.sources.push({
+      type: "solar",
+      name: null,
+      power: "sensor.solar_power",
+      power_flows: {},
+      energy: { solar: "sensor.solar_energy" },
+      device: null,
+      area: "bathroom",
+    });
+    const { hass } = home(energy);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    expect(
+      tile(wrapper, "bathroom").find("[data-xray-energy-foot]").text(),
+    ).toBe("<component.spook.config_panel.xray.energy.tile.not_added_up>");
+  });
+
   it("explains at least in the legend only when a room says it", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(

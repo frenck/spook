@@ -501,6 +501,38 @@ describe("sources", () => {
     expect(boiler(reading)).toMatchObject({ role: "source", value: 1800 });
   });
 
+  it("reads a device with a source's other sensor as that source", () => {
+    // The grid placed on another device by its power; its import sensor
+    // sits on the boiler, so the boiler is the grid's too.
+    const energy = structuredClone(ENERGY);
+    energy.meters = energy.meters.filter((meter) => meter.device !== "boiler");
+    energy.sources.push({
+      type: "grid",
+      name: null,
+      power: "sensor.grid_power",
+      power_flows: {},
+      energy: { from_grid: "sensor.grid_import" },
+      device: "p1",
+      area: "cupboard",
+    });
+    energy.sensors.push({
+      entity_id: "sensor.grid_import",
+      kind: "energy",
+      device: "boiler",
+      area: "kitchen",
+      counted: false,
+      source: true,
+      statistics: true,
+    });
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.grid_power": power("sensor.grid_power", "1800"),
+    });
+
+    expect(boiler(reading)).toMatchObject({ role: "source", value: 1800 });
+  });
+
   it("says at least when a missing source can only give", () => {
     const energy = twoSources(
       ["battery", "sensor.battery_power"],
