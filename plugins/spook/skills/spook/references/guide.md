@@ -28,6 +28,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 
 - Setting up a home, or rebuilding one: read the setup topic first. The order of the work saves redoing it.
 - Look before writing: find the real entity IDs, never guess one from a name.
+- Asked what a camera shows, who is at the door or whether the parcel is there: look with spook__camera_look. The state of a camera says whether it records, not what it sees.
 - Say in plain words what it will do, and which devices will act, before saving anything that is not trivial.
 - Read what spook__save_config reports back: it checks and lints what it saves. Check a dashboard draft with spook__check_draft before saving it.
 - Read it back after saving, test it, and read the first trace.
