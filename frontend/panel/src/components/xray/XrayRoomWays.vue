@@ -85,6 +85,8 @@ const rowOf = (line: RoomLine, mine: RoomLine["from"]) => {
     // Words, then the sentence of its age on a line of its own, as a
     // network beside the picture says it.
     detail: [
+      // Worked out from who hears whom, as the device's page says it.
+      ...(line.probably ? [t("xray.focus.route.probably")] : []),
       strengthWord(line.strength, t),
       ...(counted
         ? [t("xray.connections.floor.lean", { count: line.behind.length })]

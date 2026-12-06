@@ -123,7 +123,8 @@ export const readRoom = (
   // home's order between as many. Then the rest in the order of the home:
   // floors top down, then the areas on none, then no room yet. Within an
   // area, its own order.
-  const wayHome = new Map<string, number>();
+  // Who leans on the lines to each room: a device behind two counts once.
+  const wayHome = new Map<string, Set<string>>();
   for (const line of read.lines) {
     if (
       line.protocol !== "bluetooth" &&
@@ -131,7 +132,9 @@ export const readRoom = (
       isAway(line.to)
     ) {
       const place = line.to.place;
-      wayHome.set(place, (wayHome.get(place) ?? 0) + line.behind.length);
+      const leaning = wayHome.get(place) ?? new Set<string>();
+      line.behind.forEach((id) => leaning.add(id));
+      wayHome.set(place, leaning);
     }
   }
   const noRoom: { area: DrawnArea; floor: DrawnFloor | undefined } = {
@@ -151,7 +154,8 @@ export const readRoom = (
     ...everywhere
       .filter((each) => wayHome.has(each.area.id))
       .sort(
-        (one, other) => wayHome.get(other.area.id)! - wayHome.get(one.area.id)!,
+        (one, other) =>
+          wayHome.get(other.area.id)!.size - wayHome.get(one.area.id)!.size,
       ),
     ...everywhere.filter((each) => !wayHome.has(each.area.id)),
   ];

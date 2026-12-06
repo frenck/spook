@@ -465,6 +465,32 @@ describe("one room", () => {
     ]);
   });
 
+  it("counts each device once, however many lines out it lies behind", () => {
+    // Two lines to the landing, the same two devices behind both: two. The
+    // way to the meter cupboard carries three.
+    const room = read(
+      "hallway",
+      answer([
+        link("hallway_plug", "landing_plug", {
+          behind: ["hallway_plug", "hallway_lamp"],
+        }),
+        link("hallway_lamp", "landing_plug", {
+          behind: ["hallway_plug", "hallway_lamp"],
+        }),
+        link("hallway_plug", "coordinator", {
+          to_home: true,
+          behind: ["hallway_plug", "hallway_lamp", "stray"],
+        }),
+      ]),
+    )!;
+
+    expect(room.rooms.map((each) => each.area.id).slice(0, 3)).toEqual([
+      "hallway",
+      "meter",
+      "landing",
+    ]);
+  });
+
   it("keeps the home's order between ways out that carry as many", () => {
     const room = read(
       "hallway",

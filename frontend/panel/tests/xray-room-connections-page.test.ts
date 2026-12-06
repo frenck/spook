@@ -285,6 +285,27 @@ describe("one room", () => {
     );
   });
 
+  it("says probably of a way worked out from who hears whom", async () => {
+    const { hass } = house([
+      link("plug", "coordinator", { to_home: true, behind: ["plug", "lamp"] }),
+      link("lamp", "plug", { behind: ["lamp"], known_from: "hearing" }),
+    ]);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?view=list&lens=connections",
+    );
+
+    const words = (section: string) =>
+      wrapper
+        .find(`[data-xray-room-ways=${section}]`)
+        .find("[data-words]")
+        .text();
+    expect(
+      words("comes_in").startsWith(`${say("xray.focus.route.probably")} · `),
+    ).toBe(true);
+    expect(words("leaves")).not.toContain("xray.focus.route.probably");
+  });
+
   it("names the far end of a counted line for a screen reader", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(
