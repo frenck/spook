@@ -1457,6 +1457,33 @@ async def test_always_on_today_by_the_midnight_today_says(
     assert async_always_on_kwh_today(hass, energy, yesterday) == HOME * A_DAY / 1000
 
 
+async def test_always_on_today_on_a_day_of_25_hours(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test midnight passing on the day the clocks go back: 25 hours, not 24.
+
+    Today's midnight and the next one share a time zone, and Python then
+    subtracts them by the clock on the wall.
+    """
+    _ids, energy = await _home(hass)
+    clocks_back = date(2026, 10, 25)
+    week = await _week_in(hass, freezer, "Europe/Amsterdam", clocks_back)
+    since = dt_util.start_of_local_day(clocks_back)
+    freezer.move_to(dt_util.start_of_local_day(clocks_back + timedelta(days=1)))
+    freezer.tick(timedelta(minutes=5))
+
+    async def _ask(*_args: Any) -> WeekRows:
+        return _home_rows(week)
+
+    monkeypatch.setattr(xray_always_on, "recorder_can_answer", lambda _hass: True)
+    monkeypatch.setattr(xray_always_on, "async_ask_in_time", _ask)
+
+    async_always_on_kwh_today(hass, energy, since)
+    await hass.async_block_till_done()
+
+    assert async_always_on_kwh_today(hass, energy, since) == HOME * 25 / 1000
+
+
 async def test_today_does_not_wait_for_a_slow_week(
     hass: HomeAssistant, week: list[Day], monkeypatch: pytest.MonkeyPatch
 ) -> None:

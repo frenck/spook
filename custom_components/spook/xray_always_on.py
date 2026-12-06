@@ -419,7 +419,9 @@ def _had_a_row_before(row: Mapping[str, Any]) -> bool:
     """Return whether a statistic had a row before this one, its first asked for.
 
     Its `change` is its `sum` minus the last `sum` before it, which is 0
-    without one.
+    without one. So an earlier history that summed to exactly 0 reads as
+    none: such a meter says when it can tell, which a week of rows makes
+    true. Telling them apart costs another question per meter.
     """
     total, change = row.get("sum"), row.get("change")
     if total is None or change is None:
@@ -1106,7 +1108,9 @@ def async_always_on_kwh_today(
         return None
 
     end = min(dt_util.utcnow(), dt_util.start_of_local_day(day + timedelta(days=1)))
-    hours = (end - since).total_seconds() / 3600
+    # In UTC: two times of one time zone subtract by the clock on the wall,
+    # which makes the day the clocks go back 24 hours instead of 25.
+    hours = (dt_util.as_utc(end) - dt_util.as_utc(since)).total_seconds() / 3600
     return round(found.home.watts * hours / 1000, 3)
 
 
