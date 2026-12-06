@@ -61,7 +61,7 @@ const ARROWS = {
       <span class="truncate">{{ name }}</span>
       <small
         v-if="floor"
-        class="truncate text-[11px] font-medium text-(--xray-dimmed)"
+        class="truncate text-xs font-medium text-(--xray-dimmed)"
       >
         {{ floor }}
       </small>

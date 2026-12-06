@@ -125,7 +125,7 @@ const BUBBLES = {
 
     <section>
       <h3
-        class="mb-2.5 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-2.5 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.side.glance") }}
       </h3>
@@ -136,7 +136,7 @@ const BUBBLES = {
           class="flex flex-col-reverse rounded-lg border border-default bg-muted px-3 py-2.5"
           :data-xray-glance="item.key"
         >
-          <dt class="text-[11.5px] text-dimmed">{{ item.label }}</dt>
+          <dt class="text-xs text-dimmed">{{ item.label }}</dt>
           <dd class="font-display text-xl font-semibold text-highlighted">
             {{ item.count }}
           </dd>
@@ -146,7 +146,7 @@ const BUBBLES = {
 
     <section v-if="worthALook.length > 0">
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.side.worth_a_look") }}
       </h3>

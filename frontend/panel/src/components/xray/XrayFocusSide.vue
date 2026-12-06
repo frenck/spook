@@ -392,9 +392,7 @@ const entityPage = computed(() =>
       :data-state="measured?.state"
     >
       <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3
-          class="text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
-        >
+        <h3 class="text-xs font-bold tracking-[0.09em] text-dimmed uppercase">
           {{ t("xray.focus.side.way_home") }}
         </h3>
         <span class="text-[12px] text-muted" data-xray-focus-route-age>
@@ -502,7 +500,7 @@ const entityPage = computed(() =>
 
     <section v-else-if="read.stops.length > 1" data-xray-focus-way>
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.focus.side.way_home") }}
       </h3>
@@ -547,7 +545,7 @@ const entityPage = computed(() =>
 
     <section v-if="read.behind.length > 0" data-xray-focus-behind-side>
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.focus.side.through_it", { count: read.behindCount }) }}
       </h3>
@@ -599,7 +597,7 @@ const entityPage = computed(() =>
 
     <section v-if="seenBy.length > 0" data-xray-focus-seen-by>
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.focus.side.seen_by") }}
       </h3>
@@ -634,7 +632,7 @@ const entityPage = computed(() =>
 
     <section v-if="read.parts.length > 0" data-xray-focus-parts-side>
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.focus.side.parts", { count: read.parts.length }) }}
       </h3>
@@ -667,7 +665,7 @@ const entityPage = computed(() =>
 
     <section v-if="known.length > 0" data-xray-know>
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.room.side.what_i_know") }}
       </h3>

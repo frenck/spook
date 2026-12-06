@@ -305,7 +305,7 @@ const place = (box: {
         </p>
         <p
           v-if="layout.looseHead.beside"
-          class="mt-1 text-[11px] leading-snug text-(--xray-dimmed)"
+          class="mt-1 text-xs leading-snug text-(--xray-dimmed)"
         >
           {{ t(`xray.loose.${layout.shape}`) }}
         </p>
@@ -365,7 +365,7 @@ const place = (box: {
 
     <slot name="legend">
       <ul
-        class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-[11px] sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px] font-semibold text-(--xray-text)"
+        class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px] font-semibold text-(--xray-text)"
         :aria-label="t('xray.legend.label')"
         @pointerdown.stop
         @wheel.stop

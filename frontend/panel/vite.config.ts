@@ -59,6 +59,14 @@ export default defineConfig({
           warning: "orange",
           info: "blue",
         },
+        // No text under 12 pixels. A small badge is 10 out of the box.
+        badge: {
+          variants: {
+            size: {
+              sm: { base: "text-xs/3" },
+            },
+          },
+        },
       },
     }),
     compress(),

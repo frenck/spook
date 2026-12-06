@@ -46,14 +46,20 @@ describe("the spook: icons", () => {
     expect(icon.path).toMatch(/^M/);
   });
 
-  it("finds every icon in the chunk it is cut in", async () => {
-    for (const { name } of iconList()) {
-      const chunk = chunkFor(chunks, name);
-      const paths = (await chunk?.load())?.default ?? {};
+  // Every one of the four thousand, one load after the other: three to
+  // five seconds in a full run, too close to the default of five.
+  it(
+    "finds every icon in the chunk it is cut in",
+    { timeout: 30_000 },
+    async () => {
+      for (const { name } of iconList()) {
+        const chunk = chunkFor(chunks, name);
+        const paths = (await chunk?.load())?.default ?? {};
 
-      expect(Object.keys(paths)).toContain(name);
-    }
-  });
+        expect(Object.keys(paths)).toContain(name);
+      }
+    },
+  );
 
   it("cuts a big set in chunks, in order, none of them empty", () => {
     const cut = iconChunks(undefined, 2_000);

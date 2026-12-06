@@ -70,11 +70,11 @@ const heightOf = (
     11 +
     head +
     36 +
-    extra(sentence, 11.5) +
+    extra(sentence, 12) +
     8 +
     rows * PITCH +
     21 +
-    extra(foot, 11) +
+    extra(foot, 12) +
     10 +
     2
   );
@@ -134,8 +134,8 @@ export const energyTileHeight = (
     ? widthOf(wide.number, 15, true) +
       2 +
       // The unit is drawn in medium, wider than plain text guesses.
-      widthOf(wide.unit, 11, true) +
-      (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 11) + 4 : 0)
+      widthOf(wide.unit, 12, true) +
+      (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 12) + 4 : 0)
     : widthOf(String(room.devices), 12);
   return heightOf(
     area,
@@ -168,7 +168,7 @@ export const alwaysOnTileHeight = (
   const name = 18 + 7 + widthOf(area.name, 13.5, true);
   const wide = amountOf(9_990, "now", texts.language);
   const right = texts.amount
-    ? widthOf(wide.number, 15, true) + 2 + widthOf(wide.unit, 11, true)
+    ? widthOf(wide.number, 15, true) + 2 + widthOf(wide.unit, 12, true)
     : widthOf(String(texts.devices), 12);
   return heightOf(area, width, name, right, texts.line, texts.foot);
 };

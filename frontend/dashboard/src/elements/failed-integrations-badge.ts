@@ -3,8 +3,9 @@
  * Gone at zero.
  *
  * The same entries as the failed integrations card, from the same
- * subscription. Nothing to press, like Spook's other badges: the card is
- * where an integration is reloaded. The names are on hover.
+ * subscription. The names are on hover, and selected, it lists them: each
+ * one opens its integration's page. The card is where an integration is
+ * reloaded.
  */
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -12,9 +13,12 @@ import type { HomeAssistant } from "@spook/shared/hass";
 import type { FailedIntegration } from "@spook/shared/websocket/failed-integrations-subscribe";
 import { loadTranslations, localize } from "@spook/shared/localize";
 import { defineBadge } from "../registration";
-import { setShown } from "./common/cards";
+import { badgeStyles } from "./common/badge";
+import { fireTapAction, setShown } from "./common/cards";
+import { ListDialog, pressByKey, type ListContent } from "./common/list-dialog";
 import {
   integrationName,
+  integrationPath,
   loadEntryTranslations,
   translationsKey,
   watchFailedIntegrations,
@@ -45,6 +49,8 @@ class SpookFailedIntegrationsBadge extends LitElement {
   @state() private _entries: FailedIntegration[] = [];
 
   @state() private _status: FailedStatus = "waiting";
+
+  private readonly _list = new ListDialog(this, () => this._listContent());
 
   private _stopWatching?: () => void;
 
@@ -111,6 +117,11 @@ class SpookFailedIntegrationsBadge extends LitElement {
       "badge",
       this.preview || this._status === "refused" || this._entries.length > 0,
     );
+
+    // Nothing to list once the last one works again.
+    if (!this._entries.length && this._list.open) {
+      this._list.close();
+    }
   }
 
   protected render() {
@@ -125,17 +136,20 @@ class SpookFailedIntegrationsBadge extends LitElement {
       : localize(hass, "failed_integrations_badge.label", {
           count: this._entries.length,
         });
-    const details = this._entries.map((entry) => {
-      const name = integrationName(hass, entry.domain);
-      return entry.only_entry ? name : `${name}: ${entry.title}`;
-    });
-
+    const details = this._entries.map((entry) => this._name(entry));
+    // A preview, like in the badge picker, shows what is there and does
+    // nothing when pressed.
+    const pressable = !this.preview && this._entries.length > 0;
     return html`
       <div
         class="badge"
-        role="img"
+        role=${pressable ? "button" : "img"}
+        tabindex=${pressable ? "0" : nothing}
+        aria-haspopup=${pressable ? "dialog" : nothing}
         aria-label=${[label, ...details].join(". ")}
         title=${[label, ...details].join("\n")}
+        @click=${pressable ? this._open : nothing}
+        @keydown=${pressable ? pressByKey(this._open) : nothing}
       >
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           ${svg`<path d=${ICON}></path>`}
@@ -146,6 +160,43 @@ class SpookFailedIntegrationsBadge extends LitElement {
       </div>
     `;
   }
+
+  /** The integration, and which of its entries when it has more. */
+  private _name(entry: FailedIntegration): string {
+    const name = integrationName(this.hass!, entry.domain);
+    return entry.only_entry ? name : `${name}: ${entry.title}`;
+  }
+
+  /** The list it opens: each integration, opening its page. */
+  private _listContent(): ListContent {
+    const hass = this.hass!;
+    // Settings is for administrators only: for anybody else a row would
+    // lead to a page that is not there. The list still says which ones.
+    const admin = hass.user?.is_admin === true;
+    return {
+      title: localize(hass, "failed_integrations_badge.label", {
+        count: this._entries.length,
+      }),
+      rows: this._entries.map((entry) => ({
+        key: entry.entry_id,
+        icon: { path: ICON },
+        name: this._name(entry),
+        select: admin
+          ? () =>
+              fireTapAction(this, {
+                tap_action: {
+                  action: "navigate",
+                  navigation_path: integrationPath(entry),
+                },
+              })
+          : undefined,
+      })),
+    };
+  }
+
+  private _open = (): void => {
+    this._list.show();
+  };
 
   private _watch(): void {
     if (!this.hass || !this.isConnected || this._stopWatching) {
@@ -181,52 +232,14 @@ class SpookFailedIntegrationsBadge extends LitElement {
       });
   }
 
-  // Drawn like Home Assistant's own badges, from the same variables.
-  static styles = css`
-    :host {
-      display: block;
-    }
-    :host([hidden]) {
-      display: none;
-    }
-    .badge {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--ha-space-2, 8px);
-      height: var(--ha-badge-size, 36px);
-      min-width: var(--ha-badge-size, 36px);
-      padding: 0 12px;
-      box-sizing: border-box;
-      border-radius: var(
-        --ha-badge-border-radius,
-        calc(var(--ha-badge-size, 36px) / 2)
-      );
-      background: var(
-        --ha-card-background,
-        var(--card-background-color, white)
-      );
-      backdrop-filter: var(--ha-card-backdrop-filter, none);
-      border-width: var(--ha-card-border-width, 1px);
-      border-style: solid;
-      border-color: var(--ha-card-border-color, var(--divider-color, #e0e0e0));
-      box-shadow: var(--ha-card-box-shadow, none);
-    }
-    .icon {
-      width: var(--ha-badge-icon-size, 18px);
-      height: var(--ha-badge-icon-size, 18px);
-      margin-inline-start: -4px;
-      fill: var(--error-color);
-    }
-    .content {
-      color: var(--primary-text-color);
-      font-size: var(--ha-badge-font-size, var(--ha-font-size-s, 12px));
-      font-weight: var(--ha-font-weight-medium, 500);
-      line-height: var(--ha-line-height-condensed, 1.2);
-      letter-spacing: 0.1px;
-      white-space: nowrap;
-    }
-  `;
+  static styles = [
+    badgeStyles,
+    css`
+      .icon {
+        fill: var(--error-color);
+      }
+    `,
+  ];
 }
 
 export default defineBadge({

@@ -2,9 +2,8 @@
  * Unavailable devices, as a badge: how many dropped off. Gone at zero.
  *
  * The same rows as the unavailable devices card, decided the same way, so
- * a hub with what is behind it counts once, like on the card. Nothing to
- * press: the card is where they are, and opening one device out of three
- * would be a guess. The names are on hover.
+ * a hub with what is behind it counts once, like on the card. The names
+ * are on hover, and selected, it lists them: each one opens its page.
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -17,7 +16,9 @@ import {
 import { timeAgo } from "@spook/shared/time";
 import type { SpookUnavailableDevices } from "@spook/shared/websocket/unavailable-devices-subscribe";
 import { defineBadge } from "../registration";
-import { setShown } from "./common/cards";
+import { badgeStyles } from "./common/badge";
+import { fireTapAction, setShown } from "./common/cards";
+import { ListDialog, pressByKey, type ListContent } from "./common/list-dialog";
 import {
   DEFAULT_UNAVAILABLE_FOR,
   checkUnavailableFor,
@@ -61,6 +62,8 @@ class SpookUnavailableDevicesBadge extends LitElement {
   @state() private _status: DevicesStatus = "waiting";
 
   @state() private _tick = 0;
+
+  private readonly _list = new ListDialog(this, () => this._listContent());
 
   private _stopWatching?: () => void;
 
@@ -144,7 +147,13 @@ class SpookUnavailableDevicesBadge extends LitElement {
       this._loadStrings();
     }
 
-    setShown(this, "badge", this.preview || this._rows().length > 0);
+    const rows = this._rows();
+    setShown(this, "badge", this.preview || rows.length > 0);
+
+    // Nothing to list once the last device is back.
+    if (!rows.length && this._list.open) {
+      this._list.close();
+    }
     this._scheduleWake();
   }
 
@@ -159,22 +168,63 @@ class SpookUnavailableDevicesBadge extends LitElement {
       count: rows.length,
     });
     // Which ones and since when: on hover, one per line, and read out with
-    // the count. Not a stop for the keyboard, for something that does
-    // nothing.
+    // the count. Selected, the same in a list, for a phone, which has no
+    // hover.
     const details = rows.map((row) => `${row.name}: ${this._gone(row)}`);
-
+    // A preview, like in the badge picker, shows what is there and does
+    // nothing when pressed.
+    const pressable = !this.preview && rows.length > 0;
     return html`
       <div
         class="badge"
-        role="img"
+        role=${pressable ? "button" : "img"}
+        tabindex=${pressable ? "0" : nothing}
+        aria-haspopup=${pressable ? "dialog" : nothing}
         aria-label=${[label, ...details].join(". ")}
         title=${[label, ...details].join("\n")}
+        @click=${pressable ? this._open : nothing}
+        @keydown=${pressable ? pressByKey(this._open) : nothing}
       >
         <ha-icon class="icon" icon="mdi:lan-disconnect"></ha-icon>
         <span class="content" aria-hidden="true">${rows.length}</span>
       </div>
     `;
   }
+
+  /** The list it opens: each device, opening its page. */
+  private _listContent(): ListContent {
+    const hass = this.hass!;
+    const rows = this._rows();
+    // The device page is Settings, which a user without admin rights
+    // cannot open. The list still says which ones.
+    const admin = hass.user?.is_admin === true;
+    return {
+      title: localize(hass, "unavailable_devices_badge.label", {
+        count: rows.length,
+      }),
+      rows: rows.map((row) => ({
+        key: row.key,
+        icon: {
+          icon:
+            row.kind === "integration"
+              ? "mdi:puzzle-outline"
+              : "mdi:lan-disconnect",
+        },
+        name: row.name,
+        state: this._gone(row),
+        select: admin
+          ? () =>
+              fireTapAction(this, {
+                tap_action: { action: "navigate", navigation_path: row.path },
+              })
+          : undefined,
+      })),
+    };
+  }
+
+  private _open = (): void => {
+    this._list.show();
+  };
 
   private _gone(row: UnavailableRow): string {
     const hass = this.hass!;
@@ -284,51 +334,14 @@ class SpookUnavailableDevicesBadge extends LitElement {
     );
   }
 
-  // Drawn like Home Assistant's own badges, from the same variables.
-  static styles = css`
-    :host {
-      display: block;
-    }
-    :host([hidden]) {
-      display: none;
-    }
-    .badge {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--ha-space-2, 8px);
-      height: var(--ha-badge-size, 36px);
-      min-width: var(--ha-badge-size, 36px);
-      padding: 0 12px;
-      box-sizing: border-box;
-      border-radius: var(
-        --ha-badge-border-radius,
-        calc(var(--ha-badge-size, 36px) / 2)
-      );
-      background: var(
-        --ha-card-background,
-        var(--card-background-color, white)
-      );
-      backdrop-filter: var(--ha-card-backdrop-filter, none);
-      border-width: var(--ha-card-border-width, 1px);
-      border-style: solid;
-      border-color: var(--ha-card-border-color, var(--divider-color, #e0e0e0));
-      box-shadow: var(--ha-card-box-shadow, none);
-    }
-    .icon {
-      --mdc-icon-size: var(--ha-badge-icon-size, 18px);
-      margin-inline-start: -4px;
-      color: var(--state-unavailable-color, var(--disabled-text-color));
-    }
-    .content {
-      color: var(--primary-text-color);
-      font-size: var(--ha-badge-font-size, var(--ha-font-size-s, 12px));
-      font-weight: var(--ha-font-weight-medium, 500);
-      line-height: var(--ha-line-height-condensed, 1.2);
-      letter-spacing: 0.1px;
-      white-space: nowrap;
-    }
-  `;
+  static styles = [
+    badgeStyles,
+    css`
+      .icon {
+        color: var(--state-unavailable-color, var(--disabled-text-color));
+      }
+    `,
+  ];
 }
 
 export default defineBadge({

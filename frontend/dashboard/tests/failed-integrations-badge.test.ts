@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { HomeAssistant } from "@spook/shared/hass";
 import definition from "../src/elements/failed-integrations-badge";
 import { register } from "../src/registration";
@@ -22,8 +22,16 @@ const show = async (hass: HomeAssistant): Promise<BadgeElement> => {
   return element;
 };
 
-beforeAll(() => {
+beforeAll(async () => {
   register(definition);
+
+  // Loaded once up front: the list opens after an `import()` of it.
+  await import("../src/elements/common/list-dialog-view");
+
+  // Not in happy-dom: opening is all the badge asks of it.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
 });
 
 afterEach(() => {
@@ -75,5 +83,31 @@ describe("the failed integrations badge", () => {
         "shelly: Porch",
       ].join("\n"),
     );
+  });
+
+  it("lists them when selected, each opening its integration", async () => {
+    const { hass, report } = failedHass({
+      strings: { "component.hue.title": "Philips Hue" },
+    });
+    const element = await show(hass);
+    report([failed({ entry_id: "1" })]);
+    await settle(element);
+    const actions = vi.fn();
+    element.addEventListener("hass-action", actions);
+
+    const badge = element.shadowRoot!.querySelector<HTMLElement>(".badge")!;
+    expect(badge.getAttribute("role")).toBe("button");
+    badge.click();
+    await settle(element);
+
+    const dialog = element.shadowRoot!.querySelector("dialog")!;
+    expect(dialog.querySelector(".row .name")!.textContent).toBe("Philips Hue");
+    dialog.querySelector<HTMLButtonElement>("button.row")!.click();
+    await settle(element);
+
+    expect(actions.mock.calls[0][0].detail.config.tap_action).toEqual(
+      expect.objectContaining({ action: "navigate" }),
+    );
+    expect(element.shadowRoot!.querySelector("dialog")).toBeNull();
   });
 });

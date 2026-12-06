@@ -413,7 +413,7 @@ const sentence = computed(() => {
         />
       </div>
       <div
-        class="mt-1 grid grid-cols-4 text-[11px] text-(--xray-dimmed)"
+        class="mt-1 grid grid-cols-4 text-xs text-(--xray-dimmed)"
         aria-hidden="true"
       >
         <span v-for="tick in bars.ticks" :key="tick">{{ tick }}</span>

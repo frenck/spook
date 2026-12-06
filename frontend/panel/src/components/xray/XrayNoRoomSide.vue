@@ -80,7 +80,7 @@ const openAreas = (event: MouseEvent) => {
 
     <section>
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.no_room.good_to_know") }}
       </h3>

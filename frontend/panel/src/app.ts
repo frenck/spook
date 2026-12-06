@@ -7,6 +7,7 @@ import { routes } from "vue-router/auto-routes";
 import App from "./App.vue";
 import { DOOR, HASS, NARROW, PORTAL, type Door } from "./hass";
 import { createHomeAssistantHistory } from "./history";
+import { followLanguage } from "./language";
 import { followTheme } from "./theme";
 
 export interface SpookPanelApp {
@@ -71,6 +72,7 @@ export const createSpookPanel = (
     .provide(NARROW, isNarrow)
     .provide(PORTAL, portal);
   const stopTheme = followTheme(current);
+  const stopLanguage = followLanguage(current);
   app.mount(root);
 
   return {
@@ -83,6 +85,7 @@ export const createSpookPanel = (
     unmount() {
       stopFollowing?.();
       stopTheme();
+      stopLanguage();
       app.unmount();
       element.replaceChildren();
     },

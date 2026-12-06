@@ -3,9 +3,9 @@
  * Gone at zero.
  *
  * The same automations as the held automations card, from the same
- * subscription. Nothing to press: there is no page that lists what is on
- * hold, and opening one automation out of three would be a guess. The card
- * is where a hold is ended. The names and their times are on hover.
+ * subscription. The names and their times are on hover, and selected, it
+ * lists them: each one opens its more info. The card is where a hold is
+ * ended.
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -18,8 +18,15 @@ import {
   type HeldStatus,
 } from "./automation-actions/held-automations";
 import { formatUntil } from "./automation-actions/until";
-import { setShown } from "./common/cards";
-import { ICON_SNOOZE, heldRows } from "./held-automations/held";
+import { badgeStyles } from "./common/badge";
+import { fireTapAction, setShown } from "./common/cards";
+import { ListDialog, pressByKey, type ListContent } from "./common/list-dialog";
+import {
+  ICON_SNOOZE,
+  ICON_TURN_ON_FOR,
+  heldRows,
+  type HeldRow,
+} from "./held-automations/held";
 
 const TAG = "spook-held-automations-badge";
 
@@ -41,6 +48,8 @@ class SpookHeldAutomationsBadge extends LitElement {
   @state() private _held: HeldAutomations = {};
 
   @state() private _status: HeldStatus = "waiting";
+
+  private readonly _list = new ListDialog(this, () => this._listContent());
 
   private _stopWatching?: () => void;
 
@@ -101,6 +110,11 @@ class SpookHeldAutomationsBadge extends LitElement {
       "badge",
       this.preview || this._status === "refused" || this._count() > 0,
     );
+
+    // Nothing to list once the last hold ends.
+    if (!this._count() && this._list.open) {
+      this._list.close();
+    }
   }
 
   protected render() {
@@ -115,23 +129,23 @@ class SpookHeldAutomationsBadge extends LitElement {
       ? localize(hass, "held_automations_card.failed")
       : localize(hass, "held_automations_badge.label", { count: rows.length });
     // Which ones and until when: on hover, one per line, and read out with
-    // the count. Not a stop for the keyboard, for something that does
-    // nothing: the card is where a hold is seen and ended.
-    const details = rows.map((row) => {
-      const until = localize(
-        hass,
-        `automation_actions_feature.${row.state === "off" ? "back_at" : "on_until"}`,
-        { time: formatUntil(hass, new Date(row.until)) },
-      );
-      return `${row.name}: ${until}`;
-    });
+    // the count. Selected, the same in a list, for a phone, which has no
+    // hover.
+    const details = rows.map((row) => `${row.name}: ${this._until(row)}`);
+    // A preview, like in the badge picker, shows what is there and does
+    // nothing when pressed.
+    const pressable = !this.preview && rows.length > 0;
 
     return html`
       <div
         class="badge"
-        role="img"
+        role=${pressable ? "button" : "img"}
+        tabindex=${pressable ? "0" : nothing}
+        aria-haspopup=${pressable ? "dialog" : nothing}
         aria-label=${[label, ...details].join(". ")}
         title=${[label, ...details].join("\n")}
+        @click=${pressable ? this._open : nothing}
+        @keydown=${pressable ? pressByKey(this._open) : nothing}
       >
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d=${ICON_SNOOZE}></path>
@@ -142,6 +156,41 @@ class SpookHeldAutomationsBadge extends LitElement {
       </div>
     `;
   }
+
+  /** When it goes back, in words. */
+  private _until(row: HeldRow): string {
+    return localize(
+      this.hass!,
+      `automation_actions_feature.${row.state === "off" ? "back_at" : "on_until"}`,
+      { time: formatUntil(this.hass!, new Date(row.until)) },
+    );
+  }
+
+  /** The list it opens: each automation, opening its more info. */
+  private _listContent(): ListContent {
+    const hass = this.hass!;
+    const rows = heldRows(hass, this._held);
+    return {
+      title: localize(hass, "held_automations_badge.label", {
+        count: rows.length,
+      }),
+      rows: rows.map((row) => ({
+        key: row.entityId,
+        icon: { path: row.state === "off" ? ICON_SNOOZE : ICON_TURN_ON_FOR },
+        name: row.name,
+        state: this._until(row),
+        select: () =>
+          fireTapAction(this, {
+            entity: row.entityId,
+            tap_action: { action: "more-info" },
+          }),
+      })),
+    };
+  }
+
+  private _open = (): void => {
+    this._list.show();
+  };
 
   private _watch(): void {
     if (!this.hass || !this.isConnected || this._stopWatching) {
@@ -158,55 +207,17 @@ class SpookHeldAutomationsBadge extends LitElement {
     return this.hass ? heldRows(this.hass, this._held).length : 0;
   }
 
-  // Drawn like Home Assistant's own badges, from the same variables.
-  static styles = css`
-    :host {
-      display: block;
-    }
-    :host([hidden]) {
-      display: none;
-    }
-    .badge {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--ha-space-2, 8px);
-      height: var(--ha-badge-size, 36px);
-      min-width: var(--ha-badge-size, 36px);
-      padding: 0 12px;
-      box-sizing: border-box;
-      border-radius: var(
-        --ha-badge-border-radius,
-        calc(var(--ha-badge-size, 36px) / 2)
-      );
-      background: var(
-        --ha-card-background,
-        var(--card-background-color, white)
-      );
-      backdrop-filter: var(--ha-card-backdrop-filter, none);
-      border-width: var(--ha-card-border-width, 1px);
-      border-style: solid;
-      border-color: var(--ha-card-border-color, var(--divider-color, #e0e0e0));
-      box-shadow: var(--ha-card-box-shadow, none);
-    }
-    .icon {
-      width: var(--ha-badge-icon-size, 18px);
-      height: var(--ha-badge-icon-size, 18px);
-      margin-inline-start: -4px;
-      fill: var(
-        --state-automation-off-color,
-        var(--state-automation-inactive-color, var(--state-inactive-color))
-      );
-    }
-    .content {
-      color: var(--primary-text-color);
-      font-size: var(--ha-badge-font-size, var(--ha-font-size-s, 12px));
-      font-weight: var(--ha-font-weight-medium, 500);
-      line-height: var(--ha-line-height-condensed, 1.2);
-      letter-spacing: 0.1px;
-      white-space: nowrap;
-    }
-  `;
+  static styles = [
+    badgeStyles,
+    css`
+      .icon {
+        fill: var(
+          --state-automation-off-color,
+          var(--state-automation-inactive-color, var(--state-inactive-color))
+        );
+      }
+    `,
+  ];
 }
 
 export default defineBadge({

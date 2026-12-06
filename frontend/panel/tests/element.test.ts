@@ -7,6 +7,7 @@ afterEach(() => {
   document.body.innerHTML = "";
   document.head.innerHTML = "";
   document.documentElement.classList.remove("dark");
+  document.documentElement.removeAttribute("lang");
 });
 
 type PanelElement = HTMLElement & { hass: unknown };
@@ -44,6 +45,19 @@ describe("<spook-panel>", () => {
     element.hass = { ...hass, themes: { darkMode: false } };
     await flushPromises();
     expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
+
+  it("speaks the language Home Assistant shows", async () => {
+    const { hass } = homeAssistant();
+    const element = create();
+    element.hass = { ...hass, language: "nl" };
+    document.body.append(element);
+    await flushPromises();
+    expect(document.documentElement.lang).toBe("nl");
+
+    element.hass = { ...hass, language: "pt-BR" };
+    await flushPromises();
+    expect(document.documentElement.lang).toBe("pt-BR");
   });
 
   it("goes when it is taken off the page", async () => {

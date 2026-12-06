@@ -116,7 +116,7 @@ const rows = computed(() =>
                 </small>
               </span>
               <span
-                class="inline-flex h-6 shrink-0 items-center gap-1.25 rounded-full border-[1.5px] border-dashed px-2.25 text-[11.5px] font-semibold whitespace-nowrap"
+                class="inline-flex h-6 shrink-0 items-center gap-1.25 rounded-full border-[1.5px] border-dashed px-2.25 text-xs font-semibold whitespace-nowrap"
                 :class="
                   row.way.strength === 'none'
                     ? 'border-error text-error'

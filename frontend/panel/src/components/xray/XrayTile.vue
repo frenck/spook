@@ -103,7 +103,7 @@ const tone = computed(() =>
     </span>
     <span
       v-else
-      class="mt-2 text-[11px] text-(--xray-dimmed)"
+      class="mt-2 truncate text-xs text-(--xray-dimmed)"
       aria-hidden="true"
     >
       {{ t("xray.area.no_devices") }}
