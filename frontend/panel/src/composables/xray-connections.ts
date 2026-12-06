@@ -3,7 +3,9 @@
  * Connections lens shows it: the whole home, one floor or one room.
  *
  * Asks `spook/xray/connections` again on every tick that says `links`,
- * `devices`, `floors` or `areas`, whatever areas it names. The backend
+ * `devices`, `floors`, `areas` or `entities`, whatever areas it names.
+ * `entities`, because a device with more entities can take the lead of its
+ * twin, and the answer names devices as the overview draws them. The backend
  * reads the whole home at every ask and cuts the scope from it, so a
  * device that moved, or a room on another floor, changes what a floor
  * says too. Asking once too often is cheaper than a line to a room that
@@ -24,7 +26,13 @@ import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
 import { useXrayFollow } from "./xray-follow";
 
 /** What a tick says changed that changes what the lens shows. */
-const CONNECTIONS_CHANGE = new Set(["links", "devices", "floors", "areas"]);
+const CONNECTIONS_CHANGE = new Set([
+  "links",
+  "devices",
+  "floors",
+  "areas",
+  "entities",
+]);
 
 /** Whether a tick changes what the Connections lens shows. */
 export const connectionsMatter = (tick: XrayTick): boolean =>

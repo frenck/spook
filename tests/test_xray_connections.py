@@ -495,25 +495,40 @@ def test_folding_adds_to_the_cases(
     """Test folding keeps every case there, also one no test asks any more.
 
     The homes of the panel's old reader tests live only in the cases now.
+    A case asked again keeps the answer it has: only `write` answers anew.
     """
     script = _script()
     cases = tmp_path / "cases.json"
     monkeypatch.setattr(script, "CASES", cases)
-    (tmp_path / "record").mkdir()
-    for kind in ("home", "floor"):
+    record = tmp_path / "record"
+    record.mkdir()
+
+    def ask(kind: str) -> None:
         asked = {
             "scope": {"kind": kind, "id": None if kind == "home" else "down"},
             "overview": _home(),
             "links": _leaned_on(),
         }
-        (tmp_path / "record" / f"{kind}.jsonl").write_text(
+        (record / f"{kind}.jsonl").write_text(
             json.dumps(asked) + "\n", encoding="utf-8"
         )
-        script.fold(tmp_path / "record")
-        (tmp_path / "record" / f"{kind}.jsonl").unlink()
+
+    ask("home")
+    script.fold(record)
+    (record / "home.jsonl").unlink()
+    # An answer the backend would never give: folding must leave it be.
+    known = json.loads(cases.read_text(encoding="utf-8"))
+    (home_key,) = known["cases"]
+    known["cases"][home_key]["answer"] = {"kept": True}
+    cases.write_text(json.dumps(known), encoding="utf-8")
+
+    ask("home")
+    ask("floor")
+    script.fold(record)
 
     folded = json.loads(cases.read_text(encoding="utf-8"))
     assert sorted(case["scope"]["kind"] for case in folded["cases"].values()) == [
         "floor",
         "home",
     ]
+    assert folded["cases"][home_key] == known["cases"][home_key]

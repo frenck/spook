@@ -32,20 +32,32 @@ describe("the answer of the backend, read back", () => {
       return;
     }
 
-    const drawn =
-      scope.kind === "home"
-        ? connectionsFromAnswer(answer, home, overview)
-        : scope.kind === "floor"
-          ? floorFromAnswer(answer, home, overview, scope.id!)?.connections
-          : roomFromAnswer(answer, home, overview, scope.id!, "No room yet")
-              ?.connections;
+    const here = answer.devices
+      .filter((device) => device.here)
+      .map((device) => device.id)
+      .sort();
+    if (scope.kind === "home") {
+      const drawn = connectionsFromAnswer(answer, home, overview);
+      // Every device the backend says is here is one the lens draws.
+      expect([...drawn.devices.keys()].sort()).toEqual(here);
+      return;
+    }
 
-    expect(drawn).toBeDefined();
-    // Every device the backend says is here is one the lens draws.
-    const here = answer.devices.filter((device) => device.here);
-    expect([...drawn!.devices.keys()].sort()).toEqual(
-      here.map((device) => device.id).sort(),
+    const scoped =
+      scope.kind === "floor"
+        ? floorFromAnswer(answer, home, overview, scope.id!)
+        : roomFromAnswer(answer, home, overview, scope.id!, "No room yet");
+    expect(scoped).toBeDefined();
+    expect([...scoped!.connections.devices.keys()].sort()).toEqual(here);
+    // And on the cards: a floor's rooms, or the room itself, never the far
+    // ends a room page draws beside it.
+    const own =
+      scope.kind === "floor" ? scoped!.rooms : scoped!.rooms.slice(0, 1);
+    // As a set: one test home has a device twice in a room.
+    const onCards = new Set(
+      own.flatMap((card) => card.devices.map((device) => device.id)),
     );
+    expect([...onCards].sort()).toEqual(here);
   });
 });
 
