@@ -376,7 +376,6 @@ watch(
                     class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5"
                     :home="wholeHome"
                     :steps="[{ name: title }]"
-                    @pointerdown.stop
                   />
                 </template>
               </XrayBar>

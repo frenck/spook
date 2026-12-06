@@ -125,6 +125,25 @@ const home = (
 const PAGE = "/xray/place/automation.goodnight?view=list&lens=who_uses";
 const PICTURE = "/xray/place/automation.goodnight?view=picture&lens=who_uses";
 
+/** The kinds of events that would pan or zoom the picture under the bar. */
+const PANS = ["pointerdown", "wheel"] as const;
+
+/** Which events from inside the bar's lenses and views get past the bar. */
+const leakingOut = (bar: Element): string[] => {
+  const leaked: string[] = [];
+  for (const kind of PANS) {
+    bar.parentElement!.addEventListener(kind, () => leaked.push(kind));
+  }
+  for (const control of bar.querySelectorAll(
+    "[data-xray-lens], [data-xray-view]",
+  )) {
+    for (const kind of PANS) {
+      control.dispatchEvent(new Event(kind, { bubbles: true }));
+    }
+  }
+  return leaked;
+};
+
 describe("one automation or script under the Who uses it lens", () => {
   it("says what starts it, what it checks and how much it changes, by name", async () => {
     const { hass } = home();
@@ -333,6 +352,14 @@ describe("one automation or script under the Who uses it lens", () => {
     expect(
       wrapper.find("[data-xray-world] [data-xray-place-leans]").exists(),
     ).toBe(false);
+  });
+
+  it("keeps a drag or a wheel on the lenses and views off the picture", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    expect(leakingOut(wrapper.find("[data-xray-bar]").element)).toEqual([]);
   });
 
   it("offers only the lens with a page for one automation or script", async () => {

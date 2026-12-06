@@ -1112,8 +1112,6 @@ const place = (placed: {
                 class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5"
                 :home="wholeHome"
                 :steps="crumbSteps"
-                @pointerdown.stop
-                @wheel.stop
               />
             </template>
           </XrayBar>

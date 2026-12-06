@@ -102,12 +102,15 @@ onBeforeUnmount(() => sizing?.disconnect());
 </script>
 
 <template>
+  <!-- Over the picture, a drag or a wheel here is not one of the picture. -->
   <div
     v-if="floating && $slots.crumb"
     ref="root"
     class="pointer-events-none relative grid items-start gap-x-3 gap-y-2"
     :class="LAYOUTS[layout]"
     :data-xray-bar="layout"
+    @pointerdown.stop
+    @wheel.stop
   >
     <!-- Where you are on one line, only to measure: never seen, never read. -->
     <div
@@ -140,6 +143,8 @@ onBeforeUnmount(() => sizing?.disconnect());
   <div
     v-else-if="floating"
     class="pointer-events-none flex flex-col items-end gap-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-start md:gap-3"
+    @pointerdown.stop
+    @wheel.stop
   >
     <XrayLenses
       :lens="lens"

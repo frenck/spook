@@ -7,7 +7,7 @@
  * On top of it, where it does not move along: where you are, the lenses
  * with a page for one room, zoom, and the legend.
  */
-import { computed, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
@@ -54,6 +54,28 @@ const roomBox = computed(() => ({
 }));
 
 const box = useTemplateRef<HTMLElement>("box");
+// Under where you are and the lenses: the room starts there, however tall
+// the bar is drawn. A long name wraps it to another row.
+const bar = useTemplateRef<HTMLElement>("bar");
+// Until measured, one row: as tall as where you are, `min-h-11`.
+const barHeight = ref(44);
+// The bar's own distance from the top; the picture has room of its own
+// above the card already.
+const BAR_TOP = 16;
+
+let barObserver: ResizeObserver | undefined;
+onMounted(() => {
+  if (bar.value && typeof ResizeObserver !== "undefined") {
+    barObserver = new ResizeObserver(() => {
+      barHeight.value = bar.value?.offsetHeight || barHeight.value;
+    });
+    barObserver.observe(bar.value);
+  }
+});
+onBeforeUnmount(() => barObserver?.disconnect());
+
+const underTheBar = computed(() => BAR_TOP + barHeight.value);
+
 const size = computed(() => ({
   width: props.layout.width,
   height: props.layout.height + headGrows.value,
@@ -68,7 +90,7 @@ const {
   canZoomOut,
   handlers,
   onClickCapture,
-} = usePanZoom(box, size);
+} = usePanZoom(box, size, { top: underTheBar });
 
 const openTile = computed(() =>
   props.openId === undefined ? undefined : props.layout.tiles.get(props.openId),
@@ -309,7 +331,9 @@ const place = (box: {
 
     <!-- What floats on the picture: it does not move along. -->
     <div
+      ref="bar"
       class="pointer-events-none absolute top-4 right-4 left-4 flex flex-wrap items-start gap-3"
+      data-xray-room-bar
     >
       <XrayRoomWhere
         :area="area"

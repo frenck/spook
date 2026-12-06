@@ -492,6 +492,64 @@ describe("inside a room", () => {
     }
   });
 
+  it("starts the room under the bar, as tall as a long name wraps it", async () => {
+    // Happy DOM lays nothing out: the box gets a size, the bar a height of
+    // two rows, and the observers fire when the test says so.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const BAR = 120;
+    const prototype = HTMLElement.prototype;
+    const stubbed = ["clientWidth", "clientHeight", "offsetHeight"] as const;
+    const own = stubbed.map((name) =>
+      Object.getOwnPropertyDescriptor(prototype, name),
+    );
+    const stub = (name: string, get: (this: HTMLElement) => number) =>
+      Object.defineProperty(prototype, name, { configurable: true, get });
+    // Far taller than the room: fitted without a top, it would sit in the
+    // middle, under nothing.
+    stub("clientWidth", () => 2000);
+    stub("clientHeight", () => 4000);
+    stub("offsetHeight", function () {
+      return this.matches("[data-xray-room-bar]") ? BAR : 0;
+    });
+
+    try {
+      const { hass } = withArea(livingRoom);
+      const { wrapper } = await mountPanel(hass, "/xray/area/living");
+      for (const observer of observers) {
+        observer();
+      }
+      await flushPromises();
+
+      const transform = wrapper
+        .find("[data-xray-world]")
+        .attributes("style")!
+        .match(/translate\([\d.-]+px, ([\d.-]+)px\)/)![1]!;
+      // The bar sits 16 down: the room starts right under it.
+      expect(Number.parseFloat(transform)).toBe(16 + BAR);
+    } finally {
+      stubbed.forEach((name, index) => {
+        const descriptor = own[index];
+        if (descriptor) {
+          Object.defineProperty(prototype, name, descriptor);
+        } else {
+          delete (prototype as unknown as Record<string, unknown>)[name];
+        }
+      });
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("steps through a door into the next room", async () => {
     const { hass, asks } = withArea(livingRoom);
     const { wrapper, router } = await mountPanel(hass, "/xray/area/living");

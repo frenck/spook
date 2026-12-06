@@ -162,7 +162,37 @@ const floorDevices = (wrapper: {
     .map((each) => each.attributes("data-xray-floor-device"))
     .sort();
 
+/** The kinds of events that would pan or zoom the picture under the bar. */
+const PANS = ["pointerdown", "wheel"] as const;
+
+/** Which events from inside the bar's lenses and views get past the bar. */
+const leakingOut = (bar: Element): string[] => {
+  const leaked: string[] = [];
+  for (const kind of PANS) {
+    bar.parentElement!.addEventListener(kind, () => leaked.push(kind));
+  }
+  for (const control of bar.querySelectorAll(
+    "[data-xray-lens], [data-xray-view]",
+  )) {
+    for (const kind of PANS) {
+      control.dispatchEvent(new Event(kind, { bubbles: true }));
+    }
+  }
+  return leaked;
+};
+
 describe("asking the backend", () => {
+  it("keeps a drag or a wheel on the lenses and views off the picture", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+    await flushPromises();
+
+    expect(leakingOut(wrapper.find("[data-xray-bar]").element)).toEqual([]);
+  });
+
   it("asks once for a tick that names the links, devices, floors and areas at once", async () => {
     const fake = house();
     await mountPanel(
