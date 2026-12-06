@@ -116,12 +116,20 @@ export const recordedAnswer = (
   if (answer !== undefined) {
     return structuredClone(answer);
   }
-  throw new Error(
+  const miss =
     "No case of tests/xray_connections_cases.json has this home: run the " +
-      "tests with XRAY_RECORD=<dir>, then " +
-      "`uv run python script/xray_connections_cases.py fold <dir>`.",
-  );
+    "tests with XRAY_RECORD=<dir>, then " +
+    "`uv run python script/xray_connections_cases.py fold <dir>`.";
+  misses.push(miss);
+  throw new Error(miss);
 };
+
+/**
+ * The asks no case answered, for `tests/connections-cases-setup.ts` to fail
+ * the test on. A page swallows the error into its own "could not ask"
+ * state, so a test that only counts asks would pass without a case.
+ */
+export const misses: string[] = [];
 
 /** The whole home through the Connections lens, as the backend says it. */
 export const recordedConnections = (

@@ -5,6 +5,7 @@ import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
 import { layoutFloor } from "../src/xray-connections-floor-layout";
+import { NO_ROOM } from "../src/xray-connections-room";
 import { recordedRoom } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
@@ -193,6 +194,185 @@ describe("drawing one room", () => {
     expect(picture.above).toBeUndefined();
     expect(picture.below).toBeUndefined();
     expect(picture.loose).toBeUndefined();
+  });
+});
+
+const ends = (line: { from: unknown; to: unknown }) => [line.from, line.to];
+
+/** A room of the house, as the backend says it, for a home made to measure. */
+const readIn = (overview: ReturnType<typeof house>["overview"]) =>
+  recordedRoom(
+    readHome(overview),
+    overview,
+    answer(LINKS),
+    "hallway",
+    "No room yet",
+  );
+
+// What the panel puts on top of the backend's answer: the cards and their
+// order, and which line leaves the room and which comes in.
+describe("one room's cards", () => {
+  it("draws the room first, its way home next, then only the far ends, in the order of the home", () => {
+    const room = read()!;
+    expect(room.rooms.map((each) => each.area.id)).toEqual([
+      "hallway",
+      "meter",
+      "landing",
+      "garden",
+      NO_ROOM,
+    ]);
+    // All of this room, and of another room only who a line reaches.
+    expect(room.rooms[0]!.devices.map((each) => each.id).sort()).toEqual([
+      "hallway_lamp",
+      "hallway_plug",
+    ]);
+    expect(room.rooms[2]!.devices.map((each) => each.id)).toEqual([
+      "landing_plug",
+    ]);
+    expect(room.rooms[4]!.area.name).toBe("No room yet");
+    expect(room.rooms[4]!.devices.map((each) => each.id)).toEqual(["stray"]);
+    expect(room.others.get("landing")?.floor?.id).toBe("up");
+    expect(room.others.get("garden")?.floor).toBeUndefined();
+    expect(room.others.has("hallway")).toBe(false);
+  });
+
+  it("says what leaves and what comes in, by where it leads, most leaning first", () => {
+    const room = read()!;
+    expect(room.leaves.map(ends)).toEqual([
+      [
+        { kind: "device", id: "hallway_plug" },
+        { kind: "away", id: "coordinator", place: "meter" },
+      ],
+    ]);
+    expect(room.comesIn.map(ends)).toEqual([
+      [
+        { kind: "away", id: "landing_plug", place: "landing" },
+        { kind: "device", id: "hallway_plug" },
+      ],
+      [
+        { kind: "away", id: "garden_sensor", place: "garden" },
+        { kind: "device", id: "hallway_plug" },
+      ],
+      [
+        { kind: "away", id: "stray", place: NO_ROOM },
+        { kind: "device", id: "hallway_plug" },
+      ],
+    ]);
+  });
+
+  it("reads a room on no floor, its way out to a room on one", () => {
+    const room = read("garden")!;
+    expect(room.roomFloor).toBeUndefined();
+    expect(room.leaves.map(ends)).toEqual([
+      [
+        { kind: "device", id: "garden_sensor" },
+        { kind: "away", id: "hallway_plug", place: "hallway" },
+      ],
+    ]);
+    expect(room.rooms.map((each) => each.area.id)).toEqual([
+      "garden",
+      "hallway",
+    ]);
+  });
+
+  it("puts the room this one leans on most next to it, before a lighter way out", () => {
+    // The lamp also has a way upstairs, for itself alone: the meter
+    // cupboard carries six, so it comes first, though the landing is
+    // higher up in the home.
+    const room = read(
+      "hallway",
+      answer([
+        ...LINKS,
+        link("hallway_lamp", "landing_plug", { behind: ["hallway_lamp"] }),
+      ]),
+    )!;
+
+    expect(room.rooms.map((each) => each.area.id).slice(0, 3)).toEqual([
+      "hallway",
+      "meter",
+      "landing",
+    ]);
+  });
+
+  it("counts each device once, however many lines out it lies behind", () => {
+    // Two lines to the landing, the same two devices behind both: two. The
+    // way to the meter cupboard carries three.
+    const room = read(
+      "hallway",
+      answer([
+        link("hallway_plug", "landing_plug", {
+          behind: ["hallway_plug", "hallway_lamp"],
+        }),
+        link("hallway_lamp", "landing_plug", {
+          behind: ["hallway_plug", "hallway_lamp"],
+        }),
+        link("hallway_plug", "coordinator", {
+          to_home: true,
+          behind: ["hallway_plug", "hallway_lamp", "stray"],
+        }),
+      ]),
+    )!;
+
+    expect(room.rooms.map((each) => each.area.id).slice(0, 3)).toEqual([
+      "hallway",
+      "meter",
+      "landing",
+    ]);
+  });
+
+  it("keeps the home's order between ways out that carry as many", () => {
+    const room = read(
+      "hallway",
+      answer([
+        ...LINKS.slice(1),
+        link("hallway_plug", "coordinator", {
+          to_home: true,
+          behind: ["hallway_plug"],
+        }),
+        link("hallway_lamp", "landing_plug", { behind: ["hallway_lamp"] }),
+      ]),
+    )!;
+
+    expect(room.rooms.map((each) => each.area.id).slice(0, 3)).toEqual([
+      "hallway",
+      "landing",
+      "meter",
+    ]);
+  });
+
+  it("puts no room yet next to this room when its way home goes there", () => {
+    // The coordinator in no room yet: the hallway's way home, so its card
+    // comes before the rooms that only come in.
+    const { overview } = house();
+    overview.areas.find((area) => area.id === "meter")!.devices = [];
+    overview.no_room.push("coordinator");
+
+    expect(readIn(overview)!.rooms.map((each) => each.area.id)).toEqual([
+      "hallway",
+      NO_ROOM,
+      "landing",
+      "garden",
+    ]);
+  });
+
+  it("keeps a room someone called No room apart from no room yet", () => {
+    // Home Assistant makes "no_room" of a room by that name.
+    const { overview } = house();
+    overview.areas.find((area) => area.id === "meter")!.id = "no_room";
+    overview.floors
+      .find((floor) => floor.id === "down")!
+      .areas.splice(1, 1, "no_room");
+    const room = readIn(overview)!;
+
+    const cards = room.rooms.map((each) => each.area.id);
+    expect(new Set(cards).size).toBe(cards.length);
+    expect(cards).toContain("no_room");
+    expect(cards).toContain(NO_ROOM);
+    expect(room.leaves[0]!.to).toEqual({
+      kind: "away",
+      id: "coordinator",
+      place: "no_room",
+    });
   });
 });
 

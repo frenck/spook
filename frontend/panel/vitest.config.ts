@@ -9,6 +9,8 @@ export default mergeConfig(
     test: {
       name: "panel",
       environment: "happy-dom",
+      // Fails a test that asked for connections no case has.
+      setupFiles: ["tests/connections-cases-setup.ts"],
     },
   }),
 );

@@ -196,6 +196,49 @@ describe("drawing one floor", () => {
     expect(recordedFloor(home, overview, found, "attic")).toBeUndefined();
   });
 
+  // What the panel puts on top of the backend's answer: the names of where
+  // a way comes in, whether there is anything to count, the busiest line.
+  it("says what comes in from elsewhere by where it comes in", () => {
+    const floor = read()!;
+    expect(floor.above).toEqual({
+      names: ["First floor"],
+      noRoom: false,
+      devices: 2,
+      through: [{ id: "hallway_plug", name: "Hallway plug", count: 2 }],
+    });
+    expect(floor.loose).toEqual({
+      names: ["Garden"],
+      noRoom: false,
+      devices: 1,
+      through: [{ id: "hallway_plug", name: "Hallway plug", count: 1 }],
+    });
+  });
+
+  it("says there is nothing to count when only Bluetooth tells a way here, and no proxy is home", () => {
+    const floor = read([
+      link("coordinator", "hallway_plug", {
+        protocol: "bluetooth",
+        entry_id: "bt",
+        to_home: true,
+        behind: ["coordinator"],
+      }),
+    ])!;
+    expect(floor.noTrunks).toBe(true);
+    expect(floor.above).toBeUndefined();
+    expect(floor.busiest).toBeUndefined();
+    // A proxy hears: it is no place a network ends.
+    expect(floor.homeEnds).toEqual([]);
+    expect(read()!.noTrunks).toBe(false);
+  });
+
+  it("names the busiest line, only when more than its own leans on it", () => {
+    expect(read()!.busiest?.behind).toHaveLength(4);
+    const alone = read([
+      link("hallway_plug", "coordinator", { behind: ["hallway_plug"] }),
+    ])!;
+    expect(alone.busiest).toBeUndefined();
+  });
+
   it("draws two lines between the same two devices apart, each with its count", () => {
     const picture = layoutFloor(
       read([
