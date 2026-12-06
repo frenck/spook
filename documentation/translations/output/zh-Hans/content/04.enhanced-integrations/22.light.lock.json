@@ -36,8 +36,8 @@
     },
     {
       "id": "set-brightness",
-      "hash": "7887be328ae79bc2",
-      "source": "24a2a90c83aae3fc",
+      "hash": "2a3297fa1c5c8dd6",
+      "source": "879caff6232509b9",
       "glossary": {
         "Add action": "添加动作",
         "Light: Set brightness 👻": "灯光: 设置亮度 👻",
@@ -68,15 +68,16 @@
         "newly added action": "新增动作",
         "no response": "无响应",
         "optional": "可选",
+        "integer": "整数",
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-brightness",
-      "hash": "267e16694432b448",
-      "source": "302b1cb3e521796b",
+      "hash": "7479c9fba7caeb49",
+      "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "添加动作",
         "Light: Increase brightness 👻": "灯光: 增加亮度 👻",
@@ -107,15 +108,16 @@
         "newly added action": "新增动作",
         "no response": "无响应",
         "optional": "可选",
+        "integer": "整数",
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-brightness",
-      "hash": "f6b5b16f196c9227",
-      "source": "6bc276b1d769b505",
+      "hash": "e486c7b701811b9a",
+      "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "添加动作",
         "Light: Decrease brightness 👻": "灯光: 降低亮度 👻",
@@ -146,10 +148,11 @@
         "newly added action": "新增动作",
         "no response": "无响应",
         "optional": "可选",
+        "integer": "整数",
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "set-color",
@@ -347,8 +350,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "01f3c50ffc73afa6",
-      "source": "8a9355b401b892dc",
+      "hash": "c3460ad1c8fe5538",
+      "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "选项",
         "Add action": "添加动作",
@@ -384,7 +387,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-06"
     },
     {
       "id": "turn-on-for",
