@@ -82,8 +82,8 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "767b62d59e4c30dc",
-      "source": "99bde5457fae2a3b",
+      "hash": "384cfbbcb44a62d8",
+      "source": "50aa3326aa92f843",
       "glossary": {
         "Add action": "アクションを追加",
         "Blueprint: Import blueprint 👻": "Blueprint: ブループリントをインポート 👻",
@@ -97,7 +97,10 @@
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "label": "ラベル",
+        "repair": "修復",
         "script": "スクリプト",
+        "template": "テンプレート",
+        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "example actions in YAML": "YAMLでのアクションの例",
@@ -117,7 +120,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

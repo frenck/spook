@@ -78,8 +78,8 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "15d9435eee86c0f3",
-      "source": "99bde5457fae2a3b",
+      "hash": "b9c04166d76b3620",
+      "source": "50aa3326aa92f843",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Blueprint: Import blueprint 👻": "Blueprint: Blueprint importieren 👻",
@@ -93,10 +93,13 @@
         "automation": "Automation",
         "blueprint": "Blueprint",
         "label": "Label",
-        "script": "Skript"
+        "repair": "Reparatur",
+        "script": "Skript",
+        "template": "Template",
+        "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

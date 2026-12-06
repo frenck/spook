@@ -78,8 +78,8 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "bde0e6838dce6d72",
-      "source": "99bde5457fae2a3b",
+      "hash": "f51ad28992560f5c",
+      "source": "50aa3326aa92f843",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Blueprint: Import blueprint 👻": "Blueprint: Blueprint importeren 👻",
@@ -93,10 +93,13 @@
         "automation": "automatisering",
         "blueprint": "blueprint",
         "label": "label",
-        "script": "script"
+        "repair": "reparatie",
+        "script": "script",
+        "template": "template",
+        "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

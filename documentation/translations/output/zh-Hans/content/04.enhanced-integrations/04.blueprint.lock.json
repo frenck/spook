@@ -82,8 +82,8 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "174f93ca1fd3b66a",
-      "source": "99bde5457fae2a3b",
+      "hash": "5acd80db966f0b5d",
+      "source": "50aa3326aa92f843",
       "glossary": {
         "Add action": "添加动作",
         "Blueprint: Import blueprint 👻": "Blueprint: 导入蓝图 👻",
@@ -97,7 +97,10 @@
         "automation": "自动化",
         "blueprint": "蓝图",
         "label": "标签",
+        "repair": "修复",
         "script": "脚本",
+        "template": "模板",
+        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "example actions in YAML": "YAML 动作示例",
@@ -117,7 +120,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",
