@@ -269,6 +269,9 @@ export const showList = (
   let drawn = "";
   const draw = (next: ListView) => {
     view = next;
+    // Not part of the signature: it changes with the language only.
+    closeButton.setAttribute("aria-label", view.closeLabel);
+
     const now = signature(view);
     if (now === drawn) {
       return;
@@ -285,7 +288,6 @@ export const showList = (
         : undefined;
 
     title.textContent = view.title;
-    closeButton.setAttribute("aria-label", view.closeLabel);
 
     const parts: HTMLElement[] = [];
     if (view.rows.length) {
