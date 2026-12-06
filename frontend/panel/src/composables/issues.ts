@@ -130,8 +130,8 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
     try {
       [{ owners: answer }, listed] = await Promise.all([
         fetchSpookIssueOwners(hass.value),
-        // Taken off elsewhere, like on the Exclusions page or in another
-        // tab, it is no longer kept out.
+        // Taken off elsewhere, like under What I skip in Settings, or in
+        // another tab, it is no longer kept out.
         marked.length
           ? fetchSpookExclusions(hass.value).then(
               ({ excluded }) => excluded,
