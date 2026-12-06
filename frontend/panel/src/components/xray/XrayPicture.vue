@@ -89,7 +89,9 @@ const legend = computed((): { mark: Mark; label: string; text?: string }[] => [
 // What a tile says wraps, never cut off: measured as drawn, in whatever
 // language, and handed to the page. Only a change is handed on, so laying
 // the house out again ends here: the tiles keep their widths, the sentences
-// their heights.
+// their heights. Kept per width, also the ones not drawn right now: a
+// garden measured too tall beside the house stays below it, and is not
+// put back beside it by how tall it is below.
 const world = useTemplateRef<HTMLElement>("world");
 let measuring: ResizeObserver | undefined;
 const measure = () => {
@@ -98,18 +100,17 @@ const measure = () => {
     return;
   }
 
-  const measured = new Map(
-    [...root.querySelectorAll<HTMLElement>("[data-xray-say]")].map(
-      (element) => [element.dataset.xraySay!, element.offsetHeight] as const,
-    ),
-  );
-  const now = props.said;
-  if (
-    !now ||
-    now.size !== measured.size ||
-    [...measured].some(([area, height]) => now.get(area) !== height)
-  ) {
-    emit("update:said", measured);
+  const measured = [
+    ...root.querySelectorAll<HTMLElement>("[data-xray-say]"),
+  ].map((element) => [element.dataset.xraySay!, element.offsetHeight] as const);
+  const now = props.said ?? new Map<string, number>();
+  if (measured.some(([key, height]) => now.get(key) !== height)) {
+    // An area that is gone takes its heights along.
+    const drawn = new Set(props.layout.tiles.map((tile) => tile.area.id));
+    const kept = [...now].filter(([key]) =>
+      drawn.has(key.slice(0, key.lastIndexOf("@"))),
+    );
+    emit("update:said", new Map([...kept, ...measured]));
   }
 };
 watch(

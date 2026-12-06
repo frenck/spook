@@ -819,12 +819,23 @@ export const shapeOf = (home: Home): Shape =>
 const SQUARES: Sizes = { tile: tileHeight, corner: cornerHeight };
 
 /**
+ * Which measurement of what a tile says this is: of which area, at which
+ * width. One area can be drawn at two widths, like a garden beside the
+ * house or below it.
+ */
+export const saidKey = (area: string, width: number): string =>
+  `${area}@${width}`;
+
+/**
  * The squares of Rooms, with what each tile says as tall as the page
- * measured it, by area ID. A tile's width never depends on its height: the
- * sentences wrap at the same width when the house is laid out again.
+ * measured it, by area and width. A tile's width never depends on its own
+ * height, but where an area on no floor goes does: beside the house, at
+ * the column's width, or below it, wider. A height measured at one width
+ * is never taken for the other, or the two would push it back and forth.
  */
 export const squaresSaid = (said: ReadonlyMap<string, number>): Sizes => ({
-  tile: (area, width, say) => tileHeight(area, width, say, said.get(area.id)),
+  tile: (area, width, say) =>
+    tileHeight(area, width, say, said.get(saidKey(area.id, width))),
   corner: cornerHeight,
 });
 

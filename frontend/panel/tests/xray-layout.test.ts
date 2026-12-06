@@ -17,6 +17,7 @@ import {
   layoutHome,
   minWidth,
   readHome,
+  saidKey,
   shapeOf,
   squaresSaid,
   tileHeight,
@@ -559,7 +560,9 @@ describe("what a tile says, as drawn", () => {
     const measured = layoutHome(
       twoFloors(),
       sayOf,
-      squaresSaid(new Map([["bedroom", 150]])),
+      squaresSaid(
+        new Map([[saidKey("bedroom", tileOf(guessed, "bedroom").width), 150]]),
+      ),
     );
 
     expect(tileOf(measured, "bedroom").height).toBeGreaterThan(
@@ -574,6 +577,37 @@ describe("what a tile says, as drawn", () => {
       expect(tileOf(measured, tile.area.id).width).toBe(tile.width);
       expect(tileOf(measured, tile.area.id).x).toBe(tile.x);
     }
+  });
+
+  it("keeps an area on no floor where it is, measured at two widths", () => {
+    const outside = readHome(
+      home({ up: { a: 1 }, down: { b: 1 } }, { loose: { garden: 1 } }),
+    );
+    const says: SayOf = (area) =>
+      area.id === "garden" ? "Sprinkler is not reachable." : undefined;
+    expect(layoutHome(outside, says).looseHead?.beside).toBe(true);
+
+    // Measured beside the house, too tall for it: below the house, wider.
+    const tall = new Map([[saidKey("garden", COLUMN_WIDTH), 2000]]);
+    const below = layoutHome(outside, says, squaresSaid(tall));
+    expect(below.looseHead?.beside).toBe(false);
+    const wide = tileOf(below, "garden").width;
+    expect(wide).toBeGreaterThan(COLUMN_WIDTH);
+
+    // Measured again below, where it is short. Taken for the column, that
+    // would put it back beside the house, and the two would never settle.
+    const short = saidKey("garden", wide);
+    expect(
+      layoutHome(outside, says, squaresSaid(new Map([[short, 20]]))).looseHead
+        ?.beside,
+    ).toBe(true);
+    const both = layoutHome(
+      outside,
+      says,
+      squaresSaid(new Map([...tall, [short, 20]])),
+    );
+    expect(both.looseHead?.beside).toBe(false);
+    expect(tileOf(both, "garden").width).toBe(wide);
   });
 
   it("draws the same house with nothing measured as with the guess", () => {
