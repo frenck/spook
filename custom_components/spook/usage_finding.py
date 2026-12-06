@@ -18,9 +18,11 @@ import asyncio
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from functools import partial
-from typing import TYPE_CHECKING, Any, Final, Literal
+import re
+from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple
 
 from homeassistant.components import automation, lovelace, script
+from homeassistant.const import ENTITY_MATCH_ALL
 from homeassistant.core import HassJob, callback
 from homeassistant.helpers import (
     area_registry as ar,
@@ -31,6 +33,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
+from homeassistant.helpers.template import Template
 from homeassistant.util.hass_dict import HassKey
 
 from .action_extraction import (
@@ -97,6 +100,7 @@ from .target_touching import (
 from .template_doubt import unsure_in_configuration
 from .template_reading import (
     async_entity_ids_in_configuration,
+    is_template_string,
     registry_lookups_in_configuration,
     registry_lookups_in_reading,
 )
@@ -109,6 +113,7 @@ if TYPE_CHECKING:
         Callable,
         Hashable,
         Iterable,
+        Iterator,
         Mapping,
         Set as AbstractSet,
     )
@@ -1639,6 +1644,10 @@ UNSURE_NOT_LOADED: Final = "not_loaded"
 # A dashboard run by a strategy, like the areas dashboard: it makes its views
 # when it is opened. Only the options of the strategy are read.
 UNSURE_DRAWN_WHEN_OPENED: Final = "drawn_when_opened"
+# Why the scripts an automation or script calls cannot all be told: a
+# template picks an action when it runs. Only said with what it reaches:
+# the script it calls uses what it uses itself, as a place of its own.
+UNSURE_CALLS_WORKED_OUT: Final = "calls_worked_out"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1685,6 +1694,23 @@ class Place:  # pylint: disable=too-many-instance-attributes
     role_touches: Mapping[tuple[str, str], Mapping[Role, Touches | None]] = field(
         default_factory=dict
     )
+    #: The scripts an automation or script calls by their entity ID, as a
+    #: `script.turn_on` or `script.toggle` step targets them: see
+    #: `_scripts_called`.
+    calls: frozenset[str] = frozenset()
+    #: The scripts it calls by their own action, by the key that action is
+    #: named after. Which entity has that key is asked when answering: a
+    #: rename does not change this configuration, so it is not read again.
+    calls_by_key: frozenset[str] = frozenset()
+    #: The entity registry IDs a step's `target` names a script it runs
+    #: by. Which entity has one is asked when answering, like for a key.
+    calls_by_registry_id: frozenset[str] = frozenset()
+    #: When a step runs every script, with `entity_id: all`: the scripts
+    #: its exclude block takes out. Which the others are is asked when
+    #: answering. None when no step runs every script.
+    calls_every_script_but: frozenset[str] | None = None
+    #: Whether a template picks an action it calls when it runs.
+    calls_worked_out: bool = False
 
     def names(
         self, kind: str, reference: str, also_called: frozenset[str] = frozenset()
@@ -1762,6 +1788,7 @@ async def async_read_automation_or_script(
             if raw_config
             else {}
         )
+        called = _scripts_called(entity)
 
     return Place(
         kind=domain,
@@ -1778,7 +1805,272 @@ async def async_read_automation_or_script(
         touches=touches,
         roles=roles,
         role_touches=role_touches,
+        calls=called.by_entity_id,
+        calls_by_key=called.by_key,
+        calls_by_registry_id=called.by_registry_id,
+        calls_every_script_but=called.every_script_but,
+        calls_worked_out=called.worked_out,
     )
+
+
+# What the script integration and Spook call their own actions in the
+# script domain, next to one per script.
+_SCRIPT_ACTIONS: Final = frozenset(
+    {
+        "turn_on",
+        "turn_off",
+        "toggle",
+        "reload",
+        "run_at",
+        "run_in",
+        "cancel_scheduled_run",
+        "list_scheduled_runs",
+        "get_traces",
+    }
+)
+# The actions that run the scripts they target, now or later.
+_RUNS_A_SCRIPT: Final = frozenset(
+    {"script.turn_on", "script.toggle", "script.run_at", "script.run_in"}
+)
+# Where a step writes the action it calls, `action` before the older two.
+_ACTION_KEYS: Final = ("action", "service", "service_template")
+
+
+class _ScriptsCalled(NamedTuple):
+    """The scripts an automation, script or one step calls, see `_scripts_called`."""
+
+    by_entity_id: frozenset[str]
+    by_key: frozenset[str]
+    by_registry_id: frozenset[str]
+    worked_out: bool
+    every_script_but: frozenset[str] | None = None
+
+
+def _scripts_called(entity: Any) -> _ScriptsCalled:
+    """Return the scripts an automation or script calls, by entity ID, key or registry ID.
+
+    By key, a script's own action, like `script.wake_up`: Home Assistant
+    names it after the key, which stays when its entity is renamed. By
+    entity ID, the scripts a `script.turn_on` or `script.toggle` step
+    targets: not the one `script.turn_off` stops. Its `target` may name
+    one by entity registry ID too, which Home Assistant resolves when it
+    runs. And whether a template may pick a script when it runs: one in the action that may be a script's, or in
+    the target of a step that runs one. `light.turn_{{ x }}` never is.
+
+    Off the loaded steps, also those switched off: what the configuration
+    names. One that failed to load has no steps to read.
+    """
+    loaded = getattr(entity, "action_script", None) or getattr(entity, "script", None)
+    if loaded is None:
+        return _ScriptsCalled(frozenset(), frozenset(), frozenset(), worked_out=False)
+
+    called: set[str] = set()
+    by_key: set[str] = set()
+    by_registry_id: set[str] = set()
+    worked_out = False
+    every_script_but: frozenset[str] | None = None
+    for step in _steps_in(loaded.sequence):
+        action = _text_of(
+            next((step[key] for key in _ACTION_KEYS if key in step), None)
+        )
+        if action is None:
+            continue
+
+        if is_template_string(action):
+            worked_out |= _may_pick_a_script(action)
+            continue
+
+        domain, _, name = action.partition(".")
+        if domain != script.DOMAIN:
+            continue
+
+        if name not in _SCRIPT_ACTIONS:
+            by_key.add(name)
+        elif action in _RUNS_A_SCRIPT:
+            targeted = _scripts_targeted(step)
+            called |= targeted.by_entity_id
+            by_registry_id |= targeted.by_registry_id
+            if targeted.every_script_but is not None:
+                # Each step runs all but its own: together, all but those
+                # every one of them takes out.
+                every_script_but = (
+                    targeted.every_script_but
+                    if every_script_but is None
+                    else every_script_but & targeted.every_script_but
+                )
+            worked_out |= targeted.worked_out
+
+    return _ScriptsCalled(
+        frozenset(called),
+        frozenset(by_key),
+        frozenset(by_registry_id),
+        worked_out=worked_out,
+        every_script_but=every_script_but,
+    )
+
+
+def _steps_in(sequence: Any) -> Iterator[dict[str, Any]]:
+    """Return every step of a loaded sequence, also those held by another step."""
+    for step in sequence if isinstance(sequence, list) else []:
+        if not isinstance(step, dict):
+            continue
+
+        yield step
+        for held in _sequences_held(step):
+            yield from _steps_in(held)
+
+
+def _sequences_held(step: dict[str, Any]) -> Iterator[Any]:
+    """Return the sequences a step holds: those of a choose, if, parallel or repeat."""
+    options = step.get("choose")
+    for option in options if isinstance(options, list) else []:
+        if isinstance(option, dict):
+            yield option.get("sequence")
+    branches = step.get("parallel")
+    for branch in branches if isinstance(branches, list) else []:
+        if isinstance(branch, dict):
+            yield branch.get("sequence")
+    if isinstance(repeat := step.get("repeat"), dict):
+        yield repeat.get("sequence")
+    for key in ("default", "then", "else", "sequence"):
+        yield step.get(key)
+
+
+# Where a step names the entities it acts on, the one Home Assistant
+# takes first, first: on the step, its target, `data_template`, `data`.
+_ENTITY_ID_PLACES: Final = ("target", "data_template", "data")
+# What Home Assistant takes as an entity registry ID: `cv.fake_uuid4_hex`.
+_REGISTRY_ID: Final = re.compile(r"[0-9a-f]{32}")
+
+
+def _scripts_targeted(step: dict[str, Any]) -> _ScriptsCalled:
+    """Return the scripts a step runs, without those its exclude block takes out."""
+    named = _scripts_named(step)
+    if not (excluded := _scripts_excluded(step)):
+        return named
+
+    return named._replace(
+        by_entity_id=named.by_entity_id - excluded,
+        every_script_but=(
+            None
+            if named.every_script_but is None
+            else named.every_script_but | excluded
+        ),
+    )
+
+
+def _scripts_excluded(step: dict[str, Any]) -> frozenset[str]:
+    """Return the scripts a step's exclude block takes out by entity ID.
+
+    Home Assistant merges the target over the data, so the exclude block
+    that counts is the first in the target, `data_template` or `data`.
+    Only what it writes out by entity ID is taken out: what it takes out by
+    area, device, floor, label, registry ID or template still reads as
+    called, which says too much rather than too little.
+    """
+    for key in _ENTITY_ID_PLACES:
+        held = step.get(key)
+        if not isinstance(held, dict) or "exclude" not in held:
+            continue
+        if not isinstance(exclude := held["exclude"], dict):
+            return frozenset()
+        return _scripts_in(
+            exclude.get("entity_id"), registry_ids_count=False
+        ).by_entity_id
+    return frozenset()
+
+
+def _scripts_named(step: dict[str, Any]) -> _ScriptsCalled:
+    """Return the scripts a step names to run, and whether a template picks some.
+
+    The entity ID that counts is the one Home Assistant takes: on the step
+    over the target, the target over the data, and `data_template` over
+    `data`. A mapping that is a template as a whole, or has a templated
+    key, may set one, so it casts doubt, and the next one is read too.
+    Only in the target an entity registry ID counts: Home Assistant
+    resolves it there, and refuses one anywhere else.
+    """
+    if "entity_id" in step:
+        return _scripts_in(step["entity_id"], registry_ids_count=False)
+
+    templated = False
+    for key in _ENTITY_ID_PLACES:
+        held = step.get(key)
+        if held is None:
+            continue
+        if not isinstance(held, dict):
+            templated = True
+            continue
+        # Home Assistant renders the keys too: one may become `entity_id`.
+        templated |= any(
+            (text := _text_of(key)) is not None and is_template_string(text)
+            for key in held
+        )
+        if "entity_id" in held:
+            found = _scripts_in(held["entity_id"], registry_ids_count=key == "target")
+            return found._replace(worked_out=templated or found.worked_out)
+    return _ScriptsCalled(frozenset(), frozenset(), frozenset(), worked_out=templated)
+
+
+def _scripts_in(value: Any, *, registry_ids_count: bool) -> _ScriptsCalled:
+    """Return the scripts an entity ID value names, and whether a template is in it.
+
+    By entity ID, or by entity registry ID where `registry_ids_count`:
+    which entity that is, and whether it is a script, is asked when
+    answering. `all`, in any case and as the whole value, is every script.
+    """
+    if isinstance(value, str) and value.lower() == ENTITY_MATCH_ALL:
+        return _ScriptsCalled(
+            frozenset(),
+            frozenset(),
+            frozenset(),
+            worked_out=False,
+            every_script_but=frozenset(),
+        )
+
+    found: set[str] = set()
+    registry_ids: set[str] = set()
+    templated = False
+    for item in value if isinstance(value, list) else [value]:
+        if (text := _text_of(item)) is None:
+            continue
+        if is_template_string(text):
+            templated = True
+            continue
+
+        for part in text.split(","):
+            written = part.strip()
+            # Home Assistant takes an entity ID in any case, as lowercase,
+            # and a registry ID only as written.
+            if (entity_id := written.lower()).startswith(f"{script.DOMAIN}."):
+                found.add(entity_id)
+            elif registry_ids_count and _REGISTRY_ID.fullmatch(written):
+                registry_ids.add(written)
+
+    return _ScriptsCalled(
+        frozenset(found),
+        frozenset(),
+        frozenset(registry_ids),
+        worked_out=templated,
+    )
+
+
+def _text_of(value: Any) -> str | None:
+    """Return the text of a value as written, also of a template; None for anything else."""
+    if isinstance(value, Template):
+        return value.template
+    return value if isinstance(value, str) else None
+
+
+def _may_pick_a_script(action: str) -> bool:
+    """Return whether a templated action may be a script's.
+
+    Only when the part before the first dot is not written out as another
+    domain: `light.turn_{{ x }}` never is, `script.{{ x }}` and `{{ x }}`
+    may be. In any case: Home Assistant lowercases what it renders.
+    """
+    domain = action.partition(".")[0].lower()
+    return not domain.isidentifier() or domain == script.DOMAIN
 
 
 async def _async_roles(

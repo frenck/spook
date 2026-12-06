@@ -171,6 +171,7 @@ async def test_reach_of_an_automation(
             "device": home["lamp"],
             "area": "Kitchen",
             "known": True,
+            "roles": ["does"],
         }
     ]
 

@@ -13,7 +13,7 @@ import asyncio
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.helpers import (
@@ -648,8 +648,449 @@ async def test_reach_of_an_automation(
         home["sensor"],
         home["lamp"],
     }
-    assert reach["devices"][home["lamp"]] == [f"floor:{home['upstairs']}"]
+    assert reach["devices"][home["lamp"]] == {
+        "how": [f"floor:{home['upstairs']}"],
+        "roles": ["does"],
+    }
+    assert reach["ways"] == [
+        {"kind": "floor", "id": home["upstairs"], "roles": ["does"]}
+    ]
+    assert not reach["calls"]
     assert reach["hubs"] == {home["coordinator"]: 3, home["router"]: 1}
+
+
+async def _calls(
+    hass: HomeAssistant, actions: list[dict[str, Any]]
+) -> tuple[list[str], list[str]]:
+    """Return the scripts an automation with these actions calls, and why it is unsure."""
+    assert await async_setup_component(
+        hass,
+        "script",
+        {"script": {"start": {"sequence": []}, "stop": {"sequence": []}}},
+    )
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "calling",
+                "alias": "Calling",
+                "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                "actions": actions,
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+    return [call["id"] for call in reach["calls"]], reach["place"]["unsure"]
+
+
+@pytest.mark.parametrize(
+    "start",
+    [
+        pytest.param(
+            {"action": "script.turn_on", "target": {"entity_id": "script.start"}},
+            id="target",
+        ),
+        pytest.param(
+            {"action": "script.turn_on", "data": {"entity_id": "script.start"}},
+            id="data",
+        ),
+        pytest.param(
+            {"action": "script.toggle", "entity_id": "script.start"}, id="step"
+        ),
+    ],
+)
+async def test_only_a_script_a_step_runs_is_called(
+    hass: HomeAssistant, start: dict[str, Any]
+) -> None:
+    """Test a script that is only stopped is not called.
+
+    The script a `script.turn_on` or `script.toggle` step targets is
+    called, the one `script.turn_off` stops in the same automation not.
+    """
+    calls, unsure = await _calls(
+        hass,
+        [
+            start,
+            {"action": "script.turn_off", "target": {"entity_id": "script.stop"}},
+        ],
+    )
+
+    assert calls == ["script.start"]
+    assert unsure == []
+
+
+@pytest.mark.parametrize(
+    ("start", "calls_made", "worked_out"),
+    [
+        pytest.param(
+            {
+                "target": {"entity_id": "script.start"},
+                "data": {"entity_id": "script.stop"},
+            },
+            ["script.start"],
+            False,
+            id="target over data",
+        ),
+        pytest.param(
+            {
+                "entity_id": "script.start",
+                "target": {"entity_id": "script.stop"},
+            },
+            ["script.start"],
+            False,
+            id="step over target",
+        ),
+        pytest.param(
+            {
+                "data": {"entity_id": "script.stop"},
+                "data_template": {"entity_id": "script.start"},
+            },
+            ["script.start"],
+            False,
+            id="data_template over data",
+        ),
+        pytest.param(
+            {"data_template": {"entity_id": "{{ 'script.start' }}"}},
+            [],
+            True,
+            id="templated data_template",
+        ),
+        pytest.param(
+            {"data": {"entity_id": "SCRIPT.START"}},
+            ["script.start"],
+            False,
+            id="any case",
+        ),
+        pytest.param(
+            {"data": {"{{ 'entity_id' }}": "script.start"}},
+            [],
+            True,
+            id="templated key",
+        ),
+        pytest.param(
+            {"target": {"entity_id": "all"}},
+            ["script.start", "script.stop"],
+            False,
+            id="all in target",
+        ),
+        pytest.param(
+            {"data": {"entity_id": "ALL"}},
+            ["script.start", "script.stop"],
+            False,
+            id="all in any case",
+        ),
+        pytest.param(
+            {"data": {"entity_id": "none"}},
+            [],
+            False,
+            id="none",
+        ),
+        pytest.param(
+            {
+                "target": {
+                    "entity_id": ["script.start", "script.stop"],
+                    "exclude": {"entity_id": "script.stop"},
+                }
+            },
+            ["script.start"],
+            False,
+            id="exclude",
+        ),
+        pytest.param(
+            {
+                "target": {"entity_id": "all"},
+                "data": {"exclude": {"entity_id": "SCRIPT.STOP"}},
+            },
+            ["script.start"],
+            False,
+            id="all but an exclude in the data",
+        ),
+        pytest.param(
+            {
+                "target": {
+                    "entity_id": "script.start",
+                    "exclude": {"area_id": "kitchen"},
+                }
+            },
+            ["script.start"],
+            False,
+            id="exclude by area still reads as called",
+        ),
+    ],
+)
+async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
+    hass: HomeAssistant,
+    start: dict[str, Any],
+    calls_made: list[str],
+    *,
+    worked_out: bool,
+) -> None:
+    """Test the entity ID that counts is the one Home Assistant takes.
+
+    On the step over the target, the target over the data, and
+    `data_template` over `data`. `all` runs every script. What the exclude
+    block takes out by entity ID is not called.
+    """
+    calls, unsure = await _calls(hass, [{"action": "script.turn_on", **start}])
+
+    assert calls == calls_made
+    assert (unsure == ["calls_worked_out"]) is worked_out
+
+
+@pytest.mark.parametrize(
+    ("place", "named", "calls_made"),
+    [
+        pytest.param("target", "script", ["script.morning"], id="script in target"),
+        pytest.param("data", "script", [], id="script in data"),
+        pytest.param("target", "light", [], id="light in target"),
+        pytest.param("target", "unknown", [], id="unknown in target"),
+    ],
+)
+async def test_a_script_a_target_names_by_registry_id_is_called(
+    hass: HomeAssistant, place: str, named: str, calls_made: list[str]
+) -> None:
+    """Test a registry ID in the target counts, as the script it is when answering.
+
+    Home Assistant resolves one only in the target, and refuses one
+    anywhere else, or one it does not know. Resolved when answering, so a
+    rename after the read shows.
+    """
+    entity_registry = er.async_get(hass)
+    registry_ids = {
+        "script": entity_registry.async_get_or_create(
+            "script", "script", "start", suggested_object_id="start"
+        ).id,
+        "light": entity_registry.async_get_or_create(
+            "light", "demo", "lamp", suggested_object_id="lamp"
+        ).id,
+        "unknown": "0123456789abcdef0123456789abcdef",
+    }
+    await _calls(
+        hass,
+        [{"action": "script.turn_on", place: {"entity_id": registry_ids[named]}}],
+    )
+
+    entity_registry.async_update_entity("script.start", new_entity_id="script.morning")
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [call["id"] for call in reach["calls"]] == calls_made
+    assert reach["place"]["unsure"] == []
+
+
+_START: Final = {"action": "script.start"}
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        pytest.param(
+            {"choose": [{"conditions": [], "sequence": [_START]}]}, id="choose"
+        ),
+        pytest.param({"choose": [], "default": [_START]}, id="choose default"),
+        pytest.param({"if": [], "then": [_START]}, id="if then"),
+        pytest.param(
+            {"if": [], "then": [{"delay": 1}], "else": [_START]}, id="if else"
+        ),
+        pytest.param({"parallel": [{"delay": 1}, _START]}, id="parallel"),
+        pytest.param({"repeat": {"count": 2, "sequence": [_START]}}, id="repeat"),
+        pytest.param({"sequence": [_START]}, id="sequence"),
+        pytest.param(
+            {"if": [], "then": [{"parallel": [{"sequence": [_START]}]}]},
+            id="nested",
+        ),
+    ],
+)
+async def test_a_script_called_inside_another_step_is_called(
+    hass: HomeAssistant, step: dict[str, Any]
+) -> None:
+    """Test a call held by a choose, if, parallel, repeat or sequence is read too."""
+    calls, _unsure = await _calls(hass, [step])
+
+    assert calls == ["script.start"]
+
+
+async def test_a_script_switched_off_in_the_registry_is_still_known(
+    hass: HomeAssistant,
+) -> None:
+    """Test calling a script disabled in the entity registry is no call to one that is gone."""
+    er.async_get(hass).async_get_or_create(
+        "script",
+        "script",
+        "stop",
+        suggested_object_id="stop",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    await _calls(hass, [{"action": "script.stop"}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [(call["id"], call["known"]) for call in reach["calls"]] == [
+        ("script.stop", True)
+    ]
+
+
+async def test_a_script_removed_with_its_registry_entry_left_is_gone(
+    hass: HomeAssistant,
+) -> None:
+    """Test a script that is gone stays gone, also when its registry entry is left."""
+    er.async_get(hass).async_get_or_create(
+        "script", "script", "removed", suggested_object_id="removed"
+    )
+    await _calls(hass, [{"action": "script.removed"}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [(call["id"], call["known"]) for call in reach["calls"]] == [
+        ("script.removed", False)
+    ]
+
+
+async def test_a_script_called_by_its_own_action_is_known_after_a_rename(
+    hass: HomeAssistant,
+) -> None:
+    """Test `script.start` calls the script of that key, whatever its entity ID is now."""
+    er.async_get(hass).async_get_or_create(
+        "script", "script", "start", suggested_object_id="morning"
+    )
+    calls, _unsure = await _calls(hass, [{"action": "script.start"}])
+
+    assert calls == ["script.morning"]
+
+
+async def test_a_script_renamed_after_the_read_is_called_by_its_new_entity_id(
+    hass: HomeAssistant,
+) -> None:
+    """Test a rename of the called script shows, though the caller is not read again."""
+    calls, _unsure = await _calls(hass, [{"action": "script.start"}])
+    assert calls == ["script.start"]
+
+    er.async_get(hass).async_update_entity(
+        "script.start", new_entity_id="script.morning"
+    )
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [call["id"] for call in reach["calls"]] == ["script.morning"]
+
+
+async def test_an_action_no_script_has_is_gone_though_its_entity_id_is_taken(
+    hass: HomeAssistant,
+) -> None:
+    """Test `script.ghost` calls nothing, also when another script is renamed to that ID.
+
+    Home Assistant names a script's own action after its key: the script
+    renamed to `script.ghost` has the action `script.start`.
+    """
+    er.async_get(hass).async_get_or_create(
+        "script", "script", "start", suggested_object_id="ghost"
+    )
+    await _calls(hass, [{"action": "script.ghost"}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert reach["calls"] == [{"id": "script.ghost", "name": None, "known": False}]
+
+
+async def test_an_action_of_another_kind_in_the_script_domain_is_no_call(
+    hass: HomeAssistant,
+) -> None:
+    """Test an action registered in the script domain by something else calls no script.
+
+    Spook's own, like `script.get_traces`, are known by name. Any other is
+    asked of Home Assistant when answering.
+    """
+    hass.services.async_register("script", "other", lambda _call: None)
+    calls, _unsure = await _calls(
+        hass, [{"action": "script.get_traces"}, {"action": "script.other"}]
+    )
+
+    assert calls == []
+
+
+@pytest.mark.parametrize("action", ["script.run_at", "script.run_in"])
+async def test_a_script_spook_runs_later_is_called(
+    hass: HomeAssistant, action: str
+) -> None:
+    """Test the script `script.run_at` or `script.run_in` targets is called."""
+    calls, _unsure = await _calls(
+        hass, [{"action": action, "target": {"entity_id": "script.start"}}]
+    )
+
+    assert calls == ["script.start"]
+
+
+async def test_a_switched_off_script_removed_from_the_configuration_reads_as_known(
+    hass: HomeAssistant,
+) -> None:
+    """Test today's answer for a script switched off, then removed from YAML.
+
+    A known limit: its registry entry stays switched off, and nothing that
+    is loaded remembers the configuration, so it reads as there.
+    """
+    er.async_get(hass).async_get_or_create(
+        "script",
+        "script",
+        "forgotten",
+        suggested_object_id="forgotten",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    await _calls(hass, [{"action": "script.forgotten"}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [(call["id"], call["known"]) for call in reach["calls"]] == [
+        ("script.forgotten", True)
+    ]
+
+
+async def test_a_script_a_template_targets_is_unsure(hass: HomeAssistant) -> None:
+    """Test `script.turn_on` on a templated target leaves which script open."""
+    calls, unsure = await _calls(
+        hass,
+        [
+            {
+                "action": "script.turn_on",
+                "target": {"entity_id": "{{ 'script.start' }}"},
+            }
+        ],
+    )
+
+    assert calls == []
+    assert unsure == ["calls_worked_out"]
+
+
+@pytest.mark.parametrize(
+    ("action", "worked_out"),
+    [
+        pytest.param("light.turn_{{ 'on' }}", False, id="written out domain"),
+        pytest.param("{{ 'script' }}.start", True, id="templated domain"),
+        pytest.param("script.{{ 'start' }}", True, id="templated script"),
+        pytest.param("SCRIPT.{{ 'start' }}", True, id="templated script in any case"),
+    ],
+)
+async def test_only_a_template_that_may_pick_a_script_is_unsure(
+    hass: HomeAssistant, action: str, *, worked_out: bool
+) -> None:
+    """Test a templated action casts doubt on the calls only when it may be a script.
+
+    A written out domain that is not `script` can never call one.
+    """
+    _calls_made, unsure = await _calls(hass, [{"action": action}])
+
+    assert (unsure == ["calls_worked_out"]) is worked_out
 
 
 async def test_kept_until_a_place_changes(
@@ -1423,6 +1864,65 @@ def test_a_strategy_anywhere_is_drawn_when_opened(
     place = read_dashboard(SimpleNamespace(config=config), "dash", config)
 
     assert place.unsure == unsure
+
+
+async def test_reach_through_an_area_has_the_roles_of_the_steps_that_touch_each(
+    hass: HomeAssistant,
+) -> None:
+    """Test the kitchen's leak sensor starts and checks, its lamp is what it does.
+
+    One automation with a moisture trigger, a moisture condition and
+    `light.turn_off`, all on the kitchen. The kitchen itself has all three.
+    """
+    for domain in ("light", "moisture"):
+        assert await async_setup_component(hass, domain, {})
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+
+    def device(key: str, domain: str, **attributes: Any) -> str:
+        device_id = device_registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("hue", key)}, name=key
+        ).id
+        device_registry.async_update_device(device_id, area_id=kitchen.id)
+        entity_id = entity_registry.async_get_or_create(
+            domain, "hue", key, config_entry=entry, device_id=device_id
+        ).entity_id
+        hass.states.async_set(entity_id, "off", attributes)
+        return device_id
+
+    lamp = device("lamp", "light")
+    leak = device("leak", "binary_sensor", device_class="moisture")
+
+    area = {"area_id": kitchen.id}
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "leak_lights_off",
+                "alias": "Leak lights off",
+                "triggers": [{"trigger": "moisture.detected", "target": area}],
+                "conditions": [{"condition": "moisture.is_detected", "target": area}],
+                "actions": [{"action": "light.turn_off", "target": area}],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+
+    (key,) = async_find_place(usages, "Leak lights off")
+    reach = async_reach(hass, model, usages, key)
+    assert reach["devices"] == {
+        lamp: {"how": [f"area:{kitchen.id}"], "roles": ["does"]},
+        leak: {"how": [f"area:{kitchen.id}"], "roles": ["starts", "checks"]},
+    }
+    assert reach["ways"] == [
+        {"kind": "area", "id": kitchen.id, "roles": ["starts", "checks", "does"]}
+    ]
 
 
 async def test_an_area_reaches_only_what_its_steps_touch(  # pylint: disable=too-many-locals

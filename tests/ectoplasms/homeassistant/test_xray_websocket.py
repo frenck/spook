@@ -16,19 +16,25 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
+from homeassistant.helpers.llm import LLMContext
 from homeassistant.util import dt as dt_util
 import pytest
 
 from custom_components.spook.device_availability import SETTLE_AFTER_START
+from custom_components.spook.ectoplasms.homeassistant.tools.automation_reach import (
+    SpookTool as AutomationReachTool,
+)
 
 from custom_components.spook.xray import (
     async_area,
+    async_get_xray,
     async_focus,
     async_integration_names,
     async_overview,
     async_read_model,
 )
 from custom_components.spook.xray_unreachable import BACK_AFTER
+from custom_components.spook.xray_usage import async_get_xray_usage, async_reach
 from tests.bare_spook_helpers import bare_spook
 
 if TYPE_CHECKING:
@@ -41,6 +47,7 @@ OVERVIEW = "spook/xray/overview"
 AREA = "spook/xray/area"
 FOCUS = "spook/xray/focus"
 IMPACT = "spook/xray/impact"
+REACH = "spook/xray/reach"
 USAGE_COUNTS = "spook/xray/usage_counts"
 SUBSCRIBE = "spook/xray/subscribe"
 
@@ -250,6 +257,114 @@ async def test_who_uses_one_thing(
         response = await _call(client, type=IMPACT, **message)
         assert not response["success"], message
         assert response["error"]["code"] == code, message
+
+
+async def test_what_one_automation_reaches(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test the reach of an automation is the tool's, with roles and the scripts it calls.
+
+    One rule: the command and `spook__automation_reach` answer from the same
+    reading. A script that is gone is called all the same, by its ID.
+    """
+    await set_up_spook()
+    _kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
+    light = (
+        er.async_get(hass)
+        .async_get_or_create(
+            "light",
+            "hue",
+            "lamp",
+            config_entry=hass.config_entries.async_entries("hue")[0],
+            device_id=lamp_id,
+        )
+        .entity_id
+    )
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "wake_up": {"alias": "Wake up", "sequence": []},
+                "again": {
+                    "sequence": [{"action": "script.again"}],
+                },
+            }
+        },
+    )
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "morning",
+                "alias": "Morning",
+                "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                "conditions": [
+                    {"condition": "state", "entity_id": light, "state": "off"}
+                ],
+                "actions": [
+                    {"action": "script.wake_up"},
+                    {"action": "script.gone"},
+                    {
+                        "action": "script.turn_on",
+                        "target": {"entity_id": "script.again"},
+                    },
+                    {"action": "script.{{ states('input_text.which') }}"},
+                ],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=REACH, place="automation.morning")
+    assert response["success"], response
+    reach = response["result"]
+    assert reach["place"]["id"] == "automation.morning"
+    # The script a template picks is not a call: it is unsure.
+    assert reach["place"]["unsure"] == ["calls_worked_out"]
+    assert reach["calls"] == [
+        {"id": "script.again", "name": "again", "known": True},
+        {"id": "script.gone", "name": None, "known": False},
+        {"id": "script.wake_up", "name": "Wake up", "known": True},
+    ]
+    (light_row,) = [row for row in reach["entities"] if row["entity_id"] == light]
+    assert light_row["roles"] == ["checks"]
+    assert reach["devices"][lamp_id] == {"how": ["entity"], "roles": ["checks"]}
+    assert "not_read" in reach
+
+    usages = await async_get_xray_usage(hass).async_usages()
+    model = await async_get_xray(hass).async_index()
+    assert {key: value for key, value in reach.items() if key != "not_read"} == (
+        async_reach(hass, model, usages, ("automation", "automation.morning"))
+    )
+    # pylint: disable-next=protected-access
+    told = await AutomationReachTool()._async_run(  # noqa: SLF001
+        hass,
+        {"automation": "automation.morning", "limit": 10},
+        LLMContext(
+            platform="test",
+            context=None,
+            language=None,
+            assistant=None,
+            device_id=None,
+        ),
+    )
+    assert told.data is not None
+    assert told.data["calls"] == reach["calls"]
+
+    # A script that calls itself is one call, and nothing loops.
+    response = await _call(client, type=REACH, place="script.again")
+    assert response["success"], response
+    assert response["result"]["calls"] == [
+        {"id": "script.again", "name": "again", "known": True}
+    ]
+
+    for place in ("automation.nothing", "light.not_a_place", "nothing"):
+        response = await _call(client, type=REACH, place=place)
+        assert not response["success"], place
+        assert response["error"]["code"] == websocket_api.ERR_NOT_FOUND, place
 
 
 async def test_a_changed_place_ticks_once_somebody_asked(
@@ -544,6 +659,7 @@ async def test_a_moment_known_at_settling_ticks(
         {"type": AREA, "area_id": None},
         {"type": FOCUS, "device_id": "lamp"},
         {"type": IMPACT, "device_id": "lamp"},
+        {"type": REACH, "place": "automation.lamp_on"},
         {"type": USAGE_COUNTS},
         {"type": SUBSCRIBE},
     ],

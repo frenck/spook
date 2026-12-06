@@ -19,7 +19,11 @@ from .template_doubt import (
     UNSURE_WORKED_OUT,
 )
 from .thing_tools import NothingFoundError, ThingNotFoundError, async_find_thing
-from .usage_finding import UNSURE_DRAWN_WHEN_OPENED, UNSURE_NOT_LOADED
+from .usage_finding import (
+    UNSURE_CALLS_WORKED_OUT,
+    UNSURE_DRAWN_WHEN_OPENED,
+    UNSURE_NOT_LOADED,
+)
 from .xray_usage import OFF_DISABLED, OFF_FAILED_TO_LOAD, OFF_SWITCHED_OFF
 
 if TYPE_CHECKING:
@@ -218,6 +222,10 @@ _UNSURE_SAYS: Final = {
         "light, so it may use more than listed."
     ),
     UNSURE_NOT_LOADED: "Home Assistant could not load it, so nothing of it was read.",
+    UNSURE_CALLS_WORKED_OUT: (
+        "A template in it picks an action when it runs, so it may call a "
+        "script not listed."
+    ),
     UNSURE_DRAWN_WHEN_OPENED: (
         "A strategy makes its views when it is opened: only the options of "
         "the strategy were read."
@@ -296,6 +304,7 @@ _UNSURE_SHORT: Final = {
     UNSURE_WORKED_OUT: "works out what it uses when it runs",
     UNSURE_GOES_THROUGH_MANY: "goes through many entities at once",
     UNSURE_NOT_LOADED: "could not be loaded",
+    UNSURE_CALLS_WORKED_OUT: "picks a script when it runs",
     UNSURE_DRAWN_WHEN_OPENED: "drawn when opened",
 }
 

@@ -62,6 +62,7 @@ from .llm_tools import async_on_put_away
 from .repairs import INSPECTION_YIELD_INTERVAL
 from .target_touching import async_touches
 from .usage_finding import (
+    UNSURE_CALLS_WORKED_OUT,
     Place,
     async_sources,
     dashboard_edit_url,
@@ -1451,29 +1452,135 @@ def _async_reached_by_way(
 
 @callback
 def _async_entities_named(
-    hass: HomeAssistant, model: Model, place: Place, how: dict[str, set[str]]
+    hass: HomeAssistant, model: Model, place: Place, how: _HowReached
 ) -> list[dict[str, Any]]:
     """Return the entities a place names, and note their devices in `how`.
 
     `known` says whether Home Assistant has the entity at all: a place can
     name one that is gone. `area` is the room it is in: its own, which can
-    be another than its device's, or else its device's.
+    be another than its device's, or else its device's. `roles` what the
+    place does with it.
     """
     entities: list[dict[str, Any]] = []
     for entity_id in sorted(place.named.get("entity", ())):
         entity = model.entities.get(entity_id)
         device = entity.device_id if entity is not None else None
+        roles = place.roles_of("entity", entity_id)
         entities.append(
             {
                 "entity_id": entity_id,
                 "device": leader_of(model, device) if device else None,
                 "area": entity.area_id if entity is not None else None,
                 "known": entity is not None or hass.states.get(entity_id) is not None,
+                "roles": _in_order(roles),
             }
         )
         if device:
-            how[leader_of(model, device)].add("entity")
+            how.add(leader_of(model, device), "entity", roles)
     return entities
+
+
+@dataclass(slots=True)
+class _HowReached:
+    """How each device a place touches is reached, and what the place does with it."""
+
+    ways_in: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    roles: dict[str, set[Role]] = field(default_factory=lambda: defaultdict(set))
+
+    def add(self, device_id: str, way_in: str, roles: Iterable[Role]) -> None:
+        """Note one way a device is reached, with the roles it is reached for."""
+        self.ways_in[device_id].add(way_in)
+        self.roles[device_id].update(roles)
+
+
+def _in_order(roles: Iterable[Role]) -> list[Role]:
+    """Return roles in the order an answer lists them."""
+    found = set(roles)
+    return [role for role in ROLES if role in found]
+
+
+@callback
+def _async_calls(
+    hass: HomeAssistant, usages: Usages, place: Place
+) -> list[dict[str, Any]]:
+    """Return the scripts a place calls, see `usage_finding._scripts_called`.
+
+    `known` says whether the script is there at all: a place can call one
+    that is gone. One switched off in the entity registry is not read as
+    a place, but it is there, with the name the registry has for it. Only
+    switched off: Home Assistant keeps the entry of a script that is gone.
+    """
+    entity_registry = er.async_get(hass)
+    by_key, gone = _scripts_by_key(hass, place.calls_by_key)
+    # A registry ID likewise, and only one of a script is a call: Home
+    # Assistant refuses one it does not know.
+    by_registry_id = {
+        entry.entity_id
+        for registry_id in place.calls_by_registry_id
+        if (entry := entity_registry.entities.get_entry(registry_id)) is not None
+        and entry.domain == script.DOMAIN
+    }
+    # `entity_id: all` runs every script loaded when it runs, but those its
+    # exclude block takes out.
+    every_script = (
+        {place_id for kind, place_id in usages.places if kind == script.DOMAIN}
+        - place.calls_every_script_but
+        if place.calls_every_script_but is not None
+        else set()
+    )
+
+    called = place.calls | by_key | by_registry_id | every_script
+
+    calls: list[dict[str, Any]] = []
+    for script_id in sorted(called | gone):
+        if script_id not in called:
+            # Whatever has this entity ID now is not the script that
+            # action belonged to.
+            calls.append({"id": script_id, "name": None, "known": False})
+            continue
+
+        called_place = usages.places.get((script.DOMAIN, script_id))
+        switched_off = entity_registry.async_get(script_id)
+        if switched_off is not None and switched_off.disabled_by is None:
+            switched_off = None
+        if called_place is not None:
+            name = called_place.name
+        elif switched_off is not None:
+            name = switched_off.name or switched_off.original_name
+        else:
+            name = None
+        calls.append(
+            {
+                "id": script_id,
+                "name": name,
+                "known": called_place is not None or switched_off is not None,
+            }
+        )
+    return calls
+
+
+@callback
+def _scripts_by_key(
+    hass: HomeAssistant, keys: frozenset[str]
+) -> tuple[set[str], set[str]]:
+    """Return the scripts called by their own action, and those of no script.
+
+    Asked now, by key: its entity may have been renamed since the place was
+    read. An action no script has is gone, by the entity ID it would have,
+    unless something else registered it in the script domain: then it is
+    no script's at all.
+    """
+    entity_registry = er.async_get(hass)
+    found: set[str] = set()
+    gone: set[str] = set()
+    for key in keys:
+        if entity_id := entity_registry.async_get_entity_id(
+            script.DOMAIN, script.DOMAIN, key
+        ):
+            found.add(entity_id)
+        elif not hass.services.has_service(script.DOMAIN, key):
+            gone.add(f"{script.DOMAIN}.{key}")
+    return found, gone
 
 
 @callback
@@ -1482,27 +1589,30 @@ def async_reach(
 ) -> dict[str, Any]:
     """Return everything one automation or script touches, and the hubs those lean on.
 
-    `devices` per thing, saying how it is reached: by its ID, through one
-    of its entities, or through an area, floor or label. `hubs` are the
-    devices those connect through on their way home, with how many of the
-    things touched lean on each.
+    `devices` per thing: `how` it is reached, by its ID, through one of its
+    entities, or through an area, floor or label, and the `roles` of the
+    place there. `calls` are the scripts it calls, each with a reach of its
+    own: what those touch is not merged in here. `hubs` are the devices
+    those it touches connect through on their way home, with how many of
+    the things touched lean on each.
     """
     place = usages.places[key]
-    how: dict[str, set[str]] = defaultdict(set)
+    how = _HowReached()
 
     for device_id in place.named.get("device", ()):
         if device_id in model.devices:
-            how[leader_of(model, device_id)].add("device")
+            how.add(
+                leader_of(model, device_id),
+                "device",
+                place.roles_of("device", device_id),
+            )
 
     entities = _async_entities_named(hass, model, place, how)
 
-    ways = _async_resolve_ways(hass, place)
-    for kind, way_id in ways:
-        reached_devices, _entities = _async_reached_by_way(
-            hass, model, kind, way_id, _async_place_touches(hass, place, kind, way_id)
-        )
-        for device_id in reached_devices:
-            how[leader_of(model, device_id)].add(f"{kind}:{way_id}")
+    way_rows = [
+        _async_reach_way(hass, model, place, how, way)
+        for way in _async_resolve_ways(hass, place)
+    ]
 
     return {
         "place": {
@@ -1512,13 +1622,65 @@ def async_reach(
             "edit_url": place.edit_url,
             "off": _off(hass, place),
             "blueprint": place.blueprint,
-            "unsure": sorted(place.unsure),
+            "unsure": sorted(
+                place.unsure | {UNSURE_CALLS_WORKED_OUT}
+                if place.calls_worked_out
+                else place.unsure
+            ),
         },
         "entities": entities,
-        "devices": {thing: sorted(ways_in) for thing, ways_in in how.items()},
-        "ways": [{"kind": kind, "id": way_id} for kind, way_id in ways],
-        "hubs": _hubs_under(model, how),
+        "devices": {
+            thing: {"how": sorted(ways_in), "roles": _in_order(how.roles[thing])}
+            for thing, ways_in in how.ways_in.items()
+        },
+        "ways": way_rows,
+        "calls": _async_calls(hass, usages, place),
+        "hubs": _hubs_under(model, how.ways_in),
     }
+
+
+@callback
+def _async_reach_way(
+    hass: HomeAssistant,
+    model: Model,
+    place: Place,
+    how: _HowReached,
+    way: tuple[str, str],
+) -> dict[str, Any]:
+    """Note the devices a place reaches through an area, floor or label, and return its row.
+
+    Each device with only the roles whose own steps touch it there, see
+    `_async_way_roles`: a moisture trigger on the kitchen does not start on
+    its lamps. The row has the roles that touch anything there.
+    """
+    kind, way_id = way
+    reached: dict[Touches | None, tuple[set[str], set[str]]] = {}
+
+    def reached_with(touches: Touches | None) -> tuple[set[str], set[str]]:
+        """Return what steps that touch this reach there, worked out once."""
+        if touches not in reached:
+            reached[touches] = _async_reached_by_way(hass, model, kind, way_id, touches)
+        return reached[touches]
+
+    roles = _async_way_roles(
+        hass, place, kind, way_id, lambda touches: any(reached_with(touches))
+    )
+    devices, _entities = reached_with(_async_place_touches(hass, place, kind, way_id))
+    for device_id in devices:
+        how.add(
+            leader_of(model, device_id),
+            f"{kind}:{way_id}",
+            _async_way_roles(
+                hass,
+                place,
+                kind,
+                way_id,
+                lambda touches, device_id=device_id: (
+                    device_id in reached_with(touches)[0]
+                ),
+            ),
+        )
+    return {"kind": kind, "id": way_id, "roles": _in_order(roles)}
 
 
 def _hubs_under(model: Model, things: Iterable[str]) -> dict[str, int]:
