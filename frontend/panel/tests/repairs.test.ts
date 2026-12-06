@@ -511,7 +511,7 @@ describe("the issues of one rule", () => {
     await wrapper.find("[data-only-rule-clear]").trigger("click");
     await flushPromises();
 
-    expect(router.currentRoute.value.fullPath).toBe("/repairs");
+    expect(router.currentRoute.value.fullPath).toBe("/repairs/findings");
     expect(wrapper.find("[data-only-rule]").exists()).toBe(false);
     expect(titles(wrapper, "")).toHaveLength(4);
   });

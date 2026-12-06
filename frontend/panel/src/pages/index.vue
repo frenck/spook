@@ -290,7 +290,7 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
         >
           <UButton
             v-if="state !== 'clear'"
-            to="/repairs"
+            to="/repairs/findings"
             :color="state === 'error' ? 'error' : 'neutral'"
             :variant="state === 'error' ? 'solid' : 'outline'"
             icon="i-mdi-wrench-outline"
@@ -371,7 +371,7 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
     >
       <!-- Untidy is not urgent: only what needs you soon gets a colour. -->
       <RouterLink
-        to="/repairs"
+        to="/repairs/findings"
         class="flex items-center gap-2 px-5 py-4 text-sm text-highlighted transition-colors hover:bg-muted"
         data-found
       >
@@ -398,7 +398,7 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
       </RouterLink>
       <RouterLink
         v-if="rulesReady && attention > 0"
-        :to="{ path: '/rules', query: { filter: 'attention' } }"
+        :to="{ path: '/repairs/checks', query: { filter: 'attention' } }"
         class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-warning transition-colors hover:bg-muted"
         data-attention
       >
@@ -408,7 +408,7 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
       </RouterLink>
       <RouterLink
         v-if="rulesReady"
-        to="/rules"
+        to="/repairs/checks"
         class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-muted transition-colors hover:bg-muted hover:text-highlighted"
         data-rules-on
       >

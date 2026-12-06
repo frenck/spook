@@ -109,8 +109,8 @@ _CATEGORY_PAGES: Final = {
     "helpers": "/config/helpers",
 }
 
-# Where the items of the sidebar are changed: Spook's own Sidebar page.
-_SIDEBAR_PAGE: Final = f"/{PANEL_URL_PATH}/sidebar"
+# Where the items of the sidebar are changed: the Sidebar section in Settings.
+_SIDEBAR_PAGE: Final = f"/{PANEL_URL_PATH}/settings?section=sidebar"
 
 
 @dataclass(frozen=True, slots=True)

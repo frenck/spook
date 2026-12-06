@@ -47,6 +47,7 @@ declare module 'vue' {
     SidebarItemDialog: typeof import('./src/components/SidebarItemDialog.vue')['default']
     SidebarOwnItems: typeof import('./src/components/SidebarOwnItems.vue')['default']
     SidebarRow: typeof import('./src/components/SidebarRow.vue')['default']
+    SidebarSettings: typeof import('./src/components/SidebarSettings.vue')['default']
     SidebarShortcutDialog: typeof import('./src/components/SidebarShortcutDialog.vue')['default']
     SpookGhost: typeof import('./src/components/SpookGhost.vue')['default']
     StarAsk: typeof import('./src/components/StarAsk.vue')['default']

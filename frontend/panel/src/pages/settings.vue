@@ -1,19 +1,29 @@
 <script setup lang="ts">
 /**
- * Settings: what you can switch about Spook, in three parts. Spook's own
+ * Settings: what you can switch about Spook, in four parts. Spook's own
  * settings and what it skips hold for everybody, This browser for the
  * browser the panel is open in alone.
  *
  * A link can open on a part, like `/settings?section=skipped`. The old
  * Exclusions and This browser tabs land there too.
  */
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from "vue";
+import {
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import BrowserSettings from "../components/BrowserSettings.vue";
 import ExclusionList from "../components/ExclusionList.vue";
 import OwnSettings from "../components/OwnSettings.vue";
+import SidebarSettings from "../components/SidebarSettings.vue";
 import SettingsSection from "../components/SettingsSection.vue";
+import { SETTINGS, useSpookSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
+
+provide(SETTINGS, useSpookSettings());
 
 const t = useStrings();
 const route = useRoute();
@@ -22,6 +32,7 @@ const router = useRouter();
 const SECTIONS = [
   { key: "spook", icon: "i-mdi-cog-outline" },
   { key: "skipped", icon: "i-mdi-ghost-off-outline" },
+  { key: "sidebar", icon: "i-mdi-page-layout-sidebar-left" },
   { key: "browser", icon: "i-mdi-tablet-dashboard" },
 ] as const;
 
@@ -145,6 +156,14 @@ const jump = (section: Section, event: MouseEvent) => {
         :intro="t('settings_page.sections.skipped.intro')"
       >
         <ExclusionList />
+      </SettingsSection>
+
+      <SettingsSection
+        section="sidebar"
+        :title="t('settings_page.sections.sidebar.title')"
+        :intro="t('sidebar_page.intro')"
+      >
+        <SidebarSettings />
       </SettingsSection>
 
       <SettingsSection

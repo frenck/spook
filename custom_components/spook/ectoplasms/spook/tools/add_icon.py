@@ -69,7 +69,7 @@ class SpookTool(AbstractSpookTool):
         "the licence. Spook cleans either like an upload in its panel: strokes become "
         "outlines, transforms are applied, colors go, it is fitted to the "
         "grid. The answer says what was changed or guessed, so tell the user, "
-        "and point them to the Icons tab of Spook's panel to see it. Never "
+        "and point them to Tools > Icons in Spook's panel to see it. Never "
         "replaces an icon: a name that is taken is refused. Text, dashed "
         "lines and anything from outside the file are refused too. Drawn "
         "right away; the icon picker lists it after a reload of the page."

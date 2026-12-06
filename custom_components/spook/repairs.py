@@ -2767,7 +2767,7 @@ class UnusableIconFileFixFlow(_RemoveOrIgnoreFixFlow):
             reason="clean_up",
             description_placeholders={
                 "file": file,
-                "url": f"/spook/icons?clean={quote(file)}",
+                "url": f"/spook/tools/icons?clean={quote(file)}",
             },
         )
 

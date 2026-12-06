@@ -99,13 +99,13 @@ const overviewAsks = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
   ).length;
 
 describe("X-ray in Spook's panel", () => {
-  it("is a tab, right after Things", async () => {
+  it("is a tab, right after Repairs", async () => {
     const { hass } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/");
 
     const tabs = wrapper.findAll("[role=tab]").map((tab) => tab.text());
-    const things = tabs.findIndex((tab) => tab.includes("shell.tabs.things"));
-    expect(tabs[things + 1]).toContain("shell.tabs.xray");
+    const repairs = tabs.findIndex((tab) => tab.includes("shell.tabs.repairs"));
+    expect(tabs[repairs + 1]).toContain("shell.tabs.xray");
   });
 
   it("gives the page all the room under the tabs, without the greeting", async () => {
@@ -142,7 +142,7 @@ describe("X-ray in Spook's panel", () => {
     tab("repairs").focus();
     await settled();
 
-    expect(router.currentRoute.value.path).toBe("/repairs");
+    expect(router.currentRoute.value.path).toBe("/repairs/findings");
     expect(document.activeElement).toBe(tab("repairs"));
   });
 

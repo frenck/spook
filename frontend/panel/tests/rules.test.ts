@@ -453,7 +453,7 @@ describe("the rules on Overview", () => {
     expect(line.text()).toBe(
       '<component.spook.config_panel.rules_page.summary {"on":2,"total":3}>',
     );
-    expect(line.attributes("href")).toBe("/rules");
+    expect(line.attributes("href")).toBe("/repairs/checks");
   });
 });
 
@@ -501,7 +501,7 @@ describe("one rule only", () => {
     await wrapper.find("[data-only-rule-clear]").trigger("click");
     await flushPromises();
 
-    expect(router.currentRoute.value.fullPath).toBe("/rules");
+    expect(router.currentRoute.value.fullPath).toBe("/repairs/checks");
     expect(wrapper.findAll("[data-rule]")).toHaveLength(3);
   });
 });

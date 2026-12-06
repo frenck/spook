@@ -6,12 +6,12 @@
  */
 import PanelCard from "./PanelCard.vue";
 import SettingSwitchRow from "./SettingSwitchRow.vue";
-import { useSpookSettings } from "../composables/settings";
+import { usePageSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 import { GHOST_ICON, XRAY_ICON } from "../spook-icons";
 
 const t = useStrings();
-const { settings, problem, update } = useSpookSettings();
+const { settings, problem, update } = usePageSettings();
 </script>
 
 <template>

@@ -9,11 +9,11 @@ import SettingIconRow from "./SettingIconRow.vue";
 import SettingNumberRow from "./SettingNumberRow.vue";
 import SettingSwitchRow from "./SettingSwitchRow.vue";
 import SettingTextRow from "./SettingTextRow.vue";
-import { useSpookSettings } from "../composables/settings";
+import { usePageSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
 const t = useStrings();
-const { settings, problem, update, heard } = useSpookSettings();
+const { settings, problem, update, heard } = usePageSettings();
 </script>
 
 <template>

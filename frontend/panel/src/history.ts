@@ -5,7 +5,7 @@
  * address of its own: whatever the iframe keeps is gone when Home Assistant
  * makes it again, on a reload or after the panel was away for a while. The
  * main window's URL is what survives, and what back and forward move
- * through. So the page lives there, `/spook/rules`, and the panel follows it.
+ * through. So the page lives there, `/spook/repairs/checks`, and the panel follows it.
  *
  * The same panel has a second door, X-ray's own item in the sidebar, at
  * `/xray`. Behind it the panel shows X-ray alone, at its own address, so
@@ -43,7 +43,7 @@ export const createHomeAssistantHistory = (
 ): HomeAssistantHistory => {
   const ownAddress = inside !== "/";
 
-  /** The panel's page in the main window's URL, like `/rules?rule=x`. */
+  /** The panel's page in the main window's URL, like `/repairs/checks?rule=x`. */
   const current = (): string | undefined => {
     const { pathname, search } = mainWindow.location;
     if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) {
@@ -75,7 +75,7 @@ export const createHomeAssistantHistory = (
   };
 
   // An href as the main window has it, so opening a link in a new tab lands
-  // right: `/spook/rules`, or `/xray` behind X-ray's door.
+  // right: `/spook/repairs/checks`, or `/xray` behind X-ray's door.
   const history = createMemoryHistory(
     ownAddress ? prefix.slice(0, -inside.length) : prefix,
   );

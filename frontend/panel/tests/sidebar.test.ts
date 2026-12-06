@@ -1041,7 +1041,7 @@ describe("Spook's own items", () => {
     const { hass } = homeAssistant();
     const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
 
-    const first = wrapper.find("section");
+    const first = wrapper.find('[data-section="sidebar"] section');
     expect(first.attributes()).toHaveProperty("data-own-items");
     expect(spook(wrapper).attributes("aria-checked")).toBe("true");
     expect(xray(wrapper).attributes("aria-checked")).toBe("true");

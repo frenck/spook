@@ -12,7 +12,13 @@ import {
   type SpookSettings,
 } from "@spook/shared/websocket/settings-subscribe";
 import { updateSpookSettings } from "@spook/shared/websocket/settings-update";
-import { onScopeDispose, ref, shallowRef } from "vue";
+import {
+  inject,
+  onScopeDispose,
+  ref,
+  shallowRef,
+  type InjectionKey,
+} from "vue";
 import { useHass } from "../hass";
 import { problemOf, RETRY_AFTER, type RulesProblem } from "./rules";
 
@@ -198,3 +204,8 @@ export const useSpookSettings = () => {
 
   return { settings, problem, busy, update, heard };
 };
+
+// The Settings page shares one subscription across its sections.
+export const SETTINGS: InjectionKey<ReturnType<typeof useSpookSettings>> =
+  Symbol("settings");
+export const usePageSettings = () => inject(SETTINGS, useSpookSettings, true);

@@ -161,7 +161,7 @@ const change = async (issue: RepairsIssue, ignore: boolean) => {
       <OnlyRuleBar
         v-if="onlyRule"
         :rule="onlyRule"
-        everything="/repairs"
+        everything="/repairs/findings"
         :label="t('rule_filter.all_repairs')"
       />
       <PanelCard

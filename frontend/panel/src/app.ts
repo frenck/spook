@@ -3,7 +3,7 @@ import ui from "@nuxt/ui/vue-plugin";
 import type { HomeAssistant } from "@spook/shared/hass";
 import { createApp, ref, shallowRef } from "vue";
 import { createRouter, createWebHashHistory } from "vue-router";
-import { routes } from "vue-router/auto-routes";
+import { routes } from "./routes";
 import App from "./App.vue";
 import { DOOR, HASS, NARROW, PORTAL, type Door } from "./hass";
 import { createHomeAssistantHistory } from "./history";

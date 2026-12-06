@@ -72,7 +72,7 @@ export type UsageWay =
 
 export const wayToUsage = (usage: IconUsage): UsageWay | undefined => {
   if (usage.kind === "sidebar") {
-    return { panel: "/sidebar" };
+    return { panel: "/settings?section=sidebar" };
   }
 
   if (!usage.edit_url) {

@@ -372,7 +372,7 @@ async def test_the_repair_offers_to_clean_up(
     assert result["reason"] == "clean_up"
     assert result["description_placeholders"] == {
         "file": "Heat Pump.svg",
-        "url": "/spook/icons?clean=Heat%20Pump.svg",
+        "url": "/spook/tools/icons?clean=Heat%20Pump.svg",
     }
     # Nothing changed: the panel does that, after a look.
     assert (folder / "Heat Pump.svg").read_text() == _STROKED

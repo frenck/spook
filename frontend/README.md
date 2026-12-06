@@ -161,8 +161,9 @@ icon there can have a `viewBox` of its own: a chunk's value is then
 
 ### A panel page
 
-One `.vue` file in `panel/src/pages/`. The file name is the route:
-`pages/repairs.vue` is `/repairs`, `pages/index.vue` is `/`. Nuxt UI's
+One `.vue` file in `panel/src/pages/`. By default the file name is the route.
+`pages/index.vue` is `/`. In `panel/src/routes.ts`, pages that moved get
+their new address and their old address redirects there. Nuxt UI's
 components (`UButton`, `UCard`) and composables (`useToast`) are there
 without importing them. What comes from `vue` and `vue-router` is imported
 as usual.

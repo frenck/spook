@@ -177,7 +177,7 @@ describe("saveFile", () => {
   });
 });
 
-describe("the export on the things page", () => {
+describe("the export under Tools", () => {
   it("asks for the rows on a press, and saves the file", async () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:spook/file");
     vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
@@ -190,7 +190,7 @@ describe("the export on the things page", () => {
     const { hass, state, callWS } = homeAssistant();
     state.inventory = { devices: [device()], entities: [entity()] };
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, "/tools/export");
     expect(wrapper.find("[data-inventory]").exists()).toBe(true);
 
     await wrapper.find('[data-inventory-format="devices"]').trigger("click");
@@ -207,7 +207,7 @@ describe("the export on the things page", () => {
     const { hass, state } = homeAssistant();
     state.refuseInventory = { code: "unknown_error", message: "Broken" };
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, "/tools/export");
     await wrapper.find('[data-inventory-format="json"]').trigger("click");
     await flushPromises();
 
@@ -235,7 +235,7 @@ describe("the export on the things page", () => {
     const { hass, state, callWS } = homeAssistant();
     state.refuseInventory = { code: "not_loaded", message: "Spook went" };
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, "/tools/export");
     const button = () => wrapper.find('[data-inventory-format="json"]');
     await button().trigger("click");
     await flushPromises();
@@ -277,7 +277,7 @@ describe("the export on the things page", () => {
         ([message]) => message.type === "spook/inventory/list",
       ).length;
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, "/tools/export");
     await wrapper.find('[data-inventory-format="json"]').trigger("click");
     await flushPromises();
     // A toast closes itself after a few seconds: look as it comes.
@@ -307,7 +307,7 @@ describe("the export on the things page", () => {
     const { hass, state, callWS } = homeAssistant();
     state.refuseInventory = { code: "not_loaded", message: "Spook went" };
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, "/tools/export");
     await wrapper.find('[data-inventory-format="json"]').trigger("click");
     await flushPromises();
     wrapper.unmount();
@@ -325,7 +325,7 @@ describe("the export on the things page", () => {
     const { hass, state } = homeAssistant();
     state.refuseHappiness = { code: "not_loaded", message: "Spook went" };
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, "/tools/export");
 
     expect(wrapper.find("[data-inventory]").exists()).toBe(true);
   });
