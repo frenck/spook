@@ -8,7 +8,10 @@
  * itself, with `spook/local_icons/inspect`: it lists them also where
  * nothing draws them on a dashboard, and says which files are no icon.
  */
-import type { LocalIcon } from "@spook/shared/websocket/local-icons-list";
+import type {
+  LocalIcon,
+  LocalIconOrigin,
+} from "@spook/shared/websocket/local-icons-list";
 import {
   searchIcons,
   type IconDrawing,
@@ -34,6 +37,8 @@ export interface BrowsedIcon extends IconOption {
   drawn?: IconDrawing;
   /** The names a `my:` icon had before, which still draw it. */
   aliases?: string[];
+  /** Where a `my:` icon came from, for one taken from another set. */
+  origin?: LocalIconOrigin;
 }
 
 /** A set, and how many icons it has. */
@@ -46,6 +51,7 @@ const browsed = (
   option: IconOption,
   drawn?: IconDrawing,
   aliases?: string[],
+  origin?: LocalIconOrigin,
 ): BrowsedIcon => {
   const split = option.icon.indexOf(":");
   return {
@@ -54,6 +60,7 @@ const browsed = (
     name: option.icon.slice(split + 1),
     ...(drawn ? { drawn } : {}),
     ...(aliases?.length ? { aliases } : {}),
+    ...(origin ? { origin } : {}),
   };
 };
 
@@ -65,12 +72,14 @@ export const browsedIcons = (
   options: readonly IconOption[],
   local: readonly LocalIcon[],
 ): BrowsedIcon[] => [
-  ...local.map(({ name, path, secondaryPath, viewBox, keywords, aliases }) =>
-    browsed(
-      { icon: `${LOCAL_PREFIX}:${name}`, keywords: keywords ?? [] },
-      { path, viewBox, ...(secondaryPath ? { secondaryPath } : {}) },
-      aliases,
-    ),
+  ...local.map(
+    ({ name, path, secondaryPath, viewBox, keywords, aliases, origin }) =>
+      browsed(
+        { icon: `${LOCAL_PREFIX}:${name}`, keywords: keywords ?? [] },
+        { path, viewBox, ...(secondaryPath ? { secondaryPath } : {}) },
+        aliases,
+        origin,
+      ),
   ),
   ...options.map((option) => browsed(option)),
 ];

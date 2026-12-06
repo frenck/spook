@@ -36,12 +36,17 @@ from homeassistant.util.hass_dict import HassKey
 
 from .local_icons import (
     ALIASES,
+    AUTHOR,
     DATA_LOCAL_ICONS,
+    HREF,
     KEYWORDS,
+    LICENSE,
     LOCAL_ICONS_FOLDER,
     MAX_FILE_SIZE,
     MAX_ICONS,
     METADATA,
+    SOURCE,
+    IconOrigin,
     LocalIcon,
     LocalIcons,
     UnusableIconError,
@@ -216,6 +221,33 @@ def _set_words(svg: ET.Element, name: str, words: tuple[str, ...]) -> None:
     _append(_metadata(svg), element)
 
 
+def _set_text(
+    svg: ET.Element, name: str, text: str | None, link: str | None = None
+) -> None:
+    """Put one line of text in the `<metadata>`, with a link, or take it out."""
+    for metadata in svg:
+        if not _named(metadata, METADATA):
+            continue
+        for element in list(metadata):
+            if _named(element, name):
+                metadata.remove(element)
+    if not text:
+        return
+
+    element = _new(svg, name)
+    element.text = text
+    if link:
+        element.set(HREF, link)
+    _append(_metadata(svg), element)
+
+
+def _set_origin(svg: ET.Element, origin: IconOrigin) -> None:
+    """Put where an icon came from in the `<metadata>`."""
+    _set_text(svg, SOURCE, origin.source)
+    _set_text(svg, LICENSE, origin.license, origin.license_url)
+    _set_text(svg, AUTHOR, origin.author, origin.author_url)
+
+
 def _drop_empty_metadata(svg: ET.Element) -> None:
     """Take out a `<metadata>` that holds nothing anymore."""
     for metadata in list(svg):
@@ -228,12 +260,17 @@ def _drop_empty_metadata(svg: ET.Element) -> None:
 
 
 def with_words(
-    content: bytes, *, keywords: Iterable[str], aliases: Iterable[str]
+    content: bytes,
+    *,
+    keywords: Iterable[str],
+    aliases: Iterable[str],
+    origin: IconOrigin | None = None,
 ) -> bytes:
     """Return the content of an SVG file, with these keywords and old names.
 
     What was there of either is replaced. Without any, the element goes,
-    and a `<metadata>` left empty with it. Everything else stays.
+    and a `<metadata>` left empty with it. Where the icon came from is only
+    written when given. Everything else stays.
 
     Raises `UnusableIconError` for content that is no XML, the same way
     `parse_icon` would.
@@ -251,6 +288,8 @@ def with_words(
 
     _set_words(svg, KEYWORDS, keywords)
     _set_words(svg, ALIASES, aliases)
+    if origin is not None:
+        _set_origin(svg, origin)
     _drop_empty_metadata(svg)
     _with_prefixes(svg, namespaces)
 

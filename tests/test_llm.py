@@ -445,6 +445,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__search_catalog",
         "spook__catalog_detail",
         "spook__search_icons",
+        "spook__search_iconify",
         "spook__add_icon",
         "spook__update_my_icon",
         "spook__list_categories",
@@ -532,7 +533,10 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     for tool in tools.values():
         assert tool.name.startswith(f"{DOMAIN}__")
         assert tool.integration == DOMAIN
-        assert not tool.annotations.open_world
+
+    # Only these reach outside the house: to Iconify, on the internet.
+    reaching_out = {name for name, tool in tools.items() if tool.annotations.open_world}
+    assert reaching_out == {"spook__search_iconify", "spook__add_icon"}
 
     writers = {name for name, tool in tools.items() if not tool.annotations.read_only}
     assert writers == {
