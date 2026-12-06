@@ -424,7 +424,7 @@ watch(
                 </ol>
               </nav>
               <!-- On a phone it would leave no room for the house: the
-                   side under the picture says the same. -->
+                   side under the picture shows it instead. -->
               <XrayPlaceStrip
                 class="xray-float pointer-events-auto max-sm:hidden"
                 :reading="reading"
@@ -593,6 +593,11 @@ watch(
       >
         <template #head>
           <XrayPlaceHead :place="reach.place" :ran="ran" :reaches="reaches" />
+          <XrayPlaceStrip
+            class="xray-float mt-4 sm:hidden"
+            :reading="reading"
+            data-xray-place-side-strip
+          />
         </template>
       </XrayPlaceSide>
     </div>

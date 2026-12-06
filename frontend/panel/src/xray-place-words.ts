@@ -100,7 +100,8 @@ export const ghostSentence = (
 ): string => {
   const touched = reading.devices.length + reading.outside.length;
   const busiest = reading.hubs[0];
-  if (touched === 0) {
+  // Helpers and other things without a device are named too, so not nothing.
+  if (touched === 0 && reading.loose.length === 0) {
     return t("xray.uses.place.say.nothing");
   }
   if (!busiest) {

@@ -314,6 +314,8 @@ describe("one automation or script under the Who uses it lens", () => {
     expect(bedroom.find("[data-xray-place-share]").text()).toContain(
       '"count":2,"of":3',
     );
+    // A screen reader hears the share too: the header is for the eye.
+    expect(bedroom.attributes("aria-label")).toContain('"count":2,"of":3');
     // Marks per role: the remote starts it.
     expect(
       bedroom
@@ -361,8 +363,22 @@ describe("one automation or script under the Who uses it lens", () => {
     expect(corner.find("[data-xray-corner-share]").text()).toContain(
       'xray.uses.place.share {"count":0,"of":1}',
     );
+    // A screen reader hears its share, not how many the home has there.
+    expect(corner.attributes("aria-label")).toContain(
+      'xray.uses.place.share {"count":0,"of":1}',
+    );
     // It touches none of them: faded, like a room it does not come to.
     expect(corner.attributes("data-faded")).toBe("");
     expect(corner.text()).not.toContain("xray.corner.give");
+  });
+
+  it("keeps what starts it, checks and changes in the side, for a phone without the strip on the picture", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    const strip = wrapper.find("[data-xray-place-side-strip]");
+    expect(strip.exists()).toBe(true);
+    expect(strip.text()).toContain("Remote");
   });
 });

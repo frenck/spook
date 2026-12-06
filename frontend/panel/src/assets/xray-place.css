@@ -102,7 +102,13 @@
 
 /* With a readable picture, its small words grow to what reads at rest. */
 .xray-canvas[data-readable]
-  :is(.xray-rail, .xray-rail small, .xray-head small, [data-xray-small]) {
+  :is(
+    .xray-rail,
+    .xray-rail small,
+    .xray-head,
+    .xray-head small,
+    [data-xray-small]
+  ) {
   font-size: 13px;
 }
 

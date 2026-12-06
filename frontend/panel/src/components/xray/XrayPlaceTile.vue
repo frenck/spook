@@ -28,9 +28,18 @@ const t = useStrings();
 
 const area = computed(() => props.tile.area);
 
-// What a screen reader hears: the room, then what happens there.
+// What a screen reader hears: the room, how much of it, then what happens
+// there.
+const share = computed(() =>
+  props.room
+    ? t("xray.uses.place.share", {
+        count: props.room.devices.length,
+        of: props.room.of,
+      })
+    : undefined,
+);
 const label = computed(() =>
-  [area.value.name, props.floor, props.tile.say]
+  [area.value.name, props.floor, share.value, props.tile.say]
     .filter((part) => part !== undefined && part !== "")
     .join(". "),
 );
@@ -66,12 +75,7 @@ const label = computed(() =>
         class="ms-auto shrink-0 ps-1 text-[13px] text-(--xray-muted)"
         data-xray-place-share
       >
-        {{
-          t("xray.uses.place.share", {
-            count: room.devices.length,
-            of: room.of,
-          })
-        }}
+        {{ share }}
       </span>
     </span>
 

@@ -178,7 +178,12 @@ const {
   canZoomOut,
   handlers,
   onClickCapture,
-} = usePanZoom(box, size, props.readable ? { fit: readableView } : {});
+} = usePanZoom(
+  box,
+  size,
+  // The top goes along: when what floats over it grows, it refits.
+  props.readable ? { fit: readableView, top: () => props.readable?.top } : {},
+);
 
 /** The room the page has with `readable`, and how it shows at rest. */
 const atRest = computed(() => {
@@ -311,7 +316,8 @@ const right = computed(() => {
 
 /**
  * Moves the picture left just far enough to show the next room on the
- * right whole, never past its start.
+ * right whole, never past its start. A room wider than the box shows its
+ * start first, its end on the next press, like More below.
  */
 const showRight = () => {
   const next = right.value[0];
@@ -319,10 +325,13 @@ const showRight = () => {
   if (next === undefined) {
     return;
   }
+
   const { x, scale } = view.value;
   const start = x + next.x * scale;
   const end = x + (next.x + next.width) * scale;
-  panBy(-Math.min(end - (width - FIT_MARGIN), start - FIT_MARGIN), 0);
+  const toItsEnd = end - (width - FIT_MARGIN);
+  const toItsStart = start - FIT_MARGIN;
+  panBy(-(toItsStart > 0.5 ? Math.min(toItsEnd, toItsStart) : toItsEnd), 0);
 };
 
 /** Moves the picture up just far enough to show the next room whole. */
@@ -559,7 +568,10 @@ const place = (box: {
         class="xray-corner absolute flex flex-col"
         :style="place(layout.corner)"
         :aria-label="
-          cornerLabel ?? t('xray.corner.label', { count: home.noRoom.length })
+          cornerLabel ??
+          (cornerShare
+            ? `${t('xray.corner.title')}. ${cornerShare.text}`
+            : t('xray.corner.label', { count: home.noRoom.length }))
         "
         :data-faded="cornerShare?.faded ? '' : undefined"
         :data-beyond="beyond.has(CORNER) ? '' : undefined"
@@ -624,6 +636,7 @@ const place = (box: {
         <p
           v-if="layout.looseHead.beside"
           class="mt-1 text-xs leading-snug text-(--xray-dimmed)"
+          data-xray-small
         >
           {{ t(`xray.loose.${layout.shape}`) }}
         </p>

@@ -282,6 +282,15 @@ describe("its words", () => {
     expect(ghostSentence(empty, (hub) => hub.id, t)).toBe(
       "xray.uses.place.say.nothing",
     );
+    // Only a helper, no device: something it names, so not nothing.
+    const helperOnly = readPlace(
+      reach({ devices: {}, hubs: {} }),
+      overview(),
+      entityName,
+    );
+    expect(ghostSentence(helperOnly, (hub) => hub.id, t)).toBe(
+      "xray.uses.place.say.no_hub",
+    );
   });
 
   it("says every device, not most, when all it touches talks through one hub", () => {
