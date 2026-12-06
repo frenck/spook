@@ -13,7 +13,7 @@ import asyncio
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.helpers import (
@@ -789,6 +789,38 @@ async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
 
     assert calls == calls_made
     assert (unsure == ["calls_worked_out"]) is worked_out
+
+
+_START: Final = {"action": "script.start"}
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        pytest.param(
+            {"choose": [{"conditions": [], "sequence": [_START]}]}, id="choose"
+        ),
+        pytest.param({"choose": [], "default": [_START]}, id="choose default"),
+        pytest.param({"if": [], "then": [_START]}, id="if then"),
+        pytest.param(
+            {"if": [], "then": [{"delay": 1}], "else": [_START]}, id="if else"
+        ),
+        pytest.param({"parallel": [{"delay": 1}, _START]}, id="parallel"),
+        pytest.param({"repeat": {"count": 2, "sequence": [_START]}}, id="repeat"),
+        pytest.param({"sequence": [_START]}, id="sequence"),
+        pytest.param(
+            {"if": [], "then": [{"parallel": [{"sequence": [_START]}]}]},
+            id="nested",
+        ),
+    ],
+)
+async def test_a_script_called_inside_another_step_is_called(
+    hass: HomeAssistant, step: dict[str, Any]
+) -> None:
+    """Test a call held by a choose, if, parallel, repeat or sequence is read too."""
+    calls, _unsure = await _calls(hass, [step])
+
+    assert calls == ["script.start"]
 
 
 async def test_a_script_switched_off_in_the_registry_is_still_known(
