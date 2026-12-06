@@ -45,7 +45,12 @@ _NOT_WHAT_WAS_SHOWN: Final = (
 
 def _in_use(domain: str, path: str, used_by: list[dict[str, str]]) -> ToolResult:
     """Return why a blueprint something is made from stays, and what uses it."""
-    names = ", ".join(user["entity_id"] for user in used_by)
+    names = ", ".join(
+        f"{user['entity_id']} (written as {user['written_as']})"
+        if "written_as" in user
+        else user["entity_id"]
+        for user in used_by
+    )
     return error(
         f"blueprints/{domain}/{path} is in use, by {names}. Home Assistant "
         "does not delete a blueprint that is in use, and neither does Spook. "

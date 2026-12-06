@@ -45,6 +45,61 @@ async def test_delete_is_refused_while_in_use(
     assert blueprint_file(hass, "script", IMPORTED_PATH).exists()
 
 
+async def test_delete_is_refused_for_a_path_written_another_way(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test one that writes the path another way holds a delete back too.
+
+    Home Assistant finds the same file for it, but compares the path as
+    written, so it would let the blueprint go.
+    """
+    saved = await call(
+        hass,
+        "spook__save_config",
+        hass_admin_user,
+        kind="automation",
+        config={
+            "alias": "Attic light",
+            "use_blueprint": {
+                "path": f"./{UNUSED_PATH}",
+                "input": {
+                    "motion_entity": "binary_sensor.attic",
+                    "light_target": "light.attic",
+                },
+            },
+        },
+        save_anyway=True,
+    )
+    assert not saved.error, saved.data
+    assert hass.states.get("automation.attic_light").state == "on"
+
+    result = await call(
+        hass, _DELETE, hass_admin_user, domain="automation", path=UNUSED_PATH
+    )
+
+    assert result.error
+    assert (
+        f"automation.attic_light (written as ./{UNUSED_PATH})" in result.data["error"]
+    )
+    assert blueprint_file(hass, "automation", UNUSED_PATH).exists()
+
+    overwrite = await call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        yaml=UNUSED.replace("default: 120", "default: 60"),
+        path=UNUSED_PATH,
+        overwrite=True,
+    )
+    assert overwrite.data["used_by"] == [
+        {
+            "entity_id": "automation.attic_light",
+            "name": "Attic light",
+            "written_as": f"./{UNUSED_PATH}",
+        }
+    ]
+
+
 async def test_delete_previews_then_deletes_once_confirmed(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:

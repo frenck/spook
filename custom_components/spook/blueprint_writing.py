@@ -14,15 +14,10 @@ import os
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from homeassistant.components.automation import (
-    DOMAIN as AUTOMATION_DOMAIN,
-    automations_with_blueprint,
-)
+from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.blueprint import DOMAIN as BLUEPRINT_DOMAIN
-from homeassistant.components.script import (
-    DOMAIN as SCRIPT_DOMAIN,
-    scripts_with_blueprint,
-)
+from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 if TYPE_CHECKING:
     from homeassistant.components.blueprint import DomainBlueprints
@@ -89,23 +84,41 @@ def read_text(file: Path) -> str | None:
         return None
 
 
+def _same_file(path: str) -> str:
+    """Return a blueprint path the way Home Assistant finds its file.
+
+    Home Assistant normalizes a path to find the file, so `./frenck/a.yaml`
+    and `frenck//a.yaml` are the file of `frenck/a.yaml`. What uses a
+    blueprint it compares as written, though.
+    """
+    return str(PurePosixPath(path))
+
+
 def users(hass: HomeAssistant, domain: str, path: str) -> list[dict[str, str]]:
     """Return the automations or scripts made from this blueprint.
 
     What Home Assistant itself asks before it deletes one: the ones loaded
-    now. Each with its name, so the person knows which one it is.
+    now. Each with its name, so the person knows which one it is. Unlike
+    Home Assistant, also the ones that write the path another way: they
+    need the same file. Those say how they write it.
     """
-    found = (
-        automations_with_blueprint(hass, path)
-        if domain == AUTOMATION_DOMAIN
-        else scripts_with_blueprint(hass, path)
-    )
+    component = hass.data.get(DATA_INSTANCES, {}).get(domain)
+    if component is None:
+        return []
 
+    wanted = _same_file(path)
     named: list[dict[str, str]] = []
-    for entity_id in sorted(found):
-        user = {"entity_id": entity_id}
-        if (state := hass.states.get(entity_id)) is not None:
+    for entity in sorted(component.entities, key=lambda entity: entity.entity_id):
+        if (written := entity.referenced_blueprint) is None:
+            continue
+        if _same_file(written) != wanted:
+            continue
+
+        user = {"entity_id": entity.entity_id}
+        if (state := hass.states.get(entity.entity_id)) is not None:
             user["name"] = state.name
+        if written != path:
+            user["written_as"] = written
         named.append(user)
     return named
 
