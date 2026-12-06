@@ -17,16 +17,18 @@
     },
     {
       "id": "intro",
-      "hash": "8880e9e76668b5d4",
-      "source": "25c0746731121042",
+      "hash": "f03ccee795ed776a",
+      "source": "7a7d9629645c8869",
       "glossary": {
         "action": "动作",
+        "AI agent": "AI 智能体",
         "automation": "自动化",
         "integration": "集成",
+        "tools": "工具",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",
@@ -41,8 +43,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "11db0179ceb5b53f",
-      "source": "c7a70552cab8b501",
+      "hash": "29e90259fb69f938",
+      "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "添加动作",
         "Response variable": "响应变量",
@@ -74,7 +76,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-backups",
@@ -117,8 +119,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "b9ae54920aee16ae",
-      "source": "7248e5da8088a82a",
+      "hash": "8d8a8d407c9361c1",
+      "source": "069fdb6a998a589d",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -153,7 +155,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "create-manual-backup",

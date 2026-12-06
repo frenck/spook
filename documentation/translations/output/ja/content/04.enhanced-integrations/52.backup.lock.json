@@ -17,16 +17,18 @@
     },
     {
       "id": "intro",
-      "hash": "8464039cc7bc127b",
-      "source": "25c0746731121042",
+      "hash": "beb0078d3e983603",
+      "source": "7a7d9629645c8869",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "integration": "統合",
+        "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "actions",
@@ -41,8 +43,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "f8e3a8ff4d6e4aae",
-      "source": "c7a70552cab8b501",
+      "hash": "7d317d564afc4f12",
+      "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "アクションを追加",
         "Response variable": "応答変数",
@@ -74,7 +76,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "delete-backups",
@@ -117,8 +119,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "7dda40ec2a67d57f",
-      "source": "7248e5da8088a82a",
+      "hash": "8ec64c078b2d5827",
+      "source": "069fdb6a998a589d",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -153,7 +155,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     {
       "id": "create-manual-backup",
