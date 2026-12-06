@@ -113,7 +113,7 @@ const tone = computed(() =>
       v-if="tile.say"
       class="xray-say mt-auto shrink-0"
       :data-tone="tone"
-      :data-xray-say="saidKey(area.id, tile.width)"
+      :data-xray-say="saidKey(area.id, tile.say, tile.width)"
       aria-hidden="true"
     >
       {{ tile.say }}

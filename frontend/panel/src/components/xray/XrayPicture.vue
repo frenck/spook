@@ -17,7 +17,14 @@ import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
-import type { DrawnArea, DrawnFloor, Home, Layout, Mark } from "../../xray";
+import {
+  nextSaid,
+  type DrawnArea,
+  type DrawnFloor,
+  type Home,
+  type Layout,
+  type Mark,
+} from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
 import XrayTile from "./XrayTile.vue";
 
@@ -89,9 +96,7 @@ const legend = computed((): { mark: Mark; label: string; text?: string }[] => [
 // What a tile says wraps, never cut off: measured as drawn, in whatever
 // language, and handed to the page. Only a change is handed on, so laying
 // the house out again ends here: the tiles keep their widths, the sentences
-// their heights. Kept per width, also the ones not drawn right now: a
-// garden measured too tall beside the house stays below it, and is not
-// put back beside it by how tall it is below.
+// their heights.
 const world = useTemplateRef<HTMLElement>("world");
 let measuring: ResizeObserver | undefined;
 const measure = () => {
@@ -103,14 +108,9 @@ const measure = () => {
   const measured = [
     ...root.querySelectorAll<HTMLElement>("[data-xray-say]"),
   ].map((element) => [element.dataset.xraySay!, element.offsetHeight] as const);
-  const now = props.said ?? new Map<string, number>();
-  if (measured.some(([key, height]) => now.get(key) !== height)) {
-    // An area that is gone takes its heights along.
-    const drawn = new Set(props.layout.tiles.map((tile) => tile.area.id));
-    const kept = [...now].filter(([key]) =>
-      drawn.has(key.slice(0, key.lastIndexOf("@"))),
-    );
-    emit("update:said", new Map([...kept, ...measured]));
+  const next = nextSaid(props.said ?? new Map(), measured, props.layout.tiles);
+  if (next) {
+    emit("update:said", next);
   }
 };
 watch(

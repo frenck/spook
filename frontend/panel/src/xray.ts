@@ -819,12 +819,46 @@ export const shapeOf = (home: Home): Shape =>
 const SQUARES: Sizes = { tile: tileHeight, corner: cornerHeight };
 
 /**
- * Which measurement of what a tile says this is: of which area, at which
- * width. One area can be drawn at two widths, like a garden beside the
- * house or below it.
+ * Which measurement of what a tile says this is: of which area, saying
+ * what, at which width. One area can be drawn at two widths, like a garden
+ * beside the house or below it, and a height is only of its own sentence.
  */
-export const saidKey = (area: string, width: number): string =>
-  `${area}@${width}`;
+export const saidKey = (
+  area: string,
+  say: string | undefined,
+  width: number,
+): string => JSON.stringify([area, say ?? "", width]);
+
+/** The area and the sentence a measurement is of, without its width. */
+const saidOf = (key: string): string => {
+  const [area, say] = JSON.parse(key) as [string, string, number];
+  return JSON.stringify([area, say]);
+};
+
+/**
+ * What the page knows of how tall each sentence is, after measuring the
+ * tiles drawn now. Undefined when nothing changed: laying the house out
+ * again ends there. Kept per width, also the ones not drawn right now: a
+ * garden measured too tall beside the house stays below it, and is not
+ * put back beside it by how tall it is below. An area that is gone, or
+ * says something else now, takes the heights of what it said along: a
+ * shorter warning may fit beside the house again.
+ */
+export const nextSaid = (
+  now: ReadonlyMap<string, number>,
+  measured: readonly (readonly [string, number])[],
+  tiles: readonly PlacedTile[],
+): Map<string, number> | undefined => {
+  if (!measured.some(([key, height]) => now.get(key) !== height)) {
+    return undefined;
+  }
+
+  const saying = new Set(
+    tiles.map((tile) => saidOf(saidKey(tile.area.id, tile.say, tile.width))),
+  );
+  const kept = [...now].filter(([key]) => saying.has(saidOf(key)));
+  return new Map([...kept, ...measured]);
+};
 
 /**
  * The squares of Rooms, with what each tile says as tall as the page
@@ -835,7 +869,7 @@ export const saidKey = (area: string, width: number): string =>
  */
 export const squaresSaid = (said: ReadonlyMap<string, number>): Sizes => ({
   tile: (area, width, say) =>
-    tileHeight(area, width, say, said.get(saidKey(area.id, width))),
+    tileHeight(area, width, say, said.get(saidKey(area.id, say, width))),
   corner: cornerHeight,
 });
 
