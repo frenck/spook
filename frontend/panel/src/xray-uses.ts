@@ -16,6 +16,7 @@ import type {
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import type {
+  XrayNotRead,
   XrayPlaceKinds,
   XrayUnsurePlace,
   XrayUsageCounts,
@@ -72,7 +73,39 @@ export interface UsesFloor {
   nowhere: number;
 }
 
-export interface UsesHome {
+/** What was not read, split the way the page says it. */
+export interface NotReadHome {
+  /** Places that work out part of what they use only when they run. */
+  unsure: XrayUnsurePlace[];
+  /** Automations and scripts Home Assistant could not load. */
+  notLoaded: XrayUnsurePlace[];
+  /** Automations and scripts that are disabled: not loaded, not read. */
+  disabled: number;
+  /** Dashboards that would not load, by their address. */
+  dashboardsNotLoaded: string[];
+  /**
+   * Dashboards without a configuration of their own, by their address:
+   * Home Assistant decides what they show when they are opened.
+   */
+  dashboardsDrawn: string[];
+}
+
+export const readNotRead = (notRead: XrayNotRead): NotReadHome => ({
+  unsure: notRead.unsure.filter(
+    (place) => !place.unsure.includes("not_loaded"),
+  ),
+  notLoaded: notRead.unsure.filter((place) =>
+    place.unsure.includes("not_loaded"),
+  ),
+  disabled: Object.values(notRead.disabled).reduce(
+    (sum, count) => sum + count,
+    0,
+  ),
+  dashboardsNotLoaded: notRead.dashboards_not_loaded,
+  dashboardsDrawn: notRead.dashboards_drawn_by_home_assistant,
+});
+
+export interface UsesHome extends NotReadHome {
   /** The square of every physical thing, by the ID of its device. */
   marks: ReadonlyMap<string, UseMark>;
   /** Every physical thing, by the ID of its device. */
@@ -91,19 +124,6 @@ export interface UsesHome {
   /** Every place of the home, by kind. */
   kinds: XrayPlaceKinds;
   places: number;
-  /** Places that work out part of what they use only when they run. */
-  unsure: XrayUnsurePlace[];
-  /** Automations and scripts Home Assistant could not load. */
-  notLoaded: XrayUnsurePlace[];
-  /** Automations and scripts that are disabled: not loaded, not read. */
-  disabled: number;
-  /** Dashboards that would not load, by their address. */
-  dashboardsNotLoaded: string[];
-  /**
-   * Dashboards without a configuration of their own, by their address:
-   * Home Assistant decides what they show when they are opened.
-   */
-  dashboardsDrawn: string[];
 }
 
 /** How many places a count says, by name and through together. */
@@ -226,8 +246,6 @@ export const readUses = (
     )
     .slice(0, MOST);
 
-  const { not_read: notRead } = counts;
-
   return {
     marks,
     things: new Map(things.map((thing) => [thing.device.id, thing])),
@@ -239,17 +257,6 @@ export const readUses = (
     nowhere: things.filter((thing) => thing.places === 0),
     kinds: counts.kinds,
     places: counts.places,
-    unsure: notRead.unsure.filter(
-      (place) => !place.unsure.includes("not_loaded"),
-    ),
-    notLoaded: notRead.unsure.filter((place) =>
-      place.unsure.includes("not_loaded"),
-    ),
-    disabled: Object.values(notRead.disabled).reduce(
-      (sum, count) => sum + count,
-      0,
-    ),
-    dashboardsNotLoaded: notRead.dashboards_not_loaded,
-    dashboardsDrawn: notRead.dashboards_drawn_by_home_assistant,
+    ...readNotRead(counts.not_read),
   };
 };

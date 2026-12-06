@@ -7,6 +7,9 @@
  * The path comes from `virtual:spook-icon/<name>`, one name at a time, so
  * the panel takes along only what it uses.
  */
+import automationAction from "virtual:spook-icon/automation-action";
+import automationCondition from "virtual:spook-icon/automation-condition";
+import automationTrigger from "virtual:spook-icon/automation-trigger";
 import devicesAlert from "virtual:spook-icon/devices-alert";
 import energyMonitor from "virtual:spook-icon/energy-monitor";
 import ghost from "virtual:spook-icon/ghost";
@@ -91,6 +94,24 @@ export const DEVICES_ALERT_ICON = spookIcon("devices-alert", devicesAlert);
 
 /** `spook:uses`: the Who uses it lens of X-ray. */
 export const USES_ICON = spookIcon("uses", uses);
+
+/** `spook:automation-trigger`: what a device starts, on its Who uses it page. */
+export const AUTOMATION_TRIGGER_ICON = spookIcon(
+  "automation-trigger",
+  automationTrigger,
+);
+
+/** `spook:automation-condition`: what checks a device. */
+export const AUTOMATION_CONDITION_ICON = spookIcon(
+  "automation-condition",
+  automationCondition,
+);
+
+/** `spook:automation-action`: what acts on a device. */
+export const AUTOMATION_ACTION_ICON = spookIcon(
+  "automation-action",
+  automationAction,
+);
 
 /** `spook:energy-monitor`: the Energy lens of X-ray. */
 export const ENERGY_MONITOR_ICON = spookIcon("energy-monitor", energyMonitor);

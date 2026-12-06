@@ -36,6 +36,21 @@ export const nameOf = (panel: HassPanel, localize: LocalizeFunc): string =>
   panel.url_path;
 
 /**
+ * A dashboard by the name the sidebar shows, not its address or the title
+ * inside its configuration. One this person cannot open has no panel: then
+ * what it was called is all there is.
+ */
+export const dashboardName = (
+  panels: Record<string, HassPanel>,
+  localize: LocalizeFunc,
+  path: string,
+  fallback = path,
+): string => {
+  const panel = panels[path];
+  return panel ? nameOf(panel, localize) : fallback;
+};
+
+/**
  * Every dashboard this person can open: Home Assistant's own first, the
  * way its picker has them, then the ones somebody made, by name.
  */
