@@ -261,15 +261,17 @@ def _coarse(series: Series) -> bool:
 
 
 def _step(changes: Mapping[float, float], week: list[Day]) -> float | None:
-    """Return the smallest hour above zero of the week, in Wh, None for none."""
-    return min(
-        (
-            kwh * 1000
-            for start, kwh in changes.items()
-            if kwh > 0 and _day_of(start, week) is not None
-        ),
-        default=None,
+    """Return the smallest hour above zero of the week, in Wh, None for none.
+
+    Rounded to a thousandth of a Wh: a change is the difference of two sums,
+    and 1.23 minus 1.22 kWh is 10.000000000000009 Wh, not 10.
+    """
+    steps = (
+        round(kwh * 1000, 3)
+        for start, kwh in changes.items()
+        if _day_of(start, week) is not None
     )
+    return min((step for step in steps if step > 0), default=None)
 
 
 def judge(series: Series, week: list[Day], *, gaps_reason: str = REASON_GAPS) -> Answer:

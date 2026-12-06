@@ -541,6 +541,31 @@ async def test_a_plug_off_at_night_is_0_watts(
     assert answer.watts == 0.0
 
 
+async def test_a_plug_counting_in_10_wh_is_not_coarse(
+    hass: HomeAssistant, week: list[Day]
+) -> None:
+    """Test a step of exactly 10 Wh, as a difference of two sums, is not coarse.
+
+    1.23 minus 1.22 kWh is 10.000000000000009 Wh in floating point.
+    """
+    _ids, energy = await _home(hass)
+    meter = energy.meters["sensor.fridge_energy"]
+
+    def off_at_night(_day: int, hour: int) -> float:
+        if hour == LOW_HOUR:
+            return 0.0
+        if abs(hour - LOW_HOUR) == 1:
+            return 1.23 - 1.22
+        return 0.05
+
+    rows = _home_rows(week, sensor__fridge_energy=_hours(week, off_at_night))
+
+    answer = judge(meter_series(meter, rows, week), week)
+
+    assert answer.reason is None
+    assert answer.watts == 0.0
+
+
 async def test_a_pulse_meter_is_coarse(hass: HomeAssistant, week: list[Day]) -> None:
     """Test a meter counting whole kWh: its hour of 0 says nothing."""
     _ids, energy = await _home(hass)
