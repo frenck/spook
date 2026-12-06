@@ -87,8 +87,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "903d508c53e006f0",
-      "source": "608331c4664e7146",
+      "hash": "43562604c8cdf104",
+      "source": "56efdf3c2024fe4b",
       "glossary": {
         "area": "ruimte",
         "attribute": "attribuut",
@@ -108,7 +108,7 @@
         "state": "status",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-06"
     },
     {

@@ -25,6 +25,7 @@ tools:
   - spook__find_usages
   - spook__replace_reference
   - spook__new_devices_review
+  - spook__network_devices
   - spook__house_layout
   - spook__organizing_audit
   - spook__list_people
@@ -133,7 +134,8 @@ lines:
   - write: >-
       Put each device in its area as it is added. spook__new_devices_review
       lists what came in, spook__organizing_audit finds devices without an
-      area. Check that a new device reports before building on it:
+      area. spook__network_devices lists what is on the network that Home
+      Assistant does not have yet, and finds a device by IP address. Check that a new device reports before building on it:
       spook__event_listen or spook__mqtt_listen, while the person presses
       it or opens it.
     not: >-
