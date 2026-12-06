@@ -77,6 +77,7 @@ const FOCUS: XrayFocus = {
   parts: [],
   others: {},
   signals: [],
+  listen_only: false,
   pages: { device: "/config/devices/device/motion", entities: {} },
 };
 
