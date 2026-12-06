@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <style>@import url("https://example.com/evil.css"); path { fill: red; }</style>
+  <path d="M2 2h20v20H2z"/>
+</svg>

@@ -25,6 +25,7 @@ import type { Inventory } from "@spook/shared/websocket/inventory-list";
 import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
+import type { LocalIconCleaned } from "@spook/shared/websocket/local-icons-clean";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -433,6 +434,13 @@ export const homeAssistant = (
     /** Set to make `spook/local_icons/inspect` fail with this error. */
     refuseLocalIcons: undefined as
       { code: string; message: string } | undefined,
+    /** What `spook/local_icons/clean` answers, by file name or file. */
+    cleanedIcons: {} as Record<string, LocalIconCleaned>,
+    /** Every `spook/local_icons/create` asked, in order. */
+    createdIcons: [] as Record<string, unknown>[],
+    /** Set to make `spook/local_icons/create` fail with this error. */
+    refuseCreateIcon: undefined as
+      { code: string; message: string } | undefined,
     /** Every image uploaded, by ID, like Home Assistant's image upload. */
     images: {} as Record<string, { name: string; content_type: string }>,
     /** Set to make an image upload fail with this HTTP status. */
@@ -731,6 +739,23 @@ export const homeAssistant = (
           throw state.refuseLocalIcons;
         }
         return structuredClone(state.localIcons);
+      case "spook/local_icons/clean": {
+        const key = String(message.file ?? message.file_name ?? "");
+        const answer = state.cleanedIcons[key];
+        if (!answer) {
+          throw { code: "not_found", message: `No answer for ${key}` };
+        }
+        return structuredClone(answer);
+      }
+      case "spook/local_icons/create": {
+        if (state.refuseCreateIcon) {
+          throw state.refuseCreateIcon;
+        }
+        const asked: Record<string, unknown> = { ...message };
+        delete asked.type;
+        state.createdIcons.push(asked);
+        return { icon: `my:${String(message.name)}` };
+      }
       case "recorder/statistics_during_period":
         if (state.refusePowerHours) {
           throw state.refusePowerHours;

@@ -2267,7 +2267,25 @@
     },
     "spook_unusable_icon_files": {
       "title": "Icon file Spook cannot use: {file}",
-      "description": "Spook has found a ghost in your icons 👻\n\nEvery SVG file in the `{folder}` folder of your configuration is an icon, used as `{icon}`. Spook cannot turn this one into an icon:\n\n`{folder}/{file}`: {reason}.\n\nUntil it can, `{icon}` shows up as an empty spot, wherever it is used.\n\nAn icon is drawn in one color, filled, with one light layer at most: the see-through paths of a duotone icon, in the same color. So Spook takes the paths from a file and nothing else: no circles, rectangles or text, no strokes, no gradients, no transforms, no clipping, masks or stylesheets. Most drawing programs can turn every shape and stroke into a path, like Object to Path and Stroke to Path in Inkscape, or Outline Stroke and Flatten in Figma. A file name is the icon's name: lower case letters, digits, and hyphens between words.\n\nTo fix this, change or replace the file. Spook notices within a minute. Not meant to be an icon? Move it out of the folder.\n\nSpook 👻 Your homie."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Icon file Spook cannot use: {file}",
+            "description": "Spook has found a ghost in your icons 👻\n\nEvery SVG file in the `{folder}` folder of your configuration is an icon, used as `{icon}`. Spook cannot use this one as it is:\n\n`{folder}/{file}`: {reason}.\n\nUntil it can, `{icon}` shows up as an empty spot, wherever it is used.\n\nSpook can clean it up for you, in his panel: shapes and strokes into filled paths, transforms applied, colors dropped, scaled to the grid. You see what he makes of it before anything is saved. Or change the file yourself. Not meant to be an icon? Move it out of the folder.\n\nSpook 👻 Your homie.",
+            "menu_options": {
+              "clean_up": "Clean it up in Spook's panel",
+              "manage": "Let me change the file myself",
+              "ignore": "Keep it, stop telling me"
+            }
+          }
+        },
+        "abort": {
+          "clean_up": "[Open the clean up of {file}]({url}) in Spook's panel. You see what Spook makes of it first. Saving puts the cleaned icon in its place, and keeps your file next to it as `{file}.original`.",
+          "manage": "Change or replace the file in the `spook/icons` folder of your configuration. Spook notices within a minute, and this repair goes away by itself.",
+          "issue_ignored": "Spook will keep quiet about this file from now on.",
+          "changed": "This file changed since Spook looked. Spook looks again on its own and updates this repair."
+        }
+      }
     },
     "template_never_true_templates": {
       "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nThis template helper has the following templates in its actions, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger in a `wait_for_trigger` fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n- A template in the `to`, `from`, `not_to` or `not_from` of a state trigger, or the `state` of a state condition. Home Assistant never renders those: it compares the text itself with the state, and no state is ever that text. A templated `to`, `from` or `state` never matches, and a templated `not_to` or `not_from` leaves nothing out. Use a template trigger or condition instead. A state condition also takes the entity ID of an input helper, like `input_select.mode`, and compares with its state.\n\nNothing tells you: the condition never passes, so the action stops right there, and the wait only ends on its timeout, or for a templated `not_to` or `not_from`, ends on any change. To fix this, [edit the template helper]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
@@ -8253,8 +8271,9 @@
       },
       "unusable": {
         "title": "Files I cannot use: {count}",
-        "intro": "These files in {folder} are no icon yet. Change one the way it says, and it shows here within a minute.",
-        "meant": "Meant to be {icon}"
+        "intro": "These files in {folder} are no icon yet. Change one the way it says, or let me clean it up, and it shows here within a minute.",
+        "meant": "Meant to be {icon}",
+        "clean_up": "Clean it up"
       },
       "detail": {
         "copy": "Copy name",
@@ -8265,6 +8284,83 @@
         "keywords": "Keywords",
         "no_keywords": "No keywords. Its name is what finds it.",
         "use": "Use it in any icon field of Home Assistant, like on an entity, an area or a card."
+      },
+      "upload": {
+        "title": "Add your own",
+        "intro": "Drop SVG files here, or pick them. I clean each one into an icon, and show you what I made before anything is saved.",
+        "pick": "Pick files",
+        "drop": "Drop them here",
+        "limits": "SVG files, up to {size} KB each, {count} at a time.",
+        "too_many_files": "That is more than {count} files at once. I took the first {count}.",
+        "not_svg_file": "{file} is no SVG file. Pictures, like PNG or JPEG, are not something I clean yet.",
+        "too_big_file": "{file} is {size} KB. I take {limit} KB at most.",
+        "cleaning": "Cleaning…",
+        "original": "Your file",
+        "light": "On light",
+        "dark": "On dark",
+        "name": "Name",
+        "name_help": "Lower case letters, digits, and hyphens between words.",
+        "name_invalid": "That is no name an icon can have: lower case letters, digits, and hyphens between words.",
+        "fit": "Fit into the live area",
+        "fit_help": "Scales the drawing to fill the grid, with the padding every icon in Home Assistant has. Off, it keeps the size and padding of your file.",
+        "taken": "There is an icon called {icon} already.",
+        "replace": "Replace it",
+        "save": "Save as {icon}",
+        "saving": "Saving…",
+        "saved": "Saved as {icon}",
+        "saved_description": "It draws right away. The icon picker lists it after a reload of the page.",
+        "remove": "Remove from this list",
+        "refused": "I cannot make an icon of this one",
+        "save_failed": "I did not save it. {reason}",
+        "failed": "I could not clean this one. Reload the page, and try again.",
+        "clean_up_title": "Clean up {file}",
+        "clean_up_intro": "I cannot use this file in {folder} as it is. This is what I make of it. Saving puts it in its place, and keeps your file next to it as {original}.",
+        "clean_up_gone": "{file} is not in the folder anymore. Nothing to clean up.",
+        "confirm_title": "Replace {file}?",
+        "confirm_description": "The cleaned icon takes its place, as {icon}. I keep your file next to it, as {original}.",
+        "confirm": "Replace",
+        "cancel": "Cancel",
+        "notes": {
+          "outlined": "Lines are outlines now: Home Assistant fills icons, it does not draw lines.",
+          "transformed": "Shapes that were moved, turned or scaled are drawn where they ended up.",
+          "fitted": "Scaled from {view_box} to fill the 24 grid, with the padding of an icon.",
+          "scaled": "Scaled from {view_box} to the 24 grid.",
+          "colors": "The colors are gone: Home Assistant draws an icon in one color, the one it gives it.",
+          "knocked_out": "Shapes that stand out from what is under them are cut out of it. A guess: check the preview.",
+          "background": "The shape behind everything is left out, as a background. A guess: check the preview.",
+          "gradient": "Gradients are drawn solid.",
+          "light_layer": "The see-through parts are the light layer, drawn at half strength.",
+          "light_layers_merged": "Parts that were see-through in different ways are one light layer now.",
+          "masked": "A mask cuts like a clip, by its shapes. A guess: check the preview.",
+          "filter": "Effects like a shadow or a blur are left out.",
+          "dropped": "Left out, never read: {elements}.",
+          "broken_path": "A path stops where its data breaks off, the way a browser stops drawing it.",
+          "faint": "Parts you can barely see are left out."
+        },
+        "refusals": {
+          "too_big": "It is {size} KB. I take {limit} KB at most.",
+          "not_svg": "I cannot read it as SVG.",
+          "entities": "It defines XML entities. No icon needs those, and I do not read them.",
+          "text": "It has text in it. Turn the text into shapes in your editor first: Object to Path in Inkscape, Flatten in Figma, Create Outlines in Illustrator.",
+          "dashes": "It has a dashed line, and an icon cannot be drawn in dashes.",
+          "external": "It uses something from outside the file. I only read what is in it.",
+          "style": "Its stylesheet is more than I read: simple rules by class, element or id.",
+          "clip": "It clips with a shape sized to what it clips, and I cannot read that.",
+          "too_detailed": "It is too detailed for an icon.",
+          "too_deep": "Its groups are nested more than {limit} deep.",
+          "nothing": "It draws nothing I can see.",
+          "came_out_wrong": "What I made of it came out different from the drawing, so I do not save it. Join its shapes into one in your editor, and try again.",
+          "unreadable": "What I made of it is still no icon I can read.",
+          "unavailable": "The part of me that cleans icons did not load. Restart Home Assistant, and try again."
+        },
+        "errors": {
+          "taken": "There is an icon of that name already.",
+          "too_many": "The folder holds 500 icons, as many as it can.",
+          "invalid_name": "That is no name an icon can have.",
+          "not_found": "The file is not in the folder anymore.",
+          "not_written": "Home Assistant could not write the file.",
+          "folder": "The spook/icons folder is not a folder I write in."
+        }
       }
     },
     "sidebar_page": {

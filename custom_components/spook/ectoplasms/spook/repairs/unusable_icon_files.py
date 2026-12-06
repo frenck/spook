@@ -51,12 +51,16 @@ class SpookRepair(AbstractSpookRepair):
             return
 
         for file, reason in found.unusable.items():
+            placeholders = {
+                "file": file,
+                "folder": LOCAL_ICONS_FOLDER,
+                "icon": meant_icon(file),
+                "reason": reason,
+            }
+            # Fixable: my panel cleans it up, with a look before it saves.
             self.async_create_issue(
                 issue_id=file,
-                translation_placeholders={
-                    "file": file,
-                    "folder": LOCAL_ICONS_FOLDER,
-                    "icon": meant_icon(file),
-                    "reason": reason,
-                },
+                is_fixable=True,
+                data={"unusable_icon_file": file, **placeholders},
+                translation_placeholders=placeholders,
             )

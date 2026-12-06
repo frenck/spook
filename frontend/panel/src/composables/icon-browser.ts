@@ -73,5 +73,5 @@ export const useIconBrowser = () => {
     clearTimeout(retryTimer);
   });
 
-  return { options, local, loaded, problem };
+  return { options, local, loaded, problem, refresh: readLocal };
 };

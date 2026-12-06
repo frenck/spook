@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "cb962c1b93683ebd",
-      "source": "f2d810a9a75bc6f8",
+      "hash": "de74a2d7e75f68ee",
+      "source": "4345d60ed16a6877",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -88,7 +88,7 @@
         "optional": "可选",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-06"
     },
     {

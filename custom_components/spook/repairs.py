@@ -18,6 +18,7 @@ from pathlib import Path
 import time
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, final
+from urllib.parse import quote
 
 from homeassistant import loader
 from homeassistant.components import blueprint, lovelace as lovelace_const
@@ -2729,6 +2730,48 @@ class _RemoveOrIgnoreFixFlow(RepairsFlow):
         raise NotImplementedError
 
 
+class UnusableIconFileFixFlow(_RemoveOrIgnoreFixFlow):
+    """Handler for an icon file Spook cannot use: clean it up, or keep it.
+
+    Cleaning happens in Spook's panel, not here: there the cleaned icon
+    shows next to the drawing of the file, light and dark, with what was
+    changed or guessed, and nothing is written before somebody saves. A
+    dialog of Home Assistant cannot draw that.
+    """
+
+    _key = "file"
+    _id_key = "unusable_icon_file"
+
+    async def _async_menu_options(self) -> list[str]:
+        """Return the options: clean it up, change it myself, keep it."""
+        return ["clean_up", "manage", "ignore"]
+
+    def _menu_placeholders(self) -> dict[str, str]:
+        """Return the placeholders of the menu: the file, and why."""
+        data = self.data or {}
+        return {
+            key: str(data.get(key, "")) for key in ("file", "folder", "icon", "reason")
+        }
+
+    async def async_step_clean_up(
+        self,
+        _: dict[str, str] | None = None,
+    ) -> FlowResult:
+        """Point at the clean up in the panel, for this file.
+
+        Aborts rather than completing: the issue goes once the file is
+        replaced, when the reader sees it.
+        """
+        file = str((self.data or {}).get(self._id_key, ""))
+        return self.async_abort(
+            reason="clean_up",
+            description_placeholders={
+                "file": file,
+                "url": f"/spook/icons?clean={quote(file)}",
+            },
+        )
+
+
 class EmptyAreaFixFlow(_RemoveOrIgnoreFixFlow):
     """Handler for an empty area: remove it, or keep it and stop nagging."""
 
@@ -3824,6 +3867,7 @@ class EnergyUnknownSolarForecastsFixFlow(_RemoveOrIgnoreFixFlow):
 # leftover registry thing.
 _REMOVE_OR_IGNORE_FLOWS: dict[str, type[_RemoveOrIgnoreFixFlow]] = {
     "empty_area_id": EmptyAreaFixFlow,
+    "unusable_icon_file": UnusableIconFileFixFlow,
     "area_sensors_area_id": AreaUnknownSensorsFixFlow,
     "empty_floor_id": EmptyFloorFixFlow,
     "unused_label_id": UnusedLabelFixFlow,

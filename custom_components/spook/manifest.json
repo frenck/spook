@@ -96,6 +96,6 @@
   "integration_type": "hub",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/frenck/spook/issues",
-  "requirements": [],
+  "requirements": ["skia-pathops==0.9.2"],
   "version": "0.0.0"
 }
