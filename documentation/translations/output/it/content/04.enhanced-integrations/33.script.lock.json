@@ -236,8 +236,8 @@
     },
     {
       "id": "repairs",
-      "hash": "6572aa51a88ffdff",
-      "source": "1c1eb190de1804cd",
+      "hash": "3dca8d030a31f1ca",
+      "source": "b8cdd3e08e1bdf15",
       "glossary": {
         "area": "area",
         "dashboard": "plancia",
@@ -250,7 +250,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",

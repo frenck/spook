@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "913c60ea60cfcc66",
-      "source": "a6b4d75dfb58d419",
+      "hash": "8f5f247c45351de0",
+      "source": "3a82bc9e42ef7770",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -88,13 +88,13 @@
         "optional": "可选",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "b6b230e220c10c85",
-      "source": "34ff91d4623ca6bf",
+      "hash": "3607ac5cd4377b07",
+      "source": "3b125f625a4df98f",
       "glossary": {
         "area": "区域",
         "attribute": "属性",

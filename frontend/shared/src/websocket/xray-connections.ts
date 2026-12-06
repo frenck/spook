@@ -1,0 +1,125 @@
+/**
+ * `spook/xray/connections`: how each device reaches Home Assistant, for the
+ * whole home, one floor or one room. Administrators only, like the rest of
+ * X-ray.
+ *
+ * Read from what the networks hold right now: asking makes no network look
+ * again. Ask again on a tick of `spook/xray/subscribe` that says `links`,
+ * `devices`, `floors` or `areas`. A hop measured again at the same strength
+ * ticks nothing: its `measured` moves on at the next ask. See
+ * `custom_components/spook/ectoplasms/homeassistant/websocket/xray_connections.py`.
+ *
+ * The panel reads it through `fromAnswer` in `xray-connections-answer.ts`.
+ */
+import type { XrayLinkStrength, XrayMeasured } from "./xray-focus";
+import type { XraySignalStatus } from "./xray-links";
+
+/** A device, and how it reaches Home Assistant. */
+export interface XrayConnectionsDevice {
+  id: string;
+  /** False for a device elsewhere, at the far end of a room's line. */
+  here: boolean;
+  /** A protocol, `hub` for one behind a hub, `unread` when nothing was read. */
+  way: string;
+  /** The drawn device that talks for it, when not itself. */
+  radio: string | null;
+  /** For `hub`: the hub it is behind. */
+  hub: string | null;
+  passes_on: boolean;
+  strength: XrayLinkStrength;
+  measured: XrayMeasured | null;
+  sleeps: boolean;
+  says: { status: XraySignalStatus; by: string; last: boolean } | null;
+}
+
+/** One network, for the devices asked for. */
+export interface XrayConnectionsNetwork {
+  protocol: string;
+  devices: number;
+  weak: number;
+  rated: number;
+  measured: XrayMeasured | null;
+  routes: boolean;
+  heard: boolean;
+  problems: { entry_id: string; title: string; problem: string }[];
+}
+
+/** Where a line ends. */
+export type XrayConnectionsEnd =
+  | { kind: "device"; id: string }
+  | { kind: "node"; key: string }
+  | { kind: "above" | "below" | "loose" }
+  /** A device elsewhere, in the room `area`: null for no room yet. */
+  | { kind: "away"; id: string; area: string | null };
+
+export interface XrayConnectionsLine {
+  key: string;
+  protocol: string;
+  /** `to` is the end nearer Home Assistant. */
+  from: XrayConnectionsEnd;
+  to: XrayConnectionsEnd;
+  strength: XrayLinkStrength;
+  measured: XrayMeasured;
+  probably: boolean;
+  /** The drawn devices that lean on it. */
+  behind: string[];
+}
+
+export interface XrayConnectionsNode {
+  key: string;
+  protocol: string;
+  name: string;
+  home: boolean;
+}
+
+/** A weak way in, weakest first. */
+export interface XrayConnectionsWeak {
+  key: string;
+  protocol: string;
+  device: string;
+  area: string | null;
+  to: string | null;
+  to_home: boolean;
+  via: string | null;
+  leaning: string[] | null;
+  strength: XrayLinkStrength;
+  measured: XrayMeasured;
+  kind: "link" | "signal" | "tried";
+  broke_at: string | null;
+  status: XraySignalStatus | null;
+  box: boolean;
+}
+
+/** A floor's lines that leave it one way, and where they come in. */
+export interface XrayConnectionsCrossing {
+  /** The floors, or the areas on no floor, by ID. */
+  places: string[];
+  no_room: boolean;
+  devices: number;
+  through: { id: string; count: number }[];
+}
+
+export interface XrayConnections {
+  devices: XrayConnectionsDevice[];
+  networks: XrayConnectionsNetwork[];
+  /**
+   * The whole home: only the hops of the devices that pass others on. A
+   * floor or room: every hop that touches it, except a Bluetooth proxy
+   * elsewhere: it hears, it is no way out.
+   */
+  lines: XrayConnectionsLine[];
+  nodes: XrayConnectionsNode[];
+  home_ends: string[];
+  /** The key of the line the most lean on. */
+  busiest: string | null;
+  weak: XrayConnectionsWeak[];
+  reach_only: { entry_id: string; title: string; devices: string[] }[];
+  listen_only: string[];
+  hidden: { id: string; devices: number }[];
+  /** Of the whole home, wherever asked. */
+  oldest: { protocol: string; measured: XrayMeasured } | null;
+  nothing: boolean;
+  above: XrayConnectionsCrossing | null;
+  below: XrayConnectionsCrossing | null;
+  loose: XrayConnectionsCrossing | null;
+}

@@ -50,8 +50,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "849ca2873a53864b",
-      "source": "a6b4d75dfb58d419",
+      "hash": "033dcac7514174f0",
+      "source": "3a82bc9e42ef7770",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -89,13 +89,13 @@
         "optional": "任意",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "d410b3a1a1234b0a",
-      "source": "34ff91d4623ca6bf",
+      "hash": "76df20fd493d39df",
+      "source": "3b125f625a4df98f",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",

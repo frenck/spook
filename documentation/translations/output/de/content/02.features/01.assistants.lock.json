@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "70b3f21f4cbd4060",
-      "source": "a6b4d75dfb58d419",
+      "hash": "1f211bd46920fcb2",
+      "source": "3a82bc9e42ef7770",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -81,13 +81,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "97880db86ffc47f3",
-      "source": "34ff91d4623ca6bf",
+      "hash": "b800a007f4f6b655",
+      "source": "3b125f625a4df98f",
       "glossary": {
         "area": "Bereich",
         "attribute": "Attribut",

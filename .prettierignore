@@ -22,6 +22,10 @@ documentation/translations/corpus/*/glossary.generated.yml
 # icon browser on the website. A test compares it with what the script writes.
 documentation/public/data/icons.json
 
+# Written by script/xray_connections_cases.py, one case a line, so a changed
+# case is one changed line. The tests read it, the script writes it back.
+tests/xray_connections_cases.json
+
 # The keywords of the icons in other languages: Weblate's, like the
 # translations of the integration.
 design/icons/keywords/*.json

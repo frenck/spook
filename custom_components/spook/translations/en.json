@@ -8295,7 +8295,10 @@
         "dark": "On dark",
         "keywords": "Keywords",
         "no_keywords": "No keywords. Its name is what finds it.",
-        "use": "Use it in any icon field of Home Assistant, like on an entity, an area or a card."
+        "use": "Use it in any icon field of Home Assistant, like on an entity, an area or a card.",
+        "origin": "Where it came from",
+        "license": "Licence",
+        "author": "Made by"
       },
       "upload": {
         "title": "Add your own",
@@ -8373,6 +8376,35 @@
           "not_found": "The file is not in the folder anymore.",
           "not_written": "Home Assistant could not write the file.",
           "folder": "The spook/icons folder is not a folder I write in."
+        }
+      },
+      "iconify": {
+        "title": "Take one from Iconify",
+        "intro": "Search some 200 open icon sets, like Lucide, Tabler and Phosphor. Pick one, and I clean it into an icon of yours, saved on your own Home Assistant. It stays as it is, also offline.",
+        "privacy": "What you search for goes to Iconify, on the internet. Nothing goes until you search.",
+        "search": "Search Iconify",
+        "search_placeholder": "Search in English, like heater",
+        "search_button": "Search",
+        "set": "Set",
+        "all_sets": "All sets",
+        "license_filter": "Licence",
+        "any_license": "Any licence",
+        "results": "Icons on Iconify",
+        "no_match": "Nothing on Iconify matches. Try another word, in English.",
+        "more": "More",
+        "cannot": "Cannot be one",
+        "from": "From {set}, by {author}.",
+        "license": "Licence: {license}.",
+        "see_license": "See licence",
+        "neighbours": "At the size of a tile, next to Home Assistant's own",
+        "keywords_help": "Words that find it, here and in the icon picker. They come from its name, its set and your search. Change them as you like.",
+        "taken": "There is an icon called {icon} already. Pick another name.",
+        "close": "Put it back",
+        "errors": {
+          "iconify_unreachable": "I cannot reach Iconify. This Home Assistant may not be on the internet, or Iconify is down for a moment. Everything else on this page works without it.",
+          "iconify_not_found": "Iconify does not have this icon, or not in a set I take from.",
+          "iconify_bad_answer": "Iconify answered in a way I did not expect. Try again in a while.",
+          "unknown": "I could not ask Iconify. Reload the page, and try again."
         }
       },
       "mine": {

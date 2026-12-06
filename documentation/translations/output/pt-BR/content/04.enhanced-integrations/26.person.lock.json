@@ -181,8 +181,8 @@
     },
     {
       "id": "repairs",
-      "hash": "a01062e0e48ba34e",
-      "source": "255e97737016a6a7",
+      "hash": "a3f4ced7f230056b",
+      "source": "167390ccdd5e2fe5",
       "glossary": {
         "dashboard": "dashboard",
         "device": "dispositivo",
@@ -191,7 +191,7 @@
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-device-trackers",
