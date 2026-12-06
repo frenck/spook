@@ -99,6 +99,7 @@ const focusOf = (overrides: Partial<XrayFocus> = {}): XrayFocus => ({
   links: [],
   route_sources: [],
   route_tried: [],
+  listen_only: false,
   signals: [],
   behind: [],
   parts: [],
@@ -264,6 +265,7 @@ const zigbee: XrayLinkSource = {
   entry_id: "zha-entry",
   title: "Zigbee",
   problem: null,
+  listen_only: [],
 };
 
 /** A hop of a real route, strong and measured exactly, unless told. */
@@ -988,6 +990,7 @@ describe("the way home, as measured", () => {
       entry_id: "hue-entry",
       title: "Hue Bridge",
       problem: null,
+      listen_only: [],
     };
     const said = (
       status: "reached" | "one_way" | "unreachable",
@@ -1030,6 +1033,104 @@ describe("the way home, as measured", () => {
     expect(said("reached").hops).toEqual([]);
   });
 
+  it("says the signal between a box and its device, like an Overkiz box", () => {
+    const overkiz = {
+      protocol: "io_homecontrol",
+      integration: "overkiz",
+      entry_id: "overkiz-entry",
+      title: "TaHoma",
+      problem: null,
+      listen_only: [],
+    };
+    const read = readRoute(
+      focusOf({
+        device: device("blinds"),
+        route_sources: [overkiz],
+        signals: [
+          {
+            device: "blinds",
+            node: "io://1234-5678-6508/6380765",
+            protocol: "io_homecontrol",
+            source: "overkiz",
+            entry_id: "overkiz-entry",
+            strength: "weak",
+            value: 20,
+            unit: null,
+            rssi: null,
+            measured: { at: null, exact: false },
+            status: null,
+          },
+        ],
+      }),
+      undefined,
+    );
+
+    expect(read.state).toBe("between");
+    expect(read.between).toEqual({ strength: "weak", by: "TaHoma" });
+    expect(read.hops).toEqual([]);
+  });
+
+  it("says a device that only listens does so, not that nothing is known", () => {
+    const overkiz = {
+      protocol: "io_homecontrol",
+      integration: "overkiz",
+      entry_id: "overkiz-entry",
+      title: "TaHoma",
+      problem: null,
+      listen_only: ["shutter"],
+    };
+    const read = readRoute(
+      focusOf({
+        device: device("shutter"),
+        route_sources: [overkiz],
+        listen_only: true,
+      }),
+      undefined,
+    );
+
+    expect(read.state).toBe("listen_only");
+  });
+
+  it("never says a box's word on a device it cannot reach is only its last", () => {
+    const overkiz = {
+      protocol: "io_homecontrol",
+      integration: "overkiz",
+      entry_id: "overkiz-entry",
+      title: "TaHoma",
+      problem: null,
+      listen_only: [],
+    };
+    const read = readRoute(
+      focusOf({
+        device: device("blinds"),
+        route_sources: [overkiz],
+        signals: [
+          {
+            device: "blinds",
+            node: "io://1234-5678-6508/6380765",
+            protocol: "io_homecontrol",
+            source: "overkiz",
+            entry_id: "overkiz-entry",
+            strength: null,
+            value: null,
+            unit: null,
+            rssi: null,
+            // A box never says when, also while Home Assistant hears it fine.
+            measured: { at: null, exact: false },
+            status: "unreachable",
+          },
+        ],
+      }),
+      undefined,
+    );
+
+    expect(read.reach).toEqual({
+      status: "unreachable",
+      by: "TaHoma",
+      last: false,
+    });
+  });
+
   it("keeps the networks that could not be read", () => {
     const focus = focusOf({
       device: device("lamp"),
@@ -1052,6 +1153,7 @@ describe("the way home, as measured", () => {
       integration: "mqtt",
       title: "Zigbee2MQTT",
       problem: "link_quality_off",
+      listen_only: [],
     };
 
     expect(problemSentence(source, t)).toBe(
@@ -1066,6 +1168,7 @@ describe("the way home, as measured", () => {
       integration: "bluetooth",
       title: "Kitchen proxy",
       problem: "not_listening",
+      listen_only: [],
     };
 
     expect(problemSentence(source, t)).toBe(
@@ -1105,6 +1208,7 @@ describe("the way home, as measured", () => {
       integration: "matter",
       title: "Matter",
       problem: "server_too_old",
+      listen_only: [],
     };
 
     expect(problemSentence(source, t)).toBe(
@@ -1407,6 +1511,7 @@ describe("the page of a device", () => {
             entry_id: "hue-entry",
             title: "Hue Bridge",
             problem: null,
+            listen_only: [],
           },
         ],
         signals: [
@@ -1779,6 +1884,29 @@ describe("the way home on the page", () => {
     expect(wrapper.find("[data-xray-route-problem]").text()).toContain(
       'xray.links.problems.could_not_read {"integration":"Zigbee"}',
     );
+    expect(wrapper.find("[data-xray-route-unknown]").exists()).toBe(false);
+  });
+
+  it("says an RTS device only listens, plainly, never as a warning", async () => {
+    const { hass } = withFocus(() => ({
+      ...climate(),
+      route_sources: [
+        {
+          protocol: "io_homecontrol",
+          integration: "overkiz",
+          entry_id: "overkiz-entry",
+          title: "TaHoma",
+          problem: null,
+          listen_only: ["climate"],
+        },
+      ],
+      listen_only: true,
+    }));
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const line = wrapper.find("[data-xray-route-listen-only]");
+    expect(line.text()).toContain("xray.focus.route.listen_only");
+    expect(line.attributes("data-tone")).toBeUndefined();
     expect(wrapper.find("[data-xray-route-unknown]").exists()).toBe(false);
   });
 

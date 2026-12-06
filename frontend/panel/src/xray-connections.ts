@@ -29,7 +29,7 @@ import type {
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import type { DrawnArea, DrawnDevice, Home } from "./xray";
-import { older, UNKNOWN_WHEN } from "./xray-route";
+import { isBox, isBoxSignal, older, UNKNOWN_WHEN } from "./xray-route";
 
 /** The networks, the way X-ray names them, in the order it shows them. */
 export const PROTOCOLS = [
@@ -37,6 +37,7 @@ export const PROTOCOLS = [
   "zwave",
   "thread",
   "bluetooth",
+  "io_homecontrol",
   "wifi",
 ] as const;
 
@@ -186,6 +187,11 @@ export interface WeakWay {
   brokeAt: string | undefined;
   /** For a `signal` in a word, like Hue's: the word, and `to` says who. */
   status?: XraySignalStatus;
+  /**
+   * For a `signal` a box says, like an Overkiz box: `to` is the box. It
+   * says how the signal between the two is, not who hears whom.
+   */
+  box?: boolean;
 }
 
 export interface Connections {
@@ -202,6 +208,11 @@ export interface Connections {
    * way: like a Hue Bridge. With how many drawn devices they say it of.
    */
   reachOnly: { entry_id: string; title: string; devices: string[] }[];
+  /**
+   * The drawn devices that only listen, like an RTS blind: their box sends
+   * to them and hears nothing back. No signal is how they work.
+   */
+  listenOnly: string[];
   /** Weakest first. */
   weak: WeakWay[];
   /** The oldest reading of the whole home, and its network. */
@@ -681,6 +692,10 @@ export const readConnections = (
   }
 
   const protocols: ProtocolSummary[] = [];
+  // The oldest reading of each network that says when. A reading that never
+  // does, like a box's own word, has no age to give: it is left out, not
+  // counted as the oldest, and does not hide the dated ones beside it.
+  const datedOldest = new Map<Protocol, XrayMeasured>();
   for (const protocol of PROTOCOLS) {
     const talking = [...devices.values()].filter(
       (device) => device.way === protocol,
@@ -695,6 +710,12 @@ export const readConnections = (
       ...links.filter((link) => link.protocol === protocol && carries(link)),
       ...signals.filter((signal) => signal.protocol === protocol),
     ];
+    const dated = oldestOf(
+      readings.filter((reading) => reading.measured.at !== null),
+    );
+    if (dated !== undefined) {
+      datedOldest.set(protocol, dated);
+    }
     protocols.push({
       protocol,
       devices: talking.length,
@@ -714,9 +735,21 @@ export const readConnections = (
     });
   }
 
+  const listenOnly = [
+    ...new Set(
+      answer.sources
+        .flatMap((source) => source.listen_only)
+        .map((id) => drawnOf(id))
+        .filter((id) => id !== undefined),
+    ),
+  ];
+
+  // An RTS blind hangs on its box too, but nothing about it is hidden:
+  // it only listens. Its own card says so, so it is not counted twice.
+  const listening = new Set(listenOnly);
   const behind = new Map<string, number>();
   for (const device of devices.values()) {
-    if (device.way === "hub" && device.hub) {
+    if (device.way === "hub" && device.hub && !listening.has(device.id)) {
       behind.set(device.hub, (behind.get(device.hub) ?? 0) + 1);
     }
   }
@@ -726,10 +759,16 @@ export const readConnections = (
 
   const nothing = links.length === 0 && signals.length === 0;
 
+  // A box that cannot reach one device still says how well for the others:
+  // it is no bridge that only says whether.
   const reachedBy = new Map<string, Set<string>>();
   for (const signal of signals) {
     const device = drawnOf(signal.device);
-    if (signal.status != null && device !== undefined) {
+    if (
+      signal.status != null &&
+      !isBox(signal.source) &&
+      device !== undefined
+    ) {
       reachedBy.set(
         signal.entry_id,
         (reachedBy.get(signal.entry_id) ?? new Set()).add(device),
@@ -745,19 +784,15 @@ export const readConnections = (
     .sort((one, other) => one.title.localeCompare(other.title));
 
   let oldest: Connections["oldest"];
-  for (const summary of protocols) {
-    if (
-      summary.measured !== undefined &&
-      (oldest === undefined ||
-        olderFirst(summary.measured, oldest.measured) < 0)
-    ) {
-      oldest = { protocol: summary.protocol, measured: summary.measured };
+  for (const [protocol, measured] of datedOldest) {
+    if (oldest === undefined || olderFirst(measured, oldest.measured) < 0) {
+      oldest = { protocol, measured };
     }
   }
   // At least, when any network only says at least: that one may be older.
   if (
     oldest !== undefined &&
-    protocols.some((summary) => summary.measured?.exact === false)
+    [...datedOldest.values()].some((measured) => measured.exact === false)
   ) {
     oldest = { ...oldest, measured: { ...oldest.measured, exact: false } };
   }
@@ -769,6 +804,7 @@ export const readConnections = (
     protocols,
     hidden,
     reachOnly,
+    listenOnly,
     weak: weakWays(links, signals, drawnOf, nameOf, areas, titleOf),
     oldest,
     nothing,
@@ -945,14 +981,19 @@ const weakWays = (
         protocol: signal.protocol as Protocol,
         device: { id: device, name: nameOf(device) },
         area: areas.get(device)?.name,
-        // A network that says a word says who reaches it: the bridge.
-        to: signal.status != null ? titleOf(signal.entry_id) : undefined,
+        // A network that says a word says who reaches it: the bridge. A box
+        // says how the signal between it and the device is: the box.
+        to:
+          signal.status != null || isBoxSignal(signal)
+            ? titleOf(signal.entry_id)
+            : undefined,
         toHome: false,
         strength: signal.strength,
         measured: signal.measured,
         kind: "signal",
         brokeAt: undefined,
         ...(signal.status != null && { status: signal.status }),
+        ...(isBoxSignal(signal) && { box: true }),
       },
       RANK[signal.strength ?? "weak"] ?? 1,
     );

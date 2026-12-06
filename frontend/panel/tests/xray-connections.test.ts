@@ -146,6 +146,7 @@ const answer = (overrides: Partial<XrayLinks> = {}): XrayLinks => ({
       entry_id: "zha-entry",
       title: "Zigbee",
       problem: null,
+      listen_only: [],
     },
   ],
   ...overrides,
@@ -300,6 +301,7 @@ describe("reading the whole home", () => {
             entry_id: "zwave-entry",
             title: "Z-Wave JS",
             problem: "not_loaded",
+            listen_only: [],
           },
         ],
       }),
@@ -335,6 +337,7 @@ describe("reading the whole home", () => {
             entry_id: "mqtt-entry",
             title: "Zigbee2MQTT",
             problem: null,
+            listen_only: [],
           },
         ],
       }),
@@ -1505,6 +1508,7 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
     entry_id: "hue-entry",
     title: "Hue Bridge",
     problem: null,
+    listen_only: [],
   };
 
   const read = (signals: XraySignal[]) => {
@@ -1722,5 +1726,136 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
     );
 
     expect(bluetooth?.heard).toBe(true);
+  });
+});
+
+describe("a box that says the signal to each of its devices, like an Overkiz box", () => {
+  const io = (device: string, overrides: Partial<XraySignal> = {}) =>
+    signal(device, {
+      protocol: "io_homecontrol",
+      source: "overkiz",
+      entry_id: "overkiz-entry",
+      node: `io://1234-5678-6508/${device}`,
+      unit: null,
+      measured: { at: null, exact: false },
+      ...overrides,
+    });
+  const OVERKIZ_SOURCE = {
+    protocol: "io_homecontrol",
+    integration: "overkiz",
+    entry_id: "overkiz-entry",
+    title: "TaHoma",
+    problem: null,
+    listen_only: ["shutter"],
+  };
+
+  const read = (signals: XraySignal[]) => {
+    const { overview, home: drawn } = home([
+      device("tahoma", { kind: "hub", integration: "overkiz" }),
+      device("blinds", { integration: "overkiz", hub: "tahoma" }),
+      device("screen", { integration: "overkiz", hub: "tahoma" }),
+      device("shutter", { integration: "overkiz", hub: "tahoma" }),
+    ]);
+    const base = answer();
+    return readConnections(
+      drawn,
+      overview,
+      answer({ signals, sources: [...base.sources, OVERKIZ_SOURCE] }),
+    );
+  };
+
+  it("leaves a network that never says when out of the oldest reading", () => {
+    const connections = read([io("blinds", { strength: "medium", value: 58 })]);
+
+    // Not the oldest, and no "at least" either: it has no age at all.
+    expect(connections.oldest).toEqual({
+      protocol: "zigbee",
+      measured: TWO_HOURS_AGO,
+    });
+  });
+
+  it("keeps the dated readings of a network a box also says something of", () => {
+    // A TaHoma with Zigbee says nothing of when, next to ZHA that does.
+    const connections = read([
+      io("blinds", { protocol: "zigbee", strength: "medium", value: 58 }),
+    ]);
+
+    expect(connections.oldest).toEqual({
+      protocol: "zigbee",
+      measured: TWO_HOURS_AGO,
+    });
+  });
+
+  it("draws its devices on io-homecontrol, heard, without a line", () => {
+    const connections = read([
+      io("blinds", { strength: "medium", value: 58 }),
+      io("screen", { strength: "weak", value: 20 }),
+    ]);
+
+    expect(connections.devices.get("blinds")!.way).toBe("io_homecontrol");
+    expect(connections.devices.get("screen")!.strength).toBe("weak");
+    const summary = connections.protocols.find(
+      (each) => each.protocol === "io_homecontrol",
+    )!;
+    expect(summary).toMatchObject({
+      devices: 2,
+      weak: 1,
+      routes: false,
+      heard: true,
+    });
+    expect(
+      connections.backbones.filter((hop) => hop.protocol === "io_homecontrol"),
+    ).toEqual([]);
+    // A box's word is a number's word, not a bridge's reach.
+    expect(connections.reachOnly).toEqual([]);
+  });
+
+  it("keeps no reach card for a box that cannot reach one device", () => {
+    const connections = read([
+      io("blinds", { strength: "medium", value: 58 }),
+      io("screen", { strength: null, status: "unreachable" }),
+    ]);
+
+    // The box says how well for the blinds: it is no bridge that only
+    // says whether.
+    expect(connections.reachOnly).toEqual([]);
+  });
+
+  it("says the signal is between the box and the device, either way round", () => {
+    const connections = read([
+      io("screen", { strength: "weak", value: 20 }),
+      io("blinds", { strength: "none", value: -89, unit: "dBm", rssi: -89 }),
+    ]);
+    const keys = (parts: { text: string }[]) =>
+      parts.map((part) => part.text).join("");
+
+    expect(
+      connections.weak.map((way) => [way.device.id, way.to, way.box]),
+    ).toEqual([
+      ["blinds", "TaHoma", true],
+      ["screen", "TaHoma", true],
+    ]);
+    expect(keys(weakSentence(connections.weak[0]!, (key) => key))).toBe(
+      "xray.connections.weak_row.signal_between_none",
+    );
+    expect(keys(weakSentence(connections.weak[1]!, (key) => key))).toBe(
+      "xray.connections.weak_row.signal_between",
+    );
+  });
+
+  it("names the devices that only listen, also on part of the home", () => {
+    const connections = read([io("blinds", { strength: "strong" })]);
+
+    expect(connections.listenOnly).toEqual(["shutter"]);
+    // Not hidden behind its box as well: only the screen, which says nothing.
+    expect(connections.hidden.find((hub) => hub.id === "tahoma")?.devices).toBe(
+      1,
+    );
+    expect(
+      cutConnections(connections, new Set(["shutter"])).listenOnly,
+    ).toEqual(["shutter"]);
+    expect(cutConnections(connections, new Set(["blinds"])).listenOnly).toEqual(
+      [],
+    );
   });
 });

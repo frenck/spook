@@ -166,9 +166,11 @@ export const cutConnections = (
     })
     .filter((summary) => summary.devices > 0 || over.has(summary.protocol));
 
+  // Not the ones that only listen, like the whole home: their own card says.
+  const listening = new Set(connections.listenOnly);
   const behind = new Map<string, number>();
   for (const device of talking) {
-    if (device.way === "hub" && device.hub) {
+    if (device.way === "hub" && device.hub && !listening.has(device.id)) {
       behind.set(device.hub, (behind.get(device.hub) ?? 0) + 1);
     }
   }
@@ -197,6 +199,7 @@ export const cutConnections = (
     protocols,
     hidden,
     reachOnly,
+    listenOnly: connections.listenOnly.filter((id) => ids.has(id)),
     weak: connections.weak.flatMap((way) => {
       if (ids.has(way.device.id)) {
         return [way];

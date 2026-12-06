@@ -15,6 +15,7 @@ import icons from "virtual:spook-icon/icons";
 import meshBridge from "virtual:spook-icon/mesh-bridge";
 import meshNetwork from "virtual:spook-icon/mesh-network";
 import powerSleepOff from "virtual:spook-icon/power-sleep-off";
+import radioGateway from "virtual:spook-icon/radio-gateway";
 import smartPlug from "virtual:spook-icon/smart-plug";
 import smartPlugAlert from "virtual:spook-icon/smart-plug-alert";
 import thread from "virtual:spook-icon/thread";
@@ -78,6 +79,12 @@ export const MESH_NETWORK_ICON = spookIcon("mesh-network", meshNetwork);
 
 /** `spook:mesh-bridge`: a hub that keeps its own network, in X-ray. */
 export const MESH_BRIDGE_ICON = spookIcon("mesh-bridge", meshBridge);
+
+/**
+ * `spook:radio-gateway`: io-homecontrol, where every device talks to its
+ * box, in X-ray's Connections lens.
+ */
+export const RADIO_GATEWAY_ICON = spookIcon("radio-gateway", radioGateway);
 
 /** `spook:devices-alert`: the Problems lens of X-ray. */
 export const DEVICES_ALERT_ICON = spookIcon("devices-alert", devicesAlert);
