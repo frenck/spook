@@ -235,8 +235,8 @@
     },
     {
       "id": "repairs",
-      "hash": "6014bc3905edda03",
-      "source": "1c1eb190de1804cd",
+      "hash": "7ad50e76d98547fb",
+      "source": "b8cdd3e08e1bdf15",
       "glossary": {
         "area": "区域",
         "dashboard": "仪表盘",
@@ -249,7 +249,7 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",

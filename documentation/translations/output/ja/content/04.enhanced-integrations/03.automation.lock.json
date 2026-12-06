@@ -219,8 +219,8 @@
     },
     {
       "id": "repairs",
-      "hash": "e9bcfa5bcb2967ec",
-      "source": "5fd7c30d583f083c",
+      "hash": "9c953f707eef7136",
+      "source": "ccecf505588dc6f0",
       "glossary": {
         "area": "エリア",
         "automation": "オートメーション",
@@ -235,7 +235,7 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",

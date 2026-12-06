@@ -121,8 +121,8 @@
     },
     {
       "id": "repairs",
-      "hash": "d978544552b5bb19",
-      "source": "1ec9dce787c8f253",
+      "hash": "b772dd81f4514ad5",
+      "source": "39d78d78019740ad",
       "glossary": {
         "dashboard": "dashboard",
         "label": "label",
@@ -131,7 +131,7 @@
         "scene": "scène"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-entities",

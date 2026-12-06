@@ -158,8 +158,8 @@
     },
     {
       "id": "repairs",
-      "hash": "d1ce7db73c561121",
-      "source": "5fd7c30d583f083c",
+      "hash": "e5116c3bb701db83",
+      "source": "ccecf505588dc6f0",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -174,7 +174,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",

@@ -111,8 +111,8 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "ef04855daba82dcb",
-      "source": "5c31db8fce3fbb07",
+      "hash": "fa3b90da2f2d32d0",
+      "source": "c4876f6e1a06ec03",
       "glossary": {
         "Ignore": "Ignorar",
         "area": "área",
@@ -125,7 +125,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "whats-next",

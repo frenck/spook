@@ -150,8 +150,8 @@
     },
     {
       "id": "repairs",
-      "hash": "7a160a7356240b39",
-      "source": "5fd7c30d583f083c",
+      "hash": "70e2a08866b3d236",
+      "source": "ccecf505588dc6f0",
       "glossary": {
         "area": "Bereich",
         "automation": "Automation",
@@ -166,7 +166,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",

@@ -150,8 +150,8 @@
     },
     {
       "id": "repairs",
-      "hash": "4e0e93d204de8587",
-      "source": "5fd7c30d583f083c",
+      "hash": "e7ae0602f051fbd8",
+      "source": "ccecf505588dc6f0",
       "glossary": {
         "area": "ruimte",
         "automation": "automatisering",
@@ -166,7 +166,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",

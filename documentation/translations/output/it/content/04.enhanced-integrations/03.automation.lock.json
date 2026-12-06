@@ -219,8 +219,8 @@
     },
     {
       "id": "repairs",
-      "hash": "ed3dffe1d6ed7975",
-      "source": "5fd7c30d583f083c",
+      "hash": "1fe0d4985f174bc5",
+      "source": "ccecf505588dc6f0",
       "glossary": {
         "area": "area",
         "automation": "automazione",
@@ -235,7 +235,7 @@
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",

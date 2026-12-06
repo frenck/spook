@@ -218,8 +218,8 @@
     },
     {
       "id": "repairs",
-      "hash": "ccebc1f83d3777aa",
-      "source": "5fd7c30d583f083c",
+      "hash": "ea94fb2901b40018",
+      "source": "ccecf505588dc6f0",
       "glossary": {
         "area": "pièce",
         "automation": "automatisation",
@@ -234,7 +234,7 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",
