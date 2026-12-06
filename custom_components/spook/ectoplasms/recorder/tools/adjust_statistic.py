@@ -93,6 +93,10 @@ _STILL_LANDING: HassKey[dict[str, asyncio.Future[None]]] = HassKey(
 #: raised it logs, and gives up on.
 ADJUSTMENT_TAKES_AT_MOST: Final = 30
 
+#: How many times the recorder may have queued an adjustment again, after
+#: Spook stopped waiting, before Spook lets go of the statistic anyway.
+RETRIES_WAITED_FOR: Final = 3
+
 #: How long to give the recorder between two reads of an hour that does not
 #: show the adjustment yet, so Spook does not keep it busy with reads.
 _READ_AGAIN_AFTER: Final = 1
@@ -150,24 +154,49 @@ def _hour_of_day(timestamp: float) -> int:
     return dt_util.as_local(dt_util.utc_from_timestamp(timestamp)).hour
 
 
-def _typical(rows: list[dict[str, Any]], hour_start: float) -> tuple[float, str] | None:
-    """Return the typical change of an hour, and what it is worked out from.
+def _typical(
+    rows: list[dict[str, Any]],
+) -> Callable[[float], tuple[float, str] | None]:
+    """Return what tells the typical change of an hour, and what it is from.
 
     The median of the same hour of the day: a solar panel makes nothing at
     night, so the median of every hour is about nothing, also for an hour
-    at noon. Every hour, when there are too few of the same one.
-    """
-    changes = [row for row in rows if row["change"] is not None]
-    if not changes:
-        return None
+    at noon. Every hour, when there are too few of the same one. Worked
+    out once, so the many hours a long gap covers are each a lookup.
 
-    hour_of_day = _hour_of_day(hour_start)
-    same = [
-        row["change"] for row in changes if _hour_of_day(row["start"]) == hour_of_day
-    ]
-    if len(same) >= _SAME_HOURS_AT_LEAST:
-        return median(same), SAME_HOUR_OF_DAY
-    return median(row["change"] for row in changes), ALL_HOURS
+    From rows of one hour each: a row after a gap holds the change of
+    every hour it covers, and is no sample of what one hour does.
+    """
+    every: list[float] = []
+    same: dict[int, list[float]] = {}
+    for row in rows:
+        if row["change"] is None:
+            continue
+        every.append(row["change"])
+        same.setdefault(_hour_of_day(row["start"]), []).append(row["change"])
+
+    by_hour_of_day = {
+        hour_of_day: median(changes)
+        for hour_of_day, changes in same.items()
+        if len(changes) >= _SAME_HOURS_AT_LEAST
+    }
+    every_hour = median(every) if every else None
+
+    def _typical_at(hour_start: float) -> tuple[float, str] | None:
+        if every_hour is None:
+            return None
+        if (found := by_hour_of_day.get(_hour_of_day(hour_start))) is not None:
+            return found, SAME_HOUR_OF_DAY
+        return every_hour, ALL_HOURS
+
+    return _typical_at
+
+
+def _one_hour_each(
+    rows: list[dict[str, Any]], covered: dict[float, int]
+) -> list[dict[str, Any]]:
+    """Return the rows whose change is that of their own hour only."""
+    return [row for row in rows if covered.get(row["start"]) == 1]
 
 
 def _hours_covered(start: float, previous: float | None) -> int:
@@ -175,8 +204,8 @@ def _hours_covered(start: float, previous: float | None) -> int:
 
     The recorder works out a change from the row before it, also when hours
     are missing in between, like while Home Assistant was off: the change
-    is then what the meter did in all of them. One when the row before it
-    was not read.
+    is then what the meter did in all of them. One when there is no row
+    before it: the very first hour.
     """
     if previous is None:
         return 1
@@ -219,6 +248,24 @@ def _oldest(
     return oldest
 
 
+def _last_hour_before(
+    hass: HomeAssistant, statistic_id: str, before: datetime
+) -> float | None:
+    """Return the start of the last hour kept of a statistic before then. In the recorder.
+
+    The recorder works out the change of the first hour read from it, also
+    when hours are missing in between: those are in that change too.
+    """
+    with session_scope(hass=hass, read_only=True) as session:
+        last: float | None = session.execute(
+            select(func.max(Statistics.start_ts))
+            .join(StatisticsMeta, Statistics.metadata_id == StatisticsMeta.id)
+            .where(StatisticsMeta.statistic_id == statistic_id)
+            .where(Statistics.start_ts < before.timestamp())
+        ).scalar_one()
+    return last
+
+
 def _changes(
     hass: HomeAssistant,
     statistic_id: str,
@@ -248,11 +295,34 @@ def _read_jumps(
     return {
         **statistic,
         "hours": _changes(hass, statistic_id, start, end, "hour"),
+        "hour_before": _last_hour_before(hass, statistic_id, start),
         # The recorder keeps these for days only, so often for part of it.
         "five_minutes": _changes(hass, statistic_id, start, end, "5minute"),
         "oldest_hour": _oldest(hass, statistic_id, Statistics),
         "oldest_five_minutes": _oldest(hass, statistic_id, StatisticsShortTerm),
     }
+
+
+def _hours_before(
+    hass: HomeAssistant,
+    statistic_id: str,
+    hours: list[dict[str, Any]],
+    first: datetime,
+) -> tuple[list[dict[str, Any]], float | None, float | None]:
+    """Return the hours before one that tell what is typical. In the recorder.
+
+    With the start of the last row before that hour, also when it is
+    before the first hour read, and of the very first hour.
+    """
+    hour_before = _last_hour_before(hass, statistic_id, first)
+    covered = _every_hour_covered(hours, hour_before)
+
+    # The first hour is the whole sum: no say in what is typical.
+    oldest_hour = _oldest(hass, statistic_id, Statistics)
+    typical = [
+        row for row in _one_hour_each(hours, covered) if row["start"] != oldest_hour
+    ]
+    return typical, max(covered, default=hour_before), oldest_hour
 
 
 def _read_moment(
@@ -270,19 +340,12 @@ def _read_moment(
         return statistic
 
     hour = start_time.replace(minute=0)
-    hours = _changes(
-        hass, statistic_id, hour - timedelta(days=days), hour + _HOUR, "hour"
-    )
+    first = hour - timedelta(days=days)
+    hours = _changes(hass, statistic_id, first, hour + _HOUR, "hour")
     this_hour = (
         hours.pop() if hours and hours[-1]["start"] == hour.timestamp() else None
     )
-    previous = next(
-        (row["start"] for row in reversed(hours) if row["sum"] is not None), None
-    )
-
-    # The first hour is the whole sum: no say in what is typical.
-    oldest_hour = _oldest(hass, statistic_id, Statistics)
-    hours = [row for row in hours if row["start"] != oldest_hour]
+    hours, previous, oldest_hour = _hours_before(hass, statistic_id, hours, first)
 
     five_minutes = None
     oldest_five_minutes = None
@@ -379,37 +442,19 @@ def _busiest_five_minutes(statistic: dict[str, Any]) -> dict[float, dict[str, An
     return busiest
 
 
-def _every_hour_covered(rows: list[dict[str, Any]]) -> dict[float, int]:
-    """Return per hour how many hours its change covers."""
+def _every_hour_covered(
+    rows: list[dict[str, Any]], previous: float | None
+) -> dict[float, int]:
+    """Return per hour how many hours its change covers.
+
+    From the last hour before the rows: the first one counts from it.
+    """
     covered: dict[float, int] = {}
-    previous: float | None = None
     for row in rows:
         if row["sum"] is not None:
             covered[row["start"]] = _hours_covered(row["start"], previous)
             previous = row["start"]
     return covered
-
-
-def _typical_per_hour_of_day(
-    hours: list[dict[str, Any]],
-) -> Callable[[float], tuple[float, str]]:
-    """Return what tells the typical change of the hour of the day an hour is in.
-
-    Worked out once per hour of the day, when first asked. Also for one
-    with no row of its own: the hour after a gap covers it.
-    """
-    typical: dict[int, tuple[float, str]] = {}
-
-    def _typical_at(hour_start: float) -> tuple[float, str]:
-        hour_of_day = _hour_of_day(hour_start)
-        if hour_of_day not in typical:
-            # Never None: every hour handed in has a change.
-            typical[hour_of_day] = cast(
-                "tuple[float, str]", _typical(hours, hour_start)
-            )
-        return typical[hour_of_day]
-
-    return _typical_at
 
 
 def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
@@ -418,7 +463,7 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     Typical over the whole window, per hour of the day. A preview works it
     out over the days before the hour instead, so the two can differ.
     """
-    covered = _every_hour_covered(statistic["hours"])
+    covered = _every_hour_covered(statistic["hours"], statistic["hour_before"])
 
     # Never the first hour: the recorder counts its change from 0.
     hours = [
@@ -429,7 +474,16 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     if not hours:
         return {"total_hours": 0, "jumps": []}
 
-    _typical_at = _typical_per_hour_of_day(hours)
+    typical = _typical(_one_hour_each(hours, covered))
+
+    # None only when every row covers more hours: nothing tells what one
+    # hour does then.
+    if typical(hours[0]["start"]) is None:
+        return {"total_hours": len(hours), "jumps": []}
+
+    def _typical_at(hour_start: float) -> tuple[float, str]:
+        """Return the typical change of an hour, and what it is from."""
+        return cast("tuple[float, str]", typical(hour_start))
 
     def _typical_of(row: dict[str, Any]) -> float:
         """Return the typical change over the hours the change of a row covers."""
@@ -448,13 +502,13 @@ def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
     )
     jumps: list[dict[str, Any]] = []
     for row in ranked[:limit]:
-        usual, worked_out_from = _typical_at(row["start"])
+        usual = _typical_at(row["start"])
         expected = _typical_of(row)
         jump: dict[str, Any] = {
             "start": _moment(row["start"]),
             "change": _number(row["change"]),
-            "typical_change_in_window": _number(usual),
-            "typical_from": worked_out_from,
+            "typical_change_in_window": _number(usual[0]),
+            "typical_from": usual[1],
             "times_typical": (round(row["change"] / expected, 1) if expected else None),
         }
         if covered[row["start"]] > 1:
@@ -580,14 +634,15 @@ class _Adjustment:
         }
         if (five := self.seen["five_minutes"]) is not None:
             described["five_minutes"] = _before_and_after(five, "change", self.shown)
-        if (typical := _typical(self.seen["before"], hour["start"])) is not None:
+        if (typical := _typical(self.seen["before"])(hour["start"])) is not None:
             described["typical_change"] = _number(typical[0])
             described["typical_from"] = typical[1]
-        if typical is not None and self.seen["hours_covered"] > 1:
+        if self.seen["hours_covered"] > 1:
             described["hours_covered"] = self.seen["hours_covered"]
-            described["typical_change_over_hours_covered"] = _number(
-                _typical_before(self.seen, typical)
-            )
+            if typical is not None:
+                described["typical_change_over_hours_covered"] = _number(
+                    _typical_before(self.seen, typical)
+                )
         if (latest := self.seen["latest_sum"]) is not None:
             described["latest_sum"] = {
                 "before": _number(latest),
@@ -614,17 +669,29 @@ def _let_go(hass: HomeAssistant, statistic_id: str) -> None:
 
 
 def _let_go_once_passed(
-    hass: HomeAssistant, statistic_id: str, barrier: asyncio.Future[None]
+    hass: HomeAssistant,
+    statistic_id: str,
+    barrier: asyncio.Future[None],
+    retries: int = RETRIES_WAITED_FOR,
 ) -> None:
     """Hold a statistic until a barrier passed, also when nobody waits any more.
 
-    Unless something holds it by another barrier by then.
+    Unless something holds it by another barrier by then. An adjustment
+    the recorder failed to write, like on a locked MariaDB or MySQL
+    database, it queues again: behind this barrier. Held by a next one,
+    then, which the try queued again is ahead of. That many times.
     """
     _hold(hass, statistic_id, barrier)
 
     def _passed(_: asyncio.Future[None]) -> None:
-        if hass.data.get(_STILL_LANDING, {}).get(statistic_id) is barrier:
-            _let_go(hass, statistic_id)
+        if hass.data.get(_STILL_LANDING, {}).get(statistic_id) is not barrier:
+            return
+        if retries:
+            _let_go_once_passed(
+                hass, statistic_id, async_queue_barrier(hass), retries - 1
+            )
+            return
+        _let_go(hass, statistic_id)
 
     barrier.add_done_callback(_passed)
 
@@ -705,8 +772,9 @@ def _typical_before(seen: dict[str, Any], typical: tuple[float, str]) -> float:
     is without one when the hour itself has one: that is only so without
     any hour before.
     """
+    typical_at = _typical(seen["before"])
     return _typical_covered(
-        lambda hour_start: (_typical(seen["before"], hour_start) or typical)[0],
+        lambda hour_start: (typical_at(hour_start) or typical)[0],
         seen["hour"]["start"],
         seen["hours_covered"],
     )
@@ -725,7 +793,7 @@ def _adjustment_asked(
             "undo_jump is worked out in the unit of the statistic, "
             f"{seen['unit']}. Leave unit out. Nothing was changed."
         )
-    elif (typical := _typical(seen["before"], seen["hour"]["start"])) is None:
+    elif (typical := _typical(seen["before"])(seen["hour"]["start"])) is None:
         return (
             "There are no hours before it to tell what is typical. Give the "
             "adjustment as a number. Nothing was changed."
@@ -801,7 +869,8 @@ class SpookTool(AbstractSpookTool):
         "an hour, like while Home Assistant was off, its change is what the "
         "meter did in all of them: hours_covered says how many, and it is "
         "set against the typical change of each of those hours, by its own "
-        "hour of the day (typical_change_over_hours_covered). With "
+        "hour of the day (typical_change_over_hours_covered); it is no "
+        "part of what is typical itself. With "
         "start_time and adjustment it previews: the change in that hour and "
         "the sum from then on, before and after, and a confirm token. "
         "Adjustment 'undo_jump' gives that hour the typical change of the "

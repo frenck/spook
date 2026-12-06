@@ -13,6 +13,7 @@ from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
 
+from homeassistant.components.recorder import statistics as recorder_statistics
 from homeassistant.components.recorder.db_schema import StatisticsShortTerm
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import (
@@ -31,6 +32,8 @@ from custom_components.spook.ectoplasms.recorder.tools.adjust_statistic import (
     ALL_HOURS,
     SAME_HOUR_OF_DAY,
     UNDO_JUMP,
+    _hour_of_day,
+    _typical,
 )
 import pytest
 from tests.ectoplasms.recorder.tools.conftest import async_add_statistics
@@ -238,6 +241,17 @@ def recorder_held() -> Iterator[threading.Event]:
             yield release
         finally:
             release.set()
+
+
+async def _async_let_go(hass: HomeAssistant, statistic_id: str) -> None:
+    """Wait for every barrier a statistic is held by, until it is let go.
+
+    After a barrier passed, it is held by the next one a few times: a try
+    the recorder queued again is behind the one before.
+    """
+    while (barrier := hass.data.get(_STILL_LANDING, {}).get(statistic_id)) is not None:
+        await asyncio.wait_for(barrier, 10)
+        await hass.async_block_till_done()
 
 
 async def _async_change_in(
@@ -745,9 +759,8 @@ async def test_an_adjustment_still_on_its_way_refuses_another(
 
     # Waited for itself: the recorder's own wait takes an empty queue for
     # done, the very thing this is about.
-    landing = hass.data[_STILL_LANDING][meter]
     recorder_held.set()
-    await asyncio.wait_for(landing, 10)
+    await _async_let_go(hass, meter)
 
     assert await _async_change_in(hass, _LEAPT) == _TYPICAL
     after = await call(_NAME, hass_admin_user, **args)
@@ -789,10 +802,8 @@ async def test_an_adjustment_on_its_way_outlives_a_reload_of_spook(
     assert "has not done so yet" in again.data["error"]
 
     # Lets go of itself once the recorder got to it, and leaves nothing.
-    barrier = hass.data[_STILL_LANDING][meter]
     recorder_held.set()
-    await asyncio.wait_for(barrier, 10)
-    await hass.async_block_till_done()
+    await _async_let_go(hass, meter)
 
     assert _STILL_LANDING not in hass.data
     assert await _async_change_in(hass, _LEAPT) == _TYPICAL
@@ -957,12 +968,61 @@ async def test_an_adjustment_queued_again_is_held_past_the_wait(
     assert second.error
     assert "has not done so yet" in second.data["error"]
 
-    barrier = hass.data[_STILL_LANDING][meter]
     recorder_retries.set()
-    await asyncio.wait_for(barrier, 10)
-    await hass.async_block_till_done()
+    await _async_let_go(hass, meter)
 
     assert _STILL_LANDING not in hass.data
+    assert await _async_change_in(hass, _LEAPT) == _TYPICAL
+
+
+async def test_a_retry_after_the_wait_ran_out_is_still_held_for(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, meter: str
+) -> None:
+    """Test a try the recorder queues again behind the barrier keeps it held.
+
+    The recorder is busy past the wait. Then the adjustment fails on a
+    locked database: the recorder queues it again, behind the barrier
+    Spook lets go after. The statistic stays held until the try ran.
+    """
+    tries: list[bool] = []
+    second_try = threading.Event()
+    adjust = recorder_statistics.adjust_statistics
+
+    def _adjust(*args: Any) -> bool:
+        tries.append(True)
+        if len(tries) == 1:
+            # What it returns after a retryable error: not finished.
+            return False
+        second_try.wait(10)
+        return adjust(*args)
+
+    gate = _Gate()
+    get_instance(hass).queue_task(gate)
+    with (
+        patch.object(recorder_statistics, "adjust_statistics", _adjust),
+        patch.object(adjust_statistic, "ADJUSTMENT_TAKES_AT_MOST", 0.5),
+    ):
+        result = await call(
+            _NAME,
+            hass_admin_user,
+            statistic_id=meter,
+            start_time=_hour(_LEAPT).isoformat(),
+            adjustment=UNDO_JUMP,
+            confirm=True,
+        )
+        assert result.error
+        assert "did not get to it" in result.data["error"]
+
+        # The barrier Spook let go after passes, with the second try behind it.
+        first_barrier = hass.data[_STILL_LANDING][meter]
+        gate.through.set()
+        await asyncio.wait_for(first_barrier, 10)
+        await hass.async_block_till_done()
+        assert meter in hass.data.get(_STILL_LANDING, {})
+
+        second_try.set()
+        await _async_let_go(hass, meter)
+
     assert await _async_change_in(hass, _LEAPT) == _TYPICAL
 
 
@@ -998,8 +1058,7 @@ async def test_a_read_back_that_fails_says_it_may_have_landed(
     assert await _async_change_in(hass, _LEAPT) == _TYPICAL
 
     # Held until what the recorder has queued now is done.
-    await async_wait_recording_done(hass)
-    await hass.async_block_till_done()
+    await _async_let_go(hass, meter)
     assert _STILL_LANDING not in hass.data
 
 
@@ -1074,6 +1133,106 @@ async def test_an_hour_after_missing_hours_is_set_against_all_of_them(
     )
     assert result.error
     assert "An adjustment of nothing" in result.data["error"]
+
+
+async def test_a_gap_across_the_start_of_the_days_looked_at_is_no_jump(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the first hour looked at counts from the row before them.
+
+    The recorder works out its change from the last row before the days
+    looked at, also when hours are missing in between: the hours of the
+    gap that started before them are in it too.
+    """
+    first_looked_at = 23
+    meter = await _async_import_meter(
+        hass,
+        _HOURS,
+        _change,
+        missing=range(first_looked_at + 1, first_looked_at + _COVERED),
+    )
+
+    listing = await call(
+        _NAME, hass_admin_user, statistic_id=meter, days=1, limit=_LISTED
+    )
+    assert [jump["start"] for jump in listing.data["jumps"][:2]] == [
+        _hour(_LEAPT).isoformat(),
+        _hour(_DROPPED).isoformat(),
+    ]
+    # No third jump: what is left is typical, the hour after the gap too.
+    assert [jump["times_typical"] for jump in listing.data["jumps"][2:]] == [1.0]
+
+
+async def test_a_preview_after_a_gap_longer_than_the_days_looked_at(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a preview counts the hours covered from the row before the days.
+
+    Home Assistant was off for more than the day looked at: no row in
+    it, and still the hour after covers every hour since the last one.
+    """
+    back_at, last_before = 4, 31
+    meter = await _async_import_meter(
+        hass, _HOURS, _change, missing=range(back_at + 1, last_before)
+    )
+
+    preview = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=_hour(back_at).isoformat(),
+        days=1,
+        adjustment=1.0,
+    )
+    assert not preview.error
+    assert preview.data["hours_covered"] == last_before - back_at
+    assert "typical_change" not in preview.data
+
+
+async def test_rows_of_more_than_one_hour_are_not_what_is_typical(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a row covering two hours is no sample of what one hour does.
+
+    Over the last day, the meter left a row every two hours, at the
+    typical rate. Taken for single hours, those make the typical hour
+    twice what it is, and an ordinary two hours look like half of it.
+    """
+    meter = await _async_import_meter(hass, _HOURS, _change, missing=range(5, 24, 2))
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        statistic_id=meter,
+        start_time=_hour(4).isoformat(),
+        days=1,
+        adjustment=UNDO_JUMP,
+    )
+    assert result.error
+    assert "An adjustment of nothing" in result.data["error"]
+
+
+def test_the_typical_hour_is_worked_out_once() -> None:
+    """Test each row is put in its hour of the day once, not once per hour asked.
+
+    A long gap covers many hours, each looked up on its own.
+    """
+    rows = [
+        {"start": _hour(hours_ago).timestamp(), "change": _TYPICAL}
+        for hours_ago in range(1, _SOLAR_DAYS * 24)
+    ]
+    asked = range(1000)
+    with patch.object(
+        adjust_statistic, "_hour_of_day", wraps=_hour_of_day
+    ) as hour_of_day:
+        typical_at = _typical(rows)
+        for hours_ago in asked:
+            assert typical_at(_hour(hours_ago).timestamp()) == (
+                _TYPICAL,
+                SAME_HOUR_OF_DAY,
+            )
+
+    assert hour_of_day.call_count == len(rows) + len(asked)
 
 
 async def test_a_solar_meter_after_a_gap_in_the_sun_is_no_jump(
