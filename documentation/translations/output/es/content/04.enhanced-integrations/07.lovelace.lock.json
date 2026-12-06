@@ -426,8 +426,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "85db1fc966e97213",
-      "source": "1fe1913cfcb85bef",
+      "hash": "b040269962321a7e",
+      "source": "2eb93297ba042e64",
       "glossary": {
         "Save": "Guardar",
         "attribute": "atributo",
@@ -444,7 +444,7 @@
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-states",
@@ -583,8 +583,8 @@
     },
     {
       "id": "missing-dashboard-resources",
-      "hash": "6260302ba28956c6",
-      "source": "e2596533f7728ad8",
+      "hash": "20e60770d6d3fbdb",
+      "source": "db8043a1f4a88dde",
       "glossary": {
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
@@ -593,12 +593,13 @@
         "integration": "integración",
         "label": "etiqueta",
         "repair": "reparación",
+        "restart": "reiniciar",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "duplicate-dashboard-resources",
@@ -624,8 +625,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "a05cc6ef0a7ce738",
-      "source": "9d30511c63b7b11f",
+      "hash": "b90c39d86dbf68a5",
+      "source": "239ecd65413af9bb",
       "glossary": {
         "attribute": "atributo",
         "automation": "automatización",
@@ -646,7 +647,7 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-06"
     }
   ]
 }

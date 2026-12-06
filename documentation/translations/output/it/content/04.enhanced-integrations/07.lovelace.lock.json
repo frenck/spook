@@ -430,8 +430,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "bdb1d3d27d5a48dc",
-      "source": "1fe1913cfcb85bef",
+      "hash": "fd4900e8586ebbb4",
+      "source": "2eb93297ba042e64",
       "glossary": {
         "Save": "Salva",
         "attribute": "attributo",
@@ -447,7 +447,7 @@
         "how spook checks this": "come lo controlla Spook"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-states",
@@ -581,8 +581,8 @@
     },
     {
       "id": "missing-dashboard-resources",
-      "hash": "8fe65fbc33e9d395",
-      "source": "e2596533f7728ad8",
+      "hash": "9e53a7574e60af6f",
+      "source": "db8043a1f4a88dde",
       "glossary": {
         "Settings": "Impostazioni",
         "Dashboards": "Plance",
@@ -591,12 +591,13 @@
         "integration": "integrazione",
         "label": "etichetta",
         "repair": "riparazione",
+        "restart": "riavviare",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "duplicate-dashboard-resources",
@@ -622,8 +623,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "a35bec5de0b42eec",
-      "source": "9d30511c63b7b11f",
+      "hash": "2e713e69d4c081b1",
+      "source": "239ecd65413af9bb",
       "glossary": {
         "attribute": "attributo",
         "automation": "automazione",
@@ -643,7 +644,7 @@
         "known limitations": "limiti noti"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-06"
     }
   ]
 }
