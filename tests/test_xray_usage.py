@@ -723,6 +723,62 @@ async def test_only_a_script_a_step_runs_is_called(
     assert unsure == []
 
 
+@pytest.mark.parametrize(
+    ("start", "calls_made", "worked_out"),
+    [
+        pytest.param(
+            {
+                "target": {"entity_id": "script.start"},
+                "data": {"entity_id": "script.stop"},
+            },
+            ["script.start"],
+            False,
+            id="target over data",
+        ),
+        pytest.param(
+            {
+                "entity_id": "script.start",
+                "target": {"entity_id": "script.stop"},
+            },
+            ["script.start"],
+            False,
+            id="step over target",
+        ),
+        pytest.param(
+            {
+                "data": {"entity_id": "script.stop"},
+                "data_template": {"entity_id": "script.start"},
+            },
+            ["script.start"],
+            False,
+            id="data_template over data",
+        ),
+        pytest.param(
+            {"data_template": {"entity_id": "{{ 'script.start' }}"}},
+            [],
+            True,
+            id="templated data_template",
+        ),
+    ],
+)
+async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
+    hass: HomeAssistant,
+    start: dict[str, Any],
+    calls_made: list[str],
+    *,
+    worked_out: bool,
+) -> None:
+    """Test the entity ID that counts is the one Home Assistant takes.
+
+    On the step over the target, the target over the data, and
+    `data_template` over `data`.
+    """
+    calls, unsure = await _calls(hass, [{"action": "script.turn_on", **start}])
+
+    assert calls == calls_made
+    assert (unsure == ["calls_worked_out"]) is worked_out
+
+
 async def test_a_script_a_template_targets_is_unsure(hass: HomeAssistant) -> None:
     """Test `script.turn_on` on a templated target leaves which script open."""
     calls, unsure = await _calls(

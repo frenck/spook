@@ -1874,35 +1874,51 @@ def _sequences_held(step: dict[str, Any]) -> Iterator[Any]:
         yield step.get(key)
 
 
-def _scripts_targeted(step: dict[str, Any]) -> tuple[set[str], bool]:
-    """Return the scripts a step names by entity ID, and whether a template picks some.
+# Where a step names the entities it acts on, the one Home Assistant
+# takes first, first: on the step, its target, `data_template`, `data`.
+_ENTITY_ID_PLACES: Final = ("target", "data_template", "data")
 
-    In its target, its data or on the step itself, the three places Home
-    Assistant takes them from. A target or data that is a template as a
-    whole may pick one too.
+
+def _scripts_targeted(step: dict[str, Any]) -> tuple[set[str], bool]:
+    """Return the scripts a step runs by entity ID, and whether a template picks some.
+
+    The entity ID that counts is the one Home Assistant takes: on the step
+    over the target, the target over the data, and `data_template` over
+    `data`. A mapping that is a template as a whole may set one, so it
+    casts doubt, and the next one is read too.
     """
+    if "entity_id" in step:
+        return _scripts_in(step["entity_id"])
+
+    templated = False
+    for key in _ENTITY_ID_PLACES:
+        held = step.get(key)
+        if held is None:
+            continue
+        if not isinstance(held, dict):
+            templated = True
+            continue
+        if "entity_id" in held:
+            found, in_template = _scripts_in(held["entity_id"])
+            return found, templated or in_template
+    return set(), templated
+
+
+def _scripts_in(value: Any) -> tuple[set[str], bool]:
+    """Return the scripts an entity ID value names, and whether a template is in it."""
     found: set[str] = set()
     templated = False
-    values: list[Any] = [step.get("entity_id")]
-    for key in ("target", "data"):
-        held = step.get(key)
-        if isinstance(held, dict):
-            values.append(held.get("entity_id"))
-        elif held is not None:
+    for item in value if isinstance(value, list) else [value]:
+        if (text := _text_of(item)) is None:
+            continue
+        if is_template_string(text):
             templated = True
-
-    for value in values:
-        for item in value if isinstance(value, list) else [value]:
-            if (text := _text_of(item)) is None:
-                continue
-            if is_template_string(text):
-                templated = True
-                continue
-            found.update(
-                entity_id
-                for part in text.split(",")
-                if (entity_id := part.strip()).startswith(f"{script.DOMAIN}.")
-            )
+            continue
+        found.update(
+            entity_id
+            for part in text.split(",")
+            if (entity_id := part.strip()).startswith(f"{script.DOMAIN}.")
+        )
     return found, templated
 
 
