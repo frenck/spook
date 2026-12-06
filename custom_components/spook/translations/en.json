@@ -9146,7 +9146,7 @@
           "dashboards_text": "{names}.",
           "drawn_text": "Home Assistant fills them in by itself when they are opened: {names}.",
           "count_title": "What I count.",
-          "count_text": "An automation, script, scene, group, helper, template or dashboard that names the device or one of its entities, or reaches it through its area, floor or label. I only show. Nothing here removes anything.",
+          "count_text": "An automation, script, scene, group, helper, template or dashboard that names one of the device's entities, or reaches it through its area, floor or label. Automations and scripts also count when they name the device itself. A template entity from YAML counts only through the areas, floors and labels it names. I only show. Nothing here removes anything.",
           "nowhere_count": "Devices: {count}",
           "unsure": "Not sure of: {count}",
           "not_loaded": "Could not read: {count}",
