@@ -6,7 +6,7 @@
 import { computed } from "vue";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
-import type { PlacedTile } from "../../xray";
+import { saidKey, type PlacedTile } from "../../xray";
 
 const props = defineProps<{
   tile: PlacedTile;
@@ -111,8 +111,9 @@ const tone = computed(() =>
 
     <span
       v-if="tile.say"
-      class="xray-say mt-auto"
+      class="xray-say mt-auto shrink-0"
       :data-tone="tone"
+      :data-xray-say="saidKey(area.id, tile.say, tile.width)"
       aria-hidden="true"
     >
       {{ tile.say }}

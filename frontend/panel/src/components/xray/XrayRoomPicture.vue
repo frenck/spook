@@ -11,6 +11,7 @@ import { computed, useTemplateRef } from "vue";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
+import { lineOf, useHeadGrows } from "../../composables/xray-head";
 import { useStrings } from "../../composables/strings";
 import type { Mark } from "../../xray";
 import type { Door, PlacedChips, Room, RoomLayout } from "../../xray-area";
@@ -39,10 +40,23 @@ const emit = defineEmits<{ select: [id: string] }>();
 const t = useStrings();
 const hass = useHass();
 
+// The room's name wraps when it is long. The layout keeps room for one
+// row, so whatever the header takes beyond that pushes everything under it
+// down: the groups, the doors and the lines between them. The room and the
+// picture grow along.
+const head = useTemplateRef<HTMLElement>("head");
+const name = useTemplateRef<HTMLElement>("name");
+const headGrows = useHeadGrows(head, () => lineOf(name.value));
+
+const roomBox = computed(() => ({
+  ...props.layout.room,
+  height: props.layout.room.height + headGrows.value,
+}));
+
 const box = useTemplateRef<HTMLElement>("box");
 const size = computed(() => ({
   width: props.layout.width,
-  height: props.layout.height,
+  height: props.layout.height + headGrows.value,
 }));
 const {
   transform,
@@ -147,26 +161,30 @@ const place = (box: {
       class="xray-world absolute top-0 left-0"
       :class="{ gliding }"
       :style="{
-        width: `${layout.width}px`,
-        height: `${layout.height}px`,
+        width: `${size.width}px`,
+        height: `${size.height}px`,
         transform,
       }"
       data-xray-world
     >
-      <div
-        class="xray-room absolute"
-        :style="place(layout.room)"
-        data-xray-room
-      >
+      <div class="xray-room absolute" :style="place(roomBox)" data-xray-room>
+        <!-- Nothing here is cut off: the name wraps, and the floor and the
+             count go under it when they do not fit beside. -->
         <p
-          class="absolute top-3.5 left-5 flex items-center gap-2 text-[15px] font-semibold text-(--xray-highlighted)"
+          ref="head"
+          class="absolute top-3.5 right-5 left-5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-semibold text-(--xray-highlighted)"
+          data-xray-room-head
         >
-          <UIcon
-            :name="areaIcon(area.icon)"
-            class="size-4.5 text-(--xray-muted)"
-          />
-          {{ area.name }}
-          <small class="text-[12px] font-medium text-(--xray-dimmed)">
+          <span class="flex min-w-0 items-center gap-2">
+            <UIcon
+              :name="areaIcon(area.icon)"
+              class="size-4.5 shrink-0 text-(--xray-muted)"
+            />
+            <span ref="name" class="min-w-0 break-words">{{ area.name }}</span>
+          </span>
+          <small
+            class="min-w-0 text-[12px] font-medium break-words text-(--xray-dimmed)"
+          >
             {{
               [floor, t("xray.room.devices", { count: room.count })]
                 .filter(Boolean)
@@ -176,111 +194,117 @@ const place = (box: {
         </p>
       </div>
 
-      <svg
-        class="pointer-events-none absolute inset-0"
-        :width="layout.width"
-        :height="layout.height"
-        aria-hidden="true"
+      <div
+        class="absolute inset-0"
+        :style="{ transform: `translateY(${headGrows}px)` }"
       >
-        <path
-          v-for="(line, index) in layout.lines"
-          :key="index"
-          class="xray-link"
-          :data-kind="line.kind"
-          :d="line.d"
+        <svg
+          class="pointer-events-none absolute inset-0"
+          :width="layout.width"
+          :height="layout.height"
+          aria-hidden="true"
+        >
+          <path
+            v-for="(line, index) in layout.lines"
+            :key="index"
+            class="xray-link"
+            :data-kind="line.kind"
+            :d="line.d"
+          />
+        </svg>
+
+        <section
+          v-for="placed in layout.groups"
+          :key="placed.group.key"
+          class="xray-group absolute"
+          :style="place(placed)"
+          :aria-label="
+            t('xray.room.group_label', {
+              group: t(`xray.room.groups.${placed.group.key}`),
+              count: placed.group.devices.length,
+            })
+          "
+          :data-xray-group="placed.group.key"
+        >
+          <span class="xray-group-name" aria-hidden="true">
+            <UIcon :name="GROUP_ICONS[placed.group.key]" class="size-3.5" />
+            {{ t(`xray.room.groups.${placed.group.key}`) }}
+            · {{ placed.group.devices.length }}
+          </span>
+        </section>
+
+        <XrayDeviceTile
+          v-for="tile in layout.groups.flatMap((placed) => placed.tiles)"
+          :key="tile.device.id"
+          :tile="tile"
+          :open="tile.device.id === openTile?.device.id"
+          @select="emit('select', tile.device.id)"
         />
-      </svg>
 
-      <section
-        v-for="placed in layout.groups"
-        :key="placed.group.key"
-        class="xray-group absolute"
-        :style="place(placed)"
-        :aria-label="
-          t('xray.room.group_label', {
-            group: t(`xray.room.groups.${placed.group.key}`),
-            count: placed.group.devices.length,
-          })
-        "
-        :data-xray-group="placed.group.key"
-      >
-        <span class="xray-group-name" aria-hidden="true">
-          <UIcon :name="GROUP_ICONS[placed.group.key]" class="size-3.5" />
-          {{ t(`xray.room.groups.${placed.group.key}`) }}
-          · {{ placed.group.devices.length }}
-        </span>
-      </section>
+        <section
+          v-if="layout.loose"
+          class="xray-group absolute"
+          :style="place(layout.loose)"
+          :aria-label="t('xray.room.loose.label')"
+          data-xray-loose-entities
+        >
+          <span class="xray-group-name" aria-hidden="true">
+            <UIcon name="i-mdi-shape-outline" class="size-3.5" />
+            {{ t("xray.room.loose.title") }} ·
+            {{ layout.loose.entities.length }}
+          </span>
+          <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
+            <li
+              v-for="entity in chipsOf(layout.loose, false)"
+              :key="entity.id"
+              class="xray-chip"
+            >
+              <UIcon :name="entity.icon" class="size-3.5 text-(--xray-muted)" />
+              <span class="truncate">{{ entity.name }}</span>
+              <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
+            </li>
+          </ul>
+        </section>
 
-      <XrayDeviceTile
-        v-for="tile in layout.groups.flatMap((placed) => placed.tiles)"
-        :key="tile.device.id"
-        :tile="tile"
-        :open="tile.device.id === openTile?.device.id"
-        @select="emit('select', tile.device.id)"
-      />
+        <section
+          v-if="layout.open && openTile"
+          class="xray-group absolute"
+          data-kind="open"
+          :style="place(layout.open)"
+          :aria-label="
+            t('xray.room.open.label', { device: openTile.device.name })
+          "
+          data-xray-open
+        >
+          <span class="xray-group-name" aria-hidden="true">
+            {{ t("xray.room.open.title", { device: openTile.device.name }) }}
+          </span>
+          <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
+            <li
+              v-for="entity in chipsOf(layout.open, true)"
+              :key="entity.id"
+              class="xray-chip"
+              data-xray-entity
+            >
+              <UIcon :name="entity.icon" class="size-3.5 text-(--xray-muted)" />
+              <span class="truncate">{{ entity.name }}</span>
+              <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
+            </li>
+          </ul>
+        </section>
 
-      <section
-        v-if="layout.loose"
-        class="xray-group absolute"
-        :style="place(layout.loose)"
-        :aria-label="t('xray.room.loose.label')"
-        data-xray-loose-entities
-      >
-        <span class="xray-group-name" aria-hidden="true">
-          <UIcon name="i-mdi-shape-outline" class="size-3.5" />
-          {{ t("xray.room.loose.title") }} · {{ layout.loose.entities.length }}
-        </span>
-        <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
-          <li
-            v-for="entity in chipsOf(layout.loose, false)"
-            :key="entity.id"
-            class="xray-chip"
-          >
-            <UIcon :name="entity.icon" class="size-3.5 text-(--xray-muted)" />
-            <span class="truncate">{{ entity.name }}</span>
-            <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        v-if="layout.open && openTile"
-        class="xray-group absolute"
-        data-kind="open"
-        :style="place(layout.open)"
-        :aria-label="
-          t('xray.room.open.label', { device: openTile.device.name })
-        "
-        data-xray-open
-      >
-        <span class="xray-group-name" aria-hidden="true">
-          {{ t("xray.room.open.title", { device: openTile.device.name }) }}
-        </span>
-        <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
-          <li
-            v-for="entity in chipsOf(layout.open, true)"
-            :key="entity.id"
-            class="xray-chip"
-            data-xray-entity
-          >
-            <UIcon :name="entity.icon" class="size-3.5 text-(--xray-muted)" />
-            <span class="truncate">{{ entity.name }}</span>
-            <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
-          </li>
-        </ul>
-      </section>
-
-      <XrayDoor
-        v-for="(placed, index) in layout.doors"
-        :key="placed.door.area ?? ''"
-        :door="placed"
-        :name="names.area(placed.door.area)"
-        :floor="names.floorOf(placed.door.area)"
-        :icon="doorIcons[index] ?? 'i-mdi-help-circle-outline'"
-        :words="doorWords[index] ?? ''"
-        :arrow="doorArrows[index] ?? 'along'"
-        :lit="lit(placed.door)"
-      />
+        <XrayDoor
+          v-for="(placed, index) in layout.doors"
+          :key="placed.door.area ?? ''"
+          :door="placed"
+          :name="names.area(placed.door.area)"
+          :floor="names.floorOf(placed.door.area)"
+          :icon="doorIcons[index] ?? 'i-mdi-help-circle-outline'"
+          :words="doorWords[index] ?? ''"
+          :arrow="doorArrows[index] ?? 'along'"
+          :lit="lit(placed.door)"
+        />
+      </div>
     </div>
 
     <!-- What floats on the picture: it does not move along. -->

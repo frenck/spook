@@ -5,6 +5,7 @@ import type {
 } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import XrayPicture from "../src/components/xray/XrayPicture.vue";
 import { RETRY_AFTER } from "../src/composables/rules";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 
@@ -206,6 +207,81 @@ describe("the picture", () => {
     expect(wrapper.find("[data-xray-world] .sr-only").text()).toContain(
       'xray.empty_floor_named {"floor":"Cellar"}',
     );
+  });
+
+  it("wraps what a tile says, and lays the house out again around it once", async () => {
+    // Happy DOM lays nothing out: what a tile says gets a height, and the
+    // observers fire when the test says so.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const WRAPPED = 90;
+    // An own getter on HTMLElement, put back as it was after: Happy DOM
+    // keeps its own on a prototype further up.
+    const prototype = HTMLElement.prototype;
+    const own = Object.getOwnPropertyDescriptor(prototype, "offsetHeight");
+    Object.defineProperty(prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.matches("[data-xray-say]") ? WRAPPED : 0;
+      },
+    });
+
+    try {
+      const { hass, state } = homeAssistant();
+      state.xray = twoFloors();
+      const { wrapper } = await mountPanel(hass, "/xray");
+
+      const box = (id: string) => {
+        const style = wrapper
+          .find(`[data-xray-area][href$="/xray/area/${id}"]`)
+          .attributes("style")!;
+        return {
+          top: Number.parseFloat(style.match(/top: ([\d.]+)px/)![1]!),
+          height: Number.parseFloat(style.match(/height: ([\d.]+)px/)![1]!),
+        };
+      };
+      const fire = async () => {
+        for (const observer of observers) {
+          observer();
+        }
+        await flushPromises();
+      };
+      const bedroom = box("bedroom");
+      const kitchen = box("kitchen");
+
+      await fire();
+
+      // The bedroom says its sentence on more lines than the guess, so its
+      // tile grows, and the floor under it moves down.
+      expect(box("bedroom").height).toBeGreaterThan(bedroom.height);
+      expect(box("kitchen").top).toBeGreaterThan(kitchen.top);
+      const picture = wrapper.findComponent(XrayPicture);
+      expect(picture.emitted("update:said")).toHaveLength(1);
+
+      // Laid out again, the sentence wraps at the same width: measured
+      // again, nothing changes, and the house is not laid out once more.
+      const grown = [box("bedroom"), box("kitchen")];
+      await fire();
+      expect([box("bedroom"), box("kitchen")]).toEqual(grown);
+      expect(picture.emitted("update:said")).toHaveLength(1);
+    } finally {
+      if (own) {
+        Object.defineProperty(prototype, "offsetHeight", own);
+      } else {
+        delete (prototype as unknown as Record<string, unknown>).offsetHeight;
+      }
+      vi.unstubAllGlobals();
+    }
   });
 
   it("leaves services out of the squares, and counts them in a sentence", async () => {
