@@ -454,6 +454,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__order_areas",
         "spook__organizing_audit",
         "spook__new_devices_review",
+        "spook__network_devices",
         "spook__reauth_needed",
         "spook__xray_overview",
         "spook__xray_neighbours",

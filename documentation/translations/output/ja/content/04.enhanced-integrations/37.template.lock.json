@@ -63,8 +63,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "541c23c9dcde424a",
-      "source": "86cd483b1e5b6618",
+      "hash": "aa067c5838f0edd8",
+      "source": "0d2131d5f45f9618",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -84,7 +84,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-actions",
@@ -111,8 +111,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "7152cd2e42d17f4f",
-      "source": "d2f56b9e80b9cc9c",
+      "hash": "655d766e6f91821f",
+      "source": "ac281b9bf020e0f8",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -130,7 +130,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",
