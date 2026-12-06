@@ -590,6 +590,21 @@ describe("one floor", () => {
     expect(side).not.toContain("connections.floor.no_trunks>");
   });
 
+  it("still says why on a floor where nothing talks over a network I read", async () => {
+    const fake = house();
+    for (const device of fake.state.xray!.devices) {
+      device.integration = "demo";
+    }
+    fake.state.xrayLinks = { links: [], signals: [], sources: [] };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side).toContain("connections.floor.no_trunks>");
+  });
+
   it("lists the floor's weak ways in, beside its own words", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

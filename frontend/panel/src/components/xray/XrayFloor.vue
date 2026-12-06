@@ -250,9 +250,10 @@ const words = computed((): SideWords | undefined => {
   const unknown = uncounted.some((device) => !device.says);
   // No network here says which way: the ghost says why, once. Where only a
   // bridge speaks, its own sentence below is all there is to say: it tells
-  // whether it reaches a device, not how well.
+  // whether it reaches a device, not how well. Where nobody speaks at all,
+  // the ghost still says why.
   let say = read.noTrunks
-    ? unknown
+    ? unknown || reachedBy.size === 0
       ? t("xray.connections.floor.no_trunks")
       : ""
     : t(
