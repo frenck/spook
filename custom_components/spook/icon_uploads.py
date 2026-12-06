@@ -23,10 +23,18 @@ from .local_icon_writing import (
     LocalIconWriteError,
     async_create_local_icon,
     folder_file,
+    with_words,
 )
-from .local_icons import LOCAL_ICONS_FOLDER, LOCAL_PREFIX, async_get_local_icons
+from .local_icons import (
+    LOCAL_ICONS_FOLDER,
+    LOCAL_PREFIX,
+    IconOrigin,
+    async_get_local_icons,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from homeassistant.core import HomeAssistant
 
 
@@ -120,26 +128,30 @@ async def async_name_taken(hass: HomeAssistant, name: str) -> bool:
     )
 
 
-async def async_save_icon(
+async def async_save_icon(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
     source: IconSource,
     name: str,
     *,
     fit: bool | None,
     replace: bool,
+    keywords: Iterable[str] = (),
+    origin: IconOrigin | None = None,
 ) -> str:
     """Clean a file again, write it as one of your icons, and return its name.
 
-    Like `my:garden-shed`. Raises `IconCleaningError` for a file that cannot
-    be cleaned, and `LocalIconWriteError` for an icon that is not written:
-    a name taken, a full folder. The reader reads the folder right after,
-    so the repairs and the picker know.
+    Like `my:garden-shed`. With keywords, and where it came from, for one
+    taken from another set. Raises `IconCleaningError` for a file that
+    cannot be cleaned, and `LocalIconWriteError` for an icon that is not
+    written: a name taken, a full folder. The reader reads the folder right
+    after, so the repairs and the picker know.
     """
     cleaned = await async_clean(hass, source, fit=fit)
+    content = with_words(cleaned.content, keywords=keywords, aliases=(), origin=origin)
     await async_create_local_icon(
         hass,
         name,
-        cleaned.content,
+        content,
         overwrite=replace,
         replaces_file=source.folder_file,
     )

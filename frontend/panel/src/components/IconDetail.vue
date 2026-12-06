@@ -4,6 +4,9 @@
  * sizes Home Assistant draws it, with its full name to copy and its
  * keywords. Only one of your own `my:` icons can change, in its file:
  * keywords, name, delete. Every other set is only to look at.
+ *
+ * One taken from another set, like from Iconify, says where it came from:
+ * the source, its licence and who made it, the way its file has them.
  */
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useStrings } from "../composables/strings";
@@ -160,6 +163,47 @@ const keywords = computed(() => {
         />
       </div>
       <p class="text-sm text-muted">{{ t("icons_page.detail.use") }}</p>
+
+      <section v-if="icon.origin" data-origin>
+        <h3 class="mb-2 text-sm font-semibold text-highlighted">
+          {{ t("icons_page.detail.origin") }}
+        </h3>
+        <p class="font-mono text-sm break-all text-default" data-origin-source>
+          {{ icon.origin.source }}
+        </p>
+        <dl class="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          <template v-if="icon.origin.license">
+            <dt class="text-muted">{{ t("icons_page.detail.license") }}</dt>
+            <dd data-origin-license>
+              <ULink
+                v-if="icon.origin.license_url"
+                :href="icon.origin.license_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-medium text-primary underline underline-offset-2"
+              >
+                {{ icon.origin.license }}
+              </ULink>
+              <template v-else>{{ icon.origin.license }}</template>
+            </dd>
+          </template>
+          <template v-if="icon.origin.author">
+            <dt class="text-muted">{{ t("icons_page.detail.author") }}</dt>
+            <dd data-origin-author>
+              <ULink
+                v-if="icon.origin.author_url"
+                :href="icon.origin.author_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-medium text-primary underline underline-offset-2"
+              >
+                {{ icon.origin.author }}
+              </ULink>
+              <template v-else>{{ icon.origin.author }}</template>
+            </dd>
+          </template>
+        </dl>
+      </section>
 
       <LocalIconEditor
         v-if="mine"

@@ -28,6 +28,20 @@ export interface LocalIcon {
    * name. Only there when it has any.
    */
   aliases?: string[];
+  /** Where it came from, for one taken from another set, like Iconify's. */
+  origin?: LocalIconOrigin;
+}
+
+/** Where an icon came from. Only shown: the icon is the file's now. */
+export interface LocalIconOrigin {
+  /** Like `iconify:lucide:heater`. */
+  source: string;
+  /** Like `ISC`. */
+  license?: string;
+  /** Only a link to a web page. */
+  license_url?: string;
+  author?: string;
+  author_url?: string;
 }
 
 export interface LocalIcons {
