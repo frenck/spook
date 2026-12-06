@@ -9,6 +9,7 @@ import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -18,7 +19,7 @@ from homeassistant.util.signal_type import SignalType
 from .const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 STORAGE_KEY = f"{DOMAIN}.settings"
 STORAGE_VERSION = 1
@@ -80,6 +81,12 @@ EXCLUSION_KINDS: Final[tuple[ExclusionKind, ...]] = (
 #: nothing.
 SIGNAL_EXCLUSIONS_CHANGED: SignalType[ExclusionKind] = SignalType(
     f"{DOMAIN}_exclusions_changed"
+)
+
+#: Sent after a device went on or off X-ray's list of what is meant to be
+#: always on, with its device ID. Not sent for a change that changed nothing.
+SIGNAL_ALWAYS_ON_MEANT_CHANGED: SignalType[str] = SignalType(
+    f"{DOMAIN}_always_on_meant_changed"
 )
 
 #: Sent after one of Spook's own settings changed, like the level a
@@ -244,6 +251,11 @@ _EXCLUSION_LABEL_ID = "exclusion_label_id"
 _EXCLUSIONS = "exclusions"
 _ICON_UPLOADS = "browser_tab_icon_uploads"
 
+#: Forever once shipped, it is the key on disk: the devices somebody said are
+#: meant to be always on, like the fridge, by device ID. X-ray puts them
+#: after the others in Always on.
+ALWAYS_ON_MEANT: Final = "always_on_meant"
+
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
     """Return the settings per rule, read back from disk, minus what makes no sense.
@@ -406,6 +418,34 @@ def _read_icon_uploads(stored: object) -> set[str]:
     return read
 
 
+def _read_always_on_meant(stored: object) -> set[str]:
+    """Return the devices meant to be always on, read back from disk.
+
+    An ID that is not text is no device, and is dropped.
+    """
+    device_ids = stored.get(ALWAYS_ON_MEANT) if isinstance(stored, Mapping) else None
+    if device_ids is None:
+        return set()
+
+    if not isinstance(device_ids, list):
+        LOGGER.debug("Spook could not read what is meant to be on, forgetting it")
+        return set()
+
+    read = {
+        device_id
+        for device_id in device_ids
+        if isinstance(device_id, str) and device_id
+    }
+    if dropped := sum(
+        not isinstance(device_id, str) or not device_id for device_id in device_ids
+    ):
+        LOGGER.debug(
+            "Spook dropped %s devices meant to be on it could not read", dropped
+        )
+
+    return read
+
+
 def _check_switches(values: Mapping[str, Any]) -> dict[str, bool]:
     """Return switch settings as Spook stores them, or refuse them all.
 
@@ -555,6 +595,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._switches = _read_switches(stored)
         self._texts = _read_texts(stored)
         self._icon_uploads = _read_icon_uploads(stored)
+        self._always_on_meant = _read_always_on_meant(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -773,6 +814,29 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._icon_uploads.discard(image_id)
         self._async_schedule_save()
 
+    @property
+    def always_on_meant(self) -> frozenset[str]:
+        """Return the devices somebody said are meant to be always on."""
+        return frozenset(self._always_on_meant)
+
+    @callback
+    def async_set_always_on_meant(self, device_id: str, *, meant: bool) -> None:
+        """Say a device is meant to be always on, or not, and tell who follows it.
+
+        A device that already is what it is asked to be is no change, and
+        nobody is told.
+        """
+        if (device_id in self._always_on_meant) == meant:
+            return
+
+        if meant:
+            self._always_on_meant.add(device_id)
+        else:
+            self._always_on_meant.discard(device_id)
+
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_ALWAYS_ON_MEANT_CHANGED, device_id)
+
     @callback
     def is_enabled(self, rule_id: str) -> bool:
         """Return whether this rule is on."""
@@ -875,6 +939,9 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         if self._icon_uploads:
             data[_ICON_UPLOADS] = sorted(self._icon_uploads)
 
+        if self._always_on_meant:
+            data[ALWAYS_ON_MEANT] = sorted(self._always_on_meant)
+
         return data
 
 
@@ -909,6 +976,29 @@ async def async_setup_settings(hass: HomeAssistant) -> None:
 
     store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     hass.data[DATA_SETTINGS] = Settings(hass, store, await store.async_load())
+
+
+@callback
+def async_setup_forgetting_removed_devices(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Forget a device that is meant to be always on, once it is removed.
+
+    From the start, not from the first look at X-ray: a device removed while
+    nobody looks is gone all the same.
+    """
+
+    @callback
+    def _removed(data: dr.EventDeviceRegistryUpdatedData) -> bool:
+        return data["action"] == "remove"
+
+    @callback
+    def _async_forget(event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
+        async_get_settings(hass).async_set_always_on_meant(
+            event.data["device_id"], meant=False
+        )
+
+    return hass.bus.async_listen(
+        dr.EVENT_DEVICE_REGISTRY_UPDATED, _async_forget, event_filter=_removed
+    )
 
 
 async def async_read_settings(hass: HomeAssistant) -> Settings:

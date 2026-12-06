@@ -56,7 +56,11 @@ from .scheduled_runs import (
     async_setup_scheduled_runs,
 )
 from .services import SpookServiceManager
-from .settings import async_remove_settings, async_setup_settings
+from .settings import (
+    async_remove_settings,
+    async_setup_forgetting_removed_devices,
+    async_setup_settings,
+)
 from .setup_helpers import async_forward_setup_entry
 from .sidebar_shortcuts import (
     async_remove_sidebar_shortcuts,
@@ -280,6 +284,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Since when a device is not reachable, for X-ray. From the start too:
     # X-ray reads its model only once somebody looks.
     entry.async_on_unload(await async_setup_xray_unreachable(hass))
+
+    # A device meant to be always on leaves that list once it is removed.
+    # From the start: X-ray asks only once somebody looks.
+    entry.async_on_unload(async_setup_forgetting_removed_devices(hass))
 
     # The links of every network X-ray reads, for X-ray. From the start as
     # well: a network scans by itself, and when it did is its age.

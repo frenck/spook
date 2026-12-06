@@ -11,6 +11,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....xray import async_get_xray
+from ....xray_always_on import async_always_on_kwh_today
 from ....xray_energy import async_energy_today, async_get_xray_energy, today_answer
 from ....xray_tools import (
     ENERGY_COUNTING_DESCRIPTION,
@@ -112,6 +113,9 @@ class SpookTool(AbstractSpookTool):
         "an `until` further back means the statistics stopped there. In a time zone a half hour off the "
         "hour, today starts at the first statistics hour after midnight, "
         "like the energy dashboard's day: the first half hour is not in it. "
+        "`always_on_kwh` is the part of today that never goes off: what is "
+        "always on in the home times the hours since midnight, null when "
+        "that is not known yet (spook__xray_always_on says why). "
         f"{ENERGY_COUNTING_DESCRIPTION}"
     )
     annotations = READ_ONLY
@@ -143,6 +147,7 @@ class SpookTool(AbstractSpookTool):
             "set_up": energy.set_up,
             "since": answer["since"],
             "until": answer["until"],
+            "always_on_kwh": async_always_on_kwh_today(hass, energy, today.since),
             "not_on_energy_dashboard": not_on_energy_dashboard(energy),
             "hint": _NEXT,
         }

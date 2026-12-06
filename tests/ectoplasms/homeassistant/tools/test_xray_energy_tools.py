@@ -15,6 +15,10 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 
+from custom_components.spook import xray_energy
+from custom_components.spook.ectoplasms.homeassistant.tools import (
+    xray_energy_today as energy_today_tool,
+)
 from custom_components.spook.xray import DATA_XRAY
 from custom_components.spook.xray_energy import DATA_XRAY_ENERGY
 from tests.xray_energy_home import (
@@ -36,6 +40,9 @@ if TYPE_CHECKING:
 
 POWER_NOW = "spook__xray_power_now"
 ENERGY_TODAY = "spook__xray_energy_today"
+
+# What always on came to since midnight, before an hour is compiled.
+ALWAYS_ON_KWH = 0.025
 
 # What the kitchen group measures, its dishwasher in it.
 KITCHEN_GROUP_WATTS = 500.0
@@ -274,3 +281,36 @@ async def test_power_now_a_meter_inside_its_own_on_a_twin(
     using_most = {row["name"]: row["watts"] for row in result.data["using_most"]}
     assert using_most["Kitchen group"] == KITCHEN_GROUP_WATTS
     assert "Twin" not in using_most
+
+
+async def test_energy_today_always_on_before_the_first_hour(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test always on is there before today's first hour is compiled.
+
+    Nothing measured yet, but the week is: the part that never goes off
+    is known, from the same midnight Today says it counts from.
+    """
+    async_set_up_home(hass)
+    await async_set_energy_settings(hass)
+    since: list[Any] = []
+
+    async def _nothing_yet(*_args: Any) -> tuple[dict[str, Any], None]:
+        return {}, None
+
+    def _always_on(_hass: Any, _energy: Any, midnight: Any) -> float:
+        since.append(midnight)
+        return ALWAYS_ON_KWH
+
+    monkeypatch.setattr(xray_energy, "recorder_can_answer", lambda _hass: True)
+    monkeypatch.setattr(xray_energy, "async_ask_in_time", _nothing_yet)
+    monkeypatch.setattr(energy_today_tool, "async_always_on_kwh_today", _always_on)
+
+    result = await call(ENERGY_TODAY, hass_admin_user)
+
+    assert "not_known" in result.data
+    assert result.data["always_on_kwh"] == ALWAYS_ON_KWH
+    assert [midnight.isoformat() for midnight in since] == [result.data["since"]]

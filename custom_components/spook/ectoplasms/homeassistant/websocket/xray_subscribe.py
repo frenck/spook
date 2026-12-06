@@ -141,10 +141,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         `energy` in `changed` says what measures power and energy, or how
         the energy settings count it, may have changed: the energy settings
-        were saved, or a power or energy sensor came, went or moved. Ask
-        `spook/xray/energy` and `spook/xray/energy_today` again. Only once
-        one of those was asked since Spook started. Never for a value that
-        changed: that is a state.
+        were saved, a power or energy sensor came, went or moved, or a
+        device became meant to be always on, or stopped being it. Ask
+        `spook/xray/energy`, `spook/xray/energy_today` and
+        `spook/xray/always_on` again. Only once one of those was asked since
+        Spook started. Never for a value that changed: that is a state.
 
         When Spook unloads, a last event holds `not_loaded` and the
         subscription ends: subscribe again once it is back.
