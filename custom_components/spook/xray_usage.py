@@ -1507,24 +1507,27 @@ def _async_calls(
 
     `known` says whether the script is there at all: a place can call one
     that is gone. One switched off in the entity registry is not read as
-    a place, but it is there, with the name the registry has for it.
+    a place, but it is there, with the name the registry has for it. Only
+    switched off: Home Assistant keeps the entry of a script that is gone.
     """
     entity_registry = er.async_get(hass)
     calls: list[dict[str, Any]] = []
     for script_id in sorted(place.calls):
         called_place = usages.places.get((script.DOMAIN, script_id))
-        entry = entity_registry.async_get(script_id)
+        switched_off = entity_registry.async_get(script_id)
+        if switched_off is not None and switched_off.disabled_by is None:
+            switched_off = None
         if called_place is not None:
             name = called_place.name
-        elif entry is not None:
-            name = entry.name or entry.original_name
+        elif switched_off is not None:
+            name = switched_off.name or switched_off.original_name
         else:
             name = None
         calls.append(
             {
                 "id": script_id,
                 "name": name,
-                "known": called_place is not None or entry is not None,
+                "known": called_place is not None or switched_off is not None,
             }
         )
     return calls

@@ -844,6 +844,23 @@ async def test_a_script_switched_off_in_the_registry_is_still_known(
     ]
 
 
+async def test_a_script_removed_with_its_registry_entry_left_is_gone(
+    hass: HomeAssistant,
+) -> None:
+    """Test a script that is gone stays gone, also when its registry entry is left."""
+    er.async_get(hass).async_get_or_create(
+        "script", "script", "removed", suggested_object_id="removed"
+    )
+    await _calls(hass, [{"action": "script.removed"}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [(call["id"], call["known"]) for call in reach["calls"]] == [
+        ("script.removed", False)
+    ]
+
+
 async def test_a_script_a_template_targets_is_unsure(hass: HomeAssistant) -> None:
     """Test `script.turn_on` on a templated target leaves which script open."""
     calls, unsure = await _calls(
