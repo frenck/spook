@@ -63,8 +63,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "d71c6e1a9140d8d7",
-      "source": "86cd483b1e5b6618",
+      "hash": "2ee07f29328f56ac",
+      "source": "0d2131d5f45f9618",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",
@@ -80,7 +80,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-actions",
@@ -103,8 +103,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "1b0a3501db529a5d",
-      "source": "d2f56b9e80b9cc9c",
+      "hash": "5d20eb2083d9e7ae",
+      "source": "ac281b9bf020e0f8",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",
@@ -119,7 +119,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-referenced-areas",
