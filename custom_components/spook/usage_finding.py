@@ -1884,8 +1884,8 @@ def _scripts_targeted(step: dict[str, Any]) -> tuple[set[str], bool]:
 
     The entity ID that counts is the one Home Assistant takes: on the step
     over the target, the target over the data, and `data_template` over
-    `data`. A mapping that is a template as a whole may set one, so it
-    casts doubt, and the next one is read too.
+    `data`. A mapping that is a template as a whole, or has a templated
+    key, may set one, so it casts doubt, and the next one is read too.
     """
     if "entity_id" in step:
         return _scripts_in(step["entity_id"])
@@ -1898,6 +1898,11 @@ def _scripts_targeted(step: dict[str, Any]) -> tuple[set[str], bool]:
         if not isinstance(held, dict):
             templated = True
             continue
+        # Home Assistant renders the keys too: one may become `entity_id`.
+        templated |= any(
+            (text := _text_of(key)) is not None and is_template_string(text)
+            for key in held
+        )
         if "entity_id" in held:
             found, in_template = _scripts_in(held["entity_id"])
             return found, templated or in_template

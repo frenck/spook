@@ -765,6 +765,12 @@ async def test_only_a_script_a_step_runs_is_called(
             False,
             id="any case",
         ),
+        pytest.param(
+            {"data": {"{{ 'entity_id' }}": "script.start"}},
+            [],
+            True,
+            id="templated key",
+        ),
     ],
 )
 async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
