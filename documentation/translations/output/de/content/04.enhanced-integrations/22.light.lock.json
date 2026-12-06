@@ -299,8 +299,8 @@
     },
     {
       "id": "fade",
-      "hash": "f5959748df5c5ab6",
-      "source": "89798e9b94815320",
+      "hash": "68e19078a8e5d358",
+      "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -323,12 +323,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade",
-      "hash": "eeea5f67330d757f",
-      "source": "f527f16c3ac4e8bb",
+      "hash": "d919ead1543eed02",
+      "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -341,7 +341,7 @@
         "snooze": "schlummern"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     }
   ]
 }

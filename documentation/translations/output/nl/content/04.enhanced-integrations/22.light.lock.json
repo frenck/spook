@@ -299,8 +299,8 @@
     },
     {
       "id": "fade",
-      "hash": "fd993d88cf555441",
-      "source": "89798e9b94815320",
+      "hash": "bcec78547f04b0c3",
+      "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -323,12 +323,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade",
-      "hash": "f2fb3a273d2052fd",
-      "source": "f527f16c3ac4e8bb",
+      "hash": "3679483216ee0fab",
+      "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -341,7 +341,7 @@
         "snooze": "snoozen"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     }
   ]
 }

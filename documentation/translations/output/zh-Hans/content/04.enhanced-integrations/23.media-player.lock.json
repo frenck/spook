@@ -112,8 +112,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "4009b85837ca06f0",
-      "source": "22e43b26fe7502ed",
+      "hash": "9ebbcd487c7ec95c",
+      "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -152,7 +152,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade-volume",

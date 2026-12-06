@@ -81,8 +81,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "fd3ecc88a5dab324",
-      "source": "22e43b26fe7502ed",
+      "hash": "b0ebf16268c8ee78",
+      "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -103,7 +103,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade-volume",
