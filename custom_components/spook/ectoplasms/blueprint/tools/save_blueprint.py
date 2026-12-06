@@ -314,7 +314,8 @@ class SpookTool(AbstractSpookTool):
         "action; to make an automation from a blueprint, spook__save_config "
         "with use_blueprint; to delete one, spook__delete_blueprint; to turn "
         "one made from a blueprint into plain config, spook__take_control. "
-        "Give the blueprint as YAML text, or as a mapping with each input "
+        "Read the blueprints topic of spook__best_practices before writing "
+        "one. Give the blueprint as YAML text, or as a mapping with each input "
         "written as '!input name'. Its domain comes from the blueprint. "
         "Without a path it goes to <author or spook>/<name>.yaml. A new file "
         "is saved right away. A file that is there already is refused "
@@ -324,13 +325,12 @@ class SpookTool(AbstractSpookTool):
         "from, with a confirm token. Show that to the person. Only after "
         "they agree, call again with confirm set to that token. Saved over, "
         "what was there comes back under before, to save back for an "
-        "undo. A blueprint Home Assistant does not take is refused with why, and a path outside "
-        "the blueprints folder too."
+        "undo; one too big to hand back comes back as before_left_out "
+        "instead, and then there is no undo but a backup. Say so before "
+        "saving over a big one. A blueprint Home Assistant does not take is "
+        "refused with why, and a path outside the blueprints folder too."
     )
-    prompt_hint = (
-        "To write a blueprint, use spook__save_blueprint; read the blueprints "
-        "topic of spook__best_practices first."
-    )
+    prompt_hint = "To write a blueprint, use spook__save_blueprint."
     # Saved over, the old file is gone but for what the answer hands back,
     # and what is made from it does something else. Saving the same again
     # changes nothing.

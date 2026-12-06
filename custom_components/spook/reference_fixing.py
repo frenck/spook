@@ -28,7 +28,7 @@ while a change is worked out.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sized
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
@@ -245,7 +245,7 @@ def unwritten(place: Place) -> Place:
     return place
 
 
-def more_than_listed(places: list[Place], limit: int, most: int) -> str | None:
+def more_than_listed(places: Sized, limit: int, most: int) -> str | None:
     """Return why a list cut at the limit gets no confirm token, if it is cut.
 
     A confirm changes only what the person was shown. A list cut at the

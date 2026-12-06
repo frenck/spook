@@ -23,7 +23,7 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 from homeassistant.setup import async_setup_component
-from homeassistant.util.yaml import load_yaml
+from homeassistant.util.yaml import dump, load_yaml
 
 from custom_components.spook.ectoplasms.homeassistant.tools import rename_entities
 from custom_components.spook.entity_renames import (
@@ -163,6 +163,19 @@ def _text(hass: HomeAssistant, name: str) -> str:
 def _automations(hass: HomeAssistant) -> Any:
     """Return what the automation editor's file holds now."""
     return load_yaml(hass.config.path("automations.yaml"))
+
+
+def _write_automations(hass: HomeAssistant, automations: list[dict]) -> None:
+    """Write the automation editor's file, the way a person edits it."""
+    Path(hass.config.path("automations.yaml")).write_text(
+        dump(automations), encoding="utf-8"
+    )
+
+
+async def _async_add_automations(hass: HomeAssistant, *automations: dict) -> None:
+    """Add automations made in the UI, and load them."""
+    _write_automations(hass, [*_automations(hass), *automations])
+    await hass.services.async_call("automation", "reload", blocking=True)
 
 
 async def test_refused_without_an_administrator(
@@ -571,3 +584,111 @@ async def test_a_list_and_a_rule_at_once_is_refused(
 
     assert result.error
     assert "one of the two" in result.data["error"]
+
+
+async def test_a_list_cut_of_a_later_rename_gets_no_token(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a cut list gets no token, whichever rename it belongs to.
+
+    The temperature sensor follows in two places, more than a limit of
+    one lists, but has nothing to write. The lamp after it has two UI
+    automations to update, and a preview showing one of them is no
+    preview to confirm.
+    """
+    hass.states.async_set(_TEMPERATURE, "21", {"device_class": "temperature"})
+    kitchen = ar.async_get(hass).async_get_area_by_name("Kitchen")
+    assert kitchen is not None
+    ar.async_get(hass).async_update(kitchen.id, temperature_entity_id=_TEMPERATURE)
+    await _async_add_automations(
+        hass,
+        {
+            "id": "1700000000001",
+            "alias": "Lamp at night",
+            "triggers": [{"trigger": "state", "entity_id": "binary_sensor.dark"}],
+            "actions": [{"action": "light.turn_on", "target": {"entity_id": _LAMP}}],
+        },
+    )
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        renames=[
+            {"entity_id": _TEMPERATURE, "new_entity_id": "sensor.kitchen_temperature"},
+            {"entity_id": _LAMP, "new_entity_id": "light.reading_lamp"},
+        ],
+        limit=1,
+    )
+
+    # More than the limit of one lists, for both.
+    temperature = _row(result.data, _TEMPERATURE)["references"]["totals"]
+    lamp = _row(result.data, _LAMP)["references"]["totals"]
+    assert temperature["follows"] > 1
+    assert temperature["spook_updates"] + temperature["breaks"] == 0
+    assert lamp["spook_updates"] > 1
+    assert "confirm" not in result.data
+    assert "a list of 1 does not show" in result.data["next"]
+
+
+async def test_a_script_run_as_an_action_keeps_its_entity_id_reference(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a place running the script still gets its entity ID swapped.
+
+    Running the script as an action follows the rename, a condition on its
+    entity ID does not. One automation doing both is not left out for it.
+    """
+    er.async_get(hass).async_get_or_create(
+        "script", "script", "wake_up", suggested_object_id="wake_up"
+    )
+    await _async_add_automations(
+        hass,
+        {
+            "id": "1700000000002",
+            "alias": "Wake up",
+            "triggers": [{"trigger": "state", "entity_id": "binary_sensor.alarm"}],
+            "conditions": [
+                {"condition": "state", "entity_id": "script.wake_up", "state": "off"}
+            ],
+            "actions": [{"action": "script.wake_up"}],
+        },
+    )
+    renames = [{"entity_id": "script.wake_up", "new_entity_id": "script.good_morning"}]
+
+    preview = await call(_NAME, hass_admin_user, renames=renames)
+
+    references = _row(preview.data, "script.wake_up")["references"]
+    assert [place["id"] for place in references["spook_updates"]] == [
+        "automation.wake_up"
+    ]
+
+    await call(_NAME, hass_admin_user, renames=renames, confirm=True)
+
+    [wake_up] = [item for item in _automations(hass) if item["alias"] == "Wake up"]
+    assert wake_up["conditions"][0]["entity_id"] == "script.good_morning"
+    # The action is named after the script's own ID, which stays.
+    assert wake_up["actions"] == [{"action": "script.wake_up"}]
+
+
+async def test_an_automation_renamed_along_still_gets_its_reference_swapped(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the automation naming a renamed light, renamed in the same batch.
+
+    It was shown under its old entity ID, and is found under its new one
+    once both are renamed.
+    """
+    renames = [
+        {"entity_id": _LAMP, "new_entity_id": "light.reading_lamp"},
+        {
+            "entity_id": "automation.lamp_with_the_door",
+            "new_entity_id": "automation.door_lamp",
+        },
+    ]
+
+    result = await call(_NAME, hass_admin_user, renames=renames, confirm=True)
+
+    assert result.data["action"] == "renamed"
+    assert _automations(hass)[0]["actions"][0]["target"] == {
+        "entity_id": "light.reading_lamp"
+    }

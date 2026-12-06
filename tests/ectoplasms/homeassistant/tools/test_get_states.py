@@ -98,6 +98,28 @@ async def test_hides_passwords_and_tokens(
     assert "abcdef123456" not in camera["attributes"]["entity_picture"]
 
 
+async def test_hides_a_secret_in_the_state_itself(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a token in a state is cleaned like one in an attribute.
+
+    A text helper in normal mode, or a template sensor, can hold one.
+    """
+    hass.states.async_set(
+        "input_text.snapshot_url", "https://example.com/snap?token=abcdef123456"
+    )
+    hass.states.async_set("sensor.porch", "on")
+
+    result = await call(
+        _NAME, hass_admin_user, entity_id=["input_text.snapshot_url", "sensor.porch"]
+    )
+
+    url, porch = result.data["states"]
+    assert "abcdef123456" not in url["state"]
+    assert url["state"].startswith("https://example.com/snap?token=")
+    assert porch["state"] == "on"
+
+
 @pytest.mark.usefixtures("house")
 async def test_limit(hass_admin_user: MockUser, call: CallTool) -> None:
     """Test more than the limit is counted, not returned."""

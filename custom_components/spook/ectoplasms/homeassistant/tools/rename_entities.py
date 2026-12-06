@@ -116,11 +116,13 @@ def _preview(
 ) -> ToolResult:
     """Return the preview, with its confirm token when it shows everything."""
     data = _plan_data(plan, references, limit)
+    # Every list shown counts, of every rename: one cut anywhere is a
+    # preview that did not show it all.
     if cut := next(
         (
-            more_than_listed(ref.places, limit, MAX_LIMIT)
+            reason
             for ref in references
-            if ref.longest() > limit
+            if (reason := more_than_listed(ref.longest_list(), limit, MAX_LIMIT))
         ),
         None,
     ):
@@ -159,17 +161,17 @@ async def _async_confirm(
         return error(_NOT_WHAT_WAS_SHOWN)
 
     renamed = [apply_rename(hass, rename) for rename in again.renames]
-    done = {
-        row["old_entity_id"]
+
+    context = caller(llm_context)
+    renamed_to = {
+        row["old_entity_id"]: row["entity_id"]
         for row in renamed
         if row["status"] == "renamed" and "old_entity_id" in row
     }
-
-    context = caller(llm_context)
     updated = [
-        await async_update_references(hass, ref, context=context)
+        await async_update_references(hass, ref, context=context, renamed=renamed_to)
         for ref in references
-        if ref.old in done
+        if ref.old in renamed_to
     ]
 
     result: JsonObjectType = {

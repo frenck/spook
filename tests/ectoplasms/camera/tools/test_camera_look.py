@@ -99,6 +99,9 @@ class _AITask(AITaskEntity):
         self._attr_unique_id = name
         self._attr_supported_features = features
         self.seen: list[_Seen] = []
+        # Pictures its AI service turns down, the way a provider's own SDK
+        # raises: not as a Home Assistant error.
+        self.refuses: set[bytes] = set()
 
     @override
     async def _async_generate_data(
@@ -117,6 +120,9 @@ class _AITask(AITaskEntity):
                 )
             )
         self.seen.append(seen)
+        if any(picture in self.refuses for _, _, picture in seen.attachments):
+            msg = "The upload was refused"
+            raise RuntimeError(msg)
 
         pictures = ", ".join(picture.decode() for _, _, picture in seen.attachments)
         return GenDataTaskResult(
@@ -281,6 +287,27 @@ async def test_a_camera_that_cannot_be_looked_at_has_its_own_error(
     assert [seen.attachments[0][2] for seen in ai_tasks[SEEING].seen] == [
         b"an open door"
     ]
+
+
+async def test_a_camera_its_ai_service_fails_on_has_its_own_error(
+    hass: HomeAssistant, hass_admin_user: MockUser, ai_tasks: dict[str, _AITask]
+) -> None:
+    """Test an error of the AI service's own SDK does not stop the others.
+
+    The Google Generative AI integration uploads a picture before it turns
+    errors into Home Assistant's, so its SDK's own error comes through.
+    """
+    ai_tasks[SEEING].refuses = {b"a parcel"}
+
+    result = await async_call_tool(
+        hass, TOOL, hass_admin_user, entity_id=[FRONT_DOOR, GARAGE]
+    )
+
+    assert not result.error
+    looks = {look["entity_id"]: look for look in result.data["cameras"]}
+    assert "The upload was refused" in looks[FRONT_DOOR]["error"]
+    assert "answer" not in looks[FRONT_DOOR]
+    assert looks[GARAGE]["answer"] == "I see an open door"
 
 
 @pytest.mark.usefixtures("ai_tasks")

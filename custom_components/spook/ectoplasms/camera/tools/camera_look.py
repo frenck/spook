@@ -260,6 +260,15 @@ async def _async_look(
             "or gives no picture cannot be looked at."
         )
         return look
+    # The AI service's own SDK can raise its own errors before the
+    # integration turns them into Home Assistant's: the Google one uploads
+    # the picture first. One camera's failure is that camera's answer, not
+    # the end of the others. Cancelling is no Exception, so it still stops.
+    # pylint: disable-next=broad-exception-caught
+    except Exception as err:  # noqa: BLE001
+        reason = str(err) or type(err).__name__
+        look["error"] = f"The AI service could not look through {camera}: {reason}."
+        return look
 
     look["answer"] = result.data
     look["snapshot_at"] = snapshot_at.isoformat()

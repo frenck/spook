@@ -13,6 +13,7 @@ from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.core import Context
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util.yaml import dump
 
 from custom_components.spook.config_writing import async_reload, kind_of
@@ -65,6 +66,12 @@ def _write_automations(hass: HomeAssistant, automations: list[dict]) -> None:
     Path(hass.config.path("automations.yaml")).write_text(
         dump(automations), encoding="utf-8"
     )
+
+
+def _break_configuration(hass: HomeAssistant) -> None:
+    """Put a YAML error in configuration.yaml, the way a typo does."""
+    file = Path(hass.config.path("configuration.yaml"))
+    file.write_text(file.read_text(encoding="utf-8") + "oops: [\n", encoding="utf-8")
 
 
 async def test_take_control_previews_the_filled_in_config(
@@ -167,10 +174,11 @@ async def test_take_control_reads_the_blueprint_file_again(
 async def test_take_control_leaves_it_off(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
-    """Test one turned off stays off, whatever its initial_state says.
+    """Test one turned off stays off, not even on for a moment.
 
     Made anew, Home Assistant would set it up on, the way initial_state
-    says, over the off the person left it in.
+    says, over the off the person left it in. Whatever triggers on it
+    turning on would run.
     """
     automations = editor_file(hass, "automations.yaml")
     automations[0]["initial_state"] = True
@@ -180,6 +188,10 @@ async def test_take_control_leaves_it_off(
         "automation", "turn_off", {"entity_id": _KITCHEN}, blocking=True
     )
     assert hass.states.get(_KITCHEN).state == "off"
+    states: list[str] = []
+    async_track_state_change_event(
+        hass, _KITCHEN, lambda event: states.append(event.data["new_state"].state)
+    )
 
     preview = await call(hass, _TAKE_CONTROL, hass_admin_user, entity_id=_KITCHEN)
     result = await call(
@@ -196,6 +208,35 @@ async def test_take_control_leaves_it_off(
         "automation.hand_written_motion_light"
     ]
     assert hass.states.get(_KITCHEN).state == "off"
+    assert "on" not in states
+
+
+async def test_take_control_keeps_it_running_when_the_reload_fails(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a reload Home Assistant turns down leaves the running one be.
+
+    A YAML error anywhere in the configuration stops the reload before it
+    reads the automations. The one that ran before still runs.
+    """
+    component = hass.data[DATA_INSTANCES][AUTOMATION_DOMAIN]
+    running = component.get_entity(_KITCHEN)
+    preview = await call(hass, _TAKE_CONTROL, hass_admin_user, entity_id=_KITCHEN)
+    _break_configuration(hass)
+
+    result = await call(
+        hass,
+        _TAKE_CONTROL,
+        hass_admin_user,
+        entity_id=_KITCHEN,
+        confirm=preview.data["confirm"],
+    )
+
+    assert not result.error, result.data
+    assert result.data["loaded"] is False
+    assert "reload failed" in result.data["load_error"]
+    assert component.get_entity(_KITCHEN) is running
+    assert hass.states.get(_KITCHEN).state == "on"
 
 
 async def test_take_control_undone_follows_the_blueprint_again(

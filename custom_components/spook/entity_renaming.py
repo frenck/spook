@@ -671,10 +671,10 @@ class References:
             "follows": self.follows[:limit],
         }
 
-    def longest(self) -> int:
-        """Return the length of the longest list it hands over."""
+    def longest_list(self) -> list[JsonObjectType]:
+        """Return the longest list it hands over."""
         updated, breaks = self._sorted()
-        return max(len(updated), len(breaks), len(self.follows))
+        return max(updated, breaks, self.follows, key=len)
 
 
 async def async_references(
@@ -689,13 +689,24 @@ async def async_references(
     """
     follows: list[JsonObjectType] = []
     not_sure: dict[PlaceKey, str] = {}
+    breaks: set[PlaceKey] = set()
     if (impact := await async_entity_rename_impact(hass, old)) is not None:
         follows = impact.places["follows"]
         not_sure = {
             (str(row["kind"]), str(row["id"])): str(row["why"])
             for row in impact.places["not_sure"]
         }
-    followed = frozenset((str(row["kind"]), str(row["id"])) for row in follows)
+        breaks = {(str(row["kind"]), str(row["id"])) for row in impact.places["breaks"]}
+
+    # A place can follow for one reference and break for another: an
+    # automation that runs a script as its action keeps running it, but a
+    # condition on the script's entity ID breaks. Only what follows for
+    # every reference in it is Home Assistant's to take along.
+    followed = frozenset(
+        key
+        for row in follows
+        if (key := (str(row["kind"]), str(row["id"]))) not in breaks
+    )
 
     replacement = await async_replace_reference(
         hass, Replacing("entity", old, new), act=False, context=context
@@ -732,24 +743,36 @@ def _followed(key: PlaceKey, followed: frozenset[PlaceKey]) -> bool:
 
 
 async def async_update_references(
-    hass: HomeAssistant, shown: References, *, context: Context
+    hass: HomeAssistant,
+    shown: References,
+    *,
+    context: Context,
+    renamed: dict[str, str],
 ) -> JsonObjectType:
     """Swap the renamed entity ID in the places the preview showed changing.
 
     After the rename, so each place is read and written as it is right
     then. One found besides, that the person never saw, is left alone.
+    A place is known by its entity ID, so one renamed in the same batch,
+    like the automation that switches a renamed light, is looked for under
+    its new one: `renamed` maps the old entity IDs to the new.
     """
+
+    def now(keys: frozenset[PlaceKey]) -> frozenset[PlaceKey]:
+        return frozenset((kind, renamed.get(id_, id_)) for kind, id_ in keys)
+
+    followed = now(shown.followed)
     replacement = await async_replace_reference(
         hass,
         Replacing("entity", shown.old, shown.new),
         act=True,
         context=context,
-        only=shown.to_write,
+        only=now(shown.to_write),
     )
     places = [
         place
         for place in replacement.places
-        if not _followed((place.kind, place.id), shown.followed)
+        if not _followed((place.kind, place.id), followed)
     ]
     return {
         "old_entity_id": shown.old,

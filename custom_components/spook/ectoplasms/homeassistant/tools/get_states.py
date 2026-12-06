@@ -13,6 +13,7 @@ from homeassistant.components.text import TextMode
 from homeassistant.const import ATTR_FRIENDLY_NAME, ATTR_MODE
 from homeassistant.helpers.llm import ToolResult
 
+from ....house_diagnostics import without_secrets
 from ....listen_tools import compact
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
 
@@ -45,8 +46,11 @@ def _row(state: State) -> JsonObjectType:
     """Return one state: its value, its attributes and since when.
 
     A text in password mode holds the password as its state, and is
-    hidden. The attributes are cut short and cleaned of what looks like a
-    secret, like the token in a camera's picture URL.
+    hidden. Any other state is cleaned of what looks like a secret, like a
+    token in a URL a text helper or template sensor holds, by the same
+    check as the attributes, but never cut: a state is short already. The
+    attributes are cut short and cleaned too, like the token in a camera's
+    picture URL.
     """
     password = state.attributes.get(ATTR_MODE) == TextMode.PASSWORD
     attributes = {
@@ -57,7 +61,7 @@ def _row(state: State) -> JsonObjectType:
     return {
         "entity_id": state.entity_id,
         "name": state.name,
-        "state": REDACTED if password else state.state,
+        "state": REDACTED if password else without_secrets(state.state),
         "attributes": compact(attributes),
         "last_changed": state.last_changed.isoformat(),
         "last_updated": state.last_updated.isoformat(),

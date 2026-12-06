@@ -133,6 +133,6 @@ def as_it_was(text: str) -> dict[str, str]:
     return {
         "before_left_out": (
             f"It was {len(text)} characters, too big to hand back whole. A "
-            "backup of Home Assistant holds it."
+            "backup of Home Assistant made before holds it, if there is one."
         )
     }

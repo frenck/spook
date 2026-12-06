@@ -29,15 +29,13 @@ from typing import TYPE_CHECKING, Any, Final
 
 import probatio
 
-from homeassistant.components.automation import (
-    DOMAIN as AUTOMATION_DOMAIN,
-    AutomationEntity,
-)
+from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.automation.config import (
     async_validate_config_item as async_validate_automation,
 )
 from homeassistant.components.blueprint import (
     CONF_USE_BLUEPRINT,
+    DOMAIN as BLUEPRINT_DOMAIN,
     is_blueprint_instance_config,
 )
 from homeassistant.components.config.automation import EditAutomationConfigView
@@ -154,7 +152,7 @@ def as_it_was(config: Any) -> dict[str, Any]:
         return {
             "before_left_out": (
                 "It holds something that cannot be handed back as JSON. "
-                "A backup of Home Assistant holds it."
+                "A backup of Home Assistant made before holds it, if there is one."
             )
         }
     if characters <= _BEFORE_CHARACTERS:
@@ -163,7 +161,7 @@ def as_it_was(config: Any) -> dict[str, Any]:
     return {
         "before_left_out": (
             f"It was {characters} characters, too big to hand back whole. "
-            "A backup of Home Assistant holds it."
+            "A backup of Home Assistant made before holds it, if there is one."
         )
     }
 
@@ -496,41 +494,46 @@ def _blueprint_of(config: Any) -> str | None:
     return None
 
 
-async def _async_let_go(
+async def _async_follow_blueprint(
     hass: HomeAssistant, kind: Kind, key: str, saved: dict[str, Any]
-) -> bool | None:
-    """Take the running one away when it no longer comes from where it did.
+) -> None:
+    """Have the running one come from where the saved one comes from.
 
     Home Assistant keeps one running on a reload when what it runs did not
     change. Taking control of a blueprint, saving its blueprint config back,
     or moving it to another blueprint that fills in the same, changes only
-    where it comes from: kept, it would still count as made from the
-    blueprint it was, until a restart, and a delete of a blueprint would be
-    let through or refused for the wrong one. Taken away, the reload makes
-    it anew from the file. Its registry entry stays, so it comes back under
-    the same entity ID.
-
-    Returns whether an automation taken away was on, None when nothing was
-    taken away or it is not one that is on or off by hand.
+    where it comes from: kept as it was, it would still count as made from
+    the blueprint it was, until a restart, and a delete of a blueprint would
+    be let through or refused for the wrong one. So the one kept running is
+    told, the way Home Assistant tells a new one: by its blueprint inputs.
+    Nothing else of it changes. It stays on or off, keeps running what it
+    runs, and a reload that failed leaves it alone.
     """
     if (
         kind.domain == SCENE_DOMAIN
         or (entity_id := entity_id_of(hass, kind, key)) is None
+        or (component := hass.data.get(DATA_INSTANCES, {}).get(kind.domain)) is None
+        or (entity := component.get_entity(entity_id)) is None
     ):
-        return None
-
-    component = hass.data.get(DATA_INSTANCES, {}).get(kind.domain)
-    if component is None or (entity := component.get_entity(entity_id)) is None:
-        return None
+        return
 
     # Compared with what runs, not with what the file held: that is what
     # Home Assistant counts a blueprint's users by.
-    if entity.referenced_blueprint == _blueprint_of(saved):
-        return None
+    if entity.referenced_blueprint == (wanted := _blueprint_of(saved)):
+        return
 
-    was_on = entity.is_on if isinstance(entity, AutomationEntity) else None
-    await entity.async_remove()
-    return was_on
+    if wanted is None:
+        entity.raw_blueprint_inputs = None
+        return
+
+    blueprints = hass.data.get(BLUEPRINT_DOMAIN, {}).get(kind.domain)
+    if blueprints is None:
+        return
+    try:
+        inputs = await blueprints.async_inputs_from_config(deepcopy(saved))
+    except HomeAssistantError:
+        return
+    entity.raw_blueprint_inputs = inputs.config_with_inputs
 
 
 async def async_reload(
@@ -544,39 +547,18 @@ async def async_reload(
     """Reload what changed, the way the editor's view does after a save.
 
     Waited for, unlike the view, to say whether it loaded. Given what was
-    saved, one that now comes from another blueprint, or from none, is
-    made anew, and an automation is left on or off the way it was. Without
-    it, like after a reference fix that cannot move one to another
-    blueprint, Home Assistant's own reload decides alone.
+    saved, one kept running that now comes from another blueprint, or
+    from none, is told so. Without it, like after a reference fix that
+    cannot move one to another blueprint, Home Assistant's own reload
+    decides alone.
     """
-    was_on = None
-    if saved is not None:
-        was_on = await _async_let_go(hass, kind, key, saved)
-
     data = {CONF_ID: key} if kind.domain == AUTOMATION_DOMAIN else {}
     await hass.services.async_call(
         kind.domain, SERVICE_RELOAD, data, blocking=True, context=context
     )
 
-    if was_on is None:
-        return
-
-    # Made anew, Home Assistant sets it up the way initial_state says,
-    # over the state it had: one turned off by hand would be on again just
-    # by this save. Put back the way the person left it, the moment it is
-    # set up.
-    component = hass.data.get(DATA_INSTANCES, {}).get(kind.domain)
-    entity_id = entity_id_of(hass, kind, key)
-    if component is None or entity_id is None:
-        return
-    entity = component.get_entity(entity_id)
-    if not isinstance(entity, AutomationEntity) or entity.is_on == was_on:
-        return
-
-    if was_on:
-        await entity.async_turn_on()
-    else:
-        await entity.async_turn_off()
+    if saved is not None:
+        await _async_follow_blueprint(hass, kind, key, saved)
 
 
 def load_error(hass: HomeAssistant, kind: Kind, entity_id: str) -> str | None:
