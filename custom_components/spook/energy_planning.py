@@ -40,6 +40,7 @@ from .energy_tools import (
     is_estimate,
     is_powercalc,
     lookup_sensor,
+    made_from_powercalc,
     names_taken,
     new_item,
     on_dashboard,
@@ -47,9 +48,10 @@ from .energy_tools import (
     power_counted_elsewhere,
     power_refusal,
     power_sensor_of,
-    powercalc_energy_of,
     powercalc_energy_off,
-    powercalc_power_of,
+    powercalc_goes_first,
+    powercalc_not_taken,
+    powercalc_pick,
     sensor_refusal,
     unique_name,
 )
@@ -194,13 +196,19 @@ def _power(
 
     # PowerCalc goes first: its energy sensor, or the advice to turn it on.
     # Not when an energy sensor made from this one is on the dashboard
-    # already: that one stays, and is said.
+    # already: that one stays, and is said. And not when this power sensor
+    # is counted on the dashboard already, unless with PowerCalc's energy.
     made = helpers.get(state.entity_id) or []
-    if not any(helper in dashboard for helper in made) and _powercalc_first(
-        hass, row, state.entity_id
-    ):
-        row.power_entity_id = state.entity_id
-        return
+    if not any(helper in dashboard for helper in made):
+        pick = powercalc_pick(hass, state.entity_id)
+        if (counted := counted_already(state.entity_id, dashboard)) is not None and (
+            pick is None or pick.energy not in dashboard
+        ):
+            row.skip(counted)
+            return
+        if _powercalc_first(hass, row, state.entity_id):
+            row.power_entity_id = state.entity_id
+            return
 
     if made:
         # More than one can be made from it. The one on the dashboard, if any.
@@ -235,28 +243,27 @@ def _power(
 def _powercalc_first(hass: HomeAssistant, row: Planned, entity_id: str) -> bool:
     """Plan what PowerCalc has for the device of the sensor, if it has any.
 
-    Its energy sensor, in place of the one asked. Its power alone: the
-    advice to turn its energy sensor on, rather than an integral helper.
+    The pick spook__energy_gaps makes too: its energy sensor, in place of
+    the one asked. One the dashboard would not take: said, nothing made
+    around it. Its power alone: the advice to turn its energy sensor on,
+    rather than an integral helper.
     """
-    if theirs := powercalc_energy_of(hass, entity_id):
-        _energy(hass, row, theirs[0])
-        if theirs[0] != row.entity_id:
+    if (pick := powercalc_pick(hass, entity_id)) is None:
+        return False
+
+    if pick.energy is not None:
+        _energy(hass, row, pick.energy)
+        if pick.energy != row.entity_id:
             row.warnings.append(
-                f"PowerCalc has an energy sensor for this device, {theirs[0]}, "
+                f"PowerCalc has an energy sensor for this device, {pick.energy}, "
                 f"and that one goes on in place of {row.entity_id}: PowerCalc "
                 "goes first."
             )
-        return True
-
-    power = (
-        [entity_id]
-        if is_powercalc(hass, entity_id)
-        else powercalc_power_of(hass, entity_id)
-    )
-    if power:
-        row.skip(powercalc_energy_off(power[0]))
-        return True
-    return False
+    elif pick.not_taken:
+        row.skip(powercalc_not_taken(pick.not_taken))
+    else:
+        row.skip(powercalc_energy_off(str(pick.power)))
+    return True
 
 
 def _energy(hass: HomeAssistant, row: Planned, entity_id: str) -> None:
@@ -276,15 +283,23 @@ def _energy(hass: HomeAssistant, row: Planned, entity_id: str) -> None:
 def _plan_energy(
     hass: HomeAssistant, row: Planned, entity_id: str, preferences: Mapping[str, Any]
 ) -> None:
-    """Plan an energy sensor asked for: PowerCalc's of its device goes first.
+    """Plan an energy sensor asked for, as it is, or PowerCalc's pick in its place.
 
-    PowerCalc's own, and one on the dashboard already, stay what they are.
+    PowerCalc's pick replaces one of PowerCalc's own, and an integral of a
+    power sensor of PowerCalc: PowerCalc makes its own energy. Another meter
+    of the device goes on as asked, with a warning: it can count what
+    PowerCalc does not. One on the dashboard already stays what it is.
     """
-    if is_powercalc(hass, entity_id) or entity_id in on_dashboard(preferences):
-        _energy(hass, row, entity_id)
+    if (
+        entity_id not in on_dashboard(preferences)
+        and (is_powercalc(hass, entity_id) or made_from_powercalc(hass, entity_id))
+        and _powercalc_first(hass, row, entity_id)
+    ):
         return
-    if not _powercalc_first(hass, row, entity_id):
-        _energy(hass, row, entity_id)
+
+    _energy(hass, row, entity_id)
+    if (pick := powercalc_goes_first(hass, entity_id)) is not None:
+        row.warnings.append(pick)
 
 
 def _plan_sensor(

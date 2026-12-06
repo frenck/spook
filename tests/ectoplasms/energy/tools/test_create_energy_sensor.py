@@ -14,6 +14,7 @@ from homeassistant.components.sensor import DATA_COMPONENT as SENSOR_COMPONENT
 
 import pytest
 from tests.ectoplasms.energy.tools.conftest import (
+    add_powercalc_energy,
     add_powercalc_power,
     before,
     integral_entries,
@@ -196,6 +197,29 @@ async def test_a_power_sensor_of_powercalc_is_refused(
 
     assert result.error
     assert "create energy sensor" in result.data["error"]
+    assert "Nothing was made" in result.data["error"]
+    assert not integral_entries(hass)
+
+
+async def test_powercalc_power_with_its_energy_names_that_one(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test PowerCalc's power with its energy sensor is refused, naming it."""
+    _ = energy
+    estimate = add_powercalc_energy(
+        hass, "washer_estimate", "Washing machine", power="washer_powercalc_power"
+    )
+
+    result = await call(
+        _NAME, hass_admin_user, entity_id="sensor.washer_powercalc_power"
+    )
+
+    assert result.error
+    assert estimate in result.data["error"]
+    assert "turn" not in result.data["error"].casefold()
     assert "Nothing was made" in result.data["error"]
     assert not integral_entries(hass)
 

@@ -30,9 +30,9 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md), [Maint
 
   Documentation: https://www.home-assistant.io/docs/energy/
 
-- **Write:** A device with an energy sensor of PowerCalc: that one goes on the dashboard, always, even when the device has a meter of its own. Call it an estimate, and say it is the one Spook picks. A power sensor of PowerCalc without its energy sensor: the person turns that energy sensor on in PowerCalc's options for the device. spook__energy_gaps, spook__energy_setup and spook__add_to_energy all follow this.
+- **Write:** A device with an energy sensor of PowerCalc: that one is Spook's pick for the dashboard. spook__energy_gaps recommends it, and spook__energy_setup puts it on for a power sensor of the device. Call it an estimate when estimate is true; otherwise it is PowerCalc's, never measured. A power sensor of PowerCalc without its energy sensor: the person turns that energy sensor on in PowerCalc's options for the device. A meter of the same device asked for by name, with spook__add_to_energy or spook__energy_setup, goes on as asked, with a warning: ask the person whether it counts the same as PowerCalc.
 
-  **Not:** An integral helper of a power sensor of PowerCalc. Calling a number of PowerCalc measured.
+  **Not:** An integral helper of a power sensor of PowerCalc. Calling a number of PowerCalc measured. Dropping a meter that counts what PowerCalc does not, like a smart plug's meter next to PowerCalc's estimate of the plug's own use.
 
   **Why:** The person set PowerCalc up for this device on purpose. PowerCalc makes its own energy sensor from the same numbers as its power: an integral of that power is a second, homemade count of one estimate.
 

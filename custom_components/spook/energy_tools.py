@@ -42,6 +42,7 @@ from homeassistant.components.energy.validate import (
     ValidationIssues,
     _async_validate_usage_stat,
 )
+from homeassistant.components.recorder import is_entity_recorded
 from homeassistant.components.recorder.statistics import get_metadata
 from homeassistant.components.sensor import (
     DOMAIN as SENSOR_DOMAIN,
@@ -63,7 +64,7 @@ from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.util.hass_dict import HassKey
 
 from .helper_sources import async_helper_sources
-from .house_matching import area_id_of, plain_name
+from .house_matching import Wanted, area_id_of, plain_name
 from .llm_tools import error
 from .recorder_questions import RecorderDidNotAnswer, async_ask_in_time
 
@@ -1049,53 +1050,171 @@ def powercalc_power_of(hass: HomeAssistant, entity_id: str) -> list[str]:
     return _powercalc_of(hass, entity_id, SensorDeviceClass.POWER)
 
 
+def device_bucket(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Return what this sensor is grouped by: its device, or PowerCalc's entry.
+
+    An integral helper goes with the power sensor it is made from. A sensor
+    of PowerCalc without a device, like a group, goes with its config entry:
+    PowerCalc makes the power and the energy sensor of one from one entry.
+    None for any other sensor without a device.
+    """
+    entity_registry = er.async_get(hass)
+    anchor = power_sensor_of(hass, entity_id) or entity_id
+    for candidate in (entity_id, anchor):
+        entry = entity_registry.async_get(candidate)
+        if entry is not None and entry.device_id:
+            return entry.device_id
+
+    entry = entity_registry.async_get(anchor)
+    if (
+        entry is not None
+        and entry.platform == ESTIMATE_PLATFORM
+        and entry.config_entry_id
+    ):
+        return f"{ESTIMATE_PLATFORM}:{entry.config_entry_id}"
+    return None
+
+
 def _powercalc_of(
     hass: HomeAssistant, entity_id: str, device_class: SensorDeviceClass
 ) -> list[str]:
     """Return the sensors of PowerCalc of a device class for this sensor's device.
 
-    The ones on its device, and for a sensor of PowerCalc without a device,
-    like a group, the ones of its own config entry: PowerCalc makes the
-    power and the energy sensor of a device from one entry.
+    Grouped the way device_bucket groups them, this sensor itself too.
+    By name, the way a person looks for one.
     """
     entity_registry = er.async_get(hass)
-    if (entry := entity_registry.async_get(entity_id)) is None:
+    if (bucket := device_bucket(hass, entity_id)) is None:
         return []
 
-    if entry.device_id:
-        others = er.async_entries_for_device(entity_registry, entry.device_id)
-    elif entry.platform == ESTIMATE_PLATFORM and entry.config_entry_id:
+    if bucket.startswith(f"{ESTIMATE_PLATFORM}:"):
         others = er.async_entries_for_config_entry(
-            entity_registry, entry.config_entry_id
+            entity_registry, bucket.split(":", 1)[1]
         )
     else:
-        return []
+        others = er.async_entries_for_device(entity_registry, bucket)
 
-    return sorted(
-        other.entity_id
+    states = [
+        state
         for other in others
-        if other.entity_id != entity_id
-        and other.domain == SENSOR_DOMAIN
+        if other.domain == SENSOR_DOMAIN
         and other.platform == ESTIMATE_PLATFORM
         and (state := hass.states.get(other.entity_id)) is not None
         and state.attributes.get(ATTR_DEVICE_CLASS) == device_class
+    ]
+    return [
+        state.entity_id
+        for state in sorted(
+            states, key=lambda state: (state.name.casefold(), state.entity_id)
+        )
+    ]
+
+
+# An energy sensor in a unit an individual device on the dashboard takes.
+_DEVICE_ENERGY_SENSOR: Final = Wanted(
+    SENSOR_DOMAIN,
+    frozenset({SensorDeviceClass.ENERGY}),
+    frozenset(PLACES["device"].units[SensorDeviceClass.ENERGY]),
+)
+
+
+def dashboard_takes(hass: HomeAssistant, state: State) -> bool:
+    """Return whether the energy dashboard would take this energy sensor.
+
+    As an individual device: there right now, in a unit and with a state
+    class it takes, and recorded, so it has statistics.
+    """
+    return (
+        state.state != STATE_UNAVAILABLE
+        and _DEVICE_ENERGY_SENSOR.matches(state)
+        and accepted_state_class(state)
+        and is_entity_recorded(hass, state.entity_id)
+    )
+
+
+@dataclasses.dataclass(slots=True, frozen=True)
+class PowerCalcPick:
+    """What PowerCalc has for a device, and so what goes on for it.
+
+    One of the three, the first that applies: the energy sensor that goes
+    on, the energy sensors the dashboard would not take, or the power
+    sensor whose energy sensor is to be turned on.
+    """
+
+    energy: str | None = None
+    not_taken: tuple[str, ...] = ()
+    power: str | None = None
+
+
+def powercalc_pick(hass: HomeAssistant, entity_id: str) -> PowerCalcPick | None:
+    """Return what PowerCalc has for the device of this sensor, None if nothing.
+
+    The one selection every energy tool makes, so they never pick apart:
+    the first energy sensor of PowerCalc by name that the dashboard takes.
+    """
+    energy = powercalc_energy_of(hass, entity_id)
+    taken = [
+        other
+        for other in energy
+        if (state := hass.states.get(other)) is not None
+        and dashboard_takes(hass, state)
+    ]
+    if taken:
+        return PowerCalcPick(energy=taken[0])
+    if energy:
+        return PowerCalcPick(not_taken=tuple(energy))
+    if power := powercalc_power_of(hass, entity_id):
+        return PowerCalcPick(power=power[0])
+    return None
+
+
+def powercalc_not_taken(not_taken: Iterable[str]) -> str:
+    """Return why a device whose PowerCalc energy is not taken gets nothing else."""
+    return (
+        f"PowerCalc has an energy sensor for this device, {', '.join(not_taken)}, "
+        "which the energy dashboard would not take as it is now. "
+        "spook__add_to_energy says why. That one belongs on the dashboard, not "
+        "another sensor of the device."
     )
 
 
 def powercalc_goes_first(hass: HomeAssistant, entity_id: str) -> str | None:
-    """Return why another energy sensor of a device with PowerCalc is not the pick.
+    """Return what PowerCalc has for the device of another energy sensor, if any.
 
-    Said, not refused: the person may want this one all the same.
+    Said, not refused, and not swapped: a meter of the device can count
+    what PowerCalc does not, like a smart plug's meter next to PowerCalc's
+    estimate of the plug's own use. The person knows which it is.
     """
-    if is_powercalc(hass, entity_id) or not (
-        theirs := powercalc_energy_of(hass, entity_id)
-    ):
+    if made_from_powercalc(hass, entity_id) or is_powercalc(hass, entity_id):
         return None
+    if (pick := powercalc_pick(hass, entity_id)) is None:
+        return None
+
+    if pick.energy is not None:
+        theirs = f"PowerCalc has an energy sensor for this device, {pick.energy}"
+    elif pick.not_taken:
+        theirs = (
+            "PowerCalc has an energy sensor for this device, "
+            f"{pick.not_taken[0]}, which the energy dashboard would not take"
+        )
+    else:
+        theirs = (
+            f"PowerCalc has a power sensor for this device, {pick.power}, with "
+            "its energy sensor turned off"
+        )
     return (
-        f"PowerCalc has an energy sensor for this device, {theirs[0]}, and "
-        f"Spook picks that one over {entity_id}. Both on the dashboard would "
-        "count the same energy twice. Ask the person which one they want."
+        f"{theirs}, and Spook picks PowerCalc over {entity_id}. When both count "
+        "what the device uses, the same energy counts twice: keep PowerCalc's. "
+        "When PowerCalc estimates what this one does not count, like a smart "
+        "plug's own use, both belong on the dashboard. Ask the person which "
+        "it is."
     )
+
+
+def made_from_powercalc(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether an energy sensor is an integral of a power sensor of PowerCalc."""
+    power = power_sensor_of(hass, entity_id)
+    return power is not None and is_powercalc(hass, power)
 
 
 def powercalc_energy_off(power_entity_id: str) -> str:
@@ -1103,10 +1222,12 @@ def powercalc_energy_off(power_entity_id: str) -> str:
 
     PowerCalc makes the energy sensor itself, from the same numbers. An
     integral helper of its power would be a second, homemade count of it.
+    Not called an estimate: PowerCalc's power can be a measured one passed
+    through, or a group.
     """
     return (
-        f"{power_entity_id} is PowerCalc's estimate of the power, and PowerCalc "
-        "has no energy sensor for it. Turn its energy sensor on in PowerCalc: "
+        f"{power_entity_id} is a power sensor of PowerCalc, and PowerCalc has no "
+        "energy sensor for it. Turn its energy sensor on in PowerCalc: "
         "Settings > Devices & services > PowerCalc, Configure the entry of this "
         "device, and switch on create energy sensor (create_energy_sensor in "
         "YAML). That one goes on the energy dashboard, not an integral helper "

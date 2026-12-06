@@ -826,7 +826,7 @@ async def test_a_meter_of_a_device_with_powercalc_names_powercalc(
     (warning,) = (
         warning for warning in result.data["warnings"] if "PowerCalc" in warning
     )
-    assert f"{estimate}, and Spook picks that one" in warning
+    assert f"{estimate}, and Spook picks PowerCalc" in warning
     assert "measur" not in warning
 
 
@@ -893,7 +893,7 @@ async def test_an_integral_next_to_an_estimate_is_no_meter(
         warning for warning in result.data["warnings"] if "PowerCalc" in warning
     )
     assert "another meter" not in warning
-    assert f"{estimate}, and Spook picks that one over {integral}" in warning
+    assert f"{estimate}, and Spook picks PowerCalc over {integral}" in warning
 
 
 async def test_a_utility_meter_next_to_an_estimate_is_no_meter(
@@ -935,7 +935,7 @@ async def test_a_utility_meter_next_to_an_estimate_is_no_meter(
         warning for warning in result.data["warnings"] if "PowerCalc" in warning
     )
     assert "another meter" not in warning
-    assert f"Spook picks that one over {daily.entity_id}" in warning
+    assert f"Spook picks PowerCalc over {daily.entity_id}" in warning
 
 
 async def test_an_estimate_put_on_while_the_recorder_is_asked(

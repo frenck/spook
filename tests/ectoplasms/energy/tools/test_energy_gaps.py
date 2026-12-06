@@ -18,7 +18,7 @@ from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import energy_device_gaps, next_steps
+from custom_components.spook import energy_device_gaps, energy_tools, next_steps
 from custom_components.spook.ectoplasms.energy.tools.energy_gaps import USED
 from custom_components.spook.recorder_questions import RecorderDidNotAnswer
 
@@ -440,8 +440,12 @@ async def test_powercalc_goes_first(
         assert "measur" not in rows[estimate]["reason"]
         assert "call it one" in rows[estimate]["reason"]
 
-    # The meter of the smart plug stays off, and is said: one device, once.
-    assert "sensor.smart_plug_energy stays off" in rows[plug_estimate]["reason"]
+    # The meter of the smart plug may count what PowerCalc does not: asked.
+    assert (
+        "sensor.smart_plug_energy is another meter of this device"
+        in rows[plug_estimate]["reason"]
+    )
+    assert "Ask the person" in rows[plug_estimate]["reason"]
     assert rows[plug_estimate]["alternatives"] == ["sensor.smart_plug_energy"]
     assert "sensor.smart_plug_energy" not in rows
     assert "sensor.washing_machine_power" not in rows
@@ -533,6 +537,84 @@ async def test_powercalc_energy_the_dashboard_would_not_take(
     assert estimate in skipped["sensor.washing_machine_power"]["reason"]
     assert "PowerCalc" in skipped["sensor.washing_machine_power"]["reason"]
     assert "sensor.washing_machine_power" not in _by_id(result.data["devices"])
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_powercalc_group_without_a_device_is_one_device(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test PowerCalc's group power and energy, on no device, are one device.
+
+    Its energy goes on, its power is no second row. Once its energy is on
+    the dashboard, its power is no gap at all, and no rejection either.
+    """
+    estimate = add_powercalc_energy(
+        hass, "group_energy", None, "group", power="group_power"
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    rows = _by_id(result.data["devices"])
+    assert rows[estimate]["recommendation"] == "add_existing"
+    assert "sensor.group_power" not in rows
+    assert not result.data["skipped"]
+
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": estimate},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert "sensor.group_power" not in _by_id(result.data["devices"])
+    assert not result.data["skipped"]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_power_with_an_integral_made_from_it(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an integral of PowerCalc's power does not hide PowerCalc.
+
+    The integral is off the dashboard: the advice is still to turn on
+    PowerCalc's own energy sensor, not to add the integral.
+    """
+    _sensor_on_new_device(hass, "lamp_temperature", "Lamp", "°C", {})
+    power = add_powercalc_power(hass, "lamp_power", "Lamp")
+    state = hass.states.get(power)
+    assert state is not None
+    integral = await energy_tools.async_make_integral(hass, state, "Lamp energy")
+    assert isinstance(integral, str)
+
+    result = await call(_NAME, hass_admin_user)
+
+    rows = _by_id(result.data["devices"])
+    assert rows[power]["recommendation"] == "turn_on_powercalc_energy"
+    assert integral not in rows
+
+
+@pytest.mark.usefixtures("energy")
+async def test_powercalc_power_that_is_no_estimate(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test PowerCalc's power from a real power sensor is not called an estimate."""
+    power = add_powercalc_power(
+        hass, "washer_powercalc_power", "Washing machine", "real_power"
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    row = _by_id(result.data["devices"])[power]
+    assert row["recommendation"] == "turn_on_powercalc_energy"
+    assert row["estimate"] is False
+    assert "estimate" not in row["reason"]
 
 
 @pytest.mark.usefixtures("energy")
