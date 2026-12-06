@@ -363,6 +363,33 @@ describe("one room", () => {
     expect(wrapper.find("[data-xray-room-weak]").exists()).toBe(false);
   });
 
+  it("says a bridge's word is the last one heard when it does not say when", async () => {
+    // A Hue Bridge whose event stream is gone: its word is not of now.
+    const { hass } = house(
+      [],
+      [
+        signal("plug", {
+          strength: null,
+          value: null,
+          status: "unreachable",
+          measured: { at: null, exact: false },
+        }),
+      ],
+    );
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?view=list&lens=connections",
+    );
+
+    const values = { by: "Zigbee", device: "Hallway plug" };
+    expect(wrapper.find("[data-xray-room-said=plug]").text()).toBe(
+      `${say("xray.focus.route.reach_unreachable", values)} ${say(
+        "xray.focus.route.reach_last",
+        values,
+      )}`,
+    );
+  });
+
   it("says the age of a way on a line of its own, after its words", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

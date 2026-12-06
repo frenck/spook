@@ -91,7 +91,12 @@ export interface ConnectedDevice {
    * What its network says of it in a word instead of a number, and who
    * says it: like a Hue Bridge that reaches it, or does not.
    */
-  says?: { status: XraySignalStatus; by: string };
+  says?: {
+    status: XraySignalStatus;
+    by: string;
+    /** Not of now: the last word heard, and since when nobody knows. */
+    last: boolean;
+  };
   /**
    * Whether a reading of it says how well it is heard: a link, or a signal
    * that is no bridge's word. Never for a device nothing was read of.
@@ -537,7 +542,12 @@ export const readConnections = (
   const saysOf = (readings: XraySignal[]): ConnectedDevice["says"] => {
     const said = readings.find((signal) => signal.status != null);
     return said?.status
-      ? { status: said.status, by: titleOf(said.entry_id) }
+      ? {
+          status: said.status,
+          by: titleOf(said.entry_id),
+          // A box never says when, so that says nothing of hearing it now.
+          last: said.measured.at === null && !isBox(said.source),
+        }
       : undefined;
   };
 

@@ -1536,9 +1536,11 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
     for (const id of ["bulb", "lamp_2", "lamp_3", "lamp_4"]) {
       expect(connections.devices.get(id)!.way).toBe("zigbee");
     }
+    // Measured at a moment: the word is of now.
     expect(connections.devices.get("bulb")!.says).toEqual({
       status: "reached",
       by: "Hue Bridge",
+      last: false,
     });
     expect(connections.hidden).toEqual([]);
     expect(connections.reachOnly).toEqual([

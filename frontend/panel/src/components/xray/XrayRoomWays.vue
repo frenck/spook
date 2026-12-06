@@ -124,18 +124,23 @@ const SAID = {
 } as const;
 const said = computed(() =>
   [...props.room.connections.devices.values()].flatMap((device) => {
-    const status = device.says?.status;
-    return device.says && (status === "issue" || status === "unreachable")
-      ? [
-          {
-            device,
-            sentence: t(SAID[status], {
-              by: device.says.by,
-              device: device.name,
-            }),
-          },
-        ]
-      : [];
+    const says = device.says;
+    const status = says?.status;
+    if (!says || (status !== "issue" && status !== "unreachable")) {
+      return [];
+    }
+
+    const values = { by: says.by, device: device.name };
+    const sentence = t(SAID[status], values);
+    // Not of now, as the device's page says it: the last word heard.
+    return [
+      {
+        device,
+        sentence: says.last
+          ? `${sentence} ${t("xray.focus.route.reach_last", values)}`
+          : sentence,
+      },
+    ];
   }),
 );
 
