@@ -27,6 +27,7 @@ declare module 'vue' {
     IconPicker: typeof import('./src/components/IconPicker.vue')['default']
     IconUploadCard: typeof import('./src/components/IconUploadCard.vue')['default']
     IconUploads: typeof import('./src/components/IconUploads.vue')['default']
+    IconUsageList: typeof import('./src/components/IconUsageList.vue')['default']
     InventoryExport: typeof import('./src/components/InventoryExport.vue')['default']
     IssueRow: typeof import('./src/components/IssueRow.vue')['default']
     KeepOutDialog: typeof import('./src/components/KeepOutDialog.vue')['default']

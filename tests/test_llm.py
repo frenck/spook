@@ -446,6 +446,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__catalog_detail",
         "spook__search_icons",
         "spook__search_iconify",
+        "spook__find_icon_usages",
         "spook__add_icon",
         "spook__update_my_icon",
         "spook__list_categories",

@@ -104,15 +104,21 @@ export const iconSetsOf = (icons: readonly BrowsedIcon[]): IconSetCount[] => {
 };
 
 /**
- * The icons to show: of one set, or of all, and matching the search the
- * way the icon picker matches it.
+ * The icons to show: of one set, or of all, only those used in the home
+ * when asked, and matching the search the way the icon picker matches it.
  */
 export const filterIcons = (
   icons: BrowsedIcon[],
-  { search, set }: { search: string; set?: string },
+  {
+    search,
+    set,
+    used,
+  }: { search: string; set?: string; used?: ReadonlySet<string> },
 ): BrowsedIcon[] =>
   searchIcons(
-    set ? icons.filter((icon) => icon.prefix === set) : icons,
+    icons.filter(
+      (icon) => (!set || icon.prefix === set) && (!used || used.has(icon.icon)),
+    ),
     search,
   );
 
