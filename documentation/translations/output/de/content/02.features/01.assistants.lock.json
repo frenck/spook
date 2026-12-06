@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "cbe63f19b7e6c084",
-      "source": "6e01371d4d2d493d",
+      "hash": "03eadf0ccc13b4f9",
+      "source": "4e620399ef479cdc",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -86,10 +86,11 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "f9a1167db78d94ad",
-      "source": "745e2f357464b428",
+      "hash": "73c5d89eab43ddf8",
+      "source": "0e3dc0db5056ed80",
       "glossary": {
         "area": "Bereich",
+        "attribute": "Attribut",
         "automation": "Automation",
         "condition": "Bedingung",
         "dashboard": "Dashboard",
@@ -103,15 +104,16 @@
         "label": "Label",
         "scene": "Szene",
         "script": "Skript",
+        "state": "Zustand",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "9fba48ab1702350b",
-      "source": "6bd3353c7d7a4993",
+      "hash": "5e12bf582c156aad",
+      "source": "089a26e7d77e9b3b",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
@@ -127,7 +129,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",
@@ -198,13 +200,13 @@
     },
     {
       "id": "the-system",
-      "hash": "9c24e4f1472ee65f",
-      "source": "3a0bb1f787f653cf",
+      "hash": "e9528b795fc8c3c5",
+      "source": "629ac787e1bd6a0c",
       "glossary": {
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "the-marketplace",

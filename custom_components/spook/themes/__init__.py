@@ -16,6 +16,7 @@ from homeassistant.const import (
     EVENT_THEMES_UPDATED,
 )
 from homeassistant.core import callback
+from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
 from ..const import LOGGER
@@ -37,6 +38,11 @@ if TYPE_CHECKING:
 # is: the theme's name at the top, its variables below. Core's own theme
 # schema checks them in the tests.
 THEMES_PATH = Path(__file__).parent
+
+# The themes Spook brings, by name, while it brings them. The tool that
+# lists themes tells them from somebody's own by this: a theme of theirs
+# by the same name is not the same theme.
+DATA_SPOOK_THEMES: HassKey[dict[str, dict[str, Any]]] = HassKey("spook_themes")
 
 # A theme that is another one with a few colours changed, like a colour
 # blind variant, names that one with `extends:` and lists only what it
@@ -215,6 +221,7 @@ class _ThemeDelivery:
         a theme of Spook's that the frontend just dropped.
         """
         self._async_remember_defaults(stored_light, stored_dark)
+        self._hass.data[DATA_SPOOK_THEMES] = self._themes
         stop_listening = self._hass.bus.async_listen(
             EVENT_THEMES_UPDATED, self._async_themes_updated
         )
@@ -224,6 +231,7 @@ class _ThemeDelivery:
         def _async_stop() -> None:
             """Stop putting the themes back, and take them out."""
             stop_listening()
+            self._hass.data.pop(DATA_SPOOK_THEMES, None)
             self._async_take_back()
 
         return _async_stop

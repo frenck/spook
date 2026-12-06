@@ -11,6 +11,8 @@ tools:
   - spook__search_icons
   - spook__manifest
   - spook__house_layout
+  - spook__order_floors
+  - spook__order_areas
   - spook__organizing_audit
 see_also:
   - setup
@@ -63,6 +65,17 @@ lines:
     why: >-
       The person sees the whole house before anything changes, and what is
       there already is found and kept, not made twice.
+    docs: https://www.home-assistant.io/docs/organizing/floors/
+  - write: >-
+      Put the floors in the order of the house, top to bottom, with
+      spook__order_floors, and the areas on each floor in the order the
+      person walks through them, with spook__order_areas.
+    not: >-
+      Leaving the order in which things happened to be made.
+    why: >-
+      Home Assistant lists floors and areas in this order, like on its
+      areas page. In the order of the house, a person finds a room where
+      they expect it.
     docs: https://www.home-assistant.io/docs/organizing/floors/
   - write: >-
       Read the areas there are before making one, and use the person's
