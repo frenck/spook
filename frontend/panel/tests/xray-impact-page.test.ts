@@ -389,6 +389,17 @@ describe("one device under the Who uses it lens", () => {
     expect(wrapper.find("[data-xray-impact-way-home]").exists()).toBe(true);
   });
 
+  it("keeps the lens and the view on the way up to its room", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const room = wrapper
+      .findAll("nav a")
+      .find((link) => link.attributes("href")?.includes("/xray/area/landing"));
+    expect(room!.attributes("href")).toContain("view=list");
+    expect(room!.attributes("href")).toContain("lens=who_uses");
+  });
+
   it("goes its way home under Rooms, the view kept", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);

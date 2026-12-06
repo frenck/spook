@@ -31,11 +31,16 @@ const wholeHome = computed(() => ({
   query: keptQuery(route.query),
 }));
 
+/** Its room, the lens and view kept the way the whole home keeps them. */
 const areaRoute = computed(() => {
   const area = props.focus.area?.id ?? null;
-  return area === null
-    ? "/xray/no-room"
-    : `/xray/area/${encodeURIComponent(area)}`;
+  return {
+    path:
+      area === null
+        ? "/xray/no-room"
+        : `/xray/area/${encodeURIComponent(area)}`,
+    query: keptQuery(route.query),
+  };
 });
 </script>
 
