@@ -45,10 +45,28 @@ def answer_case(
     except LookupError:
         return None
     found = json.loads(json.dumps(found))
-    if compare and scope["kind"] == "home":
-        for key in _HOME_ONLY_BACKEND:
-            found.pop(key)
-        for line in found["lines"]:
-            for key in _HOME_LINE_ONLY_BACKEND:
-                line.pop(key)
+    return _without_home_only(scope, found) if compare else found
+
+
+def recorded(case: dict[str, Any]) -> dict[str, Any] | None:
+    """Return a case's recorded answer, the way `answer_case` compares it.
+
+    A case answered again by the script has what the backend says of the
+    whole home too.
+    """
+    return _without_home_only(case["scope"], json.loads(json.dumps(case["answer"])))
+
+
+def _without_home_only(
+    scope: dict[str, Any], found: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """Return an answer without what the panel's readers never said."""
+    if found is None or scope["kind"] != "home":
+        return found
+
+    for key in _HOME_ONLY_BACKEND:
+        found.pop(key, None)
+    for line in found["lines"]:
+        for key in _HOME_LINE_ONLY_BACKEND:
+            line.pop(key, None)
     return found

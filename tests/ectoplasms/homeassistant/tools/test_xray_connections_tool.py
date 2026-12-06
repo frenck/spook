@@ -13,7 +13,11 @@ from homeassistant.helpers import (
 )
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
+from custom_components.spook.ectoplasms.homeassistant.tools.xray_connections import (
+    _data as connections_data,
+)
+from custom_components.spook.xray import DATA_XRAY, async_get_xray
+from custom_components.spook.xray_connections import answer, async_read_connections
 from custom_components.spook.xray_links import async_setup_xray_links
 from tests.test_xray_links import House
 
@@ -191,3 +195,21 @@ async def test_what_cannot_be_answered_says_why(
 
     assert result.error
     assert says in result.data["error"]
+
+
+async def test_names_the_devices_that_only_listen(hass: HomeAssistant) -> None:
+    """Test a device that only listens is named, not only counted.
+
+    Like an RTS blind: no signal is how it works, which an agent can only
+    tell apart from a device nothing was read of when it knows which one.
+    """
+    house = placed_house(hass)
+    reading = await async_read_connections(hass)
+    assert reading is not None
+    found = {**answer(reading), "listen_only": [house.sensor]}
+    model = await async_get_xray(hass).async_index()
+
+    data = connections_data(model, found, 10)
+
+    assert data["listen_only_total"] == 1
+    assert [row["id"] for row in data["listen_only"]] == [house.sensor]

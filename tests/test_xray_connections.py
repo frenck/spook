@@ -9,7 +9,7 @@ import pytest
 from custom_components.spook.xray_connections import answer
 from custom_components.spook.xray_connections.reading import is_weak, read
 
-from .xray_connections_cases import answer_case, load_cases
+from .xray_connections_cases import answer_case, load_cases, recorded
 
 CASES = load_cases()
 
@@ -18,7 +18,22 @@ CASES = load_cases()
 def test_answers_every_case_as_recorded(key: str) -> None:
     """Each case is answered the way it is recorded, field for field."""
     case = CASES["cases"][key]
-    assert answer_case(CASES, case) == case["answer"]
+    assert answer_case(CASES, case) == recorded(case)
+
+
+def test_a_case_written_again_still_matches() -> None:
+    """Test a case `script/xray_connections_cases.py write` answered again matches.
+
+    The script saves the whole answer, with what the backend says of the
+    whole home on top of what the panel's readers did.
+    """
+    key = next(
+        key for key, case in CASES["cases"].items() if case["scope"]["kind"] == "home"
+    )
+    written = {**CASES["cases"][key]}
+    written["answer"] = answer_case(CASES, written, compare=False)
+
+    assert answer_case(CASES, written) == recorded(written)
 
 
 # The builders of the panel's own tests (`xray-connections.test.ts`), so a

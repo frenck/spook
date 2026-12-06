@@ -200,6 +200,11 @@ def _data(model: Model, found: dict[str, Any], limit: int) -> JsonObjectType:
             {device for source in found["reach_only"] for device in source["devices"]}
         ),
         "listen_only_total": len(found["listen_only"]),
+        "listen_only": [
+            row
+            for device_id in found["listen_only"][:limit]
+            if (row := _device(model, device_id)) is not None
+        ],
         "hidden": [
             {
                 **(_device(model, hub["id"]) or {"id": hub["id"]}),
@@ -245,6 +250,9 @@ class SpookTool(AbstractSpookTool):
         "A bridge's word like `unreachable` or `issue` is no weak way in: "
         "it cannot tell a lamp switched off at the wall from a lost one. "
         "`probably` says a hop was worked out from who hears whom. "
+        "`listen_only` are devices that only listen, like an RTS blind: their "
+        "box sends to them and hears nothing back, so no signal from them is "
+        "how they work, never a problem. "
         f"{MEASURED_DESCRIPTION} {NETWORKS_DESCRIPTION} A strength is a "
         "hint, never a promise: say 'may drop out', not 'broken'."
     )
