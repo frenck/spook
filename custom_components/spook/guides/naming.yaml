@@ -7,6 +7,7 @@ docs:
   - https://www.home-assistant.io/docs/organizing/
 tools:
   - spook__search
+  - spook__rename_entities
   - spook__rename_impact
   - spook__replace_reference
   - spook__exposure_audit
@@ -19,17 +20,18 @@ see_also:
   - setup
 lines:
   - write: >-
-      Never rename or change an entity ID. To call something differently,
-      change its name, give it an alias for voice, or set the name on a
-      card.
+      Never rename or change an entity ID on your own. To call something
+      differently, change its name, give it an alias for voice, or set the
+      name on a card.
     not: >-
       Tidying entity IDs into a scheme, however neat the scheme.
     why: >-
       Entity IDs are the person's. Home Assistant does not update
       automations, scripts, scenes or dashboards when one changes, so
       everything that names it breaks, and so does what lives outside Home
-      Assistant. When the person renames one themselves,
-      spook__rename_impact shows what follows and what breaks first.
+      Assistant. When the person asks for one, spook__rename_impact shows
+      what follows and what breaks first, and spook__rename_entities
+      renames it and updates what was made in the UI along.
     docs: https://www.home-assistant.io/docs/automation/troubleshooting/#automation-stopped-working-after-renaming-an-entity-referenced-entities-are-missing-or-not-currently-available
   - write: >-
       Look an entity ID up. Never work one out from a name.
@@ -58,6 +60,19 @@ lines:
       place. Home Assistant puts them together where that helps, and leaves
       them out where the room is already clear.
     docs: https://www.home-assistant.io/docs/configuration/customizing-entities/#recommendations-on-entity-naming-and-related-elements
+  - write: >-
+      Rename many entities in one go with spook__rename_entities: from a
+      list, or from a rule like "{device} {what}" for a room, a device or a
+      domain. Names only, unless the person asks for entity IDs too. Show
+      the preview, confirm with its token.
+    not: >-
+      One rename call per entity, or entity IDs changed along unasked.
+    why: >-
+      One preview shows every name as it will be shown, so the person
+      agrees to the whole of it. Home Assistant puts the device name in
+      front of the name of an entity on a device: the preview says what is
+      shown. The same call again changes nothing.
+    docs: https://www.home-assistant.io/docs/configuration/customizing-entities/
   - write: >-
       Give triggers, building blocks and steps that are not obvious an alias
       that reads as a sentence: "When motion stops for two minutes", "Turn

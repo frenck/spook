@@ -6,15 +6,15 @@ What to call an automation, a script, a step and an entity, and why an entity ID
 
 Documentation: https://www.home-assistant.io/docs/configuration/customizing-entities/ and https://www.home-assistant.io/docs/organizing/
 
-Spook's tools for this: `spook__search`, `spook__rename_impact`, `spook__replace_reference`, `spook__exposure_audit`.
+Spook's tools for this: `spook__search`, `spook__rename_entities`, `spook__rename_impact`, `spook__replace_reference`, `spook__exposure_audit`.
 
 See also: [Changing and removing](guide-changing.md), [Automations](guide-automations.md), [Scripts](guide-scripts.md), [Organizing](guide-organizing.md), [Voice](guide-voice.md), [Setting up a home](guide-setup.md).
 
-- **Write:** Never rename or change an entity ID. To call something differently, change its name, give it an alias for voice, or set the name on a card.
+- **Write:** Never rename or change an entity ID on your own. To call something differently, change its name, give it an alias for voice, or set the name on a card.
 
   **Not:** Tidying entity IDs into a scheme, however neat the scheme.
 
-  **Why:** Entity IDs are the person's. Home Assistant does not update automations, scripts, scenes or dashboards when one changes, so everything that names it breaks, and so does what lives outside Home Assistant. When the person renames one themselves, spook__rename_impact shows what follows and what breaks first.
+  **Why:** Entity IDs are the person's. Home Assistant does not update automations, scripts, scenes or dashboards when one changes, so everything that names it breaks, and so does what lives outside Home Assistant. When the person asks for one, spook__rename_impact shows what follows and what breaks first, and spook__rename_entities renames it and updates what was made in the UI along.
 
   Documentation: https://www.home-assistant.io/docs/automation/troubleshooting/#automation-stopped-working-after-renaming-an-entity-referenced-entities-are-missing-or-not-currently-available
 
@@ -39,6 +39,14 @@ See also: [Changing and removing](guide-changing.md), [Automations](guide-automa
   **Why:** The device carries the name of the device and the area carries the place. Home Assistant puts them together where that helps, and leaves them out where the room is already clear.
 
   Documentation: https://www.home-assistant.io/docs/configuration/customizing-entities/#recommendations-on-entity-naming-and-related-elements
+
+- **Write:** Rename many entities in one go with spook__rename_entities: from a list, or from a rule like "{device} {what}" for a room, a device or a domain. Names only, unless the person asks for entity IDs too. Show the preview, confirm with its token.
+
+  **Not:** One rename call per entity, or entity IDs changed along unasked.
+
+  **Why:** One preview shows every name as it will be shown, so the person agrees to the whole of it. Home Assistant puts the device name in front of the name of an entity on a device: the preview says what is shown. The same call again changes nothing.
+
+  Documentation: https://www.home-assistant.io/docs/configuration/customizing-entities/
 
 - **Write:** Give triggers, building blocks and steps that are not obvious an alias that reads as a sentence: "When motion stops for two minutes", "Turn off when nobody is home".
 
