@@ -1108,7 +1108,9 @@ def device_bucket(
 ) -> str | None:
     """Return what this sensor is grouped by: its device, or PowerCalc's entry.
 
-    An integral helper goes with the power sensor it is made from. A sensor
+    A helper goes with the sensor it counts from: an integral helper with
+    its power sensor, and a helper counting from PowerCalc, like a utility
+    meter of its energy, with that sensor of PowerCalc. A sensor
     of PowerCalc without a device, like a group, goes with its config entry:
     PowerCalc makes the power and the energy sensor of one from one entry.
     One of PowerCalc set up in YAML, with neither, is a group of its own.
@@ -1119,8 +1121,14 @@ def device_bucket(
     if entry is not None and entry.device_id:
         return entry.device_id
 
-    # Only now the integral helpers: most sensors have a device of their own.
-    anchor = integral_source_of(hass, entity_id, helpers=helpers) or entity_id
+    # Only now the helpers: most sensors have a device of their own.
+    if helpers is None:
+        helpers = integral_helpers(hass)
+    anchor = (
+        powercalc_source_of(hass, entity_id, helpers=helpers)
+        or integral_source_of(hass, entity_id, helpers=helpers)
+        or entity_id
+    )
     entry = entity_registry.async_get(anchor)
     if entry is not None and entry.device_id:
         return entry.device_id

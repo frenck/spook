@@ -1493,3 +1493,22 @@ async def test_an_integral_of_unavailable_powercalc_power_is_not_measured(
     assert row["status"] == "skipped"
     assert row["kind"] != "measured"
     assert power in row["reason"]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_utility_meter_of_a_powercalc_group_without_a_device(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a utility meter of a PowerCalc group on no device finds the group.
+
+    Grouped with PowerCalc's entry through its source, so PowerCalc's own
+    energy sensor goes on in its place: PowerCalc is not down.
+    """
+    group = add_powercalc_energy(hass, "group_energy", None, "group")
+    daily = _utility_meter_of(hass, group, "group_daily")
+
+    result = await call(_NAME, hass_admin_user, entity_ids=[daily])
+
+    (row,) = result.data["plan"]
+    assert row["status"] == "will_add", row
+    assert row["energy_entity_id"] == group
