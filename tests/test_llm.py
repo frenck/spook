@@ -699,7 +699,7 @@ async def test_list_ghosts(
     assert label_ghost["ignored"] is False
     assert label_ghost["severity"] == "warning"
     assert label_ghost["learn_more_url"]
-    assert ghosts[_AUTOMATION_ISSUE]["title"] == "Unknown entities used in: Wake up"
+    assert ghosts[_AUTOMATION_ISSUE]["title"] == "Wake up uses things that are gone"
 
     result = await _call(
         hass, "spook__list_ghosts", hass_admin_user, kind="unused_labels"
@@ -966,7 +966,7 @@ async def test_ignore_and_unignore(
         "domain": DOMAIN,
         "integration": "Spook",
         "issue_id": _AUTOMATION_ISSUE,
-        "title": "Unknown entities used in: Wake up",
+        "title": "Wake up uses things that are gone",
         "severity": "warning",
         "ignored": True,
         "changed": True,
