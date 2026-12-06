@@ -5,21 +5,21 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c6957eaab9c342bd",
-      "source": "a45e0f8d1254ea88",
+      "hash": "52b09284a34e993a",
+      "source": "0e292e297a81df90",
       "glossary": {},
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-06"
     },
     {
       "id": "intro",
-      "hash": "3ba469969fde503c",
-      "source": "bb8c309ec932243a",
+      "hash": "cc018650b607616a",
+      "source": "0bd58876c0664635",
       "glossary": {
         "sidebar": "侧边栏"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "picking-a-theme",
