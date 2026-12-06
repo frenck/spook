@@ -1520,10 +1520,12 @@ def _async_calls(
         if (entry := entity_registry.entities.get_entry(registry_id)) is not None
         and entry.domain == script.DOMAIN
     }
-    # `entity_id: all` runs every script loaded when it runs.
+    # `entity_id: all` runs every script loaded when it runs, but those its
+    # exclude block takes out.
     every_script = (
         {place_id for kind, place_id in usages.places if kind == script.DOMAIN}
-        if place.calls_every_script
+        - place.calls_every_script_but
+        if place.calls_every_script_but is not None
         else set()
     )
 

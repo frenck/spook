@@ -789,6 +789,37 @@ async def test_only_a_script_a_step_runs_is_called(
             False,
             id="none",
         ),
+        pytest.param(
+            {
+                "target": {
+                    "entity_id": ["script.start", "script.stop"],
+                    "exclude": {"entity_id": "script.stop"},
+                }
+            },
+            ["script.start"],
+            False,
+            id="exclude",
+        ),
+        pytest.param(
+            {
+                "target": {"entity_id": "all"},
+                "data": {"exclude": {"entity_id": "SCRIPT.STOP"}},
+            },
+            ["script.start"],
+            False,
+            id="all but an exclude in the data",
+        ),
+        pytest.param(
+            {
+                "target": {
+                    "entity_id": "script.start",
+                    "exclude": {"area_id": "kitchen"},
+                }
+            },
+            ["script.start"],
+            False,
+            id="exclude by area still reads as called",
+        ),
     ],
 )
 async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
@@ -801,7 +832,8 @@ async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
     """Test the entity ID that counts is the one Home Assistant takes.
 
     On the step over the target, the target over the data, and
-    `data_template` over `data`. `all` runs every script.
+    `data_template` over `data`. `all` runs every script. What the exclude
+    block takes out by entity ID is not called.
     """
     calls, unsure = await _calls(hass, [{"action": "script.turn_on", **start}])
 

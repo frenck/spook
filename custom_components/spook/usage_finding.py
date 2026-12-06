@@ -1705,9 +1705,10 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: The entity registry IDs a step's `target` names a script it runs
     #: by. Which entity has one is asked when answering, like for a key.
     calls_by_registry_id: frozenset[str] = frozenset()
-    #: Whether a step runs every script, with `entity_id: all`. Which
-    #: those are is asked when answering.
-    calls_every_script: bool = False
+    #: When a step runs every script, with `entity_id: all`: the scripts
+    #: its exclude block takes out. Which the others are is asked when
+    #: answering. None when no step runs every script.
+    calls_every_script_but: frozenset[str] | None = None
     #: Whether a template picks an action it calls when it runs.
     calls_worked_out: bool = False
 
@@ -1807,7 +1808,7 @@ async def async_read_automation_or_script(
         calls=called.by_entity_id,
         calls_by_key=called.by_key,
         calls_by_registry_id=called.by_registry_id,
-        calls_every_script=called.every_script,
+        calls_every_script_but=called.every_script_but,
         calls_worked_out=called.worked_out,
     )
 
@@ -1827,7 +1828,7 @@ class _ScriptsCalled(NamedTuple):
     by_key: frozenset[str]
     by_registry_id: frozenset[str]
     worked_out: bool
-    every_script: bool = False
+    every_script_but: frozenset[str] | None = None
 
 
 def _scripts_called(entity: Any) -> _ScriptsCalled:
@@ -1852,7 +1853,7 @@ def _scripts_called(entity: Any) -> _ScriptsCalled:
     by_key: set[str] = set()
     by_registry_id: set[str] = set()
     worked_out = False
-    every_script = False
+    every_script_but: frozenset[str] | None = None
     for step in _steps_in(loaded.sequence):
         action = _text_of(
             next((step[key] for key in _ACTION_KEYS if key in step), None)
@@ -1874,7 +1875,14 @@ def _scripts_called(entity: Any) -> _ScriptsCalled:
             targeted = _scripts_targeted(step)
             called |= targeted.by_entity_id
             by_registry_id |= targeted.by_registry_id
-            every_script |= targeted.every_script
+            if targeted.every_script_but is not None:
+                # Each step runs all but its own: together, all but those
+                # every one of them takes out.
+                every_script_but = (
+                    targeted.every_script_but
+                    if every_script_but is None
+                    else every_script_but & targeted.every_script_but
+                )
             worked_out |= targeted.worked_out
 
     return _ScriptsCalled(
@@ -1882,7 +1890,7 @@ def _scripts_called(entity: Any) -> _ScriptsCalled:
         frozenset(by_key),
         frozenset(by_registry_id),
         worked_out=worked_out,
-        every_script=every_script,
+        every_script_but=every_script_but,
     )
 
 
@@ -1921,7 +1929,44 @@ _REGISTRY_ID: Final = re.compile(r"[0-9a-f]{32}")
 
 
 def _scripts_targeted(step: dict[str, Any]) -> _ScriptsCalled:
-    """Return the scripts a step runs, and whether a template picks some.
+    """Return the scripts a step runs, without those its exclude block takes out."""
+    named = _scripts_named(step)
+    if not (excluded := _scripts_excluded(step)):
+        return named
+
+    return named._replace(
+        by_entity_id=named.by_entity_id - excluded,
+        every_script_but=(
+            None
+            if named.every_script_but is None
+            else named.every_script_but | excluded
+        ),
+    )
+
+
+def _scripts_excluded(step: dict[str, Any]) -> frozenset[str]:
+    """Return the scripts a step's exclude block takes out by entity ID.
+
+    Home Assistant merges the target over the data, so the exclude block
+    that counts is the first in the target, `data_template` or `data`.
+    Only what it writes out by entity ID is taken out: what it takes out by
+    area, device, floor, label, registry ID or template still reads as
+    called, which says too much rather than too little.
+    """
+    for key in _ENTITY_ID_PLACES:
+        held = step.get(key)
+        if not isinstance(held, dict) or "exclude" not in held:
+            continue
+        if not isinstance(exclude := held["exclude"], dict):
+            return frozenset()
+        return _scripts_in(
+            exclude.get("entity_id"), registry_ids_count=False
+        ).by_entity_id
+    return frozenset()
+
+
+def _scripts_named(step: dict[str, Any]) -> _ScriptsCalled:
+    """Return the scripts a step names to run, and whether a template picks some.
 
     The entity ID that counts is the one Home Assistant takes: on the step
     over the target, the target over the data, and `data_template` over
@@ -1961,7 +2006,11 @@ def _scripts_in(value: Any, *, registry_ids_count: bool) -> _ScriptsCalled:
     """
     if isinstance(value, str) and value.lower() == ENTITY_MATCH_ALL:
         return _ScriptsCalled(
-            frozenset(), frozenset(), frozenset(), worked_out=False, every_script=True
+            frozenset(),
+            frozenset(),
+            frozenset(),
+            worked_out=False,
+            every_script_but=frozenset(),
         )
 
     found: set[str] = set()
