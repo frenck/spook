@@ -172,12 +172,25 @@ describe("grouping what carries the label", () => {
   });
 });
 
-describe("the exclusions page", () => {
+describe("what Spook skips, on the Settings page", () => {
+  it("is a part of Settings, and the old tab's address lands there", async () => {
+    const { hass } = homeAssistant();
+
+    const { wrapper, router } = await mountPanel(hass, "/exclusions");
+
+    expect(router.currentRoute.value.fullPath).toBe(
+      "/settings?section=skipped",
+    );
+    expect(wrapper.find('[data-section="skipped"] [data-empty]').exists()).toBe(
+      true,
+    );
+  });
+
   it("shows the label by the name this home gave it", async () => {
     const { hass, state: ha } = homeAssistant();
     ha.labels = [{ label_id: "excluded_from_spook", name: "Niet voor Spook" }];
 
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     expect(wrapper.find("[data-label]").text()).toBe("Niet voor Spook");
     expect(wrapper.find("[data-gone]").exists()).toBe(false);
@@ -186,7 +199,7 @@ describe("the exclusions page", () => {
   it("shows the ghost while nothing carries the label", async () => {
     const { hass } = homeAssistant();
 
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     expect(wrapper.find("[data-empty]").exists()).toBe(true);
     expect(wrapper.find("[data-kind]").exists()).toBe(false);
@@ -203,7 +216,7 @@ describe("the exclusions page", () => {
     };
     ha.labels = [];
 
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     expect(wrapper.find("[data-gone]").exists()).toBe(true);
     expect(wrapper.find("[data-label]").exists()).toBe(false);
@@ -224,7 +237,7 @@ describe("the exclusions page", () => {
     };
 
     knowAll(hass);
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     expect(
       wrapper
@@ -247,7 +260,7 @@ describe("the exclusions page", () => {
       areas: [],
       excluded: listed(),
     };
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
     expect(wrapper.find('[data-thing="light.bed"]').exists()).toBe(true);
 
     ha.exclusions = { ...ha.exclusions, entities: [] };
@@ -270,7 +283,7 @@ describe("the exclusions page", () => {
   it("follows the label: renamed, then removed", async () => {
     vi.useFakeTimers();
     const { hass, state: ha, fireEvent } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     ha.labels = [{ label_id: "excluded_from_spook", name: "Spook, hands off" }];
     fireEvent("label_registry_updated");
@@ -297,7 +310,7 @@ describe("the exclusions page", () => {
     const { hass, state: ha } = homeAssistant();
     ha.refuseExclusions = { code: "not_set_up", message: "Not yet" };
 
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
     expect(wrapper.find("[data-problem]").text()).toContain(
       "exclusions_page.problems.not_set_up",
     );
@@ -329,7 +342,7 @@ describe("the exclusions page", () => {
       devices: ["heatpump"],
       areas: ["kitchen"],
     };
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     await wrapper.find('[data-thing="kitchen"] [data-open]').trigger("click");
     await wrapper.find('[data-thing="heatpump"] [data-open]').trigger("click");
@@ -363,7 +376,7 @@ describe("the exclusions page", () => {
       areas: ["kitchen"],
       excluded: listed(),
     };
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     const link = wrapper.find('[data-thing="kitchen"] a[data-open]');
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
@@ -376,7 +389,7 @@ describe("the exclusions page", () => {
 
   it("stops listening when the page goes", async () => {
     const { hass, listensTo } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
     expect(listensTo("label_registry_updated")).toBe(true);
 
     wrapper.unmount();
@@ -500,7 +513,7 @@ describe("changing the list on the page", () => {
     ha.exclusions.excluded = listed({
       entities: ["automation.wake", "light.bed"],
     });
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     // Only what is on the list has a button. The label comes off elsewhere.
     expect(wrapper.findAll("[data-remove]")).toHaveLength(2);
@@ -534,7 +547,7 @@ describe("changing the list on the page", () => {
   it("takes off a kind the dialog cannot add, like a folder in www", async () => {
     const { hass, state: ha, callWS } = homeAssistant();
     ha.exclusions.excluded = listed({ www_folders: ["old-cards"] });
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     await wrapper
       .find('[data-thing="old-cards"] [data-remove]')
@@ -553,7 +566,7 @@ describe("changing the list on the page", () => {
     vi.useFakeTimers();
     const { hass, state: ha } = homeAssistant();
     ha.exclusions.excluded = listed({ dashboards: ["lovelace"] });
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
     expect(wrapper.find('[data-thing="lovelace"] [data-name]').text()).toBe(
       "<component.spook.config_panel.exclusions_page.default_dashboard>",
     );
@@ -578,7 +591,7 @@ describe("changing the list on the page", () => {
     const { hass, state: ha } = homeAssistant();
     ha.exclusions.excluded = listed({ dashboards: ["shed"] });
     ha.refuseChange = { code: "unauthorized", message: "Not an admin" };
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     await wrapper.find('[data-thing="shed"] [data-remove]').trigger("click");
     await flushPromises();
@@ -594,7 +607,7 @@ describe("changing the list on the page", () => {
   it("keeps something out: first the kind, then the thing", async () => {
     const { hass, state: ha, callWS } = homeAssistant();
     ha.dashboards = [{ url_path: "dashboard-shed", title: "Shed" }];
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     await wrapper.find("[data-keep-out-open]").trigger("click");
     await flushPromises();
@@ -616,7 +629,7 @@ describe("changing the list on the page", () => {
 
   it("opens once it knows what the house has now", async () => {
     const { hass, state: ha, holdDashboards } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     // Made after the page asked. The dialog asks again, and waits for it:
     // a kind opened before the answer would keep what it had.
@@ -636,7 +649,7 @@ describe("changing the list on the page", () => {
   it("takes one pick at a time", async () => {
     const { hass, state: ha, callWS, holdChanges } = homeAssistant();
     ha.dashboards = [{ url_path: "dashboard-shed", title: "Shed" }];
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
     await wrapper.find("[data-keep-out-open]").trigger("click");
     await flushPromises();
     await select("exclusions_page.kinds.dashboard");
@@ -656,7 +669,7 @@ describe("changing the list on the page", () => {
 
   it("keeps its place while the house keeps changing", async () => {
     const { hass } = homeAssistant();
-    const { wrapper, hassRef } = await mountPanel(hass, "/exclusions");
+    const { wrapper, hassRef } = await mountPanel(hass, "/settings");
     await wrapper.find("[data-keep-out-open]").trigger("click");
     await flushPromises();
 
@@ -689,7 +702,7 @@ describe("changing the list on the page", () => {
 
   it("speaks the new language when it changes while open", async () => {
     const { hass } = homeAssistant();
-    const { wrapper, hassRef } = await mountPanel(hass, "/exclusions");
+    const { wrapper, hassRef } = await mountPanel(hass, "/settings");
     await wrapper.find("[data-keep-out-open]").trigger("click");
     await flushPromises();
 
@@ -709,7 +722,7 @@ describe("changing the list on the page", () => {
     const { hass, state: ha, callWS } = homeAssistant();
     ha.exclusions.label_id = null;
     ha.labels = [];
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     await wrapper.find("[data-make-label]").trigger("click");
     await flushPromises();
@@ -724,7 +737,7 @@ describe("changing the list on the page", () => {
   it("asks again when the tab is looked at again", async () => {
     vi.useFakeTimers();
     const { hass, state: ha } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     // Put on the list in another tab: no event says so.
     ha.exclusions.excluded = listed({ dashboards: ["shed"] });
@@ -804,7 +817,7 @@ describe("how far a kind reaches", () => {
     const { hass, state: ha } = homeAssistant([], rules());
     ha.exclusions.excluded = listed({ dashboards: ["lovelace"] });
 
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     expect(
       wrapper.find('[data-kind="dashboard"] [data-reach]').text(),
@@ -814,7 +827,7 @@ describe("how far a kind reaches", () => {
   it("says it in the dialog, for every kind with something left", async () => {
     const { hass, state: ha } = homeAssistant([], rules());
     ha.floors = [{ floor_id: "upstairs", name: "Upstairs" }];
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     await wrapper.find("[data-keep-out-open]").trigger("click");
     await flushPromises();
@@ -843,7 +856,7 @@ describe("how far a kind reaches", () => {
       return listRules(message);
     });
 
-    const { wrapper } = await mountPanel(hass, "/exclusions");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     expect(wrapper.find('[data-kind="dashboard"]').exists()).toBe(true);
     expect(wrapper.find('[data-kind="dashboard"] [data-reach]').exists()).toBe(

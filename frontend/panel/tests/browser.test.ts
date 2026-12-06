@@ -106,22 +106,24 @@ describe("the dashboards to pick", () => {
   });
 });
 
-describe("the This browser page", () => {
-  it("has a tab of its own", async () => {
+describe("This browser, on the Settings page", () => {
+  it("is a part of Settings, and the old tab's address lands there", async () => {
     const { hass } = browserHomeAssistant();
 
-    const { wrapper } = await mountPanel(hass, "/browser");
+    const { wrapper, router } = await mountPanel(hass, "/browser");
 
-    expect(wrapper.find("[data-opens-on]").exists()).toBe(true);
-    expect(wrapper.text()).toContain(
-      "<component.spook.config_panel.shell.tabs.browser>",
+    expect(router.currentRoute.value.fullPath).toBe(
+      "/settings?section=browser",
     );
+    expect(
+      wrapper.find('[data-section="browser"] [data-opens-on]').exists(),
+    ).toBe(true);
   });
 
   it("offers the dashboards, and the default of Home Assistant until one is picked", async () => {
     const { hass } = browserHomeAssistant();
 
-    const { wrapper } = await mountPanel(hass, "/browser");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     const select = field(wrapper);
     expect(select.props("modelValue")).toBeUndefined();
@@ -133,7 +135,7 @@ describe("the This browser page", () => {
 
   it("saves a pick in this browser, and shows it", async () => {
     const { hass, callWS } = browserHomeAssistant();
-    const { wrapper } = await mountPanel(hass, "/browser");
+    const { wrapper } = await mountPanel(hass, "/settings");
     const sent = callWS.mock.calls.length;
 
     field(wrapper).vm.$emit("update:modelValue", "dashboard-wall");
@@ -148,7 +150,7 @@ describe("the This browser page", () => {
   it("forgets the pick, back to the default of Home Assistant", async () => {
     document.cookie = `${BROWSER_DASHBOARD_COOKIE}=dashboard-wall; Path=/`;
     const { hass } = browserHomeAssistant();
-    const { wrapper } = await mountPanel(hass, "/browser");
+    const { wrapper } = await mountPanel(hass, "/settings");
     expect(field(wrapper).props("modelValue")).toBe("dashboard-wall");
 
     await wrapper.find("[data-clear]").trigger("click");
@@ -161,7 +163,7 @@ describe("the This browser page", () => {
     document.cookie = `${BROWSER_DASHBOARD_COOKIE}=dashboard-gone; Path=/`;
     const { hass } = browserHomeAssistant();
 
-    const { wrapper } = await mountPanel(hass, "/browser");
+    const { wrapper } = await mountPanel(hass, "/settings");
 
     expect(wrapper.find("[data-gone]").exists()).toBe(true);
     // Still in the field, under its address, so it shows what is saved.
@@ -174,7 +176,7 @@ describe("the This browser page", () => {
 
   it("says so when this browser does not keep it", async () => {
     const { hass } = browserHomeAssistant();
-    const { wrapper } = await mountPanel(hass, "/browser");
+    const { wrapper } = await mountPanel(hass, "/settings");
     // Cookies switched off: the browser takes it, and keeps nothing.
     Object.defineProperty(document, "cookie", {
       configurable: true,
@@ -193,7 +195,7 @@ describe("the This browser page", () => {
 
   it("says so when the window around the panel is not Home Assistant's", async () => {
     const { hass } = browserHomeAssistant();
-    const { wrapper } = await mountPanel(hass, "/browser");
+    const { wrapper } = await mountPanel(hass, "/settings");
     // Another origin: the browser refuses to tell its address.
     vi.spyOn(window, "parent", "get").mockReturnValue({
       get location(): Location {
