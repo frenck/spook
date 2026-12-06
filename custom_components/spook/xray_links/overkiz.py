@@ -1,4 +1,4 @@
-"""Spook - Your homie. How well the devices of an Overkiz box are heard.
+"""Spook - Your homie. The signal between an Overkiz box and its devices.
 
 Overkiz is the cloud and the local API behind Somfy's TaHoma and Connexoon,
 Atlantic's Cozytouch and more. The box speaks io-homecontrol, Somfy's own
@@ -9,10 +9,11 @@ events the box sends.
 
 What that gives, and what it does not:
 
-- io-homecontrol is a star: every device talks to its box directly. No
-  routes, no neighbours, nothing passes anything on. So these are signals,
-  never links.
-- Per device, the box's word for how well it hears it
+- No way: the box says nothing of routes, neighbours or repeaters, and an
+  io-homecontrol repeater is a device like any other. So these are
+  signals, never links.
+- Per device, the box's word for the signal between the two, not who
+  hears whom
   (`core:DiscreteRSSILevelState`: good, normal, low, verylow) and a number
   (`core:RSSILevelState`). Strength comes from the word alone: the box
   knows its radio, and the number is a level from 0 to 100 on one box and
@@ -26,7 +27,8 @@ What that gives, and what it does not:
 
 A box that cannot be reached keeps serving the last word of its devices,
 and nothing in a device says so. Its devices are left out: a stale word is
-no signal.
+no signal. The same for a coordinator whose last update failed: it keeps
+the last word of every device too, and says nothing about that either.
 
 Nothing here asks the box anything. It reads what Home Assistant's Overkiz
 integration already holds, and hears when its coordinator has news.
@@ -108,7 +110,7 @@ def _number(value: Any) -> float | None:
 
 
 class OverkizLinks(LinkReader):
-    """How well one Overkiz box hears each of its devices."""
+    """The signal between one Overkiz box and each of its devices."""
 
     domain = OVERKIZ
     protocol = PROTOCOL_IO_HOMECONTROL
@@ -126,6 +128,21 @@ class OverkizLinks(LinkReader):
         if (coordinator := getattr(data, "coordinator", None)) is None:
             raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
         return coordinator
+
+    def _held(self) -> tuple[dict[str, Any], set[str] | frozenset[str]]:
+        """Return every device the coordinator holds, and the boxes it cannot reach."""
+        coordinator = self._coordinator()
+        # Its last update failed: every word it holds is from before.
+        if getattr(coordinator, "last_update_success", True) is False:
+            raise CouldNotReadError(PROBLEM_HUB_UNREACHABLE)
+
+        devices = getattr(coordinator, "data", None)
+        unreachable = getattr(coordinator, "unreachable_gateways", None)
+        if not isinstance(devices, dict) or not isinstance(
+            unreachable, set | frozenset
+        ):
+            raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
+        return devices, unreachable
 
     @override
     @callback
@@ -148,18 +165,11 @@ class OverkizLinks(LinkReader):
 
     @override
     async def async_read(self) -> Found:  # pylint: disable=too-many-locals
-        """Return how well the box hears each device, as it said last.
+        """Return the signal between the box and each device, as it said last.
 
         From memory in one go: nothing in here waits or sends.
         """
-        coordinator = self._coordinator()
-        devices = getattr(coordinator, "data", None)
-        unreachable = getattr(coordinator, "unreachable_gateways", None)
-        if not isinstance(devices, dict) or not isinstance(
-            unreachable, set | frozenset
-        ):
-            raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
-
+        devices, unreachable = self._held()
         registry = dr.async_get(self.hass)
         gateways: set[str] = set()
         # One signal per registered device: the parts of one, like the two

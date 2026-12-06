@@ -78,6 +78,7 @@ class Coordinator:
 
     data: dict[str, Any]
     unreachable_gateways: set[str] = field(default_factory=set)
+    last_update_success: bool = True
     listeners: list[Callable[[], None]] = field(default_factory=list)
 
     def async_add_listener(self, update: Callable[[], None]) -> Callable[[], None]:

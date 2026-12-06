@@ -8650,11 +8650,11 @@
           "reach_unreachable": "{by} cannot reach {device}. Switched off at the wall looks the same to it, so this is no weak way in.",
           "reach_last": "Home Assistant cannot hear {by} right now, so this is the last it said.",
           "between": {
-            "strong": "{device} talks to {by} directly. The signal between them is strong.",
-            "medium": "{device} talks to {by} directly. The signal between them is okay.",
-            "weak": "{device} talks to {by} directly. The signal between them is weak. Messages may drop out.",
-            "none": "{device} talks to {by} directly. The signal between them is too weak to count on.",
-            "unknown": "{device} talks to {by} directly. {by} does not say how well."
+            "strong": "The signal between {device} and {by} is strong.",
+            "medium": "The signal between {device} and {by} is okay.",
+            "weak": "The signal between {device} and {by} is weak. Messages may drop out.",
+            "none": "The signal between {device} and {by} is too weak to count on.",
+            "unknown": "{by} does not say how the signal between it and {device} is."
           },
           "listen_only": "{device} only listens. RTS works that way: its box sends to it and hears nothing back, so there is no signal to show.",
           "tried": "The last message to {device} did not get there. This is the way {integration} last tried, not a way that works. What Home Assistant says is below.",
@@ -8909,7 +8909,7 @@
           "bluetooth": "Bluetooth has no lines here",
           "bluetooth_text": "A device carries how well the proxy Home Assistant uses hears it. Every proxy that hears it is on the device's own page.",
           "io_homecontrol": "io-homecontrol has no lines here",
-          "io_homecontrol_text": "Each device talks to its box directly. The box says how well it hears it.",
+          "io_homecontrol_text": "The box says how the signal between it and each device is. Not which way it goes.",
           "listen_only": "RTS devices that only listen: {count}",
           "listen_only_text": "The box sends to them and hears nothing back. That is how RTS works.",
           "unread": "Nothing I read says how these talk: {count}",

@@ -58,8 +58,8 @@ export interface RouteHop {
  * - `tried`: no way that works. The way the last message was tried, and
  *   it did not get there.
  * - `reach`: no route, but a bridge says whether it reaches it.
- * - `between`: no route, and none to have: it talks to its box directly,
- *   and the box says how the signal between them is.
+ * - `between`: no route: its box says how the signal between them is,
+ *   and nothing of the way.
  * - `listen_only`: it only listens, like an RTS blind. Nothing to hear.
  */
 export type RouteState =
@@ -103,9 +103,12 @@ export interface RouteRead {
  */
 const BOX_SOURCES = new Set(["overkiz"]);
 
+/** Whether an integration is such a box. */
+export const isBox = (source: string): boolean => BOX_SOURCES.has(source);
+
 /** Whether a signal is a box's word on the signal between it and a device. */
 export const isBoxSignal = (signal: XraySignal): boolean =>
-  signal.status == null && BOX_SOURCES.has(signal.source);
+  signal.status == null && isBox(signal.source);
 
 /** Measured, but nobody knows when. */
 export const UNKNOWN_WHEN: XrayMeasured = { at: null, exact: false };
@@ -240,7 +243,7 @@ export const readRoute = (
           status: said.status,
           by: titleOf(said.entry_id, said.source),
           // A box never says when, so that says nothing of hearing it now.
-          last: said.measured.at === null && !BOX_SOURCES.has(said.source),
+          last: said.measured.at === null && !isBox(said.source),
         },
       }),
     ...(state === "between" &&

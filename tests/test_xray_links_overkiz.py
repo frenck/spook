@@ -326,6 +326,28 @@ async def test_every_box_that_cannot_be_reached(
     assert [source.listen_only for source in found.sources] == [()]
 
 
+async def test_an_update_that_failed(hass: HomeAssistant, readers: XrayLinks) -> None:
+    """Test a failed update says the box cannot be reached, until one works.
+
+    The coordinator keeps the last word of every device, and no gateway
+    has to be down for it: a local box that stops answering looks like this.
+    """
+    overkiz = Overkiz(hass, _home())
+    overkiz.coordinator.last_update_success = False
+
+    found = await readers.async_read()
+
+    assert found.signals == ()
+    assert [source.problem for source in found.sources] == [PROBLEM_HUB_UNREACHABLE]
+
+    overkiz.coordinator.last_update_success = True
+
+    found = await readers.async_read()
+
+    assert found.signals
+    assert [source.problem for source in found.sources] == [None]
+
+
 @pytest.mark.parametrize(
     "broken",
     [

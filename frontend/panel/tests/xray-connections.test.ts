@@ -1729,7 +1729,7 @@ describe("a bridge that says whether it reaches its devices, like Hue's", () => 
   });
 });
 
-describe("a box every device talks to directly, like an Overkiz box", () => {
+describe("a box that says the signal to each of its devices, like an Overkiz box", () => {
   const io = (device: string, overrides: Partial<XraySignal> = {}) =>
     signal(device, {
       protocol: "io_homecontrol",
@@ -1807,6 +1807,17 @@ describe("a box every device talks to directly, like an Overkiz box", () => {
       connections.backbones.filter((hop) => hop.protocol === "io_homecontrol"),
     ).toEqual([]);
     // A box's word is a number's word, not a bridge's reach.
+    expect(connections.reachOnly).toEqual([]);
+  });
+
+  it("keeps no reach card for a box that cannot reach one device", () => {
+    const connections = read([
+      io("blinds", { strength: "medium", value: 58 }),
+      io("screen", { strength: null, status: "unreachable" }),
+    ]);
+
+    // The box says how well for the blinds: it is no bridge that only
+    // says whether.
     expect(connections.reachOnly).toEqual([]);
   });
 

@@ -191,7 +191,7 @@ class SpookTool(AbstractSpookTool):
         "those are no weak way in: say what the bridge says, never 'a radio "
         "problem'. The same for an io-homecontrol device its box cannot "
         "reach. An io-homecontrol signal is the box's word for the signal "
-        "between it and the device: a star, never a route. `listen_only_total` "
+        "between it and the device, never a route. `listen_only_total` "
         "counts RTS devices: they only listen, the box sends to them and "
         "hears nothing back, so no signal from them is how RTS works, never "
         "a problem. `networks` lists every "

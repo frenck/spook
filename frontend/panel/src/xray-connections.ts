@@ -29,7 +29,7 @@ import type {
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import type { DrawnArea, DrawnDevice, Home } from "./xray";
-import { isBoxSignal, older, UNKNOWN_WHEN } from "./xray-route";
+import { isBox, isBoxSignal, older, UNKNOWN_WHEN } from "./xray-route";
 
 /** The networks, the way X-ray names them, in the order it shows them. */
 export const PROTOCOLS = [
@@ -759,10 +759,16 @@ export const readConnections = (
 
   const nothing = links.length === 0 && signals.length === 0;
 
+  // A box that cannot reach one device still says how well for the others:
+  // it is no bridge that only says whether.
   const reachedBy = new Map<string, Set<string>>();
   for (const signal of signals) {
     const device = drawnOf(signal.device);
-    if (signal.status != null && device !== undefined) {
+    if (
+      signal.status != null &&
+      !isBox(signal.source) &&
+      device !== undefined
+    ) {
       reachedBy.set(
         signal.entry_id,
         (reachedBy.get(signal.entry_id) ?? new Set()).add(device),

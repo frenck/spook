@@ -117,9 +117,9 @@ NETWORKS_DESCRIPTION = (
     "came back over it; when that message did not get there, no route, "
     "only the way it was last tried. "
     "Bluetooth: which scanners hear a device. "
-    "io-homecontrol through Overkiz, like a Somfy TaHoma: a star, every "
-    "device straight to its box, and the box's word for the signal between "
-    "the two, never a route; a TaHoma's own Zigbee devices the same way. "
+    "io-homecontrol through Overkiz, like a Somfy TaHoma: the box's word "
+    "for the signal between it and each device, never a route, also not "
+    "over a repeater; a TaHoma's own Zigbee devices the same way. "
     "RTS devices of such a box only listen: nothing to hear, by design."
 )
 
