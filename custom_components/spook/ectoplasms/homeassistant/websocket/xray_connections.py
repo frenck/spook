@@ -1,0 +1,90 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+import voluptuous as vol
+
+from homeassistant.components.websocket_api import ERR_NOT_FOUND
+
+from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
+from ....xray_connections import GoneError, answer, async_read_connections
+
+if TYPE_CHECKING:
+    from homeassistant.components.websocket_api import ActiveConnection
+    from homeassistant.core import HomeAssistant
+
+
+# A command does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+    """Show how each device reaches Home Assistant: the home, a floor or a room.
+
+    For administrators only, like the rest of X-ray.
+    """
+
+    command = "spook/xray/connections"
+    admin_only = True
+    schema = {
+        vol.Exclusive("floor", "scope"): str,
+        vol.Exclusive("area", "scope"): str,
+    }
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Answer with the Connections of the whole home, one `floor` or one `area`.
+
+        `devices`: every connected device the picture draws, with its `way`
+        home (a protocol, `hub` for one behind a hub, or `unread`), its
+        `radio` and `hub`, whether it `passes_on` others, its `strength` and
+        when that was `measured`.
+        In a room, the devices at the far end of a line come along with
+        `here` false, in the order of the home.
+
+        `networks`: per protocol, how many `devices`, how many `weak`, how
+        many `rated`, the oldest `measured`, whether it `routes`, whether it
+        was `heard`, and the `problems` of the networks that could not be
+        read.
+
+        `lines`: in the whole home, only the hops of the devices that pass
+        others on; on a floor or in a room, every hop that touches it, its
+        far end `above`, `below`, `loose` or `away` when not drawn there.
+        Each with what leans on it, `behind`. `nodes`: what a line ends at
+        that is no device, named once. `home_ends`: the devices where a
+        network reaches Home Assistant. `busiest`: the key of the line the
+        most lean on.
+
+        `weak`: the weak ways in, weakest first. `reach_only`,
+        `listen_only` and `hidden`: devices a network only reaches, only
+        listens to, or keeps behind a hub. `oldest` and `nothing` are of
+        the whole home, wherever asked.
+
+        `above`, `below`, `loose`: on a floor, the lines that leave it, by
+        where to. Null elsewhere.
+
+        The home is read anew at every ask, from memory: no network is
+        asked anything. Ask again on a tick of `spook/xray/subscribe` that
+        says `links`, `devices`, `floors` or `areas`.
+        """
+        if (reading := await async_read_connections(hass)) is None:
+            connection.send_error(
+                msg["id"], ERR_NOT_LOADED, "Spook is not loaded right now."
+            )
+            return
+
+        try:
+            found = answer(reading, floor=msg.get("floor"), area=msg.get("area"))
+        except GoneError:
+            what = "floor" if "floor" in msg else "area"
+            connection.send_error(
+                msg["id"], ERR_NOT_FOUND, f"There is no {what} {msg[what]!r}."
+            )
+            return
+
+        connection.send_result(msg["id"], found)

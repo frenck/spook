@@ -24,6 +24,15 @@ from .usage_finding import (
     UNSURE_DRAWN_WHEN_OPENED,
     UNSURE_NOT_LOADED,
 )
+from .xray_links.link import (
+    PROBLEM_BRIDGE_TOO_OLD,
+    PROBLEM_COULD_NOT_READ,
+    PROBLEM_HUB_UNREACHABLE,
+    PROBLEM_LINK_QUALITY_OFF,
+    PROBLEM_NOT_LISTENING,
+    PROBLEM_NOT_LOADED,
+    PROBLEM_SERVER_TOO_OLD,
+)
 from .xray_usage import OFF_DISABLED, OFF_FAILED_TO_LOAD, OFF_SWITCHED_OFF
 
 if TYPE_CHECKING:
@@ -102,6 +111,39 @@ MEASURED_DESCRIPTION = (
     "unless you set it otherwise, and a device that sleeps is as old as "
     "its last word. Spook never makes a network read sooner."
 )
+
+#: Why a network could not be read, the way the panel says it
+#: (`config_panel.xray.links.problems`).
+LINK_PROBLEMS: Final = {
+    PROBLEM_NOT_LOADED: "Its integration is set up, but not loaded right now.",
+    PROBLEM_COULD_NOT_READ: (
+        "Its integration is loaded, but Spook could not read its links. An "
+        "update of Home Assistant may have moved them. Updating Spook may help."
+    ),
+    PROBLEM_LINK_QUALITY_OFF: (
+        "Its Zigbee2MQTT devices have their Link quality entity turned off, "
+        "so how well their messages arrive is not known. Turn it on in the "
+        "device's entity settings. For when, turn on last seen in "
+        "Zigbee2MQTT (advanced.last_seen), then the device's Last seen "
+        "entity: it is off by default too."
+    ),
+    PROBLEM_SERVER_TOO_OLD: (
+        "Its integration is loaded, but its server is too old to know its "
+        "links. Updating the server will help."
+    ),
+    PROBLEM_NOT_LISTENING: (
+        "Its integration is loaded, but its radio cannot hear right now, like "
+        "a Bluetooth proxy that is offline."
+    ),
+    PROBLEM_BRIDGE_TOO_OLD: (
+        "Its integration is loaded, but a first Hue Bridge does not tell how "
+        "its devices reach it."
+    ),
+    PROBLEM_HUB_UNREACHABLE: (
+        "Its box cannot be reached right now, so what it said last is not now."
+    ),
+}
+
 
 #: What a model needs to know about which networks have links at all.
 NETWORKS_DESCRIPTION = (

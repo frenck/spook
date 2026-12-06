@@ -47,6 +47,8 @@ from custom_components.spook.xray_usage import (
     async_impact,
     async_usage_counts,
 )
+from custom_components.spook.xray_connections import answer
+from custom_components.spook.xray_connections.reading import read as read_connections
 from custom_components.spook.xray_links import XrayLinks
 from custom_components.spook.xray_links.behind import links_answer
 from custom_components.spook.xray_links.link import route_known, route_of
@@ -109,6 +111,9 @@ _ROUTE_SECONDS = 0.002
 _BEHIND_SECONDS = 0.01
 # A Z-Wave node names every hop of its own route.
 _ZWAVE_LINKS_BYTES = 160_000
+# The Connections of the large home with its Zigbee network: read anew at
+# every ask, the home once and the floor or room a cut of it.
+_CONNECTIONS_SECONDS = 0.05
 # Five proxies of 400 addresses each, read every five minutes.
 _BLUETOOTH_PROXIES = 5
 _BLUETOOTH_HEARD = 400
@@ -553,6 +558,53 @@ async def test_a_large_zigbee_network(hass: HomeAssistant) -> None:  # pylint: d
     assert links_bytes < _LINKS_BYTES, report
     assert behind < _BEHIND_SECONDS, report
     assert route < _ROUTE_SECONDS, report
+
+
+async def test_connections_of_a_large_home(hass: HomeAssistant) -> None:  # pylint: disable=too-many-locals
+    """Test the Connections of a large home are read well within their ceiling.
+
+    The large home with the large Zigbee network, its devices spread over
+    the rooms. What `spook/xray/connections` does at every ask: the
+    overview and the links answer, read once, then cut to what was asked.
+    """
+    area_ids = large_home(hass)
+    zigbee, _end_devices = zigbee_network(hass)
+    random_ = random.Random(2026)  # noqa: S311
+    devices = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(devices, zigbee.entry.entry_id):
+        devices.async_update_device(device.id, area_id=random_.choice(area_ids))
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    model = async_read_model(hass, await async_integration_names(hass))
+
+    def connections(**scope: str) -> dict[str, Any]:
+        return answer(
+            read_connections(async_overview(hass, model), links_answer(model, found)),
+            **scope,
+        )
+
+    home = _time(connections, 5)
+    floor_id = next(iter(fr.async_get(hass).async_list_floors())).floor_id
+    floor = _time(lambda: connections(floor=floor_id), 5)
+    room = _time(lambda: connections(area=area_ids[0]), 5)
+    reading = read_connections(async_overview(hass, model), links_answer(model, found))
+    home_bytes = len(json_bytes(answer(reading)))
+    floor_bytes = len(json_bytes(answer(reading, floor=floor_id)))
+    readers.async_stop()
+    zigbee.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    report = (
+        f"{len(reading.devices)} connected devices, {len(found.links)} links: "
+        f"home {home * 1000:.1f} ms {home_bytes:,} bytes, floor "
+        f"{floor * 1000:.1f} ms {floor_bytes:,} bytes, room {room * 1000:.1f} ms"
+    )
+    print(report)  # noqa: T201
+
+    assert home < _CONNECTIONS_SECONDS, report
+    assert floor < _CONNECTIONS_SECONDS, report
+    assert room < _CONNECTIONS_SECONDS, report
 
 
 async def test_a_large_zigbee2mqtt_network(

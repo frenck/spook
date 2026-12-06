@@ -9,6 +9,9 @@ export default mergeConfig(
     test: {
       name: "panel",
       environment: "happy-dom",
+      // Records the Connections readers for the backend to match, only with
+      // XRAY_RECORD set. Goes with the readers.
+      setupFiles: ["tests/record-connections.ts"],
     },
   }),
 );

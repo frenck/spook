@@ -1,0 +1,298 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Final, override
+
+import probatio
+
+from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.helpers.llm import ToolResult
+
+from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....thing_tools import ThingNotFoundError, async_find_thing
+from ....xray import async_get_xray
+from ....xray_connections import GoneError, answer, async_read_connections
+from ....xray_tools import (
+    LINK_PROBLEMS,
+    MEASURED_DESCRIPTION,
+    NETWORKS_DESCRIPTION,
+    device_row,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import LLMContext
+    from homeassistant.util.json import JsonObjectType
+
+    from ....xray import Model
+
+_DEFAULT_LIMIT: Final = 10
+_MAX_LIMIT: Final = 50
+# How many devices leaning on one line are named. The rest are counted.
+_NAMED_BEHIND: Final = 10
+
+# What a floor's line leads to when it leaves the floor.
+_ELSEWHERE: Final = ("above", "below", "loose")
+
+
+def _scope(
+    hass: HomeAssistant, args: dict[str, Any]
+) -> tuple[str | None, str | None] | str:
+    """Return the floor and the area asked for, or why there is none."""
+    if "area" in args and "floor" in args:
+        return "Ask for a floor or an area, not both."
+
+    try:
+        if "floor" in args:
+            return async_find_thing(hass, args["floor"], "floor").id, None
+        if "area" in args:
+            return None, async_find_thing(hass, args["area"], "area").id
+    except ThingNotFoundError as err:
+        return str(err)
+
+    return None, None
+
+
+def _device(model: Model, device_id: str | None) -> JsonObjectType | None:
+    """Return a device the short way, None for none or one X-ray does not know."""
+    if device_id is None or device_id not in model.devices:
+        return None
+    return device_row(model, device_id)
+
+
+def _end(model: Model, end: dict[str, Any], nodes: dict[str, Any]) -> JsonObjectType:
+    """Return where a line ends: a device, a node, or elsewhere."""
+    if end["kind"] in ("device", "away"):
+        return _device(model, end["id"]) or {"id": end["id"]}
+    if end["kind"] == "node":
+        node = nodes.get(end["key"], {})
+        return {
+            "node": node.get("name"),
+            "protocol": node.get("protocol"),
+            "home": node.get("home", False),
+        }
+    # A floor's line that leaves it: `above`, `below` or `loose`.
+    return {"elsewhere": end["kind"]}
+
+
+def _line(model: Model, line: dict[str, Any], nodes: dict[str, Any]) -> JsonObjectType:
+    """Return a line, with the devices that lean on it."""
+    return {
+        "protocol": line["protocol"],
+        "from": _end(model, line["from"], nodes),
+        "to": _end(model, line["to"], nodes),
+        "strength": line["strength"],
+        "measured": line["measured"],
+        "probably": line["probably"],
+        "behind": [
+            row
+            for device_id in line["behind"][:_NAMED_BEHIND]
+            if (row := _device(model, device_id)) is not None
+        ],
+        "behind_total": len(line["behind"]),
+    }
+
+
+def _device_way(model: Model, device: dict[str, Any]) -> JsonObjectType:
+    """Return how a device reaches Home Assistant."""
+    return {
+        **(_device(model, device["id"]) or {"id": device["id"]}),
+        "here": device["here"],
+        "way": device["way"],
+        "radio": _device(model, device["radio"]),
+        "hub": _device(model, device["hub"]),
+        "passes_on": device["passes_on"],
+        "strength": device["strength"],
+        "measured": device["measured"],
+        "sleeps": device["sleeps"],
+        "says": device["says"],
+    }
+
+
+def _weak(model: Model, way: dict[str, Any]) -> JsonObjectType:
+    """Return a weak way in, with the names the panel shows."""
+    return {
+        "device": _device(model, way["device"]),
+        "protocol": way["protocol"],
+        "kind": way["kind"],
+        "strength": way["strength"],
+        "measured": way["measured"],
+        "to": way["to"],
+        "to_home": way["to_home"],
+        "via": way["via"],
+        "broke_at": way["broke_at"],
+        "status": way["status"],
+        "leaning_total": len(way["leaning"] or []),
+    }
+
+
+def _crossing(model: Model, crossing: dict[str, Any] | None) -> JsonObjectType | None:
+    """Return the lines that leave a floor one way, by where they come in."""
+    if crossing is None:
+        return None
+
+    places = [
+        place.name
+        for place_id in crossing["places"]
+        if (place := model.floors.get(place_id) or model.areas.get(place_id))
+    ]
+    return {
+        "places": places,
+        "no_room": crossing["no_room"],
+        "devices": crossing["devices"],
+        "through": [
+            {
+                **(_device(model, entry["id"]) or {"id": entry["id"]}),
+                "count": entry["count"],
+            }
+            for entry in crossing["through"]
+        ],
+    }
+
+
+def _network(summary: dict[str, Any]) -> JsonObjectType:
+    """Return what one network says of the devices asked for."""
+    return {
+        "protocol": summary["protocol"],
+        "devices": summary["devices"],
+        "weak": summary["weak"],
+        "rated": summary["rated"],
+        "measured": summary["measured"],
+        "routes": summary["routes"],
+        "problems": [
+            {
+                "title": source["title"],
+                "problem": LINK_PROBLEMS.get(source["problem"], source["problem"]),
+            }
+            for source in summary["problems"]
+        ],
+    }
+
+
+def _data(model: Model, found: dict[str, Any], limit: int) -> JsonObjectType:
+    """Return what the tool says of an answer, each list cut to the limit."""
+    nodes = {node["key"]: node for node in found["nodes"]}
+    devices = sorted(
+        found["devices"],
+        key=lambda device: (not device["here"], not device["passes_on"]),
+    )
+    lines = sorted(found["lines"], key=lambda line: -len(line["behind"]))
+    busiest = next(
+        (line for line in found["lines"] if line["key"] == found["busiest"]), None
+    )
+
+    return {
+        "networks": [_network(summary) for summary in found["networks"]],
+        "devices_total": len(devices),
+        "devices": [_device_way(model, device) for device in devices[:limit]],
+        "lines_total": len(lines),
+        "lines": [_line(model, line, nodes) for line in lines[:limit]],
+        "busiest": _line(model, busiest, nodes) if busiest else None,
+        "home_ends": [
+            row
+            for device_id in found["home_ends"]
+            if (row := _device(model, device_id)) is not None
+        ],
+        "weak_total": len(found["weak"]),
+        "weak": [_weak(model, way) for way in found["weak"][:limit]],
+        "reach_only_total": len(
+            {device for source in found["reach_only"] for device in source["devices"]}
+        ),
+        "listen_only_total": len(found["listen_only"]),
+        "hidden": [
+            {
+                **(_device(model, hub["id"]) or {"id": hub["id"]}),
+                "devices": hub["devices"],
+            }
+            for hub in found["hidden"]
+        ],
+        "oldest": found["oldest"],
+    }
+
+
+# A tool does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookTool(AbstractSpookTool):
+    """Show how the devices of the home, a floor or a room reach Home Assistant."""
+
+    domain = DOMAIN
+    name = "spook__xray_connections"
+    title = "How the devices connect"
+    description = (
+        "Show how each device reaches Home Assistant, for the whole home, "
+        "one floor or one room: over which network, through which router, "
+        "repeater, bridge or hub, how strong the signal is and how old that "
+        "is, and which devices depend on each hop of the mesh, the way the "
+        "Connections lens of X-ray in Spook's panel shows it. Use it when "
+        "someone asks how a room or floor connects, which devices pass "
+        "others on, what is out of range, or which devices depend on a "
+        "router or bridge. For what is weakest across the home, use "
+        "`spook__xray_weak_links`; for the way of one device, "
+        "`spook__xray_path`. `networks` counts the devices per protocol, "
+        "how many are weak and how many have a strength at all. `devices` "
+        "says each device's `way` (a protocol, `hub` behind a hub, `unread` "
+        "when nothing was read), its `radio` and `hub`, whether it "
+        "`passes_on` others, and its `strength`; in a room, the devices at "
+        "the far end of a line come along with `here` false. `lines` in the "
+        "whole home are only the hops of the devices that pass others on; "
+        "on a floor or in a room, every hop that touches it, most leaned on "
+        "first, `behind` naming the devices whose way goes over it. A floor's "
+        "line that leaves it ends `elsewhere`: `above`, `below` or `loose` "
+        "(an area on no floor), counted in `leaves`. `weak` are the weak "
+        "ways in, weakest first: `kind` `link` a weak hop, `signal` a last "
+        "message that arrived weakly, `tried` one that did not get there. "
+        "A bridge's word like `unreachable` or `issue` is no weak way in: "
+        "it cannot tell a lamp switched off at the wall from a lost one. "
+        "`probably` says a hop was worked out from who hears whom. "
+        f"{MEASURED_DESCRIPTION} {NETWORKS_DESCRIPTION} A strength is a "
+        "hint, never a promise: say 'may drop out', not 'broken'."
+    )
+    annotations = READ_ONLY
+    parameters = probatio.Schema(
+        {
+            probatio.Optional(
+                "floor",
+                description="Only this floor: its floor ID or name.",
+            ): str,
+            probatio.Optional(
+                "area",
+                description="Only this room: its area ID or name.",
+            ): str,
+            probatio.Optional(
+                "limit",
+                description=(
+                    "Maximum number of devices, lines and weak ways to show "
+                    f"(default: {_DEFAULT_LIMIT}, max: {_MAX_LIMIT})."
+                ),
+                default=_DEFAULT_LIMIT,
+            ): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=1, max=_MAX_LIMIT)
+            ),
+        }
+    )
+
+    @override
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
+    ) -> ToolResult:
+        """Read the home once, and cut out what was asked for."""
+        scope = _scope(hass, args)
+        if isinstance(scope, str):
+            return error(scope)
+        floor_id, area_id = scope
+
+        if (reading := await async_read_connections(hass)) is None:
+            return error("Spook is not loaded right now.")
+        try:
+            found = answer(reading, floor=floor_id, area=area_id)
+        except GoneError:
+            return error("That floor or room is not there any more.")
+
+        model = await async_get_xray(hass).async_index()
+        data = _data(model, found, args["limit"])
+        if floor_id is not None:
+            data["leaves"] = {
+                where: _crossing(model, found[where]) for where in _ELSEWHERE
+            }
+        return ToolResult(data=data)

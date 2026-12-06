@@ -1,0 +1,330 @@
+"""Test X-ray's Connections: the backend answers what the panel's readers did."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from custom_components.spook.xray_connections import answer
+from custom_components.spook.xray_connections.reading import is_weak, read
+
+from .xray_connections_cases import answer_case, load_cases
+
+CASES = load_cases()
+
+
+@pytest.mark.parametrize("key", sorted(CASES["cases"]))
+def test_answers_every_case_as_recorded(key: str) -> None:
+    """Each case is answered the way it is recorded, field for field."""
+    case = CASES["cases"][key]
+    assert answer_case(CASES, case) == case["answer"]
+
+
+# The builders of the panel's own tests (`xray-connections.test.ts`), so a
+# test ported from there reads the same.
+TWO_HOURS_AGO = {"at": "2026-12-05T10:00:00Z", "exact": True}
+
+
+def _device(device_id: str, **overrides: Any) -> dict[str, Any]:
+    return {
+        "id": device_id,
+        "name": device_id,
+        "kind": "device",
+        "integration": "zha",
+        "hub": None,
+        "part_of": None,
+        "same_as": [],
+        "state": "ok",
+        "battery": None,
+        "domain": "light",
+        "integration_name": None,
+        "battery_low": False,
+        "area_inherited": False,
+        "twin_of": None,
+    } | overrides
+
+
+def _home(*devices: dict[str, Any]) -> dict[str, Any]:
+    """Return a kitchen with a coordinator and a plug, a hallway with a bridge."""
+    every = [
+        _device("coordinator", kind="hub"),
+        _device("plug"),
+        _device("sensor", domain="binary_sensor"),
+        _device("lamp", integration="wled"),
+        _device("bridge", kind="hub", integration="hue"),
+        _device("bulb", integration="hue", hub="bridge"),
+        *devices,
+    ]
+    return {
+        "floors": [
+            {
+                "id": "down",
+                "name": "Ground floor",
+                "level": 0,
+                "icon": None,
+                "areas": ["kitchen", "hallway"],
+            }
+        ],
+        "areas": [
+            {
+                "id": "kitchen",
+                "name": "Kitchen",
+                "floor": "down",
+                "icon": None,
+                "devices": ["coordinator", "plug", "sensor", "lamp"],
+            },
+            {
+                "id": "hallway",
+                "name": "Hallway",
+                "floor": "down",
+                "icon": None,
+                "devices": ["bridge", "bulb", *(device["id"] for device in devices)],
+            },
+        ],
+        "devices": every,
+        "no_room": [],
+        "services": [],
+    }
+
+
+def _link(source: str, to: str, **overrides: Any) -> dict[str, Any]:
+    return {
+        "from": source,
+        "to": to,
+        "from_node": source,
+        "to_node": to,
+        "protocol": "zigbee",
+        "source": "zha",
+        "entry_id": "zha-entry",
+        "uses": True,
+        "known_from": "route_table",
+        "strength": "strong",
+        "value": 200,
+        "unit": "lqi",
+        "heard_by": "to",
+        "measured": TWO_HOURS_AGO,
+        "to_home": False,
+        "sleeps": False,
+        "route_for": None,
+        "behind": [],
+    } | overrides
+
+
+def _signal(device: str, **overrides: Any) -> dict[str, Any]:
+    return {
+        "device": device,
+        "node": device,
+        "protocol": "zigbee",
+        "source": "mqtt",
+        "entry_id": "mqtt-entry",
+        "strength": "strong",
+        "value": 120,
+        "unit": "lqi",
+        "rssi": None,
+        "measured": TWO_HOURS_AGO,
+        "status": None,
+    } | overrides
+
+
+def _source(**overrides: Any) -> dict[str, Any]:
+    return {
+        "protocol": "zigbee",
+        "integration": "zha",
+        "entry_id": "zha-entry",
+        "title": "Zigbee",
+        "problem": None,
+        "listen_only": [],
+    } | overrides
+
+
+def _links(signals: list[dict[str, Any]], *sources: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "links": [
+            _link("plug", "coordinator", to_home=True),
+            _link("sensor", "plug", known_from="child", sleeps=True),
+        ],
+        "signals": signals,
+        "sources": [_source(), *sources],
+    }
+
+
+def _hue(device: str, status: str) -> dict[str, Any]:
+    return _signal(
+        device,
+        source="hue",
+        entry_id="hue-entry",
+        node=f"mac-{device}",
+        value=None,
+        unit=None,
+        status=status,
+        strength="weak" if status == "one_way" else None,
+    )
+
+
+def test_marks_only_one_way_as_weak() -> None:
+    """Trouble and unreachable can be a switch at the wall: only one way is weak.
+
+    `marks only one way as weak: trouble and unreachable can be a switch at
+    the wall` in the panel.
+    """
+    overview = _home(
+        *(
+            _device(lamp, integration="hue", hub="bridge")
+            for lamp in ("lamp_2", "lamp_3", "lamp_4")
+        )
+    )
+    links = _links(
+        [
+            _hue("bulb", "reached"),
+            _hue("lamp_2", "issue"),
+            _hue("lamp_3", "one_way"),
+            _hue("lamp_4", "unreachable"),
+        ],
+        _source(integration="hue", entry_id="hue-entry", title="Hue Bridge"),
+    )
+
+    reading = read(overview, links)
+
+    for device in ("bulb", "lamp_2", "lamp_4"):
+        assert not is_weak(reading.devices[device]["strength"]), device
+    assert is_weak(reading.devices["lamp_3"]["strength"])
+    assert [(way["device"], way["status"], way["to"]) for way in reading.weak] == [
+        ("lamp_3", "one_way", "Hue Bridge")
+    ]
+
+
+def test_a_box_says_low_and_very_low_weak_and_never_unreachable() -> None:
+    """A box's low and very low are weak; a device or box it cannot reach is not.
+
+    The Overkiz reader says `low` as weak and `verylow` as none. A device the
+    box cannot reach has the box's word, `unreachable`, and a box that cannot
+    be reached (`hub_unreachable`) gives no signal at all: neither is weak.
+    """
+    overview = _home(
+        *(
+            _device(cover, integration="overkiz")
+            for cover in ("blinds", "awning", "shutter", "gate")
+        )
+    )
+    box = {"protocol": "io_homecontrol", "source": "overkiz", "unit": None}
+    links = _links(
+        [
+            _signal("blinds", **box, entry_id="tahoma", strength="weak", value=20),
+            _signal("awning", **box, entry_id="tahoma", strength="none", value=5),
+            _signal(
+                "shutter",
+                **box,
+                entry_id="tahoma",
+                strength=None,
+                value=None,
+                status="unreachable",
+            ),
+        ],
+        _source(
+            protocol="io_homecontrol",
+            integration="overkiz",
+            entry_id="tahoma",
+            title="TaHoma",
+        ),
+        _source(
+            protocol="io_homecontrol",
+            integration="overkiz",
+            entry_id="other-tahoma",
+            title="TaHoma upstairs",
+            problem="hub_unreachable",
+        ),
+    )
+
+    reading = read(overview, links)
+
+    assert [way["device"] for way in reading.weak] == ["awning", "blinds"]
+    assert not is_weak(reading.devices["shutter"]["strength"])
+    assert not is_weak(reading.devices["gate"]["strength"])
+
+
+def test_an_unknown_moment_stays_no_age() -> None:
+    """A reading of no known moment is no age, never now."""
+    unknown = {"at": None, "exact": False}
+    overview = _home()
+    links = _links([])
+    links["links"] = [
+        _link("plug", "coordinator", to_home=True, measured=unknown),
+        _link("sensor", "plug", known_from="child", sleeps=True, measured=unknown),
+    ]
+
+    reading = read(overview, links)
+    found = answer(reading)
+
+    assert reading.devices["plug"]["measured"] == unknown
+    (zigbee,) = found["networks"]
+    assert zigbee["measured"] == unknown
+    # No moment to be the oldest of.
+    assert found["oldest"] is None
+
+
+# What only the backend says of the whole home: the recorded answers of the
+# panel never had it, so these pin it.
+
+
+def _leaned_on() -> dict[str, Any]:
+    """Return the links of the kitchen, with who leans on each hop."""
+    links = _links([])
+    links["links"][0]["behind"] = ["plug", "sensor"]
+    links["links"][1]["behind"] = ["sensor"]
+    return links
+
+
+def test_a_line_of_the_home_says_its_age_and_who_leans_on_it() -> None:
+    """Test a backbone line carries its age, who leans on it, and where it ends."""
+    found = answer(read(_home(), _leaned_on()))
+
+    (line,) = found["lines"]
+    assert (line["from"], line["to"]) == (
+        {"kind": "device", "id": "plug"},
+        {"kind": "device", "id": "coordinator"},
+    )
+    assert line["measured"] == TWO_HOURS_AGO
+    assert line["behind"] == ["plug", "sensor"]
+    assert found["busiest"] == line["key"]
+    assert found["home_ends"] == ["coordinator"]
+
+
+def test_the_first_of_two_as_busy_is_the_busiest() -> None:
+    """Test a tie for busiest goes to the first line, in the order of the lines."""
+    overview = _home(_device("plug_2"), _device("sensor_2", domain="binary_sensor"))
+    links = _leaned_on()
+    links["links"] = [
+        _link("plug_2", "coordinator", to_home=True, behind=["plug_2", "sensor_2"]),
+        _link("sensor_2", "plug_2", known_from="child", behind=["sensor_2"]),
+        *links["links"],
+    ]
+
+    found = answer(read(overview, links))
+
+    assert [len(line["behind"]) for line in found["lines"]] == [2, 2]
+    assert found["busiest"] == found["lines"][0]["key"]
+    assert found["lines"][0]["from"]["id"] == "plug_2"
+
+
+def test_no_line_no_busiest_and_no_end() -> None:
+    """Test a home whose networks say no route has no line, busiest or end."""
+    links = _links([])
+    links["links"] = []
+
+    found = answer(read(_home(), links))
+
+    assert found["lines"] == []
+    assert found["busiest"] is None
+    assert found["home_ends"] == []
+
+
+def test_a_line_of_no_known_moment_has_no_age() -> None:
+    """Test a line nobody knows the moment of says no age, never now."""
+    unknown = {"at": None, "exact": False}
+    links = _leaned_on()
+    links["links"][0]["measured"] = unknown
+
+    found = answer(read(_home(), links))
+
+    assert found["lines"][0]["measured"] == unknown
