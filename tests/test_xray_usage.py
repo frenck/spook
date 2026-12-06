@@ -1003,6 +1003,34 @@ async def test_an_action_no_script_has_is_gone_though_its_entity_id_is_taken(
     assert reach["calls"] == [{"id": "script.ghost", "name": None, "known": False}]
 
 
+async def test_an_action_of_another_kind_in_the_script_domain_is_no_call(
+    hass: HomeAssistant,
+) -> None:
+    """Test an action registered in the script domain by something else calls no script.
+
+    Spook's own, like `script.get_traces`, are known by name. Any other is
+    asked of Home Assistant when answering.
+    """
+    hass.services.async_register("script", "other", lambda _call: None)
+    calls, _unsure = await _calls(
+        hass, [{"action": "script.get_traces"}, {"action": "script.other"}]
+    )
+
+    assert calls == []
+
+
+@pytest.mark.parametrize("action", ["script.run_at", "script.run_in"])
+async def test_a_script_spook_runs_later_is_called(
+    hass: HomeAssistant, action: str
+) -> None:
+    """Test the script `script.run_at` or `script.run_in` targets is called."""
+    calls, _unsure = await _calls(
+        hass, [{"action": action, "target": {"entity_id": "script.start"}}]
+    )
+
+    assert calls == ["script.start"]
+
+
 async def test_a_switched_off_script_removed_from_the_configuration_reads_as_known(
     hass: HomeAssistant,
 ) -> None:

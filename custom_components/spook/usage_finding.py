@@ -1813,10 +1813,25 @@ async def async_read_automation_or_script(
     )
 
 
-# What the script integration calls its own actions, next to one per script.
-_SCRIPT_ACTIONS: Final = frozenset({"turn_on", "turn_off", "toggle", "reload"})
-# The actions that run the scripts they target.
-_RUNS_A_SCRIPT: Final = frozenset({"script.turn_on", "script.toggle"})
+# What the script integration and Spook call their own actions in the
+# script domain, next to one per script.
+_SCRIPT_ACTIONS: Final = frozenset(
+    {
+        "turn_on",
+        "turn_off",
+        "toggle",
+        "reload",
+        "run_at",
+        "run_in",
+        "cancel_scheduled_run",
+        "list_scheduled_runs",
+        "get_traces",
+    }
+)
+# The actions that run the scripts they target, now or later.
+_RUNS_A_SCRIPT: Final = frozenset(
+    {"script.turn_on", "script.toggle", "script.run_at", "script.run_in"}
+)
 # Where a step writes the action it calls, `action` before the older two.
 _ACTION_KEYS: Final = ("action", "service", "service_template")
 

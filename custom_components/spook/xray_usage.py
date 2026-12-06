@@ -1511,7 +1511,7 @@ def _async_calls(
     switched off: Home Assistant keeps the entry of a script that is gone.
     """
     entity_registry = er.async_get(hass)
-    by_key, gone = _scripts_by_key(entity_registry, place.calls_by_key)
+    by_key, gone = _scripts_by_key(hass, place.calls_by_key)
     # A registry ID likewise, and only one of a script is a call: Home
     # Assistant refuses one it does not know.
     by_registry_id = {
@@ -1559,14 +1559,18 @@ def _async_calls(
     return calls
 
 
+@callback
 def _scripts_by_key(
-    entity_registry: er.EntityRegistry, keys: frozenset[str]
+    hass: HomeAssistant, keys: frozenset[str]
 ) -> tuple[set[str], set[str]]:
     """Return the scripts called by their own action, and those of no script.
 
     Asked now, by key: its entity may have been renamed since the place was
-    read. An action no script has is gone, by the entity ID it would have.
+    read. An action no script has is gone, by the entity ID it would have,
+    unless something else registered it in the script domain: then it is
+    no script's at all.
     """
+    entity_registry = er.async_get(hass)
     found: set[str] = set()
     gone: set[str] = set()
     for key in keys:
@@ -1574,7 +1578,7 @@ def _scripts_by_key(
             script.DOMAIN, script.DOMAIN, key
         ):
             found.add(entity_id)
-        else:
+        elif not hass.services.has_service(script.DOMAIN, key):
             gone.add(f"{script.DOMAIN}.{key}")
     return found, gone
 
