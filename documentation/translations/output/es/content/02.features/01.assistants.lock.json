@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "00ad9a7ec9052cb4",
-      "source": "745e2f357464b428",
+      "hash": "929d151069d6ef06",
+      "source": "f3e5ebef0dfada1f",
       "glossary": {
         "area": "área",
         "automation": "automatización",
@@ -116,7 +116,7 @@
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",

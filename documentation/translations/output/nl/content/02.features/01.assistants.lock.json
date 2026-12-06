@@ -87,8 +87,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "1604dddbdb75cdc1",
-      "source": "745e2f357464b428",
+      "hash": "1ff06ef502395a50",
+      "source": "f3e5ebef0dfada1f",
       "glossary": {
         "area": "ruimte",
         "automation": "automatisering",
@@ -107,7 +107,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",

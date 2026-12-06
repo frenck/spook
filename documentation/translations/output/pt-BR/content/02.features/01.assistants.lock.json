@@ -88,8 +88,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "eda33bffd8814bdc",
-      "source": "745e2f357464b428",
+      "hash": "79c3989b166a0cea",
+      "source": "f3e5ebef0dfada1f",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -108,7 +108,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",

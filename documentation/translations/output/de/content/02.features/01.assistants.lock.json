@@ -86,8 +86,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "f9a1167db78d94ad",
-      "source": "745e2f357464b428",
+      "hash": "5ccf1cda8b6aa77a",
+      "source": "f3e5ebef0dfada1f",
       "glossary": {
         "area": "Bereich",
         "automation": "Automation",
@@ -106,7 +106,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",

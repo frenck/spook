@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "e02af2abd09c089e",
-      "source": "745e2f357464b428",
+      "hash": "8b52b468560dfc88",
+      "source": "f3e5ebef0dfada1f",
       "glossary": {
         "area": "エリア",
         "automation": "オートメーション",
@@ -115,7 +115,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "automations-and-scripts",
