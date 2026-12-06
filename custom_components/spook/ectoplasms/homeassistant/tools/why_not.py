@@ -34,8 +34,9 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Deduce why an entity did not change in a time window, like 'why "
         "didn't the porch light turn on last night'. Use it when someone "
-        "asks why something did not happen, why an automation did not run, "
-        "fire or trigger, or why a device did not switch. First says whether the "
+        "asks why something did not happen, why a device did not switch, or "
+        "why no automation turned it on or off. For one named automation that "
+        "did not run, use spook__diagnose_automation. First says whether the "
         "entity changed at all in the window. Then finds the automations "
         "whose actions reach the entity, directly or through its device, area, "
         "floor, label or a script, and says for each what the records show: it "
