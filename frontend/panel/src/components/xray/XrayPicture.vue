@@ -10,14 +10,28 @@
  * A lens draws its own on the same house: its tiles, the corner of No room
  * yet, what goes over all of them, and its legend, each in a slot. Without
  * them, the squares of Rooms.
+ *
+ * With `readable`, it opens from the top instead of whole: never so small
+ * that its smallest text is under 12 px on the screen, and every room in
+ * view whole or not at all, like a hub's page. Its zoom and "More below"
+ * are then the page's to put in a frame under it, see `defineExpose`:
+ * nothing floats over a room at rest.
  */
 import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
 import { useRoute, type RouteLocationRaw } from "vue-router";
 import { useHass } from "../../hass";
-import { usePanZoom } from "../../composables/pan-zoom";
+import {
+  FIT_MARGIN,
+  fitCards,
+  fitView,
+  usePanZoom,
+  type Size,
+  type View,
+} from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import {
+  AIR_UNDER,
   nextSaid,
   type DrawnArea,
   type DrawnFloor,
@@ -25,6 +39,12 @@ import {
   type Layout,
   type Mark,
 } from "../../xray";
+import {
+  blocksBelow,
+  panToNext,
+  restingHeight,
+  type Block,
+} from "../../xray-hub";
 import SpookGhost from "../SpookGhost.vue";
 import XrayTile from "./XrayTile.vue";
 
@@ -36,6 +56,12 @@ const props = defineProps<{
   /** What a screen reader hears for No room yet, when a lens says more. */
   cornerLabel?: string;
   /**
+   * No room yet as one more room of a lens, like one automation's: its own
+   * share where the count goes, faded when the lens does not come there,
+   * and no way to another task. Without, the home's count and its link.
+   */
+  cornerShare?: { text: string; faded: boolean };
+  /**
    * Where the name of a floor leads, for a lens that has a page per floor.
    * Without, the name is only a name.
    */
@@ -45,6 +71,18 @@ const props = defineProps<{
    * house out again with it. A lens whose tiles say nothing leaves it out.
    */
   said?: ReadonlyMap<string, number>;
+  /**
+   * Opens from the top, `top` down the box under what floats there, never
+   * so small that `smallestText`, in pixels, reads under 12 on the screen.
+   * `room` and `width` are how much room the page has for it: the box ends
+   * under and beside the last rooms whole in view, never through one.
+   */
+  readable?: {
+    top: number;
+    room: number;
+    width: number;
+    smallestText: number;
+  };
 }>();
 const emit = defineEmits<{
   "update:said": [said: ReadonlyMap<string, number>];
@@ -58,17 +96,271 @@ const size = computed(() => ({
   width: props.layout.width,
   height: props.layout.height,
 }));
+/** Text never smaller than this on the screen, at rest. */
+const READABLE_TEXT = 12;
+/**
+ * Room kept under the last whole room at the cut, and under a room More
+ * below leads to: less than the gap between two rooms, so none of the next
+ * one shows.
+ */
+const CUT_ROOM = 10;
+
+/** The ground line is drawn on the ground, this thick under it at most. */
+const GROUND_LINE = 2;
+
+/** The key of No room yet among the rooms. */
+const CORNER = "\u0000corner";
+
+/** A room, or No room yet, where it is in the picture. */
+interface Card {
+  key: string;
+  x: number;
+  width: number;
+  top: number;
+  bottom: number;
+}
+
+/** Every room and No room yet, where it is in the picture. */
+const cards = computed((): Card[] =>
+  [
+    ...props.layout.tiles.map((tile) => ({ key: tile.area.id, box: tile })),
+    ...(props.layout.corner ? [{ key: CORNER, box: props.layout.corner }] : []),
+  ]
+    .map(({ key, box }) => ({
+      key,
+      x: box.x,
+      width: box.width,
+      top: box.y,
+      bottom: box.y + (box.height ?? 0),
+    }))
+    .sort((one, other) => one.x - other.x),
+);
+
+/**
+ * At rest with `readable`: from the top, as large as fits the room the
+ * page has, never so small the text is hard to read, never larger than
+ * life. A picture wider than that starts at its start and ends at the end
+ * of a room, like a room's page under Connections. By the room the page
+ * has, not the box: the box is cut to whole rooms.
+ */
+const readableView = (picture: Size, box: Size): View => {
+  const { top, room, width, smallestText } = props.readable!;
+  const smallest = READABLE_TEXT / smallestText;
+  const space = {
+    width: width > 0 ? width : box.width,
+    height: room > 0 ? room : box.height,
+  };
+  const scale = Math.min(
+    1,
+    Math.max(smallest, fitView(picture, space, top).scale),
+  );
+  // The roof stays, as on Rooms: never under what floats over the top.
+  if (picture.width * scale <= space.width - 2 * FIT_MARGIN) {
+    const left = (space.width - picture.width * scale) / 2;
+    return { scale, x: Math.max(FIT_MARGIN, left), y: top };
+  }
+  return fitCards({ top, smallest, largest: scale })(
+    picture,
+    space,
+    cards.value,
+  );
+};
+
 const {
+  view,
   transform,
   gliding,
   zoomIn,
   zoomOut,
   fit,
+  panBy,
   canZoomIn,
   canZoomOut,
   handlers,
   onClickCapture,
-} = usePanZoom(box, size);
+} = usePanZoom(
+  box,
+  size,
+  // The top goes along: when what floats over it grows, it refits.
+  props.readable ? { fit: readableView, top: () => props.readable?.top } : {},
+);
+
+/** The room the page has with `readable`, and how it shows at rest. */
+const atRest = computed(() => {
+  const room = props.readable?.room ?? 0;
+  const width = props.readable?.width ?? 0;
+  if (room === 0 || width === 0) {
+    return undefined;
+  }
+  return {
+    room,
+    width,
+    rest: readableView(size.value, { width, height: room }),
+  };
+});
+
+/**
+ * Whether the picture is where it rests, across: More below moves it up
+ * and down, not across. Moved across by hand, every room shows again.
+ */
+const restingAcross = computed(() => {
+  const rest = atRest.value?.rest;
+  return (
+    rest !== undefined &&
+    Math.abs(view.value.x - rest.x) < 0.5 &&
+    Math.abs(view.value.scale - rest.scale) < 0.001
+  );
+});
+
+/**
+ * The rooms the right edge of a box this wide cuts in two, at this view.
+ * Only one with a room beside it on its left that shows whole: the first
+ * room of a floor shows even when the box is too narrow for it, names that
+ * read win over a whole room, like `fitCards`.
+ */
+const cutInTwo = (at: View, width: number): ReadonlySet<string> => {
+  const left = (card: Card) => at.x + card.x * at.scale;
+  const right = (card: Card) => at.x + (card.x + card.width) * at.scale;
+  const whole = cards.value.filter(
+    (card) => left(card) >= 0 && right(card) <= width + 0.5,
+  );
+  return new Set(
+    cards.value
+      .filter(
+        (card) =>
+          right(card) > width + 0.5 &&
+          whole.some(
+            (other) =>
+              other.x + other.width <= card.x &&
+              other.top < card.bottom &&
+              card.top < other.bottom,
+          ),
+      )
+      .map((card) => card.key),
+  );
+};
+
+/**
+ * The rooms the right edge of the box cuts in two at rest: not drawn, a
+ * room shows whole or not at all. The floors do not line up, so no edge
+ * clears them all. More to the right leads to them.
+ */
+const beyond = computed((): ReadonlySet<string> => {
+  const width = atRest.value?.width ?? 0;
+  if (!restingAcross.value || width === 0) {
+    return new Set();
+  }
+  return cutInTwo(view.value, width);
+});
+
+/**
+ * The rooms, and the empty floors, the box shows across now, by where each
+ * ends, top first. An empty floor is never cut in two either.
+ */
+const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
+  const width = atRest.value?.width ?? 0;
+  const across = (box: { x: number; width: number }) =>
+    at.x + box.x * at.scale < width &&
+    at.x + (box.x + box.width) * at.scale > 0;
+  return [
+    ...cards.value.filter((card) => !hidden.has(card.key) && across(card)),
+    ...props.layout.emptyFloors
+      .filter(across)
+      .map((empty) => ({ top: empty.y, bottom: empty.y + empty.height })),
+  ]
+    .map(({ top, bottom }) => ({ top, bottom }))
+    .sort((one, other) => one.bottom - other.bottom);
+};
+
+/**
+ * How tall the box is with `readable`: all the room there is when the
+ * picture fits at rest, nothing cut. Taller than the room: cut under the
+ * last room that shows whole, see `restingHeight`, and More below leads on.
+ */
+const boxHeight = computed(() => {
+  if (!atRest.value) {
+    return props.readable?.room ?? 0;
+  }
+  const { room, width, rest } = atRest.value;
+  // The ground line is drawn, the air under it is not: it may go.
+  return restingHeight(
+    size.value.height - AIR_UNDER + GROUND_LINE,
+    blocksShown(rest, cutInTwo(rest, width)),
+    rest,
+    room,
+    CUT_ROOM,
+  );
+});
+
+/** What the box shows across now. */
+const blocks = computed(() => blocksShown(view.value, beyond.value));
+
+/** The rooms below the box, not whole in view. Only with `readable`. */
+const below = computed(() =>
+  props.readable && boxHeight.value > 0
+    ? blocksBelow(blocks.value, view.value, boxHeight.value)
+    : [],
+);
+
+/** The rooms past the right edge of the box, not whole in view. */
+const right = computed(() => {
+  const width = atRest.value?.width ?? 0;
+  if (width === 0) {
+    return [];
+  }
+  const { x, scale } = view.value;
+  return cards.value
+    .filter((card) => x + (card.x + card.width) * scale > width + 0.5)
+    .sort((one, other) => one.x - other.x);
+});
+
+/**
+ * Moves the picture left just far enough to show the next room on the
+ * right whole, never past its start. A room wider than the box shows its
+ * start first, its end on the next press, like More below.
+ */
+const showRight = () => {
+  const next = right.value[0];
+  const width = atRest.value?.width ?? 0;
+  if (next === undefined) {
+    return;
+  }
+
+  const { x, scale } = view.value;
+  const start = x + next.x * scale;
+  const end = x + (next.x + next.width) * scale;
+  const toItsEnd = end - (width - FIT_MARGIN);
+  const toItsStart = start - FIT_MARGIN;
+  panBy(-(toItsStart > 0.5 ? Math.min(toItsEnd, toItsStart) : toItsEnd), 0);
+};
+
+/** Moves the picture up just far enough to show the next room whole. */
+const showNext = () => {
+  const next = below.value[0];
+  if (next === undefined) {
+    return;
+  }
+  panBy(
+    0,
+    panToNext(blocks.value[next]!, view.value, boxHeight.value, CUT_ROOM),
+  );
+};
+
+/** For the page to put in its frame under the picture, with `readable`. */
+const belowCount = computed(() => below.value.length);
+const rightCount = computed(() => right.value.length);
+
+defineExpose({
+  belowCount,
+  rightCount,
+  showRight,
+  showNext,
+  zoomIn,
+  zoomOut,
+  fit,
+  canZoomIn,
+  canZoomOut,
+});
 
 // The floor names beside the house are for the eye. A screen reader hears
 // the floor with each area instead, where it means something.
@@ -155,6 +447,16 @@ const place = (box: {
     tabindex="0"
     role="group"
     :aria-label="t('xray.picture.label')"
+    :data-readable="readable ? '' : undefined"
+    :style="
+      readable && boxHeight > 0
+        ? {
+            height: `${boxHeight}px`,
+            minHeight: 0,
+            flex: 'none',
+          }
+        : undefined
+    "
     v-on="handlers"
     @click.capture="onClickCapture"
   >
@@ -231,7 +533,9 @@ const place = (box: {
         <span class="sr-only">
           {{ t("xray.empty_floor_named", { floor: empty.floor.name }) }}
         </span>
-        <span aria-hidden="true">{{ t("xray.empty_floor") }}</span>
+        <span aria-hidden="true" data-xray-small>{{
+          t("xray.empty_floor")
+        }}</span>
       </div>
 
       <template v-for="tile in layout.tiles" :key="tile.area.id">
@@ -240,6 +544,7 @@ const place = (box: {
           :tile="tile"
           :floor="floorOf.get(tile.area.id)"
           :heard="heardOf(tile.area)"
+          :beyond="beyond.has(tile.area.id)"
         >
           <XrayTile
             :tile="tile"
@@ -249,15 +554,27 @@ const place = (box: {
         </slot>
       </template>
 
-      <RouterLink
+      <component
+        :is="cornerShare ? 'section' : 'RouterLink'"
         v-if="layout.corner"
-        :to="{ path: '/xray/no-room', query: keptQuery(route.query) }"
+        v-bind="
+          cornerShare
+            ? {}
+            : {
+                to: { path: '/xray/no-room', query: keptQuery(route.query) },
+                draggable: 'false',
+              }
+        "
         class="xray-corner absolute flex flex-col"
         :style="place(layout.corner)"
         :aria-label="
-          cornerLabel ?? t('xray.corner.label', { count: home.noRoom.length })
+          cornerLabel ??
+          (cornerShare
+            ? `${t('xray.corner.title')}. ${cornerShare.text}`
+            : t('xray.corner.label', { count: home.noRoom.length }))
         "
-        draggable="false"
+        :data-faded="cornerShare?.faded ? '' : undefined"
+        :data-beyond="beyond.has(CORNER) ? '' : undefined"
         data-xray-corner
       >
         <span
@@ -269,7 +586,18 @@ const place = (box: {
             class="size-4.5 text-(--xray-muted)"
           />
           {{ t("xray.corner.title") }}
-          <span class="xray-count ms-auto">{{ home.noRoom.length }}</span>
+          <span v-if="!cornerShare" class="xray-count ms-auto">{{
+            home.noRoom.length
+          }}</span>
+        </span>
+        <!-- Its own line: beside the name it does not fit a narrow corner. -->
+        <span
+          v-if="cornerShare"
+          class="mt-0.5 text-[13px] leading-[18px] text-(--xray-muted)"
+          aria-hidden="true"
+          data-xray-corner-share
+        >
+          {{ cornerShare.text }}
         </span>
         <slot name="corner">
           <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
@@ -282,13 +610,15 @@ const place = (box: {
           </span>
         </slot>
         <span
+          v-if="!cornerShare"
           class="mt-auto flex items-center gap-1 pt-2 text-[12px] font-semibold text-(--xray-primary)"
           aria-hidden="true"
+          data-xray-small
         >
           {{ t("xray.corner.give") }}
           <UIcon name="i-mdi-chevron-right" class="size-3.5" />
         </span>
-      </RouterLink>
+      </component>
 
       <div
         v-if="layout.looseHead"
@@ -306,6 +636,7 @@ const place = (box: {
         <p
           v-if="layout.looseHead.beside"
           class="mt-1 text-xs leading-snug text-(--xray-dimmed)"
+          data-xray-small
         >
           {{ t(`xray.loose.${layout.shape}`) }}
         </p>
@@ -326,14 +657,17 @@ const place = (box: {
     </div>
 
     <!-- What floats on the picture: it does not move along. -->
-    <div
-      class="xray-float absolute top-4 left-4 flex h-11 items-center gap-1.5 px-3.5 text-sm font-semibold text-(--xray-highlighted)"
-    >
-      <UIcon name="i-mdi-home-outline" class="size-4 text-(--xray-dimmed)" />
-      {{ t("xray.whole_home") }}
-    </div>
+    <slot name="top">
+      <div
+        class="xray-float absolute top-4 left-4 flex h-11 items-center gap-1.5 px-3.5 text-sm font-semibold text-(--xray-highlighted)"
+      >
+        <UIcon name="i-mdi-home-outline" class="size-4 text-(--xray-dimmed)" />
+        {{ t("xray.whole_home") }}
+      </div>
+    </slot>
 
     <div
+      v-if="!readable"
       class="xray-float absolute right-4 bottom-4 flex flex-col p-1"
       @pointerdown.stop
       @wheel.stop
@@ -363,7 +697,7 @@ const place = (box: {
       />
     </div>
 
-    <slot name="legend">
+    <slot v-if="!readable" name="legend">
       <ul
         class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px] font-semibold text-(--xray-text)"
         :aria-label="t('xray.legend.label')"

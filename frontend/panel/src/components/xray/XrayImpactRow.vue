@@ -1,16 +1,21 @@
 <script setup lang="ts">
 /**
  * One place that uses a device: its icon, its name, and a line that says
- * its kind and how it reaches the device. A link into Home Assistant where
- * the place can be changed, when the answer gives one; plain text when it
- * does not, never a link that leads nowhere.
+ * its kind and how it reaches the device. An automation or a script opens
+ * its own page in X-ray: what it reaches, with the way to Home Assistant's
+ * editor on it. Any other kind is a link into Home Assistant where it can
+ * be changed, when the answer gives one; plain text when it does not,
+ * never a link that leads nowhere.
  */
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 import { dashboardName } from "../../browser-dashboard";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import type { ImpactGroupKey, ImpactRow } from "../../xray-impact";
 import { PLACE_ICONS, rowSentence } from "../../xray-impact-words";
+import { placePath } from "../../xray-place";
 
 const props = defineProps<{
   row: Pick<ImpactRow, "kind" | "place"> & Partial<ImpactRow>;
@@ -21,6 +26,7 @@ const props = defineProps<{
 }>();
 const t = useStrings();
 const hass = useHass();
+const route = useRoute();
 
 const language = computed(() => hass.value.language || "en");
 const said = computed(
@@ -46,7 +52,15 @@ const name = computed(() =>
       )
     : props.row.place.name,
 );
-const to = computed(() => props.row.place.edit_url ?? undefined);
+/** Its own page in X-ray, for an automation or a script: the lens and view kept. */
+const inXray = computed(() =>
+  props.row.kind === "automation" || props.row.kind === "script"
+    ? { path: placePath(props.row.place.id), query: keptQuery(route.query) }
+    : undefined,
+);
+const to = computed(() =>
+  inXray.value ? undefined : (props.row.place.edit_url ?? undefined),
+);
 
 const open = (event: MouseEvent) => {
   if (
@@ -66,8 +80,8 @@ const open = (event: MouseEvent) => {
 
 <template>
   <component
-    :is="to ? 'a' : 'div'"
-    :href="to"
+    :is="inXray ? 'RouterLink' : to ? 'a' : 'div'"
+    v-bind="inXray ? { to: inXray } : { href: to }"
     class="xray-impact-row group flex items-center gap-3"
     :data-off="row.place.off || undefined"
     :data-xray-impact-place="row.place.id"
@@ -88,7 +102,7 @@ const open = (event: MouseEvent) => {
       </span>
     </span>
     <UIcon
-      v-if="to"
+      v-if="inXray || to"
       name="i-mdi-chevron-right"
       class="size-4 shrink-0 text-(--xray-dimmed) group-hover:text-(--xray-text)"
       aria-hidden="true"

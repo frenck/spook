@@ -1,0 +1,384 @@
+/** One automation or script under the Who uses it lens: what it reaches. */
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import type { XrayReach } from "@spook/shared/websocket/xray-reach";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+enableAutoUnmount(afterEach);
+
+const device = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id[0]!.toUpperCase() + id.slice(1),
+  kind: "device",
+  integration: "zha",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  integration_name: "Zigbee",
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+const answer = (overrides: Partial<XrayReach["place"]> = {}): XrayReach => ({
+  place: {
+    kind: "automation",
+    id: "automation.goodnight",
+    name: "Goodnight",
+    edit_url: "/config/automation/edit/1700",
+    off: null,
+    blueprint: null,
+    unsure: [],
+    ...overrides,
+  },
+  entities: [],
+  devices: {
+    remote: { how: ["device"], roles: ["starts"], hubs: ["stick"] },
+    door: { how: ["entity"], roles: ["checks"], hubs: ["bridge"] },
+    lamp: { how: ["area:bedroom"], roles: ["does"], hubs: ["stick"] },
+  },
+  ways: [{ kind: "area", id: "bedroom", roles: ["does"] }],
+  calls: [
+    { id: "script.lights_off", name: "Lights off", known: true },
+    { id: "script.gone", name: null, known: false },
+  ],
+  hubs: { stick: 2, bridge: 1 },
+  not_read: {
+    unsure: [],
+    disabled: {},
+    dashboards_not_loaded: [],
+    dashboards_drawn_by_home_assistant: [],
+    devices_read_in: [],
+    yaml_template_entities_read_for: [],
+  },
+});
+
+/**
+ * A home with a bedroom and a hall, and Goodnight: started by a remote,
+ * checking the door, changing the lamp, on two hubs.
+ */
+const home = (
+  reach: XrayReach | "not_found" = answer(),
+  scriptKey: string | null = null,
+) => {
+  const fake = homeAssistant();
+  fake.state.xray = xrayOverview({
+    areas: [
+      {
+        id: "bedroom",
+        name: "Bedroom",
+        floor: null,
+        icon: null,
+        devices: ["remote", "lamp", "clock"],
+      },
+      { id: "hall", name: "Hall", floor: null, icon: null, devices: ["door"] },
+      { id: "attic", name: "Attic", floor: null, icon: null, devices: [] },
+    ],
+    devices: [
+      device("stick", { name: "Zigbee stick", kind: "hub" }),
+      device("bridge", { name: "Hue Bridge", kind: "hub" }),
+      device("remote", { hub: "stick" }),
+      device("lamp", { hub: "stick" }),
+      device("clock"),
+      device("door", { hub: "bridge" }),
+    ],
+  });
+  fake.hass.states["automation.goodnight"] = {
+    entity_id: "automation.goodnight",
+    state: "on",
+    attributes: {
+      friendly_name: "Goodnight",
+      id: "1700",
+      last_triggered: "2026-12-05T23:12:00+00:00",
+    },
+    last_changed: "2026-12-05T23:12:00+00:00",
+    last_updated: "2026-12-05T23:12:00+00:00",
+  };
+
+  const faked = fake.callWS.getMockImplementation()!;
+  fake.callWS.mockImplementation((async (message: Record<string, unknown>) => {
+    if (message.type === "spook/xray/reach") {
+      if (reach === "not_found") {
+        throw { code: "not_found", message: "There is no such place." };
+      }
+      return structuredClone(reach);
+    }
+    if (message.type === "config/entity_registry/get") {
+      return { unique_id: scriptKey };
+    }
+    return faked(message);
+  }) as typeof faked);
+  return fake;
+};
+
+const PAGE = "/xray/place/automation.goodnight?view=list&lens=who_uses";
+const PICTURE = "/xray/place/automation.goodnight?view=picture&lens=who_uses";
+
+describe("one automation or script under the Who uses it lens", () => {
+  it("says what starts it, what it checks and how much it changes, by name", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const strip = wrapper.find("[data-xray-place-strip]");
+    expect(strip.find("[data-xray-place-part=when]").text()).toContain(
+      "Remote",
+    );
+    expect(strip.find("[data-xray-place-part=and_if]").text()).toContain(
+      "Door",
+    );
+    expect(strip.find("[data-xray-place-part=then]").text()).toContain(
+      'xray.uses.place.things {"count":1}',
+    );
+    // Its head: the same counts, never inside a sentence.
+    expect(wrapper.find("[data-xray-place-reaches]").text()).toContain(
+      'xray.uses.place.devices {"count":3}',
+    );
+  });
+
+  it("says when it last ran, and opens that run in Home Assistant", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-place-ran]").text()).toContain(
+      "xray.uses.place.ran",
+    );
+    expect(wrapper.find("[data-xray-place-last-run]").attributes("href")).toBe(
+      "/config/automation/trace/1700",
+    );
+    expect(wrapper.find("[data-xray-place-open]").attributes("href")).toBe(
+      "/config/automation/edit/1700",
+    );
+  });
+
+  it("offers no last run for an automation without an id", async () => {
+    const { hass } = home();
+    delete hass.states["automation.goodnight"]!.attributes.id;
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-place-last-run]").exists()).toBe(false);
+  });
+
+  it("opens a script's last run by its key from the registry", async () => {
+    const script = answer({
+      kind: "script",
+      id: "script.night",
+      name: "Night",
+    });
+    const { hass } = home(script, "night_key");
+    hass.states["script.night"] = {
+      ...hass.states["automation.goodnight"]!,
+      entity_id: "script.night",
+      attributes: { last_triggered: "2026-12-05T23:12:00+00:00" },
+    };
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/place/script.night?view=list",
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-place-last-run]").attributes("href")).toBe(
+      "/config/script/trace/night_key",
+    );
+  });
+
+  it("lists every room it comes to, and opens a device under Who uses it", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const bedroom = wrapper.find("[data-xray-place-list-room=bedroom]");
+    expect(bedroom.text()).toContain(
+      'xray.uses.place.share {"count":2,"of":3}',
+    );
+    expect(bedroom.text()).toContain("xray.uses.place.stepped");
+    const remote = bedroom.find("[data-xray-place-device=remote]");
+    expect(remote.attributes("href")).toContain("/xray/device/remote");
+    expect(remote.attributes("href")).toContain("lens=who_uses");
+    expect(remote.attributes("href")).toContain("view=list");
+    // A room it does not come to is not in the list.
+    expect(wrapper.find("[data-xray-place-list-room=attic]").exists()).toBe(
+      false,
+    );
+  });
+
+  it("says what it does with each device in its own words, never the device page's", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    // "It" is the automation here: the lamp does not act on it.
+    const lamp = wrapper.find("[data-xray-place-device=lamp]");
+    expect(lamp.text()).toContain("xray.uses.place.row_roles.does");
+    expect(lamp.text()).not.toContain("xray.uses.device.groups");
+
+    const picture = await mountPanel(hass, PICTURE);
+    await flushPromises();
+    const chip = picture.wrapper.find("[data-xray-place-thing=lamp]");
+    expect(chip.attributes("aria-label")).toContain(
+      "xray.uses.place.row_roles.does",
+    );
+    expect(chip.attributes("title")).not.toContain("xray.uses.device.roles");
+    const legend = picture.wrapper.find(
+      "[data-xray-place-frame] ul[aria-label]",
+    );
+    expect(legend.text()).toContain("xray.uses.place.legend_roles.does");
+    expect(legend.text()).not.toContain("xray.uses.device.groups");
+  });
+
+  it("names each hub, and opens its own page under Who uses it", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const hubs = wrapper.find("[data-xray-place-hubs]");
+    expect(hubs.text()).toContain("xray.uses.place.hubs_title");
+    const stick = hubs.find("[data-xray-place-hub=stick]");
+    expect(stick.text()).toContain("Zigbee stick");
+    // In this page's own role labels: nothing about "they".
+    expect(stick.text()).toContain('xray.uses.place.role.starts {"names":"1"}');
+    expect(stick.text()).toContain('xray.uses.place.role.does {"names":"1"}');
+    expect(stick.text()).toContain('xray.uses.place.devices {"count":2}');
+    expect(stick.text()).not.toContain("xray.uses.hub.");
+    expect(stick.attributes("href")).toContain("/xray/device/stick");
+    expect(stick.attributes("href")).toContain("lens=who_uses");
+    expect(hubs.find("[data-xray-place-hub=bridge]").exists()).toBe(true);
+  });
+
+  it("opens a script it calls on its own page, and says one that is gone", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(
+      wrapper
+        .find("[data-xray-place-call='script.lights_off']")
+        .attributes("href"),
+    ).toContain("/xray/place/script.lights_off");
+    const gone = wrapper.find("[data-xray-place-call-gone='script.gone']");
+    expect(gone.text()).toContain("xray.uses.place.call_gone");
+    expect(gone.findAll("a, button")).toHaveLength(0);
+  });
+
+  it("says it is switched off, and what it names", async () => {
+    const { hass } = home(answer({ off: "switched_off" }));
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-place-lead]").text()).toContain(
+      "xray.uses.place.lead.switched_off",
+    );
+  });
+
+  it("says what it is not sure of, and the known limit in how it reads", async () => {
+    const { hass } = home(answer({ unsure: ["calls_worked_out"] }));
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-place-unsure]").text()).toContain(
+      "xray.uses.place.unsure.calls_worked_out",
+    );
+    expect(wrapper.find("[data-xray-place-how]").text()).toContain(
+      "xray.uses.place.how",
+    );
+  });
+
+  it("says one sentence for a place that is not there, with the way back only", async () => {
+    const { hass } = home("not_found");
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const missing = wrapper.find("[data-xray-missing]");
+    expect(missing.text()).toContain("xray.uses.place.not_found");
+    expect(missing.findAll("a, button")).toHaveLength(1);
+    expect(wrapper.find("[data-xray-place-open]").exists()).toBe(false);
+  });
+
+  it("offers nothing to change, delete or clean up", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.text()).not.toMatch(/remove|delete|clean|disable|would/i);
+  });
+
+  it("draws the house, lit where it comes, faded where it does not", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    const bedroom = wrapper.find("[data-xray-place-room=bedroom]");
+    expect(bedroom.attributes("data-faded")).toBeUndefined();
+    expect(bedroom.find("[data-xray-place-share]").text()).toContain(
+      '"count":2,"of":3',
+    );
+    // A screen reader hears the share too: the header is for the eye.
+    expect(bedroom.attributes("aria-label")).toContain('"count":2,"of":3');
+    // Marks per role: the remote starts it.
+    expect(
+      bedroom
+        .find("[data-xray-place-thing=remote] [data-role=starts]")
+        .exists(),
+    ).toBe(true);
+    expect(
+      wrapper.find("[data-xray-place-room=attic]").attributes("data-faded"),
+    ).toBe("");
+    // What it leans on, in the frame under the picture, never on it.
+    const leans = wrapper.find(
+      "[data-xray-place-frame] [data-xray-place-leans]",
+    );
+    expect(leans.text()).toContain("Zigbee stick");
+    expect(
+      wrapper.find("[data-xray-world] [data-xray-place-leans]").exists(),
+    ).toBe(false);
+  });
+
+  it("offers only the lens with a page for one automation or script", async () => {
+    const { hass } = home();
+    for (const address of [PAGE, PICTURE]) {
+      const { wrapper } = await mountPanel(hass, address);
+      await flushPromises();
+
+      expect(
+        wrapper
+          .findAll("[data-xray-lens]")
+          .map((lens) => lens.attributes("data-xray-lens")),
+      ).toEqual(["who_uses"]);
+      wrapper.unmount();
+    }
+  });
+
+  it("draws No room yet as a room of its own: its share, no way to another task", async () => {
+    const fake = home();
+    fake.state.xray!.no_room = ["spare"];
+    fake.state.xray!.devices.push(device("spare"));
+    const { wrapper } = await mountPanel(fake.hass, PICTURE);
+    await flushPromises();
+
+    const corner = wrapper.find("[data-xray-corner]");
+    expect(corner.element.tagName).toBe("SECTION");
+    expect(corner.attributes("href")).toBeUndefined();
+    expect(corner.find("[data-xray-corner-share]").text()).toContain(
+      'xray.uses.place.share {"count":0,"of":1}',
+    );
+    // A screen reader hears its share, not how many the home has there.
+    expect(corner.attributes("aria-label")).toContain(
+      'xray.uses.place.share {"count":0,"of":1}',
+    );
+    // It touches none of them: faded, like a room it does not come to.
+    expect(corner.attributes("data-faded")).toBe("");
+    expect(corner.text()).not.toContain("xray.corner.give");
+  });
+
+  it("keeps what starts it, checks and changes in the side, for a phone without the strip on the picture", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    const strip = wrapper.find("[data-xray-place-side-strip]");
+    expect(strip.exists()).toBe(true);
+    expect(strip.text()).toContain("Remote");
+  });
+});

@@ -691,12 +691,29 @@ async def test_reach_of_an_automation(
     assert reach["devices"][home["lamp"]] == {
         "how": [f"floor:{home['upstairs']}"],
         "roles": ["does"],
+        "hubs": [home["coordinator"]],
     }
     assert reach["ways"] == [
         {"kind": "floor", "id": home["upstairs"], "roles": ["does"]}
     ]
     assert not reach["calls"]
     assert reach["hubs"] == {home["coordinator"]: 3, home["router"]: 1}
+
+    # Per device, nearest first: the sensor talks to the router, and the
+    # router to the coordinator, which hangs on nothing.
+    assert reach["devices"][home["sensor"]]["hubs"] == [
+        home["router"],
+        home["coordinator"],
+    ]
+    assert reach["devices"][home["coordinator"]]["hubs"] == []
+    # The map is the sum of the rows, never a count of its own.
+    assert reach["hubs"] == {
+        hub: sum(hub in row["hubs"] for row in reach["devices"].values())
+        for hub in reach["hubs"]
+    }
+    assert {hub for row in reach["devices"].values() for hub in row["hubs"]} == set(
+        reach["hubs"]
+    )
 
 
 async def _calls(
@@ -2004,8 +2021,12 @@ async def test_reach_through_an_area_has_the_roles_of_the_steps_that_touch_each(
     (key,) = async_find_place(usages, "Leak lights off")
     reach = async_reach(hass, model, usages, key)
     assert reach["devices"] == {
-        lamp: {"how": [f"area:{kitchen.id}"], "roles": ["does"]},
-        leak: {"how": [f"area:{kitchen.id}"], "roles": ["starts", "checks"]},
+        lamp: {"how": [f"area:{kitchen.id}"], "roles": ["does"], "hubs": []},
+        leak: {
+            "how": [f"area:{kitchen.id}"],
+            "roles": ["starts", "checks"],
+            "hubs": [],
+        },
     }
     assert reach["ways"] == [
         {"kind": "area", "id": kitchen.id, "roles": ["starts", "checks", "does"]}

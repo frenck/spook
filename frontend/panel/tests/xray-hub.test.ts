@@ -19,6 +19,7 @@ import {
   hubOnlyLine,
   panToNext,
   readHub,
+  restingHeight,
   SHARE_BANDS,
   shareBand,
   wholeCut,
@@ -482,6 +483,28 @@ describe("the picture's geometry", () => {
     expect(
       wholeCut(at(24, 280), [at(24, 300), at(324, 600)], rest, 448, 16),
     ).toBeCloseTo(300 * (12 / 13) + 16);
+  });
+
+  it("cuts nothing when the whole picture fits, and counts an empty floor it hides", () => {
+    const rest = { scale: 1, y: 100 };
+    const at = (top: number, bottom: number) => ({ top, bottom });
+    // The ground floor, the first floor, and an empty basement under them,
+    // in a picture 760 tall: roof on top, the ground line at the bottom.
+    const floors = [at(200, 380), at(400, 580), at(600, 700)];
+
+    // Fits: the box keeps all the room, nothing cut, nothing below.
+    expect(restingHeight(760, floors, rest, 900, 10)).toBe(900);
+    expect(blocksBelow(floors, rest, 900)).toEqual([]);
+
+    // Only the ground line does not fit: cut under the basement, whole.
+    expect(restingHeight(760, floors, rest, 820, 10)).toBe(810);
+    expect(blocksBelow(floors, rest, 810)).toEqual([]);
+
+    // The basement does not fit: cut under the first floor, and the empty
+    // basement is what More below counts.
+    const cut = restingHeight(760, floors, rest, 760, 10);
+    expect(cut).toBe(690);
+    expect(blocksBelow(floors, rest, cut)).toEqual([2]);
   });
 
   it("draws what names the hub itself from the hub, over the Behind card", () => {

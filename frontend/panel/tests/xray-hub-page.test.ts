@@ -287,6 +287,17 @@ describe("a hub under the Who uses it lens", () => {
     );
   });
 
+  it("opens an automation that leans on it on its own page in X-ray", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const night = wrapper.find(
+      "[data-xray-hub-section=starts] [data-xray-impact-place=night]",
+    );
+    expect(night.attributes("href")).toContain("/xray/place/night");
+    expect(night.attributes("href")).toContain("lens=who_uses");
+  });
+
   it("keeps the lens and the view on the way up to its room", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
