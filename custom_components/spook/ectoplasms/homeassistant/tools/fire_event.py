@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
-from homeassistant import const as ha_const
+from homeassistant import auth as ha_auth, const as ha_const
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.const import MATCH_ALL, MAX_LENGTH_EVENT_EVENT_TYPE
 from homeassistant.core import Context
@@ -33,10 +33,14 @@ if TYPE_CHECKING:
 # at their word: a fake homeassistant_stop has integrations close their
 # connections, a fake entity_registry_updated has them look for an entity
 # that did not change, a fake state_changed puts a state in the history
-# that no entity had. Taken from the constants Home Assistant keeps for
-# them, so one it adds is refused too.
+# that no entity had, a fake user_removed has the mobile app and person
+# integrations let go of a user that is still there. Taken from the
+# constants Home Assistant keeps for them, so one it adds is refused too.
 _HOME_ASSISTANTS_OWN: Final = frozenset(
-    str(value) for name, value in vars(ha_const).items() if name.startswith("EVENT_")
+    str(value)
+    for module in (ha_const, ha_auth)
+    for name, value in vars(module).items()
+    if name.startswith("EVENT_")
 ) | {
     str(event_type)
     for event_type in (
@@ -104,7 +108,8 @@ class SpookTool(AbstractSpookTool):
         "recorder. Refuses Home Assistant's own events, like state_changed, "
         "call_service, homeassistant_start or stop, component_loaded, "
         "core_config_updated, service_registered, themes_updated, the "
-        "registry updates, automation_triggered and script_started: Home "
+        "registry updates, user_added, user_updated, user_removed, "
+        "automation_triggered and script_started: Home "
         "Assistant acts on those as if they really happened. Fired as the "
         "person, so it shows in the logbook as theirs. Each call fires "
         "again: firing twice is two events."

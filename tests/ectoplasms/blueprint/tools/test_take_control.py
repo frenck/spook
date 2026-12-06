@@ -5,11 +5,21 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from pathlib import Path
+
 from homeassistant.components.automation import automations_with_blueprint
 from homeassistant.components.script import scripts_with_blueprint
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util.yaml import dump
 
-from .conftest import IMPORTED_PATH, MOTION_LIGHT_PATH, call, editor_file
+from .conftest import (
+    IMPORTED_PATH,
+    MOTION_LIGHT,
+    MOTION_LIGHT_PATH,
+    call,
+    editor_file,
+    write_blueprint,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -41,6 +51,13 @@ def _stored(hass: HomeAssistant, key: str) -> dict:
     """Return the automation stored under this ID in automations.yaml."""
     return next(
         item for item in editor_file(hass, "automations.yaml") if item["id"] == key
+    )
+
+
+def _write_automations(hass: HomeAssistant, automations: list[dict]) -> None:
+    """Write automations.yaml, the way a person edits it by hand."""
+    Path(hass.config.path("automations.yaml")).write_text(
+        dump(automations), encoding="utf-8"
     )
 
 
@@ -109,6 +126,112 @@ async def test_take_control_once_confirmed_keeps_id_and_name(
     again = await call(hass, _TAKE_CONTROL, hass_admin_user, entity_id=_KITCHEN)
     assert again.error
     assert "not made from a blueprint" in again.data["error"]
+
+
+async def test_take_control_reads_the_blueprint_file_again(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a blueprint changed after the preview does not slip in.
+
+    Home Assistant keeps a blueprint it read until a reload. Read from
+    there, the confirm would save what the file no longer holds.
+    """
+    preview = await call(hass, _TAKE_CONTROL, hass_admin_user, entity_id=_KITCHEN)
+    write_blueprint(
+        hass,
+        "automation",
+        MOTION_LIGHT_PATH,
+        MOTION_LIGHT.replace("default: 120", "default: 300"),
+    )
+
+    result = await call(
+        hass,
+        _TAKE_CONTROL,
+        hass_admin_user,
+        entity_id=_KITCHEN,
+        confirm=preview.data["confirm"],
+    )
+    assert result.error
+    assert "use_blueprint" in _stored(hass, "1700000000000")
+
+    again = await call(hass, _TAKE_CONTROL, hass_admin_user, entity_id=_KITCHEN)
+    assert again.data["config"]["actions"][1] == {"delay": {"seconds": 300}}
+
+
+async def test_take_control_leaves_it_off(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test one turned off stays off, whatever its initial_state says.
+
+    Made anew, Home Assistant would set it up on, the way initial_state
+    says, over the off the person left it in.
+    """
+    automations = editor_file(hass, "automations.yaml")
+    automations[0]["initial_state"] = True
+    _write_automations(hass, automations)
+    await hass.services.async_call("automation", "reload", blocking=True)
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": _KITCHEN}, blocking=True
+    )
+    assert hass.states.get(_KITCHEN).state == "off"
+
+    preview = await call(hass, _TAKE_CONTROL, hass_admin_user, entity_id=_KITCHEN)
+    result = await call(
+        hass,
+        _TAKE_CONTROL,
+        hass_admin_user,
+        entity_id=_KITCHEN,
+        confirm=preview.data["confirm"],
+    )
+
+    assert not result.error, result.data
+    assert _stored(hass, "1700000000000")["initial_state"] is True
+    assert automations_with_blueprint(hass, MOTION_LIGHT_PATH) == [
+        "automation.hand_written_motion_light"
+    ]
+    assert hass.states.get(_KITCHEN).state == "off"
+
+
+async def test_take_control_undone_follows_the_blueprint_again(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test saving before back makes it one made from the blueprint again.
+
+    What it runs is the same either way, so Home Assistant would keep the
+    plain one running, and let the blueprint it needs be deleted.
+    """
+    preview = await call(hass, _TAKE_CONTROL, hass_admin_user, entity_id=_KITCHEN)
+    taken = await call(
+        hass,
+        _TAKE_CONTROL,
+        hass_admin_user,
+        entity_id=_KITCHEN,
+        confirm=preview.data["confirm"],
+    )
+
+    undone = await call(
+        hass,
+        "spook__save_config",
+        hass_admin_user,
+        kind="automation",
+        entity_id=_KITCHEN,
+        config=taken.data["before"],
+    )
+
+    assert not undone.error, undone.data
+    assert "use_blueprint" in _stored(hass, "1700000000000")
+    assert _KITCHEN in automations_with_blueprint(hass, MOTION_LIGHT_PATH)
+    assert hass.states.get(_KITCHEN).state == "on"
+
+    refused = await call(
+        hass,
+        "spook__delete_blueprint",
+        hass_admin_user,
+        domain="automation",
+        path=MOTION_LIGHT_PATH,
+    )
+    assert refused.error
+    assert _KITCHEN in refused.data["error"]
 
 
 async def test_take_control_of_a_script(

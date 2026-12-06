@@ -14,7 +14,6 @@ from homeassistant.components.blueprint import (
 )
 from homeassistant.const import CONF_DESCRIPTION, CONF_PATH
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util.yaml import UndefinedSubstitution
 
@@ -107,6 +106,11 @@ async def _async_filled_in(
         )
 
     try:
+        # Home Assistant keeps a blueprint it read, until a reload. Read
+        # again: the file may have changed since, even between the preview
+        # and the confirm, and what is saved is what the file holds now.
+        await blueprints.async_reset_cache()
+
         # A copy: what is read stays as the file holds it, to compare with
         # right before the write.
         inputs = await blueprints.async_inputs_from_config(deepcopy(config))
@@ -158,22 +162,6 @@ async def _async_save(
     return None
 
 
-async def _async_let_go(hass: HomeAssistant, kind: Kind, entity_id: str) -> None:
-    """Take the running one away, so the reload makes it anew from the file.
-
-    Home Assistant keeps one running when what it runs did not change, and
-    filled in, it did not: only where it came from did. Kept, it would still
-    count as made from the blueprint until a restart, and a delete of the
-    blueprint would be refused for it. Its registry entry stays, so it comes
-    back under the same entity ID.
-    """
-    component = hass.data.get(DATA_INSTANCES, {}).get(kind.domain)
-    if component is None or (entity := component.get_entity(entity_id)) is None:
-        return
-    if entity.referenced_blueprint is not None:
-        await entity.async_remove()
-
-
 async def _async_answer(
     hass: HomeAssistant,
     described: dict[str, Any],
@@ -185,9 +173,10 @@ async def _async_answer(
     entity_id: str = described["entity_id"]
     key: str = described["id"]
 
-    await _async_let_go(hass, kind, entity_id)
     try:
-        await async_reload(hass, kind, key, caller(llm_context))
+        await async_reload(
+            hass, kind, key, caller(llm_context), saved=described["config"]
+        )
     except HomeAssistantError as err:
         reloaded: dict[str, Any] = {
             "loaded": False,

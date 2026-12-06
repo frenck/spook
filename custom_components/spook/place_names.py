@@ -20,6 +20,8 @@ from homeassistant.helpers import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
 
 #: How a place someone named was found in the house.
@@ -60,6 +62,15 @@ def _matches(value: str, *names: str) -> bool:
     """Return whether a filter value is one of the names, case aside."""
     folded = value.strip().casefold()
     return any(folded == name.casefold() for name in names)
+
+
+def _by_id[EntryT](get: Callable[[str], EntryT | None], value: str) -> EntryT | None:
+    """Return the place with this ID, in any case.
+
+    Home Assistant looks an ID up as written, and makes every ID it hands
+    out lowercase. Looked up as written first, for one made otherwise.
+    """
+    return get(value) or get(value.casefold())
 
 
 @callback
@@ -115,7 +126,7 @@ def async_match_floor(
     """
     registry = fr.async_get(hass)
     value = value.strip()
-    if (floor := registry.async_get_floor(value)) is not None:
+    if (floor := _by_id(registry.async_get_floor, value)) is not None:
         return floor, BY_ID
     return match_place(
         registry.async_get_floor_by_name(value),
@@ -136,7 +147,7 @@ def async_match_area(
     """
     registry = ar.async_get(hass)
     value = value.strip()
-    if (area := registry.async_get_area(value)) is not None:
+    if (area := _by_id(registry.async_get_area, value)) is not None:
         return area, BY_ID
     return match_place(
         registry.async_get_area_by_name(value),
