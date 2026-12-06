@@ -11,6 +11,7 @@ import devicesAlert from "virtual:spook-icon/devices-alert";
 import energyMonitor from "virtual:spook-icon/energy-monitor";
 import ghost from "virtual:spook-icon/ghost";
 import homeSolarPanel from "virtual:spook-icon/home-solar-panel";
+import icons from "virtual:spook-icon/icons";
 import meshBridge from "virtual:spook-icon/mesh-bridge";
 import meshNetwork from "virtual:spook-icon/mesh-network";
 import smartPlug from "virtual:spook-icon/smart-plug";
@@ -54,6 +55,9 @@ export const GHOST_ICON = spookIcon("ghost", ghost);
 
 /** `spook:xray`: X-ray's own icon, the light box with Spook in it. */
 export const XRAY_ICON = spookIcon("xray", xray);
+
+/** `spook:icons`: the Icons tab, every icon Home Assistant can draw. */
+export const ICONS_ICON = spookIcon("icons", icons);
 
 /** `spook:thread`: the Thread network, in X-ray's Connections lens. */
 export const THREAD_ICON = spookIcon("thread", thread);

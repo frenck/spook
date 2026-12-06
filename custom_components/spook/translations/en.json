@@ -6871,6 +6871,7 @@
         "timeline": "Timeline",
         "things": "Things",
         "xray": "X-ray",
+        "icons": "Icons",
         "sidebar": "Sidebar",
         "sessions": "Signed in",
         "browser": "This browser",
@@ -8228,6 +8229,43 @@
     "icon_picker": {
       "loading": "Getting the icons…",
       "no_match": "No icon in the list matches. A set and a name works too, like phu:hue-go."
+    },
+    "icons_page": {
+      "intro": "Every icon Home Assistant can draw: its own, mine, yours from your SVG files, and any set you added. Find one, and copy its name into any icon field.",
+      "search": "Search icons",
+      "search_placeholder": "Search by name or word, like heat pump",
+      "sets": "Sets",
+      "all": "All",
+      "set_names": {
+        "mdi": "Material Design Icons, Home Assistant's own",
+        "spook": "Spook's icons",
+        "my": "Your icons, from your SVG files"
+      },
+      "count": "Icons: {count}",
+      "loading": "Getting the icons…",
+      "no_match": "No icon matches. Try another word, or fewer words.",
+      "no_folder": "Your own icons are SVG files in the {folder} folder of your configuration. There is none yet.",
+      "how": "How it works",
+      "not_drawn": "Your icons and mine show here, but not on your dashboards: Spook's dashboard bundle is not loaded in this browser.",
+      "problems": {
+        "not_loaded": "I am still starting up. Your own icons show in a moment.",
+        "failed": "I could not look at your own icons in {folder}. The other sets are all here."
+      },
+      "unusable": {
+        "title": "Files I cannot use: {count}",
+        "intro": "These files in {folder} are no icon yet. Change one the way it says, and it shows here within a minute.",
+        "meant": "Meant to be {icon}"
+      },
+      "detail": {
+        "copy": "Copy name",
+        "copied": "Copied",
+        "copy_failed": "This browser did not let me copy. Select the name, and copy it yourself.",
+        "light": "On light",
+        "dark": "On dark",
+        "keywords": "Keywords",
+        "no_keywords": "No keywords. Its name is what finds it.",
+        "use": "Use it in any icon field of Home Assistant, like on an entity, an area or a card."
+      }
     },
     "sidebar_page": {
       "intro": "Home Assistant's sidebar, the way you want it. Rename an item, give it another icon, hide it, or keep it for administrators. And add shortcuts to any page inside Home Assistant.",

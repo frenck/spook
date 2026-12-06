@@ -95,6 +95,7 @@
   "home-account-multiple": ["household", "everyone home", "family", "huishouden"],
   "home-account-off": ["away", "not home", "afwezig", "person away"],
   "hub-off": ["hub", "offline", "bridge", "gateway", "off"],
+  "icons": ["icon set", "icons", "icon browser", "shapes", "symbols", "pictograms"],
   "image-star-four-points": ["ai", "generated image", "ai task", "image"],
   "iot-assumed-state": ["assumed state", "iot class", "unknown state"],
   "iot-cloud-polling": ["cloud polling", "iot class", "cloud", "poll"],

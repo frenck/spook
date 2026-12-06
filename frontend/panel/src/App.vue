@@ -12,7 +12,7 @@ import { computed, inject, nextTick, ref, useTemplateRef } from "vue";
 import { DOOR, NARROW, navigateInHomeAssistant, PORTAL, useHass } from "./hass";
 import SpookGhost from "./components/SpookGhost.vue";
 import XraySearch from "./components/xray/XraySearch.vue";
-import { XRAY_ICON } from "./spook-icons";
+import { ICONS_ICON, XRAY_ICON } from "./spook-icons";
 
 const t = useStrings();
 const hass = useHass();
@@ -76,6 +76,11 @@ const tabs = computed(() => [
     label: t("shell.tabs.sidebar"),
     icon: "i-mdi-page-layout-sidebar-left",
     value: "/sidebar",
+  },
+  {
+    label: t("shell.tabs.icons"),
+    icon: ICONS_ICON,
+    value: "/icons",
   },
   {
     label: t("shell.tabs.sessions"),

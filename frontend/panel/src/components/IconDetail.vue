@@ -1,0 +1,167 @@
+<script setup lang="ts">
+/**
+ * One icon of the Icons tab, opened: big, on light and on dark, at the
+ * sizes Home Assistant draws it, with its full name to copy and its
+ * keywords. Only to look at: nothing here changes a file.
+ */
+import { computed, onScopeDispose, ref, watch } from "vue";
+import { useStrings } from "../composables/strings";
+import type { BrowsedIcon } from "../icon-browser";
+import HomeAssistantIcon from "./HomeAssistantIcon.vue";
+
+const props = defineProps<{
+  icon?: BrowsedIcon;
+  /** What the set is called, for its line below the name. */
+  setName?: string;
+}>();
+const open = defineModel<boolean>("open", { required: true });
+
+const t = useStrings();
+const toast = useToast();
+
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+const copy = async () => {
+  if (!props.icon) {
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(props.icon.icon);
+  } catch {
+    // No clipboard outside a secure page, like Home Assistant over plain
+    // http on another device. The name is there to select.
+    toast.add({
+      color: "warning",
+      icon: "i-mdi-content-copy",
+      title: t("icons_page.detail.copy_failed"),
+    });
+    return;
+  }
+
+  copied.value = true;
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => (copied.value = false), 2000);
+};
+watch(
+  () => props.icon?.icon,
+  () => {
+    copied.value = false;
+  },
+);
+onScopeDispose(() => clearTimeout(copiedTimer));
+
+// Small next to big: 24 is what a tile or a row draws, 48 a big button.
+const SIZES = [
+  { pixels: 24, class: "size-6" },
+  { pixels: 48, class: "size-12" },
+];
+
+// Spook's set lists `heat pump` twice, the second time as `heat-pump`, so
+// the picker finds it when typed as words. A person reads it once.
+const keywords = computed(() => {
+  const all = props.icon?.keywords ?? [];
+  return all.filter(
+    (keyword) =>
+      !keyword.includes("-") || !all.includes(keyword.replace(/-/g, " ")),
+  );
+});
+</script>
+
+<template>
+  <USlideover
+    v-model:open="open"
+    :title="icon?.icon ?? ''"
+    :description="setName"
+    :ui="{
+      // Over the panel's bar, which stays on top of the page while it scrolls.
+      overlay: 'z-20',
+      content: 'z-20',
+      title: 'font-mono break-words',
+      body: 'flex flex-col gap-5',
+    }"
+  >
+    <template v-if="icon" #body>
+      <div class="grid grid-cols-2 gap-3">
+        <figure
+          class="flex flex-col items-center gap-3 rounded-lg border border-default bg-ink-50 p-4 text-ink-950"
+          data-on-light
+        >
+          <HomeAssistantIcon
+            :icon="icon.icon"
+            :drawn="icon.drawn"
+            class="size-24"
+          />
+          <div class="flex items-end gap-3">
+            <HomeAssistantIcon
+              v-for="size in SIZES"
+              :key="size.pixels"
+              :icon="icon.icon"
+              :drawn="icon.drawn"
+              :class="size.class"
+            />
+          </div>
+          <figcaption class="text-xs font-medium text-ink-700">
+            {{ t("icons_page.detail.light") }}
+          </figcaption>
+        </figure>
+        <figure
+          class="flex flex-col items-center gap-3 rounded-lg border border-default bg-ink-950 p-4 text-white"
+          data-on-dark
+        >
+          <HomeAssistantIcon
+            :icon="icon.icon"
+            :drawn="icon.drawn"
+            class="size-24"
+          />
+          <div class="flex items-end gap-3">
+            <HomeAssistantIcon
+              v-for="size in SIZES"
+              :key="size.pixels"
+              :icon="icon.icon"
+              :drawn="icon.drawn"
+              :class="size.class"
+            />
+          </div>
+          <figcaption class="text-xs font-medium text-ink-200">
+            {{ t("icons_page.detail.dark") }}
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <code
+          class="min-w-0 flex-1 truncate rounded-md border border-default bg-muted px-3 py-2 font-mono text-sm text-highlighted select-all"
+          data-icon-name
+        >
+          {{ icon.icon }}
+        </code>
+        <UButton
+          :icon="copied ? 'i-mdi-check' : 'i-mdi-content-copy'"
+          color="neutral"
+          variant="outline"
+          :label="
+            copied ? t('icons_page.detail.copied') : t('icons_page.detail.copy')
+          "
+          data-copy
+          @click="copy"
+        />
+      </div>
+      <p class="text-sm text-muted">{{ t("icons_page.detail.use") }}</p>
+
+      <section>
+        <h3 class="mb-2 text-sm font-semibold text-highlighted">
+          {{ t("icons_page.detail.keywords") }}
+        </h3>
+        <ul v-if="keywords.length" class="flex flex-wrap gap-1.5" data-keywords>
+          <li v-for="keyword in keywords" :key="keyword">
+            <UBadge color="neutral" variant="soft" size="md" :label="keyword" />
+          </li>
+        </ul>
+        <p v-else class="text-sm text-muted" data-no-keywords>
+          {{ t("icons_page.detail.no_keywords") }}
+        </p>
+      </section>
+    </template>
+  </USlideover>
+</template>

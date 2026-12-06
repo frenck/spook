@@ -18,6 +18,9 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.spook.repairs.unusable_icon_files import (
     SpookRepair,
 )
+from custom_components.spook.ectoplasms.spook.websocket import (
+    local_icons_inspect,
+)
 from custom_components.spook.ectoplasms.spook.websocket.local_icons_list import (
     SpookWebSocketCommand,
 )
@@ -937,6 +940,85 @@ async def test_the_command_without_a_folder_hands_out_nothing(
 
     connection.send_result.assert_called_once_with(1, {"icons": []})
     unload()
+
+
+async def test_inspect_hands_out_the_icons_and_why_the_rest_fail(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
+    """The panel gets both: what draws, and each file that does not, with why."""
+    hass.config.config_dir = str(tmp_path)
+    await hass.async_add_executor_job(
+        _write,
+        tmp_path / "spook" / "icons",
+        {
+            "boat.svg": _BOAT,
+            "duo.svg": _SVG.format('<path opacity=".2" d="M0 0z"/><path d="M1 1z"/>'),
+            "ball.svg": _CIRCLE,
+            "Big Boat.svg": _BOAT,
+        },
+    )
+    unload = await async_setup_local_icons(hass)
+
+    connection = MagicMock()
+    await local_icons_inspect.SpookWebSocketCommand().async_handle(
+        hass, connection, {"id": 3}
+    )
+
+    connection.send_result.assert_called_once()
+    message_id, answer = connection.send_result.call_args.args
+    assert message_id == 3  # noqa: PLR2004
+    assert answer["folder"] == "spook/icons"
+    assert answer["folder_exists"] is True
+    assert answer["icons"] == [
+        {"name": "boat", "path": "M2 20h20l-3-6H5z", "viewBox": "0 0 24 24"},
+        {
+            "name": "duo",
+            "path": "M1 1z",
+            "viewBox": "0 0 24 24",
+            "secondaryPath": "M0 0z",
+        },
+    ]
+    # Sorted by file, each with the icon it is meant to be, and the
+    # reason the repair gives.
+    found = await local_icons.async_get_local_icons(hass)
+    assert answer["unusable"] == [
+        {
+            "file": "Big Boat.svg",
+            "icon": "my:big-boat",
+            "reason": found.unusable["Big Boat.svg"],
+        },
+        {
+            "file": "ball.svg",
+            "icon": "my:ball",
+            "reason": found.unusable["ball.svg"],
+        },
+    ]
+    assert "big-boat.svg" in answer["unusable"][0]["reason"]
+    unload()
+
+
+async def test_inspect_without_a_folder_says_so(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
+    """No folder: nothing to show, and the panel can tell where to put one."""
+    hass.config.config_dir = str(tmp_path)
+    unload = await async_setup_local_icons(hass)
+
+    connection = MagicMock()
+    await local_icons_inspect.SpookWebSocketCommand().async_handle(
+        hass, connection, {"id": 1}
+    )
+
+    connection.send_result.assert_called_once_with(
+        1,
+        {"folder": "spook/icons", "folder_exists": False, "icons": [], "unusable": []},
+    )
+    unload()
+
+
+def test_inspect_is_for_administrators() -> None:
+    """A file name and why it fails is about the configuration."""
+    assert local_icons_inspect.SpookWebSocketCommand.admin_only is True
 
 
 def _bundle(monkeypatch: pytest.MonkeyPatch, *, enabled: bool) -> None:

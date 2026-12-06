@@ -214,6 +214,15 @@ def suggest_icon_name(stem: str) -> str | None:
     return "-".join(words) or None
 
 
+def meant_icon(file_name: str) -> str:
+    """Return the icon a file in the folder is meant to be, like `my:boat`.
+
+    For a name no icon can have, the one it would be once renamed.
+    """
+    stem = file_name.rsplit(".", 1)[0]
+    return f"{LOCAL_PREFIX}:{suggest_icon_name(stem) or stem}"
+
+
 def _local_name(tag: str) -> str | None:
     """Return the name of an SVG element, or None for another kind of element.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from functools import partial
 from typing import TYPE_CHECKING, Any, override
 
@@ -13,8 +14,9 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.util.hass_dict import HassKey
 
 from ....dashboard_bundle import async_has_dashboard_bundle
-from ....icon_search import IconSets, read_icon_sets, search
+from ....icon_search import IconSets, read_icon_sets, search, with_local_icons
 from ....llm_tools import READ_ONLY, AbstractSpookTool, conversation_language, error
+from ....local_icons import async_get_local_icons
 from ....word_matching import has_words
 
 if TYPE_CHECKING:
@@ -49,8 +51,9 @@ _PARTIAL = (
 )
 
 _NO_SPOOK = (
-    "Spook's own icons are left out: its dashboard bundle is not built in "
-    "this Home Assistant, so nothing draws them."
+    "Spook's own icons and the user's 'my:' icons are left out: Spook's "
+    "dashboard bundle is not built in this Home Assistant, so nothing draws "
+    "them."
 )
 
 _NO_MDI = (
@@ -102,7 +105,9 @@ class SpookTool(AbstractSpookTool):
         "Find the name of an icon by what it shows, before setting one: a "
         "guessed name is drawn as nothing at all. Use it when someone wants "
         "an icon for an entity, area, button or dashboard card, or asks which "
-        "icons there are (mdi, Material Design Icons). Searches Spook's own "
+        "icons there are (mdi, Material Design Icons). Searches the user's own "
+        "'my:' icons by name, the SVG files in spook/icons/ of the "
+        "configuration, Spook's own "
         "'spook:' icons, thousands that Material Design Icons misses, like "
         "positions of covers, off states and appliances of the modern home, "
         "and the 'mdi:' icons this Home Assistant draws. By name and "
@@ -152,11 +157,16 @@ class SpookTool(AbstractSpookTool):
                 "like 'lamp' or 'garage door'."
             )
 
+        with_spook = await async_has_dashboard_bundle(hass)
         icon_sets = await _async_icon_sets(
-            hass,
-            conversation_language(hass, llm_context),
-            with_spook=await async_has_dashboard_bundle(hass),
+            hass, conversation_language(hass, llm_context), with_spook=with_spook
         )
+        # The bundle draws the `my:` icons too. A folder that cannot be read
+        # leaves them out, and the repair about the folder says why.
+        if with_spook:
+            with suppress(OSError):
+                local = await async_get_local_icons(hass)
+                icon_sets = with_local_icons(icon_sets, local.icons)
         if not icon_sets.icons:
             return error(
                 "There are no icons to search in this Home Assistant: "
