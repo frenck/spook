@@ -88,7 +88,7 @@ const ghost = computed(() =>
         </span>
       </p>
       <p
-        v-if="amount && room.partMissing"
+        v-if="room.partMissing"
         class="flex items-start gap-1.5 text-[12.5px] leading-snug text-warning"
         data-xray-always-on-part-missing
       >

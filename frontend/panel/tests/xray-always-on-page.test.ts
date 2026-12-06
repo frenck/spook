@@ -752,6 +752,24 @@ describe("a room", () => {
     );
   });
 
+  it("says a part is missing beside it, also without a number", async () => {
+    const { hass } = home({
+      ...ALWAYS_ON,
+      rooms: ALWAYS_ON.rooms.map((room) =>
+        room.area === "living"
+          ? { ...room, ...answer(null, { reason: "gaps" }), part_missing: true }
+          : room,
+      ),
+    });
+    const { wrapper } = await mountPanel(hass, ROOM);
+
+    const side = wrapper.find("[data-xray-always-on-room-side]");
+    expect(side.find("[data-xray-always-on-room-total]").exists()).toBe(false);
+    expect(side.find("[data-xray-always-on-part-missing]").text()).toBe(
+      said("room.part_missing_text"),
+    );
+  });
+
   it("says a read that failed, with the way to try again", async () => {
     const { hass, callWS, state } = home();
     state.refuseXrayAlwaysOn = { code: "unknown_error", message: "No" };
