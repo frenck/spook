@@ -9113,6 +9113,7 @@
         "tile": {
           "used_by": "Used by {kinds}",
           "nothing": "Nothing I can read uses it",
+          "used_devices": "Devices something uses: {count}",
           "nowhere": "Found nowhere: {count}"
         },
         "legend": {
@@ -9143,13 +9144,15 @@
           "not_loaded_text": "Home Assistant could not load them: {names}.",
           "disabled_text": "Home Assistant does not load them, so there is nothing to read.",
           "dashboards_text": "{names}.",
+          "drawn_text": "Home Assistant fills them in by itself when they are opened: {names}.",
           "count_title": "What I count.",
           "count_text": "An automation, script, scene, group, helper, template or dashboard that names the device or one of its entities, or reaches it through its area, floor or label. I only show. Nothing here removes anything.",
           "nowhere_count": "Devices: {count}",
           "unsure": "Not sure of: {count}",
           "not_loaded": "Could not read: {count}",
           "disabled": "Disabled automations and scripts: {count}",
-          "dashboards": "Dashboards that would not load: {count}"
+          "dashboards": "Dashboards that would not load: {count}",
+          "drawn": "Dashboards Home Assistant draws by itself: {count}"
         },
         "list": {
           "label": "Rooms, and who uses what in them",

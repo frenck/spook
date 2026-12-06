@@ -72,11 +72,16 @@ export const roomSentence = (
   t: Translate,
 ): string => {
   const kinds = kindsSentence(room.kinds, language, t);
-  const parts = [
-    kinds === undefined
-      ? t("xray.uses.tile.nothing")
-      : t("xray.uses.tile.used_by", { kinds }),
-  ];
+  const parts: string[] = [];
+  if (kinds !== undefined) {
+    parts.push(t("xray.uses.tile.used_by", { kinds }));
+  } else if (room.used > 0) {
+    // No room yet: nothing names it, but its things can be named one by one.
+    parts.push(t("xray.uses.tile.used_devices", { count: room.used }));
+  } else {
+    parts.push(t("xray.uses.tile.nothing"));
+  }
+
   if (room.nowhere > 0) {
     parts.push(t("xray.uses.tile.nowhere", { count: room.nowhere }));
   }

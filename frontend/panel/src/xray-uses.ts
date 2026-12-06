@@ -56,6 +56,8 @@ export interface UsesRoom {
   kinds: XrayPlaceKinds;
   /** How many places use something in it. */
   places: number;
+  /** How many of its things something uses. */
+  used: number;
   /** How many of its things are found nowhere. */
   nowhere: number;
 }
@@ -92,8 +94,13 @@ export interface UsesHome {
   notLoaded: XrayUnsurePlace[];
   /** Automations and scripts that are disabled: not loaded, not read. */
   disabled: number;
-  /** Dashboards that would not load. */
+  /** Dashboards that would not load, by their address. */
   dashboardsNotLoaded: string[];
+  /**
+   * Dashboards without a configuration of their own, by their address:
+   * Home Assistant decides what they show when they are opened.
+   */
+  dashboardsDrawn: string[];
 }
 
 /** How many places a count says, by name and through together. */
@@ -150,6 +157,8 @@ export const readUses = (
   );
   const nowhereIn = (devices: readonly DrawnDevice[]) =>
     devices.filter((device) => marks.get(device.id) === "nowhere").length;
+  const usedIn = (devices: readonly DrawnDevice[]) =>
+    devices.length - nowhereIn(devices);
 
   const rooms = new Map<string | null, UsesRoom>();
   for (const area of [
@@ -160,11 +169,18 @@ export const readUses = (
     rooms.set(area.id, {
       kinds: count?.kinds ?? {},
       places: placesOf(count),
+      used: usedIn(area.devices),
       nowhere: nowhereIn(area.devices),
     });
   }
-  // No room yet has no count of its own: nothing can name it.
-  rooms.set(null, { kinds: {}, places: 0, nowhere: nowhereIn(home.noRoom) });
+  // No room yet has no count of its own: nothing can name it. Its things
+  // can still be used, each by name.
+  rooms.set(null, {
+    kinds: {},
+    places: 0,
+    used: usedIn(home.noRoom),
+    nowhere: nowhereIn(home.noRoom),
+  });
 
   const floors = home.floors.map((floor) => ({
     floor,
@@ -209,5 +225,6 @@ export const readUses = (
       0,
     ),
     dashboardsNotLoaded: notRead.dashboards_not_loaded,
+    dashboardsDrawn: notRead.dashboards_drawn_by_home_assistant,
   };
 };

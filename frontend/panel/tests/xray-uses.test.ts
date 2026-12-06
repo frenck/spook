@@ -168,8 +168,29 @@ describe("readUses", () => {
     expect(reading.rooms.get("kitchen")).toEqual({
       kinds: {},
       places: 0,
+      used: 2,
       nowhere: 1,
     });
+  });
+
+  it("counts what is used in No room yet, though nothing can name the corner", () => {
+    const reading = readUses(
+      HOME,
+      xrayOverview(),
+      counts({
+        things: { printer: { direct: 2, through: 0, kinds: { script: 2 } } },
+      }),
+    );
+
+    expect(reading.rooms.get(null)).toEqual({
+      kinds: {},
+      places: 0,
+      used: 1,
+      nowhere: 0,
+    });
+    expect(roomSentence(reading.rooms.get(null)!, "en", t)).toBe(
+      'xray.uses.tile.used_devices {"count":1}',
+    );
   });
 
   it("tells a place it could not load from one it is not sure of", () => {
@@ -201,6 +222,21 @@ describe("readUses", () => {
     expect(reading.disabled).toBe(3);
     expect(reading.dashboardsNotLoaded).toEqual(["Wall tablet"]);
   });
+
+  it("keeps the dashboards Home Assistant draws by itself: it could not read them", () => {
+    const reading = readUses(
+      HOME,
+      xrayOverview(),
+      counts({
+        not_read: {
+          ...NOT_READ,
+          dashboards_drawn_by_home_assistant: ["lovelace"],
+        },
+      }),
+    );
+
+    expect(reading.dashboardsDrawn).toEqual(["lovelace"]);
+  });
 });
 
 describe("the words", () => {
@@ -216,16 +252,16 @@ describe("the words", () => {
   it("leads a room with what uses something in it, then what is found nowhere", () => {
     expect(
       roomSentence(
-        { kinds: { automation: 2 }, places: 2, nowhere: 3 },
+        { kinds: { automation: 2 }, places: 2, used: 1, nowhere: 3 },
         "en",
         t,
       ),
     ).toBe(
       'xray.uses.tile.used_by {"kinds":"xray.uses.kinds.automation {\\"count\\":2}"} · xray.uses.tile.nowhere {"count":3}',
     );
-    expect(roomSentence({ kinds: {}, places: 0, nowhere: 0 }, "en", t)).toBe(
-      "xray.uses.tile.nothing",
-    );
+    expect(
+      roomSentence({ kinds: {}, places: 0, used: 0, nowhere: 0 }, "en", t),
+    ).toBe("xray.uses.tile.nothing");
   });
 
   it("names a place with its kind", () => {

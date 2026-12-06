@@ -9,6 +9,7 @@
  * not the same as unused.
  */
 import { computed } from "vue";
+import { nameOf } from "../../browser-dashboard";
 import { useStrings } from "../../composables/strings";
 import { useHass } from "../../hass";
 import { focusPath } from "../../xray-focus";
@@ -38,9 +39,28 @@ const kinds = computed(() => kindsIn(props.reading.kinds));
 
 const names = (all: readonly string[]) => someNames(all, language.value, t);
 
+/**
+ * A dashboard by the name the sidebar shows, not its address. One this
+ * person cannot open has no panel: then its address is all there is.
+ */
+const dashboardNames = (paths: readonly string[]) =>
+  names(
+    paths.map((path) => {
+      const panel = hass.value.panels[path];
+      return placeName(
+        {
+          kind: "dashboard",
+          name: panel ? nameOf(panel, hass.value.localize) : path,
+        },
+        t,
+      );
+    }),
+  );
+
 /** What I could not read, or am not sure of: each a row, only when it is so. */
 const doubts = computed(() => {
-  const { unsure, notLoaded, disabled, dashboardsNotLoaded } = props.reading;
+  const { unsure, notLoaded, disabled, dashboardsNotLoaded, dashboardsDrawn } =
+    props.reading;
   const rows: { key: string; icon: string; title: string; text: string }[] = [];
 
   if (unsure.length > 0) {
@@ -71,7 +91,17 @@ const doubts = computed(() => {
         count: dashboardsNotLoaded.length,
       }),
       text: t("xray.uses.side.dashboards_text", {
-        names: names(dashboardsNotLoaded),
+        names: dashboardNames(dashboardsNotLoaded),
+      }),
+    });
+  }
+  if (dashboardsDrawn.length > 0) {
+    rows.push({
+      key: "drawn",
+      icon: "i-mdi-view-dashboard-variant-outline",
+      title: t("xray.uses.side.drawn", { count: dashboardsDrawn.length }),
+      text: t("xray.uses.side.drawn_text", {
+        names: dashboardNames(dashboardsDrawn),
       }),
     });
   }

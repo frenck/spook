@@ -30,7 +30,7 @@ export interface DashboardChoice {
  * The name the sidebar shows: Home Assistant translates the ones it gives
  * its own pages, and shows a name somebody gave as it is.
  */
-const nameOf = (panel: HassPanel, localize: LocalizeFunc): string =>
+export const nameOf = (panel: HassPanel, localize: LocalizeFunc): string =>
   (panel.title && localize(`panel.${panel.title}`)) ||
   panel.title ||
   panel.url_path;

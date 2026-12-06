@@ -225,6 +225,70 @@ describe("the Who uses it lens", () => {
     ).toEqual(["unsure", "disabled"]);
   });
 
+  it("names a dashboard it could not read the way the sidebar does, not by its address", async () => {
+    const { hass, state } = home();
+    hass.panels = {
+      "dashboard-wall": {
+        component_name: "lovelace",
+        icon: null,
+        title: "Wall tablet",
+        url_path: "dashboard-wall",
+        require_admin: false,
+        show_in_sidebar: true,
+      },
+    };
+    state.xrayUsageCounts.not_read.dashboards_not_loaded = ["dashboard-wall"];
+    state.xrayUsageCounts.not_read.dashboards_drawn_by_home_assistant = [
+      "dashboard-gone",
+    ];
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=who_uses",
+    );
+
+    const broken = wrapper.find("[data-xray-uses-doubt=dashboards]");
+    expect(broken.text()).toContain("Wall tablet");
+    expect(broken.text()).not.toContain("dashboard-wall");
+    // Without a panel to name it, its address is all there is.
+    const drawn = wrapper.find("[data-xray-uses-doubt=drawn]");
+    expect(drawn.text()).toContain('xray.uses.side.drawn {"count":1}');
+    expect(drawn.text()).toContain("dashboard-gone");
+  });
+
+  it("draws a home without a single room: what is used can still be said", async () => {
+    const fake = homeAssistant();
+    fake.state.xray = xrayOverview({
+      devices: [device("printer"), device("plug")],
+      no_room: ["printer", "plug"],
+      counts: {
+        floors: 0,
+        areas: 0,
+        devices: 2,
+        things: 2,
+        entities: 2,
+        hubs: 0,
+        no_room: 2,
+        services: 0,
+        unavailable: 0,
+        disabled: 0,
+      },
+    });
+    fake.state.xrayUsageCounts = {
+      ...fake.state.xrayUsageCounts,
+      things: { printer: { direct: 1, through: 0, kinds: { script: 1 } } },
+      places: 1,
+      kinds: { script: 1 },
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=list&lens=who_uses",
+    );
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-uses]").exists()).toBe(true);
+    expect(wrapper.text()).toContain('xray.uses.tile.used_devices {"count":1}');
+  });
+
   it("shows the rooms as a list too, the words first on a phone", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, "/xray?view=list&lens=who_uses");

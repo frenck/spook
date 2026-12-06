@@ -90,10 +90,14 @@ const layout = computed(() =>
     : undefined,
 );
 
-// Without a single area, there is no picture to draw yet. The Energy lens
-// still has something to say: what the whole home uses.
+// Without a single area, there is no picture to draw yet. The Energy and
+// Who uses it lenses still have something to say about the whole home.
 const empty = computed(
-  () => home.value && home.value.counts.areas === 0 && lens.value !== "energy",
+  () =>
+    home.value &&
+    home.value.counts.areas === 0 &&
+    lens.value !== "energy" &&
+    lens.value !== "who_uses",
 );
 
 const openAreas = (event: MouseEvent) => {
