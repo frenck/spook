@@ -40,7 +40,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         source is never a user. The recorder is asked once a day.
 
         `home`, each room and each device have the same answer: `watts`,
-        `kwh_a_day` (watts times 24), `lows` (the lowest hour of each of
+        `kwh_a_day` (`watts` times 24 hours, in kWh), `lows` (the lowest hour of each of
         `days`, null for a day that did not count), `reason` (null with a
         number) and `from` (the date it can tell, for `too_new` only).
         The reasons: `no_settings`, `no_statistics`, `too_new`, `gaps`
@@ -51,8 +51,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         statistics of the sources that miss some hours).
 
         `placed` is what the meters at the top place, worked out the same
-        way over their sum; `not_placed` is the home minus that, never below
-        0. `without_number` lists the counted meters with no number this
+        way over their sum; `not_placed` is what is always on in the home
+        beyond what the meters' always on adds up to: `home` minus
+        `placed`, two medians, never below 0. Not a rest worked out hour by
+        hour. `without_number` lists the counted meters with no number this
         week, by `device` and `statistic`, with their `reason`: when there
         is one, `placed_at_least` and `not_placed_at_most` are true. Each
         room is its own median, so the rooms never add up to `placed`. A

@@ -8,6 +8,7 @@ home is `tests.xray_energy_home`.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
@@ -322,6 +323,56 @@ async def test_one_question_per_type(
         (
             dt_util.start_of_local_day(date(2026, 11, 12)),
             {"sensor.washer_energy", "sensor.media_energy", "sensor.grid_import"},
-            {"change"},
+            {"change", "sum"},
         ),
     ]
+
+
+@pytest.mark.parametrize(("before", "reason"), [(True, None), (False, "too_new")])
+async def test_an_old_meter_back_from_days_without_rows(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    before: bool,  # noqa: FBT001
+    reason: str | None,
+) -> None:
+    """Test a meter without rows the day before and the week's first day.
+
+    With a row before that, however long ago, it is old: its six full days
+    tell. Without, its first row is its first, and it is new.
+    """
+    start = await _at_noon(hass, freezer, "Europe/Amsterdam", TODAY)
+    hours = await _a_week(hass, start)
+    back = dt_util.start_of_local_day(TODAY - timedelta(days=6))
+    first_day = dt_util.start_of_local_day(TODAY - timedelta(days=8))
+    _import_energy(
+        hass,
+        "sensor.other_media_energy",
+        [hour for hour in hours if hour >= back or (before and hour < first_day)],
+        _low_at_four(MEDIA_WATTS / 1000, 0.08),
+    )
+    await async_wait_recording_done(hass)
+    energy = await async_get_xray_energy(hass).async_map()
+    week = xray_always_on.week_before(TODAY)
+
+    rows = await get_instance(hass).async_add_executor_job(
+        xray_always_on.week_rows,
+        hass,
+        (frozenset(), frozenset({"sensor.other_media_energy"})),
+        week,
+        dt_util.utcnow(),
+    )
+    answer = xray_always_on.judge(
+        xray_always_on.meter_series(
+            replace(
+                energy.meters["sensor.media_energy"], energy="sensor.other_media_energy"
+            ),
+            rows,
+            week,
+        ),
+        week,
+    )
+
+    assert answer.reason == reason
+    if before:
+        assert answer.watts == pytest.approx(MEDIA_WATTS)
+        assert answer.lows[0] is None

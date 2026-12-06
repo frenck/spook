@@ -12,6 +12,7 @@ from homeassistant.helpers import device_registry as dr
 from ....settings import async_get_settings
 from ....websocket import AbstractSpookWebSocketCommand
 from ....xray import async_get_xray
+from ....xray_energy import async_get_xray_energy
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -45,6 +46,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         A device that is not there is refused: there is nothing to say it
         about. Once removed, a device leaves the list by itself. Ticks
         `energy` on `spook/xray/subscribe`, so an open page asks again.
+
+        Kept by the device it stands for, the way the answer shows it: a
+        twin is the same thing. Every device on the list that stands for
+        it goes off, so one thing is on the list once, and off it for good.
         """
         device_id = msg["device_id"]
         if dr.async_get(hass).async_get(device_id) is None:
@@ -53,8 +58,12 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             )
             return
 
-        async_get_settings(hass).async_set_always_on_meant(
-            device_id, meant=msg["meant"]
-        )
+        energy = await async_get_xray_energy(hass).async_map()
+        stands_for = energy.stands_for(device_id)
+        settings = async_get_settings(hass)
+        for listed in list(settings.always_on_meant):
+            if listed != stands_for and energy.stands_for(listed) == stands_for:
+                settings.async_set_always_on_meant(listed, meant=False)
+        settings.async_set_always_on_meant(stands_for, meant=msg["meant"])
         async_get_xray(hass).async_note_energy_changed(())
         connection.send_result(msg["id"])

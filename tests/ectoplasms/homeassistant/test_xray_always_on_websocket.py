@@ -9,13 +9,14 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components import websocket_api
 from homeassistant.helpers import device_registry as dr
 import pytest
 
 from custom_components.spook.settings import async_get_settings
+from custom_components.spook.xray_energy import async_get_xray_energy
 from tests.bare_spook_helpers import bare_spook
 from tests.xray_energy_home import async_set_energy_settings, async_set_up_home
 
@@ -165,6 +166,48 @@ async def test_a_removed_device_leaves_the_list(
     await hass.async_block_till_done()
 
     assert async_get_settings(hass).always_on_meant == set()
+
+
+async def test_meant_on_by_the_device_a_twin_stands_for(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a twin is the same thing: on the list once, and off it for good.
+
+    The heater shares its MAC address with a router's client. Said of
+    either, it is kept by the one the answer shows. Said off of that one,
+    an entry kept for the other goes too.
+    """
+    await set_up_spook()
+    ids = async_set_up_home(hass)
+    await async_set_energy_settings(hass)
+    devices = dr.async_get(hass)
+    mac = (dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")
+    devices.async_update_device(ids["Heater"], new_connections={mac})
+    router = MockConfigEntry(domain="router")
+    router.add_to_hass(hass)
+    client_device = devices.async_get_or_create(
+        config_entry_id=router.entry_id, connections={mac}, name="Router client"
+    )
+    energy = await async_get_xray_energy(hass).async_map()
+    leading = energy.stands_for(ids["Heater"])
+    other = next(
+        device_id
+        for device_id in (ids["Heater"], client_device.id)
+        if device_id != leading
+    )
+    assert energy.stands_for(other) == leading
+    settings = async_get_settings(hass)
+    client = await hass_ws_client(hass)
+
+    assert (await _call(client, type=MEANT, device_id=other, meant=True))["success"]
+    assert settings.always_on_meant == {leading}
+    assert (await _call(client, type=MEANT, device_id=leading, meant=True))["success"]
+    assert settings.always_on_meant == {leading}
+
+    # Kept for the twin, like before it was one.
+    settings.async_set_always_on_meant(other, meant=True)
+    assert (await _call(client, type=MEANT, device_id=leading, meant=False))["success"]
+    assert settings.always_on_meant == set()
 
 
 async def test_today_has_always_on(

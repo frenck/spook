@@ -64,11 +64,12 @@ _REASONS: Final = {
 
 _PLACED: Final = (
     "`placed` is what the meters of the energy settings never let go off, "
-    "added up; `not_placed` is what is always on in the home that no meter "
-    "places, never below 0. Each room is its own number, so the rooms do not "
-    "add up to `placed`. With `placed_at_least`, a meter has no number this "
-    "week (see `cannot_tell`): `placed` is then at least that, and "
-    "`not_placed` at most that."
+    "added up; `not_placed` is what is always on in the home beyond what the "
+    "meters' always on adds up to: `home` minus `placed`, never below 0, not "
+    "a rest worked out hour by hour. Each room is its own number, so the "
+    "rooms do not add up to `placed`. With `placed_at_least`, a meter has no "
+    "number this week (see `cannot_tell`): `placed` is then at least that, "
+    "and `not_placed` at most that."
 )
 
 _NEXT: Final = (

@@ -147,6 +147,7 @@ class SpookTool(AbstractSpookTool):
             "set_up": energy.set_up,
             "since": answer["since"],
             "until": answer["until"],
+            "always_on_kwh": async_always_on_kwh_today(hass, energy, today.since),
             "not_on_energy_dashboard": not_on_energy_dashboard(energy),
             "hint": _NEXT,
         }
@@ -172,7 +173,6 @@ class SpookTool(AbstractSpookTool):
                 "placed_at_least": answer["placed_at_least"],
                 "not_placed": answer["not_placed"],
                 "over": answer["over"],
-                "always_on_kwh": async_always_on_kwh_today(hass, energy),
                 "rooms": energy_rooms(model, energy, answer["areas"], "kwh"),
                 "rooms_not_counted": rooms_not_counted(model, energy, answer["areas"]),
                 "using_most": _biggest(model, answer["devices"], limit),

@@ -90,6 +90,8 @@ STEADY_WATTS: Final = 41.0
 STEADY_KWH_A_DAY: Final = 0.98
 # The hour of the day the lowest hour is at, and one that goes missing.
 LOW_HOUR: Final = 3
+# The last day of the week, by its index.
+YESTERDAY: Final = 6
 GAP_HOUR: Final = 10
 
 # Lows that lie too far apart, and lows of a charger that do not: 4 W apart
@@ -492,6 +494,30 @@ async def test_energy_when_power_is_new(hass: HomeAssistant, week: list[Day]) ->
     assert judge(series, week).watts == WASHER_BY_ENERGY
 
 
+async def test_energy_when_power_stops_yesterday(
+    hass: HomeAssistant, week: list[Day]
+) -> None:
+    """Test power that stopped yesterday morning leaves the week to energy.
+
+    It does not cover the week, even with yesterday's first hours there.
+    """
+    _ids, energy = await _home(hass)
+    meter = energy.meters["sensor.washer_energy"]
+    rows = _home_rows(
+        week,
+        sensor__washer_power=_hours(
+            week,
+            lambda day, hour: None if day == YESTERDAY and hour > GAP_HOUR else 5.0,
+        ),
+        sensor__washer_energy=_hours(week, _steady(WASHER_ENERGY)),
+    )
+
+    series = meter_series(meter, rows, week)
+
+    assert series.energy
+    assert judge(series, week).watts == WASHER_BY_ENERGY
+
+
 async def test_never_mixed_hour_by_hour(hass: HomeAssistant, week: list[Day]) -> None:
     """Test power with hours missing is not filled in with energy."""
     _ids, energy = await _home(hass)
@@ -690,6 +716,91 @@ async def test_a_meter_below_going_down_leaves_the_total(
 
 
 # The home, its rooms and its devices.
+
+
+@pytest.mark.parametrize(("older", "reason"), [(True, None), (False, REASON_TOO_NEW)])
+async def test_a_home_back_from_days_without_rows(
+    hass: HomeAssistant,
+    week: list[Day],
+    older: bool,  # noqa: FBT001
+    reason: str | None,
+) -> None:
+    """Test sources without rows the day before and the week's first day.
+
+    With a row before, they are old, and their six full days tell. Without,
+    the home is new.
+    """
+    _ids, energy = await _home(hass)
+    back = {
+        statistic_id: _hours(week, _starting(_steady(kwh), 1))
+        for statistic_id, kwh in (
+            ("sensor__grid_import", GRID_IN),
+            ("sensor__grid_export", GRID_OUT),
+            ("sensor__solar_energy", SOLAR),
+        )
+    }
+    rows = replace(
+        _home_rows(week, **back),
+        older=frozenset(
+            {"sensor.grid_import", "sensor.grid_export", "sensor.solar_energy"}
+        )
+        if older
+        else frozenset(),
+    )
+
+    found = always_on(energy, rows, week)
+
+    assert found.home.reason == reason
+    if older:
+        assert found.home.watts == pytest.approx(HOME)
+
+
+async def test_not_placed_is_at_most_with_a_meter_without_a_number(
+    hass: HomeAssistant, week: list[Day]
+) -> None:
+    """Test a meter without a number makes `not_placed` at most, never less.
+
+    `not_placed` is the home's always on beyond what the meters' always on
+    adds up to. A load added hour by hour never lowers a day's lowest hour,
+    so the meters' median with the heater is never below it without: the
+    difference with it is at most the one shown. The heater is lowest at
+    another hour than the rest, so the medians do not simply add up.
+    """
+    _ids, energy = await _home(hass)
+
+    def heater(day: int, hour: int) -> float:
+        """Return its kWh an hour: lowest at 15:00, not at 03:00 like the rest."""
+        return STEADY_LOWS[day] / 1000 if day >= 0 and hour == LOW_HOUR + 12 else 0.15
+
+    told = always_on_answer(
+        energy,
+        always_on(
+            energy,
+            _home_rows(week, sensor__heater_energy=_hours(week, heater)),
+            week,
+        ),
+        frozenset(),
+    )
+    short = always_on_answer(
+        energy,
+        always_on(
+            energy,
+            _home_rows(
+                week,
+                sensor__heater_energy=_hours(
+                    week, _missing(_steady(0.09), {0, 1, 2, 3})
+                ),
+            ),
+            week,
+        ),
+        frozenset(),
+    )
+
+    assert not told["not_placed_at_most"]
+    assert short["not_placed_at_most"]
+    assert short["placed_at_least"]
+    assert short["placed"] <= told["placed"]
+    assert short["not_placed"] >= told["not_placed"]
 
 
 async def test_rooms_placed_and_not_placed(
@@ -1318,13 +1429,32 @@ async def test_always_on_today(
     _ids, energy = await _home(hass)
     freezer.move_to(dt_util.start_of_local_day() + timedelta(hours=HOURS_TODAY))
 
-    first = async_always_on_kwh_today(hass, energy)
+    first = async_always_on_kwh_today(hass, energy, dt_util.start_of_local_day())
     await hass.async_block_till_done()
-    then = async_always_on_kwh_today(hass, energy)
+    then = async_always_on_kwh_today(hass, energy, dt_util.start_of_local_day())
 
     assert first is None
     assert len(asked) == 1
     assert then == HOME * HOURS_TODAY / 1000
+
+
+async def test_always_on_today_by_the_midnight_today_says(
+    hass: HomeAssistant, asked: list[WeekRows], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test midnight passing while Today was read: both speak of one day.
+
+    Today says it counts from yesterday's midnight: always on comes to that
+    whole day, not the few minutes of the new one.
+    """
+    _ = asked
+    _ids, energy = await _home(hass)
+    yesterday = dt_util.start_of_local_day(TODAY - timedelta(days=1))
+    freezer.move_to(dt_util.start_of_local_day(TODAY) + timedelta(minutes=5))
+
+    async_always_on_kwh_today(hass, energy, yesterday)
+    await hass.async_block_till_done()
+
+    assert async_always_on_kwh_today(hass, energy, yesterday) == HOME * A_DAY / 1000
 
 
 async def test_today_does_not_wait_for_a_slow_week(
@@ -1343,15 +1473,18 @@ async def test_today_does_not_wait_for_a_slow_week(
     monkeypatch.setattr(xray_always_on, "recorder_can_answer", lambda _hass: True)
     monkeypatch.setattr(xray_always_on, "async_ask_in_time", _ask)
 
-    assert async_always_on_kwh_today(hass, energy) is None
-    assert async_always_on_kwh_today(hass, energy) is None
+    assert async_always_on_kwh_today(hass, energy, dt_util.start_of_local_day()) is None
+    assert async_always_on_kwh_today(hass, energy, dt_util.start_of_local_day()) is None
     await asyncio.sleep(0)
 
     # One read under way, not one per ask.
     assert asked == [True]
     answer_now.set()
     await hass.async_block_till_done()
-    assert async_always_on_kwh_today(hass, energy) is not None
+    assert (
+        async_always_on_kwh_today(hass, energy, dt_util.start_of_local_day())
+        is not None
+    )
 
 
 async def test_today_with_a_week_that_fails(
@@ -1369,9 +1502,9 @@ async def test_today_with_a_week_that_fails(
     monkeypatch.setattr(xray_always_on, "recorder_can_answer", lambda _hass: True)
     monkeypatch.setattr(xray_always_on, "async_ask_in_time", _ask)
 
-    assert async_always_on_kwh_today(hass, energy) is None
+    assert async_always_on_kwh_today(hass, energy, dt_util.start_of_local_day()) is None
     await hass.async_block_till_done()
-    assert async_always_on_kwh_today(hass, energy) is None
+    assert async_always_on_kwh_today(hass, energy, dt_util.start_of_local_day()) is None
     await hass.async_block_till_done()
 
     assert len(asked) == TWICE
@@ -1462,7 +1595,7 @@ async def test_always_on_today_without_a_home(hass: HomeAssistant) -> None:
     """Test no number for the home: none for today either, not 0 kWh."""
     _ids, energy = await _home(hass)
 
-    assert async_always_on_kwh_today(hass, energy) is None
+    assert async_always_on_kwh_today(hass, energy, dt_util.start_of_local_day()) is None
 
 
 # The tool.

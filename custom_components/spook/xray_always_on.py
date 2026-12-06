@@ -343,6 +343,9 @@ class WeekRows:
     energy: Rows
     #: Yesterday's last hour is compiled: what is kept holds for the day.
     complete: bool
+    #: The energy statistics with a row before their first one asked for,
+    #: however long ago: not new, whatever days they miss.
+    older: frozenset[str] = frozenset()
 
 
 def week_asks(energy: EnergyMap) -> tuple[frozenset[str], frozenset[str]]:
@@ -366,33 +369,62 @@ def week_rows(
     From the day before the week: a row there says a meter is not new. Up
     to now, and only rows that are over: an import can write the hour going
     on. Run in the recorder's threads.
+
+    An energy statistic without a row that day may still be old, back from
+    a few days without rows. The recorder works out the first `change`
+    from the last `sum` before it, however long ago: asked for the `sum`
+    too, the two tell whether there was one, in the same question.
     """
     power_ids, energy_ids = asks
     start = dt_util.start_of_local_day(week[0].date - timedelta(days=1))
     over = now.timestamp()
 
-    def _read(statistic_ids: frozenset[str], units: dict[str, str], kind: str) -> Rows:
+    def _read(
+        statistic_ids: frozenset[str], units: dict[str, str], kinds: set[Any]
+    ) -> dict[str, list[Any]]:
         if not statistic_ids:
             return {}
         found = statistics_during_period(
-            hass, start, now, set(statistic_ids), "hour", units, {kind}
+            hass, start, now, set(statistic_ids), "hour", units, kinds
         )
         return {
+            statistic_id: [row for row in rows if row["end"] <= over]
+            for statistic_id, rows in found.items()
+        }
+
+    def _values(found: dict[str, list[Any]], kind: str) -> Rows:
+        return {
             statistic_id: {
-                row["start"]: row[kind]
-                for row in rows
-                if row.get(kind) is not None and row["end"] <= over
+                row["start"]: row[kind] for row in rows if row.get(kind) is not None
             }
             for statistic_id, rows in found.items()
         }
 
-    power = _read(power_ids, _IN_WATTS, "mean")
-    energy = _read(energy_ids, IN_KWH, "change")
+    power = _values(_read(power_ids, _IN_WATTS, {"mean"}), "mean")
+    energy_found = _read(energy_ids, IN_KWH, {"change", "sum"})
+    energy = _values(energy_found, "change")
     return WeekRows(
         power=power,
         energy=energy,
         complete=yesterday_compiled([*power.values(), *energy.values()], week[-1]),
+        older=frozenset(
+            statistic_id
+            for statistic_id, rows in energy_found.items()
+            if rows and _had_a_row_before(rows[0])
+        ),
     )
+
+
+def _had_a_row_before(row: Mapping[str, Any]) -> bool:
+    """Return whether a statistic had a row before this one, its first asked for.
+
+    Its `change` is its `sum` minus the last `sum` before it, which is 0
+    without one.
+    """
+    total, change = row.get("sum"), row.get("change")
+    if total is None or change is None:
+        return False
+    return not math.isclose(total, change, abs_tol=1e-9)
 
 
 def yesterday_compiled(
@@ -432,9 +464,9 @@ def _users(energy: EnergyMap) -> list[Meter]:
 
 
 def _covers_the_week(rows: Mapping[float, float], week: list[Day]) -> bool:
-    """Return whether statistics go from the week's first hour to yesterday."""
+    """Return whether statistics go from the week's first hour to yesterday's last."""
     return bool(rows) and (
-        min(rows) <= week[0].first_hour and max(rows) >= week[-1].start
+        min(rows) <= week[0].first_hour and max(rows) >= week[-1].last_hour
     )
 
 
@@ -464,7 +496,7 @@ def meter_series(meter: Meter, rows: WeekRows, week: list[Day]) -> Series:
         },
         energy=True,
         step=_step(changes, week),
-        first=min(changes, default=None),
+        first=None if meter.energy in rows.older else min(changes, default=None),
     )
 
 
@@ -508,7 +540,12 @@ def home_series(energy: EnergyMap, rows: WeekRows, week: list[Day]) -> HomeSerie
         if (step := _step(rows.energy.get(statistic_id, {}), week)) is not None
     ]
     series = Series(
-        energy=True, step=max(steps, default=None), first=min(hours, default=None)
+        energy=True,
+        step=max(steps, default=None),
+        # A source back from days without rows is no new home.
+        first=None
+        if any(statistic_id in rows.older for _part, statistic_id in parts)
+        else min(hours, default=None),
     )
     missing: set[str] = set()
     for start in hours:
@@ -1044,17 +1081,22 @@ async def async_always_on(hass: HomeAssistant, energy: EnergyMap) -> AlwaysOn:
 
 
 @callback
-def async_always_on_kwh_today(hass: HomeAssistant, energy: EnergyMap) -> float | None:
+def async_always_on_kwh_today(
+    hass: HomeAssistant, energy: EnergyMap, since: datetime
+) -> float | None:
     """Return what always on came to since midnight, in kWh.
 
-    Its watts times the hours since local midnight. None when the home has
-    no number, and while the week is not read yet: today never waits for
-    it. Then the read starts, so a later ask has it.
+    `since` is the midnight Today reports, so both speak of one day, even
+    when midnight passed while Today was read. Its watts, from the week
+    before that day, times the hours since it, up to the day's end. None
+    when the home has no number, and while the week is not read yet: today
+    never waits for it. Then the read starts, so a later ask has it.
     """
     if not energy.set_up:
         return None
 
-    week = week_before(dt_util.as_local(dt_util.utcnow()).date())
+    day = dt_util.as_local(since).date()
+    week = week_before(day)
     rows = async_get_always_on_rows(hass).async_kept_or_read(energy, week)
     if rows is None:
         return None
@@ -1063,7 +1105,8 @@ def async_always_on_kwh_today(hass: HomeAssistant, energy: EnergyMap) -> float |
     if found.home.watts is None:
         return None
 
-    hours = (dt_util.utcnow() - dt_util.start_of_local_day()).total_seconds() / 3600
+    end = min(dt_util.utcnow(), dt_util.start_of_local_day(day + timedelta(days=1)))
+    hours = (end - since).total_seconds() / 3600
     return round(found.home.watts * hours / 1000, 3)
 
 

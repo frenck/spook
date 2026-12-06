@@ -86,6 +86,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             msg["id"],
             {
                 **today_answer(energy, today),
-                "always_on_kwh": async_always_on_kwh_today(hass, energy),
+                "always_on_kwh": async_always_on_kwh_today(hass, energy, today.since),
             },
         )
