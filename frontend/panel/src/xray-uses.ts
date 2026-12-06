@@ -156,9 +156,13 @@ export const readUses = (
   const iconOf = (id: string): Icon => {
     const own = devices.get(id);
     const parts = own ? [own, ...(twinsOf.get(id) ?? [])] : [];
+    // The domain and its device class from the same part: a motion sensor
+    // stays one.
+    const typed = parts.find((part) => part.domain !== null);
     return deviceIcon({
       kind: parts.some((part) => part.kind === "hub") ? "hub" : "device",
-      domain: parts.find((part) => part.domain !== null)?.domain ?? null,
+      domain: typed?.domain ?? null,
+      device_class: typed?.device_class ?? null,
     });
   };
 

@@ -6,6 +6,7 @@ import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
 import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
+import { deviceIcon } from "../src/xray-area-icons";
 import { LOTS, readUses, useMarkOf } from "../src/xray-uses";
 import {
   ghostSentence,
@@ -137,6 +138,40 @@ describe("readUses", () => {
 
     expect(hub.things.get("bridge")!.icon).not.toBe(
       plain.things.get("bridge")!.icon,
+    );
+  });
+
+  it("keeps the device class of a thing for its icon, like the focus page", () => {
+    const overview = xrayOverview({
+      areas: [
+        {
+          id: "hall",
+          name: "Hall",
+          floor: null,
+          icon: null,
+          devices: ["motion", "door"],
+        },
+      ],
+      devices: [
+        device("motion", { domain: "binary_sensor", device_class: "motion" }),
+        device("door", { domain: "binary_sensor", device_class: "door" }),
+      ],
+    });
+    const reading = readUses(readHome(overview), overview, counts());
+
+    expect(reading.things.get("motion")!.icon).toBe(
+      deviceIcon({
+        kind: "device",
+        domain: "binary_sensor",
+        device_class: "motion",
+      }),
+    );
+    expect(reading.things.get("door")!.icon).toBe(
+      deviceIcon({
+        kind: "device",
+        domain: "binary_sensor",
+        device_class: "door",
+      }),
     );
   });
 
