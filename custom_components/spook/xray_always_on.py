@@ -32,13 +32,14 @@ from __future__ import annotations
 
 import asyncio
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
+import math
 from statistics import median
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.recorder.statistics import statistics_during_period
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
@@ -52,7 +53,12 @@ from .recorder_questions import (
     async_ask_in_time,
     recorder_can_answer,
 )
-from .settings import async_get_settings
+from .settings import (
+    SIGNAL_EXCLUSION_LABEL_CHANGED,
+    SIGNAL_EXCLUSIONS_CHANGED,
+    async_get_settings,
+)
+from .xray import async_get_xray
 from .xray_energy import (
     AN_HOUR,
     IN_KWH,
@@ -73,6 +79,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from homeassistant.core import CALLBACK_TYPE
+
+    from .settings import ExclusionKind
 
 DATA_XRAY_ALWAYS_ON: HassKey[AlwaysOnRows] = HassKey("spook_xray_always_on")
 
@@ -127,6 +135,11 @@ COARSE_STEP: Final = 10.0
 # An answer that may change once yesterday's last hour is compiled is kept
 # this long only.
 _KEEP_UNFINISHED: Final = timedelta(minutes=10)
+# How long into the day a late statistic is waited for. A pick: a meter
+# that stopped yesterday afternoon never sends its last hour, and must not
+# have the recorder asked every ten minutes all day. Past it, what is there
+# is kept for the day, and a day it misses does not count.
+_WAIT_FOR_LATE: Final = timedelta(hours=6)
 
 _IN_WATTS: Final = {"power": "W"}
 
@@ -141,8 +154,13 @@ class Day:
 
     @property
     def hours(self) -> int:
-        """Return the rows a full day has: 23 or 25 on a clock change."""
-        return round((self.end - self.start) / AN_HOUR)
+        """Return the rows a full day has: 23 or 25 on a clock change.
+
+        Counted by the rows that start in it, not by its length: on Lord
+        Howe Island the clocks move half an hour, and a day of 24.5 hours
+        has 25 rows starting in it.
+        """
+        return math.ceil((self.end - self.first_hour) / AN_HOUR)
 
     @property
     def first_hour(self) -> float:
@@ -363,21 +381,42 @@ def week_rows(
 
     power = _read(power_ids, _IN_WATTS, "mean")
     energy = _read(energy_ids, IN_KWH, "change")
-    last = max(
-        (start for rows in (*power.values(), *energy.values()) for start in rows),
-        default=None,
-    )
     return WeekRows(
         power=power,
         energy=energy,
-        complete=last is not None and last >= week[-1].end - AN_HOUR,
+        complete=yesterday_compiled([*power.values(), *energy.values()], week[-1]),
     )
 
 
+def yesterday_compiled(
+    streams: Iterable[Mapping[float, float]], yesterday: Day
+) -> bool:
+    """Return whether every statistic that spoke yesterday has its last hour.
+
+    Each on its own: a power sensor that is current says nothing of an
+    imported energy statistic that is late. A statistic without a row
+    yesterday is not waited for: a meter that is dead never compiles.
+    """
+    spoke = [
+        rows
+        for rows in streams
+        if any(yesterday.start <= start < yesterday.end for start in rows)
+    ]
+    return bool(spoke) and all(max(rows) >= yesterday.end - AN_HOUR for rows in spoke)
+
+
 def _users(energy: EnergyMap) -> list[Meter]:
-    """Return the meters that use: every one, but a source's statistic."""
+    """Return the meters that use: every one, but a source's statistic.
+
+    Each reading is judged by itself, the way Now and Today tell it: a
+    meter with a source's power sensor, like the grid's, keeps its own
+    energy, but not that power. It gives or takes, it is not what the
+    meter used.
+    """
     return [
-        meter
+        replace(meter, power=None)
+        if meter.power is not None and of_a_source(energy, meter.power)
+        else meter
         for meter in energy.meters.values()
         if not of_a_source(energy, meter.energy)
     ]
@@ -645,14 +684,16 @@ def _place_each_hour(
             _note_hour(by_room[area_id], added, start)
 
     # A day a meter went down does not count for it, so neither for what it
-    # is in: its own room, the room of the meter above, and the total.
+    # is in: its own room, and the room of the meter above. The total only
+    # adds the meters at the top: one below is inside one of those already.
     by_energy = {meter.energy: meter for meter in taking_part}
     for meter in taking_part:
         went_down = series[meter.energy].went_down
-        total.went_down |= went_down
         by_room[meter.area_id].went_down |= went_down
         if (parent := by_energy.get(part_of[meter.energy] or "")) is not None:
             by_room[parent.area_id].went_down |= went_down
+        else:
+            total.went_down |= went_down
 
     return total, by_room
 
@@ -775,9 +816,10 @@ class AlwaysOnRows:
 
     The lowest hours only change when a day completes. So the recorder is
     asked once a day: again after midnight once yesterday's last hour is
-    compiled, and every ten minutes until it is. Asked again when the energy
-    settings are saved. A meter that changes, or a time zone, is another
-    question, and so asked again too.
+    compiled for every statistic that spoke yesterday, and every ten
+    minutes until it is, up to six in the morning. Asked again when the
+    energy settings are saved. A meter that changes, or a time zone, is
+    another question, and so asked again too.
 
     One read at a time per question: who asks while it runs waits for the
     same read, and hears the same answer, or the same failure. A failure is
@@ -792,27 +834,71 @@ class AlwaysOnRows:
         # Counts the times what was kept was forgotten. A read that started
         # before that answers its waiters, but is not kept.
         self._forgotten = 0
-        self._unsubscribe: CALLBACK_TYPE | None = None
+        self._unsubscribe: list[CALLBACK_TYPE] = []
 
     @callback
     def async_start(self) -> None:
-        """Forget what was kept when the energy settings are saved."""
-        self._unsubscribe = async_dispatcher_connect(
-            self.hass, SIGNAL_ENERGY_SETTINGS_SAVED, self.async_forget
-        )
+        """Forget what was kept when the energy settings are saved.
+
+        And tick when what is meant to be on changes by Spook's skip list or
+        its label: the same tick as somebody saying a device is meant on.
+        """
+        hass = self.hass
+        self._unsubscribe = [
+            async_dispatcher_connect(
+                hass, SIGNAL_ENERGY_SETTINGS_SAVED, self.async_forget
+            ),
+            async_dispatcher_connect(
+                hass, SIGNAL_EXCLUSIONS_CHANGED, self._async_skip_list_changed
+            ),
+            async_dispatcher_connect(
+                hass, SIGNAL_EXCLUSION_LABEL_CHANGED, self._async_meant_on_changed
+            ),
+            hass.bus.async_listen(
+                dr.EVENT_DEVICE_REGISTRY_UPDATED,
+                self._async_meant_on_changed,
+                event_filter=self._spooks_label_moved,
+            ),
+        ]
 
     @callback
     def async_stop(self) -> None:
         """Stop, for Spook going."""
-        if self._unsubscribe is not None:
-            self._unsubscribe()
-            self._unsubscribe = None
+        for unsubscribe in self._unsubscribe:
+            unsubscribe()
+        self._unsubscribe = []
         self.async_forget()
         for reading in self._reading.values():
             reading.cancel()
         self._reading = {}
         if self.hass.data.get(DATA_XRAY_ALWAYS_ON) is self:
             del self.hass.data[DATA_XRAY_ALWAYS_ON]
+
+    @callback
+    def _async_skip_list_changed(self, kind: ExclusionKind) -> None:
+        """Tick for a device on Spook's skip list, or off it."""
+        if kind == "device":
+            self._async_meant_on_changed()
+
+    @callback
+    def _spooks_label_moved(
+        self, event_data: dr.EventDeviceRegistryUpdatedData
+    ) -> bool:
+        """Return whether a device got Spook's label, or lost it."""
+        if event_data["action"] != "update" or "labels" not in event_data["changes"]:
+            return False
+        if (label_id := async_label_id(self.hass)) is None:
+            return False
+
+        device = dr.async_get(self.hass).async_get(event_data["device_id"])
+        had = label_id in event_data["changes"]["labels"]
+        has = device is not None and label_id in device.labels
+        return had != has
+
+    @callback
+    def _async_meant_on_changed(self, _: Event | str | None = None) -> None:
+        """Tick: what is meant to be on may have changed, so the order too."""
+        async_get_xray(self.hass).async_note_energy_changed(())
 
     @callback
     def async_forget(self) -> None:
@@ -900,10 +986,11 @@ class AlwaysOnRows:
 
         # Forgotten while it read: it answers who waited, and is not kept.
         if key[-1] == self._forgotten:
+            waited = now.timestamp() >= week[-1].end + _WAIT_FOR_LATE.total_seconds()
             self._kept = _Kept(
                 key=key[:-1],
                 rows=rows,
-                until=None if rows.complete else now + _KEEP_UNFINISHED,
+                until=None if rows.complete or waited else now + _KEEP_UNFINISHED,
             )
         return rows
 

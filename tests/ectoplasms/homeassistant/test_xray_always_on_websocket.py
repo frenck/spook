@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 ALWAYS_ON = "spook/xray/always_on"
-MEANT = "spook/xray/always_on/meant"
+MEANT = "spook/xray/always_on_meant"
 ENERGY_TODAY = "spook/xray/energy_today"
 SUBSCRIBE = "spook/xray/subscribe"
 

@@ -26,7 +26,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     For administrators only, like X-ray itself.
     """
 
-    command = "spook/xray/always_on/meant"
+    command = "spook/xray/always_on_meant"
     admin_only = True
     schema = {
         vol.Required("device_id"): str,

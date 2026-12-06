@@ -60,7 +60,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         `devices` are the devices with a counted meter, by the device they
         stand for: biggest first, then the ones `meant_on` after. Meant to
-        be on is somebody's call (`spook/xray/always_on/meant`), or the
+        be on is somebody's call (`spook/xray/always_on_meant`), or the
         device is on Spook's skip list or has Spook's label. Ask again on a
         tick of `spook/xray/subscribe` that says `energy`.
         """

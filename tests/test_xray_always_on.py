@@ -10,8 +10,10 @@ says is tested in `test_xray_always_on_recorder`. The home is
 from __future__ import annotations
 
 import asyncio
+import copy
 from dataclasses import replace
 from datetime import date, timedelta
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import Context
@@ -52,10 +54,13 @@ from custom_components.spook.xray_always_on import (
     always_on_answer,
     async_always_on,
     async_always_on_kwh_today,
+    async_get_always_on_rows,
     async_meant_on,
     judge,
     meter_series,
+    week_asks,
     week_before,
+    yesterday_compiled,
 )
 from custom_components.spook.xray_energy import (
     DATA_XRAY_ENERGY,
@@ -392,6 +397,30 @@ async def test_too_new_half_an_hour_off(hass: HomeAssistant, freezer: Any) -> No
     assert answer.from_ == week[2].date + timedelta(days=7)
 
 
+@pytest.mark.parametrize(
+    ("today", "hours"),
+    [(date(2026, 4, 8), LONG_DAY), (date(2026, 10, 7), SHORT_DAY)],
+)
+async def test_a_clock_change_of_half_an_hour(
+    hass: HomeAssistant, freezer: Any, today: date, hours: int
+) -> None:
+    """Test Lord Howe Island, whose clocks move half an hour.
+
+    The day they go back is 24.5 hours long and has 25 rows starting in it,
+    the day they go forward is 23.5 hours long and has 23. Each is full
+    with all of them, and not full with one missing.
+    """
+    week = await _week_in(hass, freezer, "Australia/Lord_Howe", today)
+    assert week[4].hours == hours
+
+    full = judge(Series(watts=_hours(week, _with_low(STEADY_LOWS))), week)
+    one_missing = _missing(_with_low(STEADY_LOWS), {4})
+    short = judge(Series(watts=_hours(week, one_missing)), week)
+
+    assert full.lows == STEADY_LOWS
+    assert short.lows[4] is None
+
+
 async def _week_in(
     hass: HomeAssistant, freezer: Any, zone: str, today: date
 ) -> list[Day]:
@@ -416,6 +445,31 @@ async def test_power_when_it_covers_the_week(
 
     assert not series.energy
     assert judge(series, week).watts == WATTS["sensor.washer_power"]
+
+
+async def test_a_sources_power_is_not_what_a_meter_used(
+    hass: HomeAssistant, week: list[Day]
+) -> None:
+    """Test a meter naming the grid's power sensor keeps its own energy.
+
+    The heater's settings give the grid's power as its power: that gives
+    and takes for the whole home. Each reading is judged by itself, so the
+    heater is its energy, and the grid's power is never asked for.
+    """
+    async_set_up_home(hass)
+    preferences = copy.deepcopy(PREFERENCES)
+    for device in preferences["device_consumption"]:
+        if device["stat_consumption"] == "sensor.heater_energy":
+            device["stat_rate"] = "sensor.grid_power"
+    await async_set_energy_settings(hass, preferences)
+    energy = await async_get_xray_energy(hass).async_map()
+    rows = _home_rows(week, sensor__grid_power=_hours(week, _steady(400.0)))
+
+    found = always_on(energy, rows, week)
+
+    assert "sensor.grid_power" not in week_asks(energy)[0]
+    assert found.meters["sensor.heater_energy"].watts == WATTS["sensor.heater_energy"]
+    assert found.placed.watts == PLACED
 
 
 async def test_energy_when_power_is_new(hass: HomeAssistant, week: list[Day]) -> None:
@@ -574,6 +628,36 @@ async def test_a_day_that_went_down_does_not_count(
     assert twice.lows[6] is None
     # Seven full days, three of them went down: that, not gaps.
     assert three_times.reason == REASON_GOES_DOWN
+
+
+async def test_a_meter_below_going_down_leaves_the_total(
+    hass: HomeAssistant, week: list[Day]
+) -> None:
+    """Test a meter below another going down keeps its days in the total.
+
+    The fridge goes down on two days, the dishwasher on two others: each
+    has five days left. The total adds the kitchen group above them, which
+    went down on none, so it keeps all seven. Their rooms lose those days.
+    """
+    _ids, energy = await _home(hass)
+
+    def down_on(days: set[int], kwh: float) -> Value:
+        return lambda day, hour: -0.01 if day in days and hour == GAP_HOUR else kwh
+
+    rows = _home_rows(
+        week,
+        sensor__fridge_energy=_hours(week, down_on({0, 1}, 0.02)),
+        sensor__dishwasher_power={},
+        sensor__dishwasher_energy=_hours(week, down_on({2, 3}, 0.03)),
+    )
+
+    found = always_on(energy, rows, week)
+
+    assert found.meters["sensor.fridge_energy"].watts is not None
+    assert found.meters["sensor.dishwasher_energy"].watts is not None
+    assert found.placed.reason is None
+    assert found.placed.watts == PLACED
+    assert all(low is not None for low in found.placed.lows)
 
 
 # The home, its rooms and its devices.
@@ -935,6 +1019,55 @@ async def test_on_the_skip_list_is_meant_on(hass: HomeAssistant) -> None:
     assert ids["Dishwasher"] not in meant
 
 
+async def test_the_skip_list_and_spooks_label_tick(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a change of what Spook skips ticks energy, like saying meant on.
+
+    A device on the skip list or off it, Spook's label set, and a device
+    getting that label or losing it. Another kind on the skip list, or
+    another label on a device, is not meant on: no tick. Stopped, nothing.
+    """
+    ids = async_set_up_home(hass)
+    ticks: list[tuple[str | None, ...]] = []
+
+    xray = SimpleNamespace(
+        async_note_energy_changed=lambda areas: ticks.append(tuple(areas))
+    )
+    monkeypatch.setattr(xray_always_on, "async_get_xray", lambda _hass: xray)
+    kept = async_get_always_on_rows(hass)
+    settings = async_get_settings(hass)
+    devices = dr.async_get(hass)
+    labels = lr.async_get(hass)
+
+    settings.async_add_exclusion("device", ids["Kitchen group"])
+    assert len(ticks) == 1
+    settings.async_add_exclusion("entity", "sensor.dishwasher_power")
+    assert len(ticks) == 1
+
+    spooks = labels.async_create("Spook skips")
+    other = labels.async_create("Kitchen")
+    settings.async_set_exclusion_label_id(spooks.label_id)
+    assert len(ticks) == TWICE
+
+    devices.async_update_device(ids["Washing machine"], labels={other.label_id})
+    await hass.async_block_till_done()
+    assert len(ticks) == TWICE
+
+    devices.async_update_device(
+        ids["Washing machine"], labels={other.label_id, spooks.label_id}
+    )
+    await hass.async_block_till_done()
+    devices.async_update_device(ids["Washing machine"], labels=set())
+    await hass.async_block_till_done()
+    assert len(ticks) == TWICE + 2
+    assert set(ticks) == {()}
+
+    kept.async_stop()
+    settings.async_add_exclusion("device", ids["Dishwasher"])
+    assert len(ticks) == TWICE + 2
+
+
 async def test_a_removed_device_is_forgotten(hass: HomeAssistant) -> None:
     """Test a device meant to be on leaves the list once it is removed."""
     ids = async_set_up_home(hass)
@@ -997,6 +1130,7 @@ async def test_asked_again_until_yesterday_is_compiled(
     """Test a week without yesterday's last hour is kept ten minutes only."""
     _ids, energy = await _home(hass)
     hass.data["_answers"]["complete"] = False
+    freezer.move_to(dt_util.start_of_local_day(TODAY) + timedelta(hours=1))
 
     await async_always_on(hass, energy)
     freezer.tick(timedelta(minutes=9))
@@ -1006,6 +1140,45 @@ async def test_asked_again_until_yesterday_is_compiled(
     freezer.tick(timedelta(minutes=2))
     await async_always_on(hass, energy)
     assert len(asked) == TWICE
+
+
+async def test_a_late_hour_is_not_waited_for_all_day(
+    hass: HomeAssistant, asked: list[WeekRows], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a week still without yesterday's last hour at six is kept the day.
+
+    A meter that stopped yesterday afternoon never sends its last hour: the
+    recorder is not asked every ten minutes until midnight for it.
+    """
+    _ids, energy = await _home(hass)
+    hass.data["_answers"]["complete"] = False
+    freezer.move_to(dt_util.start_of_local_day(TODAY) + timedelta(hours=6))
+
+    await async_always_on(hass, energy)
+    freezer.tick(timedelta(hours=1))
+    await async_always_on(hass, energy)
+
+    assert len(asked) == 1
+
+
+def test_yesterday_compiled_for_each_statistic(week: list[Day]) -> None:
+    """Test yesterday is compiled only once every statistic has its last hour.
+
+    A power sensor that is current says nothing of an imported energy
+    statistic that is late. A statistic silent all of yesterday is dead,
+    not late, and is not waited for.
+    """
+    yesterday = week[-1]
+    current = _hours(week, _steady(5.0))
+    late = {
+        start: kwh for start, kwh in current.items() if start < yesterday.end - 3600
+    }
+    dead = {start: kwh for start, kwh in current.items() if start < yesterday.start}
+
+    assert yesterday_compiled([current], yesterday)
+    assert not yesterday_compiled([current, late], yesterday)
+    assert yesterday_compiled([current, dead], yesterday)
+    assert not yesterday_compiled([dead], yesterday)
 
 
 async def test_asked_again_for_settings_saved(
