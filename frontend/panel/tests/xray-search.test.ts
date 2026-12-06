@@ -131,8 +131,36 @@ describe("Searching the home", () => {
     expect(searchHome(home, "   ")).toEqual({
       areas: [],
       devices: [],
-      total: { areas: 0, devices: 0 },
+      places: [],
+      total: { areas: 0, devices: 0, places: 0 },
     });
+  });
+
+  it("finds automations and scripts by name, and asks for them only when typed", () => {
+    const places = vi.fn(() => [
+      {
+        kind: "automation" as const,
+        id: "automation.goodnight",
+        name: "Goodnight",
+      },
+      {
+        kind: "script" as const,
+        id: "script.night_lights",
+        name: "Night lights",
+      },
+      { kind: "automation" as const, id: "automation.wake", name: "Wake up" },
+    ]);
+
+    expect(searchHome(home, "", places).places).toEqual([]);
+    expect(places).not.toHaveBeenCalled();
+
+    const found = searchHome(home, "night", places);
+    expect(found.places.map((each) => each.place.id)).toEqual([
+      "script.night_lights",
+      "automation.goodnight",
+    ]);
+    expect(found.places[0]!.path).toBe("/xray/place/script.night_lights");
+    expect(found.total.places).toBe(2);
   });
 
   it("does not mind case or accents, either way", () => {

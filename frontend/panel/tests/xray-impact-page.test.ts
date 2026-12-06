@@ -212,15 +212,69 @@ describe("one device under the Who uses it lens", () => {
     );
   });
 
-  it("links a place into Home Assistant only where it can be changed", async () => {
+  it("opens an automation on its own page in X-ray, the lens and view kept", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
 
+    // Its editor is a button on that page, not this row.
     const night = wrapper.find("[data-xray-impact-place=night]");
     expect(night.element.tagName).toBe("A");
-    expect(night.attributes("href")).toBe("/config/automation/edit/night");
-    // No page to change it on: plain text, never a link to nowhere.
-    expect(wrapper.find("[data-xray-impact-place=odd]").element.tagName).toBe(
+    expect(night.attributes("href")).toContain("/xray/place/night");
+    expect(night.attributes("href")).toContain("lens=who_uses");
+    expect(night.attributes("href")).toContain("view=list");
+    // Also one without an editor: its page in X-ray is there all the same.
+    expect(
+      wrapper.find("[data-xray-impact-place=odd]").attributes("href"),
+    ).toContain("/xray/place/odd");
+  });
+
+  it("opens a script on its own page in X-ray", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(
+      wrapper.find("[data-xray-impact-place=path]").attributes("href"),
+    ).toContain("/xray/place/path");
+  });
+
+  it("keeps a scene, group or dashboard going to Home Assistant", async () => {
+    const { hass, state } = home();
+    state.xrayImpact.uses.scene = [
+      place("evening", {
+        device: true,
+        edit_url: "/config/scene/edit/evening",
+      }),
+    ];
+    state.xrayImpact.uses.group = [
+      place("motions", { device: true, edit_url: "/config/helpers" }),
+    ];
+    state.xrayImpact.uses.dashboard = [
+      place("home", {
+        roles: ["shows"],
+        device: true,
+        edit_url: "/home/0?edit=1",
+      }),
+    ];
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(
+      wrapper.find("[data-xray-impact-place=evening]").attributes("href"),
+    ).toBe("/config/scene/edit/evening");
+    expect(
+      wrapper.find("[data-xray-impact-place=motions]").attributes("href"),
+    ).toBe("/config/helpers");
+    expect(
+      wrapper.find("[data-xray-impact-place=home]").attributes("href"),
+    ).toBe("/home/0?edit=1");
+  });
+
+  it("keeps a place without a page in Home Assistant as plain text", async () => {
+    const { hass, state } = home();
+    state.xrayImpact.uses.template = [place("sum", { device: true })];
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    // Never a link to nowhere.
+    expect(wrapper.find("[data-xray-impact-place=sum]").element.tagName).toBe(
       "DIV",
     );
   });

@@ -64,7 +64,9 @@ class SpookTool(AbstractSpookTool):
         "names, the devices those belong to or that it names itself, the "
         "areas, floors and labels it targets with the devices those reach, "
         "and the hubs all of those connect through, like a Zigbee "
-        "coordinator, with how many of its devices lean on each. Through an "
+        "coordinator, with how many of its devices lean on each, and per "
+        "device the `hubs` it connects through, nearest first, by device "
+        "ID: empty when it hangs on nothing. Through an "
         "area, floor or label it touches only what its steps can: a moisture "
         "trigger on the kitchen touches the moisture sensors there, not the "
         "lamps. A device "
@@ -133,6 +135,7 @@ class SpookTool(AbstractSpookTool):
                 **device_row(model, device_id),
                 "how": [_how(way) for way in reached["how"]],
                 "roles": reached["roles"],
+                "hubs": reached["hubs"],
             }
             for device_id, reached in sorted(
                 reach["devices"].items(),

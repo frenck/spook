@@ -1,0 +1,135 @@
+/*
+ * One automation or script under the Who uses it lens: an icon per thing it
+ * touches, a mark per role on its corner. Never by colour alone: each mark
+ * has its own icon. A room it does not come to is faded, never gone. Sizes
+ * as in `xray-place-layout.ts`.
+ */
+
+.xray-place-tile:not([data-faded]) {
+  border-color: color-mix(
+    in oklab,
+    var(--xray-primary) 55%,
+    var(--xray-border)
+  );
+  box-shadow: 0 0 0 1px
+    color-mix(in oklab, var(--xray-primary) 35%, transparent);
+}
+
+.xray-place-tile[data-faded] {
+  background: color-mix(in oklab, var(--xray-panel) 45%, transparent);
+  box-shadow: none;
+}
+
+.xray-place-tile[data-faded] > * {
+  opacity: 0.6;
+}
+
+/* Switched off, or not loaded: what it names, quieter. Nothing happens now. */
+[data-xray-place][data-off] .xray-place-tile:not([data-faded]) {
+  box-shadow: none;
+  border-color: var(--xray-border-2);
+}
+
+[data-xray-place][data-off] .xray-place-chip {
+  opacity: 0.7;
+}
+
+/* Text in the house is never under 13 px, so 12 on the screen at rest. */
+.xray-place-say {
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.xray-place-chip {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--xray-tile);
+  border: 1px solid var(--xray-border-2);
+  color: var(--xray-text);
+}
+
+.xray-place-chip:hover,
+.xray-place-chip:focus-visible {
+  outline: none;
+  border-color: var(--xray-primary);
+  color: var(--xray-primary);
+}
+
+/* Through a room, floor or label: not by name. */
+.xray-place-chip[data-stepped] {
+  border-style: dashed;
+}
+
+.xray-place-marks {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  display: flex;
+  gap: 1px;
+}
+
+.xray-place-mark {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--xray-panel);
+}
+
+.xray-place-mark[data-role="starts"] {
+  background: var(--xray-primary);
+  color: var(--xray-panel);
+}
+
+.xray-place-mark[data-role="checks"] {
+  background: var(--xray-panel);
+  color: var(--xray-text);
+  border-color: var(--xray-border-2);
+}
+
+.xray-place-mark[data-role="does"] {
+  background: var(--xray-highlighted);
+  color: var(--xray-panel);
+}
+
+/* With a readable picture, its small words grow to what reads at rest. */
+.xray-canvas[data-readable]
+  :is(.xray-rail, .xray-rail small, .xray-head small, [data-xray-small]) {
+  font-size: 13px;
+}
+
+/*
+ * No room yet as a room of its own: lit with what it touches there, faded
+ * when it touches none of them. No link, so no glow under the pointer.
+ */
+section.xray-corner:hover {
+  border-style: dashed;
+  border-color: var(--xray-border-2);
+  box-shadow: none;
+  background: color-mix(in oklab, var(--xray-panel) 55%, transparent);
+}
+
+section.xray-corner:not([data-faded]) {
+  border-color: color-mix(
+    in oklab,
+    var(--xray-primary) 55%,
+    var(--xray-border)
+  );
+}
+
+section.xray-corner[data-faded] > * {
+  opacity: 0.6;
+}
+
+/* Cut in two by the edge of the picture at rest: a room whole or not at all. */
+.xray-canvas[data-readable] [data-beyond] {
+  visibility: hidden;
+}

@@ -156,6 +156,9 @@ async def test_reach_of_an_automation(
     assert result.data["automation"]["id"] == "automation.upstairs"
     devices = {row["id"]: row["how"] for row in result.data["devices"]["devices"]}
     assert devices[home["lamp"]] == [f"through floor {home['upstairs']}"]
+    hubs = {row["id"]: row["hubs"] for row in result.data["devices"]["devices"]}
+    assert hubs[home["sensor"]] == [home["router"], home["coordinator"]]
+    assert hubs[home["coordinator"]] == []
     assert [hub["id"] for hub in result.data["hubs"]] == [
         home["coordinator"],
         home["router"],

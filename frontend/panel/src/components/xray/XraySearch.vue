@@ -34,7 +34,7 @@ import { useStrings } from "../../composables/strings";
 import { useFollowedXrayOverview } from "../../composables/xray";
 import { useHass } from "../../hass";
 import { readHome } from "../../xray";
-import { searchHome, SHOWN, type Found } from "../../xray-search";
+import { placesOf, searchHome, SHOWN, type Found } from "../../xray-search";
 import SpookGhost from "../SpookGhost.vue";
 
 withDefaults(
@@ -98,12 +98,20 @@ const home = computed(() =>
   overview.value ? readHome(overview.value) : undefined,
 );
 const findings = computed(() =>
-  home.value ? searchHome(home.value, query.value) : undefined,
+  home.value
+    ? searchHome(home.value, query.value, () => placesOf(hass.value.states))
+    : undefined,
 );
 
 /** What the list offers, in the order the arrow keys walk it. */
 const options = computed((): Found[] =>
-  findings.value ? [...findings.value.areas, ...findings.value.devices] : [],
+  findings.value
+    ? [
+        ...findings.value.areas,
+        ...findings.value.devices,
+        ...findings.value.places,
+      ]
+    : [],
 );
 
 const typed = computed(() => query.value.trim() !== "");
@@ -247,6 +255,9 @@ const whereOf = (found: Found): string => {
   if (found.kind === "area") {
     return found.floor ?? "";
   }
+  if (found.kind === "place") {
+    return t(`xray.uses.place.kind.${found.place.kind}`);
+  }
   if (found.area === null) {
     return t("xray.search.no_room");
   }
@@ -255,7 +266,7 @@ const whereOf = (found: Found): string => {
 
 /** What a device is doing, when that needs a look. */
 const tagOf = (found: Found) => {
-  if (found.kind === "area") {
+  if (found.kind !== "device") {
     return undefined;
   }
 
@@ -311,6 +322,14 @@ const groups = computed(() => {
       shown: SHOWN.devices,
       start: found.areas.length,
     },
+    {
+      key: "places",
+      title: t("xray.search.places"),
+      items: found.places,
+      total: found.total.places,
+      shown: SHOWN.places,
+      start: found.areas.length + found.devices.length,
+    },
   ].filter((group) => group.items.length > 0);
 });
 
@@ -326,9 +345,16 @@ const heard = computed(() => {
     return failed.value ? t("xray.problems.failed") : t("xray.loading");
   }
   const { total } = findings.value;
-  return total.areas + total.devices === 0
-    ? t("xray.search.none_title")
-    : t("xray.search.found", { areas: total.areas, devices: total.devices });
+  if (total.areas + total.devices + total.places === 0) {
+    return t("xray.search.none_title");
+  }
+  return total.places === 0
+    ? t("xray.search.found", { areas: total.areas, devices: total.devices })
+    : t("xray.search.found_places", {
+        areas: total.areas,
+        devices: total.devices,
+        places: total.places,
+      });
 });
 </script>
 
@@ -441,6 +467,15 @@ const heard = computed(() => {
             <UIcon
               v-if="found.kind === 'area'"
               :name="areaIcon(found.icon)"
+              class="size-4.5 shrink-0 text-muted"
+            />
+            <UIcon
+              v-else-if="found.kind === 'place'"
+              :name="
+                found.place.kind === 'automation'
+                  ? 'i-mdi-robot-outline'
+                  : 'i-mdi-script-text-outline'
+              "
               class="size-4.5 shrink-0 text-muted"
             />
             <span v-else class="xray-search-dot" aria-hidden="true">

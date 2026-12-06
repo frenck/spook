@@ -8973,19 +8973,21 @@
       },
       "search": {
         "label": "Search your home",
-        "placeholder": "Find a device or room",
+        "placeholder": "Find a device, room or automation",
         "rooms": "Rooms",
         "devices": "Devices",
         "no_room": "No room yet",
         "found": "Rooms: {areas}. Devices: {devices}.",
         "more": "The first {shown} of {total}. Type more to narrow it down.",
         "none_title": "Nothing here by that name.",
-        "none_text": "Not even a ghost of one. I look at the names of your devices and rooms, and the floors they are on.",
+        "none_text": "Not even a ghost of one. I look at the names of your devices and rooms, the floors they are on, and your automations and scripts.",
         "keys": {
           "move": "move",
           "open": "open",
           "close": "close"
-        }
+        },
+        "places": "Automations and scripts",
+        "found_places": "Rooms: {areas}. Devices: {devices}. Automations and scripts: {places}."
       },
       "connections": {
         "protocols": {
@@ -9669,6 +9671,88 @@
           "not_behind_unnamed": "A network without a name",
           "how_title": "How I count.",
           "how": "A device is behind {device} when its way home ends there. A place leans on it when it names one of those devices. I only show: nothing here changes your home."
+        },
+        "place": {
+          "kind": {
+            "automation": "Automation",
+            "script": "Script"
+          },
+          "ran": "Ran: {when}",
+          "never_ran": "Never ran",
+          "lead": {
+            "ok": "This is what it reaches, by what I can read.",
+            "switched_off": "It is switched off: nothing here happens now. This is what it names.",
+            "failed_to_load": "Home Assistant could not load it. This is what I could read of it.",
+            "disabled": "Its integration is disabled. This is what it names."
+          },
+          "not_found": "No automation or script by this name now. It may be gone, or disabled.",
+          "canvas_label": "{name}, and what it reaches",
+          "list_label": "What {name} reaches, room by room",
+          "when": "When",
+          "and_if": "And if",
+          "then": "Then",
+          "nothing_starts": "Nothing I can name.",
+          "devices": "Devices: {count}.",
+          "rooms": "Rooms: {count}.",
+          "things": "Things: {count}.",
+          "share": "{count} of {of}",
+          "role": {
+            "starts": "Starts it: {names}.",
+            "checks": "Checks: {names}.",
+            "does": "Changes: {names}."
+          },
+          "stepped": "Through a room, floor or label",
+          "legend_roles": {
+            "starts": "Starts it",
+            "checks": "Checks",
+            "does": "Changes"
+          },
+          "row_roles": {
+            "starts": "Starts it",
+            "checks": "It checks this",
+            "does": "It changes this"
+          },
+          "outside_title": "Not in the house",
+          "outside_text": "Services, and entities without a device.",
+          "gone_entity": "Not there now.",
+          "leans_on": "It leans on",
+          "hubs_title": "If a hub went away",
+          "hubs_none": "Nothing it touches talks through a hub.",
+          "calls_title": "Scripts it calls",
+          "calls_text": "Each has a page of its own: what it touches is not counted here.",
+          "call_gone": "A script that no longer exists: {id}",
+          "unsure_title": "What I am not sure of",
+          "unsure": {
+            "template_not_read": "A template in it could not be read.",
+            "worked_out_when_it_runs": "A template in it works out what it touches only when it runs: it may reach more than shown.",
+            "goes_through_many": "A template in it goes through many entities at once, like every light: it may reach more than shown.",
+            "not_loaded": "Home Assistant could not load it, so nothing of it was read.",
+            "calls_worked_out": "A template in it picks an action when it runs: it may call a script not listed.",
+            "other": "Part of it is worked out only when it runs."
+          },
+          "blueprint": "Made from the blueprint {name}.",
+          "say": {
+            "nothing": "It touches nothing I can name.",
+            "no_hub": "Nothing it touches talks through a hub.",
+            "few": "A few of the devices it touches talk through {device}.",
+            "part": "Part of what it touches talks through {device}.",
+            "quarter": "About a quarter of what it touches talks through {device}.",
+            "third": "About a third of what it touches talks through {device}.",
+            "half": "About half of what it touches talks through {device}.",
+            "most": "Most of what it touches talks through {device}.",
+            "all": "Every device it touches talks through {device}."
+          },
+          "more_right": "More to the right: {count}",
+          "how_title": "How I read it.",
+          "how": "A device is here when it names the device or one of its entities, or reaches it through an area, floor or label with a step that touches it there. A script it calls through an area, floor, label or device is not a call I can tell. What a script it calls touches is on that script's page. I only show: nothing here changes your home.",
+          "open": {
+            "automation": "Open the automation",
+            "script": "Open the script"
+          },
+          "last_run": "Last run",
+          "faded": "Faded room",
+          "faded_text": "it does not come here",
+          "legend_label": "What the picture shows"
         }
       }
     }

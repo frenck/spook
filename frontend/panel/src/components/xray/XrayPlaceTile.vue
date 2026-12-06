@@ -1,0 +1,89 @@
+<script setup lang="ts">
+/**
+ * A room on the page of one automation or script: the things it touches
+ * there, an icon each with a mark per role, how many of the room's things
+ * that is, and what it does there in words. A room it does not come to is
+ * only its name, faded.
+ *
+ * Each icon opens that device under Who uses it. The room itself is no
+ * link: the icons in it are.
+ */
+import { computed } from "vue";
+import { areaIcon } from "../../area-icons";
+import { useStrings } from "../../composables/strings";
+import { saidKey, type PlacedTile } from "../../xray";
+import type { PlaceRoom } from "../../xray-place";
+import XrayPlaceChips from "./XrayPlaceChips.vue";
+
+const props = defineProps<{
+  tile: PlacedTile;
+  /** The name of its floor, when it is on one. */
+  floor?: string;
+  /** What it touches there, undefined when it does not come here. */
+  room?: PlaceRoom;
+  /** Cut in two by the edge of the picture at rest: not drawn. */
+  beyond?: boolean;
+}>();
+const t = useStrings();
+
+const area = computed(() => props.tile.area);
+
+// What a screen reader hears: the room, then what happens there.
+const label = computed(() =>
+  [area.value.name, props.floor, props.tile.say]
+    .filter((part) => part !== undefined && part !== "")
+    .join(". "),
+);
+</script>
+
+<template>
+  <section
+    class="xray-tile xray-place-tile absolute flex flex-col"
+    :data-outside="tile.outside || undefined"
+    :data-faded="room ? undefined : ''"
+    :data-beyond="beyond ? '' : undefined"
+    :style="{
+      left: `${tile.x}px`,
+      top: `${tile.y}px`,
+      width: `${tile.width}px`,
+      height: `${tile.height}px`,
+    }"
+    :aria-label="label"
+    data-xray-area
+    :data-xray-place-room="area.id"
+  >
+    <span
+      class="flex h-5 min-w-0 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
+      aria-hidden="true"
+    >
+      <UIcon
+        :name="areaIcon(area.icon)"
+        class="size-4.5 shrink-0 text-(--xray-muted)"
+      />
+      <span class="truncate">{{ area.name }}</span>
+      <span
+        v-if="room"
+        class="ms-auto shrink-0 ps-1 text-[13px] text-(--xray-muted)"
+        data-xray-place-share
+      >
+        {{
+          t("xray.uses.place.share", {
+            count: room.devices.length,
+            of: room.of,
+          })
+        }}
+      </span>
+    </span>
+
+    <XrayPlaceChips v-if="room" class="mt-3.5" :devices="room.devices" />
+
+    <span
+      v-if="tile.say"
+      class="xray-say xray-place-say mt-auto shrink-0 text-(--xray-muted)"
+      :data-xray-say="saidKey(area.id, tile.say, tile.width)"
+      aria-hidden="true"
+    >
+      {{ tile.say }}
+    </span>
+  </section>
+</template>

@@ -478,6 +478,26 @@ export const wholeCut = (
   return cut !== undefined && cut >= limit * SMALLEST_CUT ? cut : undefined;
 };
 
+/**
+ * How tall a readable picture's box is at rest: all the room there is when
+ * the whole picture fits, nothing cut. Only when it does not, under the last
+ * block that shows whole, see `wholeCut`. An empty floor is a block too: it
+ * is never cut in two, and More below counts it.
+ */
+export const restingHeight = (
+  pictureHeight: number,
+  blocks: readonly Block[],
+  view: Placed,
+  room: number,
+  cutRoom: number,
+): number => {
+  if (view.y + pictureHeight * view.scale <= room + 0.5) {
+    return room;
+  }
+
+  return wholeCut({ top: 0, bottom: 0 }, blocks, view, room, cutRoom) ?? room;
+};
+
 /** Where an element is in the picture, measured. */
 export interface Box {
   left: number;
