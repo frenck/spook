@@ -952,6 +952,25 @@ async def test_a_script_renamed_after_the_read_is_called_by_its_new_entity_id(
     assert [call["id"] for call in reach["calls"]] == ["script.morning"]
 
 
+async def test_an_action_no_script_has_is_gone_though_its_entity_id_is_taken(
+    hass: HomeAssistant,
+) -> None:
+    """Test `script.ghost` calls nothing, also when another script is renamed to that ID.
+
+    Home Assistant names a script's own action after its key: the script
+    renamed to `script.ghost` has the action `script.start`.
+    """
+    er.async_get(hass).async_get_or_create(
+        "script", "script", "start", suggested_object_id="ghost"
+    )
+    await _calls(hass, [{"action": "script.ghost"}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert reach["calls"] == [{"id": "script.ghost", "name": None, "known": False}]
+
+
 async def test_a_switched_off_script_removed_from_the_configuration_reads_as_known(
     hass: HomeAssistant,
 ) -> None:

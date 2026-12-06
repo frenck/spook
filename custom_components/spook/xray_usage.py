@@ -1511,13 +1511,7 @@ def _async_calls(
     switched off: Home Assistant keeps the entry of a script that is gone.
     """
     entity_registry = er.async_get(hass)
-    # A script's own action is asked for now: its entity may have been
-    # renamed since the place was read.
-    by_key = {
-        entity_registry.async_get_entity_id(script.DOMAIN, script.DOMAIN, key)
-        or f"{script.DOMAIN}.{key}"
-        for key in place.calls_by_key
-    }
+    by_key, gone = _scripts_by_key(entity_registry, place.calls_by_key)
     # A registry ID likewise, and only one of a script is a call: Home
     # Assistant refuses one it does not know.
     by_registry_id = {
@@ -1533,8 +1527,16 @@ def _async_calls(
         else set()
     )
 
+    called = place.calls | by_key | by_registry_id | every_script
+
     calls: list[dict[str, Any]] = []
-    for script_id in sorted(place.calls | by_key | by_registry_id | every_script):
+    for script_id in sorted(called | gone):
+        if script_id not in called:
+            # Whatever has this entity ID now is not the script that
+            # action belonged to.
+            calls.append({"id": script_id, "name": None, "known": False})
+            continue
+
         called_place = usages.places.get((script.DOMAIN, script_id))
         switched_off = entity_registry.async_get(script_id)
         if switched_off is not None and switched_off.disabled_by is None:
@@ -1553,6 +1555,26 @@ def _async_calls(
             }
         )
     return calls
+
+
+def _scripts_by_key(
+    entity_registry: er.EntityRegistry, keys: frozenset[str]
+) -> tuple[set[str], set[str]]:
+    """Return the scripts called by their own action, and those of no script.
+
+    Asked now, by key: its entity may have been renamed since the place was
+    read. An action no script has is gone, by the entity ID it would have.
+    """
+    found: set[str] = set()
+    gone: set[str] = set()
+    for key in keys:
+        if entity_id := entity_registry.async_get_entity_id(
+            script.DOMAIN, script.DOMAIN, key
+        ):
+            found.add(entity_id)
+        else:
+            gone.add(f"{script.DOMAIN}.{key}")
+    return found, gone
 
 
 @callback
