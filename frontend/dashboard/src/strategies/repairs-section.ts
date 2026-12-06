@@ -5,6 +5,6 @@ export default defineCardSectionStrategy({
   part: "repairs",
   name: "Repairs (Spook)",
   description:
-    "What is wrong in this home, worst first. Gone when there is nothing to repair.",
+    "What needs a look in this home, most urgent first. Gone when there is nothing to repair.",
   documentationURL: "https://spook.boo/repairs-card",
 });

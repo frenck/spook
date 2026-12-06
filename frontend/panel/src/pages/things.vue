@@ -176,8 +176,6 @@ const whyOf = (finding: HappinessThingFinding) => {
       :title="t(`happiness.problems.${problem}`)"
     />
 
-    <InventoryExport />
-
     <template v-if="loaded && !problem">
       <PanelCard
         v-if="things.length === 0"
@@ -333,5 +331,8 @@ const whyOf = (finding: HappinessThingFinding) => {
         </PanelCard>
       </template>
     </template>
+
+    <!-- Last: the page is about the things, the export is a side door. -->
+    <InventoryExport />
   </div>
 </template>

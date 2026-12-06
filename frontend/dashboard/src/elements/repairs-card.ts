@@ -605,7 +605,7 @@ export default defineCard({
   element: SpookRepairsCard,
   name: "Repairs (Spook)",
   description:
-    "What is wrong in this home: the open repairs, worst first. Gone when there is nothing.",
+    "What needs a look in this home: the open repairs, most urgent first. Gone when there is nothing.",
   preview: true,
   documentationURL: "https://spook.boo/repairs-card",
 });

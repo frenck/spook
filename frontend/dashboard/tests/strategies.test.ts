@@ -130,6 +130,17 @@ describe("the Spook dashboard", () => {
     ]);
   });
 
+  it("lists five repairs, not every one, with or without Spook's strings", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    for (const hass of [makeHass(), makeHass(false)]) {
+      const repairs = cardsIn(await dashboardConfig(hass)).find(
+        (card) => card.type === "custom:spook-repairs-card",
+      );
+      expect(repairs?.max_issues).toBe(5);
+    }
+  });
+
   it("still shows without Spook's strings, untitled", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
