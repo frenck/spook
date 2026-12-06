@@ -64,7 +64,11 @@ def blueprint_path(path: str) -> str:
 
 
 def blueprint_file(blueprints: DomainBlueprints, path: str) -> Path:
-    """Return the file of a blueprint path, checked to be in its folder."""
+    """Return the file of a blueprint path, checked to be in its folder.
+
+    The way `DomainBlueprints` finds it: joined to the folder, normalized
+    without resolving links, and refused when that is outside the folder.
+    """
     folder = Path(os.path.normpath(blueprints.blueprint_folder))
     file = Path(os.path.normpath(folder / path))
     if file == folder or not file.is_relative_to(folder):
@@ -84,34 +88,33 @@ def read_text(file: Path) -> str | None:
         return None
 
 
-def _same_file(path: str) -> str:
-    """Return a blueprint path the way Home Assistant finds its file.
-
-    Home Assistant normalizes a path to find the file, so `./frenck/a.yaml`
-    and `frenck//a.yaml` are the file of `frenck/a.yaml`. What uses a
-    blueprint it compares as written, though.
-    """
-    return str(PurePosixPath(path))
-
-
 def users(hass: HomeAssistant, domain: str, path: str) -> list[dict[str, str]]:
     """Return the automations or scripts made from this blueprint.
 
     What Home Assistant itself asks before it deletes one: the ones loaded
     now. Each with its name, so the person knows which one it is. Unlike
-    Home Assistant, also the ones that write the path another way: they
-    need the same file. Those say how they write it.
+    Home Assistant, which compares the path as written, by the file it
+    opens for them: `./frenck/a.yaml`, or the whole path of the file, is
+    the file of `frenck/a.yaml` too. Those say how they write it.
     """
     component = hass.data.get(DATA_INSTANCES, {}).get(domain)
-    if component is None:
+    if component is None or (blueprints := domain_blueprints(hass, domain)) is None:
         return []
 
-    wanted = _same_file(path)
+    wanted = blueprint_file(blueprints, path)
     named: list[dict[str, str]] = []
     for entity in sorted(component.entities, key=lambda entity: entity.entity_id):
         if (written := entity.referenced_blueprint) is None:
             continue
-        if _same_file(written) != wanted:
+
+        # Resolved the way Home Assistant resolves it to load it. One that
+        # resolves outside the folder is never this file. One that does not
+        # load but points at it counts, the way Home Assistant counts one
+        # that failed to load: it needs the blueprint to be fixed.
+        try:
+            if blueprint_file(blueprints, written) != wanted:
+                continue
+        except BlueprintPathError:
             continue
 
         user = {"entity_id": entity.entity_id}
