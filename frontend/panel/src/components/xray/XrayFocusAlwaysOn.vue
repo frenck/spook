@@ -6,8 +6,9 @@
  * meant to be on, like a fridge.
  *
  * Only in the page while it shows, so the week is asked only then. After
- * the switch, `spook/xray/always_on_meant` ticks `energy`, and the week is
- * asked again: the switch shows what Spook holds, never what it hoped for.
+ * the switch, the week is asked again, and the switch shows what that
+ * answer holds, never what it hoped for. Spook can keep a device meant to
+ * be on whatever it was told: then it says so, under the switch.
  */
 import type { XrayAlwaysOnDevice } from "@spook/shared/websocket/xray-always-on";
 import { setXrayAlwaysOnMeant } from "@spook/shared/websocket/xray-always-on-meant";
@@ -44,7 +45,7 @@ const toast = useToast();
 const hass = useHass();
 const language = computed(() => hass.value.language || "en");
 
-const { alwaysOn, problem, retrying, retry } = useXrayAlwaysOn();
+const { alwaysOn, problem, retrying, retry, refresh } = useXrayAlwaysOn();
 
 /** The device as the backend lists it: by the device it stands for. */
 const device = computed(() => {
@@ -169,38 +170,71 @@ const said = computed(() => {
     : t("xray.focus.power.always_on.said", { low, high, kwh });
 });
 
-// Flipped, and not in the answer yet: the switch waits for the week that
-// says so, which the tick of the command asks for.
-const waitingFor = ref<boolean>();
-watch(
-  () => device.value?.meant_on,
-  (meant) => {
-    if (meant === waitingFor.value) {
-      waitingFor.value = undefined;
-    }
-  },
-);
+/** How long the switch waits for the week after it was flipped. */
+const WAIT_AT_MOST = 30_000;
 
-const meant = computed(() => waitingFor.value ?? device.value?.meant_on);
+// Flipped, and the week after it not in yet: the switch shows it is busy,
+// and stays at what the last answer holds.
+const waiting = ref(false);
+// What the person asked for, once the week after it came: when that week
+// says otherwise, Spook kept it so, and the page says why.
+const told = ref<boolean>();
+let asked: boolean | undefined;
+let sent = false;
+let giveUp: ReturnType<typeof setTimeout> | undefined;
+
+const stopWaiting = () => {
+  clearTimeout(giveUp);
+  giveUp = undefined;
+  waiting.value = false;
+  sent = false;
+};
+
+// The first week after the command is the answer to it, agreeing or not.
+// Waiting for agreement hangs on a device Spook keeps meant to be on.
+watch(alwaysOn, () => {
+  if (waiting.value && sent) {
+    told.value = asked;
+    stopWaiting();
+  }
+});
+
+onBeforeUnmount(() => clearTimeout(giveUp));
+
+const meant = computed(() => device.value?.meant_on ?? false);
+
+/** Switched off, and Spook keeps it on: on its list, or with its label. */
+const kept = computed(() => told.value === false && meant.value);
 
 const flip = async (value: boolean) => {
   const found = device.value;
-  if (found === undefined || waitingFor.value !== undefined) {
+  if (found === undefined || waiting.value) {
     return;
   }
 
-  waitingFor.value = value;
+  asked = value;
+  told.value = undefined;
+  waiting.value = true;
+  // No week came: the switch stops waiting, at what Spook holds.
+  giveUp = setTimeout(stopWaiting, WAIT_AT_MOST);
+
   try {
     await setXrayAlwaysOnMeant(hass.value, found.device, value);
   } catch (error) {
-    waitingFor.value = undefined;
+    stopWaiting();
     toast.add({
       color: "error",
       icon: "i-mdi-alert-circle-outline",
       title: t("xray.focus.power.always_on.refused"),
       description: (error as { message?: string } | undefined)?.message,
     });
+    return;
   }
+
+  // The command ticks `energy` too, but that tick can come before this
+  // answer does: asking once more makes sure a week after it arrives.
+  sent = true;
+  refresh();
 };
 
 const switchId = computed(
@@ -352,23 +386,29 @@ const switchId = computed(
         >
           {{ t("xray.focus.power.always_on.meant") }}
         </label>
+        <!-- Kept on after it was switched off: why, instead of "You told me". -->
         <p
           :id="`${switchId}-description`"
-          class="text-[12.5px] leading-snug text-(--xray-muted)"
+          class="text-[12.5px] leading-snug"
+          :class="kept ? 'text-warning' : 'text-(--xray-muted)'"
+          :role="kept ? 'status' : undefined"
+          :data-xray-focus-always-on-kept="kept || undefined"
         >
           {{
-            meant
-              ? t("xray.focus.power.always_on.meant_on")
-              : t("xray.focus.power.always_on.meant_off")
+            kept
+              ? t("xray.focus.power.always_on.meant_kept")
+              : meant
+                ? t("xray.focus.power.always_on.meant_on")
+                : t("xray.focus.power.always_on.meant_off")
           }}
         </p>
       </div>
       <USwitch
         :id="switchId"
         :model-value="meant"
-        :loading="waitingFor !== undefined"
+        :loading="waiting"
         loading-icon="i-mdi-loading"
-        :disabled="waitingFor !== undefined"
+        :disabled="waiting"
         :aria-describedby="`${switchId}-description`"
         class="mt-0.5 shrink-0"
         @update:model-value="flip"

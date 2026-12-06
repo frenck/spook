@@ -10,7 +10,7 @@ import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today"
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TODAY_EVERY } from "../src/composables/xray-energy";
+import { ALWAYS_ON_EVERY } from "../src/composables/xray-energy";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 
@@ -265,22 +265,32 @@ describe("asking", () => {
     expect(asks(callWS, "spook/xray/always_on")).toBe(0);
   });
 
-  it("asks on a tick of energy, never on a timer", async () => {
+  it("asks on a tick of energy, and every ten minutes for the new day", async () => {
     const { hass, callWS, tickXray } = home();
-    await mountPanel(hass, HOME);
+    const { wrapper } = await mountPanel(hass, HOME);
     expect(asks(callWS, "spook/xray/always_on")).toBe(1);
 
-    vi.advanceTimersByTime(TODAY_EVERY * 2);
+    vi.advanceTimersByTime(ALWAYS_ON_EVERY - 1);
     await flushPromises();
     expect(asks(callWS, "spook/xray/always_on")).toBe(1);
+
+    vi.advanceTimersByTime(1);
+    await flushPromises();
+    expect(asks(callWS, "spook/xray/always_on")).toBe(2);
 
     tickXray({ changed: ["links"], areas: [] });
     await flushPromises();
-    expect(asks(callWS, "spook/xray/always_on")).toBe(1);
+    expect(asks(callWS, "spook/xray/always_on")).toBe(2);
 
     tickXray({ changed: ["energy"], areas: [] });
     await flushPromises();
-    expect(asks(callWS, "spook/xray/always_on")).toBe(2);
+    expect(asks(callWS, "spook/xray/always_on")).toBe(3);
+
+    // Leaving Always on stops the timer with it.
+    wrapper.unmount();
+    vi.advanceTimersByTime(ALWAYS_ON_EVERY * 2);
+    await flushPromises();
+    expect(asks(callWS, "spook/xray/always_on")).toBe(3);
   });
 
   it("asks nothing without energy settings, and says where to set them up", async () => {

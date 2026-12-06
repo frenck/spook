@@ -391,6 +391,13 @@ export const homeAssistant = (
     /** Set to make `spook/xray/always_on_meant` fail with this error. */
     refuseXrayAlwaysOnMeant: undefined as
       { code: string; message: string } | undefined,
+    /** Set to hold `spook/xray/always_on_meant` until this settles. */
+    holdXrayAlwaysOnMeant: undefined as Promise<void> | undefined,
+    /**
+     * Devices Spook keeps meant to be on whatever it is told, like one on
+     * the Kept out list or with Spook's label.
+     */
+    keptMeantOn: [] as string[],
     /** Set to make `spook/xray/overview` fail with this error. */
     refuseXray: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/xray/subscribe` fail with this error. */
@@ -698,6 +705,7 @@ export const homeAssistant = (
         if (state.refuseXrayAlwaysOnMeant) {
           throw state.refuseXrayAlwaysOnMeant;
         }
+        await state.holdXrayAlwaysOnMeant;
         // Spook ticks `energy` then: a test sends that tick itself.
         const { device_id: deviceId, meant } = message as {
           device_id: string;
@@ -707,7 +715,10 @@ export const homeAssistant = (
           ...state.xrayAlwaysOn,
           devices: state.xrayAlwaysOn.devices.map((device) =>
             device.device === deviceId
-              ? { ...device, meant_on: meant }
+              ? {
+                  ...device,
+                  meant_on: meant || state.keptMeantOn.includes(deviceId),
+                }
               : device,
           ),
         };

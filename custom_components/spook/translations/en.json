@@ -8683,6 +8683,7 @@
             "meant": "It is meant to be on",
             "meant_off": "Like a fridge or a router. It stays counted, and shows under Meant to be on.",
             "meant_on": "You told me it belongs on. It stays counted, and shows under Meant to be on.",
+            "meant_kept": "It stays meant to be on: it is on my Kept out list, or it carries my label.",
             "refused": "I could not save that",
             "failed": "I could not read what is always on of it.",
             "under_tenth": "under 0.1 kWh a day"

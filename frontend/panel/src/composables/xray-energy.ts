@@ -13,8 +13,8 @@
  * pays for statistics.
  *
  * `spook/xray/always_on` is about a week, so it only changes once a day:
- * asked on the same ticks, never on a timer, and only while Always on
- * shows.
+ * asked on the same ticks, and every ten minutes, so a page left open
+ * moves on to the new week after midnight. Only while Always on shows.
  */
 import { fetchXrayAlwaysOn } from "@spook/shared/websocket/xray-always-on";
 import { fetchXrayEnergy } from "@spook/shared/websocket/xray-energy";
@@ -27,6 +27,12 @@ import { useXrayFollow } from "./xray-follow";
 
 /** How often the recorder compiles statistics, so how often Today asks. */
 export const TODAY_EVERY = 5 * 60_000;
+
+/**
+ * How often Always on asks again. A tick never says a new day began, and
+ * the backend keeps the week of the day in memory: asking is cheap.
+ */
+export const ALWAYS_ON_EVERY = 10 * 60_000;
 
 /** Whether a tick changes what measures, or how it counts. */
 export const energyMatters = (tick: XrayTick): boolean =>
@@ -61,7 +67,7 @@ export const useXrayEnergyToday = () => {
 /**
  * What is always on, followed while Always on shows. Asked again on a
  * tick that says `energy`, which saying a device is meant to be on sends
- * too. Never on a timer: it is about a week.
+ * too, and every ten minutes for the day that turns.
  */
 export const useXrayAlwaysOn = () => {
   const {
@@ -71,6 +77,9 @@ export const useXrayAlwaysOn = () => {
     retry,
     refresh,
   } = useXrayFollow(fetchXrayAlwaysOn, energyMatters);
+
+  const timer = setInterval(refresh, ALWAYS_ON_EVERY);
+  onScopeDispose(() => clearInterval(timer));
 
   return { alwaysOn, problem, retrying, retry, refresh };
 };
