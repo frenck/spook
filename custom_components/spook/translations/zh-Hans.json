@@ -1512,8 +1512,7 @@
             "description": "Spook 在你的助手中发现了一个幽灵 👻\n\n在 {name} 中，以下助手选择了 **Home Assistant** API，但没有选择 **Spook** API：\n\n{assistants}\n\nSpook 为助手提供的工具以前是随 Home Assistant 的管理员 API（也就是 **Home Assistant** API）一起提供的。现在它们是一个独立的 API：**Spook**，与 **Assist** 和 **Home Assistant** 并列，助手只有在选择了 **Spook** 后才能获得这些工具。\n\n要让它们重新获得 Spook 的工具，请[打开 {name}]({edit})，在每个助手的设置中，在 **Home Assistant** 旁边选择 **Spook** API。\n\n不需要在那里使用 Spook 的工具？忽略此问题即可。\n\nSpook 👻 你的好哥们。"
         },
         "spook_unusable_icon_files": {
-            "title": "Spook 无法使用的图标文件：{file}",
-            "description": "Spook 在你的图标中发现了一个幽灵 👻\n\n你配置中 `{folder}` 文件夹里的每个 SVG 文件都是一个图标，以 `{icon}` 的形式使用。Spook 无法把这个文件变成图标：\n\n`{folder}/{file}`：{reason}。\n\n在它能用之前，`{icon}` 在任何使用它的地方都显示为空白。\n\n图标用一种颜色填充绘制，最多再加一个浅色图层：双色图标中的半透明路径，颜色相同。所以 Spook 只从文件中提取路径，其他一概不要：不要圆形、矩形或文本，不要描边，不要渐变，不要变换，不要裁剪、蒙版或样式表。大多数绘图软件都能把所有形状和描边转换为路径，比如 Inkscape 中的“对象转化成路径”和“描边转化成路径”，或 Figma 中的“轮廓化描边”和“拼合”。文件名就是图标名：小写字母、数字，单词之间用连字符。\n\n要修复此问题，请修改或替换这个文件。Spook 会在一分钟内注意到。本来就不是图标？把它移出这个文件夹。\n\nSpook 👻 你的好哥们。"
+            "title": "Spook 无法使用的图标文件：{file}"
         },
         "template_never_true_templates": {
             "description": "Spook 在你的模板辅助元素中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下模板辅助元素：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n此模板辅助元素的动作中包含以下模板，无论家里发生什么，它们都永远无法通过：\n\n{templates}\n\n\n\n模板条件只有在渲染出 `true` 时才会通过，`wait_template` 也一样，除非它稍后变成可被视为真的值。`wait_for_trigger` 中的模板触发条件在模板变成可被视为真的值时触发，例如 `true`、`on`、`yes` 或 `1`。由于写法的原因，这些模板总是渲染出别的东西。常见原因：\n\n- 模板外面加了引号。`>-` 块会把引号当作文本，于是引号出现在结果中。\n- 完全没有模板分隔符，所以文本被原样使用。\n- 把 YAML 粘贴到了模板字段中。\n- Jinja 中的 YAML `#` 注释，Jinja 会把它当作文本输出。\n- 条件渲染出 `on` 而不是 `true`。\n- 在状态触发条件的 `to`、`from`、`not_to` 或 `not_from` 中，或状态条件的 `state` 中使用了模板。Home Assistant 从不渲染这些字段：它直接拿文本本身和状态比较，而没有任何状态会是这段文本。使用模板的 `to`、`from` 或 `state` 永远不会匹配，使用模板的 `not_to` 或 `not_from` 什么也排除不了。请改用模板触发条件或模板条件。状态条件也接受输入辅助元素的实体标识符，比如 `input_select.mode`，并与它的状态比较。\n\n没有任何提示：条件永远不会通过，所以动作就停在那里，等待只会在超时后结束，或者对于使用模板的 `not_to` 或 `not_from`，任何变化都会让等待结束。要修复此问题，请[编辑该模板辅助元素]({edit})并让模板在应该通过时渲染出 `true`。\n\nSpook 👻 你的好哥们。",
@@ -5446,12 +5445,10 @@
                 "overview": "概览",
                 "repairs": "修复",
                 "rules": "规则",
-                "exclusions": "排除项",
                 "timeline": "时间线",
                 "things": "事物",
                 "sidebar": "侧边栏",
                 "sessions": "已登录",
-                "browser": "此浏览器",
                 "settings": "设置"
             }
         },
@@ -5468,11 +5465,7 @@
             "show_repairs": "显示修复",
             "version": "Spook {version}",
             "found": {
-                "title": "Spook 找到的东西",
-                "critical": "严重",
-                "error": "错误",
-                "warning": "警告",
-                "ignored": "已忽略"
+                "title": "Spook 找到的东西"
             }
         },
         "repairs": {
@@ -6264,7 +6257,6 @@
                 "failed": "Spook 无法向 Home Assistant 获取它排除的内容。重新加载此页面再试一次。"
             },
             "left_out": "已排除 {count} 个",
-            "not_excludable": "这条规则无法排除任何东西：它为找到的所有内容只创建一个问题",
             "via_label": "通过标签",
             "remove": "拿掉",
             "nothing_has_it": "现在没有任何东西使用此 ID。它会留在列表上，等它回来。",
@@ -6287,7 +6279,6 @@
                 "reaches": "影响我的 {count} 条规则"
             },
             "reaches": "影响我的 {count} 条规则",
-            "kept_out_by": "排除方式：{kinds}",
             "kind_names": {
                 "floor": "楼层",
                 "area": "区域",
@@ -6382,7 +6373,6 @@
             "lenses": {
                 "title": "我怎么看你的家",
                 "passing": "{counted} 项检查中有 {passed} 项通过",
-                "nothing_counts": "这里现在没有计分的检查",
                 "description": {
                     "configuration": "你的自动化、脚本、仪表盘和辅助元素指向的东西是否存在。",
                     "reliable": "所有应该在运行的东西是否都在运行。",

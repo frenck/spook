@@ -1512,8 +1512,7 @@
             "description": "Spook ha encontrado un fantasma en tus asistentes 👻\n\nEn {name}, estos tienen seleccionada la API **Home Assistant**, pero no la API **Spook**:\n\n{assistants}\n\nLas herramientas de Spook para asistentes venían antes con la API de administrador de Home Assistant, la API **Home Assistant**. Ahora son una API propia, **Spook**, junto a **Assist** y **Home Assistant**, y un asistente solo las recibe cuando **Spook** está seleccionada.\n\nPara volver a darles las herramientas de Spook, [abre {name}]({edit}) y selecciona la API **Spook** en los ajustes de cada uno, junto a **Home Assistant**.\n\n¿No te interesan ahí las herramientas de Spook? Ignora este problema.\n\nSpook 👻 Tu colega."
         },
         "spook_unusable_icon_files": {
-            "title": "Archivo de icono que Spook no puede usar: {file}",
-            "description": "Spook ha encontrado un fantasma en tus iconos 👻\n\nCada archivo SVG de la carpeta `{folder}` de tu configuración es un icono, que se usa como `{icon}`. Spook no puede convertir este en un icono:\n\n`{folder}/{file}`: {reason}.\n\nHasta que pueda, `{icon}` aparece como un hueco vacío, allí donde se use.\n\nUn icono se dibuja en un solo color, relleno, con como mucho una capa clara: los trazados translúcidos de un icono bicolor, en el mismo color. Así que Spook toma de un archivo los trazados y nada más: ni círculos, rectángulos o texto, ni contornos, ni degradados, ni transformaciones, ni recortes, máscaras u hojas de estilo. La mayoría de los programas de dibujo pueden convertir cada forma y contorno en un trazado, como Objeto a trayecto y Contorno a trayecto en Inkscape, u Outline Stroke y Flatten en Figma. El nombre del archivo es el nombre del icono: letras minúsculas, cifras y guiones entre palabras.\n\nPara solucionarlo, cambia o sustituye el archivo. Spook se da cuenta en menos de un minuto. ¿No pretendía ser un icono? Sácalo de la carpeta.\n\nSpook 👻 Tu colega."
+            "title": "Archivo de icono que Spook no puede usar: {file}"
         },
         "template_never_true_templates": {
             "description": "Spook ha encontrado un fantasma en tus ayudantes de plantilla 👻\n\nMientras flotaba, Spook se cruzó con el siguiente ayudante de plantilla:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nEste ayudante de plantilla tiene las siguientes plantillas en sus acciones, que nunca pueden cumplirse, pase lo que pase en tu casa:\n\n{templates}\n\n\n\nUna condición de plantilla solo se cumple cuando da `true`, y un `wait_template` también, salvo que más tarde cambie a algo que se lea como verdadero. Un disparador de plantilla en un `wait_for_trigger` se activa cuando su plantilla pasa a algo que se lee como verdadero, como `true`, `on`, `yes` o `1`. Estas plantillas siempre dan otra cosa, por cómo están escritas. Las causas habituales:\n\n- Comillas alrededor de la plantilla. Un bloque `>-` las toma como texto, así que acaban en el resultado.\n- Ningún delimitador de plantilla, así que el texto se toma tal cual.\n- YAML pegado en el campo de la plantilla.\n- Un comentario YAML `#` dentro del Jinja, que Jinja imprime como texto.\n- Una condición que da `on` en lugar de `true`.\n- Una plantilla en el `to`, `from`, `not_to` o `not_from` de un disparador de estado, o en el `state` de una condición de estado. Home Assistant nunca los procesa: compara el texto tal cual con el estado, y ningún estado es nunca ese texto. Un `to`, `from` o `state` con plantilla nunca coincide, y un `not_to` o `not_from` con plantilla no deja nada fuera. Usa en su lugar un disparador o una condición de plantilla. Una condición de estado también acepta el ID de entidad de un ayudante de entrada, como `input_select.mode`, y compara con su estado.\n\nNada te lo dice: la condición nunca se cumple, así que la acción se detiene justo ahí, y la espera solo termina por su tiempo límite o, con un `not_to` o `not_from` con plantilla, termina con cualquier cambio. Para solucionarlo, [edita el ayudante de plantilla]({edit}) y haz que la plantilla dé `true` cuando deba cumplirse.\n\nSpook 👻 Tu colega.",
@@ -5446,12 +5445,10 @@
                 "overview": "Vista general",
                 "repairs": "Reparaciones",
                 "rules": "Reglas",
-                "exclusions": "Exclusiones",
                 "timeline": "Cronología",
                 "things": "Cosas",
                 "sidebar": "Panel lateral",
                 "sessions": "Sesiones iniciadas",
-                "browser": "Este navegador",
                 "settings": "Ajustes"
             }
         },
@@ -5468,11 +5465,7 @@
             "show_repairs": "Mostrar reparaciones",
             "version": "Spook {version}",
             "found": {
-                "title": "Lo que ha encontrado Spook",
-                "critical": "Críticos",
-                "error": "Errores",
-                "warning": "Advertencias",
-                "ignored": "Ignorados"
+                "title": "Lo que ha encontrado Spook"
             }
         },
         "repairs": {
@@ -6264,7 +6257,6 @@
                 "failed": "Spook no ha podido preguntar a Home Assistant qué deja fuera. Recarga esta página para volver a intentarlo."
             },
             "left_out": "{count} dejados fuera",
-            "not_excludable": "no se puede dejar nada fuera de esta regla: abre un solo problema para todo lo que encuentra",
             "via_label": "mediante etiqueta",
             "remove": "Quitar",
             "nothing_has_it": "Ahora mismo nada tiene este ID. Se queda en la lista, para cuando vuelva.",
@@ -6287,7 +6279,6 @@
                 "reaches": "Afecta a {count} de mis reglas"
             },
             "reaches": "afecta a {count} de mis reglas",
-            "kept_out_by": "dejado fuera por: {kinds}",
             "kind_names": {
                 "floor": "planta",
                 "area": "área",
@@ -6382,7 +6373,6 @@
             "lenses": {
                 "title": "Cómo veo tu casa",
                 "passing": "Se cumplen {passed} de {counted} comprobaciones",
-                "nothing_counts": "Ahora mismo aquí no cuenta ninguna comprobación",
                 "description": {
                     "configuration": "Si tus automatizaciones, scripts, paneles de control y ayudantes apuntan a cosas que existen.",
                     "reliable": "Si todo lo que debería estar en marcha está en marcha.",

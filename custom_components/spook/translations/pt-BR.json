@@ -1512,8 +1512,7 @@
             "description": "O Spook encontrou um fantasma nos seus assistentes 👻\n\nEm {name}, estes têm a API **Home Assistant** selecionada, mas não a API **Spook**:\n\n{assistants}\n\nAs ferramentas do Spook para assistentes vinham junto com a API de administrador do Home Assistant, a API **Home Assistant**. Agora elas são uma API própria, **Spook**, ao lado de **Assist** e **Home Assistant**, e um assistente só as recebe quando **Spook** está selecionada.\n\nPara dar a eles as ferramentas do Spook de novo, [abra {name}]({edit}) e selecione a API **Spook** nas configurações de cada um, ao lado de **Home Assistant**.\n\nNão tem interesse nas ferramentas do Spook lá? Ignore este problema.\n\nSpook 👻 Seu mano."
         },
         "spook_unusable_icon_files": {
-            "title": "Arquivo de ícone que o Spook não consegue usar: {file}",
-            "description": "O Spook encontrou um fantasma nos seus ícones 👻\n\nCada arquivo SVG na pasta `{folder}` da sua configuração é um ícone, usado como `{icon}`. O Spook não consegue transformar este em um ícone:\n\n`{folder}/{file}`: {reason}.\n\nAté conseguir, `{icon}` aparece como um espaço vazio, onde quer que seja usado.\n\nUm ícone é desenhado em uma cor, preenchido, com no máximo uma camada clara: os caminhos translúcidos de um ícone duotone, na mesma cor. Então o Spook pega os caminhos de um arquivo e mais nada: nada de círculos, retângulos ou texto, nada de contornos, gradientes ou transformações, nada de recortes, máscaras ou folhas de estilo. A maioria dos programas de desenho consegue transformar cada forma e contorno em um caminho, como Objeto para caminho e Contorno para caminho no Inkscape, ou Outline Stroke e Flatten no Figma. O nome do arquivo é o nome do ícone: letras minúsculas, dígitos e hífens entre as palavras.\n\nPara corrigir isso, altere ou substitua o arquivo. O Spook percebe em até um minuto. Não era para ser um ícone? Tire o arquivo da pasta.\n\nSpook 👻 Seu mano."
+            "title": "Arquivo de ícone que o Spook não consegue usar: {file}"
         },
         "template_never_true_templates": {
             "description": "O Spook encontrou um fantasma em seus helpers de template 👻\n\nEnquanto flutuava, o Spook cruzou o caminho com o seguinte helper de template:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nEste helper de template tem os seguintes templates nas ações dele, que nunca podem ser satisfeitos, aconteça o que acontecer na sua casa:\n\n{templates}\n\n\n\nUma condição de template só é satisfeita quando resulta em `true`, e um `wait_template` também, a menos que mude depois para algo que conte como verdadeiro. Um gatilho de template em um `wait_for_trigger` é acionado quando o template dele passa a algo que conta como verdadeiro, como `true`, `on`, `yes` ou `1`. Esses templates sempre resultam em outra coisa, por causa de como foram escritos. As causas mais comuns:\n\n- Aspas em volta do template. Um bloco `>-` as trata como texto, então elas acabam no resultado.\n- Nenhum delimitador de template, então o texto é usado como está.\n- YAML colado no campo do template.\n- Um comentário YAML `#` dentro do Jinja, que o Jinja imprime como texto.\n- Uma condição que resulta em `on` em vez de `true`.\n- Um template no `to`, `from`, `not_to` ou `not_from` de um gatilho de estado, ou no `state` de uma condição de estado. O Home Assistant nunca renderiza esses campos: ele compara o próprio texto com o estado, e nenhum estado é esse texto. Um `to`, `from` ou `state` com template nunca corresponde, e um `not_to` ou `not_from` com template não deixa nada de fora. Use um gatilho ou uma condição de template no lugar. Uma condição de estado também aceita o ID da entidade de um helper de entrada, como `input_select.mode`, e compara com o estado dele.\n\nNada avisa você: a condição nunca é satisfeita, então a ação para ali mesmo, e a espera só termina pelo tempo limite, ou, para um `not_to` ou `not_from` com template, termina em qualquer mudança. Para corrigir isso, [edite o helper de template]({edit}) e faça o template resultar em `true` quando deve ser satisfeito.\n\nSpook 👻 Seu mano.",
@@ -5446,12 +5445,10 @@
                 "overview": "Visão geral",
                 "repairs": "Reparos",
                 "rules": "Regras",
-                "exclusions": "Exclusões",
                 "timeline": "Linha do tempo",
                 "things": "Coisas",
                 "sidebar": "Barra lateral",
                 "sessions": "Logados",
-                "browser": "Este navegador",
                 "settings": "Configurações"
             }
         },
@@ -5468,11 +5465,7 @@
             "show_repairs": "Mostrar reparos",
             "version": "Spook {version}",
             "found": {
-                "title": "O que o Spook encontrou",
-                "critical": "Críticos",
-                "error": "Erros",
-                "warning": "Avisos",
-                "ignored": "Ignorados"
+                "title": "O que o Spook encontrou"
             }
         },
         "repairs": {
@@ -6264,7 +6257,6 @@
                 "failed": "O Spook não conseguiu perguntar ao Home Assistant o que ele deixa de fora. Recarregue esta página para tentar de novo."
             },
             "left_out": "{count} deixados de fora",
-            "not_excludable": "nada pode ser deixado fora desta regra: ela abre um problema só para tudo o que encontra",
             "via_label": "pela etiqueta",
             "remove": "Tirar",
             "nothing_has_it": "Nada tem este ID agora. Ele continua na lista, para quando voltar.",
@@ -6287,7 +6279,6 @@
                 "reaches": "Alcança {count} das minhas regras"
             },
             "reaches": "alcança {count} das minhas regras",
-            "kept_out_by": "deixado de fora por: {kinds}",
             "kind_names": {
                 "floor": "andar",
                 "area": "área",
@@ -6382,7 +6373,6 @@
             "lenses": {
                 "title": "Como eu vejo a sua casa",
                 "passing": "{passed} de {counted} verificações passam",
-                "nothing_counts": "Nenhuma verificação conta aqui agora",
                 "description": {
                     "configuration": "Se as suas automações, scripts, dashboards e helpers apontam para coisas que existem.",
                     "reliable": "Se tudo o que deveria estar rodando está rodando.",

@@ -1512,8 +1512,7 @@
             "description": "Spook a trouvé un fantôme dans vos assistants 👻\n\nDans {name}, ceux-ci ont l'API **Home Assistant** sélectionnée, mais pas l'API **Spook** :\n\n{assistants}\n\nLes outils de Spook pour les assistants venaient avant avec l'API d'administration de Home Assistant, l'API **Home Assistant**. Ils ont maintenant leur propre API, **Spook**, à côté de **Assist** et **Home Assistant**, et un assistant ne les reçoit qu'une fois **Spook** sélectionnée.\n\nPour leur redonner les outils de Spook, [ouvrez {name}]({edit}) et sélectionnez l'API **Spook** dans les paramètres de chacun, à côté de **Home Assistant**.\n\nLes outils de Spook ne vous intéressent pas là ? Ignorez ce problème.\n\nSpook 👻 Votre pote."
         },
         "spook_unusable_icon_files": {
-            "title": "Fichier d'icône que Spook ne peut pas utiliser : {file}",
-            "description": "Spook a trouvé un fantôme dans vos icônes 👻\n\nChaque fichier SVG du dossier `{folder}` de votre configuration est une icône, utilisée comme `{icon}`. Spook ne peut pas transformer celui-ci en icône :\n\n`{folder}/{file}`: {reason}.\n\nTant qu'il ne le peut pas, `{icon}` apparaît comme un emplacement vide, partout où elle est utilisée.\n\nUne icône est dessinée en une seule couleur, remplie, avec au plus un calque clair : les tracés semi-transparents d'une icône bicolore, dans la même couleur. Spook ne prend donc que les tracés d'un fichier, rien d'autre : pas de cercles, rectangles ou texte, pas de contours, pas de dégradés, pas de transformations, pas de découpes, masques ou feuilles de style. La plupart des logiciels de dessin peuvent transformer chaque forme et contour en tracé, comme Object to Path et Stroke to Path dans Inkscape, ou Outline Stroke et Flatten dans Figma. Le nom du fichier est le nom de l'icône : lettres minuscules, chiffres, et tirets entre les mots.\n\nPour corriger cela, modifiez ou remplacez le fichier. Spook le remarque en moins d'une minute. Ce n'est pas censé être une icône ? Sortez-le du dossier.\n\nSpook 👻 Votre pote."
+            "title": "Fichier d'icône que Spook ne peut pas utiliser : {file}"
         },
         "template_never_true_templates": {
             "description": "Spook a trouvé un fantôme dans vos entrées de modèle 👻\n\nEn flottant dans les parages, Spook est tombé sur l'entrée de modèle suivante :\n\n[{helper}]({edit}) (`{entity_id}`)\n\nCette entrée de modèle contient les modèles suivants dans ses actions, qui ne peuvent jamais être satisfaits, quoi qu'il se passe dans votre maison :\n\n{templates}\n\n\n\nUne condition de modèle n'est satisfaite que si elle donne `true`, et un `wait_template` aussi, à moins qu'il ne devienne plus tard quelque chose qui se lit comme vrai. Un déclencheur de modèle dans un `wait_for_trigger` se déclenche quand son modèle devient quelque chose qui se lit comme vrai, comme `true`, `on`, `yes` ou `1`. Ces modèles donnent toujours autre chose, à cause de la façon dont ils sont écrits. Les causes habituelles :\n\n- Des guillemets autour du modèle. Un bloc `>-` les prend comme du texte, ils se retrouvent donc dans le résultat.\n- Aucun délimiteur de modèle, donc le texte est pris tel quel.\n- Du YAML collé dans le champ du modèle.\n- Un commentaire YAML `#` dans le Jinja, que Jinja affiche comme du texte.\n- Une condition qui donne `on` au lieu de `true`.\n- Un modèle dans le `to`, `from`, `not_to` ou `not_from` d'un déclencheur d'état, ou dans le `state` d'une condition d'état. Home Assistant ne les interprète jamais : il compare le texte lui-même avec l'état, et aucun état n'est jamais ce texte. Un `to`, `from` ou `state` avec un modèle ne correspond jamais, et un `not_to` ou `not_from` avec un modèle n'exclut rien. Utilisez plutôt un déclencheur ou une condition de modèle. Une condition d'état accepte aussi l'ID d'entité d'une entrée, comme `input_select.mode`, et compare avec son état.\n\nRien ne vous le dit : la condition n'est jamais satisfaite, l'action s'arrête donc là, et l'attente ne se termine qu'à son délai d'expiration, ou, pour un `not_to` ou `not_from` avec un modèle, au moindre changement. Pour corriger cela, [modifiez l'entrée de modèle]({edit}) et faites en sorte que le modèle donne `true` quand il doit être satisfait.\n\nSpook 👻 Votre pote.",
@@ -5446,12 +5445,10 @@
                 "overview": "Vue d'ensemble",
                 "repairs": "Corrections",
                 "rules": "Règles",
-                "exclusions": "Exclusions",
                 "timeline": "Chronologie",
                 "things": "Éléments",
                 "sidebar": "Barre latérale",
                 "sessions": "Connectés",
-                "browser": "Ce navigateur",
                 "settings": "Paramètres"
             }
         },
@@ -5468,11 +5465,7 @@
             "show_repairs": "Afficher les corrections",
             "version": "Spook {version}",
             "found": {
-                "title": "Ce que Spook a trouvé",
-                "critical": "Critiques",
-                "error": "Erreurs",
-                "warning": "Avertissements",
-                "ignored": "Ignorées"
+                "title": "Ce que Spook a trouvé"
             }
         },
         "repairs": {
@@ -6264,7 +6257,6 @@
                 "failed": "Spook n'a pas pu demander à Home Assistant ce qu'il exclut. Rechargez cette page pour réessayer."
             },
             "left_out": "{count} exclus",
-            "not_excludable": "rien ne peut être exclu de cette règle : elle signale un seul problème pour tout ce qu'elle trouve",
             "via_label": "via l'étiquette",
             "remove": "Retirer",
             "nothing_has_it": "Rien n'a cet ID pour le moment. Il reste dans la liste, pour quand il reviendra.",
@@ -6287,7 +6279,6 @@
                 "reaches": "Concerne {count} de mes règles"
             },
             "reaches": "concerne {count} de mes règles",
-            "kept_out_by": "exclu par : {kinds}",
             "kind_names": {
                 "floor": "étage",
                 "area": "pièce",
@@ -6382,7 +6373,6 @@
             "lenses": {
                 "title": "Comment je vois votre maison",
                 "passing": "{passed} vérifications réussies sur {counted}",
-                "nothing_counts": "Aucune vérification ne compte ici pour le moment",
                 "description": {
                     "configuration": "Si vos automatisations, scripts, tableaux de bord et entrées pointent vers des choses qui existent.",
                     "reliable": "Si tout ce qui devrait tourner tourne bien.",

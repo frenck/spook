@@ -1512,8 +1512,7 @@
             "description": "Spook hat einen Geist in deinen Assistenten gefunden 👻\n\nIn {name} haben diese die API **Home Assistant** ausgewählt, aber nicht die API **Spook**:\n\n{assistants}\n\nSpooks Werkzeuge für Assistenten kamen früher mit der Administrator-API von Home Assistant, der API **Home Assistant**. Jetzt sind sie eine eigene API, **Spook**, neben **Assist** und **Home Assistant**, und ein Assistent bekommt sie erst, wenn **Spook** ausgewählt ist.\n\nUm ihnen Spooks Werkzeuge wieder zu geben, [öffne {name}]({edit}) und wähle in den Einstellungen jedes Assistenten die API **Spook** aus, neben **Home Assistant**.\n\nKein Interesse an Spooks Werkzeugen dort? Ignoriere dieses Problem.\n\nSpook 👻 Dein Kumpel."
         },
         "spook_unusable_icon_files": {
-            "title": "Symboldatei, die Spook nicht verwenden kann: {file}",
-            "description": "Spook hat einen Geist in deinen Symbolen gefunden 👻\n\nJede SVG-Datei im Ordner `{folder}` deiner Konfiguration ist ein Symbol, verwendet als `{icon}`. Aus dieser kann Spook kein Symbol machen:\n\n`{folder}/{file}`: {reason}.\n\nBis das klappt, erscheint `{icon}` überall, wo es verwendet wird, als leere Stelle.\n\nEin Symbol wird in einer Farbe gezeichnet, gefüllt, mit höchstens einer hellen Ebene: den durchscheinenden Pfaden eines Duotone-Symbols, in derselben Farbe. Spook nimmt also nur die Pfade aus einer Datei und sonst nichts: keine Kreise, Rechtecke oder Texte, keine Konturen, keine Verläufe, keine Transformationen, kein Clipping, keine Masken oder Stylesheets. Die meisten Zeichenprogramme können jede Form und Kontur in einen Pfad umwandeln, wie „Objekt in Pfad“ und „Kontur in Pfad“ in Inkscape oder „Outline Stroke“ und „Flatten“ in Figma. Ein Dateiname ist der Name des Symbols: Kleinbuchstaben, Ziffern und Bindestriche zwischen Wörtern.\n\nUm das zu beheben, ändere oder ersetze die Datei. Spook bemerkt das innerhalb einer Minute. Soll es gar kein Symbol sein? Verschiebe es aus dem Ordner.\n\nSpook 👻 Dein Kumpel."
+            "title": "Symboldatei, die Spook nicht verwenden kann: {file}"
         },
         "template_never_true_templates": {
             "description": "Spook hat einen Geist in deinen Template-Helfern gefunden 👻\n\nBeim Herumschweben begegnete Spook dem folgenden Template-Helfer:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nDieser Template-Helfer hat in seinen Aktionen die folgenden Templates, die nie zutreffen können, egal was in deinem Zuhause passiert:\n\n{templates}\n\n\n\nEine Template-Bedingung trifft nur zu, wenn sie `true` ergibt, und ein `wait_template` ebenso, es sei denn, es wird später zu etwas, das als wahr gilt. Ein Template-Auslöser in einem `wait_for_trigger` löst aus, wenn sein Template zu etwas wird, das als wahr gilt, etwa `true`, `on`, `yes` oder `1`. Diese Templates ergeben immer etwas anderes, weil sie so geschrieben sind. Die üblichen Ursachen:\n\n- Anführungszeichen um das Template. Ein `>-`-Block nimmt sie als Text, also landen sie im Ergebnis.\n- Gar keine Template-Begrenzer, also wird der Text so genommen, wie er ist.\n- YAML, das in das Template-Feld eingefügt wurde.\n- Ein YAML-Kommentar mit `#` im Jinja, den Jinja als Text ausgibt.\n- Eine Bedingung, die `on` statt `true` ergibt.\n- Ein Template in `to`, `from`, `not_to` oder `not_from` eines Zustandsauslösers oder in `state` einer Zustandsbedingung. Home Assistant rendert diese nie: Es vergleicht den Text selbst mit dem Zustand, und kein Zustand ist je dieser Text. Ein `to`, `from` oder `state` mit Template passt nie, und ein `not_to` oder `not_from` mit Template schließt nichts aus. Verwende stattdessen einen Template-Auslöser oder eine Template-Bedingung. Eine Zustandsbedingung nimmt auch die Entitäts-ID eines Eingabe-Helfers, wie `input_select.mode`, und vergleicht mit dessen Zustand.\n\nNichts sagt es dir: Die Bedingung trifft nie zu, die Aktion hört also genau dort auf, und das Warten endet nur mit seinem Timeout, oder bei einem `not_to` oder `not_from` mit Template bei jeder Änderung. Um das zu beheben, [bearbeite den Template-Helfer]({edit}) und sorge dafür, dass das Template `true` ergibt, wenn es zutreffen soll.\n\nSpook 👻 Dein Kumpel.",
@@ -5446,12 +5445,10 @@
                 "overview": "Übersicht",
                 "repairs": "Reparaturen",
                 "rules": "Regeln",
-                "exclusions": "Ausschlüsse",
                 "timeline": "Zeitleiste",
                 "things": "Dinge",
                 "sidebar": "Seitenleiste",
                 "sessions": "Angemeldet",
-                "browser": "Dieser Browser",
                 "settings": "Einstellungen"
             }
         },
@@ -5468,11 +5465,7 @@
             "show_repairs": "Reparaturen anzeigen",
             "version": "Spook {version}",
             "found": {
-                "title": "Was Spook gefunden hat",
-                "critical": "Kritisch",
-                "error": "Fehler",
-                "warning": "Warnungen",
-                "ignored": "Ignoriert"
+                "title": "Was Spook gefunden hat"
             }
         },
         "repairs": {
@@ -6264,7 +6257,6 @@
                 "failed": "Spook konnte Home Assistant nicht fragen, was es außen vor lässt. Lade diese Seite neu, um es noch einmal zu versuchen."
             },
             "left_out": "{count} außen vor",
-            "not_excludable": "bei dieser Regel kann nichts außen vor bleiben: Sie meldet ein Problem für alles, was sie findet",
             "via_label": "per Label",
             "remove": "Herunternehmen",
             "nothing_has_it": "Gerade hat nichts diese ID. Sie bleibt auf der Liste, für den Fall, dass es zurückkommt.",
@@ -6287,7 +6279,6 @@
                 "reaches": "Erreicht {count} meiner Regeln"
             },
             "reaches": "erreicht {count} meiner Regeln",
-            "kept_out_by": "außen vor durch: {kinds}",
             "kind_names": {
                 "floor": "Etage",
                 "area": "Bereich",
@@ -6382,7 +6373,6 @@
             "lenses": {
                 "title": "Wie ich dein Zuhause sehe",
                 "passing": "{passed} von {counted} Prüfungen bestanden",
-                "nothing_counts": "Hier zählt gerade keine Prüfung",
                 "description": {
                     "configuration": "Ob deine Automatisierungen, Skripte, Dashboards und Helfer auf Dinge zeigen, die es gibt.",
                     "reliable": "Ob alles läuft, was laufen sollte.",

@@ -1857,8 +1857,7 @@
             "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta ima šablone koje Home Assistant obrađuje u svom ograničenom okruženju, a koji koriste sledeće, što tamo nije dozvoljeno:\n\n{limited_functions}\n\nNekoliko šablona se obrađuje prilikom kreiranja uslova ili kada `wait_for_trigger` podešava svoje pokretače, u okruženju bez ičega što pretražuje vaš dom, kao što su `states`, `is_state` ili `now`: šablonski `enabled` uslova i, u pokretaču unutar `wait_for_trigger`, `event_type`, `event_data` i `context` pokretača događaja, `at` vremenskog pokretača, `topic` MQTT pokretača, kao i šablonski `enabled`. Korišćenje bilo čega od toga na tim mestima svaki put ne uspeva:\n\n- U `enabled` uslova, korak u kojem se nalazi svaki put ne uspeva.\n- U pokretaču unutar `wait_for_trigger`, taj pokretač se ne podešava, a čekanje se odmah završava kada nijedan nije podešen.\n\nDa biste ovo ispravili, [uredite skriptu]({edit}). Za `enabled` uslova, umesto toga postavite šablonski uslov pored njega. Za pokretač unutar `wait_for_trigger`, izračunajte vrednost u koraku `variables` pre njega.\n\nSpook 👻 Vaš pomoćnik."
         },
         "spook_unusable_icon_files": {
-            "title": "Datoteka ikone koju Spook ne može da koristi: {file}",
-            "description": "Spook je pronašao duha u vašim ikonama 👻\n\nSvaka SVG datoteka u fascikli `{folder}` vaše konfiguracije je ikona koja se koristi kao `{icon}`. Spook ne može da pretvori ovu datoteku u ikonu:\n\n`{folder}/{file}`: {reason}.\n\nDok to ne bude moguće, `{icon}` se prikazuje kao prazno mesto gde god da se koristi.\n\nIkona je nacrtana u jednoj boji, ispunjena, sa najviše jednim svetlim slojem: providnim putanjama dvobojne ikone, u istoj boji. Zato Spook iz datoteke preuzima samo putanje i ništa drugo: bez krugova, pravougaonika ili teksta, bez poteza (linija), bez gradijenata, bez transformacija, bez odsecanja, maski ili stilskih listova. Većina programa za crtanje može da pretvori svaki oblik i potez u putanju, kao što su Object to Path i Stroke to Path u programu Inkscape, ili Outline Stroke i Flatten u programu Figma. Naziv datoteke je naziv ikone: mala slova, cifre i crtice između reči.\n\nDa biste ovo ispravili, izmenite ili zamenite datoteku. Spook će primetiti promenu u roku od jednog minuta. Nije namenjeno da bude ikona? Premestite je van fascikle.\n\nSpook 👻 Vaš pomoćnik."
+            "title": "Datoteka ikone koju Spook ne može da koristi: {file}"
         },
         "energy_unknown_solar_forecasts": {
             "fix_flow": {
@@ -6866,13 +6865,11 @@
                 "overview": "Pregled",
                 "repairs": "Popravke",
                 "rules": "Pravila",
-                "exclusions": "Izuzeci",
                 "timeline": "Vremenska linija",
                 "settings": "Podešavanja",
                 "things": "Stvari",
                 "sidebar": "Bočna traka",
                 "sessions": "Prijavljeni",
-                "browser": "Ovaj pregledač",
                 "xray": "Rendgen"
             }
         },
@@ -6889,11 +6886,7 @@
             "show_repairs": "Prikaži popravke",
             "version": "Spook {version}",
             "found": {
-                "title": "Šta je Spook pronašao",
-                "critical": "Kritično",
-                "error": "Greške",
-                "warning": "Upozorenja",
-                "ignored": "Ignorisano"
+                "title": "Šta je Spook pronašao"
             },
             "star_ask": {
                 "text": "Ako je Spook zaslužio svoje mesto ovde, zvezdica na GitHub-u pomaže drugim ljudima da ga pronađu.",
@@ -7672,7 +7665,6 @@
                 "failed": "Spook nije uspeo da pita Home Assistant šta izuzima. Ponovo učitajte ovu stranicu da biste pokušali ponovo."
             },
             "left_out": "Izostavljeno: {count}",
-            "not_excludable": "ništa ne može biti izostavljeno iz ovog pravila: ono prijavljuje jedan zajednički problem za sve što pronađe",
             "via_label": "putem oznake",
             "remove": "Ukloni",
             "nothing_has_it": "Trenutno ništa nema ovaj ID. Ostaje na listi za slučaj da se ponovo pojavi.",
@@ -7695,7 +7687,6 @@
                 "reaches": "Obuhvata {count} mojih pravila"
             },
             "reaches": "obuhvata {count} mojih pravila",
-            "kept_out_by": "izostavljeno putem: {kinds}",
             "kind_names": {
                 "floor": "sprat",
                 "area": "prostorija",
@@ -7779,7 +7770,6 @@
             "lenses": {
                 "title": "Kako vidim vaš dom",
                 "passing": "{passed} od {counted} provera prolazi",
-                "nothing_counts": "Nijedna provera se ovde trenutno ne računa",
                 "description": {
                     "configuration": "Da li vaše automatizacije, skripte, kontrolne table i pomoćnici pokazuju na stvari koje postoje.",
                     "reliable": "Da li sve što treba da radi, zaista i radi.",
@@ -8103,16 +8093,6 @@
                     "name": "Pronađi uređaje",
                     "description": "Osluškujem na vašoj mreži, preko Bluetooth-a i na vašim infracrvenim prijemnicima, uređaje kojima je potrebna integracija koju još nemate. Ono što pronađem prikazuje se kao otkriveno pod Podešavanja, Uređaji i usluge. Poznajem samo uređaje sa sopstvene pregledane liste, i ništa se ne instalira dok ne izaberete Instaliraj. Kada se isključi, prestajem da osluškujem i uklanjam ono što sam pronašao. Integracije koje ste instalirali ostaju instalirane."
                 }
-            },
-            "xray": {
-                "in_sidebar": {
-                    "per_person": "Svaka osoba takođe može da sakrije stavku za sebe ili da je premesti pomoću opcije {edit_sidebar} u Home Assistantu.",
-                    "edit_sidebar": "Uredi bočnu traku",
-                    "preview": "Kako izgleda u bočnoj traci",
-                    "name": "Prikaži Rendgen u bočnoj traci",
-                    "description": "Rendgen dobija sopstvenu stavku u bočnoj traci Home Assistant-a, za svakog administratora. Isključi ovo i Rendgen će i dalje biti ovde, kao kartica u mom panelu."
-                },
-                "title": "Rendgen"
             }
         },
         "time_set_feature": {

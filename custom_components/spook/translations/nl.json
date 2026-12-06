@@ -1512,8 +1512,7 @@
             "description": "Spook heeft een geest gevonden in je assistenten 👻\n\nIn {name} hebben deze de **Home Assistant**-API geselecteerd, maar niet de **Spook**-API:\n\n{assistants}\n\nDe tools van Spook voor assistenten kwamen vroeger mee met de beheerders-API van Home Assistant, de **Home Assistant**-API. Nu zijn ze een eigen API, **Spook**, naast **Assist** en **Home Assistant**, en een assistent krijgt ze pas als **Spook** is geselecteerd.\n\nOm ze de tools van Spook weer te geven, [open je {name}]({edit}) en selecteer je bij elk ervan in de instellingen de **Spook**-API, naast **Home Assistant**.\n\nGeen interesse in de tools van Spook daar? Negeer dit probleem.\n\nSpook 👻 Je homie."
         },
         "spook_unusable_icon_files": {
-            "title": "Icoonbestand dat Spook niet kan gebruiken: {file}",
-            "description": "Spook heeft een geest gevonden in je iconen 👻\n\nElk SVG-bestand in de map `{folder}` van je configuratie is een icoon, gebruikt als `{icon}`. Van dit bestand kan Spook geen icoon maken:\n\n`{folder}/{file}`: {reason}.\n\nTot dat lukt, verschijnt `{icon}` als een lege plek, waar het ook wordt gebruikt.\n\nEen icoon wordt in één kleur getekend, gevuld, met hoogstens één lichte laag: de doorzichtige paden van een duotone-icoon, in dezelfde kleur. Dus Spook haalt alleen de paden uit een bestand en verder niets: geen cirkels, rechthoeken of tekst, geen lijnen, geen verlopen, geen transformaties, geen clipping, maskers of stylesheets. De meeste tekenprogramma's kunnen elke vorm en lijn omzetten in een pad, zoals Object naar pad en Omlijning naar pad in Inkscape, of Outline Stroke en Flatten in Figma. Een bestandsnaam is de naam van het icoon: kleine letters, cijfers, en koppeltekens tussen woorden.\n\nOm dit te verhelpen, verander of vervang je het bestand. Spook merkt het binnen een minuut. Niet bedoeld als icoon? Haal het uit de map.\n\nSpook 👻 Je homie."
+            "title": "Icoonbestand dat Spook niet kan gebruiken: {file}"
         },
         "template_never_true_templates": {
             "description": "Spook heeft een geest gevonden in je template-helpers 👻\n\nTerwijl hij rondzweefde, kwam Spook de volgende template-helper tegen:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nDeze template-helper heeft de volgende templates in zijn acties, die nooit kunnen slagen, wat er ook in je huis gebeurt:\n\n{templates}\n\n\n\nEen templatevoorwaarde slaagt alleen als ze `true` oplevert, en een `wait_template` ook, tenzij die later verandert in iets wat als waar telt. Een templatetrigger in een `wait_for_trigger` gaat af wanneer zijn template verandert in iets wat als waar telt, zoals `true`, `on`, `yes` of `1`. Deze templates leveren altijd iets anders op, door hoe ze geschreven zijn. De gebruikelijke oorzaken:\n\n- Aanhalingstekens rond de template. Een `>-`-blok neemt ze als tekst, dus ze komen in het resultaat terecht.\n- Helemaal geen templatetekens, dus de tekst wordt genomen zoals hij is.\n- YAML die in het templateveld is geplakt.\n- Een YAML-`#`-opmerking in de Jinja, die Jinja als tekst afdrukt.\n- Een voorwaarde die `on` oplevert in plaats van `true`.\n- Een template in de `to`, `from`, `not_to` of `not_from` van een statustrigger, of de `state` van een statusvoorwaarde. Home Assistant rendert die nooit: het vergelijkt de tekst zelf met de status, en geen status is ooit die tekst. Een getemplatede `to`, `from` of `state` komt nooit overeen, en een getemplatede `not_to` of `not_from` sluit niets uit. Gebruik in plaats daarvan een templatetrigger of -voorwaarde. Een statusvoorwaarde neemt ook de entiteit-ID van een invoerhelper, zoals `input_select.mode`, en vergelijkt met de status daarvan.\n\nNiets zegt het je: de voorwaarde slaagt nooit, dus de actie stopt daar, en het wachten eindigt alleen op de time-out, of bij een getemplatede `not_to` of `not_from` bij elke verandering. Om dit te verhelpen, [bewerk je de template-helper]({edit}) en laat je de template `true` opleveren wanneer hij moet slagen.\n\nSpook 👻 Je homie.",
@@ -5446,12 +5445,10 @@
                 "overview": "Overzicht",
                 "repairs": "Reparaties",
                 "rules": "Regels",
-                "exclusions": "Uitsluitingen",
                 "timeline": "Tijdlijn",
                 "things": "Dingen",
                 "sidebar": "Zijbalk",
                 "sessions": "Ingelogd",
-                "browser": "Deze browser",
                 "settings": "Instellingen"
             }
         },
@@ -5468,11 +5465,7 @@
             "show_repairs": "Reparaties tonen",
             "version": "Spook {version}",
             "found": {
-                "title": "Wat Spook heeft gevonden",
-                "critical": "Kritiek",
-                "error": "Fouten",
-                "warning": "Waarschuwingen",
-                "ignored": "Genegeerd"
+                "title": "Wat Spook heeft gevonden"
             }
         },
         "repairs": {
@@ -6264,7 +6257,6 @@
                 "failed": "Spook kon Home Assistant niet vragen wat hij buiten houdt. Herlaad deze pagina om het opnieuw te proberen."
             },
             "left_out": "{count} buiten gehouden",
-            "not_excludable": "niets kan buiten deze regel worden gehouden: hij maakt één probleem aan voor alles wat hij vindt",
             "via_label": "via label",
             "remove": "Eraf halen",
             "nothing_has_it": "Niets heeft nu dit ID. Het blijft op de lijst, voor als het terugkomt.",
@@ -6287,7 +6279,6 @@
                 "reaches": "Raakt {count} van mijn regels"
             },
             "reaches": "raakt {count} van mijn regels",
-            "kept_out_by": "buiten gehouden door: {kinds}",
             "kind_names": {
                 "floor": "verdieping",
                 "area": "ruimte",
@@ -6382,7 +6373,6 @@
             "lenses": {
                 "title": "Hoe ik je huis zie",
                 "passing": "{passed} van {counted} controles slagen",
-                "nothing_counts": "Hier telt nu geen controle mee",
                 "description": {
                     "configuration": "Of je automatiseringen, scripts, dashboards en helpers verwijzen naar dingen die bestaan.",
                     "reliable": "Of alles wat zou moeten draaien, ook draait.",

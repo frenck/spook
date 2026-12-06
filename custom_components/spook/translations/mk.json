@@ -3461,11 +3461,7 @@
             "show_repairs": "Прикажи поправки",
             "version": "Spook {version}",
             "found": {
-                "title": "Што најде Spook",
-                "critical": "Критични",
-                "error": "Грешки",
-                "warning": "Предупредувања",
-                "ignored": "Игнорирани"
+                "title": "Што најде Spook"
             }
         },
         "repairs": {
