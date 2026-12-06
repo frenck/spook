@@ -33,8 +33,16 @@ const devices = [
   { id: "bridge", name: "Garden bridge" },
 ];
 
-beforeAll(() => {
+beforeAll(async () => {
   register(definition);
+
+  // Loaded once up front: the list opens after an `import()` of it.
+  await import("../src/elements/common/list-dialog-view");
+
+  // Not in happy-dom: opening is all the badge asks of it.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
 });
 
 afterEach(() => {
@@ -61,6 +69,51 @@ describe("in the badge picker", () => {
     expect(() =>
       element.setConfig({ type: TAG, unavailable_for: "00:00:30" }),
     ).toThrow();
+  });
+});
+
+describe("the list", () => {
+  it("lists them when selected, each opening its device page", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const { hass, send } = unavailableHass({ devices });
+    const element = await show(hass);
+    send(event({ devices: [gone("lamp", 30)] }));
+    await settle(element);
+    const actions = vi.fn();
+    element.addEventListener("hass-action", actions);
+
+    const trigger = badge(element) as HTMLElement;
+    expect(trigger.getAttribute("role")).toBe("button");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    trigger.click();
+    await settle(element);
+
+    const dialog = element.shadowRoot!.querySelector("dialog")!;
+    expect(dialog.querySelector(".row .name")!.textContent).toBe("Desk lamp");
+    dialog.querySelector<HTMLButtonElement>("button.row")!.click();
+    await settle(element);
+
+    expect(actions.mock.calls[0][0].detail.config).toEqual({
+      tap_action: {
+        action: "navigate",
+        navigation_path: "/config/devices/device/lamp",
+      },
+    });
+  });
+
+  it("only names them for somebody who cannot open Settings", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const { hass, send } = unavailableHass({ devices, admin: false });
+    const element = await show(hass);
+    send(event({ devices: [gone("lamp", 30)] }));
+    await settle(element);
+
+    (badge(element) as HTMLElement).click();
+    await settle(element);
+
+    const dialog = element.shadowRoot!.querySelector("dialog")!;
+    expect(dialog.querySelector(".row .name")!.textContent).toBe("Desk lamp");
+    expect(dialog.querySelector("button.row")).toBeNull();
   });
 });
 

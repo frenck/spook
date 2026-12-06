@@ -378,7 +378,7 @@ const behindLabel = (stop: FocusStop) =>
             </header>
 
             <div
-              class="flex items-center justify-between text-[10.5px] font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase max-md:hidden"
+              class="flex items-center justify-between text-xs font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase max-md:hidden"
               aria-hidden="true"
             >
               <span class="flex items-center gap-1.5">
@@ -388,7 +388,7 @@ const behindLabel = (stop: FocusStop) =>
               <span>{{ t("xray.focus.picked") }}</span>
             </div>
             <p
-              class="text-[10.5px] font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase md:hidden"
+              class="text-xs font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase md:hidden"
               aria-hidden="true"
             >
               {{ t("xray.focus.picked") }}
@@ -483,7 +483,7 @@ const behindLabel = (stop: FocusStop) =>
                       />
                       <span class="truncate">{{ entity.name }}</span>
                       <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
-                      <span class="text-[11.5px] text-(--xray-dimmed)">
+                      <span class="text-xs text-(--xray-dimmed)">
                         {{ t("xray.focus.entities.in", { area: entity.area }) }}
                       </span>
                     </a>

@@ -183,7 +183,7 @@ const openEnergy = (event: MouseEvent) => {
     <!-- On a phone, the rows say this already. -->
     <section v-if="measured.length > 0" class="max-lg:hidden">
       <h3
-        class="mb-1 flex justify-between text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 flex justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.energy.room.side.measured") }}
         <span>{{ measured.length }}</span>
@@ -223,7 +223,7 @@ const openEnergy = (event: MouseEvent) => {
 
     <section v-if="notCounted.length > 0" class="max-lg:hidden">
       <h3
-        class="mb-1 flex justify-between text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 flex justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.energy.room.side.not_counted_title") }}
         <span>{{ notCounted.length }}</span>

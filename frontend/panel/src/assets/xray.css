@@ -14,7 +14,7 @@
   --xray-text: var(--color-ink-800);
   --xray-highlighted: var(--color-ink-950);
   --xray-muted: var(--color-ink-600);
-  --xray-dimmed: var(--color-ink-500);
+  --xray-dimmed: var(--ui-text-dimmed);
   --xray-primary: var(--color-spook-800);
   --xray-warn: #b45309;
   --xray-bad: var(--color-tongue-700);
@@ -27,7 +27,8 @@
   --xray-lift: 0 3px 8px -3px rgb(23 25 27 / 0.28);
   --xray-tile: #fff;
   --xray-fill: var(--color-spook-600);
-  --xray-on-fill: #fff;
+  /* Cyan with ink, like the design system's fills: white is 2.9 to 1. */
+  --xray-on-fill: var(--color-ink-950);
 
   /* The networks: a colour for their marks, and a brighter one for lines. */
   --xray-zigbee: #a16207;
@@ -52,7 +53,6 @@
   --xray-text: var(--color-ink-100);
   --xray-highlighted: #fff;
   --xray-muted: #979fa9;
-  --xray-dimmed: var(--color-ink-500);
   --xray-primary: var(--color-spook-400);
   --xray-warn: #fb9a3c;
   --xray-bad: var(--color-tongue-400);
@@ -155,7 +155,7 @@
 
 /* A floor's name, left of its storey. */
 .xray-rail {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -165,11 +165,10 @@
 
 .xray-rail small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-  opacity: 0.85;
 }
 
 /* An area. */
@@ -211,7 +210,7 @@
 /* Wraps, never cut off: the page measures it and makes the tile fit. */
 .xray-say {
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 15px;
   overflow-wrap: break-word;
 }
@@ -229,7 +228,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 1px 8px 1px 6px;
   border-radius: 99px;
@@ -239,7 +238,6 @@
 
 .xray-flag[data-tone="bad"] {
   background: var(--xray-bad);
-  color: #fff;
 }
 
 .xray-flag[data-tone="warn"] {
@@ -318,7 +316,7 @@
 }
 
 .xray-head {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -326,7 +324,7 @@
 }
 
 .xray-head small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;

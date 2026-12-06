@@ -1,9 +1,9 @@
 /**
  * Batteries, as a badge: how many batteries need attention. Gone at zero.
  *
- * The same batteries as the batteries card, decided the same way. Nothing
- * to press: the card is where they are, and opening one battery out of
- * three would be a guess. The names and levels are on hover.
+ * The same batteries as the batteries card, decided the same way. The
+ * names and levels are on hover, and selected, it lists them: each one
+ * opens its more info.
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -18,12 +18,16 @@ import { defineBadge } from "../registration";
 import {
   BatteryReader,
   DEFAULT_THRESHOLD,
+  batteryColour,
+  batteryIcon,
   type BatteryRow,
 } from "./batteries/batteries";
 import { batteryLevel, checkThreshold } from "./batteries/format";
 import { watchSpookLowBatteryLevel } from "./batteries/level";
 import { watchSpookLabel, type LabelStatus } from "./batteries/label";
-import { setShown } from "./common/cards";
+import { badgeStyles } from "./common/badge";
+import { fireTapAction, setShown } from "./common/cards";
+import { ListDialog, pressByKey, type ListContent } from "./common/list-dialog";
 
 const TAG = "spook-batteries-badge";
 
@@ -63,6 +67,8 @@ class SpookBatteriesBadge extends LitElement {
   @state() private _tick = 0;
 
   private readonly _reader = new BatteryReader();
+
+  private readonly _list = new ListDialog(this, () => this._listContent());
 
   private _stopWatching?: () => void;
 
@@ -170,7 +176,13 @@ class SpookBatteriesBadge extends LitElement {
       }
     }
 
-    setShown(this, "badge", this.preview || this._rows().length > 0);
+    const rows = this._rows();
+    setShown(this, "badge", this.preview || rows.length > 0);
+
+    // Nothing to list once the last battery is fine again.
+    if (!rows.length && this._list.open) {
+      this._list.close();
+    }
     this._scheduleSilence();
   }
 
@@ -187,21 +199,52 @@ class SpookBatteriesBadge extends LitElement {
       count: rows.length,
     });
     // Which ones and how low: on hover, one per line, and read out with the
-    // count. Not a stop for the keyboard, for something that does nothing.
+    // count. Selected, the same in a list, for a phone, which has no hover.
     const details = rows.map((row) => `${row.name}: ${this._status(row)}`);
+    // A preview, like in the badge picker, shows what is there and does
+    // nothing when pressed.
+    const pressable = !this.preview && rows.length > 0;
 
     return html`
       <div
         class="badge"
-        role="img"
+        role=${pressable ? "button" : "img"}
+        tabindex=${pressable ? "0" : nothing}
+        aria-haspopup=${pressable ? "dialog" : nothing}
         aria-label=${[label, ...details].join(". ")}
         title=${[label, ...details].join("\n")}
+        @click=${pressable ? this._open : nothing}
+        @keydown=${pressable ? pressByKey(this._open) : nothing}
       >
         <ha-icon class="icon" icon="mdi:battery-alert"></ha-icon>
         <span class="content" aria-hidden="true">${rows.length}</span>
       </div>
     `;
   }
+
+  /** The list it opens: each battery, opening its more info. */
+  private _listContent(): ListContent {
+    const hass = this.hass!;
+    const rows = this._rows();
+    return {
+      title: localize(hass, "batteries_badge.label", { count: rows.length }),
+      rows: rows.map((row) => ({
+        key: row.entityId,
+        icon: { icon: batteryIcon(row), colour: batteryColour(row) },
+        name: row.name,
+        state: this._status(row),
+        select: () =>
+          fireTapAction(this, {
+            entity: row.entityId,
+            tap_action: { action: "more-info" },
+          }),
+      })),
+    };
+  }
+
+  private _open = (): void => {
+    this._list.show();
+  };
 
   private _status(row: BatteryRow): string {
     const hass = this.hass!;
@@ -284,51 +327,14 @@ class SpookBatteriesBadge extends LitElement {
     });
   }
 
-  // Drawn like Home Assistant's own badges, from the same variables.
-  static styles = css`
-    :host {
-      display: block;
-    }
-    :host([hidden]) {
-      display: none;
-    }
-    .badge {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--ha-space-2, 8px);
-      height: var(--ha-badge-size, 36px);
-      min-width: var(--ha-badge-size, 36px);
-      padding: 0 12px;
-      box-sizing: border-box;
-      border-radius: var(
-        --ha-badge-border-radius,
-        calc(var(--ha-badge-size, 36px) / 2)
-      );
-      background: var(
-        --ha-card-background,
-        var(--card-background-color, white)
-      );
-      backdrop-filter: var(--ha-card-backdrop-filter, none);
-      border-width: var(--ha-card-border-width, 1px);
-      border-style: solid;
-      border-color: var(--ha-card-border-color, var(--divider-color, #e0e0e0));
-      box-shadow: var(--ha-card-box-shadow, none);
-    }
-    .icon {
-      --mdc-icon-size: var(--ha-badge-icon-size, 18px);
-      margin-inline-start: -4px;
-      color: var(--state-sensor-battery-low-color);
-    }
-    .content {
-      color: var(--primary-text-color);
-      font-size: var(--ha-badge-font-size, var(--ha-font-size-s, 12px));
-      font-weight: var(--ha-font-weight-medium, 500);
-      line-height: var(--ha-line-height-condensed, 1.2);
-      letter-spacing: 0.1px;
-      white-space: nowrap;
-    }
-  `;
+  static styles = [
+    badgeStyles,
+    css`
+      .icon {
+        color: var(--state-sensor-battery-low-color);
+      }
+    `,
+  ];
 }
 
 export default defineBadge({

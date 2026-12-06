@@ -36,8 +36,16 @@ const show = async (
 const badge = (element: BadgeElement) =>
   element.shadowRoot!.querySelector<HTMLElement>(".badge")!;
 
-beforeAll(() => {
+beforeAll(async () => {
   register(definition);
+
+  // Loaded once up front: the list opens after an `import()` of it.
+  await import("../src/elements/common/list-dialog-view");
+
+  // Not in happy-dom: opening is all the badge asks of it.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
 });
 
 afterEach(() => {
@@ -72,6 +80,71 @@ describe("in the badge picker", () => {
     const element = document.createElement(TAG) as BadgeElement;
 
     expect(() => element.setConfig({ type: TAG, threshold: -1 })).toThrow();
+  });
+});
+
+describe("the list", () => {
+  it("lists them when selected, each opening its more info", async () => {
+    const { hass } = batteriesHass({
+      states: [level("sensor.door", "9"), level("sensor.fine", "90")],
+    });
+    const element = await show(hass);
+    const actions = vi.fn();
+    element.addEventListener("hass-action", actions);
+
+    // A button for a screen reader too, that says it opens a dialog.
+    expect(badge(element).getAttribute("role")).toBe("button");
+    expect(badge(element).getAttribute("tabindex")).toBe("0");
+    expect(badge(element).getAttribute("aria-haspopup")).toBe("dialog");
+
+    badge(element).click();
+    await settle(element);
+
+    const dialog = element.shadowRoot!.querySelector("dialog")!;
+    expect(dialog.open).toBe(true);
+    expect(
+      [...dialog.querySelectorAll(".row")].map((row) => [
+        row.querySelector(".name")!.textContent,
+        row.querySelector(".state")!.textContent,
+      ]),
+    ).toEqual([["sensor.door", "9%"]]);
+
+    dialog.querySelector<HTMLButtonElement>(".row")!.click();
+    await settle(element);
+
+    expect(actions.mock.calls[0][0].detail.config).toEqual({
+      entity: "sensor.door",
+      tap_action: { action: "more-info" },
+    });
+    expect(element.shadowRoot!.querySelector("dialog")).toBeNull();
+  });
+
+  it("opens with Enter, like a button", async () => {
+    const { hass } = batteriesHass({ states: [level("sensor.door", "9")] });
+    const element = await show(hass);
+
+    badge(element).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    await settle(element);
+
+    expect(element.shadowRoot!.querySelector("dialog")!.open).toBe(true);
+  });
+
+  it("is a picture with words in a preview, which does nothing", async () => {
+    const { hass } = batteriesHass({ states: [level("sensor.door", "9")] });
+    const element = document.createElement(TAG) as BadgeElement;
+    element.setConfig({ type: `custom:${TAG}` });
+    element.preview = true;
+    element.hass = hass;
+    document.body.append(element);
+    await settle(element);
+
+    expect(badge(element).getAttribute("role")).toBe("img");
+    expect(badge(element).hasAttribute("tabindex")).toBe(false);
+    badge(element).click();
+    await settle(element);
+    expect(element.shadowRoot!.querySelector("dialog")).toBeNull();
   });
 });
 

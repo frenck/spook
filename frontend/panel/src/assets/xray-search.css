@@ -58,7 +58,7 @@
   border: 1px solid var(--xray-border-2);
   border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 18px;
   color: var(--xray-muted);
   white-space: nowrap;
@@ -95,7 +95,7 @@
 
 .xray-search-title {
   padding: 10px 14px 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
