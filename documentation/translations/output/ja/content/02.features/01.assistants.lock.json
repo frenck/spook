@@ -119,15 +119,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "bdf565d88ab5147a",
-      "source": "6bd3353c7d7a4993",
+      "hash": "53826e1b6c252e53",
+      "source": "23edb9a3b5b97456",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
+        "blueprint": "ブループリント",
         "condition": "条件",
         "device": "デバイス",
         "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "repair": "修復",
         "restart": "再起動",
         "scene": "シーン",
@@ -137,7 +139,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",

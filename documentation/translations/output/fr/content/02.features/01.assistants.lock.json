@@ -118,15 +118,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "0376d90431126b77",
-      "source": "6bd3353c7d7a4993",
+      "hash": "920c9b0702e89680",
+      "source": "23edb9a3b5b97456",
       "glossary": {
         "action": "action",
         "AI agent": "agent IA",
         "automation": "automatisation",
+        "blueprint": "blueprint",
         "condition": "condition",
         "device": "appareil",
         "entity": "entité",
+        "entity ID": "ID d'entité",
         "repair": "correction",
         "restart": "redémarrer",
         "scene": "scène",
@@ -136,7 +138,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",

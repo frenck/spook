@@ -79,7 +79,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - [Lights](guide-lights.md): How a light is told what to do today: colour temperature in kelvin, turn_on on a light that is already on, and why toggle is rarely right.
 - [Dashboards](guide-dashboards.md): How a view is built today: sections, heading and tile cards, features, badges, visibility and actions, and what Spook's tools can and cannot do.
 - [Template entities](guide-template_entities.md): For advising a person on a template sensor or binary sensor: the format of today, availability before a default, and what was removed. Spook does not write YAML itself.
-- [Blueprints](guide-blueprints.md): When a blueprint fits, and the rules for inputs when helping a person write one. Short: Spook cannot save a blueprint.
+- [Blueprints](guide-blueprints.md): When a blueprint fits, and the rules for inputs when helping a person write one. Save one with spook__save_blueprint, delete one nothing uses with spook__delete_blueprint, and turn one made from a blueprint into plain config with spook__take_control.
 - [Setting up a home](guide-setup.md): The order to set up or rebuild a home, and why: a backup, the network and the radios, floors and areas, devices in their areas, names, people, and only then automations. Plus when a device needs pairing again, and when it does not.
 - [Naming](guide-naming.md): What to call an automation, a script, a step and an entity, and why an entity ID is never an assistant's to change.
 - [Organizing](guide-organizing.md): Where floors, areas, labels and categories each fit, so a house stays easy to find your way in and easy to automate.

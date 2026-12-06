@@ -118,15 +118,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "7f44ec401c98157d",
-      "source": "6bd3353c7d7a4993",
+      "hash": "425b9da596e67990",
+      "source": "23edb9a3b5b97456",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
         "automation": "自动化",
+        "blueprint": "蓝图",
         "condition": "条件",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "repair": "修复",
         "restart": "重启",
         "scene": "场景",
@@ -136,7 +138,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",

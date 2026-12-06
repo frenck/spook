@@ -110,15 +110,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "9fba48ab1702350b",
-      "source": "6bd3353c7d7a4993",
+      "hash": "a04b9302a942fbfb",
+      "source": "23edb9a3b5b97456",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
         "automation": "Automation",
+        "blueprint": "Blueprint",
         "condition": "Bedingung",
         "device": "Gerät",
         "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "repair": "Reparatur",
         "restart": "neu starten",
         "scene": "Szene",
@@ -127,7 +129,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",

@@ -120,15 +120,17 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "a717ee4e67fcda60",
-      "source": "6bd3353c7d7a4993",
+      "hash": "6d94bfcdefdb37c0",
+      "source": "23edb9a3b5b97456",
       "glossary": {
         "action": "acción",
         "AI agent": "agente de IA",
         "automation": "automatización",
+        "blueprint": "plano",
         "condition": "condición",
         "device": "dispositivo",
         "entity": "entidad",
+        "entity ID": "ID de entidad",
         "repair": "reparación",
         "restart": "reiniciar",
         "scene": "escena",
@@ -138,7 +140,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "helpers",
