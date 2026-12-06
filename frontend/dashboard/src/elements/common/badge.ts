@@ -4,9 +4,9 @@
  */
 import { css } from "lit";
 
-// A badge to press lists what it counts. Focused, it looks like Home
-// Assistant's badges do; its outline is transparent, and shows only with
-// forced colours, which drop the shadow the focus is drawn with. Comments
+// A badge to press lists what it counts. Focused, it gets an outline with
+// a gap: apart from the border, also in a theme that draws borders in the
+// primary colour, and kept by forced colours, which drop shadows. Comments
 // stay out of the styles below: they ship in the bundle.
 export const badgeStyles = css`
   :host {
@@ -37,14 +37,11 @@ export const badgeStyles = css`
   }
   .badge[role="button"] {
     cursor: pointer;
-    outline: 1px solid transparent;
     -webkit-tap-highlight-color: transparent;
   }
   .badge[role="button"]:focus-visible {
-    border-color: var(--primary-color);
-    box-shadow:
-      var(--ha-card-box-shadow, 0 0 0 0 transparent),
-      0 0 0 1px var(--primary-color);
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
   }
   .icon {
     --mdc-icon-size: var(--ha-badge-icon-size, 18px);

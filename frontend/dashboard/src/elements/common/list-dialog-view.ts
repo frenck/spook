@@ -75,6 +75,7 @@ const STYLES = `
     list-style: none;
   }
   .row {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 16px;
