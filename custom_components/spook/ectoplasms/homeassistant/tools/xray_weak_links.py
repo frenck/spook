@@ -22,13 +22,6 @@ from ....xray_links.behind import (
 from ....xray_links.link import (
     KNOWN_TRIED,
     NONE,
-    PROBLEM_BRIDGE_TOO_OLD,
-    PROBLEM_COULD_NOT_READ,
-    PROBLEM_HUB_UNREACHABLE,
-    PROBLEM_LINK_QUALITY_OFF,
-    PROBLEM_NOT_LISTENING,
-    PROBLEM_NOT_LOADED,
-    PROBLEM_SERVER_TOO_OLD,
     PROTOCOLS,
     STATUS_ISSUE,
     STATUS_UNREACHABLE,
@@ -36,6 +29,7 @@ from ....xray_links.link import (
 )
 from ....xray_tools import (
     KNOWN_DESCRIPTION,
+    LINK_PROBLEMS,
     MEASURED_DESCRIPTION,
     NETWORKS_DESCRIPTION,
     NODE_DESCRIPTION,
@@ -61,37 +55,6 @@ _NAMED_BEHIND: Final = 10
 
 # Weakest first.
 _RANK: Final = {NONE: 0, WEAK: 1}
-
-# The same as the panel says them (`config_panel.xray.links.problems`).
-_PROBLEMS: Final = {
-    PROBLEM_NOT_LOADED: "Its integration is set up, but not loaded right now.",
-    PROBLEM_COULD_NOT_READ: (
-        "Its integration is loaded, but Spook could not read its links. An "
-        "update of Home Assistant may have moved them. Updating Spook may help."
-    ),
-    PROBLEM_LINK_QUALITY_OFF: (
-        "Its Zigbee2MQTT devices have their Link quality entity turned off, "
-        "so how well their messages arrive is not known. Turn it on in the "
-        "device's entity settings. For when, turn on last seen in "
-        "Zigbee2MQTT (advanced.last_seen), then the device's Last seen "
-        "entity: it is off by default too."
-    ),
-    PROBLEM_SERVER_TOO_OLD: (
-        "Its integration is loaded, but its server is too old to know its "
-        "links. Updating the server will help."
-    ),
-    PROBLEM_NOT_LISTENING: (
-        "Its integration is loaded, but its radio cannot hear right now, like "
-        "a Bluetooth proxy that is offline."
-    ),
-    PROBLEM_BRIDGE_TOO_OLD: (
-        "Its integration is loaded, but a first Hue Bridge does not tell how "
-        "its devices reach it."
-    ),
-    PROBLEM_HUB_UNREACHABLE: (
-        "Its box cannot be reached right now, so what it said last is not now."
-    ),
-}
 
 
 def _weakest(links: Iterable[Link]) -> list[Link]:
@@ -261,7 +224,7 @@ class SpookTool(AbstractSpookTool):
                         "protocol": source.protocol,
                         "integration": source.integration,
                         "title": source.title,
-                        "problem": _PROBLEMS.get(source.problem, source.problem),
+                        "problem": LINK_PROBLEMS.get(source.problem, source.problem),
                     }
                     for source in found.sources
                     if source.problem is not None

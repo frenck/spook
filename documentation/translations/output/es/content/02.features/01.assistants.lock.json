@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "88b42181310a58ef",
-      "source": "3a82bc9e42ef7770",
+      "hash": "c8e599aa8ead033c",
+      "source": "e64edb1a15146893",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -89,13 +89,13 @@
         "number": "número",
         "frontend": "frontend"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "1dc5c5b02b34d1e4",
-      "source": "56efdf3c2024fe4b",
+      "hash": "ed97483a39b51b0c",
+      "source": "3b125f625a4df98f",
       "glossary": {
         "area": "área",
         "attribute": "atributo",

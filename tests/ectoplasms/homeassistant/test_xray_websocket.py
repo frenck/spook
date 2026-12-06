@@ -335,7 +335,11 @@ async def test_what_one_automation_reaches(
     ]
     (light_row,) = [row for row in reach["entities"] if row["entity_id"] == light]
     assert light_row["roles"] == ["checks"]
-    assert reach["devices"][lamp_id] == {"how": ["entity"], "roles": ["checks"]}
+    assert reach["devices"][lamp_id] == {
+        "how": ["entity"],
+        "roles": ["checks"],
+        "hubs": [],
+    }
     assert "not_read" in reach
 
     usages = await async_get_xray_usage(hass).async_usages()

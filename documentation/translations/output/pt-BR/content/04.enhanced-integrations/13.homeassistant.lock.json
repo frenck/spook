@@ -64,10 +64,9 @@
     },
     {
       "id": "repairs",
-      "hash": "98e746b622aa74eb",
-      "source": "c691fb640438c57f",
+      "hash": "b315b8a6830c1d1d",
+      "source": "2473346b3aa8856f",
       "glossary": {
-        "Settings": "Configurações",
         "area": "área",
         "blueprint": "blueprint",
         "custom integration": "integração personalizada",
@@ -80,7 +79,7 @@
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-area-sensors",
@@ -103,9 +102,12 @@
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "f3260879a7bb8e38",
-      "source": "08b2e5e9ffb14032",
+      "hash": "145dae692acb4aef",
+      "source": "44284c389382bbb6",
       "glossary": {
+        "Location & customizations": "Localização e personalizações",
+        "Settings": "Configurações",
+        "Tools": "Ferramentas",
         "attribute": "atributo",
         "entity": "entidade",
         "icon": "ícone",
@@ -115,7 +117,7 @@
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "unknown-helper-sources",
@@ -230,8 +232,8 @@
     },
     {
       "id": "empty-areas",
-      "hash": "b34609b3b9118a52",
-      "source": "6bfa37fd3a8b4817",
+      "hash": "7fe97052c9a04bef",
+      "source": "2ffe8af21e2155dd",
       "glossary": {
         "Remove this empty area": "Remover esta área vazia",
         "Let me fix it myself": "Eu mesmo resolvo",
@@ -250,7 +252,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "empty-floors",
@@ -272,8 +274,8 @@
     },
     {
       "id": "unused-labels",
-      "hash": "dd58235bf6423ca8",
-      "source": "dbe4982453f9c784",
+      "hash": "e8cf6d42bd561385",
+      "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "Remover esta etiqueta sem uso",
         "Let me fix it myself": "Eu mesmo resolvo",
@@ -281,12 +283,13 @@
         "area": "área",
         "device": "dispositivo",
         "entity": "entidade",
+        "helper": "helper",
         "label": "etiqueta",
         "repair": "reparo",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "unused-blueprints",
@@ -307,12 +310,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "03593e0ae1c36157",
-      "source": "67b92ab2bb408678",
+      "hash": "5d5e563c9f6c1a57",
+      "source": "db4eabc835f123a3",
       "glossary": {
         "Let me do it myself": "Eu mesmo faço",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
-        "Settings": "Configurações",
         "automation": "automação",
         "condition": "condição",
         "custom integration": "integração personalizada",
@@ -324,7 +326,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "use-cases",

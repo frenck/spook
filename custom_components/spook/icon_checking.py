@@ -368,6 +368,26 @@ def icons_in_actions(
     return icons
 
 
+def icons_of_automation(
+    config: Any, icon_fields: Mapping[str, frozenset[str]]
+) -> set[str]:
+    """Return the icons the actions of an automation hand over."""
+    if not isinstance(config, Mapping):
+        return set()
+    return icons_in_actions(config.get("actions", config.get("action")), icon_fields)
+
+
+def icons_of_script(config: Any, icon_fields: Mapping[str, frozenset[str]]) -> set[str]:
+    """Return the icon of a script itself, and those its actions hand over."""
+    if not isinstance(config, Mapping):
+        return set()
+
+    icons = icons_in_actions(config.get("sequence"), icon_fields)
+    if isinstance(own_icon := config.get("icon"), str):
+        icons.add(own_icon)
+    return icons
+
+
 async def async_suggest(
     hass: HomeAssistant, icons: MdiIcons, found: Iterable[str]
 ) -> None:

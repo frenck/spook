@@ -1617,8 +1617,8 @@ def async_reach(
     """Return everything one automation or script touches, and the hubs those lean on.
 
     `devices` per thing: `how` it is reached, by its ID, through one of its
-    entities, or through an area, floor or label, and the `roles` of the
-    place there. `calls` are the scripts it calls, each with a reach of its
+    entities, or through an area, floor or label, the `roles` of the
+    place there, and the `hubs` it connects through, nearest first. `calls` are the scripts it calls, each with a reach of its
     own: what those touch is not merged in here. `hubs` are the devices
     those it touches connect through on their way home, with how many of
     the things touched lean on each.
@@ -1657,7 +1657,11 @@ def async_reach(
         },
         "entities": entities,
         "devices": {
-            thing: {"how": sorted(ways_in), "roles": _in_order(how.roles[thing])}
+            thing: {
+                "how": sorted(ways_in),
+                "roles": _in_order(how.roles[thing]),
+                "hubs": _hubs_of(model, thing),
+            }
             for thing, ways_in in how.ways_in.items()
         },
         "ways": way_rows,
@@ -1710,16 +1714,33 @@ def _async_reach_way(
     return {"kind": kind, "id": way_id, "roles": _in_order(roles)}
 
 
+def _hubs_of(model: Model, thing: str) -> list[str]:
+    """Return the hubs one thing connects through on its way home, nearest first.
+
+    Each by the device that leads its twins, once: past a twin the way can
+    come back to the same physical hub. Empty for a thing that hangs on
+    nothing.
+    """
+    hubs: list[str] = []
+    for link in way_home(model, thing):
+        if (
+            link["kind"] == LINK_THROUGH
+            and (hub := leader_of(model, link["to"])) not in hubs
+        ):
+            hubs.append(hub)
+    return hubs
+
+
 def _hubs_under(model: Model, things: Iterable[str]) -> dict[str, int]:
     """Return the hubs things connect through on their way home, with how many each.
 
-    Most things first, then by ID: the same order every time.
+    Most things first, then by ID: the same order every time. A count is
+    how many of the things have that hub in `_hubs_of`.
     """
     hubs: dict[str, set[str]] = defaultdict(set)
     for thing in things:
-        for link in way_home(model, thing):
-            if link["kind"] == LINK_THROUGH:
-                hubs[leader_of(model, link["to"])].add(thing)
+        for hub in _hubs_of(model, thing):
+            hubs[hub].add(thing)
     return dict(
         sorted(
             ((hub, len(leaning)) for hub, leaning in hubs.items()),

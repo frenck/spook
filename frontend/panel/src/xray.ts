@@ -267,6 +267,11 @@ export const PITCH = 14;
 const SQUARE_GAP = 5;
 /** Between two tiles. */
 export const GAP = 12;
+/**
+ * Air under the drawing of a house or a roof, below its ground line: part of
+ * the picture, nothing to see. A picture fits when what is drawn does.
+ */
+export const AIR_UNDER = 40;
 /** Where the house starts: the floor names go left of it. */
 export const HOUSE_X = 118;
 /** How wide the house is, walls included. */
@@ -695,7 +700,7 @@ const layoutHouse = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
     shape: "house",
     width: right,
     // The corner hangs beside the house, and can reach below its ground.
-    height: Math.max(bottom, corner ? corner.y + corner.height : 0) + 40,
+    height: Math.max(bottom, corner ? corner.y + corner.height : 0) + AIR_UNDER,
     tiles,
     rails,
     lines,
@@ -799,7 +804,7 @@ const layoutRoof = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
   return {
     shape: "roof",
     width: Math.max(x0 + width + 60, corner ? corner.x + corner.width + 20 : 0),
-    height: Math.max(end, corner ? corner.y + corner.height : 0) + 40,
+    height: Math.max(end, corner ? corner.y + corner.height : 0) + AIR_UNDER,
     tiles,
     rails,
     lines,

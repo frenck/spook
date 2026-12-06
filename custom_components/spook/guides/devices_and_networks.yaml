@@ -12,6 +12,7 @@ tools:
   - spook__xray_overview
   - spook__xray_path
   - spook__xray_weak_links
+  - spook__xray_connections
   - spook__xray_neighbours
   - spook__xray_between
   - spook__xray_impact
@@ -41,7 +42,8 @@ lines:
       device tool for the one in question. A Matter device on Thread is in
       spook__matter_network: spook__thread_network lists the networks and
       their border routers, not the devices. For how it reaches Home Assistant,
-      spook__xray_path and spook__xray_weak_links.
+      spook__xray_path and spook__xray_weak_links; for how a whole room or
+      floor connects, spook__xray_connections.
     not: >-
       Answering "why is this sensor slow" from the device alone.
     why: >-

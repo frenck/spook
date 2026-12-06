@@ -25,6 +25,7 @@ import type { Inventory } from "@spook/shared/websocket/inventory-list";
 import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
 import type { XrayImpact } from "@spook/shared/websocket/xray-impact";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
+import type { IconUsages } from "@spook/shared/websocket/icons-usages";
 import type { LocalIconsInspected } from "@spook/shared/websocket/local-icons-inspect";
 import type { LocalIconCleaned } from "@spook/shared/websocket/local-icons-clean";
 import type { IconifySet } from "@spook/shared/websocket/iconify-sets";
@@ -482,6 +483,8 @@ export const homeAssistant = (
       icons: [],
       unusable: [],
     } as LocalIconsInspected,
+    /** What `spook/icons/usages` answers: nothing uses any icon. */
+    iconUsages: { icons: {}, not_read: [] } as IconUsages,
     /** Set to make `spook/local_icons/inspect` fail with this error. */
     refuseLocalIcons: undefined as
       { code: string; message: string } | undefined,
@@ -806,6 +809,8 @@ export const homeAssistant = (
         };
       case "spook/xray/energy_today":
         return structuredClone(state.xrayEnergyToday);
+      case "spook/icons/usages":
+        return structuredClone(state.iconUsages);
       case "spook/local_icons/inspect":
         if (state.refuseLocalIcons) {
           throw state.refuseLocalIcons;

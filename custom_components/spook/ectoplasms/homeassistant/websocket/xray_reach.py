@@ -50,7 +50,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         belongs to, the `area` it is in, whether it is `known` at all, and
         its `roles`. `devices` are the devices it touches, each with `how`:
         `device`, `entity`, or the area, floor or label it reaches it
-        through as `area:<id>`, and its `roles`. `ways` are the areas,
+        through as `area:<id>`, its `roles`, and the `hubs` it connects
+        through on its way home, nearest first: empty when it hangs on
+        nothing. `ways` are the areas,
         floors and labels it names, each with its `roles`. A role is
         `starts`, `checks` or `does`; none means none could be told.
 
@@ -59,7 +61,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         is gone has no name. What a called script touches is its own reach,
         not in here. A script a template picks is not in `calls`: it is in
         `unsure`. `hubs` are the devices what it touches connects through,
-        with how many lean on each. `not_read` says what was not read.
+        with how many lean on each: the devices with that hub in theirs. `not_read` says what was not read.
 
         It has no subscription of its own: ask again on a tick of
         `spook/xray/subscribe` that says `usages`, or a change to devices

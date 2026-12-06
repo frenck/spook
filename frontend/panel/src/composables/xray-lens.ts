@@ -35,6 +35,8 @@ export interface XrayLensItem {
   room: boolean;
   /** Has a page for one device, the same way. */
   device: boolean;
+  /** Has a page for one automation or script, the same way. */
+  place: boolean;
 }
 
 /** Every lens, in the order of the switch. */
@@ -47,15 +49,25 @@ export const LENSES: readonly XrayLensItem[] = [
     live: true,
     room: true,
     device: true,
+    place: false,
   },
   // No page for one room yet: inside a room the switch offers Rooms.
-  { lens: "who_uses", icon: USES_ICON, live: true, room: false, device: true },
+  // The only lens with a page for one automation or script: what it reaches.
+  {
+    lens: "who_uses",
+    icon: USES_ICON,
+    live: true,
+    room: false,
+    device: true,
+    place: true,
+  },
   {
     lens: "problems",
     icon: DEVICES_ALERT_ICON,
     live: false,
     room: false,
     device: false,
+    place: false,
   },
   {
     lens: "connections",
@@ -63,6 +75,7 @@ export const LENSES: readonly XrayLensItem[] = [
     live: true,
     room: true,
     device: false,
+    place: false,
   },
   {
     lens: "energy",
@@ -70,6 +83,7 @@ export const LENSES: readonly XrayLensItem[] = [
     live: true,
     room: true,
     device: false,
+    place: false,
   },
 ];
 
@@ -89,7 +103,7 @@ export const useXrayLens = (): ComputedRef<XrayLens> => {
 };
 
 /** A page of one thing, where only the lenses with a page for it are offered. */
-export type XrayLensPage = "room" | "device";
+export type XrayLensPage = "room" | "device" | "place";
 
 /**
  * The lens a room or a device is shown in: the one in the address when it

@@ -83,8 +83,11 @@ export interface ConnectedDevice {
    */
   strength: XrayLinkStrength | undefined;
   measured: XrayMeasured | undefined;
-  /** Its last message was tried, and did not get there. */
-  tried: boolean;
+  /**
+   * Its last message was tried, and did not get there. Only the panel's own
+   * reader says it, for the cuts the backend makes now.
+   */
+  tried?: boolean;
   /** It sleeps: what is known of it is as old as its last word. */
   sleeps: boolean;
   /**
@@ -99,9 +102,10 @@ export interface ConnectedDevice {
   };
   /**
    * Whether a reading of it says how well it is heard: a link, or a signal
-   * that is no bridge's word. Never for a device nothing was read of.
+   * that is no bridge's word. Never for a device nothing was read of. Only
+   * the panel's own reader says it, for the cuts the backend makes now.
    */
-  heard: boolean;
+  heard?: boolean;
 }
 
 /** One hop of the backbone: a device that passes others on, on its way in. */

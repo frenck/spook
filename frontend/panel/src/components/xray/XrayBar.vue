@@ -20,6 +20,8 @@ defineProps<{
   away?: string;
   /** Inside a room: only the lenses that have a page for one. */
   room?: boolean;
+  /** On an automation or script: only the lenses that have a page for one. */
+  place?: boolean;
 }>();
 const emit = defineEmits<{ choose: [view: XrayView] }>();
 </script>
@@ -33,6 +35,7 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
       :lens="lens"
       :away="away"
       :room="room"
+      :place="place"
       class="xray-float pointer-events-auto max-w-full self-start overflow-x-auto md:col-start-2 md:self-auto"
     />
     <XrayViews
@@ -46,6 +49,7 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
       :lens="lens"
       :away="away"
       :room="room"
+      :place="place"
       class="max-w-full overflow-x-auto"
     />
     <XrayViews
