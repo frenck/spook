@@ -539,6 +539,44 @@ describe("one room", () => {
     });
   });
 
+  it("says no age for a network none of whose readings touch the room", () => {
+    // The mesh read the hallway, a Hue Bridge the garden: nothing read
+    // the landing, so neither time is the landing's.
+    const found = answer([link("hallway_plug", "coordinator")], {
+      signals: [
+        signal("garden_sensor", {
+          source: "hue",
+          entry_id: "hue-entry",
+          strength: null,
+          value: null,
+          status: "reached",
+          measured: { at: "2026-12-05T12:00:00Z", exact: true },
+        }),
+      ],
+    });
+    const zigbee = read("landing", found)!.connections.protocols.find(
+      (summary) => summary.protocol === "zigbee",
+    );
+
+    expect(zigbee).toBeDefined();
+    expect(zigbee!.measured).toBeUndefined();
+  });
+
+  it("finds no busiest in a hop from elsewhere that carries only its own start", () => {
+    const room = read(
+      "meter",
+      answer([
+        link("hallway_plug", "coordinator", {
+          to_home: true,
+          behind: ["hallway_plug"],
+        }),
+      ]),
+    )!;
+
+    expect(room.comesIn).toHaveLength(1);
+    expect(room.busiest).toBeUndefined();
+  });
+
   it("knows no room that is gone", () => {
     expect(read("attic")).toBeUndefined();
   });
@@ -587,6 +625,18 @@ describe("one room's picture", () => {
     // way down from the landing plug, between the cards and the channel.
     expect(trunk.middle[1]).toBeGreaterThan(bottom);
     expect(Math.abs(trunk.middle[0] - landing.x)).toBeLessThanOrEqual(60);
+  });
+
+  it("is as tall as its lowest line, the channel under the cards too", () => {
+    const picture = layoutFloor(read()!);
+    const lowest = Math.max(
+      ...picture.lines.flatMap((placed) =>
+        cornersOf(placed.d).map(([, y]) => y),
+      ),
+    );
+
+    expect(picture.nodes).toEqual([]);
+    expect(picture.height).toBeGreaterThanOrEqual(lowest);
   });
 
   it("keeps every line clear of a card's border", () => {

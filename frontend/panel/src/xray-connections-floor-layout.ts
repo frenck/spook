@@ -456,12 +456,18 @@ export const layoutFloor = (
   // only the tracks under its own.
   let crossing = 0;
   let leaving = 0;
+  // Which side a device's way to another room leaves it by: a hop into
+  // that device comes in by the other.
+  const exitSide = new Map<string, number>();
   for (const line of floor.lines) {
     const from = line.from.kind === "device" ? at.get(line.from.id) : undefined;
     const to = line.to.kind === "device" ? at.get(line.to.id) : undefined;
     if (from && to) {
       const fromRoom = roomAt.get(`${from.x}:${from.y}`);
       const toRoom = roomAt.get(`${to.x}:${to.y}`);
+      if (fromRoom !== toRoom) {
+        exitSide.set(`${from.x}:${from.y}`, to.x >= from.x ? 1 : -1);
+      }
       if (fromRoom !== toRoom && !clearOnRow([from.x, from.y], [to.x, to.y])) {
         crossing += 1;
       }
@@ -517,7 +523,10 @@ export const layoutFloor = (
     ? bandTop + bandHeight
     : floor.below
       ? belowTop + belowHeight
-      : roomsBottom;
+      : // The channel under the rooms, when a line runs along it.
+        crossing + leaving > 0
+        ? belowTop
+        : roomsBottom;
 
   /**
    * Between two rooms: down the gap beside the one, along under all the
@@ -586,7 +595,14 @@ export const layoutFloor = (
     const lastColumn =
       fromRoom !== undefined &&
       fx + SLOT_WIDTH / 2 > fromRoom.x + fromRoom.width - ROOM_INSET - 1;
-    const upright = sameColumn && lastColumn ? -1 : side;
+    const exit = exitSide.get(`${tx}:${ty}`);
+    const upright = !sameColumn
+      ? side
+      : exit !== undefined
+        ? -exit
+        : lastColumn
+          ? -1
+          : side;
     const gapX = fx + upright * (SLOT_WIDTH / 2) + offset;
     const backX = sameColumn ? gapX : tx - side * (SLOT_WIDTH / 2) + offset;
     const into = backX > tx ? 1 : -1;

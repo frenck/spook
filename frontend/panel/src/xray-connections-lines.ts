@@ -86,13 +86,14 @@ export interface Lines<Away> {
 /**
  * Whether others lean on a line, not only the device it starts at. A hop
  * of a network that routes by source can carry only another device: the
- * one it starts at goes home its own way.
+ * one it starts at goes home its own way. A start known by its device,
+ * here or in another room, is that device; one without, like the floor
+ * above, can be anyone.
  */
-export const carriesOthers = (line: Line<{ kind: string }>): boolean =>
-  line.behind.some(
-    (id) =>
-      line.from.kind !== "device" || id !== (line.from as { id: string }).id,
-  );
+export const carriesOthers = (line: Line<{ kind: string }>): boolean => {
+  const start = "id" in line.from ? line.from.id : undefined;
+  return line.behind.some((id) => start === undefined || id !== start);
+};
 
 const endKey = (end: End<{ kind: string }>): string =>
   end.kind === "device"

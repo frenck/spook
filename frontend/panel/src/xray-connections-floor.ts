@@ -138,7 +138,9 @@ export const cutConnections = (
       );
       return {
         ...summary,
-        measured: ages && ages.length > 0 ? oldestOf(ages) : summary.measured,
+        // Only the sources with a device here: none of them, no age. The
+        // whole network's age is for a summary without them.
+        measured: ages ? oldestOf(ages) : summary.measured,
         devices: own.length,
         weak: own.filter((device) => isWeak(device.strength)).length,
         rated: own.filter((device) => device.strength != null).length,

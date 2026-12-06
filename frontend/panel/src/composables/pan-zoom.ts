@@ -106,6 +106,9 @@ export const fitScale = (
  * or larger. A picture wider than that opens on its first card and the
  * cards nearest it, each whole: never on half a card. From the top, under
  * what floats over it, like `fitWidth`.
+ *
+ * Names that stay readable win over a whole card: a first card wider than
+ * the box at `smallest` opens on its start, and pans to the rest.
  */
 export const fitCards =
   (options: { top: number; smallest: number; largest: number }) =>
