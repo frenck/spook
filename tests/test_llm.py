@@ -447,6 +447,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__search_icons",
         "spook__list_categories",
         "spook__set_category",
+        "spook__house_layout",
         "spook__organizing_audit",
         "spook__new_devices_review",
         "spook__reauth_needed",
@@ -547,6 +548,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__set_exposure",
         "spook__update_entity_settings",
         "spook__set_category",
+        "spook__house_layout",
         "spook__update_sidebar_item",
         "spook__create_sidebar_shortcut",
         "spook__update_sidebar_shortcut",
@@ -577,6 +579,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     # Disabling is undone with one call, but everything of the entry stops.
     assert tools["spook__disable_config_entry"].annotations.destructive
     assert not tools["spook__enable_config_entry"].annotations.destructive
+    # It only makes and moves floors and areas, never deletes one.
+    assert not tools["spook__house_layout"].annotations.destructive
     assert not tools["spook__ignore_discovery"].annotations.destructive
     assert not tools["spook__unignore_discovery"].annotations.destructive
 

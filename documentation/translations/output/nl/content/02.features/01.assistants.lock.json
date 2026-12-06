@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "ab4fea12469084fd",
-      "source": "c0ffe810e240ef35",
+      "hash": "f8a632ecb99b7247",
+      "source": "6e01371d4d2d493d",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -83,7 +83,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",

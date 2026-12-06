@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "032d0625cc84aa9d",
-      "source": "c0ffe810e240ef35",
+      "hash": "12caf7a97caf58c1",
+      "source": "6e01371d4d2d493d",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -89,7 +89,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",

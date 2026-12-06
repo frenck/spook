@@ -50,8 +50,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "9c6fcaf22a843efc",
-      "source": "c0ffe810e240ef35",
+      "hash": "e9da027923786a6c",
+      "source": "6e01371d4d2d493d",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -90,7 +90,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",

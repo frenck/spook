@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "fe8d59bd65492662",
-      "source": "c0ffe810e240ef35",
+      "hash": "9b0950fc900a0a55",
+      "source": "6e01371d4d2d493d",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -90,7 +90,7 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-06"
     },
     {
       "id": "your-home-at-a-glance",
