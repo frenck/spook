@@ -1,0 +1,62 @@
+/*
+ * If a hub went away, as a picture: the box it pans and zooms in, the
+ * count on the line to what is behind it, and the strokes of what is not
+ * sure. The strokes of the groups are the device page's, in
+ * `xray-impact.css`.
+ */
+
+/*
+ * What is left of the screen under the bar and the title, never tiny. The
+ * box in it may end sooner: under the last card that shows whole.
+ */
+.xray-hub-room {
+  height: calc(100dvh - 22rem);
+  min-height: 28rem;
+}
+
+.xray-hub-box {
+  height: 100%;
+}
+
+.xray-hub-world {
+  width: max-content;
+}
+
+/* How many devices are behind it, on the line to them. */
+.xray-hub-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 10px;
+  border-radius: 99px;
+  border: 1.5px solid var(--xray-fill);
+  background: var(--xray-panel);
+  color: var(--xray-highlighted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* The line from the hub to what is behind it: the strongest there is. */
+.xray-impact-line[data-group="behind"] {
+  stroke: var(--xray-fill);
+  stroke-width: 2.4;
+}
+
+/* Reached through a room: dotted, like "probably" elsewhere in X-ray. */
+.xray-impact-line[data-group="reached"] {
+  stroke: var(--xray-dimmed);
+  stroke-dasharray: 1 5;
+  stroke-width: 2;
+}
+
+/* May find another way: dashed. */
+.xray-impact-line[data-group="may"] {
+  stroke: var(--xray-dimmed);
+  stroke-dasharray: 6 5;
+}
+
+/* What is not sure: an outline only, so it never reads as what is. */
+.xray-hub-card-unsure {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}

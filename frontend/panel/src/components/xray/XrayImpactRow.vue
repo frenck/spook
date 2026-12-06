@@ -13,16 +13,26 @@ import type { ImpactGroupKey, ImpactRow } from "../../xray-impact";
 import { PLACE_ICONS, rowSentence } from "../../xray-impact-words";
 
 const props = defineProps<{
-  row: ImpactRow;
+  row: Pick<ImpactRow, "kind" | "place"> & Partial<ImpactRow>;
   group: ImpactGroupKey;
-  entityName: (entityId: string) => string;
+  entityName?: (entityId: string) => string;
+  /** The line under its name, when the page says it its own way, like a hub. */
+  line?: string;
 }>();
 const t = useStrings();
 const hass = useHass();
 
 const language = computed(() => hass.value.language || "en");
-const said = computed(() =>
-  rowSentence(props.row, props.group, props.entityName, language.value, t),
+const said = computed(
+  () =>
+    props.line ??
+    rowSentence(
+      { also: [], ...props.row },
+      props.group,
+      props.entityName ?? ((entityId) => entityId),
+      language.value,
+      t,
+    ),
 );
 // A dashboard by the name the sidebar shows: the answer may only know its
 // address, like `lovelace` for the Overview.

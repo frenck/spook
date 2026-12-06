@@ -1,0 +1,239 @@
+/** A hub under the Who uses it lens of X-ray: if it went away. */
+import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
+import type { XrayBehindPlace } from "@spook/shared/websocket/xray-impact";
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+enableAutoUnmount(afterEach);
+
+const overviewDevice = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id[0]!.toUpperCase() + id.slice(1),
+  kind: "device",
+  integration: "zha",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  integration_name: "Zigbee",
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+const place = (
+  id: string,
+  overrides: Partial<XrayBehindPlace> = {},
+): XrayBehindPlace => ({
+  id,
+  name: id[0]!.toUpperCase() + id.slice(1),
+  edit_url: null,
+  off: null,
+  blueprint: null,
+  device: false,
+  entities: [],
+  through: [],
+  unsure: [],
+  roles: [],
+  ...overrides,
+});
+
+/** Thirty lamps on the landing, all behind one stick. */
+const LAMPS = Array.from({ length: 30 }, (_, index) => `lamp${index}`);
+
+const focusOf = (state: XrayDevice["state"] = "ok"): XrayFocus => ({
+  entity: null,
+  device: {
+    ...overviewDevice("stick", { name: "Zigbee stick", kind: "hub", state }),
+    area: "landing",
+    unavailable_since: null,
+    manufacturer: null,
+    model: null,
+    entities: [],
+    entities_elsewhere: [],
+    entities_not_shown: 0,
+  },
+  area: { id: "landing", name: "Landing", floor: null, icon: null, things: 31 },
+  floor: null,
+  way_home: [],
+  route: [],
+  route_known: false,
+  links: [],
+  route_sources: [],
+  route_tried: [],
+  behind: [],
+  parts: [],
+  others: {},
+  signals: [],
+  listen_only: false,
+  pages: { device: "/config/devices/device/stick", entities: {} },
+});
+
+const home = (state: XrayDevice["state"] = "ok") => {
+  const fake = homeAssistant();
+  fake.state.xray = xrayOverview({
+    areas: [
+      {
+        id: "landing",
+        name: "Landing",
+        floor: null,
+        icon: null,
+        devices: ["stick", ...LAMPS],
+      },
+    ],
+    devices: [
+      overviewDevice("stick", { name: "Zigbee stick", kind: "hub" }),
+      ...LAMPS.map((id) => overviewDevice(id, { hub: "stick" })),
+      overviewDevice("tv", { integration_name: "Google Cast" }),
+    ],
+    no_room: ["tv"],
+  });
+  fake.state.xrayImpact.behind.devices = [...LAMPS];
+  fake.state.xrayImpact.behind.another_network = ["tv"];
+  fake.state.xrayImpact.behind.uses.automation = [
+    place("night", { roles: ["starts"], devices: ["lamp0"] }),
+    place("cast", { roles: ["does"], devices: ["tv"], another_network: true }),
+  ];
+  fake.state.xrayImpact.behind.reached.script = [
+    place("path", {
+      roles: ["checks"],
+      through: [{ kind: "area", id: "landing", name: "Landing" }],
+      devices: ["lamp1"],
+      behind: 1,
+      of: 4,
+    }),
+  ];
+
+  const faked = fake.callWS.getMockImplementation()!;
+  fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
+    message.type === "spook/xray/focus"
+      ? focusOf(state)
+      : faked(message)) as typeof faked);
+  return fake;
+};
+
+const PAGE = "/xray/device/stick?view=list&lens=who_uses";
+
+describe("a hub under the Who uses it lens", () => {
+  it("says what leans on it, titled with the device's own name", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-hub-head]").text()).toContain(
+      'xray.uses.hub.title {"device":"Zigbee stick"}',
+    );
+    expect(wrapper.find("[data-xray-hub-head]").text()).toContain(
+      "xray.uses.hub.lead.ok",
+    );
+    // Not the page of a device with nothing behind it.
+    expect(wrapper.find("[data-xray-impact-list]").exists()).toBe(false);
+  });
+
+  it("says it is not reachable now, when it is not, never that nothing is wrong", async () => {
+    const { hass } = home("unavailable");
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const head = wrapper.find("[data-xray-hub-head]").text();
+    expect(head).toContain("xray.uses.hub.lead.unavailable");
+    expect(head).not.toContain("xray.uses.hub.lead.ok");
+  });
+
+  it("keeps the device page for a device with nothing behind it", async () => {
+    const { hass, state } = home();
+    state.xrayImpact.behind.devices = [];
+    state.xrayImpact.behind.another_network = [];
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-hub-list]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-impact-list]").exists()).toBe(true);
+  });
+
+  it("lists every device behind it, never cut short", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(
+      wrapper.findAll("[data-xray-hub-devices] [data-xray-hub-device]"),
+    ).toHaveLength(LAMPS.length);
+  });
+
+  it("draws a few on a floor in the picture, and says how many more", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/device/stick?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+
+    const floor = wrapper.find("[data-xray-hub-behind] [data-xray-hub-floor]");
+    expect(floor.text()).toContain('xray.uses.hub.more {"count":18}');
+    // An icon without a word: its name on hover, and for a screen reader.
+    const tile = floor.find("[data-xray-hub-tile]");
+    expect(tile.attributes("title")).toBe("Lamp0");
+    expect(tile.attributes("aria-label")).toBe("Lamp0");
+  });
+
+  it("counts only what is sure in the headline", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    // Night only: not the one past a twin, not the one through a room.
+    expect(wrapper.find("[data-xray-hub-say]").text()).toContain(
+      'xray.uses.hub.places {"count":1}',
+    );
+    expect(wrapper.find("[data-xray-hub-quiet]").text()).toContain(
+      'xray.uses.hub.quiet {"count":30}',
+    );
+    // What may find another way is not under "Goes quiet with it".
+    expect(
+      wrapper.find("[data-xray-hub-quiet] [data-xray-hub-may]").exists(),
+    ).toBe(false);
+    expect(wrapper.find("[data-xray-hub-may]").text()).toContain(
+      'xray.uses.hub.quiet {"count":1}',
+    );
+    // Both are said, apart.
+    expect(wrapper.find("[data-xray-hub-section=reached]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-hub-section=may]").exists()).toBe(true);
+  });
+
+  it("offers nothing to remove, and never says what would keep working", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(
+      wrapper.find("[data-xray-hub-say]").findAll("a, button"),
+    ).toHaveLength(0);
+    expect(wrapper.find("[data-xray-hub-side]").text()).toContain(
+      "xray.uses.hub.not_behind_title",
+    );
+    // A network's name never reads as a device: each says what it is.
+    expect(wrapper.find("[data-xray-hub-not-behind]").text()).toContain(
+      'xray.uses.hub.not_behind_network {"count":1}',
+    );
+    expect(wrapper.text()).not.toMatch(/keep_working|remove|delete|clean/);
+    // The way home and the device's page stay where they always are.
+    expect(wrapper.find("[data-xray-impact-way-home]").exists()).toBe(true);
+  });
+
+  it("keeps the lens and the view on the way up to its room", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    const room = wrapper
+      .findAll("nav a")
+      .find((link) => link.attributes("href")?.includes("/xray/area/landing"));
+    expect(room!.attributes("href")).toContain("view=list");
+    expect(room!.attributes("href")).toContain("lens=who_uses");
+  });
+});

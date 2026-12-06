@@ -1,0 +1,386 @@
+/**
+ * If a hub went away: what leans on it today, by what Spook can read. Not a
+ * forecast, and nothing to act on: the page only shows.
+ *
+ * Three kinds of what goes with it, kept apart:
+ *
+ * - Sure: the devices behind it in its own network, and the places that
+ *   name one of them. Only these are in the headline numbers.
+ * - May find another way: devices only past a twin in another network,
+ *   and places that touch only those. They are said, never counted as
+ *   going quiet.
+ * - Reached through a room: places that only reach something behind it
+ *   through an area, floor or label, with how much of what they reach
+ *   there is behind it. Not sure either, and never counted.
+ *
+ * A place shows once. One that names the hub itself and something behind
+ * it is a row behind it, and says it names the hub too. A place that
+ * names only the hub itself is in its own card.
+ *
+ * A plain function of the answer and the overview, like `readImpact`.
+ */
+import type {
+  XrayBehindPlace,
+  XrayBehindUses,
+  XrayImpact,
+} from "@spook/shared/websocket/xray-impact";
+import type {
+  XrayDevice,
+  XrayOverview,
+} from "@spook/shared/websocket/xray-overview";
+import {
+  XRAY_PLACE_KINDS,
+  type XrayPlaceKind,
+} from "@spook/shared/websocket/xray-usage-counts";
+import { groupOf, IMPACT_GROUPS, type ImpactGroupKey } from "./xray-impact";
+import { readNotRead, type NotReadHome } from "./xray-uses";
+
+/** One place that leans on what is behind the hub. */
+export interface HubRow {
+  kind: XrayPlaceKind;
+  place: XrayBehindPlace;
+  /** Its other roles, after the one it is grouped by. */
+  also: XrayBehindPlace["roles"];
+  /** Whether it names the hub itself as well. */
+  namesHub: boolean;
+}
+
+export interface HubGroup {
+  key: ImpactGroupKey;
+  rows: HubRow[];
+}
+
+/** The devices behind the hub in one room. */
+export interface HubRoom {
+  /** Null for the devices in no room yet. */
+  id: string | null;
+  name: string | null;
+  devices: XrayDevice[];
+}
+
+/** The devices behind the hub on one floor, by room. */
+export interface HubFloor {
+  /** Null for the rooms on no floor, and for no room yet. */
+  id: string | null;
+  name: string | null;
+  rooms: HubRoom[];
+  devices: number;
+}
+
+/** Devices not behind it, by the hub they connect through or their network. */
+export interface HubElsewhere {
+  /** The hub they connect through, when they do. */
+  hub: XrayDevice | null;
+  /** The network, by its integration, for the rest. */
+  network: string | null;
+  devices: number;
+}
+
+export interface HubReading extends NotReadHome {
+  /** The devices behind it, sure to go, by floor. */
+  floors: HubFloor[];
+  /** How many devices are behind it, sure to go. */
+  behind: number;
+  /** How many rooms those are in. */
+  rooms: number;
+  /** Devices only past a twin in another network: they may find another way. */
+  mayFindWay: XrayDevice[];
+  /** The places that name something behind it, sure, in the order of the groups. */
+  groups: HubGroup[];
+  /** The places that touch only what may find another way. */
+  mayFindWayPlaces: HubRow[];
+  /** The places that only reach something behind it through a room. */
+  reached: HubRow[];
+  /** The places that name the hub itself and nothing behind it. */
+  hubOnly: { kind: XrayPlaceKind; place: XrayBehindPlace }[];
+  /** Every sure place that leans on it, once: behind it and the hub itself. */
+  places: number;
+  /** Physical devices in the home, the hub's own family left out. */
+  home: number;
+  /** Devices not behind it, largest first. */
+  elsewhere: HubElsewhere[];
+}
+
+/** Whether a device has anything behind it: then it gets this page. */
+export const hasBehind = (impact: XrayImpact): boolean =>
+  impact.behind.devices.length > 0 || impact.behind.another_network.length > 0;
+
+const keyOf = (kind: XrayPlaceKind, id: string) => `${kind}:${id}`;
+
+const rowsOf = (
+  uses: XrayBehindUses,
+): { kind: XrayPlaceKind; place: XrayBehindPlace }[] =>
+  XRAY_PLACE_KINDS.flatMap((kind) =>
+    (uses[kind] ?? []).map((place) => ({ kind, place })),
+  );
+
+/** The devices behind the hub, by floor in the user's order, then by room. */
+const byFloor = (ids: readonly string[], overview: XrayOverview) => {
+  const devices = new Map(
+    overview.devices.map((device) => [device.id, device]),
+  );
+  const areaOf = new Map<string, string>();
+  for (const area of overview.areas) {
+    for (const device of area.devices) {
+      areaOf.set(device, area.id);
+    }
+  }
+
+  const rooms = new Map<string | null, XrayDevice[]>();
+  for (const id of ids) {
+    const device = devices.get(id);
+    if (!device) {
+      continue;
+    }
+    const area = areaOf.get(id) ?? null;
+    rooms.set(area, [...(rooms.get(area) ?? []), device]);
+  }
+
+  const room = (id: string | null): HubRoom => ({
+    id,
+    name: overview.areas.find((area) => area.id === id)?.name ?? null,
+    devices: rooms.get(id) ?? [],
+  });
+  const floor = (
+    id: string | null,
+    name: string | null,
+    areas: readonly string[],
+  ): HubFloor => {
+    const shown = areas.filter((area) => rooms.has(area)).map(room);
+    return {
+      id,
+      name,
+      rooms: shown,
+      devices: shown.reduce((sum, each) => sum + each.devices.length, 0),
+    };
+  };
+
+  const onFloors = overview.floors.map((each) =>
+    floor(each.id, each.name, each.areas),
+  );
+  const onNoFloor = floor(
+    null,
+    null,
+    overview.areas.filter((area) => area.floor === null).map((area) => area.id),
+  );
+  const noRoom: HubFloor[] = rooms.has(null)
+    ? [
+        {
+          id: null,
+          name: null,
+          rooms: [room(null)],
+          devices: rooms.get(null)!.length,
+        },
+      ]
+    : [];
+
+  return {
+    floors: [...onFloors, onNoFloor, ...noRoom].filter(
+      (each) => each.devices > 0,
+    ),
+    rooms: rooms.size,
+  };
+};
+
+/** The physical devices not behind it, by the hub they hang on, or their network. */
+const elsewhereOf = (
+  overview: XrayOverview,
+  left: ReadonlySet<string>,
+): HubElsewhere[] => {
+  const devices = new Map(
+    overview.devices.map((device) => [device.id, device]),
+  );
+  const byHub = new Map<string, number>();
+  const byNetwork = new Map<string | null, number>();
+  for (const device of overview.devices) {
+    if (
+      left.has(device.id) ||
+      device.twin_of !== null ||
+      device.kind === "service"
+    ) {
+      continue;
+    }
+    if (device.hub !== null && devices.has(device.hub)) {
+      byHub.set(device.hub, (byHub.get(device.hub) ?? 0) + 1);
+    } else {
+      const network = device.integration_name ?? device.integration;
+      byNetwork.set(network, (byNetwork.get(network) ?? 0) + 1);
+    }
+  }
+
+  return [
+    ...[...byHub].map(([hub, count]) => ({
+      hub: devices.get(hub)!,
+      network: null,
+      devices: count,
+    })),
+    ...[...byNetwork].map(([network, count]) => ({
+      hub: null,
+      network,
+      devices: count,
+    })),
+  ].sort((one, other) => other.devices - one.devices);
+};
+
+export const readHub = (
+  impact: XrayImpact,
+  overview: XrayOverview,
+): HubReading => {
+  const hubItself = new Set(
+    rowsOf(impact.uses).map(({ kind, place }) => keyOf(kind, place.id)),
+  );
+
+  const grouped = new Map<ImpactGroupKey, HubRow[]>();
+  const mayFindWayPlaces: HubRow[] = [];
+  const behindKeys = new Set<string>();
+  for (const { kind, place } of rowsOf(impact.behind.uses)) {
+    const key = keyOf(kind, place.id);
+    const { group, also } = groupOf(kind, place.roles);
+    const row = { kind, place, also, namesHub: hubItself.has(key) };
+    behindKeys.add(key);
+
+    // Only past a twin in another network: it may find another way, so
+    // never among what goes for certain.
+    if (place.another_network) {
+      mayFindWayPlaces.push(row);
+      continue;
+    }
+    const rows = grouped.get(group) ?? [];
+    rows.push(row);
+    grouped.set(group, rows);
+  }
+
+  const reached = rowsOf(impact.behind.reached).map(({ kind, place }) => {
+    behindKeys.add(keyOf(kind, place.id));
+    return {
+      kind,
+      place,
+      ...groupOf(kind, place.roles),
+      namesHub: hubItself.has(keyOf(kind, place.id)),
+    };
+  });
+
+  const hubOnly = rowsOf(impact.uses).filter(
+    ({ kind, place }) => !behindKeys.has(keyOf(kind, place.id)),
+  );
+
+  const sure = new Set([
+    ...[...grouped.values()].flatMap((rows) =>
+      rows.map((row) => keyOf(row.kind, row.place.id)),
+    ),
+    ...hubOnly.map(({ kind, place }) => keyOf(kind, place.id)),
+  ]);
+
+  // What I could not read asks of each place whether it leans on it. For a
+  // place that is a row here, that is answered.
+  const shown = new Set([...sure, ...behindKeys]);
+  const notRead = {
+    ...impact.not_read,
+    unsure: impact.not_read.unsure.filter(
+      (place) => !shown.has(keyOf(place.kind, place.id)),
+    ),
+  };
+
+  const devices = new Map(
+    overview.devices.map((device) => [device.id, device]),
+  );
+  const family = new Set(impact.devices);
+  const { floors, rooms } = byFloor(impact.behind.devices, overview);
+  const left = new Set([
+    ...family,
+    ...impact.behind.devices,
+    ...impact.behind.another_network,
+  ]);
+
+  return {
+    floors,
+    behind: impact.behind.devices.length,
+    rooms,
+    mayFindWay: impact.behind.another_network
+      .map((id) => devices.get(id))
+      .filter((device): device is XrayDevice => device !== undefined),
+    groups: IMPACT_GROUPS.filter((key) => grouped.has(key)).map((key) => ({
+      key,
+      rows: grouped.get(key)!,
+    })),
+    mayFindWayPlaces,
+    reached,
+    hubOnly,
+    places: sure.size,
+    home: overview.devices.filter(
+      (device) =>
+        device.twin_of === null &&
+        device.kind !== "service" &&
+        !family.has(device.id),
+    ).length,
+    elsewhere: elsewhereOf(overview, left),
+    ...readNotRead(notRead),
+  };
+};
+
+/**
+ * How much of the home is behind it, in words. The edges are here and
+ * nowhere else: `share` below the first edge is a few, and so on.
+ */
+export const SHARE_BANDS = [
+  { below: 0.1, band: "few" },
+  { below: 0.2, band: "part" },
+  { below: 0.3, band: "quarter" },
+  { below: 0.45, band: "third" },
+  { below: 0.55, band: "half" },
+  { below: Infinity, band: "most" },
+] as const;
+
+export type ShareBand = (typeof SHARE_BANDS)[number]["band"];
+
+export const shareBand = (behind: number, home: number): ShareBand => {
+  const share = home > 0 ? behind / home : 0;
+  return SHARE_BANDS.find((each) => share < each.below)!.band;
+};
+
+/** Where a block is in the picture, top to bottom. */
+export interface Span {
+  top: number;
+  height: number;
+}
+
+/**
+ * The height of the hub's own line: level from the middle of its icon to
+ * the Behind card, so it never runs through the hub's name under the icon.
+ * Kept `edge` inside the card when the icon is level with neither.
+ */
+export const hubLineY = (hub: Span, behind: Span, edge: number): number =>
+  Math.min(
+    Math.max(hub.top + hub.height / 2, behind.top + edge),
+    behind.top + behind.height - edge,
+  );
+
+/** Where the picture is at the moment, as pan and zoom hands it back. */
+interface Placed {
+  scale: number;
+  y: number;
+}
+
+/**
+ * The cards not whole in view, below the box: by where each ends in the
+ * picture, where the picture is now, and how high the box is.
+ */
+export const cardsBelow = (
+  bottoms: readonly number[],
+  view: Placed,
+  boxHeight: number,
+): number[] =>
+  bottoms.flatMap((bottom, index) =>
+    view.y + bottom * view.scale > boxHeight + 0.5 ? [index] : [],
+  );
+
+/**
+ * How far to move the picture up so the next card below shows whole, with
+ * `room` under it.
+ */
+export const panToNext = (
+  bottom: number,
+  view: Placed,
+  boxHeight: number,
+  room: number,
+): number => boxHeight - room - (view.y + bottom * view.scale);

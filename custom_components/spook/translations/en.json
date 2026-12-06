@@ -9463,6 +9463,87 @@
           "open_device": "Open the device",
           "room_more": "{count} more",
           "legend": "What the lines mean"
+        },
+        "hub": {
+          "title": "If {device} went away",
+          "lead": {
+            "ok": "Nothing looks wrong with it. This is what leans on it today, by what I can read.",
+            "unavailable": "It is not reachable now. This is what leans on it today, by what I can read.",
+            "disabled": "It is disabled. This is what leans on it today, by what I can read."
+          },
+          "canvas_label": "{device}, and what leans on it",
+          "list_label": "What leans on {device}",
+          "behind_title": "Behind it: {count}",
+          "behind_text": "Their way home ends at {device}.",
+          "floor_line": "{floor}: {count}",
+          "no_floor": "Not on a floor",
+          "no_room": "No room yet",
+          "more": "And more: {count}",
+          "more_below": "More below: {count}",
+          "groups": {
+            "starts": {
+              "title": "Lose a trigger: {count}",
+              "text": "Something that sets them off is behind it."
+            },
+            "checks": {
+              "title": "Lose a check: {count}",
+              "text": "Something they look at is behind it."
+            },
+            "does": {
+              "title": "Lose something they change: {count}",
+              "text": "Something they act on is behind it."
+            },
+            "shows": {
+              "title": "Show some of them: {count}",
+              "text": "Dashboards with a card for something behind it."
+            },
+            "builds": {
+              "title": "Build on some of them: {count}",
+              "text": "Groups, helpers and templates made from something behind it."
+            },
+            "names": {
+              "title": "Name some of them: {count}",
+              "text": "How, I cannot tell."
+            }
+          },
+          "reached": {
+            "title": "Reach some of them through a room: {count}",
+            "text": "Not sure: only part of what they reach there is behind it."
+          },
+          "may": {
+            "title": "May find another way: {count}",
+            "text": "Only past a twin in another network: they may find another way home."
+          },
+          "hub_only": {
+            "title": "Use {device} itself: {count}",
+            "text": "They name the hub, not what is behind it."
+          },
+          "like": "Like {names}.",
+          "dashboard": "{name} (shows: {count})",
+          "and_others": "{names} and others",
+          "share": "Behind it there: {behind} of {of}.",
+          "names_hub": "Names {device} too.",
+          "nothing": "Nothing I can read leans on what is behind it.",
+          "say": {
+            "few": "A few of your home's devices talk through {device}.",
+            "part": "Part of your home talks through {device}.",
+            "quarter": "About a quarter of your home talks through {device}.",
+            "third": "About a third of your home talks through {device}.",
+            "half": "About half of your home talks through {device}.",
+            "most": "Most of your home talks through {device}."
+          },
+          "places": "Places that lean on it: {count}.",
+          "quiet_title": "Goes quiet with it",
+          "quiet": "Devices: {count}",
+          "quiet_rooms": "Rooms: {count}",
+          "may_side": "May find another way",
+          "not_behind_title": "Not behind it",
+          "not_behind": "Devices: {count}.",
+          "not_behind_hub": "A hub. Devices: {count}.",
+          "not_behind_network": "A network. Devices: {count}.",
+          "not_behind_other": "Other networks",
+          "how_title": "How I count.",
+          "how": "A device is behind {device} when its way home ends there. A place leans on it when it names one of those devices. I only show: nothing here changes your home."
         }
       }
     }

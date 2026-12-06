@@ -381,6 +381,28 @@ export const homeAssistant = (
         template: [],
         dashboard: [],
       },
+      behind: {
+        devices: [],
+        another_network: [],
+        uses: {
+          automation: [],
+          script: [],
+          scene: [],
+          group: [],
+          helper: [],
+          template: [],
+          dashboard: [],
+        },
+        reached: {
+          automation: [],
+          script: [],
+          scene: [],
+          group: [],
+          helper: [],
+          template: [],
+          dashboard: [],
+        },
+      },
       not_read: {
         dashboards_not_loaded: [],
         dashboards_drawn_by_home_assistant: [],

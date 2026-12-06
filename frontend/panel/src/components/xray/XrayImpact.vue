@@ -21,9 +21,13 @@ import { useXrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { deviceIcon } from "../../xray-area-icons";
 import { focusPath } from "../../xray-focus";
+import { hasBehind, readHub } from "../../xray-hub";
 import { readImpact } from "../../xray-impact";
 import SpookGhost from "../SpookGhost.vue";
 import XrayFocusBar from "./XrayFocusBar.vue";
+import XrayHubCanvas from "./XrayHubCanvas.vue";
+import XrayHubList from "./XrayHubList.vue";
+import XrayHubSide from "./XrayHubSide.vue";
 import XrayImpactCanvas from "./XrayImpactCanvas.vue";
 import XrayImpactList from "./XrayImpactList.vue";
 import XrayImpactSide from "./XrayImpactSide.vue";
@@ -46,6 +50,27 @@ const reading = computed(() =>
   impact.value ? readImpact(impact.value) : undefined,
 );
 const language = computed(() => hass.value.language || "en");
+
+// A device with something behind it gets what leans on that: the same
+// answer, read another way.
+const hub = computed(() =>
+  impact.value && hasBehind(impact.value)
+    ? readHub(impact.value, props.overview)
+    : undefined,
+);
+
+/** A device behind the hub by its name, the way the overview has it. */
+const deviceName = (deviceId: string): string =>
+  props.overview.devices.find((device) => device.id === deviceId)?.name ??
+  deviceId;
+
+/** Its network, by its integration, like Zigbee. */
+const network = computed(() => {
+  const overviewDevice = props.overview.devices.find(
+    (device) => device.id === props.device.id,
+  );
+  return overviewDevice?.integration_name ?? undefined;
+});
 
 /** An entity by its own name, the way the device page shows it. */
 const entityName = (entityId: string): string => {
@@ -166,6 +191,36 @@ const wayHome = computed(() => {
           />
           <p class="text-sm text-muted">{{ t("xray.loading") }}</p>
         </div>
+        <template v-else-if="hub">
+          <header data-xray-hub-head>
+            <h3
+              class="font-display text-2xl font-bold text-(--xray-highlighted)"
+            >
+              {{ t("xray.uses.hub.title", { device: device.name }) }}
+            </h3>
+            <p class="mt-1 text-sm text-(--xray-muted)">
+              {{ t(`xray.uses.hub.lead.${device.state}`) }}
+            </p>
+          </header>
+          <XrayHubCanvas
+            v-if="view === 'picture'"
+            class="@max-[42rem]:hidden!"
+            :reading="hub"
+            :hub="{
+              id: device.id,
+              name: device.name,
+              icon: deviceIcon(device),
+            }"
+            :where="where"
+            :network="network"
+          />
+          <XrayHubList
+            :class="view === 'picture' ? '@min-[42rem]:hidden!' : undefined"
+            :reading="hub"
+            :hub="device.name"
+            :device-name="deviceName"
+          />
+        </template>
         <template v-else>
           <XrayImpactCanvas
             v-if="view === 'picture'"
@@ -192,8 +247,18 @@ const wayHome = computed(() => {
       </div>
     </div>
 
+    <XrayHubSide
+      v-if="hub"
+      class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+      :reading="hub"
+      :name="device.name"
+      :where="where"
+      :network="network"
+      :way-home="wayHome"
+      :device-page="focus.pages.device"
+    />
     <XrayImpactSide
-      v-if="reading"
+      v-else-if="reading"
       class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
       :reading="reading"
       :name="device.name"
