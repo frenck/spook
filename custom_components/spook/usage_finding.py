@@ -1774,7 +1774,7 @@ async def async_read_automation_or_script(
             if raw_config
             else {}
         )
-        calls, calls_worked_out = _scripts_called(entity)
+        calls, calls_worked_out = _scripts_called(hass, entity)
 
     return Place(
         kind=domain,
@@ -1804,8 +1804,8 @@ _RUNS_A_SCRIPT: Final = frozenset({"script.turn_on", "script.toggle"})
 _ACTION_KEYS: Final = ("action", "service", "service_template")
 
 
-def _scripts_called(entity: Any) -> tuple[frozenset[str], bool]:
-    """Return the scripts an automation or script calls, as its configuration names them.
+def _scripts_called(hass: HomeAssistant, entity: Any) -> tuple[frozenset[str], bool]:
+    """Return the scripts an automation or script calls, by entity ID.
 
     A script's own action, like `script.wake_up`, and the scripts a
     `script.turn_on` or `script.toggle` step targets by entity ID: not
@@ -1820,6 +1820,7 @@ def _scripts_called(entity: Any) -> tuple[frozenset[str], bool]:
     if loaded is None:
         return frozenset(), False
 
+    entity_registry = er.async_get(hass)
     called: set[str] = set()
     worked_out = False
     for step in _steps_in(loaded.sequence):
@@ -1838,7 +1839,12 @@ def _scripts_called(entity: Any) -> tuple[frozenset[str], bool]:
             continue
 
         if name not in _SCRIPT_ACTIONS:
-            called.add(action)
+            # A script's own action has the name of its key, which stays
+            # when its entity is renamed.
+            called.add(
+                entity_registry.async_get_entity_id(script.DOMAIN, script.DOMAIN, name)
+                or action
+            )
         elif action in _RUNS_A_SCRIPT:
             targeted, templated = _scripts_targeted(step)
             called |= targeted

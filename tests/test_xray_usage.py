@@ -861,6 +861,43 @@ async def test_a_script_removed_with_its_registry_entry_left_is_gone(
     ]
 
 
+async def test_a_script_called_by_its_own_action_is_known_after_a_rename(
+    hass: HomeAssistant,
+) -> None:
+    """Test `script.start` calls the script of that key, whatever its entity ID is now."""
+    er.async_get(hass).async_get_or_create(
+        "script", "script", "start", suggested_object_id="morning"
+    )
+    calls, _unsure = await _calls(hass, [{"action": "script.start"}])
+
+    assert calls == ["script.morning"]
+
+
+async def test_a_switched_off_script_removed_from_the_configuration_reads_as_known(
+    hass: HomeAssistant,
+) -> None:
+    """Test today's answer for a script switched off, then removed from YAML.
+
+    A known limit: its registry entry stays switched off, and nothing that
+    is loaded remembers the configuration, so it reads as there.
+    """
+    er.async_get(hass).async_get_or_create(
+        "script",
+        "script",
+        "forgotten",
+        suggested_object_id="forgotten",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    await _calls(hass, [{"action": "script.forgotten"}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert [(call["id"], call["known"]) for call in reach["calls"]] == [
+        ("script.forgotten", True)
+    ]
+
+
 async def test_a_script_a_template_targets_is_unsure(hass: HomeAssistant) -> None:
     """Test `script.turn_on` on a templated target leaves which script open."""
     calls, unsure = await _calls(
