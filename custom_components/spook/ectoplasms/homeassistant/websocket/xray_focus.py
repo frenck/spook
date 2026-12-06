@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from ....xray import Model
-    from ....xray_links.link import Link, Source
+    from ....xray_links.link import Link, Signal, Source
 
 
 # A command does one thing, so it has one method to show.
@@ -70,7 +70,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         last message did not arrive and there is no route, the way it was
         tried, hop by hop, never the way in use. `route_sources`: the
         networks read for it, the device's own and those it is heard
-        through, each with its problem or none.
+        through, each with its problem or none. `signals`: how well its
+        last messages arrived, each a signal the way `spook/xray/links`
+        gives one, for a network that says no route, like a Hue Bridge
+        that says whether it reaches the device.
 
         It has no subscription of its own: ask again on a tick of
         `spook/xray/subscribe`.
@@ -107,6 +110,7 @@ async def _async_with_links(
     route: list[Link] = []
     tried: list[Link] = []
     links: list[Link] = []
+    signals: list[Signal] = []
     sources: list[Source] = []
     device = model.devices.get(focus["device"]["id"]) if focus["device"] else None
     if device is not None and (readers := async_get_links(hass)) is not None:
@@ -116,6 +120,7 @@ async def _async_with_links(
         # The way the last message was tried, only when nothing arrived.
         tried = [] if route else tried_route_of(found.links, thing)
         links = links_of(found.links, thing)
+        signals = [signal for signal in found.signals if signal.device in thing]
         sources = _sources_of(hass, found.sources, thing, (*route, *tried, *links))
 
     ends = {
@@ -131,6 +136,7 @@ async def _async_with_links(
         "route_known": route_known(route),
         "route_tried": [link.as_dict() for link in tried],
         "links": [link.as_dict() for link in links],
+        "signals": [signal.as_dict() for signal in signals],
         "route_sources": [source.as_dict() for source in sources],
         "others": {**focus["others"], **async_focus_rows(hass, model, ends)},
     }

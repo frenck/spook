@@ -27,7 +27,7 @@ load. Nothing is guessed: what is not read is said to be not read.
 from __future__ import annotations
 
 import asyncio
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
@@ -1253,6 +1253,16 @@ class _Reached:
         )
 
 
+def _kinds(usages: Usages, keys: Iterable[PlaceKey]) -> dict[str, int]:
+    """Return how many places there are of each kind, only those that occur, in the order of `KINDS`.
+
+    By the kind of the place, not of its key: a helper is keyed by its
+    config entry.
+    """
+    counted = Counter(usages.places[key].kind for key in keys)
+    return {kind: counted[kind] for kind in KINDS if counted[kind]}
+
+
 @callback
 def async_usage_counts(
     hass: HomeAssistant, model: Model, usages: Usages
@@ -1265,11 +1275,14 @@ def async_usage_counts(
     label. Per area the same, for what is in it: `direct` places name
     something in it, an entity by the room it is in itself, `through`
     places only name the area itself, its floor or one of its labels. A
-    thing or area nothing uses is not in it.
+    thing or area nothing uses is not in it. Each has `kinds` too: how many
+    of those places, direct and through together, are of each kind. Only
+    the kinds that occur, in the order of `KINDS`. The whole home has
+    `kinds` for all its places.
     """
     reached = _Reached(hass, model, usages)
 
-    things: dict[str, dict[str, int]] = {}
+    things: dict[str, dict[str, Any]] = {}
     for leader, devices in _things(model).items():
         entity_ids = entities_of(model, devices)
         direct = set(_async_direct(usages, devices, entity_ids))
@@ -1278,7 +1291,11 @@ def async_usage_counts(
             - direct
         )
         if direct or through:
-            things[leader] = {"direct": len(direct), "through": len(through)}
+            things[leader] = {
+                "direct": len(direct),
+                "through": len(through),
+                "kinds": _kinds(usages, direct | through),
+            }
 
     # Each entity in its own room, one without a device too, and a device
     # named by its ID in the device's.
@@ -1290,17 +1307,22 @@ def async_usage_counts(
         if device.area_id is not None:
             area_direct[device.area_id] |= usages.naming("device", device.id)
 
-    areas: dict[str, dict[str, int]] = {}
+    areas: dict[str, dict[str, Any]] = {}
     for area_id in model.areas:
         direct = area_direct.get(area_id, set())
         through = reached.by(_async_ways_in_area(hass, area_id)) - direct
         if direct or through:
-            areas[area_id] = {"direct": len(direct), "through": len(through)}
+            areas[area_id] = {
+                "direct": len(direct),
+                "through": len(through),
+                "kinds": _kinds(usages, direct | through),
+            }
 
     return {
         "things": things,
         "areas": areas,
         "places": len(usages.places),
+        "kinds": _kinds(usages, usages.places),
         # A count that is not there may be one that was not read.
         "not_read": async_not_read(hass, usages).as_dict(),
     }
@@ -1521,9 +1543,14 @@ def _async_calls(
         and entry.domain == script.DOMAIN
     }
     # `entity_id: all` runs every script loaded when it runs, but those its
-    # exclude block takes out.
+    # exclude block takes out. Not one that failed to load: Home Assistant
+    # passes over what is unavailable.
     every_script = (
-        {place_id for kind, place_id in usages.places if kind == script.DOMAIN}
+        {
+            place_id
+            for (kind, place_id), loaded in usages.places.items()
+            if kind == script.DOMAIN and not loaded.failed
+        }
         - place.calls_every_script_but
         if place.calls_every_script_but is not None
         else set()

@@ -16,8 +16,12 @@ import {
   HOUSE_X,
   layoutHome,
   minWidth,
+  nextSaid,
   readHome,
+  saidKey,
   shapeOf,
+  squaresSaid,
+  tileHeight,
   type Layout,
   type SayOf,
 } from "../src/xray";
@@ -527,5 +531,179 @@ describe("where everything goes", () => {
     const garden = tileOf(layout, "garden");
     expect(garden.outside).toBe(true);
     expect(garden.y).toBeGreaterThan(card.y + card.height);
+  });
+});
+
+const SPRINKLER = "Sprinkler is not reachable.";
+
+describe("what a tile says, as drawn", () => {
+  // Bedroom upstairs, the kitchen and the hall under it.
+  const twoFloors = () =>
+    readHome(home({ up: { bedroom: 3 }, down: { kitchen: 4, hall: 2 } }));
+  const sayOf: SayOf = (area) =>
+    area.id === "bedroom" ? "Ceiling light is not reachable." : undefined;
+
+  it("takes the measured height over the guess from its length", () => {
+    const [bedroom] = twoFloors().floors[0]!.areas;
+    const guessed = tileHeight(bedroom!, 200, "Short.");
+
+    expect(tileHeight(bedroom!, 200, "Short.", 90)).toBe(guessed - 15 + 90);
+    // However long the guess thought it was.
+    expect(tileHeight(bedroom!, 200, "Long. ".repeat(40), 90)).toBeGreaterThan(
+      guessed + 60,
+    );
+    // Nothing to say, nothing measured counts.
+    expect(tileHeight(bedroom!, 200, undefined, 90)).toBe(
+      tileHeight(bedroom!, 200, undefined),
+    );
+  });
+
+  it("grows the tile and moves what is under it down, at the same widths", () => {
+    const guessed = layoutHome(twoFloors(), sayOf);
+    const measured = layoutHome(
+      twoFloors(),
+      sayOf,
+      squaresSaid(
+        new Map([
+          [
+            saidKey(
+              "bedroom",
+              "Ceiling light is not reachable.",
+              tileOf(guessed, "bedroom").width,
+            ),
+            150,
+          ],
+        ]),
+      ),
+    );
+
+    expect(tileOf(measured, "bedroom").height).toBeGreaterThan(
+      tileOf(guessed, "bedroom").height + 100,
+    );
+    expect(tileOf(measured, "kitchen").y).toBeGreaterThan(
+      tileOf(guessed, "kitchen").y + 100,
+    );
+    // The sentence wraps at the width it was measured at: a height that
+    // came back never changes where it wraps, so it is measured once.
+    for (const tile of guessed.tiles) {
+      expect(tileOf(measured, tile.area.id).width).toBe(tile.width);
+      expect(tileOf(measured, tile.area.id).x).toBe(tile.x);
+    }
+  });
+
+  it("keeps an area on no floor where it is, measured at two widths", () => {
+    const outside = readHome(
+      home({ up: { a: 1 }, down: { b: 1 } }, { loose: { garden: 1 } }),
+    );
+    const says: SayOf = (area) =>
+      area.id === "garden" ? SPRINKLER : undefined;
+    expect(layoutHome(outside, says).looseHead?.beside).toBe(true);
+
+    // Measured beside the house, too tall for it: below the house, wider.
+    const tall = new Map([[saidKey("garden", SPRINKLER, COLUMN_WIDTH), 2000]]);
+    const below = layoutHome(outside, says, squaresSaid(tall));
+    expect(below.looseHead?.beside).toBe(false);
+    const wide = tileOf(below, "garden").width;
+    expect(wide).toBeGreaterThan(COLUMN_WIDTH);
+
+    // Measured again below, where it is short. Taken for the column, that
+    // would put it back beside the house, and the two would never settle.
+    const short = saidKey("garden", SPRINKLER, wide);
+    expect(
+      layoutHome(outside, says, squaresSaid(new Map([[short, 20]]))).looseHead
+        ?.beside,
+    ).toBe(true);
+    const both = layoutHome(
+      outside,
+      says,
+      squaresSaid(new Map([...tall, [short, 20]])),
+    );
+    expect(both.looseHead?.beside).toBe(false);
+    expect(tileOf(both, "garden").width).toBe(wide);
+  });
+
+  it("forgets how tall a sentence was once the area says another", () => {
+    const outside = readHome(
+      home({ up: { a: 1 }, down: { b: 1 } }, { loose: { garden: 1 } }),
+    );
+    // A long warning was measured too tall for the column: below the house.
+    const long = "Sprinkler, pump and valve are not reachable.";
+    const below = layoutHome(
+      outside,
+      (area) => (area.id === "garden" ? long : undefined),
+      squaresSaid(new Map([[saidKey("garden", long, COLUMN_WIDTH), 2000]])),
+    );
+    const wide = tileOf(below, "garden").width;
+    const before = new Map([
+      [saidKey("garden", long, COLUMN_WIDTH), 2000],
+      [saidKey("garden", long, wide), 60],
+    ]);
+
+    // Now it says less. Its tile, drawn below still, is measured again.
+    const short = (area: { id: string }) =>
+      area.id === "garden" ? SPRINKLER : undefined;
+    const drawn = layoutHome(outside, short, squaresSaid(before));
+    expect(drawn.looseHead?.beside).toBe(true);
+    const after = nextSaid(
+      before,
+      [[saidKey("garden", SPRINKLER, COLUMN_WIDTH), 20]],
+      drawn.tiles,
+    )!;
+
+    // What the long warning measured is gone: the short one fits beside.
+    expect([...after.keys()]).toEqual([
+      saidKey("garden", SPRINKLER, COLUMN_WIDTH),
+    ]);
+    expect(
+      layoutHome(outside, short, squaresSaid(after)).looseHead?.beside,
+    ).toBe(true);
+    // Measured again the same: nothing changed, nothing laid out again.
+    expect(
+      nextSaid(
+        after,
+        [[saidKey("garden", SPRINKLER, COLUMN_WIDTH), 20]],
+        layoutHome(outside, short, squaresSaid(after)).tiles,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("forgets a sentence no area says any more, while the others measure the same", () => {
+    const outside = readHome(
+      home({ up: { a: 1 }, down: { b: 1 } }, { loose: { garden: 1 } }),
+    );
+    const said = (area: { id: string }) =>
+      area.id === "garden"
+        ? SPRINKLER
+        : area.id === "a"
+          ? "Lamp is off."
+          : undefined;
+    const before = new Map([
+      [saidKey("garden", SPRINKLER, COLUMN_WIDTH), 20],
+      [
+        saidKey(
+          "a",
+          "Lamp is off.",
+          tileOf(layoutHome(outside, said), "a").width,
+        ),
+        20,
+      ],
+    ]);
+
+    // The garden says nothing now; the lamp says the same, as tall.
+    const quiet = (area: { id: string }) =>
+      area.id === "a" ? "Lamp is off." : undefined;
+    const drawn = layoutHome(outside, quiet, squaresSaid(before));
+    const lamp = saidKey("a", "Lamp is off.", tileOf(drawn, "a").width);
+    const after = nextSaid(before, [[lamp, 20]], drawn.tiles);
+
+    // Not unchanged: the garden's warning is forgotten, said again it is
+    // measured again.
+    expect(after && [...after.keys()]).toEqual([lamp]);
+  });
+
+  it("draws the same house with nothing measured as with the guess", () => {
+    expect(layoutHome(twoFloors(), sayOf, squaresSaid(new Map()))).toEqual(
+      layoutHome(twoFloors(), sayOf),
+    );
   });
 });

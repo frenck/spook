@@ -39,8 +39,8 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "05230b759736b7ea",
-      "source": "8f74bfe7fbb44992",
+      "hash": "921fab909bce4bdf",
+      "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Increase temperature 👻": "空调: 提高温度 👻",
@@ -50,6 +50,8 @@
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Settings": "设置",
+        "System": "系统",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -76,12 +78,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-temperature",
-      "hash": "204cbde423b8ce99",
-      "source": "3e99bad91cbcffaa",
+      "hash": "c42552afcc1563a7",
+      "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Decrease temperature 👻": "空调: 降低温度 👻",
@@ -91,6 +93,8 @@
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Settings": "设置",
+        "System": "系统",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -115,7 +119,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-humidity",

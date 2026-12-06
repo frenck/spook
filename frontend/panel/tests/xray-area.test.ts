@@ -419,6 +419,79 @@ describe("inside a room", () => {
     expect(wrapper.findAll("[data-xray-link]")).toHaveLength(3);
   });
 
+  it("moves everything under the header down by what it takes beyond one row", async () => {
+    // Happy DOM lays nothing out: the header gets the height of a name on
+    // several lines, the name the height of one, and the observers fire
+    // when the test says so.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const HEAD = 80;
+    const LINE = 22;
+    const computed = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element, pseudo) =>
+        element.matches("[data-xray-room-head] > span > span")
+          ? ({ lineHeight: `${LINE}px` } as CSSStyleDeclaration)
+          : computed(element, pseudo),
+    );
+    // An own getter on HTMLElement, put back as it was after: Happy DOM
+    // keeps its own on a prototype further up.
+    const prototype = HTMLElement.prototype;
+    const own = Object.getOwnPropertyDescriptor(prototype, "offsetHeight");
+    Object.defineProperty(prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.matches("[data-xray-room-head]") ? HEAD : 0;
+      },
+    });
+
+    try {
+      const { hass } = withArea(livingRoom);
+      const { wrapper } = await mountPanel(hass, "/xray/area/living");
+      const pixels = (selector: string, name: string) =>
+        Number.parseFloat(
+          wrapper
+            .find(selector)
+            .attributes("style")!
+            .match(new RegExp(`(?:^|;)\\s*${name}: ([\\d.]+)px`))![1]!,
+        );
+      // The groups, the doors and the lines between them move as one.
+      const under = () =>
+        wrapper.find("[data-xray-group]").element.parentElement!;
+      const room = pixels("[data-xray-room]", "height");
+      const world = pixels("[data-xray-world]", "height");
+      expect(under().style.transform).toBe("translateY(0px)");
+      expect(under().querySelector("[data-xray-door]")).not.toBeNull();
+
+      for (const observer of observers) {
+        observer();
+      }
+      await flushPromises();
+
+      expect(under().style.transform).toBe(`translateY(${HEAD - LINE}px)`);
+      expect(pixels("[data-xray-room]", "height")).toBe(room + HEAD - LINE);
+      expect(pixels("[data-xray-world]", "height")).toBe(world + HEAD - LINE);
+    } finally {
+      if (own) {
+        Object.defineProperty(prototype, "offsetHeight", own);
+      } else {
+        delete (prototype as unknown as Record<string, unknown>).offsetHeight;
+      }
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("steps through a door into the next room", async () => {
     const { hass, asks } = withArea(livingRoom);
     const { wrapper, router } = await mountPanel(hass, "/xray/area/living");

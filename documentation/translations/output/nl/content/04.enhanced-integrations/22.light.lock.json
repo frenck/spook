@@ -36,8 +36,8 @@
     },
     {
       "id": "set-brightness",
-      "hash": "360b06bdd5c9524b",
-      "source": "24a2a90c83aae3fc",
+      "hash": "858814fd5fc65194",
+      "source": "879caff6232509b9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Set brightness 👻": "Licht: Helderheid instellen 👻",
@@ -56,12 +56,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-brightness",
-      "hash": "6e2ec2b54d84cf0a",
-      "source": "302b1cb3e521796b",
+      "hash": "8ee1c9413360c6df",
+      "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Increase brightness 👻": "Licht: Helderheid verhogen 👻",
@@ -80,12 +80,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-brightness",
-      "hash": "a829a8356f7c99d6",
-      "source": "6bc276b1d769b505",
+      "hash": "e6ccee8e2066fc14",
+      "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Decrease brightness 👻": "Licht: Helderheid verlagen 👻",
@@ -104,7 +104,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "set-color",
@@ -225,8 +225,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "a10ee586434d6614",
-      "source": "8a9355b401b892dc",
+      "hash": "cce87f3163b38203",
+      "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Opties",
         "Add action": "Actie toevoegen",
@@ -245,7 +245,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-06"
     },
     {
       "id": "turn-on-for",
@@ -299,8 +299,8 @@
     },
     {
       "id": "fade",
-      "hash": "fd993d88cf555441",
-      "source": "89798e9b94815320",
+      "hash": "bcec78547f04b0c3",
+      "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -323,12 +323,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade",
-      "hash": "f2fb3a273d2052fd",
-      "source": "f527f16c3ac4e8bb",
+      "hash": "3679483216ee0fab",
+      "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -341,7 +341,7 @@
         "snooze": "snoozen"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     }
   ]
 }

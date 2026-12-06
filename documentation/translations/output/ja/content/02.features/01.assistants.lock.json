@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "131275ac7ead8870",
-      "source": "a252a606764c0b2c",
+      "hash": "42a6d74a86feee59",
+      "source": "841206bfb8c7ca18",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",
@@ -116,7 +116,7 @@
         "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-06"
     },
     {
@@ -141,7 +141,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-05"
     },
     {
       "id": "helpers",
@@ -225,7 +225,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-05"
     },
     {
       "id": "the-marketplace",

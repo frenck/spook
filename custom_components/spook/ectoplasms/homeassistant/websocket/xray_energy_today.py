@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, override
 
 from ....websocket import AbstractSpookWebSocketCommand
+from ....xray_always_on import async_always_on_kwh_today
 from ....xray_energy import async_energy_today, async_get_xray_energy, today_answer
 
 if TYPE_CHECKING:
@@ -71,8 +72,20 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         0 kWh. `sensors`: energy
         sensors the energy settings do not name, by entity, shown and never
         added up; null without statistics today.
+
+        `always_on_kwh` is what is always on in the home (see
+        `spook/xray/always_on`) times the hours since local midnight, in
+        kWh: the part of today that never goes off. Null when the home has
+        no always-on number, and while the week is not read yet: today
+        never waits for it. The read starts then, so ask again in a moment.
         """
         xray_energy = async_get_xray_energy(hass)
         energy = await xray_energy.async_map()
         today = await async_energy_today(hass, energy)
-        connection.send_result(msg["id"], today_answer(energy, today))
+        connection.send_result(
+            msg["id"],
+            {
+                **today_answer(energy, today),
+                "always_on_kwh": async_always_on_kwh_today(hass, energy, today.since),
+            },
+        )

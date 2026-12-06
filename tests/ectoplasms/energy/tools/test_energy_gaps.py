@@ -163,6 +163,10 @@ async def test_ranked_by_what_was_used(
     """
     now = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
     hours = range(1, 49)
+
+    # The plug's meter starts at nothing, the way a new one does: its first
+    # row is 0, then 0.1 kWh an hour, 4.7 kWh in all. The dishwasher uses
+    # 2 kW for 48 hours: 96 kWh.
     async_import_statistics(
         hass,
         {
@@ -214,9 +218,43 @@ async def test_ranked_by_what_was_used(
         "sensor.washing_machine_power",
     ]
     dishwasher, plug, *rest = rows
-    assert dishwasher[USED] > plug[USED] > 0
+    assert dishwasher[USED] == 96  # noqa: PLR2004
+    assert plug[USED] == 4.7  # noqa: PLR2004
     assert all(row[USED] is None for row in rest)
     assert "note" not in result.data
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_power_sensor_counts_the_hours_it_has(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a power sensor counts only the hours its statistics have.
+
+    Two hours at 0.5 kW is 1 kWh. Not a day's worth because its first day
+    has only just begun.
+    """
+    now = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": "sensor.dishwasher_power",
+            "unit_class": "power",
+            "unit_of_measurement": "kW",
+        },
+        [
+            {"start": now - timedelta(hours=hour), "mean": 0.5, "min": 0.5, "max": 0.5}
+            for hour in (1, 2)
+        ],
+    )
+    await async_wait_recording_done(hass)
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert _by_id(result.data["devices"])["sensor.dishwasher_power"][USED] == 1
 
 
 @pytest.mark.usefixtures("energy")

@@ -12,6 +12,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { usePanZoom } from "../../composables/pan-zoom";
+import { lineOf, useHeadGrows } from "../../composables/xray-head";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
@@ -65,32 +66,21 @@ onBeforeUnmount(() => barObserver?.disconnect());
 
 const underTheBar = computed(() => BAR_TOP + barHeight.value);
 
-// The room's name wraps to a second line when it is long, like on the
-// tiles. The layout keeps room for one line, so whatever the name grows
-// beyond that pushes the groups down, and the room grows along.
+// The header is one row when it fits: the name, then the number and the
+// share. A long name wraps, the number and the share wrap under it, the
+// share wraps in itself. The layout keeps room for one row, so whatever the
+// header takes beyond that pushes the groups down, and the room grows along.
+const head = useTemplateRef<HTMLElement>("head");
 const name = useTemplateRef<HTMLElement>("name");
-const nameGrows = ref(0);
-
-let nameObserver: ResizeObserver | undefined;
-onMounted(() => {
-  if (name.value && typeof ResizeObserver !== "undefined") {
-    nameObserver = new ResizeObserver(() => {
-      if (!name.value) {
-        return;
-      }
-      const line = parseFloat(getComputedStyle(name.value).lineHeight);
-      nameGrows.value = Number.isNaN(line)
-        ? 0
-        : Math.max(0, name.value.offsetHeight - line);
-    });
-    nameObserver.observe(name.value);
-  }
-});
-onBeforeUnmount(() => nameObserver?.disconnect());
+const number = useTemplateRef<HTMLElement>("number");
+// One row is as tall as a line of the name, or the number.
+const headGrows = useHeadGrows(head, () =>
+  Math.max(lineOf(name.value), number.value?.offsetHeight ?? 0),
+);
 
 const room = computed(() => ({
   ...props.layout.room,
-  height: props.layout.room.height + nameGrows.value,
+  height: props.layout.room.height + headGrows.value,
 }));
 
 // The room, not the space Rooms keeps for an open device's entities: no
@@ -221,23 +211,29 @@ const place = (box: {
       data-xray-world
     >
       <div class="xray-room absolute" :style="place(room)" data-xray-room>
-        <!-- One row: the name wraps, like on the tiles; the floor and the
-             share sentence shorten, the number does not. -->
+        <!-- One row when it fits. Nothing here is cut off: the name wraps,
+             the floor and the count go under it when they do not fit
+             beside, and so do the number and the share. The share wraps,
+             the number never breaks. -->
         <div
-          class="absolute top-3 right-5 left-5 flex items-baseline gap-4 text-(--xray-highlighted)"
+          ref="head"
+          class="absolute top-3 right-5 left-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-(--xray-highlighted)"
+          data-xray-energy-room-head
         >
           <p
-            class="flex min-w-0 flex-1 items-center gap-2 text-[15px] font-semibold"
+            class="flex min-w-0 grow flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-semibold"
           >
-            <UIcon
-              :name="areaIcon(area.icon)"
-              class="size-4.5 shrink-0 text-(--xray-muted)"
-            />
-            <span ref="name" class="line-clamp-2 min-w-0 break-words">{{
-              area.name
-            }}</span>
+            <span class="flex min-w-0 items-center gap-2">
+              <UIcon
+                :name="areaIcon(area.icon)"
+                class="size-4.5 shrink-0 text-(--xray-muted)"
+              />
+              <span ref="name" class="min-w-0 break-words">{{
+                area.name
+              }}</span>
+            </span>
             <small
-              class="min-w-0 shrink-[3] truncate text-[12px] font-medium text-(--xray-dimmed)"
+              class="min-w-0 text-[12px] font-medium break-words text-(--xray-dimmed)"
             >
               {{
                 [floor, t("xray.room.devices", { count: reading.count })]
@@ -248,10 +244,10 @@ const place = (box: {
           </p>
           <p
             v-if="amount"
-            class="flex min-w-0 shrink items-baseline gap-2"
+            class="flex max-w-full min-w-0 items-baseline gap-2"
             data-xray-energy-room-value
           >
-            <span class="xray-energy-amount shrink-0 text-[22px]!">
+            <span ref="number" class="xray-energy-amount shrink-0 text-[22px]!">
               <small v-if="reading.room.atLeast" class="xray-energy-at-least">
                 {{ t("xray.energy.at_least") }}
               </small>
@@ -259,7 +255,7 @@ const place = (box: {
             </span>
             <span
               v-if="share"
-              class="truncate text-[12px] text-(--xray-dimmed)"
+              class="min-w-0 text-[12px] break-words text-(--xray-dimmed)"
             >
               {{ share }}
             </span>
@@ -269,7 +265,7 @@ const place = (box: {
 
       <div
         class="absolute inset-0"
-        :style="{ transform: `translateY(${nameGrows}px)` }"
+        :style="{ transform: `translateY(${headGrows}px)` }"
       >
         <section
           v-for="placed in layout.groups"

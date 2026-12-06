@@ -81,8 +81,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "6cee1af6c8d07bf9",
-      "source": "22e43b26fe7502ed",
+      "hash": "0b4ee147fbd4e273",
+      "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -103,7 +103,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade-volume",

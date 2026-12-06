@@ -36,8 +36,8 @@
     },
     {
       "id": "set-brightness",
-      "hash": "1e244f1c9cdb757c",
-      "source": "24a2a90c83aae3fc",
+      "hash": "770e17625ab5abd8",
+      "source": "879caff6232509b9",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Set brightness 👻": "Luz: Ajustar el brillo 👻",
@@ -66,16 +66,17 @@
         "tools": "herramientas",
         "no response": "sin respuesta",
         "newly added action": "acción nueva",
+        "integer": "entero",
         "number": "número",
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-brightness",
-      "hash": "344cf1d24a571bef",
-      "source": "302b1cb3e521796b",
+      "hash": "abea8a394aee3874",
+      "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Increase brightness 👻": "Luz: Aumentar el brillo 👻",
@@ -104,16 +105,17 @@
         "tools": "herramientas",
         "no response": "sin respuesta",
         "newly added action": "acción nueva",
+        "integer": "entero",
         "number": "número",
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-brightness",
-      "hash": "eb2daa063de82c34",
-      "source": "6bc276b1d769b505",
+      "hash": "18d67095f9a38645",
+      "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Decrease brightness 👻": "Luz: Reducir el brillo 👻",
@@ -142,11 +144,12 @@
         "tools": "herramientas",
         "no response": "sin respuesta",
         "newly added action": "acción nueva",
+        "integer": "entero",
         "number": "número",
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "set-color",
@@ -339,8 +342,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "6b850452345664aa",
-      "source": "8a9355b401b892dc",
+      "hash": "824c478b18e51f44",
+      "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Opciones",
         "Add action": "Añadir acción",
@@ -375,7 +378,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-06"
     },
     {
       "id": "turn-on-for",
@@ -459,8 +462,8 @@
     },
     {
       "id": "fade",
-      "hash": "41a72e7e2e2652fe",
-      "source": "89798e9b94815320",
+      "hash": "b96e618abc583862",
+      "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -499,12 +502,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade",
-      "hash": "41bdfc18fae870b8",
-      "source": "f527f16c3ac4e8bb",
+      "hash": "9eaa63900f4cb88b",
+      "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -529,7 +532,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     }
   ]
 }

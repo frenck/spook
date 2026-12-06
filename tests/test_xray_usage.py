@@ -420,7 +420,11 @@ async def test_twins_are_one_thing(hass: HomeAssistant, home: dict[str, str]) ->
     leader = model.devices[home["plug"]].twin_of or home["plug"]
     other = home["client"] if leader == home["plug"] else home["plug"]
     # The switched off automation names the plug, "Home again" the client.
-    assert counts["things"][leader] == {"direct": 2, "through": 0}
+    assert counts["things"][leader] == {
+        "direct": 2,
+        "through": 0,
+        "kinds": {"automation": 2},
+    }
     assert other not in counts["things"]
 
 
@@ -617,12 +621,48 @@ async def test_counts_and_single_points(
     # Named by two automations, the script, the scene, the template helper
     # and the dashboard, and the blueprint's input. Reached by the kitchen,
     # its alias, upstairs and the label on it.
-    assert counts["things"][home["lamp"]] == {"direct": 7, "through": 4}
+    assert counts["things"][home["lamp"]] == {
+        "direct": 7,
+        "through": 4,
+        "kinds": {
+            "automation": 7,
+            "script": 1,
+            "scene": 1,
+            "template": 1,
+            "dashboard": 1,
+        },
+    }
     # Only through the floor its room is on.
-    assert counts["things"][home["router"]] == {"direct": 0, "through": 2}
+    assert counts["things"][home["router"]] == {
+        "direct": 0,
+        "through": 2,
+        "kinds": {"automation": 1, "dashboard": 1},
+    }
     # The label is on the lamp, not on the kitchen.
-    assert counts["areas"][home["kitchen"]] == {"direct": 7, "through": 3}
+    assert counts["areas"][home["kitchen"]] == {
+        "direct": 7,
+        "through": 3,
+        "kinds": {
+            "automation": 6,
+            "script": 1,
+            "scene": 1,
+            "template": 1,
+            "dashboard": 1,
+        },
+    }
     assert counts["places"] == len(usages.places)
+    assert counts["kinds"] == {
+        "automation": 12,
+        "script": 1,
+        "scene": 1,
+        "group": 1,
+        "template": 1,
+        "dashboard": 2,
+    }
+    # Every place is of a kind: none is lost on the way.
+    for counted in (*counts["things"].values(), *counts["areas"].values()):
+        assert sum(counted["kinds"].values()) == counted["direct"] + counted["through"]
+    assert sum(counts["kinds"].values()) == counts["places"]
 
     hubs = async_single_points(hass, model, usages)
     # The router, the sensor behind it, and the lamp.
@@ -820,6 +860,32 @@ async def test_only_a_script_a_step_runs_is_called(
             False,
             id="exclude by area still reads as called",
         ),
+        pytest.param(
+            {
+                "target": {"entity_id": "script.start"},
+                "data": {
+                    "exclude": {"entity_id": "script.start"},
+                    "{{ 'exclude' }}": {"entity_id": "script.stop"},
+                },
+            },
+            ["script.start"],
+            False,
+            id="exclude a templated key may replace",
+        ),
+        pytest.param(
+            {
+                "target": {"entity_id": "script.start"},
+                "data": {
+                    "exclude": {
+                        "entity_id": "script.start",
+                        "{{ 'entity_id' }}": "script.stop",
+                    },
+                },
+            },
+            ["script.start"],
+            False,
+            id="exclude with a templated key of its own",
+        ),
     ],
 )
 async def test_the_script_a_step_runs_is_the_one_home_assistant_takes(
@@ -1001,6 +1067,27 @@ async def test_an_action_no_script_has_is_gone_though_its_entity_id_is_taken(
     reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
 
     assert reach["calls"] == [{"id": "script.ghost", "name": None, "known": False}]
+
+
+async def test_all_calls_no_script_that_failed_to_load(hass: HomeAssistant) -> None:
+    """Test `entity_id: all` passes over a script that failed to load, like Home Assistant."""
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "start": {"sequence": []},
+                "broken": {"sequence": [{"action": "not an action"}]},
+            }
+        },
+    )
+    await _calls(hass, [{"action": "script.turn_on", "target": {"entity_id": "all"}}])
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.calling"))
+
+    assert usages.places[("script", "script.broken")].failed
+    assert [call["id"] for call in reach["calls"]] == ["script.start"]
 
 
 async def test_an_action_of_another_kind_in_the_script_domain_is_no_call(
@@ -2017,8 +2104,16 @@ async def test_an_area_reaches_only_what_its_steps_touch(  # pylint: disable=too
     }
 
     counts = async_usage_counts(hass, model, usages)
-    assert counts["things"][lamps[0]] == {"direct": 0, "through": 1}
-    assert counts["things"][leak] == {"direct": 0, "through": 1}
+    assert counts["things"][lamps[0]] == {
+        "direct": 0,
+        "through": 1,
+        "kinds": {"automation": 1},
+    }
+    assert counts["things"][leak] == {
+        "direct": 0,
+        "through": 1,
+        "kinds": {"automation": 1},
+    }
 
     hubs = async_single_points(hass, model, usages)
     assert [hub["device_id"] for hub in hubs] == [bridge]

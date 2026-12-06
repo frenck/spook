@@ -6890,11 +6890,11 @@
       "show_repairs": "Show repairs",
       "version": "Spook {version}",
       "found": {
-        "title": "What Spook found",
-        "critical": "Critical",
-        "error": "Errors",
-        "warning": "Warnings",
-        "ignored": "Ignored"
+        "title": "What I found",
+        "nothing": "Nothing to tidy right now",
+        "to_tidy": "Things to tidy: {count}",
+        "none_urgent": "None urgent",
+        "urgent": "Needs you soon: {count}"
       },
       "star_ask": {
         "text": "If Spook earned his keep around here, a star on GitHub helps other people find him.",
@@ -6954,7 +6954,7 @@
         "off": "Off",
         "open": "With open issues"
       },
-      "summary": "{on} of {total} rules on",
+      "summary": "{on} of {total} checks on",
       "group_count": "{on}/{total} on",
       "switch_all_on": "Switch all on",
       "switch_all_off": "Switch all off",
@@ -7587,7 +7587,7 @@
       "look_again": "Look again now",
       "look_again_group": "Look again at all of these",
       "refused": "I could not ask for that look. Try again in a moment.",
-      "attention": "Rules that could not look: {count}",
+      "attention": "Checks that could not look: {count}",
       "scan": {
         "look_again": "Look again now",
         "looking": "Looking",
@@ -7598,7 +7598,7 @@
         "problems": {
           "not_set_up": "waiting for Home Assistant to start",
           "not_loaded": "Spook is not there right now",
-          "failed": "could not read the rules"
+          "failed": "could not read the checks"
         }
       }
     },
@@ -7813,7 +7813,12 @@
       "lenses": {
         "title": "How I see your home",
         "passing": "{passed} of {counted} checks pass",
-        "nothing_counts": "No check counts here right now",
+        "not_counting": {
+          "not_for_home": "Nothing here applies to your home",
+          "could_not_look": "I could not look here right now",
+          "off": "Its checks are switched off",
+          "ignored": "You ignored what I found here"
+        },
         "description": {
           "configuration": "Whether your automations, scripts, dashboards and helpers point at things that exist.",
           "reliable": "Whether everything that should be running, is running.",
@@ -7847,8 +7852,9 @@
       "cheer": {
         "title": "What would cheer me up most",
         "empty": "Nothing is haunting me right now.",
-        "gain": "+{gain}",
+        "gain": "+{gain} to my number",
         "gain_title": "What this adds to the number once it passes",
+        "more": "More like it: {count}",
         "show_all": "Show all of them: {count}",
         "show_fewer": "Show fewer"
       },
@@ -7934,7 +7940,11 @@
         },
         "repairs_from_integrations": {
           "name": "Repairs from integrations",
-          "description": "Any other repair an integration marks as an error or critical. Not Spook's, not one already counted by another check, and not one that says in which version it breaks."
+          "description": "Any other repair an integration marks as an error or critical. Not Spook's, not one already counted by another check, and not one that says in which version it breaks.",
+          "failing": {
+            "name": "An integration raised a repair",
+            "description": "One it calls an error or critical. The repair says what to do."
+          }
         },
         "mesh_devices_offline": {
           "name": "Zigbee and Z-Wave devices offline",
@@ -7954,7 +7964,11 @@
         },
         "home_assistant_age": {
           "name": "Home Assistant's age",
-          "description": "How many months Home Assistant is behind the newest release."
+          "description": "How many months Home Assistant is behind the newest release.",
+          "failing": {
+            "name": "Home Assistant could be newer",
+            "description": "It is behind the newest release. The further behind, the more it counts."
+          }
         },
         "unsupported_versions": {
           "name": "Unsupported versions",
@@ -7974,19 +7988,35 @@
         },
         "automatic_backup_on": {
           "name": "Automatic backups are on",
-          "description": "There is a schedule, and somewhere to put the backup."
+          "description": "There is a schedule, and somewhere to put the backup.",
+          "failing": {
+            "name": "No automatic backups yet",
+            "description": "Nothing makes a backup by itself. Give it a schedule and a place to put them."
+          }
         },
         "automatic_backup_works": {
           "name": "The automatic backup works",
-          "description": "It was made, with every app and folder in it, and it is not overdue."
+          "description": "It was made, with every app and folder in it, and it is not overdue.",
+          "failing": {
+            "name": "The automatic backup did not work",
+            "description": "The newest one was not made, misses an app or a folder, or is overdue."
+          }
         },
         "backup_reached_every_location": {
           "name": "The backup reached every location",
-          "description": "The newest automatic backup reached every location it was sent to."
+          "description": "The newest automatic backup reached every location it was sent to.",
+          "failing": {
+            "name": "The backup missed a location",
+            "description": "The newest automatic backup did not reach every location it was sent to."
+          }
         },
         "backup_leaves_machine": {
           "name": "A copy leaves the machine",
-          "description": "Not every location is on the disk of this machine."
+          "description": "Not every location is on the disk of this machine.",
+          "failing": {
+            "name": "Every backup stays on this machine",
+            "description": "If its disk goes, the backups go with it. Add a location somewhere else."
+          }
         },
         "leaked_password": {
           "name": "A leaked password in an app",
@@ -8576,6 +8606,11 @@
           "not_home": "From {device} on, I do not know the way.",
           "unknown": "{integration} has not told me the way of {device}. What Home Assistant says is below.",
           "unknown_no_name": "Its network has not told me the way of {device}. What Home Assistant says is below.",
+          "reach": "{by} reaches {device}. It does not say how well, or through whom.",
+          "reach_issue": "{by} has trouble reaching {device}. A lamp switched off at the wall can look the same to it, so this is no weak way in.",
+          "reach_one_way": "{by} hears {device}, but {device} does not hear it back.",
+          "reach_unreachable": "{by} cannot reach {device}. Switched off at the wall looks the same to it, so this is no weak way in.",
+          "reach_last": "Home Assistant cannot hear {by} right now, so this is the last it said.",
           "tried": "The last message to {device} did not get there. This is the way {integration} last tried, not a way that works. What Home Assistant says is below.",
           "tried_no_name": "The last message to {device} did not get there. This is the way its network last tried, not a way that works. What Home Assistant says is below.",
           "tried_short": "The last message did not get there. No way is known to work.",
@@ -8730,6 +8765,7 @@
           "could_not_read": "{integration} is loaded, but I could not read its links. An update of Home Assistant may have moved them. Updating Spook may help.",
           "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, set last seen in Zigbee2MQTT (advanced.last_seen) to ISO_8601, ISO_8601_local or epoch, not relative, then turn on the device's Last seen entity.",
           "server_too_old": "{integration} is loaded, but its server is too old to know its links. Updating the server will help.",
+          "bridge_too_old": "{integration} is loaded, but a first Hue Bridge does not tell how its devices reach it.",
           "not_listening": "{integration} is loaded, but I cannot hear through this scanner right now, like a Bluetooth proxy that is offline. I show its links once it listens again."
         }
       },
@@ -8800,6 +8836,8 @@
           "hub_text": "Home Assistant only hears the hub, not how the devices behind it reach it. Devices drawn without a line: {count}.",
           "no_routes": "{network} says how well, not which way",
           "no_routes_text": "It tells how well each last message arrived, not the way it took. Its devices carry how strong, and no line.",
+          "reach_only": "{network} says if it reaches them, not which way",
+          "reach_only_text": "It says per device whether it reaches it. Not how well, and not through whom: its devices carry that, and no line. Devices: {count}.",
           "bluetooth": "Bluetooth has no lines here",
           "bluetooth_text": "A device carries how well the proxy Home Assistant uses hears it. Every proxy that hears it is on the device's own page.",
           "unread": "Nothing I read says how these talk: {count}",
@@ -8828,6 +8866,7 @@
           "signal_none": "Home Assistant hardly hears {device}.",
           "signal_wifi": "{device} only just hears its access point.",
           "signal_wifi_none": "{device} hardly hears its access point.",
+          "status_one_way": "{by} hears {device}, but {device} does not hear it back.",
           "tried_at": "The last message of {device} did not get there. It broke at {at}.",
           "tried_unknown": "The last message of {device} did not get there. Nobody says where it broke.",
           "in_area": "In {area}.",
@@ -8866,6 +8905,8 @@
           "say_down": "{device} carries the most on this floor: {count} devices lean on its way down.",
           "say_none": "Nothing on this floor carries others home. Every device here goes its own way.",
           "say_unknown": "Who leans on whom on this floor, I cannot tell. Not every network here says which way its messages go.",
+          "say_none_known": "Of what says which way, nothing on this floor carries others home.",
+          "say_reach_only": "{by} only says whether it reaches its devices here, not which way: {count}.",
           "say_in_above": "{device} carries the most on this floor: {count} devices lean on the link that comes into it from upstairs.",
           "say_in_below": "{device} carries the most on this floor: {count} devices lean on the link that comes into it from downstairs.",
           "say_in": "{device} carries the most on this floor: {count} devices lean on the link that comes into it from {from}.",

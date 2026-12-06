@@ -83,8 +83,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "bedf30d6de117579",
-      "source": "22e43b26fe7502ed",
+      "hash": "e20620865bd756c1",
+      "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -107,7 +107,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade-volume",

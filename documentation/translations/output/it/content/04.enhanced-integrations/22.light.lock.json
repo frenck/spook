@@ -36,8 +36,8 @@
     },
     {
       "id": "set-brightness",
-      "hash": "871508c5fa53ca75",
-      "source": "24a2a90c83aae3fc",
+      "hash": "b507684e783a4c37",
+      "source": "879caff6232509b9",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Light: Set brightness 👻": "Luce: Imposta la luminosità 👻",
@@ -68,16 +68,17 @@
         "no response": "nessuna risposta",
         "newly added action": "nuova azione aggiunta",
         "optional": "facoltativo",
+        "integer": "intero",
         "number": "numero",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-brightness",
-      "hash": "1df17cd39726b298",
-      "source": "302b1cb3e521796b",
+      "hash": "114ae293e1bb0d37",
+      "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Light: Increase brightness 👻": "Luce: Aumenta la luminosità 👻",
@@ -108,16 +109,17 @@
         "no response": "nessuna risposta",
         "newly added action": "nuova azione aggiunta",
         "optional": "facoltativo",
+        "integer": "intero",
         "number": "numero",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-brightness",
-      "hash": "279400047fff1c14",
-      "source": "6bc276b1d769b505",
+      "hash": "54087dd17574d635",
+      "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Light: Decrease brightness 👻": "Luce: Riduci la luminosità 👻",
@@ -148,11 +150,12 @@
         "no response": "nessuna risposta",
         "newly added action": "nuova azione aggiunta",
         "optional": "facoltativo",
+        "integer": "intero",
         "number": "numero",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "set-color",
@@ -354,8 +357,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "f7de797d16743455",
-      "source": "8a9355b401b892dc",
+      "hash": "00cadc65c89544a9",
+      "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Opzioni",
         "Add action": "Aggiungi azione",
@@ -391,7 +394,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-06"
     },
     {
       "id": "turn-on-for",
@@ -477,8 +480,8 @@
     },
     {
       "id": "fade",
-      "hash": "65ce6717bc804eb0",
-      "source": "89798e9b94815320",
+      "hash": "f79a38793fd7dc8e",
+      "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -519,12 +522,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade",
-      "hash": "59d21c7b801753b5",
-      "source": "f527f16c3ac4e8bb",
+      "hash": "99e1982be85d1692",
+      "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -550,7 +553,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     }
   ]
 }

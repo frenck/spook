@@ -36,8 +36,8 @@
     },
     {
       "id": "set-brightness",
-      "hash": "afa7fd7163e5afc3",
-      "source": "24a2a90c83aae3fc",
+      "hash": "dd41ac40d7b50432",
+      "source": "879caff6232509b9",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Set brightness 👻": "Luz: Definir o brilho 👻",
@@ -57,12 +57,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "increase-brightness",
-      "hash": "d1fe800f39a7ecf8",
-      "source": "302b1cb3e521796b",
+      "hash": "bc5d8eecf15a14ca",
+      "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Increase brightness 👻": "Luz: Aumentar o brilho 👻",
@@ -82,12 +82,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "decrease-brightness",
-      "hash": "ff5422d16fe677ec",
-      "source": "6bc276b1d769b505",
+      "hash": "1bcb25b0c98752b6",
+      "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Decrease brightness 👻": "Luz: Reduzir o brilho 👻",
@@ -107,7 +107,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "set-color",
@@ -234,8 +234,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "ab9744d3a1bf3395",
-      "source": "8a9355b401b892dc",
+      "hash": "4d55e5f5799ccb76",
+      "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Opções",
         "Add action": "Adicionar ação",
@@ -255,7 +255,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-06"
     },
     {
       "id": "turn-on-for",
@@ -313,8 +313,8 @@
     },
     {
       "id": "fade",
-      "hash": "9be2697a32ddb30e",
-      "source": "89798e9b94815320",
+      "hash": "082af00a00247b9c",
+      "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -339,12 +339,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     },
     {
       "id": "stop-fade",
-      "hash": "1305225026294090",
-      "source": "f527f16c3ac4e8bb",
+      "hash": "8ee54b52608a9b2a",
+      "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -358,7 +358,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-06"
     }
   ]
 }
