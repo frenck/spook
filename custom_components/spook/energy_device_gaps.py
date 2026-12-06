@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
@@ -359,8 +359,8 @@ def _used(rows: list[Any]) -> float | None:
     """Return the kWh a statistic counted over its rows, None without numbers.
 
     An energy meter keeps a sum, so its change is what it used. A power
-    sensor keeps a mean, in kW here, so the mean of each day times its hours
-    is what it used. Close enough to rank them.
+    sensor keeps a mean, in kW here, so the mean of each hour times that
+    hour is what it used.
     """
     changes = [row["change"] for row in rows if row.get("change") is not None]
     if changes:
@@ -374,14 +374,44 @@ def _used(rows: list[Any]) -> float | None:
     return round(sum(used), 3) if used else None
 
 
+def _read_used(
+    hass: HomeAssistant, start: datetime, wanted: set[str]
+) -> dict[str, list[Any]]:
+    """Return the rows to count what each sensor used. Runs in the recorder.
+
+    An energy meter by the day: its change is right however much of a day
+    there is. A power sensor by the hour: a day row always spans 24 hours,
+    also today's and the first one, while its mean only has the hours that
+    exist. A sensor added two hours ago would count a whole day.
+    """
+    units = {"energy": UnitOfEnergy.KILO_WATT_HOUR, "power": UnitOfPower.KILO_WATT}
+    rows = statistics_during_period(hass, start, None, wanted, "day", units, {"change"})
+
+    # Read by the hour for having no change at all, not by the unit: a power
+    # sensor keeps no sum, so it has no change to count.
+    no_change = {
+        entity_id
+        for entity_id in wanted
+        if not any(row.get("change") is not None for row in rows.get(entity_id, []))
+    }
+    if no_change:
+        rows.update(
+            statistics_during_period(
+                hass, start, None, no_change, "hour", units, {"mean"}
+            )
+        )
+    return rows
+
+
 async def async_used_recently(
     hass: HomeAssistant, entity_ids: Iterable[str]
 ) -> dict[str, float | None] | None:
     """Return what each sensor counted over the last 30 days, in kWh.
 
-    From the long-term statistics the recorder keeps, by the day. None when
-    the recorder cannot answer in time, or is busy migrating: then nothing
-    is ranked, rather than ranked wrong.
+    From the long-term statistics the recorder keeps: energy meters by the
+    day, power sensors by the hour. None when the recorder cannot answer in
+    time, or is busy migrating: then nothing is ranked, rather than ranked
+    wrong.
     """
     wanted = set(entity_ids)
     if not wanted:
@@ -391,19 +421,7 @@ async def async_used_recently(
 
     start = dt_util.utcnow() - timedelta(days=USED_OVER_DAYS)
     try:
-        rows = await async_ask_in_time(
-            hass,
-            partial(
-                statistics_during_period,
-                hass,
-                start,
-                None,
-                wanted,
-                "day",
-                {"energy": UnitOfEnergy.KILO_WATT_HOUR, "power": UnitOfPower.KILO_WATT},
-                {"change", "mean"},
-            ),
-        )
+        rows = await async_ask_in_time(hass, partial(_read_used, hass, start, wanted))
     except RecorderDidNotAnswer:
         return None
 
