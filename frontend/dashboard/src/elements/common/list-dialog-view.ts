@@ -100,6 +100,10 @@ const STYLES = `
     white-space: nowrap;
   }
   .state {
+    /* On a phone, a long state gives way before the name does. */
+    max-width: 50%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--secondary-text-color);
     white-space: nowrap;
   }
@@ -189,8 +193,7 @@ const signature = (view: ListView): string =>
       Boolean(row.select),
       row.name,
       row.state,
-      row.icon.colour,
-      "stateObj" in row.icon ? row.icon.stateObj : undefined,
+      row.icon,
     ]),
   ]);
 
@@ -304,7 +307,13 @@ export const showList = (
       footer.append(details);
       parts.push(footer);
     }
+    // A long list stays where it was scrolled to.
+    const scrolled = body.querySelector("ul")?.scrollTop ?? 0;
     body.replaceChildren(...parts);
+    const redrawn = body.querySelector("ul");
+    if (redrawn) {
+      redrawn.scrollTop = scrolled;
+    }
 
     if (focused !== undefined) {
       const again = [...body.querySelectorAll("button")].find(
