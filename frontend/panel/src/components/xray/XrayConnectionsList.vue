@@ -140,7 +140,9 @@ const rows = computed(() =>
         :connections="connections"
         :words="words"
         in-list
-      />
+      >
+        <slot name="side" />
+      </XrayConnectionsSide>
     </div>
   </div>
 </template>

@@ -41,7 +41,7 @@ export const LENSES: readonly XrayLensItem[] = [
   // No page for one room yet: inside a room the switch offers Rooms.
   { lens: "who_uses", icon: USES_ICON, live: true, room: false },
   { lens: "problems", icon: DEVICES_ALERT_ICON, live: false, room: false },
-  { lens: "connections", icon: MESH_NETWORK_ICON, live: true, room: false },
+  { lens: "connections", icon: MESH_NETWORK_ICON, live: true, room: true },
   { lens: "energy", icon: ENERGY_MONITOR_ICON, live: true, room: true },
 ];
 

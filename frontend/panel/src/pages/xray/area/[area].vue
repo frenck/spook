@@ -9,6 +9,7 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import XrayEnergyRoom from "../../../components/xray/XrayEnergyRoom.vue";
+import XrayFloor from "../../../components/xray/XrayFloor.vue";
 import XrayRoom from "../../../components/xray/XrayRoom.vue";
 import { useXrayRoomLens } from "../../../composables/xray-lens";
 
@@ -19,5 +20,10 @@ const lens = useXrayRoomLens();
 
 <template>
   <XrayEnergyRoom v-if="lens === 'energy'" :key="areaId" :area-id="areaId" />
+  <XrayFloor
+    v-else-if="lens === 'connections'"
+    :key="`connections:${areaId}`"
+    :area-id="areaId"
+  />
   <XrayRoom v-else :key="areaId" :area-id="areaId" />
 </template>

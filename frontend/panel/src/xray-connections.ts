@@ -140,6 +140,12 @@ export interface ProtocolSummary {
   rated: number;
   /** As old as the oldest reading. Undefined without any. */
   measured: XrayMeasured | undefined;
+  /**
+   * Per source of it, like one Zigbee network and one Hue Bridge: how old
+   * its oldest reading is, and the drawn devices it reads. Part of the
+   * home takes the age of only the sources with a device there.
+   */
+  ages?: { measured: XrayMeasured; devices: string[] }[];
   /** The networks of it that could not be read, with why. */
   problems: XrayLinkSource[];
   /** Whether it says which way its devices take, or only how well they are heard. */
@@ -354,7 +360,7 @@ export const isWeak = (strength: XrayLinkStrength | undefined): boolean =>
  * Of every reading, the oldest. Undefined without any. The same `older` as
  * a route on the focus page.
  */
-const oldestOf = (
+export const oldestOf = (
   readings: Iterable<{ measured: XrayMeasured }>,
 ): XrayMeasured | undefined => {
   let oldest: XrayMeasured | undefined;
@@ -716,12 +722,35 @@ export const readConnections = (
     if (dated !== undefined) {
       datedOldest.set(protocol, dated);
     }
+    const bySource = new Map<string, (typeof readings)[number][]>();
+    for (const reading of readings) {
+      bySource.set(reading.entry_id, [
+        ...(bySource.get(reading.entry_id) ?? []),
+        reading,
+      ]);
+    }
+    const ages = [...bySource.values()].map((own) => ({
+      measured: oldestOf(own)!,
+      devices: [
+        ...new Set(
+          own
+            .flatMap((reading) =>
+              "device" in reading
+                ? [reading.device]
+                : [reading.from, reading.to],
+            )
+            .map((id) => drawnOf(id))
+            .filter((id) => id !== undefined),
+        ),
+      ],
+    }));
     protocols.push({
       protocol,
       devices: talking.length,
       weak: talking.filter((device) => isWeak(device.strength)).length,
       rated: talking.filter((device) => device.strength != null).length,
       measured: oldestOf(readings),
+      ages,
       problems: sources.filter((source) => source.problem !== null),
       // Bluetooth only says which scanner hears a device: no way to draw.
       routes:

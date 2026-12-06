@@ -524,12 +524,12 @@ describe("inside a room", () => {
     const { hass } = withArea(livingRoom);
     const { wrapper } = await mountPanel(
       hass,
-      "/xray/area/living?view=list&lens=connections",
+      "/xray/area/living?view=list&lens=who_uses",
     );
 
     const crumbs = wrapper.find("nav[aria-label]").findAll("li");
     expect(crumbs[0]?.find("a").attributes("href")).toBe(
-      "/xray?view=list&lens=connections",
+      "/xray?view=list&lens=who_uses",
     );
   });
 
@@ -537,14 +537,14 @@ describe("inside a room", () => {
     const { hass } = withArea(livingRoom);
     const { wrapper } = await mountPanel(
       hass,
-      "/xray/area/living?lens=connections",
+      "/xray/area/living?lens=who_uses",
     );
 
     const doors = wrapper.findAll("[data-xray-door]");
     expect(doors.map((door) => door.attributes("href"))).toEqual([
-      "/xray/area/landing?lens=connections",
-      "/xray/area/utility?lens=connections",
-      "/xray/no-room?lens=connections",
+      "/xray/area/landing?lens=who_uses",
+      "/xray/area/utility?lens=who_uses",
+      "/xray/no-room?lens=who_uses",
     ]);
   });
 

@@ -5,13 +5,19 @@
  * on it. Over the rooms, what comes in from the floors above and below;
  * under them, what has no floor.
  *
+ * One room the same way: every device in it, and the device at the far
+ * end of each line in the card of its own room, with the way into that
+ * room. Beside it, what leaves the room and what comes in.
+ *
  * The overview and the links, both followed live. Only this lens has a
- * floor: the others lead back to the whole home.
+ * floor: the others lead back to the whole home. A room keeps the lenses
+ * that have a page for one.
  */
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import {
   FIT_MARGIN,
+  fitCards,
   fitScale,
   fitWidth,
   type Size,
@@ -35,9 +41,15 @@ import {
 import {
   readFloor,
   type Crossing,
+  type FloorConnections,
   type FloorEnd,
   type FloorLine,
 } from "../../xray-connections-floor";
+import {
+  NO_ROOM,
+  readRoom,
+  type RoomConnections,
+} from "../../xray-connections-room";
 import {
   type FloorSizes,
   layoutFloor,
@@ -51,9 +63,11 @@ import XrayBar from "./XrayBar.vue";
 import XrayConnectionsList from "./XrayConnectionsList.vue";
 import XrayConnectionsSide from "./XrayConnectionsSide.vue";
 import XrayProblem from "./XrayProblem.vue";
+import XrayRoomWays from "./XrayRoomWays.vue";
 import type { SideWords } from "./xray-side-words";
 
-const props = defineProps<{ floorId: string }>();
+/** One floor, or one room: one of the two. */
+const props = defineProps<{ floorId?: string; areaId?: string }>();
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
@@ -90,20 +104,51 @@ const home = computed(() =>
     : undefined,
 );
 
-const floor = computed(() => {
+const floor = computed((): FloorConnections | RoomConnections | undefined => {
   const overview = overviewRead.overview.value;
   const links = linksRead.links.value;
   if (!home.value || !overview || !links) {
     return undefined;
   }
-  return readFloor(
-    home.value,
-    overview,
-    links,
-    readConnections(home.value, overview, links),
-    props.floorId,
-  );
+  const connections = readConnections(home.value, overview, links);
+  return props.areaId === undefined
+    ? readFloor(home.value, overview, links, connections, props.floorId ?? "")
+    : readRoom(
+        home.value,
+        overview,
+        links,
+        connections,
+        props.areaId,
+        t("xray.corner.title"),
+      );
 });
+
+/** The room, on a room's page. */
+const room = computed(() =>
+  props.areaId !== undefined && floor.value && "area" in floor.value
+    ? floor.value
+    : undefined,
+);
+/** The words of a floor, or of a room. */
+const scope = computed(() => (props.areaId === undefined ? "floor" : "room"));
+
+/** The floor a room is on, as a way there. */
+const roomFloor = computed(() => {
+  const on = room.value?.roomFloor;
+  return on
+    ? {
+        name: on.name,
+        to: { path: `/xray/floor/${on.id}`, query: keptQuery(route.query) },
+      }
+    : undefined;
+});
+
+/** Where a card of the picture leads: its room, or no room yet. */
+const roomPath = (id: string) =>
+  id === NO_ROOM ? "/xray/no-room" : `/xray/area/${id}`;
+/** A card of another room on a room's page: where a line of it ends. */
+const isOther = (id: string) =>
+  room.value !== undefined && id !== room.value.area.id;
 
 const loading = computed(
   () => !overviewRead.overview.value || !linksRead.links.value,
@@ -218,12 +263,29 @@ const words = computed((): SideWords | undefined => {
   if (!read) {
     return undefined;
   }
-  const lead = t("xray.connections.floor.lead", {
-    devices: read.connections.devices.size,
-    rooms: read.rooms.length,
-  });
-  const homeHere =
-    read.homeEnds.length > 0 ? ` ${t("xray.connections.floor.home_here")}` : "";
+  const here = room.value;
+  // Words a floor and a room both have, each its own.
+  const k = (key: string) => `xray.connections.${scope.value}.${key}`;
+  const lead = here
+    ? t(
+        here.roomFloor
+          ? "xray.connections.room.lead_on_floor"
+          : "xray.connections.room.lead",
+        {
+          floor: here.roomFloor?.name ?? "",
+          devices: here.connections.devices.size,
+          networks: here.connections.protocols.length,
+        },
+      )
+    : t("xray.connections.floor.lead", {
+        devices: read.connections.devices.size,
+        rooms: read.rooms.length,
+      });
+  // In a room, only where a network reaches Home Assistant in it.
+  const homeIn = here
+    ? read.homeEnds.some((id) => here.own.has(id))
+    : read.homeEnds.length > 0;
+  const homeHere = homeIn ? ` ${t("xray.connections.floor.home_here")}` : "";
 
   // Nothing carries others only where the way of every device is known:
   // each that talks over a network leans on a line here, or is where a
@@ -256,21 +318,49 @@ const words = computed((): SideWords | undefined => {
   const heard = read.connections.protocols.some((summary) => summary.heard);
   let say = read.noTrunks
     ? unknown || reachedBy.size === 0
-      ? t(
-          heard
-            ? "xray.connections.floor.no_trunks"
-            : "xray.connections.floor.say_unknown",
-        )
+      ? t(heard ? k("no_trunks") : k("say_unknown"))
       : ""
     : t(
         unknown
-          ? "xray.connections.floor.say_unknown"
+          ? k("say_unknown")
           : reachedBy.size > 0
-            ? "xray.connections.floor.say_none_known"
-            : "xray.connections.floor.say_none",
+            ? k("say_none_known")
+            : k("say_none"),
       );
   const busiest = read.busiest;
-  if (busiest) {
+  if (busiest && here) {
+    // In a room: a device elsewhere is said with its room.
+    const count = busiest.behind.length;
+    const nameOf = (end: FloorEnd): string => {
+      if (end.kind === "node") {
+        return end.name;
+      }
+      if (end.kind !== "device") {
+        return "";
+      }
+      const name = deviceName(end.id);
+      return here.own.has(end.id)
+        ? name
+        : t("xray.connections.room.in_room", {
+            device: name,
+            room: roomOf(end.id),
+          });
+    };
+    const { from, to } = busiest;
+    if (from.kind === "device" && here.own.has(from.id)) {
+      say = t("xray.connections.room.say", {
+        device: nameOf(from),
+        count,
+        to: nameOf(to),
+      });
+    } else if (to.kind === "device") {
+      say = t("xray.connections.room.say_in", {
+        device: nameOf(to),
+        count,
+        from: nameOf(from),
+      });
+    }
+  } else if (busiest) {
     const count = busiest.behind.length;
     const { from, to } = busiest;
     const nameOf = (id: string) => read.connections.devices.get(id)?.name ?? "";
@@ -314,7 +404,7 @@ const words = computed((): SideWords | undefined => {
   }
 
   for (const [by, count] of reachedBy) {
-    say += ` ${t("xray.connections.floor.say_reach_only", { by, count })}`;
+    say += ` ${t(k("say_reach_only"), { by, count })}`;
   }
 
   return {
@@ -325,6 +415,17 @@ const words = computed((): SideWords | undefined => {
   };
 });
 
+/** A drawn device by name: of this room, or at a line's far end. */
+const deviceName = (id: string): string =>
+  floor.value?.rooms
+    .flatMap((each) => each.devices)
+    .find((device) => device.id === id)?.name ?? "";
+/** The room of a device drawn on a room's page. */
+const roomOf = (id: string): string =>
+  floor.value?.rooms.find((each) =>
+    each.devices.some((device) => device.id === id),
+  )?.area.name ?? "";
+
 /** Nodes without a device: what they are, as far as I can tell. */
 const nodeText = (protocol: Protocol, isHome: boolean) =>
   t(
@@ -332,8 +433,9 @@ const nodeText = (protocol: Protocol, isHome: boolean) =>
     { network: protocolName(protocol, t) },
   );
 
-// Under the legend, the picture goes on a little: it pans clear of it.
-const BOTTOM = 80;
+// The legend is under the box, not on it: the picture only ends with a
+// little room, as it starts.
+const BOTTOM = FIT_MARGIN;
 
 const box = useTemplateRef<HTMLElement>("box");
 const size = computed(() => ({
@@ -372,6 +474,23 @@ const fitFloor = (placed: Size, space: Size) =>
     space,
     picture.value?.home,
   );
+
+// A room opens with every card in view: what leaves it is the point. Its
+// names never smaller than 12 px of their 13: a room wider than that opens
+// on itself and the cards nearest it, each whole. It is the first card.
+const ROOM_FIT = { smallest: 12 / 13, largest: 1.15 };
+const fitRoom = (placed: Size, space: Size) => {
+  const drawn = picture.value;
+  const cards = drawn
+    ? [...drawn.rooms, ...drawn.nodes, ...(drawn.loose ? [drawn.loose] : [])]
+    : [];
+  return fitCards({ top: underTheBar.value, ...ROOM_FIT })(
+    placed,
+    space,
+    cards,
+  );
+};
+
 const {
   view: placing,
   transform,
@@ -383,7 +502,11 @@ const {
   canZoomOut,
   handlers,
   onClickCapture,
-} = usePanZoom(box, size, { fit: fitFloor, top: underTheBar });
+} = usePanZoom(box, size, {
+  fit: (placed, space) =>
+    room.value ? fitRoom(placed, space) : fitFloor(placed, space),
+  top: underTheBar,
+});
 
 const WIDTH = { strong: 2.6, medium: 1.6, weak: 2, none: 2 };
 const widthOf = (strength: string | null) =>
@@ -531,10 +654,10 @@ const place = (placed: {
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
       <h2 class="font-display text-lg font-bold text-highlighted">
-        {{ t("xray.connections.floor.missing.title") }}
+        {{ t(`xray.connections.${scope}.missing.title`) }}
       </h2>
       <p class="text-sm text-muted">
-        {{ t("xray.connections.floor.missing.text") }}
+        {{ t(`xray.connections.${scope}.missing.text`) }}
       </p>
       <UButton
         :to="wholeHome"
@@ -552,10 +675,10 @@ const place = (placed: {
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
       <h2 class="font-display text-lg font-bold text-highlighted">
-        {{ t("xray.connections.floor.empty.title") }}
+        {{ t(`xray.connections.${scope}.empty.title`) }}
       </h2>
       <p class="text-sm text-muted">
-        {{ t("xray.connections.floor.empty.text") }}
+        {{ t(`xray.connections.${scope}.empty.text`) }}
       </p>
       <UButton
         :to="wholeHome"
@@ -583,6 +706,19 @@ const place = (placed: {
             >
               {{ t("xray.whole_home") }}
             </RouterLink>
+            <template v-if="roomFloor">
+              <UIcon
+                name="i-mdi-chevron-right"
+                class="size-4 text-dimmed"
+                aria-hidden="true"
+              />
+              <RouterLink
+                :to="roomFloor.to"
+                class="font-medium text-muted hover:text-highlighted"
+              >
+                {{ roomFloor.name }}
+              </RouterLink>
+            </template>
             <UIcon
               name="i-mdi-chevron-right"
               class="size-4 text-dimmed"
@@ -595,9 +731,13 @@ const place = (placed: {
           <XrayBar
             lens="connections"
             :view="view"
-            away="/xray"
+            :away="room ? undefined : '/xray'"
+            :room="room !== undefined"
             @choose="remember"
           />
+        </template>
+        <template #side>
+          <XrayRoomWays v-if="room" :room="room" />
         </template>
       </XrayConnectionsList>
     </div>
@@ -608,15 +748,15 @@ const place = (placed: {
       data-xray-connections
     >
       <div
-        class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+        class="xray-canvas xray-backdrop relative flex h-[70dvh] shrink-0 flex-col lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
       >
         <div
           ref="box"
-          class="xray-canvas relative min-h-90 min-w-0 flex-1 overflow-hidden select-none"
+          class="xray-canvas xray-see-through relative min-h-0 min-w-0 flex-1 overflow-hidden select-none"
           tabindex="0"
           role="group"
           :aria-label="
-            t('xray.connections.floor.label', { floor: floor.floor.name })
+            t(`xray.connections.${scope}.label`, { floor: floor.floor.name })
           "
           v-on="handlers"
           @click.capture="onClickCapture"
@@ -668,10 +808,11 @@ const place = (placed: {
               </p>
 
               <div
-                v-for="room in picture.rooms"
-                :key="room.area.id"
+                v-for="placedRoom in picture.rooms"
+                :key="placedRoom.area.id"
                 class="xray-floor-room absolute"
-                :style="place(room)"
+                :style="place(placedRoom)"
+                :data-other="isOther(placedRoom.area.id) || undefined"
                 aria-hidden="true"
               />
 
@@ -713,27 +854,37 @@ const place = (placed: {
 
               <!-- Over the lines: the names of the rooms. -->
               <RouterLink
-                v-for="room in picture.rooms"
-                :key="`name:${room.area.id}`"
+                v-for="placedRoom in picture.rooms"
+                :key="`name:${placedRoom.area.id}`"
                 :to="{
-                  path: `/xray/area/${room.area.id}`,
+                  path: roomPath(placedRoom.area.id),
                   query: keptQuery(route.query),
                 }"
                 class="xray-floor-title absolute flex h-7 items-center gap-2 text-[15px] font-semibold text-(--xray-highlighted)"
                 :style="{
-                  left: `${room.x + 14}px`,
-                  top: `${room.y + 11}px`,
-                  width: `${room.width - 28}px`,
+                  left: `${placedRoom.x + 14}px`,
+                  top: `${placedRoom.y + 11}px`,
+                  width: `${placedRoom.width - 28}px`,
                 }"
-                :data-xray-floor-room="room.area.id"
+                :data-xray-floor-room="placedRoom.area.id"
+                :data-other="isOther(placedRoom.area.id) || undefined"
               >
                 <UIcon
-                  :name="areaIcon(room.area.icon)"
+                  :name="
+                    placedRoom.area.id === NO_ROOM
+                      ? 'i-mdi-help-circle-outline'
+                      : areaIcon(placedRoom.area.icon)
+                  "
                   class="size-4.5 shrink-0 text-(--xray-muted)"
                 />
-                <span class="truncate">{{ room.area.name }}</span>
-                <span class="ms-auto font-medium text-(--xray-muted)">
-                  {{ room.count }}
+                <span class="truncate">{{ placedRoom.area.name }}</span>
+                <UIcon
+                  v-if="isOther(placedRoom.area.id)"
+                  name="i-mdi-arrow-right"
+                  class="ms-auto size-4.5 shrink-0 text-(--xray-muted)"
+                />
+                <span v-else class="ms-auto font-medium text-(--xray-muted)">
+                  {{ placedRoom.count }}
                 </span>
               </RouterLink>
 
@@ -899,58 +1050,70 @@ const place = (placed: {
               @click="fit"
             />
           </div>
-
-          <ul
-            class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-medium text-(--xray-muted)"
-            :aria-label="t('xray.connections.legend.label')"
-            @pointerdown.stop
-            @wheel.stop
-          >
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-passes-on
-                style="--xray-way: var(--xray-muted)"
-                aria-hidden="true"
-              />
-              <span>
-                <b class="font-semibold text-(--xray-text)">
-                  {{ t("xray.connections.legend.passes_on") }}
-                </b>
-                {{ t("xray.connections.legend.passes_on_text") }}
-              </span>
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="xray-lean" data-sample aria-hidden="true">13</span>
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.floor.legend_lean") }}
-              </b>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-weak
-                aria-hidden="true"
-              />
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.legend.weak") }}
-              </b>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-sleeps
-                aria-hidden="true"
-              />
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.legend.sleeps") }}
-              </b>
-            </li>
-          </ul>
         </div>
+
+        <!-- Under the picture, never on it: nothing hides under the legend. -->
+        <ul
+          class="xray-float mx-4 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-medium text-(--xray-muted)"
+          :aria-label="t('xray.connections.legend.label')"
+          @pointerdown.stop
+          @wheel.stop
+        >
+          <li class="flex items-center gap-2">
+            <span
+              class="xray-icon"
+              data-sample
+              data-passes-on
+              style="--xray-way: var(--xray-muted)"
+              aria-hidden="true"
+            />
+            <span>
+              <b class="font-semibold text-(--xray-text)">
+                {{ t("xray.connections.legend.passes_on") }}
+              </b>
+              {{ t("xray.connections.legend.passes_on_text") }}
+            </span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="xray-lean" data-sample aria-hidden="true">13</span>
+            <b class="font-semibold text-(--xray-text)">
+              {{ t("xray.connections.floor.legend_lean") }}
+            </b>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="xray-icon" data-sample data-weak aria-hidden="true" />
+            <b class="font-semibold text-(--xray-text)">
+              {{ t("xray.connections.legend.weak") }}
+            </b>
+          </li>
+          <li class="flex items-center gap-2">
+            <span
+              class="xray-icon"
+              data-sample
+              data-sleeps
+              aria-hidden="true"
+            />
+            <b class="font-semibold text-(--xray-text)">
+              {{ t("xray.connections.legend.sleeps") }}
+            </b>
+          </li>
+          <li
+            v-if="room && room.others.size > 0"
+            class="flex items-center gap-2"
+          >
+            <UIcon
+              name="i-mdi-arrow-right"
+              class="size-4 text-(--xray-dimmed)"
+              aria-hidden="true"
+            />
+            <span>
+              <b class="font-semibold text-(--xray-text)">
+                {{ t("xray.connections.room.legend_other") }}
+              </b>
+              {{ t("xray.connections.room.legend_other_text") }}
+            </span>
+          </li>
+        </ul>
 
         <!-- What floats on the picture: it does not move along. -->
         <div
@@ -974,6 +1137,19 @@ const place = (placed: {
                 />
                 {{ t("xray.whole_home") }}
               </RouterLink>
+              <template v-if="roomFloor">
+                <UIcon
+                  name="i-mdi-chevron-right"
+                  class="size-4 shrink-0 text-(--xray-dimmed)"
+                  aria-hidden="true"
+                />
+                <RouterLink
+                  :to="roomFloor.to"
+                  class="shrink-0 rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
+                >
+                  {{ roomFloor.name }}
+                </RouterLink>
+              </template>
               <UIcon
                 name="i-mdi-chevron-right"
                 class="size-4 shrink-0 text-(--xray-dimmed)"
@@ -989,7 +1165,8 @@ const place = (placed: {
             <XrayBar
               lens="connections"
               :view="view"
-              away="/xray"
+              :away="room ? undefined : '/xray'"
+              :room="room !== undefined"
               floating
               @choose="remember"
             />
@@ -1035,7 +1212,9 @@ const place = (placed: {
         class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
         :connections="floor.connections"
         :words="words"
-      />
+      >
+        <XrayRoomWays v-if="room" :room="room" />
+      </XrayConnectionsSide>
     </div>
   </div>
 </template>
