@@ -1,17 +1,20 @@
 boo:
   name: Boo! 👻
   description: >-
-    Calling this action spooks Home Assistant.
-    Performing this action will always fail.
+    Always fails, on purpose. For trying out what your automation does when a
+    step goes wrong.
 
 random_fail:
   name: Random fail 👻
-  description: Performing this action will randomly fail.
+  description: >-
+    Fails at random. For trying out what your automation does when a step goes
+    wrong.
 
 blueprint_import:
   name: Import blueprint 👻
   description: >-
-    Import a blueprint.
+    Imports a blueprint from a URL, like a GitHub link or a forum post, and
+    saves it with your blueprints.
   fields:
     url:
       name: URL
@@ -1174,8 +1177,7 @@ vacuum_get_segments:
 
 homeassistant_create_area:
   name: Create an area 👻
-  description: >-
-    Creates a new area on the fly.
+  description: Creates a new area, to put devices and entities in.
   fields:
     name:
       name: Name
@@ -1201,10 +1203,9 @@ homeassistant_create_area:
 homeassistant_update_area:
   name: Update an area 👻
   description: >-
-    Updates an existing area on the fly. Anything you leave out keeps the
-    value it already has. Aliases and labels replace the ones the area has.
-    The floor, icon, picture and sensors can be cleared by setting them to
-    null.
+    Changes an existing area. Anything you leave out keeps the value it already
+    has. Aliases and labels replace the ones the area has. Set the floor, icon,
+    picture or sensors to null to clear them.
   fields:
     area_id:
       name: Area ID
@@ -1332,8 +1333,8 @@ homeassistant_set_area_aliases:
 homeassistant_add_device_to_area:
   name: Add a device to an area 👻
   description: >-
-    Adds a device to an area. Please note, if the device is already in an area,
-    it will be removed from the previous area.
+    Moves a device into an area. A device is in one area at most, so it leaves
+    the area it was in.
   fields:
     area_id:
       name: Area ID
@@ -1366,9 +1367,8 @@ homeassistant_remove_device_from_area:
 homeassistant_add_entity_to_area:
   name: Add an entity to an area 👻
   description: >-
-    Adds an entity to an area. Please note, if the entity is already in an area,
-    it will be removed from the previous area. This will override the area
-    the device, that provides this entity, is in.
+    Puts an entity in an area of its own, apart from the area of its device. An
+    entity is in one area at most, so it leaves the area it was in.
   fields:
     area_id:
       name: Area ID
@@ -1387,9 +1387,9 @@ homeassistant_add_entity_to_area:
 homeassistant_remove_entity_from_area:
   name: Remove an entity from an area 👻
   description: >-
-    Removes an entity from an area. As an entity can only be in one area, this
-    call doesn't need to specify the area. Please note, the entity will
-    still be in the area of the device that provides it after this call.
+    Takes an entity out of its area. An entity is in one area at most, so there
+    is no area to give. After this, the entity is in the area of its device
+    again.
   fields:
     entity_id:
       name: Entity ID
@@ -1401,8 +1401,7 @@ homeassistant_remove_entity_from_area:
 
 homeassistant_delete_area:
   name: Delete an area 👻
-  description: >-
-    Deletes an area on the fly.
+  description: Deletes an area. Its devices and entities stay, without an area.
   fields:
     area_id:
       name: Area ID
@@ -1458,7 +1457,8 @@ homeassistant_enable_config_entry:
 homeassistant_disable_device:
   name: Disable a device 👻
   description: >-
-    Disables a device on the fly.
+    Disables a device, and its entities with it. Home Assistant keeps it, ready
+    to be enabled again.
   fields:
     device_id:
       name: Device
@@ -1470,8 +1470,7 @@ homeassistant_disable_device:
 
 homeassistant_enable_device:
   name: Enable a device 👻
-  description: >-
-    Enables a device on the fly.
+  description: Enables a disabled device again, with its entities.
   fields:
     device_id:
       name: Device ID
@@ -1485,10 +1484,10 @@ homeassistant_enable_device:
 homeassistant_update_device:
   name: Update a device 👻
   description: >-
-    Updates an existing device on the fly. Anything you leave out keeps the
-    value it already has. Labels replace the ones the device has. The name
-    and area can be cleared by setting them to null, which gives the device
-    the name its integration gave it back.
+    Changes an existing device. Anything you leave out keeps the value it
+    already has. Labels replace the ones the device has. Set the name or area to
+    null to clear it: a cleared name goes back to the one its integration gave
+    it.
   fields:
     device_id:
       name: Device ID
@@ -1558,7 +1557,8 @@ homeassistant_enable_user:
 homeassistant_update_entity_id:
   name: Update an entity's ID 👻
   description: >-
-    Updates an entity's ID on the fly.
+    Gives an entity a new entity ID. Automations, scripts and dashboards that
+    use the old one are not changed along with it.
   fields:
     entity_id:
       name: Entity
@@ -1576,7 +1576,8 @@ homeassistant_update_entity_id:
 homeassistant_disable_entity:
   name: Disable an entity 👻
   description: >-
-    Disables an entity (or entities) on the fly.
+    Disables an entity (or entities). A disabled entity has no state until it is
+    enabled again.
   fields:
     entity_id:
       name: Entity
@@ -1588,8 +1589,7 @@ homeassistant_disable_entity:
 
 homeassistant_enable_entity:
   name: Enable an entity 👻
-  description: >-
-    Enables an entity (or entities) on the fly.
+  description: Enables a disabled entity (or entities) again.
   fields:
     entity_id:
       name: Entity
@@ -1628,8 +1628,7 @@ homeassistant_expose_entity:
 
 homeassistant_hide_entity:
   name: Hide an entity 👻
-  description: >-
-    Hides an entity (or entities) on the fly.
+  description: Hides an entity (or entities). It keeps working while hidden.
   fields:
     entity_id:
       name: Entity
@@ -1642,7 +1641,7 @@ homeassistant_hide_entity:
 homeassistant_rename_entity:
   name: Rename an entity 👻
   description: >-
-    Renames an entity (or entities) on the fly.
+    Gives an entity (or entities) a new name. The entity ID stays the same.
   fields:
     entity_id:
       name: Entity
@@ -1661,8 +1660,8 @@ homeassistant_rename_entity:
 homeassistant_set_entity_icon:
   name: Set the icon of an entity 👻
   description: >-
-    Sets the icon of an entity (or entities) on the fly. Set it to null to go
-    back to the icon the integration gives it.
+    Sets the icon of an entity (or entities). Set it to null to go back to the
+    icon the integration gives it.
   fields:
     entity_id:
       name: Entity
@@ -1838,8 +1837,7 @@ homeassistant_unexpose_entity:
 
 homeassistant_unhide_entity:
   name: Unhide an entity 👻
-  description: >-
-    Unhides an entity (or entities) on the fly.
+  description: Shows a hidden entity (or entities) again.
   fields:
     entity_id:
       name: Entity
@@ -1851,8 +1849,7 @@ homeassistant_unhide_entity:
 
 homeassistant_create_floor:
   name: Create a floor 👻
-  description: >-
-    Creates a new floor on the fly.
+  description: Creates a new floor, to put areas on.
   fields:
     name:
       name: Name
@@ -1884,9 +1881,9 @@ homeassistant_create_floor:
 homeassistant_update_floor:
   name: Update a floor 👻
   description: >-
-    Updates an existing floor on the fly. Anything you leave out keeps the
-    value it already has. Aliases replace the ones the floor has. The icon
-    and level can be cleared by setting them to null.
+    Changes an existing floor. Anything you leave out keeps the value it already
+    has. Aliases replace the ones the floor has. Set the icon or level to null
+    to clear it.
   fields:
     floor_id:
       name: Floor ID
@@ -1982,8 +1979,8 @@ homeassistant_set_floor_aliases:
 homeassistant_add_area_to_floor:
   name: Add an area to a floor 👻
   description: >-
-    Adds an area to a floor. Please note, if the area is already on a floor,
-    it will be removed from the previous floor.
+    Puts an area on a floor. An area is on one floor at most, so it leaves the
+    floor it was on.
   fields:
     floor_id:
       name: Floor ID
@@ -2015,8 +2012,7 @@ homeassistant_remove_area_from_floor:
 
 homeassistant_delete_floor:
   name: Delete a floor 👻
-  description: >-
-    Deletes a floor on the fly.
+  description: Deletes a floor. Its areas stay, without a floor.
   fields:
     floor_id:
       name: Floor ID
@@ -2028,7 +2024,8 @@ homeassistant_delete_floor:
 homeassistant_create_label:
   name: Create a label 👻
   description: >-
-    Creates a new label on the fly.
+    Creates a new label, to hand out to areas, devices, entities, automations
+    and more.
   fields:
     name:
       name: Name
@@ -2113,9 +2110,8 @@ homeassistant_create_label:
 homeassistant_update_label:
   name: Update a label 👻
   description: >-
-    Updates an existing label on the fly. Anything you leave out keeps the
-    value it already has. The description, icon and color can be cleared by
-    setting them to null.
+    Changes an existing label. Anything you leave out keeps the value it already
+    has. Set the description, icon or color to null to clear it.
   fields:
     label_id:
       name: Label ID
@@ -2332,8 +2328,8 @@ homeassistant_remove_label_from_entity:
 homeassistant_create_category:
   name: Create a category 👻
   description: >-
-    Creates a new category on the fly, for automations, scripts, scenes, or
-    helpers. Returns the ID of the new category.
+    Creates a new category for automations, scripts, scenes or helpers. Returns
+    the ID of the new category.
   fields:
     scope:
       name: Scope
@@ -2367,8 +2363,8 @@ homeassistant_create_category:
 homeassistant_update_category:
   name: Update a category 👻
   description: >-
-    Updates an existing category on the fly. Anything you leave out keeps the
-    value it already has. The icon can be cleared by setting it to null.
+    Changes an existing category. Anything you leave out keeps the value it
+    already has. Set the icon to null to clear it.
   fields:
     scope:
       name: Scope
@@ -2474,8 +2470,7 @@ homeassistant_remove_category_from_entity:
 
 homeassistant_delete_label:
   name: Delete a label 👻
-  description: >-
-    Deletes a label on the fly.
+  description: Deletes a label, and takes it off everything that had it.
   fields:
     label_id:
       name: Label ID
@@ -2526,18 +2521,16 @@ homeassistant_enable_polling:
 homeassistant_delete_all_orphaned_entities:
   name: Delete all orphaned entities 👻
   description: >-
-    Deletes all orphaned entities that no longer have an integration that
-    claim/provide them. Please note, if the integration was just removed,
-    it might need a restart for Home Assistant to realize they are orphaned.
-
-    **WARNING** Entities might have been marked orphaned because an
-    integration is offline or not working since Home Assistant started. Calling
-    this action will delete those entities as well.
+    Deletes every entity that no integration provides anymore. Careful: an
+    integration that did not start leaves its entities looking the same, and
+    this deletes those too. Just removed an integration? Restart Home Assistant
+    first.
 
 homeassistant_list_orphaned_database_entities:
   name: List all orphaned database entities 👻
   description: >-
-    Lists all orphaned database entities unclaimed by any integration.
+    Lists the entity IDs the database keeps history for that no longer exist in
+    Home Assistant.
 
 homeassistant_list_devices_and_entities:
   name: List devices and entities 👻
@@ -2625,9 +2618,9 @@ homeassistant_restart:
     force:
       name: Force restart
       description: >-
-        Force the restart. WARNING! This will not gracefully shutdown Home
-        Assistant, it will skip configuration checks and ignore running database
-        migrations. Only use this if you know what you are doing.
+        Forces the restart. Home Assistant does not shut down cleanly, skips the
+        configuration check, and ignores database migrations that are still
+        running. Only for when a normal restart does not work.
       required: false
       selector:
         boolean:
@@ -3619,7 +3612,8 @@ system_log_list:
 recorder_import_statistics:
   name: Import statistics 👻
   description: >-
-    Import long-term statistics.
+    Imports long-term statistics: the hourly history that statistics graphs and
+    the energy dashboard show. For an entity, or for statistics of their own.
   fields:
     statistic_id:
       name: Statistics ID
@@ -3855,8 +3849,8 @@ select_random:
 input_select_create:
   name: Create an input select 👻
   description: >-
-    Creates a new input select (dropdown) helper on the fly. Returns the entity
-    ID of the new input select.
+    Creates a new input select (dropdown) helper. Returns the entity ID of the
+    new input select.
   fields:
     name:
       name: Name
@@ -4074,16 +4068,14 @@ number_increment:
 
 number_max:
   name: Set maximum value 👻
-  description: >-
-    Set a number entity to its maximum value.
+  description: Sets a number entity to its maximum value.
   target:
     entity:
       domain: number
 
 number_min:
   name: Set minimum value 👻
-  description: >-
-    Set a number entity to its minimum value.
+  description: Sets a number entity to its minimum value.
   target:
     entity:
       domain: number
@@ -4166,16 +4158,14 @@ input_number_increment:
 
 input_number_max:
   name: Set maximum value 👻
-  description: >-
-    Set an input number entity to its maximum value.
+  description: Sets an input number entity to its maximum value.
   target:
     entity:
       domain: input_number
 
 input_number_min:
   name: Set minimum value 👻
-  description: >-
-    Set an input number entity to its minimum value.
+  description: Sets an input number entity to its minimum value.
   target:
     entity:
       domain: input_number
@@ -4255,8 +4245,7 @@ counter_increment:
 counter_create:
   name: Create a counter 👻
   description: >-
-    Creates a new counter helper on the fly. Returns the entity ID of the new
-    counter.
+    Creates a new counter helper. Returns the entity ID of the new counter.
   fields:
     name:
       name: Name
@@ -4401,8 +4390,8 @@ counter_update:
 input_boolean_create:
   name: Create an input boolean 👻
   description: >-
-    Creates a new input boolean (toggle) helper on the fly. Returns the entity
-    ID of the new input boolean.
+    Creates a new input boolean (toggle) helper. Returns the entity ID of the
+    new input boolean.
   fields:
     name:
       name: Name
@@ -4520,8 +4509,8 @@ input_boolean_turn_off_for:
 input_text_create:
   name: Create an input text 👻
   description: >-
-    Creates a new input text helper on the fly. Returns the entity ID of the
-    new input text.
+    Creates a new input text helper. Returns the entity ID of the new input
+    text.
   fields:
     name:
       name: Name
@@ -4688,8 +4677,8 @@ input_text_update:
 input_button_create:
   name: Create an input button 👻
   description: >-
-    Creates a new input button helper on the fly. Returns the entity ID of the
-    new input button.
+    Creates a new input button helper. Returns the entity ID of the new input
+    button.
   fields:
     name:
       name: Name
@@ -4757,8 +4746,8 @@ input_button_update:
 input_datetime_create:
   name: Create an input datetime 👻
   description: >-
-    Creates a new input datetime helper on the fly, holding a date, a time, or
-    both. Returns the entity ID of the new input datetime.
+    Creates a new input datetime helper, holding a date, a time, or both.
+    Returns the entity ID of the new input datetime.
   fields:
     name:
       name: Name
@@ -4872,8 +4861,8 @@ input_datetime_update:
 input_number_create:
   name: Create an input number 👻
   description: >-
-    Create a new input number helper on the fly. Returns the entity ID of the
-    new input number.
+    Creates a new input number helper. Returns the entity ID of the new input
+    number.
   fields:
     name:
       name: Name
@@ -5038,8 +5027,8 @@ input_number_update:
 schedule_create:
   name: Create a schedule 👻
   description: >-
-    Creates a new schedule helper on the fly, on during the time blocks given
-    for each day of the week. Returns the entity ID of the new schedule.
+    Creates a new schedule helper, on during the time blocks given for each day
+    of the week. Returns the entity ID of the new schedule.
   fields:
     name:
       name: Name
@@ -5176,7 +5165,7 @@ schedule_set_day:
 person_add_device_tracker:
   name: Add a device tracker 👻
   description: >-
-    Add a device tracker to a person.
+    Adds a device tracker to a person, so it counts toward where that person is.
   fields:
     entity_id:
       name: Person
@@ -5201,7 +5190,8 @@ person_add_device_tracker:
 person_remove_device_tracker:
   name: Remove a device tracker 👻
   description: >-
-    Remove a device tracker from a person.
+    Removes a device tracker from a person. It no longer counts toward where
+    that person is.
   fields:
     entity_id:
       name: Person
@@ -5362,11 +5352,9 @@ repairs_create:
     domain:
       name: Domain
       description: >-
-        This field can be used to set the domain of the issue. For example,
-        by default (if not set), it will use "spook". This causes Spook to
-        be shown in the logo/image of the issue. If you set it to
-        "homeassistant", the Home Assistant logo will be used, or use "hue",
-        "zwave_js", "mqtt", etc. to use the logo of that integration.
+        The integration whose logo the repair shows. Leave it out for Spook's.
+        Use "homeassistant" for the Home Assistant logo, or the domain of an
+        integration, like "hue", "zwave_js" or "mqtt", for its logo.
       required: false
       selector:
         text:
@@ -5743,8 +5731,7 @@ assist_pipeline_set_preferred:
 timer_create:
   name: Create a timer 👻
   description: >-
-    Creates a new timer helper on the fly. Returns the entity ID of the new
-    timer.
+    Creates a new timer helper. Returns the entity ID of the new timer.
   fields:
     name:
       name: Name
@@ -5845,7 +5832,7 @@ timer_update:
 timer_set_duration:
   name: Set duration 👻
   description: >-
-    Set duration for an existing timer.
+    Sets how long a timer runs when it starts. Works for timers made in the UI.
   target:
     entity:
       domain: timer
@@ -5894,7 +5881,8 @@ timer_set_remaining:
 zone_create:
   name: Create a zone 👻
   description: >-
-    Create a new zone in Home Assistant on the fly.
+    Creates a new zone: a place on the map, like home or work, that people and
+    devices can be in.
   fields:
     name:
       name: Name
@@ -5944,8 +5932,7 @@ zone_create:
 
 zone_update:
   name: Update a zone 👻
-  description: >-
-    Update properties of a zone on the fly.
+  description: Changes a zone made in the UI, the home zone included.
   fields:
     entity_id:
       name: Entity ID
@@ -6004,8 +5991,8 @@ zone_update:
 zone_delete:
   name: Delete a zone 👻
   description: >-
-    Delete a zone. This works only with zones created and managed via the UI.
-    Zones created and managed in YAML cannot be managed by Spook.
+    Deletes a zone. Works for zones made in the UI, not for zones set up in
+    YAML.
   fields:
     entity_id:
       name: Entity ID

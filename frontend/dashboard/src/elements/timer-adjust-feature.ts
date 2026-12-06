@@ -465,7 +465,7 @@ class SpookTimerAdjustFeature extends LitElement {
 export default defineCardFeature({
   tag: TAG,
   element: SpookTimerAdjustFeature,
-  name: "Timer adjust (Spook)",
+  name: "Adjust timer (Spook)",
   configurable: true,
   isSupported: (hass, context) =>
     isTimer(contextEntity(hass, context)?.entity_id),

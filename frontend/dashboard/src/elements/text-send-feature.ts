@@ -446,7 +446,7 @@ class SpookTextSendFeature extends LitElement {
 export default defineCardFeature({
   tag: TAG,
   element: SpookTextSendFeature,
-  name: "Text send (Spook)",
+  name: "Send text (Spook)",
   // Nothing to set: no editor.
   configurable: false,
   // A tile of an entity that takes text. The area card has no entity, and a
