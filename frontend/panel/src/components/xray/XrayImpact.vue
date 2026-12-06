@@ -71,13 +71,18 @@ const room = computed(() => {
     : { name: t("xray.room.door.no_room"), icon: "i-mdi-help-circle-outline" };
 });
 
-/** The other things in its room: physical ones, each once. */
+/**
+ * The other things in its room: physical ones, each once. A twin of this
+ * device is this device, whichever of the two is opened.
+ */
 const others = computed(() => {
-  const twins = new Set(
-    props.overview.devices
-      .filter((device) => device.twin_of === props.device.id)
+  const leader = props.device.twin_of ?? props.device.id;
+  const twins = new Set([
+    leader,
+    ...props.overview.devices
+      .filter((device) => device.twin_of === leader)
       .map((device) => device.id),
-  );
+  ]);
   const ids = props.focus.area
     ? (props.overview.areas.find((area) => area.id === props.focus.area!.id)
         ?.devices ?? [])
@@ -90,7 +95,6 @@ const others = computed(() => {
     .filter(
       (device) =>
         device !== undefined &&
-        device.id !== props.device.id &&
         device.twin_of === null &&
         device.kind !== "service" &&
         !twins.has(device.id),

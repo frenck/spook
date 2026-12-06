@@ -6,6 +6,7 @@
  * does not, never a link that leads nowhere.
  */
 import { computed } from "vue";
+import { dashboardName } from "../../browser-dashboard";
 import { useStrings } from "../../composables/strings";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import type { ImpactGroupKey, ImpactRow } from "../../xray-impact";
@@ -22,6 +23,18 @@ const hass = useHass();
 const language = computed(() => hass.value.language || "en");
 const said = computed(() =>
   rowSentence(props.row, props.group, props.entityName, language.value, t),
+);
+// A dashboard by the name the sidebar shows: the answer may only know its
+// address, like `lovelace` for the Overview.
+const name = computed(() =>
+  props.row.kind === "dashboard"
+    ? dashboardName(
+        hass.value.panels,
+        hass.value.localize,
+        props.row.place.id,
+        props.row.place.name,
+      )
+    : props.row.place.name,
 );
 const to = computed(() => props.row.place.edit_url ?? undefined);
 
@@ -55,7 +68,7 @@ const open = (event: MouseEvent) => {
     </span>
     <span class="min-w-0 flex-1 leading-snug">
       <span class="block text-[13.5px] font-semibold text-(--xray-highlighted)">
-        {{ row.place.name }}
+        {{ name }}
       </span>
       <span class="block text-[12px] text-(--xray-muted)" data-xray-impact-said>
         {{ said }}

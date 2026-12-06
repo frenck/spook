@@ -7,7 +7,7 @@
  */
 import type { XrayUnsurePlace } from "@spook/shared/websocket/xray-usage-counts";
 import { computed } from "vue";
-import { nameOf } from "../../browser-dashboard";
+import { dashboardName as sidebarName } from "../../browser-dashboard";
 import { useStrings } from "../../composables/strings";
 import { useHass } from "../../hass";
 import type { NotReadHome } from "../../xray-uses";
@@ -25,15 +25,8 @@ const hass = useHass();
 const language = computed(() => hass.value.language || "en");
 const names = (all: readonly string[]) => someNames(all, language.value, t);
 
-/**
- * A dashboard by the name the sidebar shows, not its address or the title
- * inside its configuration. One this person cannot open has no panel: then
- * what it was called is all there is.
- */
-const dashboardName = (path: string, fallback = path) => {
-  const panel = hass.value.panels[path];
-  return panel ? nameOf(panel, hass.value.localize) : fallback;
-};
+const dashboardName = (path: string, fallback = path) =>
+  sidebarName(hass.value.panels, hass.value.localize, path, fallback);
 
 /** A place with its kind, a dashboard the way the sidebar names it. */
 const placeNames = (places: readonly XrayUnsurePlace[]) =>

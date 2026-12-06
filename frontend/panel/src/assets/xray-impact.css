@@ -147,10 +147,9 @@ a.xray-impact-row:focus-visible {
 
 /*
  * The line to a place that is not working right now: quiet like its row,
- * its group's dashes kept. A thin line needs more than the row's dimming
- * to read as quieter.
+ * its group's dashes and width kept, so its group still reads without
+ * colour. A thin line needs more than the row's dimming to read as quieter.
  */
 .xray-impact-line[data-off] {
   stroke-opacity: 0.4;
-  stroke-width: 1.5;
 }

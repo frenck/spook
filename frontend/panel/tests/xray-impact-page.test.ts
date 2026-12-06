@@ -307,6 +307,70 @@ describe("one device under the Who uses it lens", () => {
     expect(offLines).toEqual(["switched_off"]);
   });
 
+  it("names a dashboard the way the sidebar does, not by its address", async () => {
+    const { hass, state } = home();
+    state.xrayImpact.uses.dashboard = [
+      place("lovelace", { name: "lovelace", roles: ["shows"], device: true }),
+    ];
+    hass.panels = {
+      lovelace: {
+        component_name: "lovelace",
+        title: "Overview",
+        url_path: "lovelace",
+      } as (typeof hass.panels)[string],
+    };
+    const { wrapper } = await mountPanel(hass, PAGE);
+
+    expect(wrapper.find("[data-xray-impact-place=lovelace]").text()).toContain(
+      "Overview",
+    );
+  });
+
+  it("does not draw the device again as its own neighbour when a twin is opened", async () => {
+    const { hass, state, callWS } = home();
+    // The opened one is the twin; its leader, the lamp, is the same thing.
+    state.xray.devices.find((device) => device.id === "motion")!.twin_of =
+      "lamp";
+    const faked = callWS.getMockImplementation()!;
+    callWS.mockImplementation((async (message: Record<string, unknown>) => {
+      if (message.type !== "spook/xray/focus") {
+        return faked(message);
+      }
+      const answer = structuredClone(FOCUS);
+      answer.device!.twin_of = "lamp";
+      return answer;
+    }) as typeof faked);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/device/motion?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+
+    const neighbours = wrapper
+      .findAll(".xray-impact-neighbour")
+      .map((each) => each.text());
+    expect(neighbours).toEqual(["Switch"]);
+  });
+
+  it("brings the keyboard to the page again after a switch of lens", async () => {
+    const { hass } = home();
+    const { wrapper, router } = await mountPanel(hass, PAGE);
+
+    (document.activeElement as HTMLElement | null)?.blur();
+    await router.push("/xray/device/motion?view=list");
+    await flushPromises();
+    expect(document.activeElement?.hasAttribute("data-xray-landing")).toBe(
+      true,
+    );
+
+    (document.activeElement as HTMLElement | null)?.blur();
+    await router.push(PAGE);
+    await flushPromises();
+    expect(wrapper.find("[data-xray-impact] [data-xray-landing]").element).toBe(
+      document.activeElement,
+    );
+  });
+
   it("says found nowhere on its own, with no way to remove anything", async () => {
     const { hass, state } = home();
     for (const kind of Object.keys(
