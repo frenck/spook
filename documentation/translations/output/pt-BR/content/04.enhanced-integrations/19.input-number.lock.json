@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "6fdd87015fcfb164",
-      "source": "f3485d7a27d1563e",
+      "hash": "8d0244fe0d169e78",
+      "source": "9b5e8a8c2c4cead0",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input number: Create an input number 👻": "Entrada numérica: Criar uma entrada numérica 👻",
@@ -64,6 +64,7 @@
         "attribute": "atributo",
         "automation": "automação",
         "blueprint": "blueprint",
+        "device": "dispositivo",
         "entity": "entidade",
         "entity ID": "ID da entidade",
         "helper": "helper",
@@ -75,7 +76,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-an-input-number",
@@ -107,8 +108,8 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "0c720d9c9832d0e7",
-      "source": "c452ba9d07fdeeec",
+      "hash": "256a0ce36bc0ba59",
+      "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -139,7 +140,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-value",

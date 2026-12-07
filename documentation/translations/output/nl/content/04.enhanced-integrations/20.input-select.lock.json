@@ -170,8 +170,8 @@
     },
     {
       "id": "select-random-option",
-      "hash": "ba5979cf060ae85e",
-      "source": "d254d8427c5b1eda",
+      "hash": "5d320b46a2988f76",
+      "source": "8dfb384bea4e7fef",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input select: Select random option 👻": "Invoer selecteren: Willekeurige optie selecteren 👻",
@@ -189,7 +189,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "reverse-options",
@@ -230,8 +230,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "e74bc46ecd22f662",
-      "source": "89484bd1b308d235",
+      "hash": "5119b2315e6c3880",
+      "source": "df5c8e49e54a138f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input select: Sort options 👻": "Invoer selecteren: Opties sorteren 👻",
@@ -244,12 +244,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",
-      "hash": "52e41550e38ad84e",
-      "source": "4f85aab87ee016a3",
+      "hash": "520941c8f8e8d612",
+      "source": "be2dbf39523be45a",
       "glossary": {
         "automation": "automatisering",
         "helper": "helper",
@@ -258,7 +258,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

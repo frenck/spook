@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "c056348eb6f7d5c6",
-      "source": "f3485d7a27d1563e",
+      "hash": "292d0a098fe88707",
+      "source": "9b5e8a8c2c4cead0",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input number: Create an input number 👻": "Numerieke invoer: Een numerieke invoer aanmaken 👻",
@@ -64,6 +64,7 @@
         "attribute": "attribuut",
         "automation": "automatisering",
         "blueprint": "blueprint",
+        "device": "apparaat",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
         "helper": "helper",
@@ -72,7 +73,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-an-input-number",
@@ -100,8 +101,8 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "0f694addfd0e3ae8",
-      "source": "c452ba9d07fdeeec",
+      "hash": "cb4cdc1582dcbc3f",
+      "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -129,7 +130,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-value",

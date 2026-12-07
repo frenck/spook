@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "afcd18c7da0ae01a",
-      "source": "f3485d7a27d1563e",
+      "hash": "5eabe204c1af7157",
+      "source": "9b5e8a8c2c4cead0",
       "glossary": {
         "Add action": "アクションを追加",
         "Input number: Create an input number 👻": "数値入力: 数値入力を作成 👻",
@@ -64,6 +64,7 @@
         "attribute": "属性",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
+        "device": "デバイス",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
         "helper": "ヘルパー",
@@ -89,7 +90,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-an-input-number",
@@ -136,8 +137,8 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "de439a7e8e33a87b",
-      "source": "c452ba9d07fdeeec",
+      "hash": "319eea2d9393176c",
+      "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -182,7 +183,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-value",

@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "aa542cf2c49b03f6",
-      "source": "f3485d7a27d1563e",
+      "hash": "1af099df421d5d73",
+      "source": "9b5e8a8c2c4cead0",
       "glossary": {
         "Add action": "添加动作",
         "Input number: Create an input number 👻": "输入数值: 创建数值输入辅助元素 👻",
@@ -64,6 +64,7 @@
         "attribute": "属性",
         "automation": "自动化",
         "blueprint": "蓝图",
+        "device": "设备",
         "entity": "实体",
         "entity ID": "实体标识符",
         "helper": "辅助元素",
@@ -89,7 +90,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-an-input-number",
@@ -136,8 +137,8 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "8caf4827b8d61c25",
-      "source": "c452ba9d07fdeeec",
+      "hash": "d4c462b94c76acc3",
+      "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -182,7 +183,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-value",

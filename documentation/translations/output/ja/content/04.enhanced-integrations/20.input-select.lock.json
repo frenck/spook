@@ -263,8 +263,8 @@
     },
     {
       "id": "select-random-option",
-      "hash": "83e353e2f185ed38",
-      "source": "d254d8427c5b1eda",
+      "hash": "a69d44bd831d6406",
+      "source": "8dfb384bea4e7fef",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Select random option 👻": "選択肢入力: ランダムなオプションを選択 👻",
@@ -301,7 +301,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "reverse-options",
@@ -370,8 +370,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "153f977227e61f3b",
-      "source": "89484bd1b308d235",
+      "hash": "1a9e54a31eda436d",
+      "source": "df5c8e49e54a138f",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Sort options 👻": "選択肢入力: オプションを並べ替え 👻",
@@ -397,12 +397,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",
-      "hash": "445e98b6d410cb7c",
-      "source": "4f85aab87ee016a3",
+      "hash": "264de99e62e53da0",
+      "source": "be2dbf39523be45a",
       "glossary": {
         "automation": "オートメーション",
         "helper": "ヘルパー",
@@ -413,7 +413,7 @@
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

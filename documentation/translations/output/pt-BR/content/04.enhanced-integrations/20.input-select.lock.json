@@ -190,8 +190,8 @@
     },
     {
       "id": "select-random-option",
-      "hash": "837232b99e01c2ec",
-      "source": "d254d8427c5b1eda",
+      "hash": "1476197a54a49897",
+      "source": "8dfb384bea4e7fef",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input select: Select random option 👻": "Entrada de seleção: Selecionar uma opção ao acaso 👻",
@@ -212,7 +212,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "reverse-options",
@@ -255,8 +255,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "e6bcd605ad7f7db3",
-      "source": "89484bd1b308d235",
+      "hash": "292cc044813ef774",
+      "source": "df5c8e49e54a138f",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input select: Sort options 👻": "Entrada de seleção: Ordenar as opções 👻",
@@ -270,12 +270,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",
-      "hash": "c550100a774e57cb",
-      "source": "4f85aab87ee016a3",
+      "hash": "421f642544148555",
+      "source": "be2dbf39523be45a",
       "glossary": {
         "automation": "automação",
         "helper": "helper",
@@ -284,7 +284,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }
