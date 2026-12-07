@@ -76,6 +76,16 @@ def is_protocol(value: object) -> bool:
     return value in PROTOCOLS
 
 
+def first_protocol(one: str, other: str) -> str:
+    """Return the first of two networks in X-ray's order.
+
+    A node at the end of links of two networks, like a FRITZ! with a client
+    on its Wi-Fi and one on its cable, goes under one of them: always the
+    same one, whichever link came first.
+    """
+    return min(one, other, key=PROTOCOLS.index)
+
+
 def is_box(source: str) -> bool:
     """Return whether an integration is a box that measures for its devices."""
     return source in _BOX_SOURCES
@@ -152,6 +162,17 @@ def oldest_of(readings: list[dict[str, Any]]) -> dict[str, Any] | None:
         measured = reading["measured"]
         oldest = measured if oldest is None else older(oldest, measured)
     return oldest
+
+
+def oldest_dated(readings: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Return the oldest age of the readings that say when, None without any.
+
+    A reading of no known moment, like Mikrotik's Wi-Fi strength, leaves the
+    age to the readings that say when. Only when none of them does is the
+    age unknown.
+    """
+    dated = [reading for reading in readings if reading["measured"]["at"] is not None]
+    return oldest_of(dated or readings)
 
 
 def _older_first(one: dict[str, Any], other: dict[str, Any]) -> float:
@@ -725,11 +746,16 @@ def read(  # noqa: C901, PLR0912, PLR0915
         node: str | None = None
         if to is None:
             node = node_key(link["entry_id"], link["to_node"])
+            known_node = nodes.get(node)
             nodes[node] = {
                 "key": node,
-                "protocol": link["protocol"],
+                "protocol": (
+                    first_protocol(known_node["protocol"], link["protocol"])
+                    if known_node
+                    else link["protocol"]
+                ),
                 "name": link.get("to_name") or link["to_node"],
-                "home": nodes.get(node, {}).get("home", False) or link["to_home"],
+                "home": bool(known_node and known_node["home"]) or link["to_home"],
             }
 
         key = js_key([link["protocol"], source, to if to is not None else node])
@@ -774,17 +800,15 @@ def read(  # noqa: C901, PLR0912, PLR0915
             *(link for link in links if link["protocol"] == protocol and carries(link)),
             *(signal for signal in signals if signal["protocol"] == protocol),
         ]
-        dated = oldest_of(
-            [reading for reading in readings if reading["measured"]["at"] is not None]
-        )
-        if dated is not None:
-            dated_oldest[protocol] = dated
+        measured = oldest_dated(readings)
+        if measured is not None and measured["at"] is not None:
+            dated_oldest[protocol] = measured
         by_source: dict[str, list[dict[str, Any]]] = {}
         for reading in readings:
             by_source.setdefault(reading["entry_id"], []).append(reading)
         ages = [
             {
-                "measured": oldest_of(own),
+                "measured": oldest_dated(own),
                 "devices": list(
                     dict.fromkeys(
                         drawn_id
@@ -806,7 +830,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
                 "devices": len(talking),
                 "weak": sum(1 for device in talking if is_weak(device["strength"])),
                 "rated": sum(1 for device in talking if device["strength"] is not None),
-                "measured": oldest_of(readings),
+                "measured": measured,
                 "ages": ages,
                 "problems": [
                     source for source in sources if source["problem"] is not None

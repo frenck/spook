@@ -20,13 +20,14 @@ from typing import Any
 
 from .reading import (
     Reading,
+    first_protocol,
     is_protocol,
     is_weak,
     js_key,
     locale_key,
     node_key,
     older,
-    oldest_of,
+    oldest_dated,
     weaker,
 )
 
@@ -128,14 +129,20 @@ def read_lines(  # noqa: C901
             if is_away(end) and drawn:
                 reached[drawn] = None
         for end in (source, to):
-            if end["kind"] == "node" and end["key"] not in nodes:
-                nodes[end["key"]] = {
-                    "key": end["key"],
-                    "name": end["name"],
-                    "protocol": protocol,
-                    # A scanner hears: it is no place Bluetooth reaches home.
-                    "home": end is to and link["to_home"] and protocol != "bluetooth",
-                }
+            if end["kind"] != "node":
+                continue
+            if (known_node := nodes.get(end["key"])) is not None:
+                known_node["protocol"] = first_protocol(
+                    known_node["protocol"], protocol
+                )
+                continue
+            nodes[end["key"]] = {
+                "key": end["key"],
+                "name": end["name"],
+                "protocol": protocol,
+                # A scanner hears: it is no place Bluetooth reaches home.
+                "home": end is to and link["to_home"] and protocol != "bluetooth",
+            }
 
         key = js_key([protocol, _end_key(source), _end_key(to)])
         known = lines.get(key)
@@ -224,7 +231,7 @@ def _cut_networks(
         networks.append(
             {
                 **summary,
-                "measured": oldest_of(ages),
+                "measured": oldest_dated(ages),
                 "devices": len(own),
                 "weak": sum(1 for device in own if is_weak(device["strength"])),
                 "rated": sum(1 for device in own if device["strength"] is not None),

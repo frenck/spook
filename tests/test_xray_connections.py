@@ -1105,3 +1105,138 @@ def test_clients_without_a_device_are_a_count_on_their_access_point() -> None:
         device: rows[device]["clients_without_device"]
         for device in ("ap", "switch", "gateway", "laptop")
     } == {"ap": 2, "switch": 1, "gateway": 0, "laptop": 0}
+
+
+def _mesh(first: str, second: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return a laptop on a FRITZ!'s Wi-Fi and a printer on its cable.
+
+    The mesh names the FRITZ! only by its name: a node without a device,
+    one node for both. `first` and `second` say which link comes first.
+    """
+    overview = _home(
+        _device("laptop", integration="fritz"),
+        _device("printer", integration="fritz"),
+    )
+    links = _links(
+        [],
+        _source(
+            protocol="wifi",
+            integration="fritz",
+            entry_id="fritz-entry",
+            title="FRITZ!Box 7590",
+        ),
+    )
+    by_protocol = {
+        "wifi": _client("laptop", "box", "wifi", entry_id="fritz-entry", to_node="Box")
+        | {"to": None},
+        "wired": _client(
+            "printer", "box", "wired", entry_id="fritz-entry", to_node="Box"
+        )
+        | {"to": None},
+    }
+    links["links"] += [by_protocol[first], by_protocol[second]]
+    return overview, links
+
+
+@pytest.mark.parametrize(("first", "second"), [("wifi", "wired"), ("wired", "wifi")])
+def test_a_router_node_on_wifi_and_cable_is_one_node(first: str, second: str) -> None:
+    """Test a FRITZ! with a client on Wi-Fi and one on cable is one node.
+
+    Which network it goes under does not hang on which link came first:
+    the first of the networks in X-ray's order, Wi-Fi before cable.
+    """
+    floor = read_floor(read(*_mesh(first, second)), "down")
+
+    assert floor is not None
+    assert floor["nodes"] == [
+        {
+            "key": '["fritz-entry","Box"]',
+            "name": "Box",
+            "protocol": "wifi",
+            "home": False,
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    "scope", [{}, {"floor": "down"}, {"area": "hallway"}], ids=["home", "floor", "room"]
+)
+def test_a_networks_age_is_its_oldest_reading_that_says_when(
+    scope: dict[str, str],
+) -> None:
+    """Test a reading of no known moment leaves the network's age alone.
+
+    Like Mikrotik's Wi-Fi strength next to UniFi's: the network is as old
+    as its oldest reading that says when, in the whole home, on a floor and
+    in a room. Only a network none of whose readings says when is of no
+    known age.
+    """
+    overview, links = _office()
+    tablet = _device("tablet", integration="mikrotik")
+    overview["devices"].append(tablet)
+    overview["areas"][1]["devices"].append("tablet")
+    links["links"].append(
+        _client(
+            "tablet",
+            "router",
+            "wifi",
+            entry_id="mikrotik-entry",
+            to_node="router",
+            measured={"at": None, "exact": False},
+        )
+        | {"to": None}
+    )
+
+    found = answer(read(overview, links), **scope)
+
+    (wifi,) = (
+        network for network in found["networks"] if network["protocol"] == "wifi"
+    )
+    assert wifi["measured"] == TWO_HOURS_AGO
+
+
+@pytest.mark.parametrize(("first", "second"), [("wifi", "wired"), ("wired", "wifi")])
+def test_a_router_node_of_the_backbone_is_one_node(first: str, second: str) -> None:
+    """Test the backbone keeps one network for a FRITZ! on Wi-Fi and cable.
+
+    A repeater hangs on it over the air, an access point by cable: both
+    pass clients on, so both ways in are drawn, to one node.
+    """
+    overview = _home(
+        _device("repeater", integration="fritz"),
+        _device("ap", integration="fritz"),
+        _device("phone", integration="fritz"),
+        _device("laptop", integration="fritz"),
+    )
+    links = _links(
+        [],
+        _source(
+            protocol="wifi",
+            integration="fritz",
+            entry_id="fritz-entry",
+            title="FRITZ!Box 7590",
+        ),
+    )
+    fritz = {"entry_id": "fritz-entry"}
+    ways_in = {
+        "wifi": _client("repeater", "box", "wifi", to_node="Box", **fritz)
+        | {"to": None},
+        "wired": _client("ap", "box", "wired", to_node="Box", **fritz) | {"to": None},
+    }
+    links["links"] += [
+        ways_in[first],
+        ways_in[second],
+        _client("phone", "repeater", "wifi", **fritz),
+        _client("laptop", "ap", "wifi", **fritz),
+    ]
+
+    reading = read(overview, links)
+
+    assert reading.nodes == [
+        {
+            "key": '["fritz-entry","Box"]',
+            "protocol": "wifi",
+            "name": "Box",
+            "home": False,
+        }
+    ]
