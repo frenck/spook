@@ -291,7 +291,7 @@
       "installations": "Active installations",
       "stars": "Stars on GitHub",
       "repairs": "Problems it detects",
-      "actions": "Actions added",
+      "actions": "Actions",
       "triggersConditions": "Triggers & conditions",
       "integrations": "Integrations enhanced"
     },
@@ -366,7 +366,7 @@
     "headline": "The tour 🕯️",
     "titleStart": "See it before",
     "titleEnd": "you install it.",
-    "intro": "Every screenshot here is a real Home Assistant with Spook in it. {repairs} kinds of problems found, {actions} actions added, and this is what that looks like.",
+    "intro": "Every screenshot here is a real Home Assistant with Spook in it. {repairs} kinds of problems found, {actions} actions to use, and this is what that looks like.",
     "pick": "Pick your tour!",
     "pickLabel": "Pick your tour",
     "share": {
