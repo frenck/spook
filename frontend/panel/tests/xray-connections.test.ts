@@ -9,6 +9,12 @@ import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { layoutHome, readHome } from "../src/xray";
 import {
+  nodeOn,
+  type Backbone,
+  type ConnectionNode,
+  type Protocol,
+} from "../src/xray-connections";
+import {
   connectionSizes,
   curve,
   placeConnections,
@@ -501,5 +507,41 @@ describe("the place of nodes without a device on the whole home", () => {
     expect(picture.nodes).toBeUndefined();
     expect(picture.width).toBe(layout.width);
     expect(picture.height).toBe(layout.height);
+  });
+});
+
+describe("a node with one network chosen", () => {
+  const box: ConnectionNode = {
+    key: '["fritz-entry","Box"]',
+    protocol: "wifi",
+    name: "Box",
+    home: false,
+  };
+  const line = (protocol: Protocol, from: string): Backbone => ({
+    key: `${protocol}:${from}`,
+    protocol,
+    from,
+    to: undefined,
+    node: box.key,
+    strength: null,
+    probably: false,
+  });
+
+  it("stays when a line on that network ends at it", () => {
+    // A FRITZ! with a repeater on its Wi-Fi and an access point on its
+    // cable goes under Wi-Fi: the cable line ends at it all the same.
+    const lines = [line("wifi", "repeater"), line("wired", "ap")];
+
+    expect(nodeOn(box, lines, "wired")).toBe(true);
+    expect(nodeOn(box, lines, "wifi")).toBe(true);
+  });
+
+  it("fades when none of its lines is on that network", () => {
+    expect(nodeOn(box, [line("wifi", "repeater")], "wired")).toBe(false);
+    expect(nodeOn(box, [], "zigbee")).toBe(false);
+  });
+
+  it("stays on its own network without a line", () => {
+    expect(nodeOn(box, [], "wifi")).toBe(true);
   });
 });

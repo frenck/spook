@@ -17,6 +17,7 @@ import { focusPath, type FocusStop } from "../../xray-focus";
 import { stopWords, type FocusNames } from "../../xray-focus-words";
 import type { XraySignalStatus } from "@spook/shared/websocket/xray-links";
 import type { RouteNode, RouteRead } from "../../xray-route";
+import { routeNodeIcon, routerNamed } from "../../xray-route-icons";
 import {
   hopSentence,
   measuredWords,
@@ -298,15 +299,17 @@ const isPicked = (node: RouteNode) =>
           :label="label(node.stop)"
           :to="isPicked(node) ? undefined : toFocus(node.stop.id)"
           :picked="isPicked(node)"
+          :icon="routeNodeIcon(hops, index, picked)"
         />
         <div
           v-else
           class="xray-node xray-focus-node"
           data-no-device
           :data-xray-route-address="node.address"
+          :data-named="routerNamed(hops, index) || undefined"
         >
           <span class="xray-node-box" aria-hidden="true">
-            <UIcon name="i-mdi-help" class="size-6" />
+            <UIcon :name="routeNodeIcon(hops, index, picked)" class="size-6" />
           </span>
           <span class="xray-node-name" aria-hidden="true">{{ node.name }}</span>
           <span class="sr-only">

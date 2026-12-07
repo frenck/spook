@@ -164,12 +164,18 @@ export const stopSentence = (
 /**
  * What I tell about the way home, beside the picture: one sentence a step,
  * how many steps it is, and where it goes on over another network.
+ *
+ * `measuredBetween` says its network measured something in between. A
+ * device Home Assistant talks to itself can still go over an access point
+ * on its Wi-Fi: then something is in between, only no hub of Home
+ * Assistant.
  */
 export const walkSummary = (
   read: FocusRead,
   names: FocusNames,
   t: Translate,
   list: (items: string[]) => string,
+  measuredBetween = false,
 ): string[] => {
   const stops = read.stops;
   const [picked] = stops;
@@ -179,7 +185,14 @@ export const walkSummary = (
 
   const said: string[] = [];
   if (stops.length === 1 && !read.beyond) {
-    said.push(t("xray.focus.say.itself", { device: picked.name }));
+    said.push(
+      t(
+        measuredBetween
+          ? "xray.focus.say.itself_measured"
+          : "xray.focus.say.itself",
+        { device: picked.name },
+      ),
+    );
   }
   stops.slice(1).forEach((stop, index) => {
     const from = stops[index]!;
@@ -274,4 +287,28 @@ export const stopWords = (
     );
   }
   return { sub, label: label.join(" ") };
+};
+
+/**
+ * The note at the end of a device's side when nothing in Home Assistant
+ * connects through it: nothing has it as its hub. Its network can still
+ * pass others on over it, like an access point: then the sentence says
+ * whose sense it is, and what the network says, in the same breath.
+ */
+export const aloneSentence = (
+  network: { passes_on: boolean; clients_without_device: number } | undefined,
+  /** Undefined when its network cannot say how many: see `leaningOn`. */
+  leaning: number | undefined,
+  t: Translate,
+): string => {
+  if (!network?.passes_on) {
+    return t("xray.focus.side.alone");
+  }
+  const count =
+    leaning === undefined
+      ? undefined
+      : leaning + network.clients_without_device;
+  return count
+    ? t("xray.focus.side.alone_network", { count })
+    : t("xray.focus.side.alone_passes_on");
 };

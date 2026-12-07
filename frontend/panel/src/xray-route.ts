@@ -290,3 +290,46 @@ export const believableAt = (
   }
   return measured.at;
 };
+
+/** What a device is on a router's way, by the hops on either side of it. */
+export type RouteRole = "access_point" | "switch" | "router";
+
+/**
+ * What the node at `index` of a way is, from the device (0) toward Home
+ * Assistant: the end of a Wi-Fi hop is an access point, a node between two
+ * cable hops a switch, the last end of a cable the router. By the way it
+ * is on, never by its name or its entities: a gateway's sensors make it no
+ * sensor. Undefined for the device itself and for a mesh of radios.
+ */
+export const routeRole = (
+  hops: readonly { protocol: string }[],
+  index: number,
+): RouteRole | undefined => {
+  const into = hops[index - 1];
+  if (index === 0 || into === undefined) {
+    return undefined;
+  }
+
+  if (into.protocol === "wifi") {
+    return "access_point";
+  }
+  if (into.protocol !== "wired") {
+    return undefined;
+  }
+
+  const onward = hops[index];
+  if (onward === undefined) {
+    return "router";
+  }
+  return onward.protocol === "wired" ? "switch" : undefined;
+};
+
+/**
+ * Whether a measured way has something between the device and Home
+ * Assistant: two hops or more, or one that ends short of it, like a laptop
+ * on a FRITZ! nobody knows the way on from.
+ */
+export const somethingBetween = (route: RouteRead | undefined): boolean =>
+  route !== undefined &&
+  (route.hops.length > 1 ||
+    (route.hops.length === 1 && route.state !== "home"));

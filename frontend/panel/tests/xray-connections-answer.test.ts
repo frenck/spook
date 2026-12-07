@@ -15,6 +15,7 @@ import {
   connectionsFromAnswer,
   floorFromAnswer,
   roomFromAnswer,
+  leaningOn,
 } from "../src/xray-connections-answer";
 import { loadCases } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
@@ -164,5 +165,56 @@ describe("where a floor's lines leave to", () => {
 
     expect(floor.below!.names).toEqual(["Outside"]);
     expect(floor.loose!.names).toEqual(["Garden"]);
+  });
+});
+
+describe("who leans on a device, as its network says", () => {
+  const line = (from: string, behind: string[]) => ({
+    key: `wired:${from}`,
+    protocol: "wired",
+    from: { kind: "device" as const, id: from },
+    to: { kind: "device" as const, id: "switch" },
+    strength: null,
+    measured: { at: null, exact: false },
+    probably: false,
+    behind,
+  });
+  const answer = (lines: ReturnType<typeof line>[]) =>
+    ({ lines }) as unknown as XrayConnections;
+
+  it("counts the devices whose way goes over its way in, not itself", () => {
+    // An access point with a laptop and a phone on it.
+    const found = answer([line("ap", ["ap", "laptop", "phone"])]);
+
+    expect(leaningOn(found, new Set(["ap"]))).toBe(2);
+  });
+
+  it("counts a device once over every line it starts, and its twins'", () => {
+    const found = answer([
+      line("ap", ["ap", "laptop"]),
+      line("ap-twin", ["ap-twin", "laptop", "phone"]),
+      line("plug", ["plug", "lamp"]),
+    ]);
+
+    expect(leaningOn(found, new Set(["ap", "ap-twin"]))).toBe(2);
+  });
+
+  it("does not count from a line that only ends at it, like a gateway's", () => {
+    // The end of the cable: only who passes others on comes in by a line,
+    // not a tablet on its Wi-Fi. Counting those would say too few.
+    const toGateway = {
+      ...line("switch", ["switch", "ap", "laptop"]),
+      to: { kind: "device" as const, id: "gateway" },
+    };
+
+    expect(
+      leaningOn(answer([toGateway]), new Set(["gateway"])),
+    ).toBeUndefined();
+  });
+
+  it("counts nothing for a device no line starts at", () => {
+    expect(
+      leaningOn(answer([line("plug", ["plug", "lamp"])]), new Set(["ap"])),
+    ).toBeUndefined();
   });
 });

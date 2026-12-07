@@ -73,6 +73,9 @@ const reader = (
       measured: device.measured ?? undefined,
       sleeps: device.sleeps,
       says: device.says ?? undefined,
+      others: device.clients_without_device || undefined,
+      reachedOver: device.reached_over ?? undefined,
+      onNetwork: device.on_network ?? undefined,
     });
   }
   return {
@@ -409,4 +412,32 @@ export const roomFromAnswer = (
     leaves,
     comesIn,
   };
+};
+
+/**
+ * How many drawn devices lean on a device, as its network says: whose way
+ * goes over the line it starts. Its twins are it. Never itself.
+ *
+ * Undefined for a device no line starts at, like a gateway at the end of
+ * the cable: a line that ends at it carries only who passes others on, not
+ * a tablet on its Wi-Fi, so a count from those would be too low.
+ */
+export const leaningOn = (
+  answer: XrayConnections,
+  ids: ReadonlySet<string>,
+): number | undefined => {
+  const leaning = new Set<string>();
+  let starts = false;
+  for (const line of answer.lines) {
+    if (line.from.kind !== "device" || !ids.has(line.from.id)) {
+      continue;
+    }
+    starts = true;
+    for (const device of line.behind) {
+      if (!ids.has(device)) {
+        leaning.add(device);
+      }
+    }
+  }
+  return starts ? leaning.size : undefined;
 };

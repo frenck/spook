@@ -15,7 +15,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALWAYS_ON_EVERY } from "../src/composables/xray-energy";
 import { focusTickMatters } from "../src/composables/xray-focus";
 import { readFocus } from "../src/xray-focus";
-import { believableAt, older, readRoute } from "../src/xray-route";
+import {
+  believableAt,
+  older,
+  readRoute,
+  routeRole,
+  somethingBetween,
+  type RouteHop,
+  type RouteNode,
+  type RouteRead,
+} from "../src/xray-route";
+import { routeNodeIcon, routerNamed } from "../src/xray-route-icons";
+import { ACCESS_POINT_ICON, NETWORK_SWITCH_ICON } from "../src/spook-icons";
 import {
   hopSentence,
   measuredWords,
@@ -24,6 +35,7 @@ import {
   strengthWord,
 } from "../src/xray-route-words";
 import {
+  aloneSentence,
   momentWords,
   sinceWords,
   stopSentence,
@@ -772,6 +784,34 @@ describe("the walk in words", () => {
       'xray.focus.say.itself {"device":"Climate sensor"}',
     ]);
   });
+
+  it("never says nothing is in between when its network measured more steps", () => {
+    // A television on Wi-Fi: Home Assistant talks to it with no hub of its
+    // own in between, and the Wi-Fi goes over an access point.
+    const answer = climate();
+    answer.way_home = [];
+    const read = readFocus(answer);
+
+    expect(walkSummary(read, names, t, list, true)).toEqual([
+      'xray.focus.say.itself_measured {"device":"Climate sensor"}',
+    ]);
+    expect(walkSummary(read, names, t, list, false)).toEqual([
+      'xray.focus.say.itself {"device":"Climate sensor"}',
+    ]);
+  });
+
+  it("knows what stands between a device and Home Assistant on its way", () => {
+    const route = (hops: number, state: string) =>
+      ({ hops: Array.from({ length: hops }), state }) as unknown as RouteRead;
+
+    // Straight to Home Assistant's own radio: nothing in between.
+    expect(somethingBetween(route(1, "home"))).toBe(false);
+    // A laptop on a FRITZ!, and from there nobody knows: the FRITZ! is.
+    expect(somethingBetween(route(1, "short"))).toBe(true);
+    expect(somethingBetween(route(2, "home"))).toBe(true);
+    expect(somethingBetween(route(0, "unknown"))).toBe(false);
+    expect(somethingBetween(undefined)).toBe(false);
+  });
 });
 
 describe("since when", () => {
@@ -1506,6 +1546,30 @@ describe("the page of a device", () => {
     tick({ changed: ["states"], areas: ["utility"] });
     await flushPromises();
     expect(asks()).toHaveLength(2);
+  });
+
+  it("asks for the home's connections once, and again only when they change", async () => {
+    // The network rows of the side: the same ticks as the Connections lens.
+    const { hass, callWS, tick } = withFocus(climate);
+    const connectionAsks = () =>
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/xray/connections",
+      );
+    await mountPanel(hass, "/xray/device/climate");
+
+    expect(connectionAsks()).toHaveLength(1);
+    // The whole home: no floor, no area.
+    expect(connectionAsks()[0]?.[0]).toEqual({
+      type: "spook/xray/connections",
+    });
+
+    tick({ changed: ["states"], areas: ["utility"] });
+    await flushPromises();
+    expect(connectionAsks()).toHaveLength(1);
+
+    tick({ changed: ["links"], areas: [] });
+    await flushPromises();
+    expect(connectionAsks()).toHaveLength(2);
   });
 
   it("asks for an entity by its ID", async () => {
@@ -2688,5 +2752,122 @@ describe("its power on the page", () => {
     await flushPromises();
     expect(energyPage.find("[data-xray-open-energy]").exists()).toBe(true);
     expect(energyPage.find("[data-xray-focus-power]").exists()).toBe(true);
+  });
+});
+
+describe("what a device on a router's way is", () => {
+  // A television on the Wi-Fi of an access point, on a switch, on the
+  // gateway: what each is on this way, whatever its entities are.
+  const way = [
+    { protocol: "wifi" },
+    { protocol: "wired" },
+    { protocol: "wired" },
+  ];
+
+  it("says the end of a Wi-Fi hop is an access point", () => {
+    expect(routeRole(way, 1)).toBe("access_point");
+  });
+
+  it("says a device between two cable hops is a switch", () => {
+    expect(routeRole(way, 2)).toBe("switch");
+    // A cable in and the air out, like a repeater on a cable: no switch.
+    expect(routeRole([{ protocol: "wired" }, { protocol: "wifi" }], 1)).toBe(
+      undefined,
+    );
+  });
+
+  it("says the last end of a cable is the router", () => {
+    expect(routeRole(way, 3)).toBe("router");
+    expect(routeRole([{ protocol: "wired" }], 1)).toBe("router");
+  });
+
+  it("says nothing of the device itself, or of a mesh of radios", () => {
+    expect(routeRole(way, 0)).toBeUndefined();
+    expect(routeRole([{ protocol: "zigbee" }], 1)).toBeUndefined();
+  });
+});
+
+describe("the icons of a way", () => {
+  // Every device here reads as a sensor by its entities.
+  const device = (id: string): RouteNode => ({
+    address: id,
+    name: id,
+    stop: {
+      id,
+      device: { kind: "device", domain: "sensor" },
+    } as unknown as RouteNode["stop"],
+  });
+  const fritz: RouteNode = { address: "Box", name: "Box", stop: undefined };
+  const zigbeeNode: RouteNode = {
+    address: "0x1234",
+    name: "0x1234",
+    stop: undefined,
+  };
+  const between = (
+    from: RouteNode,
+    to: RouteNode,
+    protocol: string,
+  ): RouteHop => ({ from, to, protocol }) as RouteHop;
+
+  const way = [
+    between(device("tv"), device("ap"), "wifi"),
+    between(device("ap"), device("switch"), "wired"),
+    between(device("switch"), device("gateway"), "wired"),
+  ];
+
+  it("draws an access point, a switch and the router, not their entities", () => {
+    expect(routeNodeIcon(way, 1, "tv")).toBe(ACCESS_POINT_ICON);
+    expect(routeNodeIcon(way, 2, "tv")).toBe(NETWORK_SWITCH_ICON);
+    expect(routeNodeIcon(way, 3, "tv")).toBe("i-mdi-router-network");
+  });
+
+  it("keeps the picked device its own icon, wherever it is on the way", () => {
+    expect(routeNodeIcon(way, 0, "tv")).toBe("i-mdi-eye-outline");
+    expect(routeNodeIcon(way, 2, "switch")).toBe("i-mdi-eye-outline");
+  });
+
+  it("draws a node a router names by its network, by name", () => {
+    const toBox = [between(device("tv"), fritz, "wifi")];
+
+    expect(routeNodeIcon(toBox, 1, "tv")).toBe("i-mdi-wifi");
+    expect(routerNamed(toBox, 1)).toBe(true);
+  });
+
+  it("draws any other node without a device as a question, by address", () => {
+    const toNode = [between(device("lamp"), zigbeeNode, "zigbee")];
+
+    expect(routeNodeIcon(toNode, 1, "lamp")).toBe("i-mdi-help");
+    expect(routerNamed(toNode, 1)).toBe(false);
+  });
+});
+
+describe("a device nothing in Home Assistant connects through", () => {
+  const passing = (clients: number) => ({
+    passes_on: true,
+    clients_without_device: clients,
+  });
+
+  it("says so plainly when its network passes nothing on over it", () => {
+    expect(aloneSentence(undefined, 0, t)).toBe("xray.focus.side.alone");
+    expect(
+      aloneSentence({ passes_on: false, clients_without_device: 0 }, 0, t),
+    ).toBe("xray.focus.side.alone");
+  });
+
+  it("says whose sense it is, and who is on it, for an access point", () => {
+    // Two devices lean on it, three more are on it with no device.
+    expect(aloneSentence(passing(3), 2, t)).toBe(
+      'xray.focus.side.alone_network {"count":5}',
+    );
+  });
+
+  it("still never says nothing connects when the network passes on uncounted", () => {
+    expect(aloneSentence(passing(0), 0, t)).toBe(
+      "xray.focus.side.alone_passes_on",
+    );
+    // A gateway at the end of the cable: its network cannot say how many.
+    expect(aloneSentence(passing(1), undefined, t)).toBe(
+      "xray.focus.side.alone_passes_on",
+    );
   });
 });

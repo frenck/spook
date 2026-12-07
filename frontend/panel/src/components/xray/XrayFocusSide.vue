@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { XrayConnectionsDevice } from "@spook/shared/websocket/xray-connections";
 /**
  * Beside the walk: what I know of the thing, in words. The way home step by
  * step, as measured when its network says, with a word a hop and its age.
@@ -22,12 +23,17 @@ import { focusPath, type FocusRead, type FocusStop } from "../../xray-focus";
 import {
   sinceWords,
   stopSentence,
+  aloneSentence,
   walkSummary,
   type FocusNames,
 } from "../../xray-focus-words";
 import { devicePath } from "../../xray-no-room";
-import { deviceIcon } from "../../xray-area-icons";
-import type { RouteNode, RouteRead } from "../../xray-route";
+import {
+  somethingBetween,
+  type RouteNode,
+  type RouteRead,
+} from "../../xray-route";
+import { routeNodeIcon, routerNamed } from "../../xray-route-icons";
 import {
   hopSentence,
   measuredWords,
@@ -58,6 +64,10 @@ const props = defineProps<{
   counting?: FocusCounting;
   /** What is always on of it, from its power block: never asked here. */
   alwaysOn?: XrayAlwaysOnDevice;
+  /** What its network says of it, once read. */
+  network?: XrayConnectionsDevice;
+  /** How many devices lean on it, as its network says: see `leaningOn`. */
+  leaning?: number;
 }>();
 const t = useStrings();
 const lens = useXrayLens();
@@ -120,7 +130,13 @@ const said = computed((): string[] => {
     return [t("xray.focus.say.no_device")];
   }
 
-  const said = walkSummary(read, props.names, t, list);
+  const said = walkSummary(
+    read,
+    props.names,
+    t,
+    list,
+    somethingBetween(props.measured),
+  );
   if (stop.mark === "unreachable") {
     said.unshift(sinceWords(stop.unavailableSince, props.when, t));
   }
@@ -152,13 +168,12 @@ const hops = computed(() => props.measured?.hops ?? []);
 /** Where the measured way ends: Home Assistant's radio, or where I lose it. */
 const end = computed(() => hops.value[hops.value.length - 1]?.to);
 
-const nodeIcon = (node: RouteNode) =>
-  node.stop
-    ? deviceIcon({
-        kind: node.stop.device.kind,
-        domain: node.stop.device.domain,
-      })
-    : "i-mdi-help";
+/** A node of the way by its index, as the strip draws it. */
+const nodeIcon = (index: number) =>
+  routeNodeIcon(hops.value, index, picked.value?.id);
+/** A node only an address names, in a typewriter's letters. */
+const byAddress = (node: RouteNode, index: number) =>
+  !node.stop && !routerNamed(hops.value, index);
 
 const age = computed(() =>
   props.measured
@@ -251,6 +266,41 @@ const known = computed((): Row[] => {
       ...battery,
     });
   }
+  // Of its integration, never of the device: a cloud integration's vacuum
+  // can be on your Wi-Fi all the same.
+  const network = props.network;
+  if (network?.reached_over) {
+    rows.push({
+      key: "reached_over",
+      icon:
+        network.reached_over === "cloud"
+          ? "i-mdi-cloud-outline"
+          : "i-mdi-home-outline",
+      tone: "neutral",
+      title: t(`xray.connections.network.${network.reached_over}`),
+      text: t("xray.connections.network.integration_text"),
+    });
+  }
+  if (network?.on_network) {
+    rows.push({
+      key: "on_network",
+      icon: "i-mdi-lan",
+      tone: "neutral",
+      title: t("xray.connections.network.on_network"),
+      text: t("xray.connections.network.on_network_text"),
+    });
+  }
+  if (network && network.clients_without_device > 0) {
+    rows.push({
+      key: "others",
+      icon: "i-mdi-devices",
+      tone: "neutral",
+      title: t("xray.connections.network.others", {
+        count: network.clients_without_device,
+      }),
+      text: t("xray.connections.network.others_text"),
+    });
+  }
   for (const each of [device, ...props.read.twins]) {
     if (each.area_inherited) {
       rows.push({
@@ -338,6 +388,15 @@ const alone = computed(
     picked.value.device.part_of === null,
 );
 
+/**
+ * Alone in Home Assistant's sense: nothing has it as its hub. Its network
+ * can still pass others on over it, like an access point: then the
+ * sentence says whose sense it is, and what the network says, together.
+ */
+const aloneText = computed(() =>
+  aloneSentence(props.network, props.leaning, t),
+);
+
 /** Opens a page of Home Assistant in the main window, if it is there. */
 const openPage = (event: MouseEvent, path: string) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
@@ -413,12 +472,12 @@ const entityPage = computed(() =>
             <span
               class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
             >
-              <UIcon :name="nodeIcon(hop.from)" class="size-4" />
+              <UIcon :name="nodeIcon(index)" class="size-4" />
             </span>
             <span class="min-w-0 flex-1 text-[13px] leading-snug">
               <strong
                 class="block font-semibold break-words text-highlighted"
-                :class="{ 'font-mono text-[12px]': !hop.from.stop }"
+                :class="{ 'font-mono text-[12px]': byAddress(hop.from, index) }"
               >
                 {{ hop.from.name }}
               </strong>
@@ -457,12 +516,12 @@ const entityPage = computed(() =>
           <span
             class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
           >
-            <UIcon :name="nodeIcon(end)" class="size-4" />
+            <UIcon :name="nodeIcon(hops.length)" class="size-4" />
           </span>
           <span class="min-w-0 flex-1 text-[13px] leading-snug">
             <strong
               class="block font-semibold break-words text-highlighted"
-              :class="{ 'font-mono text-[12px]': !end.stop }"
+              :class="{ 'font-mono text-[12px]': byAddress(end, hops.length) }"
             >
               {{ end.name }}
             </strong>
@@ -749,7 +808,7 @@ const entityPage = computed(() =>
       class="border-t border-default pt-4 text-[12px] text-dimmed"
       data-xray-note="alone"
     >
-      {{ t("xray.focus.side.alone") }}
+      {{ aloneText }}
     </p>
   </aside>
 </template>

@@ -873,3 +873,26 @@ export const layoutFloor = (
     nodes,
   };
 };
+
+/**
+ * The cards not whole in view, past either edge of a box this wide: what
+ * a picture says it has more of at rest. Nearest the edge first, so the
+ * first is the next to show.
+ */
+export const cardsPast = <Card extends { x: number; width: number }>(
+  cards: readonly Card[],
+  view: { x: number; scale: number },
+  width: number,
+): { left: Card[]; right: Card[] } => {
+  if (width === 0) {
+    return { left: [], right: [] };
+  }
+
+  const left = cards
+    .filter((card) => view.x + card.x * view.scale < -0.5)
+    .sort((one, other) => other.x - one.x);
+  const right = cards
+    .filter((card) => view.x + (card.x + card.width) * view.scale > width + 0.5)
+    .sort((one, other) => one.x - other.x);
+  return { left, right };
+};

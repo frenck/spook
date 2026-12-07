@@ -4,7 +4,11 @@ import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
-import { FLOOR_ICON, layoutFloor } from "../src/xray-connections-floor-layout";
+import {
+  FLOOR_ICON,
+  cardsPast,
+  layoutFloor,
+} from "../src/xray-connections-floor-layout";
 import { recordedFloor } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
@@ -395,3 +399,38 @@ const checkCounts = (picture: ReturnType<typeof layoutFloor>) => {
     }
   }
 };
+
+describe("what is not in view at rest", () => {
+  // Three rooms side by side, 200 wide each, 40 apart.
+  const card = (x: number) => ({ x, y: 0, width: 200, height: 100 });
+  const cards = [card(0), card(240), card(480)];
+
+  it("counts nothing when every card is whole in view", () => {
+    expect(cardsPast(cards, { x: 16, scale: 1 }, 720)).toEqual({
+      left: [],
+      right: [],
+    });
+  });
+
+  it("counts the cards past the right edge, nearest first", () => {
+    const past = cardsPast(cards, { x: 16, scale: 1 }, 390);
+
+    expect(past.left).toEqual([]);
+    expect(past.right).toEqual([card(240), card(480)]);
+  });
+
+  it("counts the cards past the left edge, nearest first", () => {
+    // Opened on its other end, where Home Assistant is.
+    const past = cardsPast(cards, { x: 390 - 16 - 680, scale: 1 }, 390);
+
+    expect(past.left).toEqual([card(240), card(0)]);
+    expect(past.right).toEqual([]);
+  });
+
+  it("counts nothing before the box is measured", () => {
+    expect(cardsPast(cards, { x: 16, scale: 1 }, 0)).toEqual({
+      left: [],
+      right: [],
+    });
+  });
+});

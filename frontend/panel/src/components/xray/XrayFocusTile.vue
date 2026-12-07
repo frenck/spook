@@ -11,6 +11,7 @@ import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import type { FocusStop } from "../../xray-focus";
 import { deviceIcon } from "../../xray-area-icons";
+import type { Icon } from "../../spook-icons";
 
 const props = defineProps<{
   stop: FocusStop;
@@ -21,13 +22,17 @@ const props = defineProps<{
   /** Where it leads, nothing for the one picked. */
   to?: RouteLocationRaw;
   picked?: boolean;
+  /** What it is on the way it is drawn on, over what its entities say. */
+  icon?: Icon;
 }>();
 
-const icon = computed(() =>
-  deviceIcon({
-    kind: props.stop.device.kind,
-    domain: props.stop.device.domain,
-  }),
+const icon = computed(
+  () =>
+    props.icon ??
+    deviceIcon({
+      kind: props.stop.device.kind,
+      domain: props.stop.device.domain,
+    }),
 );
 </script>
 

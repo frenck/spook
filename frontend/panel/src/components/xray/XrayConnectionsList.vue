@@ -43,6 +43,20 @@ const rows = computed(() =>
     };
   }),
 );
+
+/**
+ * Where Wi-Fi and cable pass others on: an access point, a switch, a
+ * router. Each with how many clients Home Assistant has no device for.
+ */
+const passing = computed(() =>
+  [...props.connections.devices.values()]
+    .filter(
+      (device) =>
+        device.passesOn && (device.way === "wifi" || device.way === "wired"),
+    )
+    .sort((first, second) => first.name.localeCompare(second.name))
+    .map((device) => ({ device, icon: deviceIcon(device) })),
+);
 </script>
 
 <template>
@@ -133,6 +147,72 @@ const rows = computed(() =>
             </RouterLink>
           </li>
         </ul>
+
+        <template v-if="passing.length > 0">
+          <h2
+            id="xray-passing-title"
+            class="mt-6 mb-2 font-display text-lg font-bold tracking-tight text-highlighted"
+          >
+            {{ t("xray.connections.network.passing_title") }}
+          </h2>
+          <ul
+            class="overflow-hidden rounded-2xl border border-default bg-default shadow-xs"
+            aria-labelledby="xray-passing-title"
+          >
+            <li
+              v-for="row in passing"
+              :key="row.device.id"
+              class="border-t border-default first:border-t-0"
+              :data-xray-passing-row="row.device.id"
+            >
+              <RouterLink
+                :to="{
+                  path: focusPath(row.device.id),
+                  query: { view: 'list', lens: 'connections' },
+                }"
+                class="group flex items-center gap-3 px-3.5 py-2.5 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              >
+                <span
+                  class="relative grid size-8.5 shrink-0 place-items-center rounded-[10px] border border-accented bg-muted text-default"
+                  :data-way="row.device.way"
+                  aria-hidden="true"
+                >
+                  <UIcon :name="row.icon" class="size-4.5" />
+                  <span
+                    class="absolute -right-1.25 -bottom-1.25 grid size-3.75 place-items-center rounded-full border-[1.5px] border-(--xray-way) bg-default text-(--xray-way)"
+                  >
+                    <UIcon :name="WAY_ICONS[row.device.way]" class="size-2.5" />
+                  </span>
+                </span>
+                <span
+                  class="min-w-0 flex-1 text-[13.5px] font-semibold leading-snug text-highlighted"
+                >
+                  {{ row.device.name }}
+                </span>
+                <span
+                  v-if="row.device.others"
+                  class="inline-flex h-6 shrink-0 items-center gap-1.25 rounded-full border border-default px-2.25 text-xs font-semibold whitespace-nowrap text-default"
+                  :aria-label="
+                    t('xray.connections.network.others_label', {
+                      count: row.device.others,
+                    })
+                  "
+                >
+                  <UIcon name="i-mdi-devices" class="size-3.5" />
+                  {{
+                    t("xray.connections.network.others", {
+                      count: row.device.others,
+                    })
+                  }}
+                </span>
+                <UIcon
+                  name="i-mdi-chevron-right"
+                  class="size-4 shrink-0 text-dimmed group-hover:text-default"
+                />
+              </RouterLink>
+            </li>
+          </ul>
+        </template>
       </section>
 
       <XrayConnectionsSide

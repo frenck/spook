@@ -92,6 +92,15 @@ export interface ConnectedDevice {
    * the panel's own reader says it, for the cuts the backend makes now.
    */
   heard?: boolean;
+  /**
+   * For an access point, switch or router: how many clients on it Home
+   * Assistant has no device for. Only a count, never who.
+   */
+  others?: number;
+  /** How its integration works: over the cloud, or locally. */
+  reachedOver?: "cloud" | "local";
+  /** Something says it has an address on your network. */
+  onNetwork?: boolean;
 }
 
 /** One hop of the backbone: a device that passes others on, on its way in. */
@@ -225,3 +234,19 @@ export interface Connections {
 /** Whether a word means messages may not get through. */
 export const isWeak = (strength: XrayLinkStrength | undefined): boolean =>
   strength === "weak" || strength === "none";
+
+/**
+ * Whether a node belongs with one network: its own, or one of a line of the
+ * backbone that ends at it. A FRITZ! with a repeater on its Wi-Fi and an
+ * access point on its cable goes under Wi-Fi, and is still where the cable
+ * line ends.
+ */
+export const nodeOn = (
+  node: ConnectionNode,
+  backbones: readonly Backbone[],
+  protocol: Protocol,
+): boolean =>
+  node.protocol === protocol ||
+  backbones.some(
+    (backbone) => backbone.node === node.key && backbone.protocol === protocol,
+  );

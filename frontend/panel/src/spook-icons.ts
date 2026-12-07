@@ -7,6 +7,7 @@
  * The path comes from `virtual:spook-icon/<name>`, one name at a time, so
  * the panel takes along only what it uses.
  */
+import accessPointCeiling from "virtual:spook-icon/access-point-ceiling";
 import automationAction from "virtual:spook-icon/automation-action";
 import automationCondition from "virtual:spook-icon/automation-condition";
 import automationTrigger from "virtual:spook-icon/automation-trigger";
@@ -17,6 +18,7 @@ import homeSolarPanel from "virtual:spook-icon/home-solar-panel";
 import icons from "virtual:spook-icon/icons";
 import meshBridge from "virtual:spook-icon/mesh-bridge";
 import meshNetwork from "virtual:spook-icon/mesh-network";
+import networkSwitch from "virtual:spook-icon/network-switch";
 import powerSleepOff from "virtual:spook-icon/power-sleep-off";
 import radioGateway from "virtual:spook-icon/radio-gateway";
 import smartPlug from "virtual:spook-icon/smart-plug";
@@ -88,6 +90,15 @@ export const MESH_BRIDGE_ICON = spookIcon("mesh-bridge", meshBridge);
  * box, in X-ray's Connections lens.
  */
 export const RADIO_GATEWAY_ICON = spookIcon("radio-gateway", radioGateway);
+
+/** `spook:access-point-ceiling`: where a Wi-Fi hop ends, on a way in X-ray. */
+export const ACCESS_POINT_ICON = spookIcon(
+  "access-point-ceiling",
+  accessPointCeiling,
+);
+
+/** `spook:network-switch`: a node between two cables, on a way in X-ray. */
+export const NETWORK_SWITCH_ICON = spookIcon("network-switch", networkSwitch);
 
 /** `spook:devices-alert`: the Problems lens of X-ray. */
 export const DEVICES_ALERT_ICON = spookIcon("devices-alert", devicesAlert);
