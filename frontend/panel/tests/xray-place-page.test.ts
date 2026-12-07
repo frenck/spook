@@ -529,6 +529,36 @@ describe("one automation or script opened from a repair", () => {
     return fake;
   };
 
+  it("says when it could not read the repair it came from, keeps the place, and tries again", async () => {
+    for (const address of [PAGE, PICTURE]) {
+      const fake = withGone();
+      fake.state.refuseXrayProblems = {
+        code: "unknown_error",
+        message: "Nope",
+      };
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `${address}&repair=${KEY}`,
+      );
+      await flushPromises();
+
+      const failed = wrapper.findAll("[data-xray-from-repair-problem]");
+      expect(failed).toHaveLength(1);
+      expect(failed[0]!.text()).toContain("xray.from_repair.failed");
+      expect(wrapper.find("[data-xray-place]").exists()).toBe(true);
+
+      fake.state.refuseXrayProblems = undefined;
+      await failed[0]!.find("[data-xray-retry]").trigger("click");
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-from-repair-problem]").exists()).toBe(
+        false,
+      );
+      expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+      wrapper.unmount();
+    }
+  });
+
   it("says what is gone once: in What is gone, not again under Not in the house", async () => {
     const { hass } = withGone();
     const { wrapper } = await mountPanel(hass, `${PAGE}&repair=${KEY}`);

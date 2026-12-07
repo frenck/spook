@@ -74,11 +74,20 @@ export const useFromRepair = (
     return typeof asked === "string" && asked.includes(".") ? asked : null;
   });
 
-  const problems =
-    answer ?? useXrayProblemsWhile(() => key.value !== null).problems;
+  // Its own ask can fail, and then says so: a page that hands in its
+  // answer says that answer's failure itself.
+  const own = answer
+    ? undefined
+    : useXrayProblemsWhile(() => key.value !== null);
+  const problems = answer ?? own!.problems;
 
   const repair = computed((): XrayProblemRepair | undefined =>
     key.value === null ? undefined : problems.value?.repairs[key.value],
   );
-  return { key, repair };
+  const failed = computed(
+    () => key.value !== null && own?.problem.value === "failed",
+  );
+  const retrying = computed(() => own?.retrying.value ?? false);
+  const retry = () => own?.retry();
+  return { key, repair, failed, retrying, retry };
 };

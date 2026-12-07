@@ -40,6 +40,7 @@ import XrayPlaceSide from "./XrayPlaceSide.vue";
 import XrayPlaceStrip from "./XrayPlaceStrip.vue";
 import XrayPlaceTile from "./XrayPlaceTile.vue";
 import XrayProblem from "./XrayProblem.vue";
+import XrayReadFailed from "./XrayReadFailed.vue";
 
 const props = defineProps<{ placeId: string }>();
 const t = useStrings();
@@ -48,7 +49,12 @@ const route = useRoute();
 const { view: shown, remember } = useXrayView();
 const { view, problem, retrying, retry } = useXrayPlace(props.placeId);
 // Opened from a repair: which one, and what it says is gone.
-const { repair: fromRepair } = useFromRepair();
+const {
+  repair: fromRepair,
+  failed: fromRepairUnread,
+  retrying: fromRepairRetrying,
+  retry: fromRepairRetry,
+} = useFromRepair();
 
 const language = computed(() => hass.value.language || "en");
 const reach = computed(() => view.value?.reach);
@@ -269,6 +275,13 @@ watch(
             />
           </div>
           <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
+          <XrayReadFailed
+            v-else-if="fromRepairUnread"
+            :text="t('xray.from_repair.failed')"
+            :retrying="fromRepairRetrying"
+            data-xray-from-repair-problem
+            @retry="fromRepairRetry"
+          />
           <XrayPlaceHead
             class="lg:hidden"
             :place="reach.place"
@@ -355,6 +368,16 @@ watch(
                 v-if="fromRepair"
                 :repair="fromRepair"
                 class="pointer-events-auto"
+                @pointerdown.stop
+                @wheel.stop
+              />
+              <XrayReadFailed
+                v-else-if="fromRepairUnread"
+                class="xray-float pointer-events-auto w-fit max-w-full px-3.5 py-2"
+                :text="t('xray.from_repair.failed')"
+                :retrying="fromRepairRetrying"
+                data-xray-from-repair-problem
+                @retry="fromRepairRetry"
                 @pointerdown.stop
                 @wheel.stop
               />
