@@ -19,9 +19,12 @@ What that gives, and what it does not:
 - A client that left the Wi-Fi is no longer seen, and drops off after the
   detection time. Unless the integration is set to scan by DHCP as well
   (`force_dhcp`): then its lease keeps it connected, with what the
-  registration table said of it last, and nothing says when that was. So
-  its strength is not said to be of any moment. A client that moved to a
-  cable is drawn on the Wi-Fi until Home Assistant restarts.
+  registration table said of it last. A client that moved to a cable is
+  drawn on the Wi-Fi until Home Assistant restarts.
+- Not when it was heard: whenever it scans by DHCP, forced or by itself
+  when the registration table comes back empty, a lease moves `last_seen`
+  on, and nothing says it did. So the strength is of no moment, and never
+  wins from a newer reading of another network.
 - Never Home Assistant: it is a client on this network itself. So no link
   here is `to_home`. A way in ends at the router.
 - Clients Home Assistant has no device for are counted on the router, and
@@ -35,7 +38,6 @@ not be read, and nothing else breaks.
 
 from __future__ import annotations
 
-from datetime import datetime
 import re
 from typing import TYPE_CHECKING, Any, Final, override
 
@@ -52,7 +54,6 @@ from .link import (
     Found,
     Link,
     LinkReader,
-    Measured,
 )
 from .matter import WIFI_RSSI
 from .router import attribute, client_table, device_finder, mac_address, number
@@ -148,17 +149,12 @@ class MikrotikLinks(LinkReader):
         if attribute(coordinator, "last_update_success") is not True:
             raise CouldNotReadError(PROBLEM_HUB_UNREACHABLE)
 
-        api = attribute(coordinator, "api")
-        followed = attribute(api, "devices")
+        followed = attribute(attribute(coordinator, "api"), "devices")
         is_connected = attribute(coordinator, "is_client_connected")
         if not isinstance(followed, dict) or not callable(is_connected):
             raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
 
         router_device, router_name = self._router(coordinator)
-
-        # Scanning by DHCP as well, a lease alone moves `last_seen` on: it
-        # no longer says when the Wi-Fi last heard a client.
-        heard_at_last_seen = attribute(api, "force_dhcp") is not True
 
         device = device_finder(self.hass, self.entry.entry_id)
         clients = []
@@ -176,7 +172,6 @@ class MikrotikLinks(LinkReader):
             if (mac := mac_address(attribute(client, "mac"))) is None:
                 continue
 
-            last_seen = attribute(client, "last_seen")
             signal = _signal(wireless)
             clients.append(
                 Link(
@@ -194,11 +189,9 @@ class MikrotikLinks(LinkReader):
                     unit=WIFI_RSSI.unit if signal is not None else None,
                     # The router or an access point it manages: not sure which.
                     heard_by=None,
-                    measured=(
-                        Measured(at=last_seen, exact=True)
-                        if heard_at_last_seen and isinstance(last_seen, datetime)
-                        else UNKNOWN
-                    ),
+                    # `last_seen` is not when the table heard it: a lease
+                    # moves it on too, whenever it scans by DHCP.
+                    measured=UNKNOWN,
                     to_name=router_name,
                 )
             )

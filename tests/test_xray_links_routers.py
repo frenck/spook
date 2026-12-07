@@ -260,7 +260,6 @@ async def test_mikrotik_a_client_on_the_wifi(
     assert link.uses
     assert not link.to_home
     assert link.known_from == KNOWN_CLIENT_TABLE
-    assert link.measured.exact
     assert _problems(found) == [None]
 
 
@@ -339,17 +338,20 @@ async def test_mikrotik_how_each_package_says_how_strong(
     assert link.strength == (MEDIUM if value is not None else None)
 
 
-async def test_mikrotik_scanning_by_dhcp_says_not_when_it_was_heard(
-    hass: HomeAssistant, readers: XrayLinks
+@pytest.mark.parametrize("force_dhcp", [True, False])
+async def test_mikrotik_says_not_when_the_wifi_heard_it(
+    hass: HomeAssistant, readers: XrayLinks, *, force_dhcp: bool
 ) -> None:
-    """Test a lease alone keeps a client seen: not when the Wi-Fi heard it.
+    """Test the strength is of no moment: `last_seen` is not when it was heard.
 
-    With "Force scanning using DHCP" on, a lease moves `last_seen` on, and
-    the strength stays what the table said last. That is no measurement of
-    now: it must never win from a newer reading of another network.
+    Scanning by DHCP, on its own or forced, a lease moves `last_seen` on,
+    and the strength stays what the table said last. It scans by DHCP by
+    itself when the table comes back empty, and nothing says it did. So no
+    old strength ever wins from a newer reading of another network.
     """
     mikrotik = Mikrotik(hass)
-    mikrotik.coordinator.api.force_dhcp = True
+    # The reader never asks: nothing tells it the table came back empty.
+    mikrotik.coordinator.api.force_dhcp = force_dhcp
 
     found = await readers.async_read()
 
@@ -675,8 +677,12 @@ async def test_fritz_hears_scans_and_stops_listening(hass: HomeAssistant) -> Non
             ("mikrotik", "coordinator.py"),
             "    def is_client_connected(self, device: Device) -> bool:\n",
         ),
-        # Scanning by DHCP moves `last_seen` on by a lease alone.
-        (("mikrotik", "coordinator.py"), "    def force_dhcp(self) -> bool:\n"),
+        # Scanning by DHCP, forced or when the table is empty, moves
+        # `last_seen` on by a lease alone.
+        (
+            ("mikrotik", "coordinator.py"),
+            "            if not device_list or self.force_dhcp:\n",
+        ),
         (
             ("mikrotik", "coordinator.py"),
             "                device.update(active=active)\n",
