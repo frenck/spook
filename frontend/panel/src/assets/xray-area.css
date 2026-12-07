@@ -257,13 +257,21 @@
   }
 }
 
-/* Through a lens that looks at others, like Problems: this one steps back. */
+/*
+ * Through a lens that looks at others, like Problems: this one steps back.
+ * Its box does, its name stays readable in muted ink: 4.5:1 or better.
+ */
 .xray-node[data-faded] {
+  --xray-highlighted: var(--xray-muted);
+  --xray-dimmed: var(--xray-muted);
+}
+
+.xray-node[data-faded] .xray-node-box {
   opacity: 0.45;
 }
 
-.xray-node[data-faded]:hover,
-.xray-node[data-faded]:focus-visible {
+.xray-node[data-faded]:hover .xray-node-box,
+.xray-node[data-faded]:focus-visible .xray-node-box {
   opacity: 1;
 }
 

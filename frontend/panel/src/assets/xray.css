@@ -770,16 +770,42 @@
   font-weight: 600;
 }
 
-/* The Problems lens: a room where nothing wants a look steps back. */
+/*
+ * The Problems lens: a room where nothing wants a look steps back. Only
+ * its box does: the background, the border, the icon and the squares. Its
+ * words stay as readable as any, in muted ink: 4.5:1 or better, in both
+ * themes. The legend's swatch is the same box.
+ */
 .xray-tile[data-fine],
-.xray-corner[data-fine] {
-  opacity: 0.55;
+.xray-corner[data-fine],
+.xray-look-swatch {
+  --xray-highlighted: var(--xray-muted);
+  --xray-text: var(--xray-muted);
+  --xray-dimmed: var(--xray-muted);
+  background: color-mix(in oklab, var(--xray-panel) 35%, transparent);
+  border-color: color-mix(in oklab, var(--xray-border-2) 55%, transparent);
+  box-shadow: none;
 }
 
+.xray-tile[data-fine] :is(svg, .xray-square),
+.xray-corner[data-fine] :is(svg, .xray-square) {
+  opacity: 0.5;
+}
+
+/* Pointed at, or focused, it comes back whole: words, box and all. */
 .xray-tile[data-fine]:hover,
 .xray-tile[data-fine]:focus-visible,
 .xray-corner[data-fine]:hover,
 .xray-corner[data-fine]:focus-visible {
+  --xray-highlighted: inherit;
+  --xray-text: inherit;
+  --xray-dimmed: inherit;
+  background: var(--xray-panel);
+  border-color: var(--xray-border);
+}
+
+.xray-tile[data-fine]:is(:hover, :focus-visible) :is(svg, .xray-square),
+.xray-corner[data-fine]:is(:hover, :focus-visible) :is(svg, .xray-square) {
   opacity: 1;
 }
 
