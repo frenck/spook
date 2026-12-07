@@ -114,8 +114,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "b38bc900268db44f",
-      "source": "066acb3b5d5111d9",
+      "hash": "bdfdf803ba17ef36",
+      "source": "2426c96a2ace79fd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Repairs: Create issue 👻": "Repairs: Een probleem aanmaken 👻",
@@ -126,6 +126,7 @@
         "Domain": "Domein",
         "Persistent": "Blijvend",
         "Save": "Opslaan",
+        "Submit": "Verzend",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
@@ -143,7 +144,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "ignore-all-issues",

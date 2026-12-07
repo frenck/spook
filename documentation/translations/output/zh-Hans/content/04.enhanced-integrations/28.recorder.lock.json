@@ -37,8 +37,8 @@
     },
     {
       "id": "import-statistics",
-      "hash": "62292508fae4d487",
-      "source": "4e13debf515bac8d",
+      "hash": "ab330ed2259f5114",
+      "source": "f2afc160b4d4a3ce",
       "glossary": {
         "Add action": "添加动作",
         "Recorder: Import statistics 👻": "Recorder: 导入统计数据 👻",
@@ -84,7 +84,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -101,8 +101,8 @@
     },
     {
       "id": "orphaned-long-term-statistics",
-      "hash": "03a20980b60530c7",
-      "source": "2c06d2b3f5bd1947",
+      "hash": "8944d064d9e9f9f5",
+      "source": "fdb84d618daa4a6d",
       "glossary": {
         "Clear these statistics": "清除这些统计数据",
         "Let me do it myself": "让我自己来",
@@ -120,7 +120,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",

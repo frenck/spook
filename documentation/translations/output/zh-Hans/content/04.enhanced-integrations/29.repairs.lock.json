@@ -115,8 +115,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "950c6f1ef587df75",
-      "source": "066acb3b5d5111d9",
+      "hash": "b6ab8520cf6d96ff",
+      "source": "2426c96a2ace79fd",
       "glossary": {
         "Add action": "添加动作",
         "Repairs: Create issue 👻": "Repairs: 创建问题 👻",
@@ -127,6 +127,7 @@
         "Domain": "域",
         "Persistent": "持久性",
         "Save": "保存",
+        "Submit": "提交",
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
@@ -159,10 +160,11 @@
         "optional": "可选",
         "string": "字符串",
         "boolean": "布尔值",
+        "list": "列表",
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "ignore-all-issues",

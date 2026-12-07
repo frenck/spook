@@ -37,8 +37,8 @@
     },
     {
       "id": "import-statistics",
-      "hash": "7233e14582bccbf8",
-      "source": "4e13debf515bac8d",
+      "hash": "afe611252db98dbb",
+      "source": "f2afc160b4d4a3ce",
       "glossary": {
         "Add action": "アクションを追加",
         "Recorder: Import statistics 👻": "Recorder: 統計をインポート 👻",
@@ -60,6 +60,7 @@
         "entity ID": "エンティティ ID",
         "label": "ラベル",
         "script": "スクリプト",
+        "zone": "ゾーン",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "example actions in YAML": "YAMLでのアクションの例",
@@ -83,7 +84,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -100,8 +101,8 @@
     },
     {
       "id": "orphaned-long-term-statistics",
-      "hash": "8b736eb2ab937a40",
-      "source": "2c06d2b3f5bd1947",
+      "hash": "25450e3328228a8c",
+      "source": "fdb84d618daa4a6d",
       "glossary": {
         "Clear these statistics": "これらの統計をクリアする",
         "Let me do it myself": "自分でやる",
@@ -119,7 +120,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",
