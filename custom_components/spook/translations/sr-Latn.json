@@ -9028,7 +9028,6 @@
                 },
                 "network": {
                     "on_network_text": "Nešto navodi da ima adresu na vašoj mreži.",
-                    "integration_text": "",
                     "passing_title": "Pristupne tačke, svičevi i ruteri",
                     "router_node": "Prema nazivu koji mu dodeljuje vaš ruter. Nikada ne uparujem uređaj po njegovom nazivu, tako da nema prostoriju.",
                     "failed": "Nisam mogao da proverim šta vaša mreža kaže o tome.",
