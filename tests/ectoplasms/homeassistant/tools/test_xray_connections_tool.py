@@ -3,7 +3,7 @@
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
@@ -18,11 +18,13 @@ from custom_components.spook.ectoplasms.homeassistant.tools.xray_connections imp
     _crossing as connections_crossing,
     _data as connections_data,
     _end as connections_end,
+    _no_bluetooth_devices as connections_no_bluetooth,
 )
 from custom_components.spook.xray import DATA_XRAY, async_get_xray
 from custom_components.spook.xray_connections import answer, async_read_connections
 from custom_components.spook.xray_links import async_setup_xray_links
 from tests.test_xray_links import House
+from tests.xray_bluetooth import Bluetooth
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -292,3 +294,69 @@ async def test_reads_the_home_once(
 
     assert not result.error, result.data
     assert reads.call_count == 1
+
+
+async def test_bluetooth_none_matched_is_not_none(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    enable_bluetooth: None,
+) -> None:
+    """Test a scanner that hears addresses, none a device, is no zero devices.
+
+    A device whose integration keeps its address somewhere Spook does not
+    look is heard all the same.
+    """
+    _ = enable_bluetooth
+    home = Bluetooth(hass)
+    kitchen = await home.proxy("AA:BB:CC:DD:EE:20", "Kitchen proxy")
+    home.hears(kitchen, "5C:F3:70:00:00:99", -50)
+
+    result = await call(CONNECTIONS, hass_admin_user)
+    home.stop()
+
+    assert not result.error, result.data
+    bluetooth = next(
+        network
+        for network in result.data["networks"]
+        if network["protocol"] == "bluetooth"
+    )
+    assert bluetooth["devices"] is None
+    assert "hear 1 addresses" in bluetooth["devices_not_known"]
+
+
+async def test_bluetooth_devices_counted(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    enable_bluetooth: None,
+) -> None:
+    """Test a device heard by its Bluetooth address is counted, plainly."""
+    _ = enable_bluetooth
+    home = Bluetooth(hass)
+    kitchen = await home.proxy("AA:BB:CC:DD:EE:20", "Kitchen proxy")
+    home.device("A4:C1:38:00:00:01", "Thermometer")
+    home.hears(kitchen, "A4:C1:38:00:00:01", -60)
+
+    result = await call(CONNECTIONS, hass_admin_user)
+    home.stop()
+
+    bluetooth = next(
+        network
+        for network in result.data["networks"]
+        if network["protocol"] == "bluetooth"
+    )
+    # The thermometer, and the proxy's own Bluetooth device it is heard by.
+    assert bluetooth["devices"] == 2  # noqa: PLR2004
+    assert "devices_not_known" not in bluetooth
+
+
+def test_bluetooth_heard_nothing_is_a_real_zero() -> None:
+    """Test scanners that hear nothing at all keep zero devices."""
+    network: dict[str, Any] = {"protocol": "bluetooth", "devices": 0}
+    connections_no_bluetooth(network, 0)
+    assert network["devices"] == 0
+
+    connections_no_bluetooth(network, None)
+    assert network["devices"] is None
+    assert "could not be read" in network["devices_not_known"]

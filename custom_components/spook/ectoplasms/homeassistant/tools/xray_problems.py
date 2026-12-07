@@ -20,6 +20,7 @@ from ....llm_tools import (
 from ....thing_tools import ThingNotFoundError, async_find_thing
 from ....xray import async_get_xray
 from ....xray_problems import MARK_UNREACHABLE, NotFoundError, async_problems
+from ....xray_tools import PLACE_FILTER
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -122,14 +123,7 @@ class SpookTool(AbstractSpookTool):
     annotations = READ_ONLY
     parameters = probatio.Schema(
         {
-            probatio.Optional(
-                "floor",
-                description="Only this floor: its floor ID or name.",
-            ): str,
-            probatio.Optional(
-                "area",
-                description="Only this room: its area ID or name.",
-            ): str,
+            **PLACE_FILTER,
             probatio.Optional(
                 "limit",
                 description=(

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from pytest_homeassistant.common import async_fire_mqtt_message
 
 from homeassistant.core import Context
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import LLMContext, ToolInput
 
 from custom_components.spook import llm_tools
@@ -133,6 +134,8 @@ async def test_hears_what_is_published(
     )
 
     assert not result.error, result.data
+    assert result.data["subscribed"] is True
+    assert result.data["topics"] == ["zigbee2mqtt/bridge/#"]
     [heard] = result.data["messages"]
     assert heard["topic"] == "zigbee2mqtt/bridge/event"
     assert heard["payload"] == {"type": "device_joined"}
@@ -266,9 +269,36 @@ async def test_a_broker_that_does_not_confirm(
         result = await _call(hass, hass_admin_user, topics=["zigbee2mqtt/#"])
 
     assert result.error
+    assert result.data["subscribed"] is False
+    assert result.data["topics"] == ["zigbee2mqtt/#"]
     assert "did not confirm" in result.data["error"]
     assert not _subscribed(client, ["zigbee2mqtt/#"])
     await async_confirm_late(hass, broker)
+
+
+async def test_a_subscription_home_assistant_refuses(
+    hass: HomeAssistant,
+    client: MqttMockHAClient,  # noqa: ARG001 # pylint: disable=unused-argument
+    hass_admin_user: MockUser,
+) -> None:
+    """Home Assistant refusing to subscribe: said, never an empty window."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "homeassistant.components.mqtt.async_subscribe",
+            _refuse_to_subscribe,
+        )
+        result = await _call(hass, hass_admin_user, topics=["zigbee2mqtt/#"])
+
+    assert result.error
+    assert result.data["subscribed"] is False
+    assert "could not subscribe" in result.data["error"]
+    assert "messages" not in result.data
+
+
+async def _refuse_to_subscribe(*_args: Any, **_kwargs: Any) -> None:
+    """Refuse a subscription, the way Home Assistant's MQTT does."""
+    msg = "Cannot subscribe to topic, MQTT is not connected"
+    raise HomeAssistantError(msg)
 
 
 async def test_a_slow_confirmation_comes_off_the_window(

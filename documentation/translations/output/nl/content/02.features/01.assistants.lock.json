@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "8fbb635ffc49a767",
-      "source": "939062e7a2cec7c9",
+      "hash": "fc2fbb320b081d50",
+      "source": "9d2db2c121473434",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -81,7 +81,7 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-07"
     },
     {
@@ -97,8 +97,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "2cd16855384bae87",
-      "source": "8b3bbd77ae6e6620",
+      "hash": "d7ae90020f9dba97",
+      "source": "b81aa986eb28c351",
       "glossary": {
         "area": "ruimte",
         "attribute": "attribuut",
@@ -124,8 +124,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "6c136b6179386dab",
-      "source": "1c5d0d943bbf4ce0",
+      "hash": "8c8f5de2c4f24652",
+      "source": "a4d0c5cb65be3cc1",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -135,6 +135,7 @@
         "device": "apparaat",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
+        "icon": "icoon",
         "repair": "reparatie",
         "restart": "herstarten",
         "scene": "scène",
@@ -143,7 +144,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "helpers",
@@ -236,25 +237,27 @@
     },
     {
       "id": "people-users-and-zones",
-      "hash": "f570a7ac42bb842c",
-      "source": "06e1fea1bbd6805c",
+      "hash": "e89689dfd1fae286",
+      "source": "91a42468d456039a",
       "glossary": {
         "device": "apparaat",
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "voice",
-      "hash": "f2699f5562d8eae3",
-      "source": "08bc37840f96837b",
+      "hash": "3c1aec11e588fc41",
+      "source": "79d6976763470bb2",
       "glossary": {
         "cover": "bedekking",
-        "device": "apparaat"
+        "device": "apparaat",
+        "entity": "entiteit",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "to-do-lists",
@@ -276,8 +279,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "fe071dc404fa3ca2",
-      "source": "b2c9fe89a4470e41",
+      "hash": "b6e13bcafa1e08cf",
+      "source": "791be0005f2a50c2",
       "glossary": {
         "Statistics": "Statistieken",
         "Settings": "Instellingen",
@@ -292,7 +295,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "radios",

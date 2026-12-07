@@ -95,6 +95,7 @@ from .target_touching import (
     StepTouches,
     Touches,
     async_get_step_touches,
+    generic_action_domains,
     touched_through,
 )
 from .template_doubt import unsure_in_configuration
@@ -1678,8 +1679,8 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: inputs filled in.
     blueprint: str | None = None
     config_entry_id: str | None = None
-    #: The areas, floors and labels it only names for steps that touch some
-    #: entities in there, by kind and value as written, see
+    #: The areas, floors, labels and devices it only names for steps that
+    #: touch some entities in there, by kind and value as written, see
     #: `target_touching`. One not in here reaches everything in it.
     touches: Mapping[tuple[str, str], Touches] = field(default_factory=dict)
     #: What each of what it names does there, by kind and value as written,
@@ -2636,17 +2637,7 @@ async def async_sources(
     # how to read it. A read is a `partial`, not a function made for each
     # place: this runs at every ask.
     shared = _Round(hass)
-    instances = hass.data.get(DATA_INSTANCES, {})
-    for domain in (automation.DOMAIN, script.DOMAIN):
-        if (component := instances.get(domain)) is not None:
-            sources.extend(
-                Source(
-                    (domain, entity.entity_id),
-                    (entity, getattr(entity, "raw_config", None)),
-                    partial(shared.async_read_automation_or_script, domain, entity),
-                )
-                for entity in list(component.entities)
-            )
+    sources.extend(_automation_and_script_sources(hass, shared))
 
     if (scenes := hass.data.get(_SCENES)) is not None:
         sources.extend(
@@ -2691,6 +2682,25 @@ async def async_sources(
     for gone in remembered.keys() - yaml_templates.keys():
         del remembered[gone]
     return sources
+
+
+def _automation_and_script_sources(hass: HomeAssistant, shared: _Round) -> list[Source]:
+    """Return the automations and scripts, see `async_sources`."""
+    instances = hass.data.get(DATA_INSTANCES, {})
+    # What the generic actions reach grows as integrations set up: an
+    # automation is read again once it did, or it keeps passing over the
+    # lights of one that came late. In a tuple, so it is compared by value.
+    generic = (frozenset(generic_action_domains(hass).items()),)
+    return [
+        Source(
+            (domain, entity.entity_id),
+            (entity, getattr(entity, "raw_config", None), generic),
+            partial(shared.async_read_automation_or_script, domain, entity),
+        )
+        for domain in (automation.DOMAIN, script.DOMAIN)
+        if (component := instances.get(domain)) is not None
+        for entity in list(component.entities)
+    ]
 
 
 async def _async_read_dashboard(

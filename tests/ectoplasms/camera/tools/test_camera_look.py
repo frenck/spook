@@ -19,6 +19,11 @@ from homeassistant.components.ai_task.const import DATA_PREFERENCES
 from homeassistant.components.camera import Camera
 from homeassistant.config_entries import ConfigEntry, ConfigFlow
 from homeassistant.const import Platform
+from homeassistant.helpers import (
+    area_registry as ar,
+    entity_registry as er,
+    floor_registry as fr,
+)
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -103,6 +108,11 @@ class _AITask(AITaskEntity):
         # raises: not as a Home Assistant error.
         self.refuses: set[bytes] = set()
 
+    def reach(self, *, available: bool) -> None:
+        """Lose its AI service, or get it back."""
+        self._attr_available = available
+        self.async_write_ha_state()
+
     @override
     async def _async_generate_data(
         self, task: GenDataTask, chat_log: ChatLog
@@ -146,7 +156,19 @@ async def _async_set_up_ai_tasks(hass: HomeAssistant, *ai_tasks: _AITask) -> Non
     ) -> None:
         add(list(ai_tasks))
 
-    mock_integration(hass, MockModule("fake_brain", async_setup_entry=_setup_entry))
+    async def _unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+        await hass.config_entries.async_unload_platforms_or_raise(
+            entry, [Platform.AI_TASK]
+        )
+
+    mock_integration(
+        hass,
+        MockModule(
+            "fake_brain",
+            async_setup_entry=_setup_entry,
+            async_unload_entry=_unload_entry,
+        ),
+    )
     mock_platform(hass, "fake_brain.config_flow")
     mock_platform(
         hass, "fake_brain.ai_task", MockPlatform(async_setup_entry=_setup_platform)
@@ -224,11 +246,11 @@ async def test_the_default_ai_task_looks(
     assert look["answer"] == "I see a parcel"
     assert look["snapshot_at"]
 
-    assert ai_tasks[SEEING].seen == [
-        _Seen(
-            "Is there a package?",
-            [(f"media-source://camera/{FRONT_DOOR}", "image/jpeg", b"a parcel")],
-        )
+    [seen] = ai_tasks[SEEING].seen
+    assert seen.instructions.endswith("Question: Is there a package?")
+    assert "the camera 'Front door'" in seen.instructions
+    assert seen.attachments == [
+        (f"media-source://camera/{FRONT_DOOR}", "image/jpeg", b"a parcel")
     ]
     assert not ai_tasks[SEEING_TOO].seen
 
@@ -251,10 +273,14 @@ async def test_several_cameras_and_a_default_question(
         (FRONT_DOOR, "I see a parcel"),
         (GARAGE, "I see an open door"),
     ]
-    assert [seen.instructions for seen in ai_tasks[SEEING_TOO].seen] == [
-        "Describe what you see.",
-        "Describe what you see.",
-    ]
+    asked = [seen.instructions for seen in ai_tasks[SEEING_TOO].seen]
+    assert all(
+        instructions.endswith("Question: Describe what you see.")
+        for instructions in asked
+    )
+    # Each camera is told which one it is.
+    assert "the camera 'Front door'" in asked[0]
+    assert "the camera 'Garage'" in asked[1]
     assert not ai_tasks[SEEING].seen
 
 
@@ -381,6 +407,119 @@ async def test_without_a_default_it_names_the_ones_that_can_look(
     assert "No AI Task entity is picked as the default" in result.data["error"]
     assert str([SEEING, SEEING_TOO]) in result.data["error"]
     assert not any(ai_task.seen for ai_task in ai_tasks.values())
+
+
+async def test_each_camera_is_told_where_it_looks(
+    hass: HomeAssistant, hass_admin_user: MockUser, ai_tasks: dict[str, _AITask]
+) -> None:
+    """Test each camera is asked with its name, area and floor, for its own view.
+
+    The back garden camera, asked about the driveway, says it does not see
+    the driveway, rather than "no car on the driveway".
+    """
+    floor = fr.async_get(hass).async_create("Ground floor")
+    hall = ar.async_get(hass).async_create("Hall", floor_id=floor.floor_id)
+    er.async_get(hass).async_update_entity(FRONT_DOOR, area_id=hall.id)
+
+    result = await async_call_tool(
+        hass,
+        TOOL,
+        hass_admin_user,
+        entity_id=[FRONT_DOOR, GARAGE],
+        question="Is there a car on the driveway?",
+    )
+
+    assert not result.error
+    looks = {look["entity_id"]: look for look in result.data["cameras"]}
+    assert looks[FRONT_DOOR] | {"snapshot_at": None} == {
+        "entity_id": FRONT_DOOR,
+        "name": "Front door",
+        "area": "Hall",
+        "floor": "Ground floor",
+        "answer": "I see a parcel",
+        "snapshot_at": None,
+    }
+    assert looks[GARAGE]["area"] is None
+    assert looks[GARAGE]["floor"] is None
+
+    front_door, garage = (seen.instructions for seen in ai_tasks[SEEING].seen)
+    assert (
+        "the camera 'Front door' in the area 'Hall' on the floor 'Ground floor'"
+        in front_door
+    )
+    assert "the camera 'Garage'," in garage
+    for instructions in (front_door, garage):
+        assert "Answer only for what this camera can see" in instructions
+        assert "say this camera does not show that" in instructions
+        assert instructions.endswith("Question: Is there a car on the driveway?")
+
+
+async def test_an_ai_task_for_evaluating_only_is_refused_for_what_it_lacks(
+    hass: HomeAssistant, hass_admin_user: MockUser, ai_tasks: dict[str, _AITask]
+) -> None:
+    """Test one with attachments and evaluate, but no generating data, says so.
+
+    Like `ai_task.openai_evaluation`, with supported features 10: it takes
+    pictures, but only answers set questions with odds, never in words.
+    """
+    await _async_set_up_ai_tasks(
+        hass,
+        _AITask(
+            "Evaluation",
+            AITaskEntityFeature.SUPPORT_ATTACHMENTS | AITaskEntityFeature.EVALUATE,
+        ),
+    )
+
+    result = await async_call_tool(
+        hass,
+        TOOL,
+        hass_admin_user,
+        entity_id=FRONT_DOOR,
+        ai_task_entity_id="ai_task.evaluation",
+    )
+
+    assert result.error
+    refusal = result.data["error"]
+    assert "ai_task.evaluation cannot look at images" in refusal
+    assert "it does not answer in words" in refusal
+    assert "attachments" not in refusal
+    assert str([SEEING, SEEING_TOO]) in refusal
+    assert not any(ai_task.seen for ai_task in ai_tasks.values())
+
+
+async def test_an_unavailable_ai_task_is_said_to_be_unavailable(
+    hass: HomeAssistant, hass_admin_user: MockUser, ai_tasks: dict[str, _AITask]
+) -> None:
+    """Test an AI Task entity that is there but unavailable is named as such."""
+    ai_tasks[SEEING].reach(available=False)
+
+    result = await async_call_tool(hass, TOOL, hass_admin_user, entity_id=FRONT_DOOR)
+
+    assert result.error
+    refusal = result.data["error"]
+    assert "Seeing (ai_task.seeing) is unavailable right now" in refusal
+    assert "There is no AI Task entity" not in refusal
+    # The one that is unavailable is no way out.
+    assert str([SEEING_TOO]) in refusal
+    assert not any(ai_task.seen for ai_task in ai_tasks.values())
+
+
+async def test_an_ai_task_of_an_unloaded_integration_is_unavailable(
+    hass: HomeAssistant, hass_admin_user: MockUser, ai_tasks: dict[str, _AITask]
+) -> None:
+    """Test an AI Task entity whose integration is not loaded is not called missing."""
+    assert ai_tasks
+    [entry] = hass.config_entries.async_entries("fake_brain")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await async_call_tool(hass, TOOL, hass_admin_user, entity_id=FRONT_DOOR)
+
+    assert result.error
+    refusal = result.data["error"]
+    assert "Seeing (ai_task.seeing) is unavailable" in refusal
+    assert "its integration is not loaded" in refusal
+    assert "There is no AI Task entity" not in refusal
 
 
 @pytest.mark.parametrize(

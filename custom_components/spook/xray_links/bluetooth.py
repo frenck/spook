@@ -55,6 +55,7 @@ thousands a minute. A reader looks again every few minutes instead.
 from __future__ import annotations
 
 from datetime import timedelta
+import re
 import time
 from typing import TYPE_CHECKING, Final, override
 
@@ -125,6 +126,12 @@ BLUETOOTH_RSSI: Final = Strengths(
 # scanners, which is a real change. The price: a device has to move 6 dB
 # past a line to change its word, 11 dB from the middle of a word.
 WORD_MARGIN: Final = 6
+
+# An identifier that is a Bluetooth address, alone or before a dash and
+# more, like `A4:C1:38:00:00:01` or `A4:C1:38:00:00:01-sensor`.
+_ADDRESS_IDENTIFIER: Final = re.compile(
+    r"^((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2})(?:-.+)?$"
+)
 
 # The words from weakest to strongest.
 _ORDER: Final = (NONE, WEAK, MEDIUM, STRONG)
@@ -340,8 +347,16 @@ def _devices_by_address(registry: dr.DeviceRegistry) -> dict[tuple[str, str], st
     compare them. One address on more than one device is one physical
     thing, twins: the lowest ID, the same every time, and X-ray's twins do
     the rest.
+
+    Not every integration gives its device the Bluetooth connection. Some
+    keep the address only as its identifier, plain or with a suffix, like
+    Home Assistant's own passive Bluetooth devices of a sensor that is more
+    than one device (`passive_update_processor.py`: `<address>-<device>`).
+    Such a device is found by that identifier, when no device has the
+    address as its connection.
     """
     devices: dict[tuple[str, str], str] = {}
+    by_identifier: dict[tuple[str, str], str] = {}
     for device in async_get_device_entries(registry):
         for kind, value in device.connections:
             if kind != dr.CONNECTION_BLUETOOTH:
@@ -349,4 +364,21 @@ def _devices_by_address(registry: dr.DeviceRegistry) -> dict[tuple[str, str], st
             key = _key(value)
             if (known := devices.get(key)) is None or device.id < known:
                 devices[key] = device.id
-    return devices
+
+        for _domain, identifier in device.identifiers:
+            if (address := _address_in(identifier)) is None:
+                continue
+            key = _key(address)
+            if (known := by_identifier.get(key)) is None or device.id < known:
+                by_identifier[key] = device.id
+
+    return by_identifier | devices
+
+
+def _address_in(identifier: str) -> str | None:
+    """Return the Bluetooth address an identifier is, or starts with, if any."""
+    if not isinstance(identifier, str):
+        return None
+    if (match := _ADDRESS_IDENTIFIER.match(identifier)) is None:
+        return None
+    return match.group(1)

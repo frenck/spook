@@ -5,12 +5,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
 
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components import usb
+from homeassistant.components.hassio import HassioNotReadyError
 from homeassistant.components.usb.models import SerialDevice, USBDevice
 from homeassistant.const import __version__
 
@@ -597,3 +598,197 @@ async def test_uptime_words(freezer: FrozenDateTimeFactory) -> None:
     booted = datetime(2026, 12, 4, 10, 59, tzinfo=UTC)
 
     assert host_tools.uptime(booted)["up_for"] == "1 day, 1 hour"
+
+
+def _apps_info(**apps: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Return apps the way Home Assistant's Supervisor integration keeps them."""
+    return {
+        slug: {
+            "name": slug,
+            "state": "started",
+            "options": {},
+            "uart": False,
+            "usb": False,
+            "full_access": False,
+            "devices": [],
+        }
+        | info
+        for slug, info in apps.items()
+    }
+
+
+@pytest.mark.usefixtures("kernel", "serial_ports", "supervisor")
+async def test_an_app_that_picks_its_port_itself(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a port no one names, that a running app can reach, is no unused port.
+
+    Like Z-Wave JS UI: it picks its port in its own settings, so its options
+    name none, and Home Assistant attributes it nothing.
+    """
+    zha = MockConfigEntry(
+        domain="zha",
+        title="Zigbee",
+        data={"device": {"path": _ZIGBEE_BY_ID}, "radio_type": "ezsp"},
+    )
+    zha.add_to_hass(hass)
+    apps = _apps_info(
+        a0d7b954_zwavejs2mqtt={"name": "Z-Wave JS UI", "uart": True, "usb": True},
+        # Only USB devices: a port built into the board is out of reach.
+        a0d7b954_usbonly={"name": "USB only", "usb": True},
+        # Names its port in its options: Home Assistant counts that one.
+        core_zwave_js={
+            "name": "Z-Wave JS",
+            "uart": True,
+            "options": {"device": "/dev/ttyACM9"},
+        },
+        core_stopped={"name": "Stopped", "uart": True, "state": "stopped"},
+        core_mapped={"name": "Mapped", "devices": [_ZWAVE_BY_ID]},
+        core_nothing={"name": "Nothing"},
+    )
+
+    with patch("homeassistant.components.hassio.get_addons_info", return_value=apps):
+        result = await call(_NAME, hass_admin_user)
+
+    zwave, zigbee, builtin = result.data["serial_ports"]
+
+    assert zwave["used_by"] is None
+    assert "Z-Wave JS UI" in zwave["used_by_unknown"]
+    assert "not known" in zwave["used_by_unknown"]
+    assert zwave["may_be_used_by"] == [
+        {
+            "app": "core_mapped",
+            "title": "Mapped",
+            "active": True,
+            "can_reach": [],
+            "mapped": True,
+        },
+        {
+            "app": "a0d7b954_zwavejs2mqtt",
+            "title": "Z-Wave JS UI",
+            "active": True,
+            "can_reach": ["uart", "usb"],
+            "mapped": False,
+        },
+        {
+            "app": "a0d7b954_usbonly",
+            "title": "USB only",
+            "active": True,
+            "can_reach": ["usb"],
+            "mapped": False,
+        },
+    ]
+
+    # A port an integration names keeps its users, and no maybe.
+    assert zigbee["used_by"][0]["integration"] == "zha"
+    assert "may_be_used_by" not in zigbee
+
+    assert [app["app"] for app in builtin["may_be_used_by"]] == [
+        "a0d7b954_zwavejs2mqtt"
+    ]
+
+
+@pytest.mark.usefixtures("kernel", "serial_ports", "supervisor")
+async def test_apps_not_read_yet_is_not_unused(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test apps Home Assistant has not read yet make a free port unknown."""
+    with patch(
+        "homeassistant.components.hassio.get_addons_info",
+        side_effect=HassioNotReadyError,
+    ):
+        result = await call(_NAME, hass_admin_user)
+
+    for port in result.data["serial_ports"]:
+        assert port["used_by"] is None
+        assert "not read the apps yet" in port["used_by_unknown"]
+
+
+@pytest.mark.usefixtures("kernel", "serial_ports", "supervisor")
+async def test_no_app_can_reach_a_port(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a port no running app can reach stays without users."""
+    apps = _apps_info(core_nothing={"name": "Nothing"})
+
+    with patch("homeassistant.components.hassio.get_addons_info", return_value=apps):
+        result = await call(_NAME, hass_admin_user)
+
+    for port in result.data["serial_ports"]:
+        assert port["used_by"] == []
+        assert "used_by_unknown" not in port
+
+
+@pytest.mark.usefixtures("kernel")
+async def test_network_adapters(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the adapters Home Assistant listens on, enabled and default first."""
+    hass.config.components.add("network")
+    adapters = [
+        {
+            "name": "vlan20",
+            "index": 3,
+            "enabled": False,
+            "auto": False,
+            "default": False,
+            "ipv4": [{"address": "10.20.0.5", "network_prefix": 24}],
+            "ipv6": [],
+        },
+        {
+            "name": "end0",
+            "index": 2,
+            "enabled": True,
+            "auto": True,
+            "default": True,
+            "ipv4": [{"address": "192.168.1.10", "network_prefix": 24}],
+            "ipv6": [
+                {
+                    "address": "fe80::1",
+                    "network_prefix": 64,
+                    "flowinfo": 0,
+                    "scope_id": 2,
+                }
+            ],
+        },
+    ]
+
+    with patch(
+        "homeassistant.components.network.async_get_adapters",
+        AsyncMock(return_value=adapters),
+    ):
+        result = await call(_NAME, hass_admin_user)
+
+    assert result.data["network_adapters"] == {
+        "only_default_enabled": True,
+        "adapters": [
+            {
+                "name": "end0",
+                "enabled": True,
+                "default": True,
+                "auto": True,
+                "ipv4": ["192.168.1.10/24"],
+                "ipv6": ["fe80::1/64"],
+            },
+            {
+                "name": "vlan20",
+                "enabled": False,
+                "default": False,
+                "auto": False,
+                "ipv4": ["10.20.0.5/24"],
+                "ipv6": [],
+            },
+        ],
+    }
+    assert "network_adapters" not in result.data.get("not_known", {})
+
+
+@pytest.mark.usefixtures("kernel")
+async def test_network_adapters_not_known(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test adapters without the network integration are null, with why."""
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["network_adapters"] is None
+    assert "network integration" in result.data["not_known"]["network_adapters"]

@@ -55,6 +55,7 @@ class _Builder:
         name: str,
         area: ar.AreaEntry | None = None,
         config_entry: MockConfigEntry | None = None,
+        name_by_user: str | None = None,
         **settings: Any,
     ) -> dr.DeviceEntry:
         """Make a device, in an area or not."""
@@ -67,6 +68,8 @@ class _Builder:
         )
         if area is not None:
             device = registry.async_update_device(device.id, area_id=area.id)
+        if name_by_user is not None:
+            device = registry.async_update_device(device.id, name_by_user=name_by_user)
         assert device is not None
         return device
 
@@ -143,8 +146,8 @@ async def test_names_repeating_their_area_or_device(
     # "Hallway" is not the area "Hall", word for word.
     build.entity("light.hallway", original_name="Hallway light", area_id=hall.id)
 
-    # A device named after its room.
-    build.device("Kitchen speaker", kitchen)
+    # A device the person named after its room.
+    build.device("Speaker", kitchen, name_by_user="Kitchen speaker")
 
     # The person named the entity with the device in it again.
     lamp = build.device("Desk lamp", desk)
@@ -356,3 +359,52 @@ def test_every_guide_line_is_there_once() -> None:
             if line.get("write", "").startswith(starts_with)
         ]
         assert len(matches) == 1, (topic, starts_with)
+
+
+async def test_names_nobody_chose_are_left_alone(
+    hass_admin_user: MockUser, call: CallTool, build: _Builder
+) -> None:
+    """Test names an integration gives by itself are never a finding."""
+    kitchen = build.area("Kitchen")
+
+    # The integration named the device after the room it was set up in.
+    sensor = build.device("Kitchen sensor", kitchen)
+    # Its entities, named by the integration, translated or not.
+    build.entity(
+        "sensor.kitchen_sensor_temperature",
+        sensor,
+        original_name="Kitchen sensor temperature",
+    )
+    build.entity("sensor.kitchen_humidity", sensor, original_name="Kitchen humidity")
+    # An older integration naming its entity in full.
+    build.entity(
+        "sensor.kitchen_sensor_energy",
+        sensor,
+        has_entity_name=False,
+        original_name="Kitchen sensor energy",
+    )
+    # The name set is the integration's own, copied.
+    build.entity(
+        "sensor.kitchen_sensor_power",
+        sensor,
+        original_name="Kitchen power",
+        name="Kitchen power",
+    )
+    # The person named the device the way the integration does.
+    build.device("Kitchen lamp", kitchen, name_by_user="Kitchen lamp")
+
+    result = await call(_NAME, hass_admin_user, kind="name_repeats")
+
+    assert not result.error
+    assert result.data["findings"] == []
+
+    # A name the person sets is judged again.
+    er.async_get(build.hass).async_update_entity(
+        "sensor.kitchen_humidity", name="Kitchen wetness"
+    )
+
+    result = await call(_NAME, hass_admin_user, kind="name_repeats")
+
+    assert [row["entity_id"] for row in result.data["findings"]] == [
+        "sensor.kitchen_humidity"
+    ]

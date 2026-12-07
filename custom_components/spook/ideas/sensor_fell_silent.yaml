@@ -4,6 +4,7 @@ title: Hear when a temperature sensor stops reporting
 summary: >-
   A notification when a temperature sensor has not reported anything for
   three hours, which is how a battery sensor dies quietly.
+icon: mdi:access-point-network-off
 kind: automation
 spook:
   - spook.stale

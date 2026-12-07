@@ -21,7 +21,6 @@ import asyncio
 from contextlib import suppress
 from copy import deepcopy
 from dataclasses import dataclass
-import inspect
 import json
 from pathlib import PurePath
 import time
@@ -30,23 +29,13 @@ from typing import TYPE_CHECKING, Any, Final
 import probatio
 
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
-from homeassistant.components.automation.config import (
-    async_validate_config_item as async_validate_automation,
-)
 from homeassistant.components.blueprint import (
     CONF_USE_BLUEPRINT,
     DOMAIN as BLUEPRINT_DOMAIN,
     is_blueprint_instance_config,
 )
-from homeassistant.components.config.automation import EditAutomationConfigView
-from homeassistant.components.config.scene import EditSceneConfigView
-from homeassistant.components.config.script import EditScriptConfigView
-from homeassistant.components.config.view import BaseEditConfigView
 from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
-from homeassistant.components.script.config import (
-    async_validate_config_item as async_validate_script,
-)
 from homeassistant.config import (
     AUTOMATION_CONFIG_PATH,
     SCENE_CONFIG_PATH,
@@ -57,11 +46,7 @@ from homeassistant.config import (
 from homeassistant.const import CONF_ID, CONF_PATH, SERVICE_RELOAD, STATE_UNAVAILABLE
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, split_entity_id
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import (
-    config_validation as cv,
-    entity_registry as er,
-    issue_registry as ir,
-)
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.json import JSONEncoder
 from homeassistant.util import slugify
@@ -69,16 +54,7 @@ from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import dump
 
-# Home Assistant Core 2027.1 renamed the scene editor's schema, and made it
-# turn down a platform config or a list of scenes. Before, it is the scene
-# platform schema itself. Can go once Spook requires Core 2027.1 or later.
-try:
-    from homeassistant.components.config.scene import SCENE_SCHEMA
-except ImportError:
-    from homeassistant.components.config.scene import (
-        PLATFORM_SCHEMA as SCENE_SCHEMA,
-    )
-
+from .config_views import async_validate_config, editor_view
 from .core_compat import async_set_raw_blueprint_inputs
 from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
@@ -87,6 +63,7 @@ from .trace_errors import safe_error_message
 from .usage_finding import async_find_usages, reference_types_for
 
 if TYPE_CHECKING:
+    from homeassistant.components.config.view import BaseEditConfigView
     from homeassistant.core import Context, HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
@@ -102,7 +79,6 @@ SAVE_ANYWAY_DESCRIPTION: Final = (
 _BEFORE_CHARACTERS: Final = 20_000
 
 _WRITING: HassKey[asyncio.Lock] = HassKey("spook_config_writing")
-_VIEWS: HassKey[dict[str, BaseEditConfigView[Any]]] = HassKey("spook_config_views")
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,70 +148,9 @@ def writing(hass: HomeAssistant) -> asyncio.Lock:
     return hass.data.setdefault(_WRITING, asyncio.Lock())
 
 
-def registered_view(hass: HomeAssistant, kind: Kind) -> BaseEditConfigView[Any] | None:
-    """Return the view the config integration registered for this kind.
-
-    Home Assistant keeps no reference to it but the route it serves: its
-    handler is a closure over the view. Read with `inspect`, which is what
-    reading a closure is for, and only taken when it is the editor's view.
-    """
-    if (http := getattr(hass, "http", None)) is None:
-        return None
-
-    url = f"/api/config/{kind.domain}/config/{{config_key}}"
-    for route in http.app.router.routes():
-        if route.method != "POST" or route.resource is None:
-            continue
-        if route.resource.canonical != url:
-            continue
-        with suppress(TypeError):
-            view = inspect.getclosurevars(route.handler).nonlocals.get("view")
-            if isinstance(view, BaseEditConfigView):
-                return view
-    return None
-
-
 def _view(hass: HomeAssistant, kind: Kind) -> BaseEditConfigView[Any]:
-    """Return the editor's view for this kind.
-
-    The one the config integration registered, so its lock is shared with
-    the editor. Without the config integration there is no editor to share
-    it with, and a view set up the way it would be does the same work.
-    """
-    if (view := registered_view(hass, kind)) is not None:
-        return view
-
-    views = hass.data.setdefault(_VIEWS, {})
-    if (view := views.get(kind.domain)) is not None:
-        return view
-
-    if kind.domain == AUTOMATION_DOMAIN:
-        view = EditAutomationConfigView(
-            AUTOMATION_DOMAIN,
-            "config",
-            AUTOMATION_CONFIG_PATH,
-            cv.string,
-            data_validator=async_validate_automation,
-        )
-    elif kind.domain == SCRIPT_DOMAIN:
-        view = EditScriptConfigView(
-            SCRIPT_DOMAIN,
-            "config",
-            SCRIPT_CONFIG_PATH,
-            cv.slug,
-            data_validator=async_validate_script,
-        )
-    else:
-        view = EditSceneConfigView(
-            SCENE_DOMAIN,
-            "config",
-            SCENE_CONFIG_PATH,
-            cv.string,
-            data_schema=SCENE_SCHEMA,
-        )
-
-    views[kind.domain] = view
-    return view
+    """Return the editor's view for this kind, its lock shared with the editor."""
+    return editor_view(hass, kind.domain)
 
 
 async def async_read(hass: HomeAssistant, kind: Kind) -> Any | ToolResult:
@@ -290,18 +205,10 @@ async def async_validate(
 ) -> str | None:
     """Return why Home Assistant would not take this, None if it would.
 
-    The checks the editor's view runs before it writes anything.
+    The checks the editor's view runs before it writes anything, the same
+    spook__check_draft holds a draft to.
     """
-    view = _view(hass, kind)
-    try:
-        view.key_schema(key)
-        if view.data_validator is not None:
-            await view.data_validator(hass, key, config)
-        elif view.data_schema is not None:
-            view.data_schema(config)
-    except (probatio.Invalid, HomeAssistantError) as err:
-        return str(err)
-    return None
+    return await async_validate_config(hass, kind.domain, key, config)
 
 
 def new_key(kind: Kind, config: dict[str, Any]) -> str | None:

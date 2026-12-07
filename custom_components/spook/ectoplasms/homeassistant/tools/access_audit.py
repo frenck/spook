@@ -14,9 +14,20 @@ from homeassistant.components.http.ban import KEY_BAN_MANAGER, KEY_LOGIN_THRESHO
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
+from ....cloud_tools import (
+    ALEXA,
+    CLOUD_INTERNALS,
+    GOOGLE,
+    cloud_exposed,
+    disable_2fa_entities,
+    entity_row,
+    get_cloud,
+    subscription,
+)
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....people_tools import user_row
 from ....sessions import async_users_who_sign_in, describe_token, is_shown, last_use
+from ....voice_tools import IN_USE, STATUS_NOTES, YAML_FILTER, assistant_status
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import RefreshToken, User
@@ -45,6 +56,12 @@ RISKS: Final[dict[str, str]] = {
     "webhook_reachable_from_internet": (
         "A webhook takes requests without anyone signing in. Whoever has its "
         "URL can set off what it does: its ID is the only secret."
+    ),
+    "google_opens_without_pin": (
+        "Google Assistant unlocks, opens or disarms this entity without "
+        "asking for the secure devices PIN: anyone who can talk to a Google "
+        "speaker, display or phone linked to this house can. "
+        "spook__update_cloud_entity_settings has it ask again."
     ),
     "user_without_mfa": (
         "Reachable from the internet with only a password: a leaked or "
@@ -78,21 +95,13 @@ def _id_prefix(webhook_id: str) -> str:
     return f"{webhook_id[: min(6, len(webhook_id) // 4)]}..."
 
 
-def _cloud(hass: HomeAssistant) -> dict[str, Any] | None:
+def _cloud(cloud: Any | None) -> dict[str, Any] | None:
     """Return what Home Assistant Cloud opens up, None if it is not loaded.
 
     Remote access is on when it is switched on and the cloud is signed in.
     Connected says whether the tunnel is up right now.
     """
-    if "cloud" not in hass.config.components:
-        return None
-
-    # Imported here: the cloud's modules need its library, which is only
-    # there once the cloud is.
-    # pylint: disable-next=import-outside-toplevel
-    from homeassistant.components.cloud.const import DATA_CLOUD  # noqa: PLC0415
-
-    if (cloud := hass.data.get(DATA_CLOUD)) is None:
+    if cloud is None:
         return None
 
     signed_in = bool(cloud.is_logged_in)
@@ -106,6 +115,90 @@ def _cloud(hass: HomeAssistant) -> dict[str, Any] | None:
         # that is as much a secret as the webhook ID itself.
         "cloudhooks": set(cloud.client.cloudhooks) if signed_in else set(),
     }
+
+
+def _voice_assistant(hass: HomeAssistant, cloud: Any, assistant: str) -> JsonObjectType:
+    """Return what an assistant of the cloud reaches: a count, or why none.
+
+    Counted the way spook__exposure_audit counts: what the exposure settings
+    allow, only for an assistant in use. One that is not reaches nothing
+    now, and says why.
+    """
+    status = assistant_status(hass, assistant)
+    if status != IN_USE:
+        return {"status": status, "exposed": None, "note": STATUS_NOTES[status]}
+
+    return {
+        "status": status,
+        "exposed": sum(
+            1
+            for state in hass.states.async_all()
+            if cloud_exposed(hass, cloud, assistant, state.entity_id)
+        ),
+    }
+
+
+def _google_serves(cloud: Any, status: str) -> bool:
+    """Return whether Google gets what it is given now.
+
+    A YAML filter only decides what it is given. Google still has to be on,
+    signed in and paid for, the same checks the cloud makes itself.
+    """
+    if status == IN_USE:
+        return True
+    return (
+        status == YAML_FILTER
+        and bool(cloud.is_logged_in)
+        and not cloud.subscription_expired
+        and bool(cloud.client.prefs.google_enabled)
+    )
+
+
+def _home_assistant_cloud(hass: HomeAssistant) -> JsonObjectType | None:
+    """Return the cloud's subscription and assistants, and who skips the PIN.
+
+    Google opens an entity without the PIN when it is exposed to it while
+    it is in use. The setting on an entity that is hidden is no way in now,
+    but listed apart, as it is one again once exposed.
+    """
+    if (cloud := get_cloud(hass)) is None:
+        return None
+
+    try:
+        google = _voice_assistant(hass, cloud, GOOGLE)
+        google["secure_devices_pin_set"] = bool(
+            cloud.client.prefs.google_secure_devices_pin
+        )
+        section: JsonObjectType = {
+            "subscription": subscription(cloud),
+            "alexa": _voice_assistant(hass, cloud, ALEXA),
+            "google_assistant": google,
+        }
+        without_pin = disable_2fa_entities(hass)
+        serves = _google_serves(cloud, google["status"])
+        reached = [
+            entity_row(hass, entity_id)
+            for entity_id in without_pin
+            if serves and cloud_exposed(hass, cloud, GOOGLE, entity_id)
+        ]
+    except CLOUD_INTERNALS as err:
+        return {"read": False, "reason": f"Could not be read: {type(err).__name__}"}
+
+    reached_ids = {row["entity_id"] for row in reached}
+    google["opens_without_pin"] = reached
+    google["disable_2fa_but_not_reached"] = [
+        entity_row(hass, entity_id)
+        for entity_id in without_pin
+        if entity_id not in reached_ids
+    ]
+    return section
+
+
+def _opens_without_pin(cloud_section: JsonObjectType | None) -> list[Any]:
+    """Return the entities Google opens without the PIN, from the cloud section."""
+    if not cloud_section or "google_assistant" not in cloud_section:
+        return []
+    return cloud_section["google_assistant"]["opens_without_pin"]
 
 
 def _addresses(hass: HomeAssistant, cloud: dict[str, Any] | None) -> JsonObjectType:
@@ -308,7 +401,7 @@ def _found(
     users: list[JsonObjectType],
     tokens: list[JsonObjectType],
 ) -> dict[str, list[Any]]:
-    """Return what runs each risk, in the order of the summary."""
+    """Return what runs each risk, apart from the ones of the cloud."""
     reachable = addresses["reachable_from_internet"]
 
     # Only who can sign in from the internet runs that risk. An account
@@ -361,7 +454,8 @@ class SpookTool(AbstractSpookTool):
         "whom. Use it when someone asks who can get in, whether the house "
         "is safe, secure or open to the internet, about remote access, "
         "webhooks, tokens or two-factor authentication, or wants a security "
-        "check. Starts with risks: a summary of what stands open, worst "
+        "check, or whether Google can unlock a door without a PIN. Starts "
+        "with risks: a summary of what stands open, worst "
         "first, each with a count and why it matters. Then per section: "
         "addresses (external and internal URL, whether the external one is "
         "HTTPS, Home Assistant Cloud remote access, and whether the house "
@@ -375,10 +469,16 @@ class SpookTool(AbstractSpookTool):
         "authentication, if any; users Home Assistant made for itself are "
         "left out); long_lived_tokens (when made and last used, stale when "
         f"not used in over {STALE_AFTER.days} days, never the token itself); "
-        "and application_credentials (which integrations have them, never "
-        "the client secret). Read only: it changes nothing and fixes "
+        "application_credentials (which integrations have them, never "
+        "the client secret); and home_assistant_cloud, when it is set up "
+        "(whether the subscription runs and until when, how many entities "
+        "Alexa and Google Assistant reach through it, and the entities "
+        "Google opens without asking for the secure devices PIN, a risk "
+        "when exposed). Read only: it changes nothing and fixes "
         "nothing. To remove a forgotten long-lived access token, use "
-        "spook__sign_out with its ID; to change a user, spook__update_user."
+        "spook__sign_out with its ID; to change a user, spook__update_user; "
+        "to have Google ask for the PIN again, "
+        "spook__update_cloud_entity_settings."
     )
     annotations = READ_ONLY
     about_people = True
@@ -395,14 +495,17 @@ class SpookTool(AbstractSpookTool):
         }
     )
 
+    # Every way in is one more thing to read: they are listed, not nested.
     @override
+    # pylint: disable-next=too-many-locals
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Read every way in, then put the worst on top."""
         limit: int = args["limit"]
 
-        cloud = _cloud(hass)
+        cloud = _cloud(get_cloud(hass))
+        cloud_section = _home_assistant_cloud(hass)
         addresses = _addresses(hass, cloud)
         ip_bans = _ip_bans(hass)
         webhooks = _webhooks(
@@ -414,9 +517,11 @@ class SpookTool(AbstractSpookTool):
         tokens = _long_lived_tokens(users_who_sign_in)
         credentials = _application_credentials(hass)
         found = _found(addresses, ip_bans, webhooks, users, tokens)
+        found["google_opens_without_pin"] = _opens_without_pin(cloud_section)
 
         data: JsonObjectType = {
-            "risks": [_risk(kind, rows) for kind, rows in found.items() if rows],
+            # In the order of RISKS, the worst first.
+            "risks": [_risk(kind, found[kind]) for kind in RISKS if found[kind]],
             "addresses": addresses,
             "ip_bans": ip_bans,
             "webhooks": {
@@ -442,6 +547,7 @@ class SpookTool(AbstractSpookTool):
                 "tokens": tokens[:limit],
             },
             "application_credentials": credentials[:limit],
+            "home_assistant_cloud": cloud_section,
         }
         if not addresses["reachable_from_internet"]:
             data["note"] = (

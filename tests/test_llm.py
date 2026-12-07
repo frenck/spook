@@ -438,6 +438,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__list_ghosts",
         "spook__explain_ghost",
         "spook__find_usages",
+        "spook__entity_usage_ranking",
         "spook__check_draft",
         "spook__migration_check",
         "spook__best_practices",
@@ -1997,25 +1998,26 @@ async def test_check_draft_reads_a_draft_gemini_wrapped(
 async def test_check_draft_refuses_what_it_cannot_read(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
-    """Test a draft that is not what it says it is gets an error, not a pass."""
-    result = await _call(
-        hass,
-        "spook__check_draft",
-        hass_admin_user,
-        kind="script",
-        config={"sequence": [{"delay": "not a duration at all"}]},
-    )
-    assert result.error
-    assert "do not validate" in result.data["error"]
+    """Test a draft that is not what it says it is is said to be invalid, not a pass.
 
-    result = await _call(
-        hass,
-        "spook__check_draft",
-        hass_admin_user,
-        kind="scene",
-        config={"entities": ["light.cinema"]},
-    )
-    assert result.error
+    What Home Assistant would not save is under invalid, and what could not
+    be looked up for it is null, with why: never an empty "nothing unknown".
+    """
+    for kind, config in (
+        ("script", {"sequence": [{"delay": "not a duration at all"}]}),
+        ("scene", {"entities": ["light.cinema"]}),
+    ):
+        result = await _call(
+            hass, "spook__check_draft", hass_admin_user, kind=kind, config=config
+        )
+
+        assert not result.error, result.data
+        assert result.data["clean"] is False
+        assert result.data["invalid"].startswith(
+            f"Home Assistant does not take this {kind}: "
+        )
+        assert result.data["unknown"] is None
+        assert result.data["unknown_not_checked"]
 
 
 @pytest.mark.usefixtures("automation_issue")

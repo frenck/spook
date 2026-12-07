@@ -4,6 +4,7 @@ title: A weekly list of batteries running low
 summary: >-
   Once a week, one notification with every battery below 20 percent, and
   none at all when they are fine.
+icon: mdi:battery-alert
 kind: automation
 spook:
   - spook.cron

@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 
 import aiohttp
 
-from custom_components.spook import iconify
+from custom_components.spook import iconify, iconify_words
 from custom_components.spook.ectoplasms.spook.tools import add_icon, search_iconify
 from custom_components.spook.ectoplasms.spook.websocket import (
     iconify_icon,
@@ -584,9 +584,7 @@ async def test_an_agent_searches_iconify(
     """Names it can hand to spook__add_icon, each with set and licence."""
     api.get(f"{API}/search", json=_search_answer(["lucide:heater"]))
 
-    result = await search_iconify.SpookTool()._async_run(  # noqa: SLF001
-        hass, {"query": "heater"}, MagicMock()
-    )
+    result = await _agent_search(hass, query="heater")
 
     assert result.data["icons"] == [
         {"icon": "lucide:heater", "set": "Lucide", "license": "ISC"}
@@ -616,3 +614,114 @@ async def test_an_agent_gives_one_drawing(hass: HomeAssistant, folder: Path) -> 
 
     assert "one of them" in result.data["error"]
     assert not _files_in(folder)
+
+
+# Logo sets, by Iconify's category and by prefix.
+_WITH_BRANDS = {
+    **COLLECTIONS,
+    "simple-icons": {**_LUCIDE, "name": "Simple Icons", "category": "Brands / Social"},
+    "devicon-plain": {**_LUCIDE, "name": "Devicon Plain", "category": "Programming"},
+    "fa6-brands": {**_LUCIDE, "name": "Font Awesome Brands", "category": None},
+}
+
+
+async def _agent_search(hass: HomeAssistant, **args: Any) -> Any:
+    """Return what the agent tool answers, after its schema."""
+    return await search_iconify.SpookTool()._async_run(  # noqa: SLF001
+        hass, search_iconify.SpookTool.parameters(args), MagicMock()
+    )
+
+
+async def test_an_agent_search_leaves_out_logo_sets(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test logo sets, where "fire" finds Firefox, are searched only when asked."""
+    aioclient_mock.get(f"{API}/collections", json=_WITH_BRANDS)
+    aioclient_mock.get(
+        f"{API}/search", json=_search_answer([f"lucide:flame-{n}" for n in range(9)])
+    )
+
+    await _agent_search(hass, query="fire")
+    await _agent_search(hass, query="fire", include_brands=True)
+    await _agent_search(hass, query="fire", sets=["simple-icons"])
+
+    by_default, with_brands, named = (
+        call[1].query["prefixes"] for call in _calls_to(aioclient_mock, "/search")
+    )
+    assert by_default == "lucide,mdi,odd"
+    assert with_brands == "devicon-plain,fa6-brands,lucide,mdi,odd,simple-icons"
+    assert named == "simple-icons"
+
+
+async def test_the_panel_still_searches_every_set(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The panel shows what it finds, logo sets too: a person picks there."""
+    aioclient_mock.get(f"{API}/collections", json=_WITH_BRANDS)
+    aioclient_mock.get(f"{API}/search", json=_search_answer([]))
+
+    await iconify.async_search(hass, "fire")
+
+    assert (
+        "simple-icons" in _calls_to(aioclient_mock, "/search")[0][1].query["prefixes"]
+    )
+
+
+async def test_an_agent_search_of_little_tries_each_word(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test each word is searched when the whole finds little, the last first."""
+    aioclient_mock.get(f"{API}/collections", json=COLLECTIONS)
+    aioclient_mock.get(
+        f"{API}/search", params={"query": "Pellet stove"}, json=_search_answer([])
+    )
+    aioclient_mock.get(
+        f"{API}/search",
+        params={"query": "stove"},
+        json=_search_answer(["mdi:stove", "lucide:heater"]),
+    )
+    aioclient_mock.get(
+        f"{API}/search",
+        params={"query": "pellet"},
+        json=_search_answer(["mdi:grain", "mdi:stove"]),
+    )
+
+    result = await _agent_search(hass, query="Pellet stove")
+
+    assert [(row["icon"], row["found_by"]) for row in result.data["icons"]] == [
+        ("mdi:stove", "stove"),
+        ("lucide:heater", "stove"),
+        ("mdi:grain", "pellet"),
+    ]
+    assert result.data["searched"] == {"Pellet stove": 0, "stove": 2, "pellet": 2}
+    assert "each word" in result.data["searched_note"]
+
+
+async def test_an_agent_search_that_finds_plenty_asks_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Enough for the whole query: no word is searched on its own."""
+    aioclient_mock.get(f"{API}/collections", json=COLLECTIONS)
+    plenty = [f"lucide:heater-{number}" for number in range(iconify_words.FEW)]
+    aioclient_mock.get(f"{API}/search", json=_search_answer(plenty))
+
+    result = await _agent_search(hass, query="space heater")
+
+    assert len(_calls_to(aioclient_mock, "/search")) == 1
+    assert "searched" not in result.data
+    assert all("found_by" not in row for row in result.data["icons"])
+
+
+def test_the_words_to_try_most_telling_first() -> None:
+    """The last word is the thing, the rest says which kind; filler is left out."""
+    assert iconify_words.words_to_try("pellet stove") == ["stove", "pellet"]
+    assert iconify_words.words_to_try("icon of a washing machine") == [
+        "machine",
+        "washing",
+    ]
+    assert not iconify_words.words_to_try("stove")
+    assert not iconify_words.words_to_try("fan fan")
+    assert not iconify_words.words_to_try("the icon")
+
+    # One word left once the filler is out: the whole query had more.
+    assert iconify_words.words_to_try("icon of a heater") == ["heater"]

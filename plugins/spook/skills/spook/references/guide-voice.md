@@ -6,7 +6,7 @@ What a voice assistant can reach and what it is exposed to by itself, the names 
 
 Documentation: https://www.home-assistant.io/voice_control/ and https://www.home-assistant.io/voice_control/best_practices/ and https://www.home-assistant.io/voice_control/voice_remote_expose_devices/
 
-Spook's tools for this: `spook__exposure_audit`, `spook__set_exposure`, `spook__test_sentence`, `spook__list_pipelines`, `spook__create_pipeline`, `spook__update_pipeline`, `spook__set_preferred_pipeline`, `spook__pipeline_runs`, `spook__assistant_setup_check`.
+Spook's tools for this: `spook__exposure_audit`, `spook__set_exposure`, `spook__test_sentence`, `spook__list_pipelines`, `spook__create_pipeline`, `spook__update_pipeline`, `spook__set_preferred_pipeline`, `spook__pipeline_runs`, `spook__assistant_setup_check`, `spook__list_conversation_agents`, `spook__update_conversation_agent`.
 
 See also: [Naming](guide-naming.md), [Scripts](guide-scripts.md), [Notifications and speech](guide-notifications.md).
 
@@ -83,3 +83,11 @@ See also: [Naming](guide-naming.md), [Scripts](guide-scripts.md), [Notifications
   **Why:** A voice request has no user of its own. Home Assistant then refuses that agent all of its APIs, so it fails on every voice device and only works in the app for an administrator.
 
   Documentation: https://www.home-assistant.io/voice_control/voice_remote_local_assistant/#letting-an-assistant-act-as-a-user
+
+- **Write:** Read how an AI agent is set up with spook__list_conversation_agents before tuning it: its prompt, model, the APIs it may use and the pipelines it runs in. Change one with spook__update_conversation_agent, and show the person the preview first.
+
+  **Not:** Giving an agent more APIs, or a new prompt, without the person seeing what changes.
+
+  **Why:** The prompt and the APIs decide what that assistant says and what it may do in the house, for everyone who talks to it. An agent of a voice pipeline with an API for administrators only fails on every voice device.
+
+  Documentation: https://www.home-assistant.io/integrations/openai_conversation/

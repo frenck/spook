@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
+import re
 from string import Formatter
 from typing import TYPE_CHECKING, Any, Final
 
@@ -74,6 +75,14 @@ _KEPT_BY_REGISTRY_ID: Final = (
 # strips the device name from the names of older integrations.
 _SEPARATORS: Final = " -:"
 
+#: Why an entity name leaves the area and the device out, in the words of
+#: the naming guide (`guides/naming.yaml`). A test holds the two the same.
+NAMING_GUIDE_WHY: Final = (
+    "The device carries the name of the device and the area carries the "
+    "place. Home Assistant puts them together where that helps, and leaves "
+    "them out where the room is already clear."
+)
+
 
 class RenameError(ValueError):
     """A plan that cannot be carried out, with why."""
@@ -94,6 +103,9 @@ class Rename:
     shown: str | None = None
     new_entity_id: str | None = None
     notes: list[str] = field(default_factory=list)
+    #: What the stored name repeats that Home Assistant shows already:
+    #: "area", "device", or both.
+    repeats: list[str] = field(default_factory=list)
 
     @property
     def entity_id(self) -> str:
@@ -232,6 +244,48 @@ def plan_name(hass: HomeAssistant, rename: Rename, asked: str | None) -> None:
             f"Home Assistant puts the device name ({device_name}) in front of "
             f"the name of an entity on it, so it is shown as {rename.shown!r}. "
             "For another name in front, rename the device."
+        )
+
+    if rename.name is not None:
+        _note_repeats(hass, rename, rename.name, device_name)
+
+
+def _names(name: str, part: str) -> bool:
+    """Return whether a name holds a part as whole words, in any case.
+
+    "Kitchen" is in "Kitchen temperature", not in "Kitchenette lamp".
+    """
+    return (
+        re.search(rf"(?<!\w){re.escape(part)}(?!\w)", name, re.IGNORECASE) is not None
+    )
+
+
+@callback
+def _note_repeats(
+    hass: HomeAssistant, rename: Rename, name: str, device_name: str | None
+) -> None:
+    """Note a stored name that holds the area or the device name.
+
+    The naming guide says to leave both out. The rename still goes ahead:
+    it is the person's name, and only a warning in the preview.
+    """
+    area_name = None
+    if (area_id := _area_id_of(hass, rename.entry)) is not None and (
+        area := ar.async_get(hass).async_get_area(area_id)
+    ) is not None:
+        area_name = area.name
+
+    if area_name and _names(name, area_name):
+        rename.repeats.append("area")
+        rename.notes.append(
+            f"The name holds the area ({area_name}), which Home Assistant "
+            "shows already. Leave it out: the naming guide says why."
+        )
+    if device_name and _names(name, device_name):
+        rename.repeats.append("device")
+        rename.notes.append(
+            f"The name holds the device name ({device_name}), which Home "
+            "Assistant shows already. Leave it out: the naming guide says why."
         )
 
 
@@ -621,6 +675,17 @@ def finish_plan(planned: list[Rename], most: int) -> Plan:
         for entity_ids in by_shown.values()
         if len(entity_ids) > 1
     ]
+
+    for repeated, what in (("area", "the area"), ("device", "the device name")):
+        if entity_ids := [
+            rename.entity_id for rename in plan.renames if repeated in rename.repeats
+        ]:
+            plan.warnings.append(
+                f"The names of {', '.join(entity_ids)} would hold {what}, "
+                "which the naming guide (spook__best_practices, topic "
+                f"naming) says to leave out: {NAMING_GUIDE_WHY} A warning "
+                "only: the renames go ahead when the person wants them so."
+            )
     return plan
 
 

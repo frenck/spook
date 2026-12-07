@@ -9,7 +9,8 @@ import probatio
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import DOMAIN
-from ....iconify import IconifyError, async_get_sets, async_search
+from ....iconify import IconifyError, async_get_sets
+from ....iconify_words import async_search_with_words
 from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -30,7 +31,12 @@ class SpookTool(AbstractSpookTool):
         "to the user's own icons with spook__add_icon. Use it when someone "
         "wants an icon that spook__search_icons does not find, or asks for "
         "one from a set like Lucide, Tabler or Phosphor. Colour and emoji "
-        "sets are left out: Home Assistant draws an icon in one color. Gives "
+        "sets are left out: Home Assistant draws an icon in one color. Logo "
+        "sets of brands, like Simple Icons or Devicon, are left out too, "
+        "unless include_brands is set or the set is named in sets: 'fire' "
+        "would find Firefox. A query of more words that finds little, like "
+        "'pellet stove', is searched word by word too, the last word first, "
+        "and each icon says which word found it. Gives "
         "names like 'lucide:heater', each with its set and licence. What is "
         "searched for goes to Iconify, on the internet. Nothing is saved: "
         "show the user a few, and add the one they pick."
@@ -49,6 +55,14 @@ class SpookTool(AbstractSpookTool):
                 "sets",
                 description=("Only these sets, by prefix, like ['lucide', 'tabler']."),
             ): [str],
+            probatio.Optional(
+                "include_brands",
+                description=(
+                    "Also search the logo sets of brands, apps and "
+                    "programming languages. Only when a logo is wanted."
+                ),
+                default=False,
+            ): bool,
         }
     )
 
@@ -63,24 +77,36 @@ class SpookTool(AbstractSpookTool):
 
         try:
             sets = await async_get_sets(hass)
-            found = await async_search(hass, query, prefixes=args.get("sets"))
+            found = await async_search_with_words(
+                hass,
+                query,
+                prefixes=args.get("sets"),
+                include_brands=args["include_brands"],
+            )
         except IconifyError as err:
             return error(f"{err} Try again later.")
 
-        return ToolResult(
-            data={
-                "icons": [
-                    {
-                        "icon": icon,
-                        "set": found_set.name,
-                        "license": found_set.license,
-                    }
-                    for icon in found.icons
-                    if (found_set := sets.get(icon.partition(":")[0]))
-                ],
-                "note": (
-                    "Not the user's icons yet. Add one with spook__add_icon, "
-                    "its name as iconify."
-                ),
-            }
-        )
+        icons: list[dict[str, Any]] = []
+        for icon, found_by in found.found_by.items():
+            if (found_set := sets.get(icon.partition(":")[0])) is None:
+                continue
+            row = {"icon": icon, "set": found_set.name, "license": found_set.license}
+            if found_by != query:
+                row["found_by"] = found_by
+            icons.append(row)
+
+        data: dict[str, Any] = {
+            "icons": icons,
+            "note": (
+                "Not the user's icons yet. Add one with spook__add_icon, "
+                "its name as iconify."
+            ),
+        }
+        if len(found.matched) > 1:
+            data["searched"] = found.matched
+            data["searched_note"] = (
+                f"{query!r} found little, so each word was searched too. "
+                "searched says how many icons each found; an icon with "
+                "found_by was found by that word alone."
+            )
+        return ToolResult(data=data)

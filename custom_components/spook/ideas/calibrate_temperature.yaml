@@ -4,6 +4,7 @@ title: Correct a temperature sensor that reads off
 summary: >-
   Two temperature sensors in one area that disagree: one of them reads off.
   A calibration helper shows it corrected, with an offset.
+icon: mdi:thermometer-check
 kind: helper
 spook:
   - spook_calibration

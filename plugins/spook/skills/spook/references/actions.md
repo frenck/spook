@@ -148,7 +148,9 @@ Documentation: https://spook.boo/backup#purge-backups
 
 ### `blueprint.import`: Import blueprint
 
-Imports a blueprint from a URL, like a GitHub link or a forum post, and saves it with your blueprints.
+Imports a blueprint from a URL, like a GitHub link or a forum post, and saves it with your blueprints. Responds with where it was saved.
+
+Response: on request.
 
 Data:
 
@@ -2865,7 +2867,7 @@ Data:
 
 - `title` (required, text): The title of the issue.
 - `description` (required, text): The description of the issue. Supports Markdown.
-- `issue_id` (optional, text): The issue can have an identifier, which allows you to cancel it later with that ID if needed. It also prevents duplicate issues to be created. If not provided, a random ID will be generated.
+- `issue_id` (optional, text): The issue can have an identifier, which allows you to cancel it later with that ID if needed. It also prevents duplicate issues to be created. If not provided, a random ID will be generated. Spook stores it with "user_" in front: "battery_low" becomes "user_battery_low", which is what List issues shows. Remove issue takes it without that "user_".
 - `domain` (optional, text): The integration whose logo the repair shows. Leave it out for Spook's. Use "homeassistant" for the Home Assistant logo, or the domain of an integration, like "hue", "zwave_js" or "mqtt", for its logo.
 - `severity` (optional, one of `warning`, `error`, `critical`): The severity of the issue. This will be used to determine the priority of the issue. If not set, "warning" will be used.
 - `persistent` (optional, boolean): If the issue should be persistent, which means it will survive restarts of Home Assistant. By default, issues are not persistent.
@@ -2902,7 +2904,7 @@ Removes a manually created Home Assistant repairs issue. This action can only re
 
 Data:
 
-- `issue_id` (required, text): The issue ID to remove.
+- `issue_id` (required, text): The issue ID given to Create issue, without the "user_" Spook puts in front of it. List issues shows it with that "user_".
 
 Documentation: https://spook.boo/repairs#remove-issue
 

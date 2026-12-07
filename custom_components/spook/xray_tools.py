@@ -11,6 +11,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
+import probatio
+
 from homeassistant.core import callback
 
 from .template_doubt import (
@@ -44,6 +46,18 @@ if TYPE_CHECKING:
     from .xray import Model
     from .xray_energy import EnergyMap
     from .xray_links.link import Link, Signal
+
+# The floor and room an X-ray tool can be narrowed to.
+PLACE_FILTER: Final[dict[Any, Any]] = {
+    probatio.Optional(
+        "floor",
+        description="Only this floor: its floor ID or name.",
+    ): str,
+    probatio.Optional(
+        "area",
+        description="Only this room: its area ID or name.",
+    ): str,
+}
 
 THING_DESCRIPTION = (
     "The device: its device ID, its name, or the ID of one of its entities."

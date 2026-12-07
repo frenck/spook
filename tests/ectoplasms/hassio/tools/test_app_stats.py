@@ -54,6 +54,7 @@ async def test_heaviest_first(
             "network_sent": "512 B",
             "disk_read": "10.0 MiB",
             "disk_written": "0 B",
+            "disk_used": "2.0 GiB",
         },
         {
             "slug": "core_mosquitto",
@@ -66,6 +67,7 @@ async def test_heaviest_first(
             "network_sent": "512 B",
             "disk_read": "10.0 MiB",
             "disk_written": "0 B",
+            "disk_used": "1.0 MiB",
         },
     ]
     # One that could not be read is listed, not dropped.
@@ -211,3 +213,58 @@ async def test_host_network_not_checked_is_not_a_zero(
     assert matter["network_sent"] is None
     assert "could not be checked" in matter["network_not_measured"]
     assert matter["memory_used"] == "200.0 MiB"
+
+
+async def test_disk_reads_nothing_counted_is_not_measured(
+    hass_admin_user: MockUser, call: CallTool, supervisor: Supervisor
+) -> None:
+    """Test no disk reads nor writes counted at all is no 0 B.
+
+    The Supervisor counts them the way only older systems label them, and
+    says zero on the others.
+    """
+    supervisor.installed = {
+        "core_mosquitto": installed_app("core_mosquitto", "Mosquitto broker"),
+    }
+    supervisor.stats = {
+        "core_mosquitto": stats(50 * 1024**2, blk_read=0, blk_write=0),
+    }
+
+    result = await call(_NAME, hass_admin_user)
+
+    (mosquitto,) = result.data["apps"]
+    assert mosquitto["disk_read"] is None
+    assert mosquitto["disk_written"] is None
+    assert "not measured" in mosquitto["disk_io_not_measured"]
+
+
+async def test_disk_used_of_an_app_without_folders(
+    hass_admin_user: MockUser, call: CallTool, supervisor: Supervisor
+) -> None:
+    """Test an app the storage breakdown does not list has empty folders: 0 B."""
+    supervisor.installed = {
+        "core_ssh": installed_app("core_ssh", "Terminal & SSH"),
+    }
+    supervisor.stats = {"core_ssh": stats(20 * 1024**2)}
+
+    result = await call(_NAME, hass_admin_user)
+
+    (ssh,) = result.data["apps"]
+    assert ssh["disk_used"] == "0 B"
+    assert "disk_used_not_measured" not in ssh
+
+
+async def test_disk_used_unknown_is_not_a_zero(
+    hass_admin_user: MockUser, call: CallTool, running: Supervisor
+) -> None:
+    """Test a storage breakdown the Supervisor could not give is said, not 0 B."""
+    running.disk_usage = SupervisorError("Can't read disk usage")
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error
+    for app in result.data["apps"]:
+        assert app["disk_used"] is None
+        assert "Can't read disk usage" in app["disk_used_not_measured"]
+        # The rest is still read.
+        assert app["memory_used"]

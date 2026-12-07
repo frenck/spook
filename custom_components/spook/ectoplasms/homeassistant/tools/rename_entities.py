@@ -198,8 +198,8 @@ class SpookTool(AbstractSpookTool):
     title = "Rename entities"
     description = (
         "Rename many entities in one go: the names people see, from a list "
-        "of renames or from a rule like '{area} {what}' for the entities of "
-        "an area, floor, device, domain or label. Use it when someone wants "
+        "of renames or from a rule like '{device} {what}' for the entities "
+        "of an area, floor, device, domain or label. Use it when someone wants "
         "to rename, tidy up or clean up entity names, give them consistent "
         "naming, give the devices of a room the same format, fix ugly or "
         "long names, or rename what came with a new device. For what one "
@@ -209,7 +209,9 @@ class SpookTool(AbstractSpookTool):
         "Names are safe: only the name changes. Home Assistant shows an "
         "entity on a device as the device name, then its own name, so a "
         "name that starts with the device name is stored without it, and "
-        "the preview says what is shown. A name the integration gives "
+        "the preview says what is shown. A name that holds the area or the "
+        "device name gets a warning in the preview, with the naming guide's "
+        "reason: Home Assistant shows those already. A name the integration gives "
         "already clears the name set on it, rather than copying it. Entity "
         "IDs are the person's: they change only when asked, with "
         "new_entity_id or entity_ids_too. For each, the preview lists the "
@@ -318,7 +320,7 @@ class SpookTool(AbstractSpookTool):
                         "name_format",
                         description=(
                             "The name to show, with placeholders, like "
-                            f"'{{area}} {{what}}'. {_PLACEHOLDER_LIST}. An "
+                            f"'{{device}} {{what}}'. {_PLACEHOLDER_LIST}. An "
                             "entity without the area, floor or device the "
                             "format uses is skipped, and said so."
                         ),

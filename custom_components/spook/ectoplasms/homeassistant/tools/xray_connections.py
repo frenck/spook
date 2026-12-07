@@ -18,6 +18,7 @@ from ....xray_tools import (
     MEASURED_DESCRIPTION,
     NETWORKS_DESCRIPTION,
     NODE_DESCRIPTION,
+    PLACE_FILTER,
     device_row,
 )
 
@@ -27,6 +28,8 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
     from ....xray import Model
+
+BLUETOOTH_DOMAIN: Final = "bluetooth"
 
 _DEFAULT_LIMIT: Final = 10
 _MAX_LIMIT: Final = 50
@@ -185,6 +188,53 @@ def _network(summary: dict[str, Any]) -> JsonObjectType:
     }
 
 
+def _bluetooth_heard(hass: HomeAssistant) -> int | None:
+    """Return how many addresses Home Assistant's Bluetooth hears, None if not known."""
+    if BLUETOOTH_DOMAIN not in hass.config.components:
+        return None
+
+    # Imported here: a home without Bluetooth never loads it for Spook.
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components import bluetooth  # noqa: PLC0415
+
+    try:
+        return len(
+            list(bluetooth.async_discovered_service_info(hass, connectable=False))
+        )
+    except AttributeError, KeyError, TypeError, RuntimeError:
+        return None
+
+
+def _no_bluetooth_devices(network: JsonObjectType, heard: int | None) -> None:
+    """Turn a Bluetooth network of no devices into not known, when it may be.
+
+    A device counts when Home Assistant has it by its Bluetooth address.
+    One whose integration keeps the address elsewhere is heard and never
+    counted, so none counted while the scanners hear addresses is not
+    known to be none.
+    """
+    if heard == 0:
+        return
+
+    network["devices"] = None
+    network["weak"] = None
+    network["rated"] = None
+    if heard is None:
+        network["devices_not_known"] = (
+            "No device was matched to what the Bluetooth scanners hear, and "
+            "how much they hear could not be read: whether there are none "
+            "is not known."
+        )
+        return
+    network["devices_not_known"] = (
+        f"The Bluetooth scanners hear {heard} addresses right now, and none "
+        "is a device Home Assistant has by its Bluetooth address. Phones and "
+        "devices of the neighbours are heard too, and a device whose "
+        "integration does not register its Bluetooth address is never "
+        "matched: whether none of the devices use Bluetooth is not known."
+    )
+
+
 def _data(model: Model, found: dict[str, Any], limit: int) -> JsonObjectType:
     """Return what the tool says of an answer, each list cut to the limit."""
     nodes = {node["key"]: node for node in found["nodes"]}
@@ -289,20 +339,16 @@ class SpookTool(AbstractSpookTool):
         "how they work, never a problem. "
         f"{NODE_DESCRIPTION} `home` says a node is where its network reaches "
         "Home Assistant, like a Thread border router. "
+        "A Bluetooth network of the whole home with no device matched while "
+        "the scanners hear addresses has devices null with "
+        "`devices_not_known`: never say there are no Bluetooth devices then. "
         f"{MEASURED_DESCRIPTION} {NETWORKS_DESCRIPTION} A strength is a "
         "hint, never a promise: say 'may drop out', not 'broken'."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
         {
-            probatio.Optional(
-                "floor",
-                description="Only this floor: its floor ID or name.",
-            ): str,
-            probatio.Optional(
-                "area",
-                description="Only this room: its area ID or name.",
-            ): str,
+            **PLACE_FILTER,
             probatio.Optional(
                 "limit",
                 description=(
@@ -336,6 +382,13 @@ class SpookTool(AbstractSpookTool):
             return error("That floor or room is not there any more.")
 
         data = _data(model, found, args["limit"])
+
+        # Only of the whole home: a room without a Bluetooth device is plain.
+        if floor_id is None and area_id is None:
+            for network in data["networks"]:
+                if network["protocol"] == BLUETOOTH_DOMAIN and not network["devices"]:
+                    _no_bluetooth_devices(network, _bluetooth_heard(hass))
+
         if floor_id is not None:
             data["leaves"] = {
                 where: _crossing(model, found[where], where) for where in _ELSEWHERE

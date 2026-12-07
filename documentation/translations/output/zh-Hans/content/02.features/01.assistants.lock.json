@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "f92dcff3504a807e",
-      "source": "939062e7a2cec7c9",
+      "hash": "97088b5185618a7c",
+      "source": "9d2db2c121473434",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -87,7 +87,7 @@
         "optional": "可选",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-07"
     },
     {
@@ -103,8 +103,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "d5a33cade24fc991",
-      "source": "8b3bbd77ae6e6620",
+      "hash": "ce4ec88d1f8471e0",
+      "source": "b81aa986eb28c351",
       "glossary": {
         "area": "区域",
         "attribute": "属性",
@@ -131,8 +131,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "616519df3e13c580",
-      "source": "1c5d0d943bbf4ce0",
+      "hash": "6b88101f69e4cf08",
+      "source": "a4d0c5cb65be3cc1",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
@@ -142,6 +142,7 @@
         "device": "设备",
         "entity": "实体",
         "entity ID": "实体标识符",
+        "icon": "图标",
         "repair": "修复",
         "restart": "重启",
         "scene": "场景",
@@ -151,7 +152,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "helpers",
@@ -252,27 +253,29 @@
     },
     {
       "id": "people-users-and-zones",
-      "hash": "caeb379ebecb2b89",
-      "source": "06e1fea1bbd6805c",
+      "hash": "6a0dd3a1e0e8a049",
+      "source": "91a42468d456039a",
       "glossary": {
         "device": "设备",
         "user": "用户",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "voice",
-      "hash": "e1715c986205ee77",
-      "source": "08bc37840f96837b",
+      "hash": "8980bae846f5299b",
+      "source": "79d6976763470bb2",
       "glossary": {
         "cover": "卷帘",
         "device": "设备",
+        "entity": "实体",
+        "state": "状态",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "to-do-lists",
@@ -296,8 +299,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "629d4bb12e36ab93",
-      "source": "b2c9fe89a4470e41",
+      "hash": "b66dc3d5f899e5b0",
+      "source": "791be0005f2a50c2",
       "glossary": {
         "Statistics": "统计列表",
         "Settings": "设置",
@@ -314,7 +317,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "radios",

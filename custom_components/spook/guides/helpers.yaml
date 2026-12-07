@@ -22,7 +22,8 @@ lines:
       a value worked out from other entities. Ask spook__suggest_helper for
       the one that fits, and spook__list_helpers whether it exists already.
     not: >-
-      A helper for every automation. Most need none.
+      A helper for every automation. Most need none: for:, trigger ids,
+      choose, wait_for_trigger and variables keep it inside the automation.
     why: >-
       A helper is one more thing to name and keep. It earns its place when it
       carries state, or a setting.

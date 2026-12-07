@@ -22,7 +22,17 @@ can show the same ones. A file holds:
   role does too, and an entity that is not in it does not count.
   `not_named` lists whole words that say an entity is no such thing, by
   its name, device, entity ID, area or floor, like a moisture sensor in the
-  garden: that one tells rain, not a leak.
+  garden: that one tells rain, not a leak. `of_the_building` leaves out
+  what sits on an appliance or a car: the door of a dishwasher is no door
+  of the house.
+- `icon`: the icon an automation made from it gets.
+- `covered_when_watching`: whole words in the entity ID of what another
+  automation triggers on, or the type of the event it waits for, that say
+  it does what the idea does already, by another way. Like the operation
+  state of a washing machine, for an idea that reads its power use.
+- `own_counters`: the role whose device may count its own maintenance, like
+  the hours a vacuum's filter has left. When it does, those counters are
+  used in place of a fixed interval.
 - `draft` for an automation or script, or `helper` with its `domain` and
   `options` for a helper. `${role}` in it is filled in with the entity ID of
   that role, or the list of them; `${role.name}` with its name, without a
@@ -59,6 +69,7 @@ from homeassistant.util import slugify
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
+from .device_kinds import is_not_of_the_building
 from .energy_tools import ENERGY_DOMAIN
 from .house_matching import (
     Wanted,
@@ -92,6 +103,10 @@ LEFT_OUT: Final = "left_out"
 # What sends a notification when no phone has the companion app: the
 # notification in Home Assistant's own sidebar, which every house has.
 FALLBACK_NOTIFY: Final = "persistent_notification.create"
+
+# What a draft for the companion app sends to take its notification back.
+_CLEAR_NOTIFICATION: Final = "clear_notification"
+
 _MOBILE_APP_PREFIX: Final = "mobile_app_"
 
 # Where the companion app keeps the name of the phone, which names its
@@ -116,6 +131,7 @@ _NEED_SCHEMA: Final = probatio.Schema(
         probatio.Optional("holding", default=[]): [str],
         probatio.Optional("by_device_class", default=False): bool,
         probatio.Optional("not_named", default=[]): [str],
+        probatio.Optional("of_the_building", default=False): bool,
         probatio.Optional("guess"): {
             probatio.Required("as"): str,
             probatio.Required("words"): [str],
@@ -133,6 +149,11 @@ _IDEA_SCHEMA: Final = probatio.Schema(
         probatio.Required("needs"): probatio.All(
             {str: _NEED_SCHEMA}, probatio.Length(min=1)
         ),
+        probatio.Optional("icon"): probatio.All(
+            str, probatio.Match(r"^[a-z]+:[a-z0-9-]+$")
+        ),
+        probatio.Optional("covered_when_watching", default=[]): [str],
+        probatio.Optional("own_counters"): str,
         probatio.Exclusive("draft", "what"): dict,
         probatio.Exclusive("helper", "what"): {
             probatio.Required("domain"): str,
@@ -161,6 +182,7 @@ class Need:
     holding: tuple[str, ...] = ()
     by_device_class: bool = False
     not_named: tuple[str, ...] = ()
+    of_the_building: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,6 +200,9 @@ class Idea:
     needs: tuple[Need, ...]
     template: dict[str, Any]
     helper: str | None
+    icon: str | None = None
+    covered_when_watching: tuple[str, ...] = ()
+    own_counters: str | None = None
 
     @property
     def about_an_area(self) -> bool:
@@ -274,6 +299,7 @@ def _read_idea(path: Path) -> Idea:
             holding=tuple(need["holding"]),
             by_device_class=need["by_device_class"],
             not_named=tuple(word.casefold() for word in need["not_named"]),
+            of_the_building=need["of_the_building"],
         )
         for role, need in config["needs"].items()
     )
@@ -287,7 +313,16 @@ def _read_idea(path: Path) -> Idea:
         needs=needs,
         template=config.get("draft") or config["helper"]["options"],
         helper=config["helper"]["domain"] if "helper" in config else None,
+        icon=config.get("icon"),
+        covered_when_watching=tuple(
+            word.casefold() for word in config["covered_when_watching"]
+        ),
+        own_counters=config.get("own_counters"),
     )
+
+    if idea.own_counters is not None and idea.need(idea.own_counters) is None:
+        message = f"{path.name}: own_counters names no role: {idea.own_counters}"
+        raise IdeaFileError(message)
 
     # A placeholder nothing fills in would end up in the draft as it is.
     known = {need.role for need in needs} | {NOTIFY}
@@ -384,8 +419,10 @@ def _named_as_not_it(
 
 def _counts(hass: HomeAssistant, need: Need, state: State) -> bool:
     """Return whether an entity that is what a need wants counts for it."""
-    return _is_one(hass, need, state) and not _named_as_not_it(
-        hass, need, state.entity_id, state.name
+    return (
+        _is_one(hass, need, state)
+        and not _named_as_not_it(hass, need, state.entity_id, state.name)
+        and not (need.of_the_building and is_not_of_the_building(hass, state.entity_id))
     )
 
 
@@ -676,6 +713,9 @@ class Filling:
     area_id: str | None = None
     area_name: str | None = None
     notify: str | None = None
+    #: The fields of the person's own notification script, when the draft
+    #: notifies through that; None when it notifies directly.
+    notify_fields: frozenset[str] | None = None
 
     def value(self, role: str, part: str | None) -> Any:
         """Return what a placeholder stands for."""
@@ -709,7 +749,7 @@ def _for_the_sidebar(step: dict[str, Any]) -> dict[str, Any]:
 
     inner = data.get("data")
     tag = inner.get("tag") if isinstance(inner, dict) else None
-    if data.get("message") == "clear_notification":
+    if data.get("message") == _CLEAR_NOTIFICATION:
         return {
             **step,
             "action": "persistent_notification.dismiss",
@@ -722,14 +762,46 @@ def _for_the_sidebar(step: dict[str, Any]) -> dict[str, Any]:
     return {**step, "data": written}
 
 
+def _for_the_script(step: dict[str, Any], fields: frozenset[str]) -> dict[str, Any]:
+    """Return a notify step of a draft, written for the person's own script.
+
+    Only what the script takes: its message, its title when it has one. The
+    `data` of the companion app is the script's own business.
+    """
+    data = step.get("data")
+    if not isinstance(data, dict):
+        return step
+    return {**step, "data": {key: data[key] for key in data if key in fields}}
+
+
+def clears_notifications(template: Any) -> bool:
+    """Return whether a draft takes its notification back once all is well.
+
+    A script of the person's own cannot be asked to: it only sends.
+    """
+    if isinstance(template, list):
+        return any(map(clears_notifications, template))
+    if not isinstance(template, dict):
+        return False
+
+    data = template.get("data")
+    if (
+        template.get("action") == f"${{{NOTIFY}}}"
+        and isinstance(data, dict)
+        and data.get("message") == _CLEAR_NOTIFICATION
+    ):
+        return True
+    return any(map(clears_notifications, template.values()))
+
+
 def fill(template: Any, filling: Filling) -> Any:
     """Return the draft with its placeholders filled in."""
     if isinstance(template, dict):
-        if (
-            template.get("action") == f"${{{NOTIFY}}}"
-            and filling.notify == FALLBACK_NOTIFY
-        ):
-            template = _for_the_sidebar(template)
+        if template.get("action") == f"${{{NOTIFY}}}":
+            if filling.notify_fields is not None:
+                template = _for_the_script(template, filling.notify_fields)
+            elif filling.notify == FALLBACK_NOTIFY:
+                template = _for_the_sidebar(template)
         return {str(key): fill(value, filling) for key, value in template.items()}
     if isinstance(template, list):
         return [fill(value, filling) for value in template]

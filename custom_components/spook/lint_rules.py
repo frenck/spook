@@ -1195,6 +1195,49 @@ def _new_identity_each_run(draft: Draft, data: Any) -> bool:
     return False
 
 
+def _phone_tag(data: Any) -> str | None:
+    """Return the fixed tag of a phone notification, None if it has none.
+
+    A template is no fixed tag: what it gives is not known before it runs.
+    """
+    inner = data.get("data") if isinstance(data, dict) else None
+    tag = inner.get("tag") if isinstance(inner, dict) else None
+    if not isinstance(tag, str) or is_template_string(tag):
+        return None
+    return tag
+
+
+def _cleared_tags(draft: Draft) -> set[tuple[str, str]]:
+    """Return the phones and tags the draft clears a notification of."""
+    cleared: set[tuple[str, str]] = set()
+    for place in draft.places:
+        if place.role != "step" or (action := _called_action(place.node)) is None:
+            continue
+        data = place.node.get("data")
+        if not isinstance(data, dict) or data.get("message") != "clear_notification":
+            continue
+        if (tag := _phone_tag(data)) is not None:
+            cleared.add((action, tag))
+    return cleared
+
+
+def _kept_as_state(action: str, data: Any, cleared: set[tuple[str, str]]) -> bool:
+    """Return whether a phone notification is written as a state.
+
+    What the rule itself says to write: a fixed tag, so it replaces itself,
+    alert_once, and cleared by that tag once the reason is gone. A phone
+    that reads no alert_once still alerts again on a look; the dry run says
+    so. The rule is about how it is written, and this is written the way
+    the guide says, on purpose: an alert that matters, like a leak, that is
+    told again after a restart while it is still true.
+    """
+    if not action.startswith("notify.mobile_app_"):
+        return False
+    if (tag := _phone_tag(data)) is None or (action, tag) not in cleared:
+        return False
+    return (data.get("data") or {}).get("alert_once") is True
+
+
 def _repeated_on_another_look(
     draft: Draft, *, notifications: bool
 ) -> Iterator[tuple[Place, str]]:
@@ -1203,7 +1246,9 @@ def _repeated_on_another_look(
     What counts is the dry run's own table (`not_safe_to_repeat`, and
     `repeat_safe` for a notification that replaces itself), so a check of a
     draft and a dry run say the same about a call. A toggle has a rule of
-    its own.
+    its own. One exception: a phone notification written as a state, the
+    way the rule says to write it, is left alone even on a phone that still
+    alerts again.
     """
     triggers = _top_level_triggers(draft)
     if not _looks_again(triggers) or _only_looks_again(triggers):
@@ -1211,6 +1256,7 @@ def _repeated_on_another_look(
     if _tells_triggers_apart(draft):
         return
 
+    cleared = _cleared_tags(draft) if notifications else set()
     for place in draft.places:
         if place.role != "step":
             continue
@@ -1225,6 +1271,8 @@ def _repeated_on_another_look(
         if repeat_safe(
             draft.hass, domain, service, data
         ) and not _new_identity_each_run(draft, data):
+            continue
+        if _kept_as_state(action, data, cleared):
             continue
         yield place, action
 

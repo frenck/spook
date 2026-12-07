@@ -5,6 +5,7 @@ summary: >-
   Turns every light off once all people of the house have been away for
   five minutes, wherever they are: at work counts as away too. Somebody
   Home Assistant has lost track of is not away.
+icon: spook:home-export
 kind: automation
 spook:
   - spook.state_changed

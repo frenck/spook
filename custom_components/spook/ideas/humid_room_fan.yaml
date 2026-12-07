@@ -4,6 +4,7 @@ title: Run the fan when a room gets humid
 summary: >-
   Turns the fan of an area on for half an hour when the humidity there
   rises above 70 percent, like a bathroom after a shower.
+icon: spook:extractor-fan-water-percent
 kind: automation
 spook:
   - fan.turn_on_for

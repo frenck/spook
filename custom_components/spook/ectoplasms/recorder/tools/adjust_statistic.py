@@ -35,13 +35,14 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from ....dashboard_tools import fingerprint
-from ....energy_tools import on_dashboard
+from ....energy_tools import async_preferences, on_dashboard
 from ....llm_tools import AbstractSpookTool, error
 from ....recorder_questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
 )
+from ....statistics_explaining import explain_jumps, read_alongside, window_of
 from ....statistics_fixing import async_queue_adjustment, async_queue_barrier
 
 if TYPE_CHECKING:
@@ -946,7 +947,15 @@ class SpookTool(AbstractSpookTool):
         "meter did in all of them: hours_covered says how many, and it is "
         "set against the typical change of each of those hours, by its own "
         "hour of the day (typical_change_over_hours_covered); it is no "
-        "part of what is typical itself. With "
+        "part of what is typical itself. Each jump is put next to what "
+        "the devices on the energy dashboard and the other meters of the "
+        "house counted in the same hours, like an EV charger or a heat "
+        "pump: `counted_too` names them, and `verdict` says what the jump "
+        "is: 'explained' when they counted most of it (real use: never undo "
+        "it), 'looks_like_a_glitch' when nothing did and it looks like a "
+        "reset or a misread (only then `suggested_adjustment` is "
+        "'undo_jump'), 'within_typical', or 'unclear': ask the person what "
+        "ran then. `why` says it in words. With "
         "start_time and adjustment it previews: the change in that hour and "
         "the sum from then on, before and after, and a confirm token. "
         "Adjustment 'undo_jump' gives that hour the typical change of the "
@@ -1079,6 +1088,25 @@ class SpookTool(AbstractSpookTool):
             return error(statistic)
 
         found = _jumps(statistic, args["limit"])
+
+        # Each jump next to what else counted then: a car that charged is
+        # no error, and an undone jump is gone for good.
+        alongside = await _async_ask(
+            hass,
+            read_alongside,
+            statistic_id,
+            statistic,
+            [window_of(jump) for jump in found["jumps"]],
+            nothing_done="Nothing was changed.",
+        )
+        compared = explain_jumps(
+            hass,
+            statistic_id,
+            found["jumps"],
+            await async_preferences(hass),
+            alongside if alongside is not None else "the recorder said nothing",
+        )
+
         return ToolResult(
             data={
                 "action": "nothing_changed",
@@ -1087,8 +1115,14 @@ class SpookTool(AbstractSpookTool):
                 "from": start.isoformat(),
                 "to": end.isoformat(),
                 **found,
+                **compared,
                 "next": (
-                    "Show the person the jumps. For one they say is wrong, "
+                    "Show the person the jumps, with each verdict and why. "
+                    "Never undo one that is explained: that is real use. "
+                    "Only one that looks_like_a_glitch has undo_jump "
+                    "suggested; ask about one that is unclear before "
+                    "anything else. An adjustment cannot be taken back but "
+                    "by adjusting back. For one the person says is wrong, "
                     "call again with start_time set to its five_minute_start, "
                     "or its start when it has none, and adjustment "
                     "'undo_jump' or a number, to preview the adjustment."

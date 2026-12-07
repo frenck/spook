@@ -5,6 +5,7 @@ summary: >-
   Says so when a window of an area is open while its thermostat is set to
   heat, or is heating, and says it again every fifteen minutes until one of
   the two changes.
+icon: spook:window-open-alert
 kind: automation
 spook:
   - spook.while
@@ -18,6 +19,8 @@ needs:
     device_class: [window]
     same_area: true
     pick: all
+    # The window of a car is no window of the house.
+    of_the_building: true
   thermostat:
     what: a thermostat in the same area
     domain: climate

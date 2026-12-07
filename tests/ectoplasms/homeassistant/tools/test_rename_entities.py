@@ -26,10 +26,12 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump, load_yaml
 
 from custom_components.spook.ectoplasms.homeassistant.tools import rename_entities
+from custom_components.spook.entity_renaming import NAMING_GUIDE_WHY
 from custom_components.spook.entity_renames import (
     async_get_entity_renames,
     async_setup_entity_renames,
 )
+from custom_components.spook.guide import load_guide
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 
@@ -351,6 +353,85 @@ async def test_a_rule_with_an_unknown_placeholder_is_refused(
     assert "room" in result.data["error"]
     assert "{area}" not in result.data["error"]
     assert "area" in result.data["error"]
+
+
+async def test_a_rule_with_the_area_warns_with_the_guides_reason(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a rule putting the area in the name warns, and still renames."""
+    rule = {"entities": {"area": "kitchen"}, "name_format": "{area} {what}"}
+
+    preview = await call(_NAME, hass_admin_user, rule=rule)
+
+    assert preview.data["action"] == "nothing_changed"
+    assert "confirm" in preview.data
+    warning = next(
+        warning for warning in preview.data["warnings"] if "the area" in warning
+    )
+    assert _TEMPERATURE in warning
+    assert _HUMIDITY in warning
+    assert NAMING_GUIDE_WHY in warning
+    assert "area (Kitchen)" in _row(preview.data, _TEMPERATURE)["notes"][-1]
+
+    result = await call(
+        _NAME, hass_admin_user, rule=rule, confirm=preview.data["confirm"]
+    )
+
+    assert result.data["action"] == "renamed"
+    assert _entry(hass, _TEMPERATURE).name == "Kitchen Temperature"
+
+
+async def test_a_name_with_the_area_of_an_entity_without_a_device_warns(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the area of the entity itself counts, in any case."""
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        renames=[{"entity_id": _LAMP, "name": "living room lamp"}],
+    )
+
+    assert "area (Living room)" in _row(result.data, _LAMP)["notes"][0]
+    assert any("the area" in warning for warning in result.data["warnings"])
+
+
+async def test_a_name_with_the_device_name_further_on_warns(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a device name that is not in front, so stays in the name, warns."""
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        renames=[{"entity_id": _TEMPERATURE, "name": "Warmth of Kitchen sensor"}],
+    )
+
+    notes = _row(result.data, _TEMPERATURE)["notes"]
+    assert any("device name (Kitchen sensor)" in note for note in notes)
+    assert any("the device name" in warning for warning in result.data["warnings"])
+
+
+async def test_a_name_without_area_or_device_gets_no_warning(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a word that only starts like the area is no warning, nor is the device in front."""
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        renames=[
+            {"entity_id": _TEMPERATURE, "name": "Kitchen sensor Kitchenette warmth"},
+            {"entity_id": _LAMP, "name": "Reading lamp"},
+        ],
+    )
+
+    assert "warnings" not in result.data
+    assert "notes" not in _row(result.data, _LAMP)
+
+
+def test_the_warning_quotes_the_naming_guide() -> None:
+    """Test the reason the warning gives is the naming guide's, word for word."""
+    topic = load_guide().topics["naming"]
+
+    assert any(line.get("why") == NAMING_GUIDE_WHY for line in topic.lines)
 
 
 async def test_entity_ids_too_derives_unique_ids(
