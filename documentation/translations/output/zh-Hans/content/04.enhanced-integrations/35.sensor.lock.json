@@ -36,8 +36,8 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "2d00db79c044f5d1",
-      "source": "e5a047713c61c9d9",
+      "hash": "15aba6403b799f7f",
+      "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "显示精度",
         "Add action": "添加动作",
@@ -75,7 +75,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "set-unit-of-measurement",
@@ -120,15 +120,15 @@
     },
     {
       "id": "use-cases",
-      "hash": "fef735810fe3b95f",
-      "source": "067ce8465874ea07",
+      "hash": "eed6ec7e1cc52c6a",
+      "source": "f81166d80ba574c3",
       "glossary": {
         "action": "动作",
         "integration": "集成",
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

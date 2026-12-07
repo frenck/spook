@@ -36,8 +36,8 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "e8b45b6ca7e93b49",
-      "source": "e5a047713c61c9d9",
+      "hash": "e9d3bd4832f5b1da",
+      "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "Weergaveprecisie",
         "Add action": "Actie toevoegen",
@@ -57,7 +57,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "set-unit-of-measurement",
@@ -85,14 +85,14 @@
     },
     {
       "id": "use-cases",
-      "hash": "58b66193c4db6ec1",
-      "source": "067ce8465874ea07",
+      "hash": "e4a91c3964dee0bb",
+      "source": "f81166d80ba574c3",
       "glossary": {
         "action": "actie",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

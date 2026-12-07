@@ -43,9 +43,12 @@
     },
     {
       "id": "unknown-group-members",
-      "hash": "6d3aa970bca5aba0",
-      "source": "3e238cdfe2234916",
+      "hash": "9905151f17706a33",
+      "source": "e0175a2590b2c6d0",
       "glossary": {
+        "Groups, group entities, and notify services": "グループ、グループ エンティティと通知サービス",
+        "Settings": "設定",
+        "Tools": "ツール",
         "action": "アクション",
         "integration": "統合",
         "label": "ラベル",
@@ -53,10 +56,11 @@
         "restart": "再起動",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
+        "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",

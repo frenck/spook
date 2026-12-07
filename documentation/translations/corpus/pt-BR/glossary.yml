@@ -137,3 +137,6 @@ labels:
   Location & customizations:
     translation: "Localização e personalizações"
     reason: The button under Settings > Tools > YAML that reloads the customizations (ui.panel.config.tools.tabs.yaml.section.reloading.core, frontend 20261125.5). The generated file has no entry for it yet; the string is Home Assistant's own.
+  Groups, group entities, and notify services:
+    translation: "Grupos, entidades de grupo e serviços de notificação"
+    reason: The button under Settings > Tools > YAML that reloads groups and notify groups (ui.panel.config.tools.tabs.yaml.section.reloading.group, frontend 20261125.5). The generated file has no entry for it yet; the string is Home Assistant's own.
