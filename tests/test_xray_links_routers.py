@@ -36,6 +36,7 @@ from custom_components.spook.xray_links.link import (
     MEDIUM,
     Link,
     Links,
+    UNKNOWN,
     Unnamed,
 )
 from custom_components.spook.xray_links.mikrotik import ROUTER_NODE, MikrotikLinks
@@ -338,6 +339,23 @@ async def test_mikrotik_how_each_package_says_how_strong(
     assert link.strength == (MEDIUM if value is not None else None)
 
 
+async def test_mikrotik_scanning_by_dhcp_says_not_when_it_was_heard(
+    hass: HomeAssistant, readers: XrayLinks
+) -> None:
+    """Test a lease alone keeps a client seen: not when the Wi-Fi heard it.
+
+    With "Force scanning using DHCP" on, a lease moves `last_seen` on, and
+    the strength stays what the table said last. That is no measurement of
+    now: it must never win from a newer reading of another network.
+    """
+    mikrotik = Mikrotik(hass)
+    mikrotik.coordinator.api.force_dhcp = True
+
+    found = await readers.async_read()
+
+    assert _link(found, LAPTOP).measured == UNKNOWN
+
+
 async def test_mikrotik_a_client_gone_for_longer_than_the_detection_time(
     hass: HomeAssistant, readers: XrayLinks
 ) -> None:
@@ -637,6 +655,12 @@ async def test_fritz_hears_scans_and_stops_listening(hass: HomeAssistant) -> Non
         (
             ("mikrotik", "coordinator.py"),
             "    def is_client_connected(self, device: Device) -> bool:\n",
+        ),
+        # Scanning by DHCP moves `last_seen` on by a lease alone.
+        (("mikrotik", "coordinator.py"), "    def force_dhcp(self) -> bool:\n"),
+        (
+            ("mikrotik", "coordinator.py"),
+            "                device.update(active=active)\n",
         ),
         (("mikrotik", "coordinator.py"), "    def serial_num(self) -> str:\n"),
         (("mikrotik", "coordinator.py"), "    def hostname(self) -> str:\n"),

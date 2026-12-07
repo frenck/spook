@@ -222,7 +222,7 @@ class Mikrotik:
         # What the reader reads of Home Assistant's coordinator.
         self.coordinator = Coordinator()
         self.coordinator.api = SimpleNamespace(
-            devices={each.mac: each for each in clients}
+            devices={each.mac: each for each in clients}, force_dhcp=False
         )
         self.coordinator.serial_num = self.SERIAL
         self.coordinator.hostname = "Core router"

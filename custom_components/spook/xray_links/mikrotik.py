@@ -19,9 +19,9 @@ What that gives, and what it does not:
 - A client that left the Wi-Fi is no longer seen, and drops off after the
   detection time. Unless the integration is set to scan by DHCP as well
   (`force_dhcp`): then its lease keeps it connected, with what the
-  registration table said of it last, and nothing says when that was. A
-  client that moved to a cable is drawn on the Wi-Fi until Home Assistant
-  restarts.
+  registration table said of it last, and nothing says when that was. So
+  its strength is not said to be of any moment. A client that moved to a
+  cable is drawn on the Wi-Fi until Home Assistant restarts.
 - Never Home Assistant: it is a client on this network itself. So no link
   here is `to_home`. A way in ends at the router.
 - Clients Home Assistant has no device for are counted on the router, and
@@ -121,6 +121,22 @@ class MikrotikLinks(LinkReader):
         """Compare again: a client may have left the Wi-Fi."""
         self.changed()
 
+    def _router(self, coordinator: Any) -> tuple[str | None, str | None]:
+        """Return the router's device, or its name when it has none.
+
+        Its device the way Home Assistant registers it, by its serial
+        (`components/mikrotik/__init__.py`).
+        """
+        serial = attribute(coordinator, "serial_num")
+        router = dr.async_get(self.hass).async_get_device_by_identifier(
+            (MIKROTIK, str(serial)), self.entry.entry_id
+        )
+        if router is not None:
+            return router.id, None
+
+        name = attribute(coordinator, "hostname")
+        return None, name if isinstance(name, str) else None
+
     @override
     async def async_read(self) -> Found:
         """Return the Wi-Fi clients, as the router said last.
@@ -132,18 +148,17 @@ class MikrotikLinks(LinkReader):
         if attribute(coordinator, "last_update_success") is not True:
             raise CouldNotReadError(PROBLEM_HUB_UNREACHABLE)
 
-        followed = attribute(attribute(coordinator, "api"), "devices")
+        api = attribute(coordinator, "api")
+        followed = attribute(api, "devices")
         is_connected = attribute(coordinator, "is_client_connected")
         if not isinstance(followed, dict) or not callable(is_connected):
             raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
 
-        # The router's own device (`components/mikrotik/__init__.py`).
-        serial = attribute(coordinator, "serial_num")
-        router = dr.async_get(self.hass).async_get_device_by_identifier(
-            (MIKROTIK, str(serial)), self.entry.entry_id
-        )
-        router_device = router.id if router is not None else None
-        router_name = attribute(coordinator, "hostname")
+        router_device, router_name = self._router(coordinator)
+
+        # Scanning by DHCP as well, a lease alone moves `last_seen` on: it
+        # no longer says when the Wi-Fi last heard a client.
+        heard_at_last_seen = attribute(api, "force_dhcp") is not True
 
         device = device_finder(self.hass, self.entry.entry_id)
         clients = []
@@ -181,14 +196,10 @@ class MikrotikLinks(LinkReader):
                     heard_by=None,
                     measured=(
                         Measured(at=last_seen, exact=True)
-                        if isinstance(last_seen, datetime)
+                        if heard_at_last_seen and isinstance(last_seen, datetime)
                         else UNKNOWN
                     ),
-                    to_name=(
-                        router_name
-                        if router_device is None and isinstance(router_name, str)
-                        else None
-                    ),
+                    to_name=router_name,
                 )
             )
 
