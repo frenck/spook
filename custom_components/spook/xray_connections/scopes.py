@@ -318,10 +318,15 @@ def _node_at(link: dict[str, Any], end: str) -> str:
 
 
 def _walk(
-    start: dict[str, Any], following: dict[str, dict[str, Any]]
+    start: dict[str, Any],
+    following: dict[str, dict[str, Any]],
+    walked: set[int],
 ) -> Iterator[dict[str, Any]]:
-    """Yield the hops of a way from where it starts, each once: a loop ends it."""
-    walked: set[int] = set()
+    """Yield the hops of a way from where it starts, each once.
+
+    It stops at a hop in `walked`, and adds each it yields: a loop ends it,
+    and so does a way walked before.
+    """
     hop: dict[str, Any] | None = start
     while hop is not None and id(hop) not in walked:
         walked.add(id(hop))
@@ -379,9 +384,11 @@ def read_floor(  # noqa: C901, PLR0915
             hops_of.setdefault(drawn, []).append(link)
 
     def entry_on_way(
-        start: dict[str, Any], following: dict[str, dict[str, Any]]
+        start: dict[str, Any],
+        following: dict[str, dict[str, Any]],
+        walked: set[int],
     ) -> str | None:
-        for hop in _walk(start, following):
+        for hop in _walk(start, following, walked):
             to = drawn_of(hop["to"])
             if to is not None and to in here:
                 return to
@@ -405,7 +412,11 @@ def read_floor(  # noqa: C901, PLR0915
             key=lambda hop: locale_key(_node_at(hop, "from")),
         )
 
-        on_a_way = {id(hop) for start in starts for hop in _walk(start, following)}
+        on_a_way: set[int] = set()
+        for start in starts:
+            # Walking a way marks its hops.
+            for _hop in _walk(start, following, on_a_way):
+                pass
 
         in_a_loop = sorted(
             (hop for hop in hops if id(hop) not in on_a_way),
@@ -419,8 +430,12 @@ def read_floor(  # noqa: C901, PLR0915
     entry_of: dict[str, str] = {}
     for device, hops in hops_of.items():
         following = {_node_at(hop, "from"): hop for hop in hops}
+        # A way that runs into a hop walked before comes in nowhere further:
+        # that walk went on from there, and did not come in. Each hop once,
+        # however many hops of a loop are tried.
+        walked: set[int] = set()
         for start in starts_of(device, hops, following):
-            if (entry := entry_on_way(start, following)) is not None:
+            if (entry := entry_on_way(start, following, walked)) is not None:
                 entry_of[device] = entry
                 break
 
