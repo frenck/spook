@@ -32,7 +32,7 @@ from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.util.hass_dict import HassKey
 
 from .attribute_checking import suggest_name
-from .const import LOGGER
+from .const import LOGGER, SPOOK_ROOT
 from .dashboard_bundle import async_has_dashboard_bundle
 from .local_icons import LOCAL_ICONS_FOLDER, LOCAL_PREFIX, async_get_local_icons
 from .reference_extraction import VALUE_KEYS
@@ -52,7 +52,7 @@ MDI_PREFIX: Final = "mdi"
 SPOOK_PREFIX: Final = "spook"
 
 # Spook's own icons, one file a family, written by `design/icons/icons.py`.
-_SPOOK_ICONS: Final = Path(__file__).parent / "icon_sets" / "spook"
+_SPOOK_ICONS: Final = SPOOK_ROOT / "icon_sets" / "spook"
 
 # Logos the frontend draws under the MDI prefix from its own code, not from
 # the list. Kept in sync with `CUSTOM_ICONS` in its `ha-icon.ts`.

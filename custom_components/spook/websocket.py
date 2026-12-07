@@ -23,7 +23,6 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 import importlib
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
@@ -32,7 +31,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER
+from .const import LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE
@@ -146,22 +145,22 @@ async def async_setup_websocket_commands(hass: HomeAssistant) -> CALLBACK_TYPE:
         moved or renamed something it uses, must not take the others down
         with it.
         """
-        for module_file in Path(__file__).parent.rglob("ectoplasms/*/websocket/*.py"):
+        for module_file in SPOOK_ROOT.rglob("ectoplasms/*/websocket/*.py"):
             if module_file.name == "__init__.py":
                 continue
-            module_path = str(module_file.relative_to(Path(__file__).parent))[
-                :-3
-            ].replace("/", ".")
+            module_path = str(module_file.relative_to(SPOOK_ROOT))[:-3].replace(
+                "/", "."
+            )
 
             try:
-                module = importlib.import_module(f".{module_path}", __package__)
+                module = importlib.import_module(f".{module_path}", SPOOK_PACKAGE)
             # pylint: disable-next=broad-exception-caught
             except Exception:  # noqa: BLE001
                 LOGGER.exception(
                     "Spook websocket command %s.%s failed to load and has been "
                     "skipped; please report this issue at "
                     "https://github.com/frenck/spook/issues",
-                    __package__,
+                    SPOOK_PACKAGE,
                     module_path,
                 )
                 continue

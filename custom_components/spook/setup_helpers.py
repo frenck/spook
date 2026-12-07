@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import importlib
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from homeassistant.core import callback
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER, PLATFORMS
+from .const import LOGGER, PLATFORMS, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -30,13 +29,13 @@ DATA_ECTOPLASM_PLATFORMS: HassKey[dict[Platform, list[ModuleType] | Exception]] 
 def _import_ectoplasm_platform_modules(platform: Platform) -> list[ModuleType]:
     """Import the ectoplasm modules of one platform."""
     modules: list[ModuleType] = []
-    for module_file in Path(__file__).parent.rglob(f"ectoplasms/*/{platform}.py"):
-        module_path = str(module_file.relative_to(Path(__file__).parent))[:-3].replace(
+    for module_file in SPOOK_ROOT.rglob(f"ectoplasms/*/{platform}.py"):
+        module_path = str(module_file.relative_to(SPOOK_ROOT))[:-3].replace(
             "/",
             ".",
         )
         LOGGER.debug("Loading Spook %s from ectoplasm: %s", platform, module_path)
-        modules.append(importlib.import_module(f".{module_path}", __package__))
+        modules.append(importlib.import_module(f".{module_path}", SPOOK_PACKAGE))
     return modules
 
 
@@ -52,10 +51,8 @@ async def async_forward_setup_entry(
 
     def _load_all_ectoplasm_modules() -> None:
         """Load all Spook ectoplasm modules, and those of every platform."""
-        for module_file in Path(__file__).parent.rglob("ectoplasms/*/__init__.py"):
-            module_path = str(module_file.relative_to(Path(__file__).parent))[
-                :-3
-            ].replace(
+        for module_file in SPOOK_ROOT.rglob("ectoplasms/*/__init__.py"):
+            module_path = str(module_file.relative_to(SPOOK_ROOT))[:-3].replace(
                 "/",
                 ".",
             )
@@ -65,14 +62,14 @@ async def async_forward_setup_entry(
             # moved or renamed something it uses, must not take the others
             # down with it.
             try:
-                module = importlib.import_module(f".{module_path}", __package__)
+                module = importlib.import_module(f".{module_path}", SPOOK_PACKAGE)
             # pylint: disable-next=broad-exception-caught
             except Exception:  # noqa: BLE001
                 LOGGER.exception(
                     "Spook ectoplasm %s.%s failed to load and has been skipped; "
                     "please report this issue at "
                     "https://github.com/frenck/spook/issues",
-                    __package__,
+                    SPOOK_PACKAGE,
                     module_path,
                 )
                 continue

@@ -19,18 +19,17 @@ in its place when the browser takes it.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER
+from .const import LOGGER, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-STATIC_PATH: Final = Path(__file__).parent / "static"
+STATIC_PATH: Final = SPOOK_ROOT / "static"
 
 # Under `/api/`, where the frontend's service worker never caches anything,
 # so a browser always gets what Home Assistant serves.
@@ -38,7 +37,7 @@ STATIC_URL: Final = "/api/spook/static"
 
 # The pictures of Spook's themes, like the night behind Halloween. A theme
 # names one in its `lovelace-background`, by this URL.
-THEME_PICTURES_PATH: Final = Path(__file__).parent / "themes" / "pictures"
+THEME_PICTURES_PATH: Final = SPOOK_ROOT / "themes" / "pictures"
 THEME_PICTURES_URL: Final = "/api/spook/themes"
 
 # Whether the files are served in this process. Home Assistant has no way to

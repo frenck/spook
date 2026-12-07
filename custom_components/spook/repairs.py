@@ -73,7 +73,7 @@ from .attribute_checking import (
 )
 from .attribute_value_checking import as_yaml, async_unknown_attribute_values
 from .configuration_cache import reading_for
-from .const import DOMAIN, LOGGER, YIELD_AFTER
+from .const import DOMAIN, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT, YIELD_AFTER
 from .custom_integration_usage import (
     MARKETPLACE,
     FolderRemoval,
@@ -2257,16 +2257,16 @@ class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
             moved or renamed something it uses, must not take the others
             down with it.
             """
-            for module_file in Path(__file__).parent.rglob("ectoplasms/*/repairs/*.py"):
+            for module_file in SPOOK_ROOT.rglob("ectoplasms/*/repairs/*.py"):
                 if module_file.name == "__init__.py":
                     continue
-                module_path = str(module_file.relative_to(Path(__file__).parent))[
-                    :-3
-                ].replace("/", ".")
+                module_path = str(module_file.relative_to(SPOOK_ROOT))[:-3].replace(
+                    "/", "."
+                )
 
                 try:
                     modules.append(
-                        importlib.import_module(f".{module_path}", __package__)
+                        importlib.import_module(f".{module_path}", SPOOK_PACKAGE)
                     )
                 # pylint: disable-next=broad-exception-caught
                 except Exception:  # noqa: BLE001
@@ -2274,10 +2274,10 @@ class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
                         "Spook repair %s.%s failed to load and has been skipped; "
                         "please report this issue at "
                         "https://github.com/frenck/spook/issues",
-                        __package__,
+                        SPOOK_PACKAGE,
                         module_path,
                     )
-                    failed_to_load.append(f"{__package__}.{module_path}")
+                    failed_to_load.append(f"{SPOOK_PACKAGE}.{module_path}")
 
         await self.hass.async_add_import_executor_job(_load_all_repair_modules)
 

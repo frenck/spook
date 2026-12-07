@@ -8,7 +8,6 @@ import dataclasses
 from datetime import timedelta
 import json
 import logging
-from pathlib import Path
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -31,7 +30,7 @@ from homeassistant.helpers.llm import LLM_API_HOME_ASSISTANT, LLMContext, ToolIn
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import draft_checking, llm_api, llm_tools
-from custom_components.spook.const import DOMAIN, LLM_API_ID
+from custom_components.spook.const import DOMAIN, LLM_API_ID, SPOOK_ROOT
 from custom_components.spook.repairs import UnusedLabelFixFlow
 from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
     SpookRepair as UnusedLabelsRepair,
@@ -278,7 +277,7 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
         [sys.executable, "-c", check],
         capture_output=True,
         check=True,
-        cwd=Path(llm_api.__file__).parents[2],
+        cwd=SPOOK_ROOT.parents[1],
         text=True,
     )
 
@@ -2318,7 +2317,7 @@ def test_drafts_are_checked_by_every_automation_and_script_repair(domain: str) -
     The repairs are listed by hand, so one added later has to be added there
     too, or a draft that passes still gets that repair the moment it is saved.
     """
-    repairs_path = Path(llm_tools.__file__).parent / "ectoplasms" / domain / "repairs"
+    repairs_path = SPOOK_ROOT / "ectoplasms" / domain / "repairs"
     on_disk = {
         path.stem for path in repairs_path.glob("*.py") if path.stem != "__init__"
     }

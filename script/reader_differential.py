@@ -62,15 +62,31 @@ if TYPE_CHECKING:
 ROOT = Path(__file__).parents[1]
 EXPECTED = ROOT / "script" / "reader_differential_expected.jsonl"
 
-# Where X-ray's doubt lives, next to the readers.
-DOUBT = "custom_components.spook.template_doubt"
+# The modules of the readers, each by every name it had. Spook's modules
+# moved from one flat folder into packages, and the two versions compared
+# can sit on either side of that move: the first name that imports is the
+# module. `script/move_modules.py` leaves these alone, keep both.
+READING = (
+    "custom_components.spook.template_reading",
+    "custom_components.spook.templates.reading",
+)
 
-# The modules read after `template_reading`. A version without one of them
-# has no such reader, and says so.
+# The modules read after `template_reading`: X-ray's doubt, the dashboards
+# and who uses what. A version without one of them has no such reader, and
+# says so.
 LATER_MODULES = (
-    DOUBT,
-    "custom_components.spook.dashboard_extraction",
-    "custom_components.spook.usage_finding",
+    (
+        "custom_components.spook.template_doubt",
+        "custom_components.spook.templates.doubt",
+    ),
+    (
+        "custom_components.spook.dashboard_extraction",
+        "custom_components.spook.dashboards.extraction",
+    ),
+    (
+        "custom_components.spook.usage_finding",
+        "custom_components.spook.usage.finding",
+    ),
 )
 
 # The kinds of registry thing a version knows, for one that does not say.
@@ -536,18 +552,29 @@ def _modules_of_this_version() -> list[ModuleType]:
     split reads everything from `template_reading`. A version without one
     of the others has none of its readers.
     """
-    from custom_components.spook import (  # noqa: PLC0415 # pylint: disable=import-outside-toplevel
-        template_reading,
-    )
+    if (template_reading := _first_that_imports(READING)) is None:
+        sys.exit(f"This version has no template reader: none of {READING}.")
 
-    modules = [template_reading]
-    for name in LATER_MODULES:
+    later = (_first_that_imports(names) for names in LATER_MODULES)
+    return [template_reading, *(module for module in later if module is not None)]
+
+
+def _first_that_imports(names: tuple[str, ...]) -> ModuleType | None:
+    """Return the first of the names of a module that imports, if any does.
+
+    Only a missing module, or a missing package it would sit in, means
+    "not this name". Anything else that fails is a broken module, and
+    stops the comparison.
+    """
+    for name in names:
         try:
-            modules.append(importlib.import_module(name))
+            return importlib.import_module(name)
         except ModuleNotFoundError as error:
-            if error.name != name:
+            if error.name is None or not (
+                name == error.name or name.startswith(f"{error.name}.")
+            ):
                 raise
-    return modules
+    return None
 
 
 def readers_of(*modules: ModuleType) -> SimpleNamespace:

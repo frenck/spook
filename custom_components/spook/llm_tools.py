@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 import importlib
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, override
 
 import probatio
@@ -30,7 +29,7 @@ from homeassistant.helpers.llm import (
 )
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LLM_API_ID, LLM_API_NAME, LOGGER
+from .const import DOMAIN, LLM_API_ID, LLM_API_NAME, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -60,7 +59,7 @@ _DATA_PUT_AWAY: HassKey[list[CALLBACK_TYPE]] = HassKey("spook_tools_put_away")
 
 # Read once, on import, which Home Assistant does off the event loop.
 _TRANSLATION_LANGUAGES = frozenset(
-    path.stem for path in (Path(__file__).parent / "translations").glob("*.json")
+    path.stem for path in (SPOOK_ROOT / "translations").glob("*.json")
 )
 
 DEFAULT_LIMIT = 50
@@ -233,22 +232,22 @@ async def async_setup_spook_tools(hass: HomeAssistant) -> CALLBACK_TYPE:
         moved or renamed something it uses, must not take the others down
         with it.
         """
-        for module_file in Path(__file__).parent.rglob("ectoplasms/*/tools/*.py"):
+        for module_file in SPOOK_ROOT.rglob("ectoplasms/*/tools/*.py"):
             if module_file.name == "__init__.py":
                 continue
-            module_path = str(module_file.relative_to(Path(__file__).parent))[
-                :-3
-            ].replace("/", ".")
+            module_path = str(module_file.relative_to(SPOOK_ROOT))[:-3].replace(
+                "/", "."
+            )
 
             try:
-                module = importlib.import_module(f".{module_path}", __package__)
+                module = importlib.import_module(f".{module_path}", SPOOK_PACKAGE)
             # pylint: disable-next=broad-exception-caught
             except Exception:  # noqa: BLE001
                 LOGGER.exception(
                     "Spook tool %s.%s failed to load and has been skipped; "
                     "please report this issue at "
                     "https://github.com/frenck/spook/issues",
-                    __package__,
+                    SPOOK_PACKAGE,
                     module_path,
                 )
                 continue

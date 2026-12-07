@@ -27,6 +27,7 @@ import probatio
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
+from .const import SPOOK_ROOT
 from .lint_rules import RULES, RULES_BY_ID, Family, Rule
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
 # The tool that serves the guide, for the tools that send an assistant to it.
 BEST_PRACTICES: Final = "spook__best_practices"
 
-GUIDES_PATH: Final = Path(__file__).parent / "guides"
+GUIDES_PATH: Final = SPOOK_ROOT / "guides"
 
 # What an assistant gets when it asks for no topic: where to start.
 START_FILE: Final = "start.yaml"

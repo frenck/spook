@@ -2,12 +2,19 @@
 
 import logging
 import os
+from pathlib import Path
 from typing import Final
 
 from homeassistant.const import Platform
 
 DOMAIN: Final = "spook"
 LOGGER = logging.getLogger(__package__)
+
+# Where Spook lives, as a folder and as a package. Code that walks Spook's
+# own files or imports its modules by path starts here, never from its own
+# `__file__`: that one changes when a module moves into a package.
+SPOOK_ROOT: Final = Path(__file__).parent
+SPOOK_PACKAGE: Final = __package__
 
 # Spook's own API for assistants, the way conversation agents and the MCP
 # server list it. The ID is what they keep once somebody selects it.
