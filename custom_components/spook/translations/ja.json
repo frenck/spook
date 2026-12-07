@@ -5444,10 +5444,8 @@
             "tabs": {
                 "overview": "概要",
                 "repairs": "修復",
-                "rules": "ルール",
                 "timeline": "タイムライン",
                 "things": "もの",
-                "sidebar": "サイドバー",
                 "sessions": "サインイン中",
                 "settings": "設定"
             }

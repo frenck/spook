@@ -6889,9 +6889,7 @@
                 "xray": "X 光",
                 "icons": "圖示",
                 "sessions": "已登錄",
-                "settings": "設定",
-                "rules": "規則",
-                "sidebar": "側邊欄"
+                "settings": "設定"
             }
         },
         "severity": {
@@ -8372,8 +8370,7 @@
                     "not_found": "該檔案已不在檔案夾中。",
                     "not_written": "Home Assistant 無法寫入該檔案。",
                     "folder": "spook/icons 檔案夾不是我有權限寫入的檔案夾。"
-                },
-                "not_svg_file": "{file} 不是 SVG 檔案。PNG 或 JPEG 這類圖片，我暫時還清理不了。"
+                }
             },
             "mine": {
                 "keywords_placeholder": "新增一個詞，比如 harbour",

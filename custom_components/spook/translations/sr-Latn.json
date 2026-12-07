@@ -6883,11 +6883,9 @@
             "tabs": {
                 "overview": "Pregled",
                 "repairs": "Popravke",
-                "rules": "Pravila",
                 "timeline": "Vremenska linija",
                 "settings": "Podešavanja",
                 "things": "Stvari",
-                "sidebar": "Bočna traka",
                 "sessions": "Prijavljeni",
                 "xray": "X-ray",
                 "icons": "Ikone"
@@ -9600,7 +9598,6 @@
                 "clean_up_title": "Očisti {file}",
                 "intro": "Prevucite SVG datoteke ovde ili ih izaberite. Svaku ću očistiti i pretvoriti u ikonu, pa vam prikazati šta sam napravio pre nego što se bilo šta sačuva.",
                 "drop": "Prevucite ih ovde",
-                "not_svg_file": "{file} nije SVG datoteka. Slike, poput PNG ili JPEG, još uvek ne čistim.",
                 "clean_up_gone": "{file} više nije u fascikli. Nema ništa za čišćenje.",
                 "too_big_file": "{file} ima {size} KB. Prihvatam najviše {limit} KB.",
                 "fit": "Uklopi u aktivnu površinu",

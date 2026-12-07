@@ -5444,10 +5444,8 @@
             "tabs": {
                 "overview": "Vue d'ensemble",
                 "repairs": "Corrections",
-                "rules": "Règles",
                 "timeline": "Chronologie",
                 "things": "Éléments",
-                "sidebar": "Barre latérale",
                 "sessions": "Connectés",
                 "settings": "Paramètres"
             }

@@ -6883,10 +6883,8 @@
             "tabs": {
                 "overview": "概览",
                 "repairs": "修复",
-                "rules": "规则",
                 "timeline": "时间线",
                 "things": "事物",
-                "sidebar": "侧边栏",
                 "sessions": "已登录",
                 "settings": "设置",
                 "xray": "X 光",
@@ -8453,8 +8451,7 @@
                     "not_found": "该文件已不在文件夹中。",
                     "not_written": "Home Assistant 无法写入该文件。",
                     "folder": "spook/icons 文件夹不是我有权限写入的文件夹。"
-                },
-                "not_svg_file": "{file} 不是 SVG 文件。PNG 或 JPEG 这类图片，我暂时还清理不了。"
+                }
             },
             "mine": {
                 "keywords_placeholder": "添加一个词，比如 harbour",
