@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "dfdb27e0be5a23c5",
-      "source": "f4db1b0ceaeff05b",
+      "hash": "858d1fa8078cfe06",
+      "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -61,12 +61,12 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-event",
-      "hash": "3da41bbfa98a2b4f",
-      "source": "c8861d626912e98f",
+      "hash": "ecde142763a6c500",
+      "source": "ea2914a84fc7ff2a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Calendar: Delete event 👻": "Kalender: Ereignis löschen 👻",
@@ -85,12 +85,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "update-event",
-      "hash": "a99697eaecf503fa",
-      "source": "d3361885343254e4",
+      "hash": "b7ddab442e149482",
+      "source": "3bfca617ca19a4fa",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Calendar: Update event 👻": "Kalender: Ereignis aktualisieren 👻",
@@ -114,7 +114,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

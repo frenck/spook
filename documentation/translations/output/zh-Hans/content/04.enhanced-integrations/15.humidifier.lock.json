@@ -73,8 +73,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "490b66dad6ad58cd",
-      "source": "a6be84470cffa342",
+      "hash": "683074a44cb0b56a",
+      "source": "0d02bd1420b969a9",
       "glossary": {
         "Add action": "添加动作",
         "Humidifier: Decrease humidity 👻": "加湿器: 降低湿度 👻",
@@ -108,7 +108,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",

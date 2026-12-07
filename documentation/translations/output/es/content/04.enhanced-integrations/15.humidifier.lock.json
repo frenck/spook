@@ -73,8 +73,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "8adf11bb2531d91d",
-      "source": "a6be84470cffa342",
+      "hash": "48eaee7d6ceeee28",
+      "source": "0d02bd1420b969a9",
       "glossary": {
         "Add action": "Añadir acción",
         "Humidifier: Decrease humidity 👻": "Humidificador: Bajar la humedad 👻",
@@ -108,7 +108,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",

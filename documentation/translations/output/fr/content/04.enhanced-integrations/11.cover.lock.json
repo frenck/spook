@@ -38,8 +38,8 @@
     },
     {
       "id": "increase-position",
-      "hash": "dc2ead82a8dce1c0",
-      "source": "c5ef952dfa7904ca",
+      "hash": "d2927efd3e30ac8e",
+      "source": "944e6a0d0b661cc7",
       "glossary": {
         "Add action": "Ajouter une action",
         "Cover: Increase position 👻": "Ouverture: Augmenter la position 👻",
@@ -73,13 +73,13 @@
         "integer": "entier",
         "try this action": "essayer cette action"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-position",
-      "hash": "85f1ededfaa4e235",
-      "source": "3b0444674febdb97",
+      "hash": "45493bc2f4d74308",
+      "source": "3ba67e97f52b4154",
       "glossary": {
         "Add action": "Ajouter une action",
         "Cover: Decrease position 👻": "Ouverture: Diminuer la position 👻",
@@ -112,13 +112,13 @@
         "integer": "entier",
         "try this action": "essayer cette action"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "58c4d8ee96014a7d",
-      "source": "08c71d65da40db99",
+      "hash": "9d54ecd31526c58c",
+      "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -151,13 +151,13 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "aac7006e01e8d5ee",
-      "source": "48b26c9450acb414",
+      "hash": "9e5b85c24f3981bf",
+      "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -190,8 +190,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     }
   ]
 }

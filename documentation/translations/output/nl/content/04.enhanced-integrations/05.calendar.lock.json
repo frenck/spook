@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "83d0d4229df28302",
-      "source": "f4db1b0ceaeff05b",
+      "hash": "41abd7d21e878ac4",
+      "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -62,12 +62,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-event",
-      "hash": "7dd615c979a5339b",
-      "source": "c8861d626912e98f",
+      "hash": "2784cd8b64430a3f",
+      "source": "ea2914a84fc7ff2a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Calendar: Delete event 👻": "Kalender: Afspraak verwijderen 👻",
@@ -86,12 +86,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "update-event",
-      "hash": "f04ef7b7edf59a95",
-      "source": "d3361885343254e4",
+      "hash": "dd6c0edf225b996b",
+      "source": "3bfca617ca19a4fa",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Calendar: Update event 👻": "Kalender: Afspraak bijwerken 👻",
@@ -115,7 +115,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

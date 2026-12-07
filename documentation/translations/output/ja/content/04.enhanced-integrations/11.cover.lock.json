@@ -38,8 +38,8 @@
     },
     {
       "id": "increase-position",
-      "hash": "009be3f4f0599db4",
-      "source": "c5ef952dfa7904ca",
+      "hash": "c079243ac35fc424",
+      "source": "944e6a0d0b661cc7",
       "glossary": {
         "Add action": "アクションを追加",
         "Cover: Increase position 👻": "カバー: 位置を上げる 👻",
@@ -73,13 +73,13 @@
         "integer": "整数",
         "try this action": "このアクションを試す"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-position",
-      "hash": "9e54571de532e3cb",
-      "source": "3b0444674febdb97",
+      "hash": "505002daa387b097",
+      "source": "3ba67e97f52b4154",
       "glossary": {
         "Add action": "アクションを追加",
         "Cover: Decrease position 👻": "カバー: 位置を下げる 👻",
@@ -112,13 +112,13 @@
         "integer": "整数",
         "try this action": "このアクションを試す"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "49dc025322700aa2",
-      "source": "08c71d65da40db99",
+      "hash": "4b432f72f25ab514",
+      "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -150,13 +150,13 @@
         "integer": "整数",
         "try this action": "このアクションを試す"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "6ca0c8dcdfae646b",
-      "source": "48b26c9450acb414",
+      "hash": "c0f67ee5f227846b",
+      "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -188,8 +188,8 @@
         "integer": "整数",
         "try this action": "このアクションを試す"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     }
   ]
 }

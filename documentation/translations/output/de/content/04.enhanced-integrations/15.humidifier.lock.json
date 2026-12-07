@@ -58,8 +58,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "c9cb916eb54c5943",
-      "source": "a6be84470cffa342",
+      "hash": "c64aa7b4e1caaba9",
+      "source": "0d02bd1420b969a9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Humidifier: Decrease humidity 👻": "Luftbefeuchter: Luftfeuchtigkeit verringern 👻",
@@ -77,7 +77,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",

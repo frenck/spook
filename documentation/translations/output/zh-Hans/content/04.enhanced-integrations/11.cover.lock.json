@@ -38,8 +38,8 @@
     },
     {
       "id": "increase-position",
-      "hash": "67124d2feabe2c53",
-      "source": "c5ef952dfa7904ca",
+      "hash": "6cde5913fd6ae49e",
+      "source": "944e6a0d0b661cc7",
       "glossary": {
         "Add action": "添加动作",
         "Cover: Increase position 👻": "卷帘: 增加位置 👻",
@@ -73,13 +73,13 @@
         "integer": "整数",
         "try this action": "试试这个动作"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-position",
-      "hash": "bddbf9ae62b6a538",
-      "source": "3b0444674febdb97",
+      "hash": "467bc3ad8465919c",
+      "source": "3ba67e97f52b4154",
       "glossary": {
         "Add action": "添加动作",
         "Cover: Decrease position 👻": "卷帘: 减少位置 👻",
@@ -112,13 +112,13 @@
         "integer": "整数",
         "try this action": "试试这个动作"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "22c9682201623c6d",
-      "source": "08c71d65da40db99",
+      "hash": "30503707aa4ceecd",
+      "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -150,13 +150,13 @@
         "integer": "整数",
         "try this action": "试试这个动作"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "c7f7577aef5e1d0c",
-      "source": "48b26c9450acb414",
+      "hash": "2a98e7251af39d4c",
+      "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -188,8 +188,8 @@
         "integer": "整数",
         "try this action": "试试这个动作"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     }
   ]
 }

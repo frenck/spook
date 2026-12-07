@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "85b10ea6956071f6",
-      "source": "f4db1b0ceaeff05b",
+      "hash": "8f0946202dacb550",
+      "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -64,12 +64,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-event",
-      "hash": "11a2c9a4b7bbbdff",
-      "source": "c8861d626912e98f",
+      "hash": "4602e8165d942c35",
+      "source": "ea2914a84fc7ff2a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Calendar: Delete event 👻": "Calendário: Excluir evento 👻",
@@ -90,12 +90,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "update-event",
-      "hash": "736be861754245a1",
-      "source": "d3361885343254e4",
+      "hash": "fac49a8229ddb199",
+      "source": "3bfca617ca19a4fa",
       "glossary": {
         "Add action": "Adicionar ação",
         "Calendar: Update event 👻": "Calendário: Atualizar evento 👻",
@@ -121,7 +121,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }
