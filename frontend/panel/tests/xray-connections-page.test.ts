@@ -2,11 +2,13 @@
 import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RETRY_AFTER } from "../src/composables/rules";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.useRealTimers();
 });
 enableAutoUnmount(afterEach);
 
@@ -628,6 +630,34 @@ describe("the Connections lens on the whole home", () => {
     expect(wrapper.text()).toContain("xray.problems");
     // Rooms needs no connections: the way there stays.
     expect(wrapper.find("[data-xray-lens=rooms]").exists()).toBe(true);
+  });
+
+  it("says Spook is not loaded, not loading forever, and draws once it is back", async () => {
+    // Like Spook unloading while a network is read: the backend says so.
+    vi.useFakeTimers();
+    const fake = kitchen();
+    fake.state.refuseXrayConnections = {
+      code: "not_loaded",
+      message: "Spook is not loaded right now.",
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-loading]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-problem]").text()).toContain(
+      "xray.problems.not_loaded",
+    );
+    // Spook on his way back gets no button: the page tries again by itself.
+    expect(wrapper.find("[data-xray-retry]").exists()).toBe(false);
+
+    fake.state.refuseXrayConnections = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+    expect(wrapper.findAll("[data-xray-icon]")).toHaveLength(3);
   });
 
   it("keeps the network it shows on its own through a read that failed", async () => {

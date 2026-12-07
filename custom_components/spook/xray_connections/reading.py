@@ -383,6 +383,9 @@ def read(  # noqa: C901, PLR0912, PLR0915
     own_ways: dict[str, list[dict[str, Any]]] = {}
     tries: dict[str, list[dict[str, Any]]] = {}
     mentioned: dict[str, list[str]] = {}
+    # The networks a device says something on itself: a link from it, or a
+    # signal of it. A link to it is what another one says.
+    speaks: dict[str, set[str]] = {}
     # Who sleeps, whatever the link says it with: a Thread child whose
     # parent has no device only has a link that hears it.
     sleepers: set[str] = set()
@@ -400,6 +403,8 @@ def read(  # noqa: C901, PLR0912, PLR0915
         mention(drawn_of(link["to"]), link["protocol"])
         if source is None:
             continue
+
+        speaks.setdefault(source, set()).add(link["protocol"])
         # A hop of another node's own route says nothing of this one's way in.
         own = link.get("route_for") is None or link["route_for"] == link["from_node"]
         if link["sleeps"] and own:
@@ -415,6 +420,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
         mention(device_id, signal["protocol"])
         if device_id is not None:
             signals_of.setdefault(device_id, []).append(signal)
+            speaks.setdefault(device_id, set()).add(signal["protocol"])
 
     # The network of each integration read, for a device nothing else names.
     protocol_of_integration: dict[str, str] = {}
@@ -485,11 +491,46 @@ def read(  # noqa: C901, PLR0912, PLR0915
             current = drawn_of(part_of) or part_of
         return current if says_something(current) else device_id
 
-    # Where a network ends at Home Assistant: a coordinator, a controller.
-    # Only there does a device behind it talk over the same network.
-    home_ends = {
-        end for link in links if link["to_home"] and (end := drawn_of(link["to"]))
-    }
+    # Where a network ends at Home Assistant: a coordinator, a controller,
+    # and which networks end there. Only there does a device behind it talk
+    # over the same network. Not Bluetooth: a proxy hears, it ends nothing.
+    networks_ending_at: dict[str, set[str]] = {}
+    for link in links:
+        if (
+            link["to_home"]
+            and link["protocol"] != "bluetooth"
+            and (end := drawn_of(link["to"]))
+        ):
+            networks_ending_at.setdefault(end, set()).add(link["protocol"])
+
+    def handed_on(hub_id: str) -> str | None:
+        """Return the network a device behind this hub talks over, if known.
+
+        A hub can be on one network and end another, like a Zigbee device
+        that is a Z-Wave controller: what hangs off it is on the one that
+        ends there. Two others end there, and nobody knows which.
+        """
+        ending = networks_ending_at.get(hub_id)
+        if not ending:
+            return None
+
+        # Its own network from what it says itself, never from the networks
+        # that end at it: those all name it.
+        own = speaks.get(hub_id)
+        if own is None:
+            row = rows.get(hub_id)
+            integration = row["integration"] if row else None
+            by_integration = protocol_of_integration.get(integration or "")
+            own = {by_integration} if by_integration else set()
+
+        own_ending = own & ending
+        if len(own_ending) == 1:
+            return next(iter(own_ending))
+
+        if not own_ending and len(ending) == 1:
+            return next(iter(ending))
+
+        return None
 
     devices: dict[str, dict[str, Any]] = {}
     for device_id in drawn:
@@ -527,7 +568,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
         hub_row = hub_of.get(device_id)
         if protocol is None and hub_row:
             hub_id = drawn_of(hub_row) or hub_row
-            hub_protocol = protocol_of(hub_id) if hub_id in home_ends else None
+            hub_protocol = handed_on(hub_id)
             if hub_protocol:
                 # Its hub is where a network read ends, which says nothing of it.
                 way = hub_protocol

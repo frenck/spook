@@ -10,7 +10,13 @@ from typing import Any
 import pytest
 
 from custom_components.spook.xray_connections import answer
-from custom_components.spook.xray_connections.reading import is_weak, locale_key, read
+from custom_components.spook.xray_connections.reading import (
+    HUB,
+    is_weak,
+    locale_key,
+    read,
+)
+from custom_components.spook.xray_connections.scopes import read_floor
 
 from . import xray_connections_cases as cases_helper
 from .xray_connections_cases import answer_case, load_cases, recorded
@@ -532,3 +538,181 @@ def test_folding_adds_to_the_cases(
         "home",
     ]
     assert folded["cases"][home_key] == known["cases"][home_key]
+
+
+# A hub hands on a network only where that network ends at it.
+
+
+def _combo_home(
+    *ends: str, own_way: bool = True
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return a hub that ends the given networks, with its own Zigbee way or none.
+
+    `thing` hangs off it and says nothing of its own.
+    """
+    overview = _home(
+        _device("combo", kind="hub", integration="acme"),
+        _device("thing", integration="acme", hub="combo"),
+        *(_device(f"{end}_node", integration="acme") for end in ends),
+    )
+    links = _links([])
+    links["links"] += [
+        # Its own way in: a Zigbee device, like any other.
+        *([_link("combo", "coordinator", to_home=True)] if own_way else []),
+        *(
+            _link(
+                f"{end}_node",
+                "combo",
+                protocol=end,
+                entry_id=f"{end}-entry",
+                to_home=True,
+            )
+            for end in ends
+        ),
+    ]
+    return overview, links
+
+
+def test_a_hub_hands_on_only_a_network_that_ends_at_it() -> None:
+    """Zigbee is its own way, Z-Wave ends at it: what hangs off it is Z-Wave."""
+    reading = read(*_combo_home("zwave"))
+
+    assert reading.devices["combo"]["way"] == "zigbee"
+    assert reading.devices["thing"]["way"] == "zwave"
+
+
+def test_a_hub_that_ends_two_other_networks_hands_on_neither() -> None:
+    """Z-Wave and Thread end at it, Zigbee is its own: which one, nobody knows."""
+    reading = read(*_combo_home("zwave", "thread"))
+
+    assert reading.devices["thing"]["way"] == HUB
+    assert reading.devices["thing"]["hub"] == "combo"
+
+
+def test_a_hub_of_no_network_of_its_own_hands_on_neither() -> None:
+    """Z-Wave and Thread end at it, and it says nothing of a way of its own.
+
+    That both end at it says nothing of which one is its own.
+    """
+    reading = read(*_combo_home("zwave", "thread", own_way=False))
+
+    assert reading.devices["thing"]["way"] == HUB
+    assert reading.devices["thing"]["hub"] == "combo"
+
+
+def test_a_hub_that_hears_bluetooth_hands_on_nothing() -> None:
+    """A Bluetooth device ends at it: a proxy hears, it ends no network."""
+    reading = read(*_combo_home("bluetooth", own_way=False))
+
+    assert reading.devices["thing"]["way"] == HUB
+    assert reading.devices["thing"]["hub"] == "combo"
+
+
+# The floor walk. An attic upstairs, its devices coming down
+# through the kitchen.
+
+
+def _two_floors(*devices: dict[str, Any]) -> dict[str, Any]:
+    overview = _home(*devices)
+    overview["floors"].insert(
+        0,
+        {
+            "id": "up",
+            "name": "First floor",
+            "level": 1,
+            "icon": None,
+            "areas": ["attic"],
+        },
+    )
+    overview["areas"].append(
+        {
+            "id": "attic",
+            "name": "Attic",
+            "floor": "up",
+            "icon": None,
+            "devices": [device["id"] for device in devices],
+        }
+    )
+    # `_home` puts every extra device in the hallway too: not these.
+    hallway = next(area for area in overview["areas"] if area["id"] == "hallway")
+    hallway["devices"] = ["bridge", "bulb"]
+    return overview
+
+
+def _attic() -> dict[str, Any]:
+    return _two_floors(_device("far"), _device("attic_plug"))
+
+
+def test_the_floor_follows_the_route_not_a_try() -> None:
+    """Far goes home through the attic plug and the kitchen plug.
+
+    The attic plug also once tried the sensor directly, and failed. The way
+    in is the plug: a try that did not get there is no way in.
+    """
+    links = _links([])
+    links["links"] += [
+        _link("far", "attic_plug", behind=["far"]),
+        _link("attic_plug", "plug", behind=["far", "attic_plug"]),
+        _link(
+            "attic_plug",
+            "sensor",
+            uses=False,
+            known_from="tried",
+            strength="none",
+            behind=["far", "attic_plug"],
+        ),
+    ]
+
+    floor = read_floor(read(_attic(), links), "down")
+
+    assert floor is not None
+    assert floor["above"]["through"] == [{"id": "plug", "count": 2}]
+
+
+def test_a_loop_of_routes_still_comes_in_somewhere() -> None:
+    """Far's route table says far to the attic plug and back: a loop.
+
+    Every hop is led to by another, so no hop is the start: far still comes
+    in through the kitchen plug, from its own node.
+    """
+    links = _links([])
+    links["links"] += [
+        _link("far", "attic_plug", behind=["far"]),
+        _link("attic_plug", "far", behind=["far"]),
+        _link("attic_plug", "plug", behind=["far", "attic_plug"]),
+    ]
+
+    floor = read_floor(read(_attic(), links), "down")
+
+    assert floor is not None
+    assert floor["above"]["devices"] == len(["far", "attic_plug"])
+    assert floor["above"]["through"] == [{"id": "plug", "count": 2}]
+
+
+def test_a_loop_still_comes_in_next_to_a_way_that_stays_upstairs() -> None:
+    """Far's Z-Wave twin goes no further than the attic, its Zigbee loops.
+
+    The Z-Wave hop is where a way starts, and it never comes down: the loop
+    still does, through the kitchen plug.
+    """
+    links = _links([])
+    links["links"] += [
+        _link(
+            "far",
+            "attic_plug",
+            protocol="zwave",
+            entry_id="zwave-entry",
+            from_node="far_z",
+            to_node="attic_plug_z",
+            behind=["far"],
+        ),
+        _link("far", "attic_plug", behind=["far"]),
+        _link("attic_plug", "far", behind=["far"]),
+        _link("attic_plug", "plug", behind=["far", "attic_plug"]),
+    ]
+
+    floor = read_floor(read(_attic(), links), "down")
+
+    assert floor is not None
+    assert floor["above"]["devices"] == len(["far", "attic_plug"])
+    assert floor["above"]["through"] == [{"id": "plug", "count": 2}]
