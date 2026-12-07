@@ -833,3 +833,217 @@ describe("the access points, switches and routers of the whole home", () => {
     expect(rows).toEqual(["ap"]);
   });
 });
+
+/**
+ * Two floors, a garden on none and a lamp in no room yet, over Zigbee and
+ * Thread: two border routers Home Assistant has no device for, one reached
+ * from upstairs, one from the garden. The box of nodes goes under it all,
+ * and the lines to it run the longest way of the house.
+ */
+const house = () => {
+  const fake = homeAssistant();
+  const area = (
+    id: string,
+    name: string,
+    floor: string | null,
+    devices: string[],
+  ) => ({
+    id,
+    name,
+    floor,
+    icon: null,
+    devices,
+  });
+  fake.state.xray = xrayOverview({
+    floors: [
+      {
+        id: "up",
+        name: "First floor",
+        level: 1,
+        icon: null,
+        areas: ["bedroom", "office"],
+      },
+      {
+        id: "ground",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        areas: ["living", "kitchen"],
+      },
+    ],
+    areas: [
+      area("bedroom", "Bedroom", "up", ["bed_plug", "bed_sensor"]),
+      area("office", "Office", "up", ["desk_plug"]),
+      area("living", "Living room", "ground", ["coordinator", "tv_plug"]),
+      area("kitchen", "Kitchen", "ground", ["fridge_plug"]),
+      area("garden", "Garden", null, ["shed_plug", "pond_sensor"]),
+    ],
+    devices: [
+      device("coordinator", { name: "Coordinator", kind: "hub" }),
+      device("tv_plug", { name: "TV plug" }),
+      device("fridge_plug", { name: "Fridge plug" }),
+      device("desk_plug", { name: "Desk plug" }),
+      device("bed_plug", { name: "Bed plug", integration: "matter" }),
+      device("bed_sensor", { name: "Bed sensor", integration: "matter" }),
+      device("shed_plug", { name: "Shed plug", integration: "matter" }),
+      device("pond_sensor", { name: "Pond sensor", integration: "matter" }),
+      device("hall_lamp", { name: "Hall lamp" }),
+    ],
+    no_room: ["hall_lamp"],
+    counts: {
+      floors: 2,
+      areas: 5,
+      devices: 9,
+      things: 9,
+      entities: 9,
+      hubs: 1,
+      no_room: 1,
+      services: 0,
+      unavailable: 0,
+      disabled: 0,
+    },
+  });
+  const thread = {
+    protocol: "thread",
+    source: "matter",
+    entry_id: "matter-entry",
+    known_from: "hearing",
+  } as const;
+  fake.state.xrayLinks = {
+    links: [
+      link("tv_plug", "coordinator", { to_home: true }),
+      link("fridge_plug", "tv_plug"),
+      link("desk_plug", "fridge_plug"),
+      link("hall_lamp", "desk_plug", { known_from: "child" }),
+      link("bed_plug", "", {
+        ...thread,
+        to: null,
+        to_node: "br-up",
+        to_name: "Bedroom border router",
+        to_home: true,
+      }),
+      link("bed_sensor", "bed_plug", { ...thread, known_from: "child" }),
+      link("shed_plug", "", {
+        ...thread,
+        to: null,
+        to_node: "br-shed",
+        to_name: "Shed border router",
+        to_home: true,
+      }),
+      link("pond_sensor", "shed_plug", { ...thread, known_from: "child" }),
+    ],
+    signals: [],
+    sources: [
+      {
+        protocol: "zigbee",
+        integration: "zha",
+        entry_id: "zha-entry",
+        title: "Zigbee",
+        problem: null,
+        listen_only: [],
+      },
+      {
+        protocol: "thread",
+        integration: "matter",
+        entry_id: "matter-entry",
+        title: "Matter",
+        problem: null,
+        listen_only: [],
+      },
+    ],
+  };
+  return fake;
+};
+
+/** Where an element of the world is drawn, by its style. */
+const topOf = (style: string | undefined) =>
+  Number(/top: ([\d.]+)px/.exec(style ?? "")?.[1]);
+
+describe("the whole home of Connections, readable", () => {
+  it("puts the box of nodes under the house, the garden and No room yet", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    const nodes = wrapper.find("[data-xray-nodes]");
+    expect(nodes.text()).toContain("Bedroom border router");
+    expect(nodes.text()).toContain("Shed border router");
+    const garden = wrapper
+      .findAll("[data-xray-area]")
+      .find((tile) => tile.attributes("href")?.includes("garden"))!;
+    expect(topOf(nodes.attributes("style"))).toBeGreaterThan(
+      topOf(garden.attributes("style")),
+    );
+    // Both lines to the box are drawn: the longest way of the house.
+    const lines = wrapper.findAll(
+      "[data-xray-backbone] g[data-way=thread] path.xray-backbone",
+    );
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("opens readable, with the legend and the zoom under the house", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    const frame = wrapper.find("[data-xray-connections-frame]");
+    expect(frame.exists()).toBe(true);
+    expect(frame.element.closest(".xray-canvas")).toBeNull();
+    expect(frame.find("ul").exists()).toBe(true);
+    expect(wrapper.find(".xray-canvas[data-readable]").exists()).toBe(true);
+  });
+
+  it("steps the other lines back while a room is pointed at or has the focus", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const back = () =>
+      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
+    const all = wrapper.findAll("[data-xray-backbone] g").length;
+    const bedroom = wrapper
+      .findAll("[data-xray-area]")
+      .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
+    expect(back()).toBe(0);
+
+    await bedroom.trigger("pointerenter");
+    // The bed plug's way to its border router stays, drawn last, on top:
+    // every other line steps back. The bed sensor passes nothing on.
+    expect(back()).toBe(all - 1);
+    const groups = wrapper.findAll("[data-xray-backbone] g");
+    const last = groups[groups.length - 1]!;
+    expect(last.attributes("data-stepped-back")).toBeUndefined();
+    expect(last.attributes("data-way")).toBe("thread");
+
+    await bedroom.trigger("pointerleave");
+    expect(back()).toBe(0);
+
+    await bedroom.trigger("focusin");
+    expect(back()).toBe(all - 1);
+    await bedroom.trigger("focusout");
+    expect(back()).toBe(0);
+  });
+
+  it("steps the lines of the other networks back when one is picked", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    await wrapper.find("[data-xray-only=thread]").trigger("click");
+
+    const groups = wrapper.findAll("[data-xray-backbone] g");
+    expect(groups.length).toBeGreaterThan(0);
+    for (const group of groups) {
+      expect(group.attributes("data-stepped-back")).toBe(
+        group.attributes("data-way") === "thread" ? undefined : "true",
+      );
+    }
+  });
+});

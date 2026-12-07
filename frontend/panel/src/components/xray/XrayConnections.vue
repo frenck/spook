@@ -5,20 +5,27 @@
  * network, and the backbone of each network over it: the ways in of the
  * devices that pass others on. Not every link: that would be a knot.
  *
+ * Opens readable, from the top: no text under 12 pixels at rest. The
+ * house reads down, like Problems', and what does not fit is a pan away:
+ * More below and More to the right say how much. A line never runs
+ * through the words on a card, see `placeConnections`. The legend and the
+ * zoom sit in a frame under the house, never on a room.
+ *
  * The connections are asked for here, and only here: Rooms never pays for
  * them. Worked out by the backend and followed live, see
  * `composables/xray-connections.ts`.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
+import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayConnections } from "../../composables/xray-connections";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
-import { layoutHome, type DrawnFloor, type Home } from "../../xray";
+import { type DrawnArea, type DrawnFloor, type Home } from "../../xray";
 import { deviceIcon } from "../../xray-area-icons";
 import {
   MESH_NETWORK_ICON,
@@ -35,8 +42,10 @@ import { WAY_ICONS } from "../../xray-connections-icons";
 import {
   connectionSizes,
   placeConnections,
+  type PlacedBackbone,
 } from "../../xray-connections-layout";
 import { oldestWords, protocolName } from "../../xray-connections-words";
+import { layoutLook } from "../../xray-look-layout";
 import SpookGhost from "../SpookGhost.vue";
 import XrayBar from "./XrayBar.vue";
 import XrayConnectionsList from "./XrayConnectionsList.vue";
@@ -71,21 +80,39 @@ const connections = computed(() =>
     : undefined,
 );
 
-// The house of Rooms, with tiles as tall as their runs of icons. The tiles
-// say nothing under their icons: what needs a look is in the list.
+/** The smallest text in the house is 12 pixels: at rest, never smaller. */
+const SMALLEST_TEXT = 12;
+// As wide as the pane, so it reads down, never across. Until the pane is
+// measured, about a desktop's.
+const FIRST_WIDTH = 1000;
+
+const pane = useTemplateRef<HTMLElement>("pane");
+const frame = useTemplateRef<HTMLElement>("frame");
+const drawn = useTemplateRef<InstanceType<typeof XrayPicture>>("drawn");
+const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
+
+// A room with devices gets the width for its runs of icons, an empty one
+// less. The tiles say nothing under their icons: what needs a look is in
+// the list.
+const hasDevices = (area: DrawnArea) => area.devices.length > 0;
 const layout = computed(() =>
   connections.value
-    ? layoutHome(
+    ? layoutLook(
         props.home,
-        () => undefined,
         connectionSizes(connections.value, props.home.noRoom),
+        readable.value.width || FIRST_WIDTH,
+        hasDevices,
       )
     : undefined,
 );
 
+// Nothing stands beside a house that reads down: the box of nodes without
+// a device goes under it.
 const picture = computed(() =>
   layout.value && connections.value
-    ? placeConnections(layout.value, connections.value, props.home.noRoom)
+    ? placeConnections(layout.value, connections.value, props.home.noRoom, {
+        under: true,
+      })
     : undefined,
 );
 
@@ -123,6 +150,32 @@ watch(connections, (now) => {
 });
 const faded = (way: string) =>
   only.value !== undefined && way !== only.value ? true : undefined;
+
+/**
+ * The room pointed at, or that has the focus: its lines step forward, on
+ * top of the rest, and the others step back. On the walls and in the gaps
+ * lines run side by side: this is how one is followed.
+ */
+const followed = ref<ReadonlySet<string>>();
+const follow = (area: DrawnArea | undefined) => {
+  followed.value = area
+    ? new Set(area.devices.map((device) => device.id))
+    : undefined;
+};
+const steppedBack = (line: PlacedBackbone) =>
+  faded(line.backbone.protocol) ||
+  (followed.value !== undefined &&
+    !followed.value.has(line.backbone.from) &&
+    !(line.backbone.to !== undefined && followed.value.has(line.backbone.to)));
+// Drawn last, so on top: what is followed, or the network picked.
+const lines = computed(() =>
+  picture.value
+    ? [
+        ...picture.value.lines.filter((line) => steppedBack(line)),
+        ...picture.value.lines.filter((line) => !steppedBack(line)),
+      ]
+    : [],
+);
 // A node stays where a line of the chosen network ends at it.
 const nodeFaded = (node: ConnectionNode) =>
   only.value !== undefined &&
@@ -223,20 +276,103 @@ const dashOf = (strength: string | null, probably: boolean) =>
     data-xray-connections
   >
     <div
-      class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+      ref="pane"
+      class="relative flex h-[85dvh] shrink-0 flex-col lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
     >
       <XrayPicture
+        ref="drawn"
         class="min-w-0 flex-1"
         :home="home"
         :layout="sized ?? layout"
         :heard-of="() => []"
         :floor-to="floorTo"
+        :readable="readable"
+        :more="picture.nodes ? [picture.nodes.box] : undefined"
       >
+        <template #top>
+          <!-- One column, so the rows under the bar move down when it wraps on a phone. -->
+          <div
+            class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col gap-2"
+            data-xray-over
+          >
+            <XrayBar
+              lens="connections"
+              :view="view"
+              floating
+              @choose="emit('choose', $event)"
+            >
+              <template #crumb>
+                <div
+                  class="xray-float pointer-events-auto flex h-11 items-center gap-1.5 px-3.5 text-sm font-semibold text-(--xray-highlighted)"
+                >
+                  <UIcon
+                    name="i-mdi-home-outline"
+                    class="size-4 text-(--xray-dimmed)"
+                  />
+                  {{ t("xray.whole_home") }}
+                </div>
+              </template>
+            </XrayBar>
+
+            <!-- The second row: one network at a time, and how old the oldest reading is. -->
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div
+                class="xray-float xray-segments pointer-events-auto max-w-full flex-wrap"
+                role="group"
+                :aria-label="t('xray.connections.only.label')"
+                data-xray-only
+                @pointerdown.stop
+                @wheel.stop
+              >
+                <button
+                  type="button"
+                  :aria-pressed="only === undefined"
+                  @click="only = undefined"
+                >
+                  <UIcon name="i-mdi-layers-outline" class="size-4" />
+                  {{ t("xray.connections.only.all") }}
+                </button>
+                <button
+                  v-for="summary in connections.protocols"
+                  :key="summary.protocol"
+                  type="button"
+                  :aria-pressed="only === summary.protocol"
+                  :data-way="summary.protocol"
+                  :data-xray-only="summary.protocol"
+                  @click="
+                    only =
+                      only === summary.protocol ? undefined : summary.protocol
+                  "
+                >
+                  <UIcon
+                    :name="WAY_ICONS[summary.protocol]"
+                    class="size-4 text-(--xray-way)"
+                  />
+                  {{ protocolName(summary.protocol, t) }}
+                  <small>{{ summary.devices }}</small>
+                </button>
+              </div>
+              <p
+                v-if="oldest"
+                class="xray-float pointer-events-auto flex h-11 items-center gap-2 px-3.5 text-[12.5px] font-medium whitespace-nowrap text-(--xray-muted)"
+                data-xray-oldest
+              >
+                <UIcon name="i-mdi-clock-outline" class="size-4 shrink-0" />
+                {{ oldest }}
+              </p>
+            </div>
+          </div>
+        </template>
+
         <template #tile="{ tile, floor }">
           <XrayConnectionsTile
             :tile="tile"
             :floor="floor"
             :connections="connections"
+            @pointerenter="follow(tile.area)"
+            @pointerleave="follow(undefined)"
+            @focusin="follow(tile.area)"
+            @focusout="follow(undefined)"
           />
         </template>
 
@@ -253,10 +389,11 @@ const dashOf = (strength: string | null, probably: boolean) =>
             data-xray-backbone
           >
             <g
-              v-for="line in picture.lines"
+              v-for="line in lines"
               :key="line.backbone.key"
               :data-way="line.backbone.protocol"
-              :opacity="faded(line.backbone.protocol) ? 0.16 : undefined"
+              :opacity="steppedBack(line) ? 0.16 : undefined"
+              :data-stepped-back="steppedBack(line) || undefined"
             >
               <path
                 class="xray-backbone-halo"
@@ -381,10 +518,39 @@ const dashOf = (strength: string | null, probably: boolean) =>
             <UIcon :name="nodeIcon(placed.node)" class="size-3.25" />
           </span>
         </template>
+      </XrayPicture>
 
-        <template #legend>
+      <!-- Under the picture, never on it: at the cut, nothing on a room. -->
+      <div
+        ref="frame"
+        class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
+        data-xray-connections-frame
+      >
+        <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+          <UButton
+            v-if="(drawn?.belowCount ?? 0) > 0"
+            class="xray-float shrink-0"
+            icon="i-mdi-chevron-down"
+            color="neutral"
+            variant="ghost"
+            data-xray-picture-more-below
+            @click="drawn?.showNext()"
+          >
+            {{ t("xray.look.more_below", { count: drawn?.belowCount ?? 0 }) }}
+          </UButton>
+          <UButton
+            v-if="(drawn?.rightCount ?? 0) > 0"
+            class="xray-float shrink-0"
+            icon="i-mdi-chevron-right"
+            color="neutral"
+            variant="ghost"
+            data-xray-picture-more-right
+            @click="drawn?.showRight()"
+          >
+            {{ t("xray.look.more_right", { count: drawn?.rightCount ?? 0 }) }}
+          </UButton>
           <ul
-            class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-medium text-(--xray-muted)"
+            class="xray-float flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs font-medium text-(--xray-muted) sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px]"
             :aria-label="t('xray.connections.legend.label')"
             @pointerdown.stop
             @wheel.stop
@@ -401,7 +567,9 @@ const dashOf = (strength: string | null, probably: boolean) =>
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.connections.legend.passes_on") }}
                 </b>
-                {{ t("xray.connections.legend.passes_on_text") }}
+                <span class="ms-1 max-sm:hidden">
+                  {{ t("xray.connections.legend.passes_on_text") }}
+                </span>
               </span>
             </li>
             <li class="flex items-center gap-2">
@@ -413,7 +581,9 @@ const dashOf = (strength: string | null, probably: boolean) =>
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.connections.legend.backbone") }}
                 </b>
-                {{ t("xray.connections.legend.backbone_text") }}
+                <span class="ms-1 max-sm:hidden">
+                  {{ t("xray.connections.legend.backbone_text") }}
+                </span>
               </span>
             </li>
             <li class="flex items-center gap-2">
@@ -439,63 +609,31 @@ const dashOf = (strength: string | null, probably: boolean) =>
               </b>
             </li>
           </ul>
-        </template>
-      </XrayPicture>
-
-      <!-- One column, so the rows under the bar move down when it wraps on a phone. -->
-      <div
-        class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col gap-2"
-      >
-        <XrayBar
-          lens="connections"
-          :view="view"
-          floating
-          @choose="emit('choose', $event)"
-        />
-
-        <!-- The second row: one network at a time, and how old the oldest reading is. -->
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div
-            class="xray-float xray-segments pointer-events-auto overflow-x-auto"
-            role="group"
-            :aria-label="t('xray.connections.only.label')"
-            data-xray-only
-          >
-            <button
-              type="button"
-              :aria-pressed="only === undefined"
-              @click="only = undefined"
-            >
-              <UIcon name="i-mdi-layers-outline" class="size-4" />
-              {{ t("xray.connections.only.all") }}
-            </button>
-            <button
-              v-for="summary in connections.protocols"
-              :key="summary.protocol"
-              type="button"
-              :aria-pressed="only === summary.protocol"
-              :data-way="summary.protocol"
-              :data-xray-only="summary.protocol"
-              @click="
-                only = only === summary.protocol ? undefined : summary.protocol
-              "
-            >
-              <UIcon
-                :name="WAY_ICONS[summary.protocol]"
-                class="size-4 text-(--xray-way)"
-              />
-              {{ protocolName(summary.protocol, t) }}
-              <small>{{ summary.devices }}</small>
-            </button>
-          </div>
-          <p
-            v-if="oldest"
-            class="xray-float pointer-events-auto flex h-11 items-center gap-2 px-3.5 text-[12.5px] font-medium whitespace-nowrap text-(--xray-muted)"
-            data-xray-oldest
-          >
-            <UIcon name="i-mdi-clock-outline" class="size-4 shrink-0" />
-            {{ oldest }}
-          </p>
+        </div>
+        <div class="xray-float flex shrink-0 p-1">
+          <UButton
+            icon="i-mdi-plus"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.zoom_in')"
+            :disabled="!drawn?.canZoomIn"
+            @click="drawn?.zoomIn()"
+          />
+          <UButton
+            icon="i-mdi-minus"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.zoom_out')"
+            :disabled="!drawn?.canZoomOut"
+            @click="drawn?.zoomOut()"
+          />
+          <UButton
+            icon="i-mdi-fit-to-screen-outline"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.fit')"
+            @click="drawn?.fit()"
+          />
         </div>
       </div>
     </div>

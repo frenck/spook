@@ -33,6 +33,7 @@ import { keptQuery } from "../../composables/xray-lens";
 import {
   AIR_UNDER,
   nextSaid,
+  type Box,
   type DrawnArea,
   type DrawnFloor,
   type Home,
@@ -96,6 +97,12 @@ const props = defineProps<{
     width: number;
     smallestText: number;
   };
+  /**
+   * What else a lens draws on the world that shows whole or not at all,
+   * like the box of nodes without a device under the house: with
+   * `readable`, the box is never cut through one, and More below counts it.
+   */
+  more?: readonly Box[];
 }>();
 const emit = defineEmits<{
   "update:said": [said: ReadonlyMap<string, number>];
@@ -160,6 +167,7 @@ const cards = computed((): Card[] =>
   [
     ...props.layout.tiles.map((tile) => ({ key: tile.area.id, box: tile })),
     ...(props.layout.corner ? [{ key: CORNER, box: props.layout.corner }] : []),
+    ...(props.more ?? []).map((box, index) => ({ key: `more:${index}`, box })),
   ]
     .map(({ key, box }) => ({
       key,
