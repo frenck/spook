@@ -57,12 +57,17 @@ describe("what steps back, steps back at rest only", () => {
   });
 
   it("never fades the box of a device by opacity: its twin would come over it", () => {
+    // The faded box itself, whatever pseudo-classes the node carries: not
+    // its children, not its twin.
     const boxes = rules(sheet("xray-area.css")).filter(
-      ({ selector, body }) =>
-        /\[data-faded\][^ ]* \.xray-node-box$/u.test(selector) &&
-        /opacity:/u.test(body),
+      ({ selector }) =>
+        selector.includes(".xray-node[data-faded]") &&
+        selector.endsWith(" .xray-node-box"),
     );
 
-    expect(boxes).toEqual([]);
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const { selector, body } of boxes) {
+      expect(body, selector).not.toMatch(/opacity:/u);
+    }
   });
 });
