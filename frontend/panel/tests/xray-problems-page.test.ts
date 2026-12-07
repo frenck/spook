@@ -584,6 +584,20 @@ describe("a page opened from a repair", () => {
     expect(router.currentRoute.value.query.filter).toBe("repairs");
   });
 
+  it("leads back to Spook's Findings from X-ray's own door", async () => {
+    const { hass } = home(WITH_GONE);
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray?lens=problems&view=picture&repair=${FROM_HALL}`,
+      "xray",
+    );
+
+    // That door only has X-ray: the way back goes through Home Assistant.
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toBe(`/spook/repairs/findings?repair=${encodeURIComponent(FROM_HALL)}`);
+  });
+
   it("reads a filter it does not know as all", async () => {
     const { hass } = home(WANTS_A_LOOK);
     const { wrapper } = await mountPanel(

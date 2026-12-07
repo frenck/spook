@@ -3,19 +3,39 @@
  * Over a page opened from a repair: which one, and the way back to it. The
  * same bar on every page "Show in X-ray" leads to. Nothing when the repair
  * is not open anymore.
+ *
+ * Behind X-ray's own door in the sidebar there is only X-ray, so the way
+ * back goes through Home Assistant to Spook's panel.
  */
 import type { XrayProblemRepair } from "@spook/shared/websocket/xray-problems";
-import { computed } from "vue";
+import { computed, inject } from "vue";
 import { useStrings } from "../../composables/strings";
 import { FROM_REPAIR, repairKey } from "../../composables/xray-from-repair";
-import { useHass } from "../../hass";
+import { DOOR, navigateInHomeAssistant, useHass } from "../../hass";
 import { lookIcon, repairTitle } from "../../xray-problems";
 
 const props = defineProps<{ repair: XrayProblemRepair }>();
 const t = useStrings();
 const hass = useHass();
 
+const door = inject(DOOR, "spook");
+
 const title = computed(() => repairTitle(hass.value, props.repair));
+
+const query = computed(() => ({ [FROM_REPAIR]: repairKey(props.repair) }));
+const outside = computed(
+  () =>
+    `/spook/repairs/findings?${FROM_REPAIR}=${encodeURIComponent(repairKey(props.repair))}`,
+);
+
+const goOutside = (event: MouseEvent) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
+    return;
+  }
+  if (navigateInHomeAssistant(outside.value)) {
+    event.preventDefault();
+  }
+};
 </script>
 
 <template>
@@ -39,10 +59,11 @@ const title = computed(() => repairTitle(hass.value, props.repair));
       </span>
     </span>
     <UButton
-      :to="{
-        path: '/repairs/findings',
-        query: { [FROM_REPAIR]: repairKey(repair) },
-      }"
+      v-bind="
+        door === 'xray'
+          ? { href: outside, external: true, onClick: goOutside }
+          : { to: { path: '/repairs/findings', query } }
+      "
       icon="i-mdi-arrow-left"
       color="neutral"
       variant="outline"
