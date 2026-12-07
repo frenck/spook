@@ -32,6 +32,12 @@ const props = defineProps<{
   overview: XrayOverview;
   name: string;
   entityName: (entityId: string) => string;
+  /**
+   * Entities said beside the page already, like what the repair it was
+   * opened from says is gone: not listed again here. Only the rows: the
+   * page still names them, so it never says it touches nothing.
+   */
+  saidElsewhere?: readonly string[];
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -39,6 +45,11 @@ const route = useRoute();
 const language = computed(() => hass.value.language || "en");
 
 const rooms = computed(() => roomsInOrder(props.reading, props.overview));
+const loose = computed(() =>
+  props.reading.loose.filter(
+    (entity) => !props.saidElsewhere?.includes(entity.entityId),
+  ),
+);
 
 const toDevice = (row: PlaceDevice) => ({
   path: focusPath(row.device.id),
@@ -139,7 +150,7 @@ const roomTitle = (shown: (typeof rooms.value)[number]) =>
     </section>
 
     <section
-      v-if="reading.outside.length > 0 || reading.loose.length > 0"
+      v-if="reading.outside.length > 0 || loose.length > 0"
       :aria-label="t('xray.uses.place.outside_title')"
       data-xray-place-outside
     >
@@ -178,7 +189,7 @@ const roomTitle = (shown: (typeof rooms.value)[number]) =>
           </RouterLink>
         </li>
         <li
-          v-for="entity in reading.loose"
+          v-for="entity in loose"
           :key="entity.entityId"
           class="flex items-center gap-3 border-t border-(--xray-border) px-3.5 py-3 first:border-t-0"
           :data-xray-place-entity="entity.entityId"

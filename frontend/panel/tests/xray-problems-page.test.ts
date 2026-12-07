@@ -738,6 +738,46 @@ describe("the repair a page was opened from, among the others", () => {
     ).toBeDefined();
   });
 
+  it("sizes its tile for the repair it brought up from under More", async () => {
+    // Three short repairs before it, so it is fifth, and a long title.
+    const short = (id: string) => ({
+      ...WITH_GONE.repairs[FROM_HALL]!,
+      issue_id: id,
+      gone: [],
+    });
+    const FIFTH = problemsAnswer({
+      ...WITH_GONE,
+      places: WITH_GONE.places.map((place) =>
+        place.area === "hallway"
+          ? { ...place, repairs: ["spook.a", "spook.b", FROM_HALL] }
+          : place,
+      ),
+      repairs: {
+        "spook.a": short("a"),
+        "spook.b": short("b"),
+        [FROM_HALL]: {
+          ...WITH_GONE.repairs[FROM_HALL]!,
+          issue_id: "goodnight uses a light that is gone ".repeat(6).trim(),
+        },
+      },
+    });
+    const height = async (path: string) => {
+      const { hass } = home(FIFTH);
+      const { wrapper } = await mountPanel(hass, path);
+      const style = tile(wrapper, "hallway").attributes("style") ?? "";
+      wrapper.unmount();
+      return Number(/height:\s*([\d.]+)px/u.exec(style)?.[1]);
+    };
+
+    const plain = await height("/xray?lens=problems&view=picture");
+    const opened = await height(
+      `/xray?lens=problems&view=picture&repair=${FROM_HALL}`,
+    );
+
+    expect(plain).toBeGreaterThan(0);
+    expect(opened).toBeGreaterThan(plain);
+  });
+
   it("marks nothing without a repair to come from", async () => {
     const { hass } = home(TWO);
     const { wrapper } = await mountPanel(

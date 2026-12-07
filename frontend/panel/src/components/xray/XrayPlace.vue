@@ -65,35 +65,22 @@ const entityName = (entityId: string): string => {
   );
 };
 
-const read = computed(() =>
+const reading = computed(() =>
   reach.value && view.value
     ? readPlace(reach.value, view.value.overview, entityName)
     : undefined,
 );
-// Opened from a repair, what it says is gone is said once: in What is gone,
-// not again under Not in the house.
-const reading = computed(() => {
-  const gone = fromRepair.value?.gone;
-  if (!read.value || !gone) {
-    return read.value;
-  }
-  return {
-    ...read.value,
-    loose: read.value.loose.filter((entity) => !gone.includes(entity.entityId)),
-  };
-});
-// Per part of the strip, how many of what it names are gone. By ID, from
-// the reading before What is gone took them out: a gone entity can still
-// have a state with a name of its own. Only entities: a device, area,
-// floor or label that is gone has no row in the reading, and What is gone
-// beside the page lists it.
+// Per part of the strip, how many of what it names are gone. By ID: a gone
+// entity can still have a state with a name of its own. Only entities: a
+// device, area, floor or label that is gone has no row in the reading, and
+// What is gone beside the page lists it.
 const goneBy = computed(() => {
   const gone = fromRepair.value?.gone;
-  if (!read.value || !gone) {
+  if (!reading.value || !gone) {
     return undefined;
   }
   const counts: Partial<Record<XrayReachRole, number>> = {};
-  for (const entity of read.value.loose) {
+  for (const entity of reading.value.loose) {
     if (!gone.includes(entity.entityId)) {
       continue;
     }
@@ -298,6 +285,7 @@ watch(
             :overview="view.overview"
             :name="title"
             :entity-name="entityName"
+            :said-elsewhere="fromRepair?.gone"
           />
         </div>
       </div>
@@ -535,6 +523,7 @@ watch(
         :hub-name="hubName"
         :last-run="lastRun"
         :entity-name="entityName"
+        :said-elsewhere="fromRepair?.gone"
       >
         <template #head>
           <XrayPlaceHead :place="reach.place" :ran="ran" :reaches="reaches" />

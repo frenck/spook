@@ -486,8 +486,14 @@ describe("one automation or script opened from a repair", () => {
   const KEY = "spook.automation_unknown_entity_references_automation.goodnight";
 
   /** Goodnight starts on a light that is gone, and Spook said so. */
-  const withGone = () => {
+  const withGone = ({ onlyGone = false } = {}) => {
     const reach = answer();
+    if (onlyGone) {
+      reach.devices = {};
+      reach.ways = [];
+      reach.calls = [];
+      reach.hubs = {};
+    }
     reach.entities = [
       {
         entity_id: "light.gone",
@@ -583,6 +589,29 @@ describe("one automation or script opened from a repair", () => {
 
     const when = wrapper.find('[data-xray-place-part="when"]');
     expect(when.find("[data-xray-place-part-gone]").exists()).toBe(true);
+  });
+
+  it("says what is gone once in the picture's side too", async () => {
+    const { hass } = withGone();
+    const { wrapper } = await mountPanel(hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-xray-from-repair-gone="light.gone"]').exists(),
+    ).toBe(true);
+    expect(wrapper.find('[data-xray-place-entity="light.gone"]').exists()).toBe(
+      false,
+    );
+  });
+
+  it("never says it touches nothing when all it names is gone", async () => {
+    // Goodnight names only the light that is gone.
+    const { hass } = withGone({ onlyGone: true });
+    const { wrapper } = await mountPanel(hass, `${PAGE}&repair=${KEY}`);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-place-nothing]").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("xray.uses.place.say.nothing");
   });
 
   it("stays as it was without a repair to come from", async () => {

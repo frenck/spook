@@ -96,12 +96,12 @@ const { key: fromKey, repair: fromRepair } = useFromRepair(
 const cameFrom = computed(() => (fromRepair.value ? fromKey.value : null));
 
 const when = (at: string) => momentWords(at, hass.value);
+// The repair it was opened from first, before the tiles are measured: the
+// tile is sized for the lines it shows.
 const everything = computed(() =>
-  readLook(props.problems, hass.value, when, t),
+  cameFromFirst(readLook(props.problems, hass.value, when, t), cameFrom.value),
 );
-const rooms = computed(() =>
-  cameFromFirst(filterLook(everything.value, filter.value), cameFrom.value),
-);
+const rooms = computed(() => filterLook(everything.value, filter.value));
 const onFloors = computed(() =>
   filter.value === "all" || filter.value === "repairs"
     ? floorRepairs(props.problems)

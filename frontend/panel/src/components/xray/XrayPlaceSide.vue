@@ -39,10 +39,18 @@ const props = defineProps<{
    * has no room for it. The list names it itself.
    */
   entityName?: (entityId: string) => string;
+  /** Entities said beside the page already: not listed again here. */
+  saidElsewhere?: readonly string[];
 }>();
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
+
+const loose = computed(() =>
+  props.reading.loose.filter(
+    (entity) => !props.saidElsewhere?.includes(entity.entityId),
+  ),
+);
 
 const ghost = computed(() => ghostSentence(props.reading, props.hubName, t));
 
@@ -134,9 +142,7 @@ const openPage = (event: MouseEvent, path: string) => {
     </section>
 
     <section
-      v-if="
-        entityName && (reading.outside.length > 0 || reading.loose.length > 0)
-      "
+      v-if="entityName && (reading.outside.length > 0 || loose.length > 0)"
       data-xray-place-side-outside
     >
       <h3
@@ -172,7 +178,7 @@ const openPage = (event: MouseEvent, path: string) => {
         />
       </RouterLink>
       <p
-        v-for="entity in reading.loose"
+        v-for="entity in loose"
         :key="entity.entityId"
         class="flex items-start gap-3 border-b border-default py-2.5 text-[13px] leading-snug last:border-b-0"
         :data-xray-place-entity="entity.entityId"
