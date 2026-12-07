@@ -50,10 +50,7 @@ const rows = computed(() =>
  */
 const passing = computed(() =>
   [...props.connections.devices.values()]
-    .filter(
-      (device) =>
-        device.passesOn && (device.way === "wifi" || device.way === "wired"),
-    )
+    .filter((device) => device.routerRelay)
     .sort((first, second) => first.name.localeCompare(second.name))
     .map((device) => ({ device, icon: deviceIcon(device) })),
 );

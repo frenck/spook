@@ -17,7 +17,7 @@ import { useSpookSettings } from "../../composables/settings";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { useXrayEnergy } from "../../composables/xray-energy";
-import { leaningOn } from "../../xray-connections-answer";
+import { onOrBehind } from "../../xray-connections-answer";
 import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayFocus } from "../../composables/xray-focus";
 import { entityIcon } from "../../xray-area-icons";
@@ -60,7 +60,12 @@ const measured = computed(() =>
  * clients on it Home Assistant has no device for. The whole home: a device
  * can move rooms while the page is open.
  */
-const { connections } = useXrayConnections({ kind: "home" });
+const {
+  connections,
+  problem: networkProblem,
+  retrying: networkRetrying,
+  retry: networkRetry,
+} = useXrayConnections({ kind: "home" });
 /** The device and its twins: one thing to its network. */
 const itself = computed(() => {
   const device = focus.value?.device;
@@ -73,10 +78,10 @@ const network = computed(() =>
     ? connections.value.devices.find((each) => itself.value!.has(each.id))
     : undefined,
 );
-/** How many devices lean on it, as its network says. */
-const leaning = computed(() =>
+/** How many are on it or behind it, as its network says. */
+const behind = computed(() =>
   itself.value && connections.value
-    ? leaningOn(connections.value, itself.value)
+    ? onOrBehind(connections.value, itself.value)
     : undefined,
 );
 const now = useNow();
@@ -675,7 +680,10 @@ const behindLabel = (stop: FocusStop) =>
         :counting="counting"
         :always-on="alwaysOn"
         :network="network"
-        :leaning="leaning"
+        :behind="behind"
+        :network-failed="networkProblem === 'failed'"
+        :network-retrying="networkRetrying"
+        @network-retry="networkRetry"
       />
     </div>
   </div>

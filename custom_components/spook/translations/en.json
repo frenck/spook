@@ -9258,7 +9258,8 @@
           "integration_text": "That is how Home Assistant talks to it, not where it is.",
           "on_network": "On your network",
           "on_network_text": "Something says it has an address on your network.",
-          "router_node": "By the name your router gives it. I never match a device by its name, so it has no room."
+          "router_node": "By the name your router gives it. I never match a device by its name, so it has no room.",
+          "failed": "I could not ask what your network says of it."
         },
         "protocols": {
           "zigbee": "Zigbee",

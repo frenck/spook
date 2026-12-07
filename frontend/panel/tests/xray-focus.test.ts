@@ -811,6 +811,9 @@ describe("the walk in words", () => {
     expect(somethingBetween(route(2, "home"))).toBe(true);
     expect(somethingBetween(route(0, "unknown"))).toBe(false);
     expect(somethingBetween(undefined)).toBe(false);
+    // Only tried, not a way in use: nothing is known to be on its way.
+    expect(somethingBetween(route(2, "tried"))).toBe(false);
+    expect(somethingBetween(route(1, "tried"))).toBe(false);
   });
 });
 
@@ -1570,6 +1573,26 @@ describe("the page of a device", () => {
     tick({ changed: ["links"], areas: [] });
     await flushPromises();
     expect(connectionAsks()).toHaveLength(2);
+  });
+
+  it("says a failed read of its network beside it, and shows it once a retry answers", async () => {
+    const { hass, state } = withFocus(climate);
+    state.refuseXrayConnections = { code: "unknown_error", message: "Broken." };
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+    await flushPromises();
+
+    const problem = () => wrapper.find("[data-xray-network-problem]");
+    expect(problem().text()).toContain(
+      "<component.spook.config_panel.xray.connections.network.failed>",
+    );
+    // The rest of the page stays: only what its network says is missing.
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-landing]").exists()).toBe(true);
+
+    state.refuseXrayConnections = undefined;
+    await problem().find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+    expect(problem().exists()).toBe(false);
   });
 
   it("asks for an entity by its ID", async () => {
@@ -2855,9 +2878,18 @@ describe("a device nothing in Home Assistant connects through", () => {
   });
 
   it("says whose sense it is, and who is on it, for an access point", () => {
-    // Two devices lean on it, three more are on it with no device.
-    expect(aloneSentence(passing(3), 2, t)).toBe(
+    // Five on it or behind it, with or without a device.
+    expect(aloneSentence(passing(3), 5, t)).toBe(
       'xray.focus.side.alone_network {"count":5}',
+    );
+  });
+
+  it("counts clients with no device as passing on, though no line says so", () => {
+    // Its clients are only counted: no link of theirs makes it pass on.
+    const onlyUnnamed = { passes_on: false, clients_without_device: 3 };
+
+    expect(aloneSentence(onlyUnnamed, undefined, t)).toBe(
+      "xray.focus.side.alone_passes_on",
     );
   });
 

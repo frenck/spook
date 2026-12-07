@@ -66,9 +66,20 @@ const props = defineProps<{
   alwaysOn?: XrayAlwaysOnDevice;
   /** What its network says of it, once read. */
   network?: XrayConnectionsDevice;
-  /** How many devices lean on it, as its network says: see `leaningOn`. */
-  leaning?: number;
+  /** How many are on it or behind it, as its network says: see `onOrBehind`. */
+  behind?: number;
+  /** What its network says could not be read: the rest of the page stays. */
+  networkFailed?: boolean;
+  /** A retry of that read is under way. */
+  networkRetrying?: boolean;
 }>();
+const emit = defineEmits<{ networkRetry: [] }>();
+
+const retryNetwork = () => {
+  if (!props.networkRetrying) {
+    emit("networkRetry");
+  }
+};
 const t = useStrings();
 const lens = useXrayLens();
 const hass = useHass();
@@ -393,9 +404,7 @@ const alone = computed(
  * can still pass others on over it, like an access point: then the
  * sentence says whose sense it is, and what the network says, together.
  */
-const aloneText = computed(() =>
-  aloneSentence(props.network, props.leaning, t),
-);
+const aloneText = computed(() => aloneSentence(props.network, props.behind, t));
 
 /** Opens a page of Home Assistant in the main window, if it is there. */
 const openPage = (event: MouseEvent, path: string) => {
@@ -750,6 +759,28 @@ const entityPage = computed(() =>
         </li>
       </ul>
     </section>
+
+    <div
+      v-if="networkFailed"
+      class="flex flex-wrap items-center gap-3"
+      data-xray-network-problem
+    >
+      <p role="status" class="min-w-0 flex-1 text-[13px] text-muted">
+        {{ t("xray.connections.network.failed") }}
+      </p>
+      <UButton
+        color="neutral"
+        variant="outline"
+        size="sm"
+        :icon="networkRetrying ? 'i-mdi-loading' : 'i-mdi-refresh'"
+        :ui="{ leadingIcon: networkRetrying ? 'animate-spin' : '' }"
+        :aria-disabled="networkRetrying"
+        data-xray-retry
+        @click="retryNetwork"
+      >
+        {{ t("xray.try_again") }}
+      </UButton>
+    </div>
 
     <div class="flex flex-wrap gap-2">
       <UButton

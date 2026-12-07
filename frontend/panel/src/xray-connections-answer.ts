@@ -45,6 +45,40 @@ interface Reader {
   devices: Map<string, ConnectedDevice>;
 }
 
+const ROUTER_WAYS: ReadonlySet<string> = new Set(["wifi", "wired"]);
+
+/**
+ * The devices that pass others on over Wi-Fi or a cable: an access point,
+ * a switch, a router. Not a Bluetooth proxy that only hangs on the Wi-Fi
+ * itself: `passes_on` says it passes on, not over which network.
+ */
+export const routerRelays = (answer: XrayConnections): Set<string> => {
+  const ways = new Map(answer.devices.map((device) => [device.id, device.way]));
+  const relays = new Set(
+    answer.devices
+      .filter((device) => device.clients_without_device > 0)
+      .map((device) => device.id),
+  );
+  for (const line of answer.lines) {
+    // Something hangs on it over Wi-Fi or a cable, like an access point.
+    if (ROUTER_WAYS.has(line.protocol) && line.to.kind === "device") {
+      relays.add(line.to.id);
+    }
+    // Something leans on it that is on Wi-Fi or a cable itself, like a
+    // laptop on an access point that hangs on a cable.
+    const from = line.from.kind === "device" ? line.from.id : undefined;
+    if (
+      from !== undefined &&
+      line.behind.some(
+        (id) => id !== from && ROUTER_WAYS.has(ways.get(id) ?? ""),
+      )
+    ) {
+      relays.add(from);
+    }
+  }
+  return relays;
+};
+
 const reader = (
   answer: XrayConnections,
   home: Home,
@@ -56,6 +90,7 @@ const reader = (
       (area) => [area.id, area.name],
     ),
   );
+  const relays = routerRelays(answer);
   const devices = new Map<string, ConnectedDevice>();
   for (const device of answer.devices) {
     const row = rows.get(device.id);
@@ -74,6 +109,7 @@ const reader = (
       sleeps: device.sleeps,
       says: device.says ?? undefined,
       others: device.clients_without_device || undefined,
+      routerRelay: relays.has(device.id) || undefined,
       reachedOver: device.reached_over ?? undefined,
       onNetwork: device.on_network ?? undefined,
     });
@@ -415,18 +451,19 @@ export const roomFromAnswer = (
 };
 
 /**
- * How many drawn devices lean on a device, as its network says: whose way
- * goes over the line it starts. Its twins are it. Never itself.
+ * How many are on a device or behind it, as its network says: the drawn
+ * devices whose way goes over the line it starts, and the clients with no
+ * device on it or on any of those. Its twins are it. Never itself.
  *
  * Undefined for a device no line starts at, like a gateway at the end of
  * the cable: a line that ends at it carries only who passes others on, not
  * a tablet on its Wi-Fi, so a count from those would be too low.
  */
-export const leaningOn = (
+export const onOrBehind = (
   answer: XrayConnections,
   ids: ReadonlySet<string>,
 ): number | undefined => {
-  const leaning = new Set<string>();
+  const behind = new Set<string>();
   let starts = false;
   for (const line of answer.lines) {
     if (line.from.kind !== "device" || !ids.has(line.from.id)) {
@@ -435,9 +472,17 @@ export const leaningOn = (
     starts = true;
     for (const device of line.behind) {
       if (!ids.has(device)) {
-        leaning.add(device);
+        behind.add(device);
       }
     }
   }
-  return starts ? leaning.size : undefined;
+  if (!starts) {
+    return undefined;
+  }
+
+  // Clients with no device are only counted, on the device they are on.
+  const unnamed = answer.devices
+    .filter((device) => ids.has(device.id) || behind.has(device.id))
+    .reduce((sum, device) => sum + device.clients_without_device, 0);
+  return behind.size + unnamed;
 };

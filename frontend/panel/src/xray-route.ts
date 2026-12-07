@@ -327,9 +327,11 @@ export const routeRole = (
 /**
  * Whether a measured way has something between the device and Home
  * Assistant: two hops or more, or one that ends short of it, like a laptop
- * on a FRITZ! nobody knows the way on from.
+ * on a FRITZ! nobody knows the way on from. Never a way only tried: that
+ * is no way in use.
  */
 export const somethingBetween = (route: RouteRead | undefined): boolean =>
   route !== undefined &&
+  route.state !== "tried" &&
   (route.hops.length > 1 ||
     (route.hops.length === 1 && route.state !== "home"));
