@@ -17,6 +17,8 @@ import { useSpookSettings } from "../../composables/settings";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { useXrayEnergy } from "../../composables/xray-energy";
+import { onOrBehind } from "../../xray-connections-answer";
+import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayFocus } from "../../composables/xray-focus";
 import { entityIcon } from "../../xray-area-icons";
 import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
@@ -52,6 +54,35 @@ const read = computed(() =>
 /** The way home as measured, next to the walk of the registry. */
 const measured = computed(() =>
   focus.value ? readRoute(focus.value, read.value?.picked) : undefined,
+);
+/**
+ * What its network says of it, like how its integration works and the
+ * clients on it Home Assistant has no device for. The whole home: a device
+ * can move rooms while the page is open.
+ */
+const {
+  connections,
+  problem: networkProblem,
+  retrying: networkRetrying,
+  retry: networkRetry,
+} = useXrayConnections({ kind: "home" });
+/** The device and its twins: one thing to its network. */
+const itself = computed(() => {
+  const device = focus.value?.device;
+  return device
+    ? new Set([device.id, ...(read.value?.twins ?? []).map((each) => each.id)])
+    : undefined;
+});
+const network = computed(() =>
+  itself.value && connections.value
+    ? connections.value.devices.find((each) => itself.value!.has(each.id))
+    : undefined,
+);
+/** How many are on it or behind it, as its network says. */
+const behind = computed(() =>
+  itself.value && connections.value
+    ? onOrBehind(connections.value, itself.value)
+    : undefined,
 );
 const now = useNow();
 const language = computed(() => hass.value.language || "en");
@@ -648,6 +679,11 @@ const behindLabel = (stop: FocusStop) =>
         :now="now"
         :counting="counting"
         :always-on="alwaysOn"
+        :network="network"
+        :behind="behind"
+        :network-failed="networkProblem === 'failed'"
+        :network-retrying="networkRetrying"
+        @network-retry="networkRetry"
       />
     </div>
   </div>

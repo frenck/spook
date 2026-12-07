@@ -26,6 +26,7 @@ import {
 } from "../../spook-icons";
 import {
   isWeak,
+  nodeOn,
   type ConnectionNode,
   type Protocol,
 } from "../../xray-connections";
@@ -122,6 +123,12 @@ watch(connections, (now) => {
 });
 const faded = (way: string) =>
   only.value !== undefined && way !== only.value ? true : undefined;
+// A node stays where a line of the chosen network ends at it.
+const nodeFaded = (node: ConnectionNode) =>
+  only.value !== undefined &&
+  !nodeOn(node, connections.value?.backbones ?? [], only.value)
+    ? true
+    : undefined;
 
 const oldest = computed(() =>
   connections.value?.oldest
@@ -333,7 +340,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
                 class="flex flex-col justify-center ps-8"
                 :style="{
                   height: `${placed.height}px`,
-                  opacity: faded(placed.node.protocol) ? 0.3 : undefined,
+                  opacity: nodeFaded(placed.node) ? 0.3 : undefined,
                 }"
                 :data-xray-node="placed.node.key"
               >
@@ -365,7 +372,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
             :style="{
               left: `${placed.x}px`,
               top: `${placed.y}px`,
-              opacity: faded(placed.node.protocol) ? 0.3 : undefined,
+              opacity: nodeFaded(placed.node) ? 0.3 : undefined,
             }"
             :data-way="placed.node.protocol"
             data-passes-on

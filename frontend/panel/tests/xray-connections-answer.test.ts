@@ -15,6 +15,8 @@ import {
   connectionsFromAnswer,
   floorFromAnswer,
   roomFromAnswer,
+  onOrBehind,
+  routerRelays,
 } from "../src/xray-connections-answer";
 import { loadCases } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
@@ -164,5 +166,138 @@ describe("where a floor's lines leave to", () => {
 
     expect(floor.below!.names).toEqual(["Outside"]);
     expect(floor.loose!.names).toEqual(["Garden"]);
+  });
+});
+
+describe("how many are on a device or behind it, as its network says", () => {
+  const line = (from: string, behind: string[]) => ({
+    key: `wired:${from}`,
+    protocol: "wired",
+    from: { kind: "device" as const, id: from },
+    to: { kind: "device" as const, id: "switch" },
+    strength: null,
+    measured: { at: null, exact: false },
+    probably: false,
+    behind,
+  });
+  const answer = (
+    lines: ReturnType<typeof line>[],
+    clients: Record<string, number> = {},
+  ) =>
+    ({
+      lines,
+      devices: Object.entries(clients).map(([id, count]) => ({
+        id,
+        clients_without_device: count,
+      })),
+    }) as unknown as XrayConnections;
+
+  it("counts the devices whose way goes over its way in, not itself", () => {
+    // An access point with a laptop and a phone on it.
+    const found = answer([line("ap", ["ap", "laptop", "phone"])]);
+
+    expect(onOrBehind(found, new Set(["ap"]))).toBe(2);
+  });
+
+  it("counts a device once over every line it starts, and its twins'", () => {
+    const found = answer([
+      line("ap", ["ap", "laptop"]),
+      line("ap-twin", ["ap-twin", "laptop", "phone"]),
+      line("plug", ["plug", "lamp"]),
+    ]);
+
+    expect(onOrBehind(found, new Set(["ap", "ap-twin"]))).toBe(2);
+  });
+
+  it("counts the clients with no device, on it and behind it", () => {
+    // A switch with one such client, an access point behind it with three,
+    // and a laptop on that access point: six in all.
+    const found = answer(
+      [
+        line("switch", ["switch", "ap", "laptop"]),
+        line("ap", ["ap", "laptop"]),
+      ],
+      { switch: 1, ap: 3, laptop: 0 },
+    );
+
+    expect(onOrBehind(found, new Set(["switch"]))).toBe(6);
+  });
+
+  it("does not count from a line that only ends at it, like a gateway's", () => {
+    // The end of the cable: only who passes others on comes in by a line,
+    // not a tablet on its Wi-Fi. Counting those would say too few.
+    const toGateway = {
+      ...line("switch", ["switch", "ap", "laptop"]),
+      to: { kind: "device" as const, id: "gateway" },
+    };
+
+    expect(
+      onOrBehind(answer([toGateway], { gateway: 2 }), new Set(["gateway"])),
+    ).toBeUndefined();
+  });
+
+  it("counts nothing for a device no line starts at", () => {
+    expect(
+      onOrBehind(answer([line("plug", ["plug", "lamp"])]), new Set(["ap"])),
+    ).toBeUndefined();
+  });
+});
+
+describe("who passes others on over Wi-Fi or a cable", () => {
+  const line = (
+    from: string,
+    protocol: string,
+    to: string,
+    behind: string[],
+  ) => ({
+    key: `${protocol}:${from}`,
+    protocol,
+    from: { kind: "device" as const, id: from },
+    to: { kind: "device" as const, id: to },
+    strength: null,
+    measured: { at: null, exact: false },
+    probably: false,
+    behind,
+  });
+  const device = (id: string, way: string, clients = 0) => ({
+    id,
+    way,
+    clients_without_device: clients,
+  });
+  const relays = (
+    lines: ReturnType<typeof line>[],
+    devices: ReturnType<typeof device>[],
+  ) =>
+    [...routerRelays({ lines, devices } as unknown as XrayConnections)].sort();
+
+  it("has an access point on a cable with a laptop on its Wi-Fi, and its switch", () => {
+    expect(
+      relays(
+        [line("ap", "wired", "switch", ["ap", "laptop"])],
+        [
+          device("ap", "wired"),
+          device("switch", "wired"),
+          device("laptop", "wifi"),
+        ],
+      ),
+    ).toEqual(["ap", "switch"]);
+  });
+
+  it("has an access point whose clients all have no device", () => {
+    // Its clients are only counted: no line of theirs starts or ends here.
+    expect(relays([], [device("ap", "wired", 3)])).toEqual(["ap"]);
+  });
+
+  it("leaves out a Bluetooth proxy on Wi-Fi, but not its access point", () => {
+    expect(
+      relays(
+        [line("proxy", "wifi", "ap", ["proxy", "tag"])],
+        [
+          device("proxy", "wifi"),
+          device("ap", "wired"),
+          device("tag", "bluetooth"),
+        ],
+      ),
+    ).toEqual(["ap"]);
   });
 });

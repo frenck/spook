@@ -40,6 +40,8 @@ export interface RouteHop {
   to: RouteNode;
   /** The network of the hop, like `wired` for a cable. */
   protocol: string;
+  /** The integration that told it, like `unifi`. */
+  source: string;
   strength: XrayLinkStrength;
   /** Worked out from who hears whom: the likely way, not a sure one. */
   probably: boolean;
@@ -198,6 +200,7 @@ export const readRoute = (
     from: nodeOf(focus, picked, link.from, link.from_node, link.from_name),
     to: nodeOf(focus, picked, link.to, link.to_node, link.to_name),
     protocol: link.protocol,
+    source: link.source,
     strength: link.strength,
     probably: link.known_from === "hearing",
     tried,
@@ -290,3 +293,47 @@ export const believableAt = (
   }
   return measured.at;
 };
+
+/** What a device is on a router's way, by the hops on either side of it. */
+export type RouteRole = "access_point" | "switch";
+
+/**
+ * What the node at `index` of a way is, from the device (0) toward Home
+ * Assistant: the end of a Wi-Fi hop is an access point, a node between two
+ * cable hops a switch. By the way it is on, never by its name or its
+ * entities. Undefined for the device itself, for a mesh of radios, for the
+ * end of a Mikrotik Wi-Fi hop (the router, or an access point it manages
+ * with CAPsMAN: the link ends at the router either way), and for
+ * the last end of a cable: a router's reader ends a way there at the
+ * gateway, but also at a switch that tells no uplink.
+ */
+export const routeRole = (
+  hops: readonly { protocol: string; source?: string }[],
+  index: number,
+): RouteRole | undefined => {
+  const into = hops[index - 1];
+  if (index === 0 || into === undefined) {
+    return undefined;
+  }
+
+  if (into.protocol === "wifi") {
+    return into.source === "mikrotik" ? undefined : "access_point";
+  }
+  if (into.protocol !== "wired") {
+    return undefined;
+  }
+
+  return hops[index]?.protocol === "wired" ? "switch" : undefined;
+};
+
+/**
+ * Whether a measured way has something between the device and Home
+ * Assistant: two hops or more, or one that ends short of it, like a laptop
+ * on a FRITZ! nobody knows the way on from. Never a way only tried: that
+ * is no way in use.
+ */
+export const somethingBetween = (route: RouteRead | undefined): boolean =>
+  route !== undefined &&
+  route.state !== "tried" &&
+  (route.hops.length > 1 ||
+    (route.hops.length === 1 && route.state !== "home"));

@@ -8715,6 +8715,7 @@
       },
       "room": {
         "label": "The picture of {area}. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
+        "more_left": "More to the left: {count}",
         "more_right": "More to the right: {count}",
         "where": "Where you are",
         "devices": "Devices: {count}",
@@ -8899,6 +8900,7 @@
         },
         "say": {
           "itself": "{device} talks to Home Assistant itself. Nothing in between.",
+          "itself_measured": "{device} talks to Home Assistant itself, with no hub in between. On its own network, there is more on its way.",
           "first": "I see {device} through {hub}, in {area}.",
           "first_no_room": "I see {device} through {hub}, which has no room yet.",
           "next": "{device} hands it on to {hub}, in {area}.",
@@ -8944,7 +8946,9 @@
           "inherited": "{device} has no room in Home Assistant. Its twin has one, so I put it there too.",
           "entity_settings": "Open its settings",
           "show_in_room": "Show it in {area}",
-          "alone": "Nothing connects through it. It is not part of anything, and nothing else sees it twice."
+          "alone": "Nothing connects through it. It is not part of anything, and nothing else sees it twice.",
+          "alone_network": "In Home Assistant, nothing connects through it. On its network, devices on it or behind it: {count}.",
+          "alone_passes_on": "In Home Assistant, nothing connects through it. On its network, it passes others on."
         },
         "missing": {
           "device_title": "There is no such device",
@@ -8958,6 +8962,10 @@
           "label": "The way home of {device}, as measured",
           "hop": "{from} talks to {to}. {strength}",
           "hop_probably": "{from} probably talks to {to}: I worked that out from who hears whom. {strength}",
+          "role": {
+            "access_point": "On this way, {device} is an access point.",
+            "switch": "On this way, {device} is a switch."
+          },
           "hop_tried": "The last message was tried from {from} to {to}. {strength}",
           "home": "{device} hands it to Home Assistant.",
           "not_home": "From {device} on, I do not know the way.",
@@ -9244,6 +9252,19 @@
         "found_places": "Rooms: {areas}. Devices: {devices}. Automations and scripts: {places}."
       },
       "connections": {
+        "network": {
+          "passing_title": "Access points, switches and routers",
+          "others": "Other devices: {count}",
+          "others_label": "Other devices on it, with no device in Home Assistant: {count}",
+          "others_text": "On it, with no device in Home Assistant. I only count them.",
+          "cloud": "Its integration works over the cloud",
+          "local": "Its integration works locally",
+          "integration_text": "That is how Home Assistant talks to it, not where it is.",
+          "on_network": "On your network",
+          "on_network_text": "Something says it has an address on your network.",
+          "router_node": "By the name your router gives it. I never match a device by its name, so it has no room.",
+          "failed": "I could not ask what your network says of it."
+        },
         "protocols": {
           "zigbee": "Zigbee",
           "zwave": "Z-Wave",

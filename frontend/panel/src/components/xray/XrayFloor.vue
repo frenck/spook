@@ -42,6 +42,7 @@ import {
 } from "../../xray-connections-floor";
 import { NO_ROOM, type RoomConnections } from "../../xray-connections-room";
 import {
+  cardsPast,
   type FloorSizes,
   layoutFloor,
   STRIP_HEIGHT,
@@ -436,10 +437,17 @@ const roomOf = (id: string): string =>
     each.devices.some((device) => device.id === id),
   )?.area.name ?? "";
 
+/** A router names its nodes, like a FRITZ! in the mesh: by name only. */
+const ROUTER_WAYS: ReadonlySet<Protocol> = new Set(["wifi", "wired"]);
+
 /** Nodes without a device: what they are, as far as I can tell. */
 const nodeText = (protocol: Protocol, isHome: boolean) =>
   t(
-    isHome ? "xray.connections.floor.node_home" : "xray.connections.floor.node",
+    isHome
+      ? "xray.connections.floor.node_home"
+      : ROUTER_WAYS.has(protocol)
+        ? "xray.connections.network.router_node"
+        : "xray.connections.floor.node",
     { network: protocolName(protocol, t) },
   );
 
@@ -474,10 +482,15 @@ watch(bar, (element, _, onCleanup) => {
 
 const underTheBar = computed(() => BAR_TOP + barHeight.value + BAR_GAP);
 
-// Fills the width, right under the bar. The smallest a name gets is 11 px
-// of its 13: a floor wider than that pans. Every line on a floor ends at
-// Home Assistant: a floor too wide for the box opens on the end where it is.
-const FIT = { smallest: 11 / 13, largest: 1.15 };
+// The smallest text drawn, like a count on a line, at scale 1. At rest it
+// never shows smaller than 12 px: the fit stops at that scale.
+const SMALLEST_TEXT = 12;
+const READABLE = 12 / SMALLEST_TEXT;
+
+// Fills the width, right under the bar, never under `READABLE`: a floor
+// wider than that pans. Every line on a floor ends at Home Assistant: a
+// floor too wide for the box opens on the end where it is.
+const FIT = { smallest: READABLE, largest: 1.15 };
 const fitFloor = (placed: Size, space: Size) =>
   fitWidth({ top: underTheBar.value, ...FIT })(
     placed,
@@ -485,21 +498,19 @@ const fitFloor = (placed: Size, space: Size) =>
     picture.value?.home,
   );
 
-// A room opens with every card in view: what leaves it is the point. Its
-// names never smaller than 12 px of their 13: a room wider than that opens
-// on itself and the cards nearest it, each whole. It is the first card.
-const ROOM_FIT = { smallest: 12 / 13, largest: 1.15 };
-const fitRoom = (placed: Size, space: Size) => {
+// A room opens with every card in view: what leaves it is the point. Never
+// under `READABLE`: a room wider than that opens on itself and the cards
+// nearest it, each whole. It is the first card.
+const ROOM_FIT = { smallest: READABLE, largest: 1.15 };
+/** The rooms, the nodes and what has no floor: each a whole to show. */
+const cards = computed(() => {
   const drawn = picture.value;
-  const cards = drawn
+  return drawn
     ? [...drawn.rooms, ...drawn.nodes, ...(drawn.loose ? [drawn.loose] : [])]
     : [];
-  return fitCards({ top: underTheBar.value, ...ROOM_FIT })(
-    placed,
-    space,
-    cards,
-  );
-};
+});
+const fitRoom = (placed: Size, space: Size) =>
+  fitCards({ top: underTheBar.value, ...ROOM_FIT })(placed, space, cards.value);
 
 const {
   view: placing,
@@ -508,6 +519,7 @@ const {
   zoomIn,
   zoomOut,
   fit,
+  panBy,
   canZoomIn,
   canZoomOut,
   handlers,
@@ -551,6 +563,29 @@ watch(box, (element, _, onCleanup) => {
   observer.observe(element);
   onCleanup(() => observer.disconnect());
 });
+
+/** The cards not whole in view: the picture says it has more. */
+const past = computed(() =>
+  cardsPast(cards.value, placing.value, boxWidth.value),
+);
+
+/** Moves the picture just far enough to show the next card whole. */
+const showNext = (side: "left" | "right") => {
+  const next = past.value[side][0];
+  if (next === undefined) {
+    return;
+  }
+  const { x, scale } = placing.value;
+  if (side === "right") {
+    const toItsEnd =
+      x + (next.x + next.width) * scale - (boxWidth.value - FIT_MARGIN);
+    const toItsStart = x + next.x * scale - FIT_MARGIN;
+    // A card wider than the box shows its start first, its end next time.
+    panBy(-(toItsStart > 0.5 ? Math.min(toItsEnd, toItsStart) : toItsEnd), 0);
+    return;
+  }
+  panBy(FIT_MARGIN - (x + next.x * scale), 0);
+};
 
 /**
  * A strip's words wrap to the width in view at the floor's fit, not to
@@ -896,6 +931,29 @@ const place = (placed: {
                       class="size-3"
                     />
                   </span>
+                  <!-- Clients Home Assistant has no device for: a count, never who. -->
+                  <span
+                    v-if="placed.device.others"
+                    class="xray-floor-others"
+                    :title="
+                      t('xray.connections.network.others', {
+                        count: placed.device.others,
+                      })
+                    "
+                    data-xray-others
+                  >
+                    <UIcon
+                      name="i-mdi-devices"
+                      class="size-3"
+                      aria-hidden="true"
+                    />
+                    <span aria-hidden="true">{{ placed.device.others }}</span>
+                    <span class="sr-only">{{
+                      t("xray.connections.network.others_label", {
+                        count: placed.device.others,
+                      })
+                    }}</span>
+                  </span>
                 </span>
                 <span class="xray-floor-name">{{ placed.device.name }}</span>
               </RouterLink>
@@ -1031,68 +1089,104 @@ const place = (placed: {
           </div>
         </div>
 
-        <!-- Under the picture, never on it: nothing hides under the legend. -->
-        <ul
-          class="xray-float mx-4 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-medium text-(--xray-muted)"
-          :aria-label="t('xray.connections.legend.label')"
+        <!--
+          Under the picture, never on it: nothing hides under the legend, and
+          what does not fit says so here, never on a card.
+        -->
+        <div
+          class="mx-4 mb-4 flex flex-wrap items-end gap-2"
           @pointerdown.stop
           @wheel.stop
         >
-          <li class="flex items-center gap-2">
-            <span
-              class="xray-icon"
-              data-sample
-              data-passes-on
-              style="--xray-way: var(--xray-muted)"
-              aria-hidden="true"
-            />
-            <span>
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.legend.passes_on") }}
-              </b>
-              {{ t("xray.connections.legend.passes_on_text") }}
-            </span>
-          </li>
-          <li class="flex items-center gap-2">
-            <span class="xray-lean" data-sample aria-hidden="true">13</span>
-            <b class="font-semibold text-(--xray-text)">
-              {{ t("xray.connections.floor.legend_lean") }}
-            </b>
-          </li>
-          <li class="flex items-center gap-2">
-            <span class="xray-icon" data-sample data-weak aria-hidden="true" />
-            <b class="font-semibold text-(--xray-text)">
-              {{ t("xray.connections.legend.weak") }}
-            </b>
-          </li>
-          <li class="flex items-center gap-2">
-            <span
-              class="xray-icon"
-              data-sample
-              data-sleeps
-              aria-hidden="true"
-            />
-            <b class="font-semibold text-(--xray-text)">
-              {{ t("xray.connections.legend.sleeps") }}
-            </b>
-          </li>
-          <li
-            v-if="room && room.others.size > 0"
-            class="flex items-center gap-2"
+          <UButton
+            v-if="past.left.length > 0"
+            class="xray-float"
+            icon="i-mdi-chevron-left"
+            color="neutral"
+            variant="ghost"
+            data-xray-floor-more-left
+            @click="showNext('left')"
           >
-            <UIcon
-              name="i-mdi-arrow-right"
-              class="size-4 text-(--xray-dimmed)"
-              aria-hidden="true"
-            />
-            <span>
+            {{ t("xray.room.more_left", { count: past.left.length }) }}
+          </UButton>
+          <UButton
+            v-if="past.right.length > 0"
+            class="xray-float"
+            icon="i-mdi-chevron-right"
+            color="neutral"
+            variant="ghost"
+            data-xray-floor-more-right
+            @click="showNext('right')"
+          >
+            {{ t("xray.room.more_right", { count: past.right.length }) }}
+          </UButton>
+          <ul
+            class="xray-float flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-medium text-(--xray-muted)"
+            :aria-label="t('xray.connections.legend.label')"
+            @pointerdown.stop
+            @wheel.stop
+          >
+            <li class="flex items-center gap-2">
+              <span
+                class="xray-icon"
+                data-sample
+                data-passes-on
+                style="--xray-way: var(--xray-muted)"
+                aria-hidden="true"
+              />
+              <span>
+                <b class="font-semibold text-(--xray-text)">
+                  {{ t("xray.connections.legend.passes_on") }}
+                </b>
+                {{ t("xray.connections.legend.passes_on_text") }}
+              </span>
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="xray-lean" data-sample aria-hidden="true">13</span>
               <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.room.legend_other") }}
+                {{ t("xray.connections.floor.legend_lean") }}
               </b>
-              {{ t("xray.connections.room.legend_other_text") }}
-            </span>
-          </li>
-        </ul>
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="xray-icon"
+                data-sample
+                data-weak
+                aria-hidden="true"
+              />
+              <b class="font-semibold text-(--xray-text)">
+                {{ t("xray.connections.legend.weak") }}
+              </b>
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="xray-icon"
+                data-sample
+                data-sleeps
+                aria-hidden="true"
+              />
+              <b class="font-semibold text-(--xray-text)">
+                {{ t("xray.connections.legend.sleeps") }}
+              </b>
+            </li>
+            <li
+              v-if="room && room.others.size > 0"
+              class="flex items-center gap-2"
+            >
+              <UIcon
+                name="i-mdi-arrow-right"
+                class="size-4 text-(--xray-dimmed)"
+                aria-hidden="true"
+              />
+              <span>
+                <b class="font-semibold text-(--xray-text)">
+                  {{ t("xray.connections.room.legend_other") }}
+                </b>
+                {{ t("xray.connections.room.legend_other_text") }}
+              </span>
+            </li>
+          </ul>
+        </div>
 
         <!-- What floats on the picture: it does not move along. -->
         <div

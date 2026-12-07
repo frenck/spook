@@ -660,6 +660,25 @@
   color: var(--xray-way);
 }
 
+/* The clients on an access point Home Assistant has no device for. */
+.xray-floor-others {
+  position: absolute;
+  right: -10px;
+  top: -9px;
+  height: 19px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--xray-panel);
+  border: 1px solid var(--xray-border-2);
+  color: var(--xray-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
 /* A name sits on the room's own colour: a line that has to pass goes behind it. */
 .xray-floor-name {
   max-width: 100px;

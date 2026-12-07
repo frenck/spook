@@ -32,6 +32,20 @@ export interface XrayConnectionsDevice {
   measured: XrayMeasured | null;
   sleeps: boolean;
   says: { status: XraySignalStatus; by: string; last: boolean } | null;
+  /** The integration whose reading gave its strength, like `unifi`. */
+  strength_source: string | null;
+  /**
+   * How its integration works, by its `iot_class`: `cloud` or `local`.
+   * Of the integration, never of the device.
+   */
+  reached_over: "cloud" | "local" | null;
+  /** True when something says it has an address on your network. */
+  on_network: true | null;
+  /**
+   * For an access point, switch or router: the clients on it Home
+   * Assistant has no device for. Only a count, never who.
+   */
+  clients_without_device: number;
 }
 
 /** One network, for the devices asked for. */

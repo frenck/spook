@@ -500,6 +500,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A node its router names: a name, not an address. */
+.xray-focus-node[data-named] .xray-node-name {
+  font-family: inherit;
+  font-size: 13px;
+}
+
 /* A sentence in place of a route: none known, or a network not read. */
 .xray-route-note {
   display: flex;
@@ -562,4 +568,12 @@
 .xray-side-hop[data-tried]:not([data-strength="none"])
   .xray-side-hop-word::before {
   border-left: 2px dotted var(--xray-dimmed);
+}
+
+/* On the way home a name is never cut: a long one takes another line. */
+[data-xray-route] .xray-node-name {
+  display: block;
+  -webkit-line-clamp: none;
+  overflow: visible;
+  overflow-wrap: break-word;
 }
