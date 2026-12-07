@@ -614,5 +614,5 @@ async def test_an_agent_gives_one_drawing(hass: HomeAssistant, folder: Path) -> 
         hass, {"name": "heater"}, MagicMock()
     )
 
-    assert "one of the two" in result.data["error"]
+    assert "one of them" in result.data["error"]
     assert not _files_in(folder)

@@ -22,10 +22,11 @@ if TYPE_CHECKING:
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Change the keywords or the name of a `my:` icon, in its file.
+    """Change the keywords, the name or the old names of a `my:` icon.
 
     A renamed icon keeps its old name as an alias, inside the file: a
-    dashboard or an entity with the old name keeps drawing it. What is left
+    dashboard or an entity with the old name keeps drawing it. An old name
+    goes only when nothing uses it, which Spook checks itself. What is left
     out stays as it is in the file now.
     """
 
@@ -37,6 +38,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         # Each tidied the way the picker finds them, and a comma in one
         # makes two: the file separates them with commas.
         vol.Optional("keywords"): vol.All([str], vol.Length(max=MAX_KEYWORDS)),
+        # Old names, without `my:`, that stop drawing it.
+        vol.Optional("remove_aliases"): [str],
     }
 
     @override
@@ -48,13 +51,15 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     ) -> None:
         """Change it, and answer with the icon as the folder has it after.
 
-        Fails with `not_found`, `invalid_name`, `name_taken`, `too_big` or
-        `not_written`, and why in English.
+        Fails with `not_found`, `invalid_name`, `name_taken`, `too_big`,
+        `not_written`, `old_name_not_found`, `old_name_in_use` or
+        `old_name_unsure`, and why in English. A used old name has the places that use it in the why.
         """
         keywords = msg.get("keywords")
         change = LocalIconChange(
             new_name=msg.get("new_name"),
             keywords=tuple(keywords) if keywords is not None else None,
+            remove_aliases=tuple(msg.get("remove_aliases", ())),
         )
         try:
             name, icon = await async_change_local_icon(hass, msg["name"], change)

@@ -336,6 +336,7 @@ const keywords = computed(() => {
         :icon="icon"
         :folder="folder"
         :usages="usages ? usedIn : undefined"
+        :usages-unsure="Boolean(usages?.not_read.length)"
         @changed="emit('changed')"
         @renamed="(name) => emit('renamed', name)"
         @deleted="emit('deleted')"

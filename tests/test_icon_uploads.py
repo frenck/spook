@@ -502,3 +502,94 @@ async def test_an_agent_hears_why_a_drawing_is_refused(
     answer = await _add(hass, svg=_SQUARE, name="Big Boat")
     assert "no name an icon can have" in answer["error"]
     assert not _files_in(folder)
+
+
+async def test_an_agent_traces_a_picture_into_an_icon(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """Base64 as a data URL, wrapped over lines, is traced like in the panel."""
+    wrapped = "\n".join(_CAT[start : start + 76] for start in range(0, len(_CAT), 76))
+
+    answer = await _add(
+        hass, picture=f"data:image/png;base64,{wrapped}", name="cat", smoothing=90
+    )
+
+    assert answer["action"] == "created"
+    assert answer["icon"] == "my:cat"
+    assert "traced from a picture" in answer["changed"][0]
+    # Traced the way the panel's preview traces it, threshold and all.
+    preview = await _clean(hass, picture=_CAT, smoothing=90)
+    assert answer["trace"] == preview["trace"]
+    assert parse_icon((folder / "cat.svg").read_bytes())
+
+
+async def test_an_agent_traces_a_picture_in_the_configuration(
+    hass: HomeAssistant, folder: Path, tmp_path: Path
+) -> None:
+    """A file in www is read; outside the open folders, nothing is."""
+    www = tmp_path / "www"
+    www.mkdir()
+    (www / "cat.png").write_bytes((_PICTURES / "silhouette-cat.png").read_bytes())
+    (tmp_path / "logo.png").write_bytes((_PICTURES / "logo.png").read_bytes())
+    (tmp_path / ".storage").mkdir()
+    hass.config.allowlist_external_dirs = {str(www)}
+
+    answer = await _add(hass, picture_file="www/cat.png", name="cat")
+    assert answer["icon"] == "my:cat"
+
+    for given in ("logo.png", "www/../logo.png", "/etc/hostname", ".storage/x"):
+        answer = await _add(hass, picture_file=given, name="other")
+        assert "is not in a folder of the configuration" in answer["error"], given
+
+    answer = await _add(hass, picture_file="www/gone.png", name="other")
+    assert "There is no file 'www/gone.png'" in answer["error"]
+    assert _files_in(folder) == ["cat.svg"]
+
+
+async def test_an_agent_hears_a_picture_is_too_big(
+    hass: HomeAssistant, folder: Path, tmp_path: Path
+) -> None:
+    """Over 2 MB is refused, sent along or as a file, before it is decoded."""
+    huge = b"\x89PNG" + bytes(2 * 1024 * 1024)
+
+    answer = await _add(hass, picture=base64.b64encode(huge).decode(), name="big")
+    assert answer["code"] == "too_big"
+    assert "over 2048 KB" in answer["error"]
+
+    www = tmp_path / "www"
+    www.mkdir()
+    (www / "big.png").write_bytes(huge)
+    hass.config.allowlist_external_dirs = {str(www)}
+
+    answer = await _add(hass, picture_file="www/big.png", name="big")
+    assert answer["code"] == "too_big"
+    assert answer["error"].startswith("The picture cannot be an icon: it is")
+    assert not _files_in(folder)
+
+
+async def test_an_agent_hears_nothing_is_left_at_the_threshold(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """With the threshold used, so it can try another, and nothing written."""
+    answer = await _add(hass, picture=_LOGO, name="spook", threshold=99, smoothing=10)
+
+    assert answer["code"] == "picture_nothing"
+    assert "nothing of it is left to trace" in answer["error"]
+    assert "another threshold, or invert, may work" in answer["error"]
+    assert answer["trace"] == {"threshold": 99, "smoothing": 10, "invert": False}
+    assert not _files_in(folder)
+
+
+async def test_an_agent_traces_only_a_picture(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """One source at a time, and tracing settings only for a picture."""
+    answer = await _add(hass, picture=_CAT, svg=_SQUARE, name="cat")
+    assert "one of them" in answer["error"]
+
+    answer = await _add(hass, svg=_SQUARE, name="square", threshold=40)
+    assert "for a picture only" in answer["error"]
+
+    answer = await _add(hass, picture="not base64 at all!", name="cat")
+    assert "not written in base64" in answer["error"]
+    assert not _files_in(folder)

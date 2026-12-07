@@ -92,6 +92,11 @@ _SAMPLES: Final = 64
 _MISMATCH_SHARE: Final = 0.01
 _MISMATCH_MIN: Final = 4
 
+# How far off the drawing an edge of the result may be, on the 24 grid: arcs
+# are drawn as curves within 0.02, read back within 0.01, and every number is
+# rounded to 0.01. A point of the check closer to an edge cannot tell.
+_EDGE: Final = 0.04
+
 # The parts of a file that draw nothing, so what is in them is passed over.
 _DRAWS_NOTHING: Final = frozenset(
     {
@@ -1055,7 +1060,7 @@ def _add_piece(  # noqa: PLR0913 # pylint: disable=too-many-arguments
             # A paint that points at nothing paints nothing, in a browser too.
             return
         color = None
-        hex_color = None
+        hex_color = _gradient_color(reading, referenced)
     elif paint_value.strip().lower() == "currentcolor":
         current = paint.get("color", "black")
         color = _rgb(current) if current.lower() != "currentcolor" else None
@@ -1085,6 +1090,68 @@ def _hex(color: tuple[int, int, int]) -> str:
     """Return a color the way Spook writes one, like `#ff8800`."""
     red, green, blue = color
     return f"#{red:02x}{green:02x}{blue:02x}"
+
+
+def _gradient_stops(reading: _Reading, gradient: ET.Element) -> list[ET.Element]:
+    """Return the stops of a gradient, or of the one it takes them from.
+
+    A gradient without stops of its own uses those of the gradient its
+    `href` points at, and that one can point further. A loop ends it.
+    """
+    seen: set[int] = set()
+    current: ET.Element | None = gradient
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if _local_name(current.tag) not in {"linearGradient", "radialGradient"}:
+            return []
+
+        stops = [child for child in current if _local_name(child.tag) == "stop"]
+        if stops:
+            return stops
+
+        try:
+            referenced = _reference(current)
+        except IconCleaningError:
+            # Stops in another file: the preview goes without, not the upload.
+            return []
+        current = reading.ids.get(referenced) if referenced else None
+    return []
+
+
+def _stop_value(stop: ET.Element, name: str) -> str | None:
+    """Return a property of a gradient stop, its `style` winning."""
+    found = stop.get(name)
+    for declaration in (stop.get("style") or "").split(";"):
+        key, colon, value = declaration.partition(":")
+        if colon and key.strip().lower() == name:
+            found = value.strip()
+    return found
+
+
+def _gradient_color(reading: _Reading, element: ET.Element) -> str | None:
+    """Return one color for a gradient, for the preview of the original.
+
+    The panel draws plain colors, so the stops are averaged, the more solid
+    ones counting more. Close enough to tell a blue part from a red one;
+    without it, the part shows in the color of the text. Something that is
+    not a gradient, like a pattern, gets no color either.
+    """
+    total = 0.0
+    sums = [0.0, 0.0, 0.0]
+    for stop in _gradient_stops(reading, element):
+        value = _stop_value(stop, "stop-color") or "black"
+        if (color := _rgb(value)) is None:
+            continue
+
+        weight = _alpha(value) * _opacity(_stop_value(stop, "stop-opacity"))
+        total += weight
+        for channel, amount in enumerate(color):
+            sums[channel] += amount * weight
+
+    if total <= 0:
+        return None
+    red, green, blue = (round(amount / total) for amount in sums)
+    return _hex((red, green, blue))
 
 
 def _url_or_none(value: str) -> str | None:
@@ -1530,13 +1597,7 @@ def _mismatches(  # pylint: disable=too-many-locals
             x, y = (column + 0.5) * step, (row + 0.5) * step
             source = ((x - offset_x) / scale, (y - offset_y) / scale)
 
-            expected = ""
-            for kind, piece in layers.steps:
-                if _inside(piece, source):
-                    if kind == "hole":
-                        expected = ""
-                    elif kind == "solid" or expected != "solid":
-                        expected = kind
+            expected = _painted(layers, source)
             actual = (
                 "solid"
                 if solid.contains((x, y))
@@ -1546,9 +1607,43 @@ def _mismatches(  # pylint: disable=too-many-locals
             )
             if expected or actual:
                 covered += 1
-            if expected != actual:
+            if expected != actual and not _on_edge(
+                layers, source, expected, _EDGE / scale
+            ):
                 differ += 1
     return differ, covered
+
+
+def _painted(layers: _Layers, point: tuple[float, float]) -> str:
+    """Return what the drawing paints at a point: solid, light, or nothing."""
+    painted = ""
+    for kind, piece in layers.steps:
+        if _inside(piece, point):
+            if kind == "hole":
+                painted = ""
+            elif kind == "solid" or painted != "solid":
+                painted = kind
+    return painted
+
+
+def _on_edge(
+    layers: _Layers, point: tuple[float, float], painted: str, reach: float
+) -> bool:
+    """Return whether a point is so close to an edge that it cannot tell.
+
+    The result is written rounded and with its arcs drawn as curves of
+    another kind, so its edges are a few hundredths off the drawing's. A
+    point closer to an edge than that is decided by the rounding, not by
+    the cleaning: the circle of `mdi:lightbulb-outline` has eight points of
+    the grid less than a thousandth outside it.
+    """
+    x, y = point
+    for turn in range(8):
+        angle = turn * math.pi / 4
+        nearby = (x + reach * math.cos(angle), y + reach * math.sin(angle))
+        if _painted(layers, nearby) != painted:
+            return True
+    return False
 
 
 def _parse(content: bytes) -> ET.Element:

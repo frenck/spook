@@ -24,6 +24,7 @@ import asyncio
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import timedelta
+import re
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components import automation, script
@@ -35,7 +36,7 @@ from homeassistant.const import (
     EVENT_SERVICE_REMOVED,
     EVENT_STATE_CHANGED,
 )
-from homeassistant.core import callback
+from homeassistant.core import CoreState, callback
 from homeassistant.core_config import DATA_CUSTOMIZE
 from homeassistant.helpers import (
     area_registry as ar,
@@ -62,7 +63,7 @@ from .sidebar_shortcuts import async_get_sidebar_shortcuts
 from .xray import entity_page
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import AsyncIterator, Iterator, Mapping
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
@@ -592,3 +593,103 @@ async def async_icons_in_use(hass: HomeAssistant) -> dict[str, Any]:
             answer[icon].append(row)
 
     return {"icons": dict(answer), "not_read": list(usages.not_read)}
+
+
+@dataclass(frozen=True, slots=True)
+class NameUses:
+    """Where a name is still written, for a name about to stop drawing.
+
+    `doubt` says why the places can not be trusted to be all of them. Then
+    there is no answer, whatever `places` holds.
+    """
+
+    places: tuple[IconUsage, ...] = ()
+    doubt: str | None = None
+
+
+async def async_uses_of_name(hass: HomeAssistant, icon: str) -> NameUses:
+    """Return where an icon is written as this exact name, like `my:ship`.
+
+    For taking a name away, which the Icons tab does not do: anything that
+    still types it draws nothing after. So the bar is higher than for the
+    list on the page. Read fresh, not kept. Doubt while Home Assistant
+    starts, or with a dashboard that could not be read. And on top of the
+    repairs' walks, any text in a dashboard, automation or script that
+    names it counts too: a custom card, or a template, the walks pass over.
+    """
+    # Not `is_running`: that is true while starting too, with automations
+    # and dashboards still on their way.
+    if hass.state is not CoreState.running:
+        return NameUses(
+            doubt="Home Assistant is still starting, so not everything that "
+            "can use it is loaded yet."
+        )
+
+    reader = async_get_icon_usage(hass)
+    reader.async_forget()
+    usages = await reader.async_usages()
+    if usages.not_read:
+        return NameUses(
+            doubt="Spook could not read these dashboards, so it may be used "
+            f"there: {', '.join(usages.not_read)}."
+        )
+
+    places = [
+        usage
+        for written, found in usages.icons.items()
+        if drawn_as(written) == icon
+        for usage in found
+    ]
+
+    named = re.compile(rf"(?<![\w-]){re.escape(icon)}(?![\w-])")
+    seen = {(usage.kind, usage.id) for usage in places}
+    async for mention in _async_mentions(hass, named):
+        if (mention.kind, mention.id) not in seen:
+            seen.add((mention.kind, mention.id))
+            places.append(mention)
+
+    return NameUses(places=tuple(places))
+
+
+async def _async_mentions(
+    hass: HomeAssistant, named: re.Pattern[str]
+) -> AsyncIterator[IconUsage]:
+    """Yield every dashboard, automation and script with text that names it."""
+    instances = hass.data.get(DATA_INSTANCES, {})
+    for domain in (automation.DOMAIN, script.DOMAIN):
+        if (component := instances.get(domain)) is None:
+            continue
+
+        for entity in list(component.entities):
+            if _names(getattr(entity, "raw_config", None), named):
+                yield IconUsage(
+                    domain,
+                    entity.entity_id,
+                    entity.name or entity.entity_id,
+                    _edit_url(domain, entity),
+                )
+        await asyncio.sleep(0)
+
+    if (lovelace := hass.data.get("lovelace")) is None:
+        return
+
+    async for dashboard, url_path, config in async_dashboard_configs(
+        lovelace.dashboards
+    ):
+        if _names(config, named):
+            title = (dashboard.config or {}).get("title") or (
+                "Overview" if url_path == "lovelace" else url_path
+            )
+            yield IconUsage("dashboard", url_path, title, f"/{url_path}?edit=1")
+        await asyncio.sleep(0)
+
+
+def _names(node: Any, named: re.Pattern[str]) -> bool:
+    """Return whether any text in a configuration matches."""
+    if isinstance(node, str):
+        return named.search(node) is not None
+    if isinstance(node, dict):
+        return any(_names(value, named) for value in node.values())
+    if isinstance(node, list):
+        return any(_names(item, named) for item in node)
+    return False

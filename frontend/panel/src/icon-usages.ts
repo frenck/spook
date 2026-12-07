@@ -63,6 +63,24 @@ export const oldNamesUsed = (usages: readonly IconUsage[]): string[] => [
 ];
 
 /**
+ * The places that use an icon by this old name, like `my:ship`. Read the
+ * way Spook reads what was written: the prefix and the name, anything
+ * after a second colon dropped.
+ */
+export const usagesOfOldName = (
+  usages: readonly IconUsage[],
+  oldName: string,
+): IconUsage[] =>
+  usages.filter((usage) => {
+    if (!usage.as) {
+      return false;
+    }
+
+    const [prefix, name] = usage.as.trim().split(":");
+    return `${prefix}:${name}` === oldName;
+  });
+
+/**
  * Where to go for a place: a page of the panel, or one of Home Assistant.
  * An entity and a helper open their settings on top of the page you are
  * on, so they go by ID.
