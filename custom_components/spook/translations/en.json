@@ -8474,6 +8474,13 @@
         "save": "Save",
         "old_names": "Old names",
         "old_names_help": "It had these names before. Whatever still uses one keeps drawing this icon.",
+        "old_names_unsure": "I cannot tell for sure what uses them, so I offer no remove for now.",
+        "old_name_used": "Used in: {count}",
+        "old_name_remove": "Remove {icon}",
+        "old_name_remove_title": "Remove the old name {icon}?",
+        "old_name_remove_text": "Nothing in your home uses it now, I checked. I take it out of the file. Dashboards, automations or scripts that still type {icon} stop drawing this icon, and show an empty spot. There is no undo.",
+        "old_name_removed": "Removed {icon}. It no longer draws this icon.",
+        "remove": "Remove",
         "new_name": "New name",
         "rename": "Rename",
         "rename_help": "Lower case letters, digits, and hyphens between words. The old name keeps working, on every dashboard that uses it.",
@@ -8493,7 +8500,10 @@
           "invalid_name": "That is no name an icon can have: lower case letters, digits, and hyphens between words.",
           "name_taken": "Another icon has that name, or had it before a rename. Pick another one.",
           "too_big": "With those words its file would be over 16 KB, more than an icon can be. Use fewer keywords.",
-          "not_written": "I could not write its file. Check that Home Assistant may write in the folder."
+          "not_written": "I could not write its file. Check that Home Assistant may write in the folder.",
+          "old_name_not_found": "That is no old name of this icon anymore. The list shows what it has now.",
+          "old_name_in_use": "Something in your home still uses that old name, so I kept it. Change those places first.",
+          "old_name_unsure": "I cannot tell for sure that nothing uses that old name, so I kept it. Try again once Home Assistant has started and every dashboard reads."
         }
       },
       "mine_dialog": {

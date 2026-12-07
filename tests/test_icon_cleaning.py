@@ -412,6 +412,63 @@ def test_the_original_is_described_in_its_colors() -> None:
     assert all(part.path.startswith("M") for part in icon.original)
 
 
+def test_a_gradient_is_previewed_in_the_average_of_its_stops() -> None:
+    """Not in the color of the text: the panel draws plain colors only."""
+    icon = _clean(
+        '<defs><linearGradient id="g">'
+        '<stop offset="0" stop-color="#ff0000"/>'
+        '<stop offset="1" style="stop-color:#0000ff"/>'
+        '<stop offset="1" stop-color="#00ff00" stop-opacity="0"/>'
+        '</linearGradient></defs><path d="M2 2h20v20H2z" style="fill:url(#g)"/>'
+    )
+
+    assert [part.color for part in icon.original] == ["#800080"]
+
+
+def test_a_gradient_takes_its_stops_from_the_one_it_points_at() -> None:
+    """Inkscape writes the stops once, the gradients in use point at them."""
+    icon = _clean(
+        '<defs><linearGradient id="stops">'
+        '<stop offset="0" stop-color="#ff8800"/></linearGradient>'
+        '<linearGradient id="middle" xlink:href="#stops"/>'
+        '<radialGradient id="g" href="#middle"/></defs>'
+        '<path d="M2 2h20v20H2z" fill="url(#g)"/>',
+        svg='<svg xmlns="http://www.w3.org/2000/svg" '
+        'xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">{}</svg>',
+    )
+
+    assert [part.color for part in icon.original] == ["#ff8800"]
+
+
+def test_a_gradient_loop_has_no_color() -> None:
+    """Two gradients pointing at each other end, in the color of the text."""
+    icon = _clean(
+        '<defs><linearGradient id="a" href="#b"/><linearGradient id="b" href="#a"/>'
+        '</defs><path d="M2 2h20v20H2z" fill="url(#a)"/>'
+    )
+
+    assert [part.color for part in icon.original] == [None]
+
+
+def test_a_pattern_keeps_the_color_of_the_text() -> None:
+    """Not a gradient, nothing to average."""
+    icon = _clean(
+        '<defs><pattern id="p" width="2" height="2"><rect width="1" height="1"/>'
+        '</pattern></defs><path d="M2 2h20v20H2z" fill="url(#p)"/>'
+    )
+
+    assert [part.color for part in icon.original] == [None]
+
+
+def test_a_fill_pointing_at_nothing_is_left_out_of_the_original() -> None:
+    """Like a browser, it paints nothing, so there is nothing to preview."""
+    icon = _clean(
+        '<path d="M2 2h20v20H2z" fill="url(#missing)"/><path d="M8 8h8v8H8z"/>'
+    )
+
+    assert [part.color for part in icon.original] == ["#000000"]
+
+
 @pytest.mark.parametrize(
     ("body", "code"),
     [
@@ -503,6 +560,50 @@ def test_a_result_wrong_one_way_is_tried_the_other(
     icon = _clean('<path d="M2 2h8v8H2z"/><path d="M14 14h8v8h-8z"/>', fit=False)
 
     assert _draws(icon, (6, 6), (18, 18)) == [True, True]
+
+
+def test_a_point_of_the_check_on_an_edge_is_no_difference() -> None:
+    """`mdi:lightbulb-outline`, the way Iconify hands it over.
+
+    Eight points of the check are less than a thousandth outside its circle,
+    so the rounding of what is written decides them. They were counted as
+    differences, and the icon was refused.
+    """
+    icon = _clean(
+        '<path fill="currentColor" d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 '
+        "5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 "
+        "0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 "
+        '5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/>'
+    )
+
+    # The glass, its inside, the neck, and the base.
+    assert _draws(icon, (12, 3), (12, 9), (12, 15), (12, 21)) == [
+        True,
+        False,
+        False,
+        True,
+    ]
+
+
+def test_an_edge_that_moved_is_still_a_difference(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Points on an edge are let go; an edge a quarter off is not."""
+
+    def _moved(_pathops: object, shapes: list[pathops.Path]) -> pathops.Path:
+        joined = pathops.Path()
+        for shape in shapes:
+            joined.addPath(shape)
+        return pathops.simplify(joined, fix_winding=True).transform(
+            1, 0, 0, 1, 0.25, 0.25
+        )
+
+    monkeypatch.setattr(icon_cleaning, "_union", _moved)
+    monkeypatch.setattr(icon_cleaning, "_union_one_by_one", _moved)
+
+    error = _refused(_SVG.format('<path d="M2 2h20v20H2z"/>'))
+
+    assert error.code == "came_out_wrong"
 
 
 def test_without_skia_pathops_only_cleaning_is_gone(

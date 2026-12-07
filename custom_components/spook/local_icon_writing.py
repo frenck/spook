@@ -34,6 +34,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.file import write_utf8_file
 from homeassistant.util.hass_dict import HassKey
 
+from .icon_usage import IconUsage, async_uses_of_name
 from .local_icons import (
     ALIASES,
     AUTHOR,
@@ -42,6 +43,7 @@ from .local_icons import (
     KEYWORDS,
     LICENSE,
     LOCAL_ICONS_FOLDER,
+    LOCAL_PREFIX,
     MAX_FILE_SIZE,
     MAX_ICONS,
     METADATA,
@@ -73,6 +75,9 @@ TOO_BIG: Final = "too_big"
 NOT_WRITTEN: Final = "not_written"
 TOO_MANY: Final = "too_many"
 FOLDER: Final = "folder"
+OLD_NAME_NOT_FOUND: Final = "old_name_not_found"
+OLD_NAME_IN_USE: Final = "old_name_in_use"
+OLD_NAME_UNSURE: Final = "old_name_unsure"
 
 # What a file that an icon takes the place of is kept as, next to it. The
 # reader passes over it: it does not end in `.svg`.
@@ -86,10 +91,13 @@ DATA_WRITE_LOCK: HassKey[asyncio.Lock] = HassKey("spook_local_icons_write_lock")
 class LocalIconWriteError(HomeAssistantError):
     """A change to an icon that was not made, with a code and why."""
 
-    def __init__(self, code: str, message: str) -> None:
-        """Initialize the error."""
+    def __init__(
+        self, code: str, message: str, usages: tuple[IconUsage, ...] = ()
+    ) -> None:
+        """Initialize the error, with the places that stand in the way."""
         super().__init__(message)
         self.code = code
+        self.usages = usages
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +106,8 @@ class LocalIconChange:
 
     new_name: str | None = None
     keywords: tuple[str, ...] | None = None
+    # Old names that stop drawing it. Only taken when nothing uses them.
+    remove_aliases: tuple[str, ...] = ()
 
 
 def _namespaces(content: bytes) -> dict[str, str]:
@@ -351,6 +361,25 @@ def _read_file(file: Path) -> bytes:
         raise LocalIconWriteError(NOT_WRITTEN, msg) from err
 
 
+def _aliases_after(
+    aliases: tuple[str, ...],
+    name: str,
+    new_name: str,
+    removed: tuple[str, ...],
+) -> tuple[str, ...]:
+    """Return the old names an icon has after a change.
+
+    The old name stays, so what has it keeps drawing the icon. A name it
+    gets back is its own again. One asked to go, after its check, goes.
+    """
+    kept = tuple(alias for alias in aliases if alias not in removed)
+    return tuple(
+        alias
+        for alias in dict.fromkeys((*kept, name) if new_name != name else kept)
+        if alias != new_name
+    )
+
+
 def _change_file(
     folder: Path, file_name: str, name: str, change: LocalIconChange
 ) -> None:
@@ -369,15 +398,7 @@ def _change_file(
 
     new_name = change.new_name or name
     keywords = change.keywords if change.keywords is not None else icon.keywords
-    # The old name stays, so what has it keeps drawing the icon. A name it
-    # gets back is its own again.
-    aliases = tuple(
-        alias
-        for alias in dict.fromkeys(
-            (*icon.aliases, name) if new_name != name else icon.aliases
-        )
-        if alias != new_name
-    )
+    aliases = _aliases_after(icon.aliases, name, new_name, change.remove_aliases)
     expected = replace(icon, keywords=tidy_keywords(keywords), aliases=aliases)
     try:
         written = with_words(content, keywords=keywords, aliases=aliases)
@@ -582,10 +603,12 @@ async def _async_read_again(hass: HomeAssistant) -> LocalIcons:
 async def async_change_local_icon(
     hass: HomeAssistant, name: str, change: LocalIconChange
 ) -> tuple[str, LocalIcon]:
-    """Change the keywords or the name of a `my:` icon, in its file.
+    """Change the keywords, the name or the old names of a `my:` icon.
 
-    Returns its name and the icon, as the folder has them after. Raises
-    `LocalIconWriteError` with why, for a change that is not made.
+    In its file. An old name is only taken away when nothing in the home
+    uses it, checked here. Returns its name and the icon, as the folder has
+    them after. Raises `LocalIconWriteError` with why, for a change that is
+    not made.
     """
     async with _lock(hass):
         found = await async_get_local_icons(hass)
@@ -616,6 +639,9 @@ async def async_change_local_icon(
                 msg = f"There is a file called {new_name}.svg already."
                 raise LocalIconWriteError(NAME_TAKEN, msg)
 
+        for alias in change.remove_aliases:
+            await _async_check_unused(hass, found, name, alias)
+
         reader = hass.data[DATA_LOCAL_ICONS]
         await hass.async_add_executor_job(
             _change_file, reader.folder, found.files[name], name, change
@@ -627,6 +653,39 @@ async def async_change_local_icon(
         msg = f"Spook wrote {final}.svg, but cannot read it back."
         raise LocalIconWriteError(NOT_WRITTEN, msg)
     return final, icon
+
+
+async def _async_check_unused(
+    hass: HomeAssistant, found: LocalIcons, name: str, alias: str
+) -> None:
+    """Refuse to take away an old name that anything still uses.
+
+    Asked of the home itself, never of what the panel saw: a panel open
+    for an hour knows nothing of the dashboard edited since. Unsure is a
+    no too. A dashboard typing the name draws nothing after, and the file
+    does not remember the name to put it back.
+    """
+    if alias not in found.icons[name].aliases:
+        msg = f"{alias} is not an old name of {name}."
+        raise LocalIconWriteError(OLD_NAME_NOT_FOUND, msg)
+
+    # An old name that is another icon now, or that another icon claimed
+    # first, draws that one. Taking it out of this file changes nothing.
+    if found.resolve(alias) != name:
+        return
+
+    uses = await async_uses_of_name(hass, f"{LOCAL_PREFIX}:{alias}")
+    if uses.doubt is not None:
+        msg = f"Spook cannot tell for sure that nothing uses {alias}. {uses.doubt}"
+        raise LocalIconWriteError(OLD_NAME_UNSURE, msg)
+
+    if uses.places:
+        places = ", ".join(f"{usage.name} ({usage.kind})" for usage in uses.places)
+        msg = (
+            f"{LOCAL_PREFIX}:{alias} is still used, and would draw nothing "
+            f"there: {places}."
+        )
+        raise LocalIconWriteError(OLD_NAME_IN_USE, msg, uses.places)
 
 
 async def async_delete_local_icon(hass: HomeAssistant, name: str) -> None:

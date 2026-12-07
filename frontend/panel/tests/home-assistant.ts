@@ -896,6 +896,12 @@ export const homeAssistant = (
         if (Array.isArray(message.keywords)) {
           icon.keywords = message.keywords as string[];
         }
+        if (Array.isArray(message.remove_aliases)) {
+          const removed = message.remove_aliases as string[];
+          icon.aliases = (icon.aliases ?? []).filter(
+            (alias) => !removed.includes(alias),
+          );
+        }
         if (typeof message.new_name === "string") {
           icon.aliases = [...(icon.aliases ?? []), icon.name];
           icon.name = message.new_name;

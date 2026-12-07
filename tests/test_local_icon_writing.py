@@ -7,7 +7,8 @@ The file is the truth. Keywords and old names go inside it, in
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 from custom_components.spook import icon_checking
@@ -17,6 +18,7 @@ from custom_components.spook.ectoplasms.spook.websocket import (
     local_icons_list,
     local_icons_update,
 )
+from custom_components.spook.icon_usage import DATA_ICON_USAGE
 from custom_components.spook.local_icon_writing import (
     LocalIconChange,
     LocalIconWriteError,
@@ -34,6 +36,9 @@ from custom_components.spook.local_icons import (
 import pytest
 from tests.icon_helpers import install_frontend
 
+from homeassistant.core import CoreState
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.llm import LLMContext
 
 if TYPE_CHECKING:
@@ -85,6 +90,8 @@ async def fixture_folder(hass: HomeAssistant, tmp_path: Path) -> AsyncIterator[P
     unload = await async_setup_local_icons(hass)
     yield folder
     unload()
+    if (usage := hass.data.get(DATA_ICON_USAGE)) is not None:
+        usage.async_stop()
 
 
 def test_words_go_in_the_metadata_and_read_back() -> None:
@@ -473,3 +480,152 @@ async def test_an_agent_is_told_why_not(hass: HomeAssistant, folder: Path) -> No
     )
     assert taken.error
     assert "Nothing changed" in taken.data["error"]
+
+
+def _with_dashboard(hass: HomeAssistant, config: dict[str, Any] | None) -> None:
+    """Hand Home Assistant one dashboard, or one that cannot be read."""
+
+    async def async_load(*, force: bool) -> dict[str, Any]:
+        del force
+        if config is None:
+            msg = "broken"
+            raise HomeAssistantError(msg)
+        return config
+
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={
+            "garden": SimpleNamespace(
+                url_path="garden", config={"title": "Garden"}, async_load=async_load
+            )
+        }
+    )
+
+
+async def test_an_old_name_nothing_uses_goes(hass: HomeAssistant, folder: Path) -> None:
+    """Out of the file, and no longer drawing the icon."""
+    await async_change_local_icon(hass, "boat", LocalIconChange(new_name="sailboat"))
+    await async_change_local_icon(hass, "sailboat", LocalIconChange(new_name="yacht"))
+
+    _, icon = await async_change_local_icon(
+        hass, "yacht", LocalIconChange(remove_aliases=("boat",))
+    )
+
+    assert icon.aliases == ("sailboat",)
+    assert parse_icon((folder / "yacht.svg").read_bytes()).aliases == ("sailboat",)
+    assert (await async_get_local_icons(hass)).resolve("boat") is None
+
+
+async def test_an_old_name_still_used_stays(hass: HomeAssistant, folder: Path) -> None:
+    """Refused, with the places, and the file as it was."""
+    await async_change_local_icon(hass, "boat", LocalIconChange(new_name="sailboat"))
+    ar.async_get(hass).async_create("Harbour", icon="my:boat")
+    before = (folder / "sailboat.svg").read_bytes()
+
+    with pytest.raises(LocalIconWriteError) as caught:
+        await async_change_local_icon(
+            hass, "sailboat", LocalIconChange(remove_aliases=("boat",))
+        )
+
+    assert caught.value.code == "old_name_in_use"
+    assert [usage.name for usage in caught.value.usages] == ["Harbour"]
+    assert "Harbour" in str(caught.value)
+    assert (folder / "sailboat.svg").read_bytes() == before
+
+
+async def test_an_old_name_in_any_text_of_a_dashboard_stays(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """A custom card or a template is passed over by the walks: not here."""
+    del folder
+    await async_change_local_icon(hass, "boat", LocalIconChange(new_name="sailboat"))
+    _with_dashboard(
+        hass,
+        {
+            "views": [
+                {
+                    "cards": [
+                        {"type": "custom:mushroom-entity-card", "icon": "my:boat"},
+                        {"type": "markdown", "content": "{{ 'my:boats' }}"},
+                    ]
+                }
+            ]
+        },
+    )
+
+    with pytest.raises(LocalIconWriteError) as caught:
+        await async_change_local_icon(
+            hass, "sailboat", LocalIconChange(remove_aliases=("boat",))
+        )
+
+    assert caught.value.code == "old_name_in_use"
+    assert [(usage.kind, usage.id) for usage in caught.value.usages] == [
+        ("dashboard", "garden")
+    ]
+
+
+async def test_an_old_name_is_kept_when_unsure(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """Starting, or a dashboard that could not be read: no answer is no."""
+    del folder
+    await async_change_local_icon(hass, "boat", LocalIconChange(new_name="sailboat"))
+    remove = LocalIconChange(remove_aliases=("boat",))
+
+    _with_dashboard(hass, None)
+    with pytest.raises(LocalIconWriteError) as caught:
+        await async_change_local_icon(hass, "sailboat", remove)
+    assert caught.value.code == "old_name_unsure"
+    assert "garden" in str(caught.value)
+
+    del hass.data["lovelace"]
+    hass.set_state(CoreState.starting)
+    with pytest.raises(LocalIconWriteError) as caught:
+        await async_change_local_icon(hass, "sailboat", remove)
+    assert caught.value.code == "old_name_unsure"
+
+    hass.set_state(CoreState.running)
+    _, icon = await async_change_local_icon(hass, "sailboat", remove)
+    assert not icon.aliases
+
+
+async def test_a_name_that_was_never_old_is_refused(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """Only the old names of that icon, not another icon's own name."""
+    del folder
+    with pytest.raises(LocalIconWriteError) as caught:
+        await async_change_local_icon(
+            hass, "boat", LocalIconChange(remove_aliases=("shed",))
+        )
+    assert caught.value.code == "old_name_not_found"
+
+
+async def test_the_command_and_the_tool_remove_old_names(
+    hass: HomeAssistant, folder: Path
+) -> None:
+    """Both check the home themselves, and the tool hands over the places."""
+    await async_change_local_icon(hass, "boat", LocalIconChange(new_name="sailboat"))
+    area = ar.async_get(hass).async_create("Harbour", icon="my:boat")
+
+    connection = MagicMock()
+    await local_icons_update.SpookWebSocketCommand().async_handle(
+        hass,
+        connection,
+        {"id": 1, "name": "sailboat", "remove_aliases": ["boat"]},
+    )
+    assert connection.send_error.call_args.args[:2] == (1, "old_name_in_use")
+
+    tool = update_my_icon.SpookTool()
+    used = await tool._async_run(  # noqa: SLF001
+        hass, {"name": "my:sailboat", "remove_aliases": ["my:boat"]}, _context()
+    )
+    assert used.error
+    assert used.data["used_in"][0]["name"] == "Harbour"
+
+    ar.async_get(hass).async_update(area.id, icon="mdi:sail-boat")
+    removed = await tool._async_run(  # noqa: SLF001
+        hass, {"name": "my:sailboat", "remove_aliases": ["my:boat"]}, _context()
+    )
+    assert not removed.error
+    assert removed.data["also_answers_to"] == []
+    assert not parse_icon((folder / "sailboat.svg").read_bytes()).aliases
