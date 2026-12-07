@@ -11,10 +11,7 @@
  * when there are any: `design/icons/keywords/`, which Weblate translates
  * for the icon picker of Home Assistant. Only that one language loads.
  *
- * The grid draws only the rows on screen, and a few around them. The set
- * grows with every batch, and the browser has to stay as quick with two
- * thousand icons as it is with a hundred: the website of Material Design
- * Icons drew all of them at once, and a phone choked on it.
+ * Render results in batches so the page can scroll naturally on a phone.
  */
 interface Icon {
   name: string;
@@ -40,13 +37,7 @@ interface Searchable {
 
 const ALL = "all";
 
-// The size of a cell. The columns stretch to fill the width; the rows keep
-// this height, so where a row is follows from its number.
-const CELL_WIDTH = 104;
-const ROW_HEIGHT = 96;
-// Rows drawn above and below what is on screen, so a quick scroll does not
-// show empty space before the next frame.
-const OVERSCAN = 3;
+const BATCH_SIZE = 60;
 
 const { t } = useI18n();
 const config = useRuntimeConfig();
@@ -66,14 +57,9 @@ const failed = ref(false);
 const search = ref("");
 const group = ref(ALL);
 const selected = ref<string>();
-const active = ref(0);
+const limit = ref(BATCH_SIZE);
 const copied = ref(false);
-
-const scroller = ref<HTMLElement>();
-const detail = ref<HTMLElement>();
-const width = ref(0);
-const height = ref(0);
-const scrollTop = ref(0);
+const grid = ref<HTMLElement>();
 
 /** Lower case, without accents: `löyly` is found by `loyly` too. */
 function normalize(text: string): string {
@@ -168,7 +154,7 @@ const shown = computed<Icon[]>(() => {
   const ranked: { icon: Icon; rank: number }[] = [];
   for (const item of searchable.value) {
     if (
-      !inGroup(item.icon) ||
+      (item.icon.group !== "mdi" && !inGroup(item.icon)) ||
       !words.every((word) => item.text.includes(word))
     ) {
       continue;
@@ -247,26 +233,57 @@ const groups = computed(() =>
   })),
 );
 
-// The virtual grid: how many columns fit, and which rows are on screen.
-const columns = computed(() =>
-  Math.max(1, Math.floor(width.value / CELL_WIDTH)),
-);
-const rows = computed(() => Math.ceil(shown.value.length / columns.value));
-const firstRow = computed(() =>
-  Math.max(0, Math.floor(scrollTop.value / ROW_HEIGHT) - OVERSCAN),
-);
-const lastRow = computed(() =>
-  Math.min(
-    rows.value,
-    Math.ceil((scrollTop.value + height.value) / ROW_HEIGHT) + OVERSCAN,
-  ),
-);
-const visible = computed(() => {
-  const start = firstRow.value * columns.value;
-  return shown.value
-    .slice(start, lastRow.value * columns.value)
-    .map((icon, offset) => ({ icon, index: start + offset }));
+const visible = computed(() => shown.value.slice(0, limit.value));
+
+watch([search, group], () => {
+  limit.value = BATCH_SIZE;
 });
+
+let opener: HTMLButtonElement | undefined;
+
+function openIcon(event: MouseEvent, name: string): void {
+  opener = event.currentTarget as HTMLButtonElement;
+  selected.value = name;
+}
+
+function restoreFocus(event: Event): void {
+  if (opener?.isConnected) {
+    event.preventDefault();
+    opener.focus({ preventScroll: true });
+  }
+}
+
+async function showMore(): Promise<void> {
+  const firstNew = visible.value.length;
+  limit.value += BATCH_SIZE;
+  await nextTick();
+  grid.value?.querySelectorAll("button")[firstNew]?.focus();
+}
+
+function moveFocus(event: KeyboardEvent, index: number): void {
+  if (!grid.value) return;
+  const columns = getComputedStyle(grid.value).gridTemplateColumns.split(
+    " ",
+  ).length;
+  const last = visible.value.length - 1;
+  const page = columns * Math.max(1, Math.floor(window.innerHeight / 96));
+  const targets: Record<string, number> = {
+    ArrowRight: index + 1,
+    ArrowLeft: index - 1,
+    ArrowDown: index + columns,
+    ArrowUp: index - columns,
+    PageDown: index + page,
+    PageUp: index - page,
+    Home: 0,
+    End: last,
+  };
+  const target = targets[event.key];
+  if (target === undefined) return;
+  event.preventDefault();
+  grid.value
+    .querySelectorAll("button")
+    [Math.min(last, Math.max(0, target))]?.focus();
+}
 
 const current = computed(
   () => searchable.value.find(({ icon }) => icon.name === selected.value)?.icon,
@@ -293,175 +310,9 @@ const row = computed(() => {
   ];
 });
 
-function optionId(name: string): string {
-  return `icon-option-${name}`;
-}
-
-const activeId = computed(() => {
-  const icon = shown.value[active.value];
-  return icon ? optionId(icon.name) : undefined;
-});
-
-/** Scroll the grid just enough to show the row of an icon. */
-function reveal(index: number): void {
-  const element = scroller.value;
-  if (!element) {
-    return;
-  }
-
-  const top = Math.floor(index / columns.value) * ROW_HEIGHT;
-  if (top < element.scrollTop) {
-    element.scrollTop = top;
-  } else if (top + ROW_HEIGHT > element.scrollTop + element.clientHeight) {
-    element.scrollTop = top + ROW_HEIGHT - element.clientHeight;
-  }
-  // Now, not on the next scroll event: the active icon has to be drawn for
-  // a screen reader to find it.
-  scrollTop.value = element.scrollTop;
-}
-
-// An icon from the address that the grid does not have yet. Searched for
-// in your language, it shows once those words are in: then the grid
-// scrolls to it.
-let revealWhenShown: string | undefined;
-
-function choose(index: number): void {
-  const icon = shown.value[index];
-  if (!icon) {
-    return;
-  }
-
-  // Picked by hand: the icon from the address is no longer waited for.
-  revealWhenShown = undefined;
-  active.value = index;
-  selected.value = icon.name;
+watch(selected, () => {
   copied.value = false;
-  reveal(index);
-}
-
-function pick(index: number): void {
-  choose(index);
-  scroller.value?.focus({ preventScroll: true });
-
-  // What was picked shows under the grid. Bring it up when it is out of
-  // sight, which on a phone it mostly is.
-  nextTick(() => detail.value?.scrollIntoView({ block: "nearest" }));
-}
-
-/**
- * Keep the arrow keys where the eyes are. Scrolled with a wheel or a
- * finger, the active icon can be rows away and not drawn, and a screen
- * reader cannot find an option that is not there: start from the first one
- * on screen instead.
- */
-function keepActiveInView(): void {
-  // The same height `reveal` measures with: the observed one has fractions,
-  // and a row it just revealed could fall outside by one of them.
-  const visibleHeight = scroller.value?.clientHeight ?? height.value;
-  const first = Math.ceil(scrollTop.value / ROW_HEIGHT) * columns.value;
-  const last =
-    Math.floor((scrollTop.value + visibleHeight) / ROW_HEIGHT) * columns.value;
-  if (active.value < first || active.value >= last) {
-    active.value = Math.min(first, Math.max(0, shown.value.length - 1));
-  }
-}
-
-// The keys of a listbox laid out as a grid: left and right go one icon, up
-// and down a row, Page Up and Page Down a screen.
-function onKeydown(event: KeyboardEvent): void {
-  const last = shown.value.length - 1;
-  if (last < 0) {
-    return;
-  }
-  keepActiveInView();
-
-  // The arrows already select. Enter and Space do what a tap does: show
-  // what was picked, under the grid.
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    pick(active.value);
-    return;
-  }
-
-  const perScreen =
-    columns.value *
-    Math.max(1, Math.floor((scroller.value?.clientHeight ?? 0) / ROW_HEIGHT));
-  const moves: Record<string, number> = {
-    ArrowRight: active.value + 1,
-    ArrowLeft: active.value - 1,
-    ArrowDown: active.value + columns.value,
-    ArrowUp: active.value - columns.value,
-    PageDown: active.value + perScreen,
-    PageUp: active.value - perScreen,
-    Home: 0,
-    End: last,
-  };
-  const target = moves[event.key];
-  if (target === undefined) {
-    return;
-  }
-
-  event.preventDefault();
-  choose(Math.min(last, Math.max(0, target)));
-}
-
-let filterChanged = false;
-
-// The same search, with the words of your language in: the results can
-// move around the active icon. It stays active, wherever it went.
-watch(
-  shown,
-  (now, before) => {
-    if (filterChanged) {
-      filterChanged = false;
-      return;
-    }
-
-    const name = revealWhenShown ?? before?.[active.value]?.name;
-    const index = now.findIndex((icon) => icon.name === name);
-    // Gone with the words of another language: the nearest one that is
-    // still there.
-    if (index < 0) {
-      active.value = Math.max(0, Math.min(active.value, now.length - 1));
-      keepActiveInView();
-      return;
-    }
-
-    revealWhenShown = undefined;
-    active.value = index;
-    // The selected icon, the grid follows. Any other moved out of sight:
-    // the grid stays put, and the active option comes back into view, as
-    // after a scroll.
-    if (selected.value === name) {
-      reveal(index);
-    } else {
-      keepActiveInView();
-    }
-  },
-  { flush: "post" },
-);
-
-// A new search or group starts at the top, with the best match active.
-watch([search, group], () => {
-  filterChanged = true;
-  revealWhenShown = undefined;
-  active.value = 0;
-  scrollTop.value = 0;
-  if (scroller.value) {
-    scroller.value.scrollTop = 0;
-  }
 });
-
-let frame = 0;
-function onScroll(): void {
-  cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(() => {
-    scrollTop.value = scroller.value?.scrollTop ?? 0;
-    // Scrolled away from the active icon, it is no longer drawn: move it
-    // along, or the listbox points a screen reader at nothing.
-    keepActiveInView();
-  });
-}
 
 async function copy(): Promise<void> {
   const name = current.value?.name;
@@ -477,22 +328,6 @@ async function copy(): Promise<void> {
     // A browser that does not allow it: the name is right there to select.
   }
 }
-
-// The columns change with the width, and the scrollbar that appears once the
-// list is there takes some of it: the row of the selected icon moves.
-// After the grid is drawn again: with fewer columns it grows, and before
-// that the browser cuts the scroll short.
-watch(
-  columns,
-  () => {
-    if (selected.value) {
-      reveal(active.value);
-    } else {
-      keepActiveInView();
-    }
-  },
-  { flush: "post" },
-);
 
 // What is on screen goes in the address, so a link shows the same: a search,
 // a group, an icon. Replaced, not added: the back button leaves the page.
@@ -515,8 +350,6 @@ watch([search, group, selected], () => {
   set("icon", selected.value);
   window.history.replaceState(window.history.state, "", url);
 });
-
-let observer: ResizeObserver | undefined;
 
 // The language of the page. On a page that is not translated yet, which is
 // English, the one the reader reads the site in: a Dutch visitor still
@@ -567,14 +400,6 @@ onMounted(async () => {
   };
   search.value = wanted("q") ?? "";
 
-  observer = new ResizeObserver(([entry]) => {
-    width.value = entry!.contentRect.width;
-    height.value = entry!.contentRect.height;
-  });
-  if (scroller.value) {
-    observer.observe(scroller.value);
-  }
-
   // A group button pressed while the icons load wins over the address.
   const groupBeforeLoading = group.value;
 
@@ -608,26 +433,14 @@ onMounted(async () => {
   ) {
     await nextTick();
     selected.value = wantedIcon;
-    const index = shown.value.findIndex((icon) => icon.name === wantedIcon);
-    if (index >= 0) {
-      active.value = index;
-      reveal(index);
-    } else {
-      revealWhenShown = wantedIcon;
-    }
   }
-});
-
-onBeforeUnmount(() => {
-  observer?.disconnect();
-  cancelAnimationFrame(frame);
 });
 </script>
 
 <template>
   <div
     id="icon-browser"
-    class="relative lg:pl-64 not-prose my-8 scroll-mt-24 text-left text-base text-default not-italic"
+    class="relative lg:min-h-[65vh] lg:pl-64 not-prose my-8 scroll-mt-24 text-left text-base text-default not-italic"
   >
     <div class="flex flex-col gap-3">
       <UInput
@@ -675,6 +488,9 @@ onBeforeUnmount(() => {
         </UButton>
       </div>
 
+      <p v-if="!search.trim()" class="text-sm text-muted">
+        {{ t("icons.browseHint") }}
+      </p>
       <p
         class="font-mono text-xs tracking-[0.1em] text-muted uppercase"
         aria-live="polite"
@@ -692,160 +508,157 @@ onBeforeUnmount(() => {
 
     <div
       id="icon-browser-grid"
-      ref="scroller"
-      role="listbox"
-      tabindex="0"
+      ref="grid"
+      role="group"
       :aria-label="t('icons.label')"
-      :aria-activedescendant="activeId"
-      class="group/grid relative mt-3 h-[min(65vh,56rem)] overflow-y-auto overscroll-contain rounded-xl border border-default focus-visible:outline-2 focus-visible:outline-primary"
-      @focus="keepActiveInView"
-      @keydown="onKeydown"
-      @scroll.passive="onScroll"
+      class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))]"
     >
-      <div :style="{ height: `${rows * ROW_HEIGHT}px` }" class="relative">
-        <div
-          class="absolute inset-x-0 grid"
-          :style="{
-            top: `${firstRow * ROW_HEIGHT}px`,
-            gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-            gridAutoRows: `${ROW_HEIGHT}px`,
-          }"
-        >
-          <div
-            v-for="{ icon, index } in visible"
-            :id="optionId(icon.name)"
-            :key="icon.name"
-            role="option"
-            :aria-selected="icon.name === selected"
-            :aria-setsize="shown.length"
-            :aria-posinset="index + 1"
-            :class="[
-              'm-1 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg px-1 text-center transition-colors',
-              icon.name === selected
-                ? 'bg-primary/10 text-primary ring-1 ring-primary'
-                : 'text-highlighted hover:bg-elevated',
-              // Where the arrow keys are, while the grid has the focus.
-              index === active &&
-                'group-focus-visible/grid:outline-2 group-focus-visible/grid:-outline-offset-2 group-focus-visible/grid:outline-primary/60',
-            ]"
-            @click="pick(index)"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              class="size-8 shrink-0 fill-current"
-              aria-hidden="true"
-            >
-              <path :d="icon.path" />
-            </svg>
-            <span
-              class="line-clamp-2 text-[11px]/tight [overflow-wrap:anywhere] text-muted"
-            >
-              {{ search.trim() ? fullName(icon.name) : icon.name }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <p
-        v-if="catalog && !shown.length"
-        class="absolute inset-0 grid place-items-center p-6 text-center text-muted"
+      <button
+        v-for="(icon, index) in visible"
+        :key="icon.name"
+        type="button"
+        class="flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg px-1 text-center text-highlighted hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+        aria-haspopup="dialog"
+        @keydown="moveFocus($event, index)"
+        @click="openIcon($event, icon.name)"
       >
-        {{ t("icons.none") }}
-      </p>
-    </div>
-
-    <div
-      ref="detail"
-      class="mt-3 min-h-40 rounded-xl border border-default p-4 sm:p-5"
-    >
-      <p v-if="!current" class="py-10 text-center text-sm text-muted">
-        {{ t("icons.hint") }}
-      </p>
-
-      <div v-else class="flex flex-col gap-5 sm:flex-row sm:items-start">
         <svg
           viewBox="0 0 24 24"
-          class="size-24 shrink-0 self-center fill-current text-highlighted sm:self-start"
-          role="img"
-          :aria-label="fullName(current.name)"
+          class="size-8 shrink-0 fill-current"
+          aria-hidden="true"
         >
-          <path :d="current.path" />
+          <path :d="icon.path" />
         </svg>
+        <span
+          class="line-clamp-2 text-[11px]/tight [overflow-wrap:anywhere] text-muted"
+        >
+          {{ icon.name.replace(/^mdi:/, "") }}
+        </span>
+        <UBadge
+          v-if="search.trim()"
+          :color="icon.group === 'mdi' ? 'neutral' : 'primary'"
+          variant="subtle"
+          size="sm"
+        >
+          {{ icon.group === "mdi" ? "MDI" : "Spook" }}
+        </UBadge>
+      </button>
+    </div>
+    <p v-if="catalog && !shown.length" class="py-12 text-center text-muted">
+      {{ t("icons.none") }}
+    </p>
+    <div v-if="visible.length < shown.length" class="mt-6 flex justify-center">
+      <UButton color="neutral" variant="outline" @click="showMore">{{
+        t("icons.showMore")
+      }}</UButton>
+    </div>
 
-        <div class="flex min-w-0 flex-1 flex-col gap-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <code
-              class="rounded-md bg-elevated px-2 py-1 font-mono text-sm [overflow-wrap:anywhere] text-highlighted select-all"
-            >
-              {{ fullName(current.name) }}
-            </code>
-            <UButton
-              size="xs"
-              color="neutral"
-              variant="outline"
-              :icon="copied ? 'i-mdi-check' : 'i-mdi-content-copy'"
-              :aria-label="
-                t('icons.copyName', { name: fullName(current.name) })
-              "
-              @click="copy"
-            >
-              {{ copied ? t("icons.copied") : t("icons.copy") }}
-            </UButton>
-            <span class="sr-only" aria-live="polite">
-              {{ copied ? t("icons.copied") : "" }}
-            </span>
-            <UBadge color="neutral" variant="soft" size="sm">
-              {{
-                current.group === "mdi"
-                  ? "Material Design Icons"
-                  : t(`icons.groups.${current.group}`)
-              }}
-            </UBadge>
-          </div>
+    <UModal
+      :content="{ onCloseAutoFocus: restoreFocus }"
+      :open="!!current"
+      :title="current ? fullName(current.name) : undefined"
+      @update:open="
+        (open) => {
+          if (!open) selected = undefined;
+        }
+      "
+    >
+      <template #body>
+        <div
+          v-if="current"
+          class="flex flex-col gap-5 sm:flex-row sm:items-start"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="size-24 shrink-0 self-center fill-current text-highlighted sm:self-start"
+            role="img"
+            :aria-label="fullName(current.name)"
+          >
+            <path :d="current.path" />
+          </svg>
 
-          <div v-if="current.group !== 'mdi'">
-            <p class="mb-1.5 text-xs font-semibold text-muted">
-              {{ t("icons.keywords") }}
-            </p>
-            <ul class="flex flex-wrap gap-1.5">
-              <li v-for="keyword in keywordsOf(current)" :key="keyword">
-                <UBadge color="neutral" variant="outline" size="sm">
-                  {{ keyword }}
-                </UBadge>
-              </li>
-            </ul>
-          </div>
-
-          <div v-if="current.group !== 'mdi'">
-            <p class="mb-1.5 text-xs font-semibold text-muted">
-              {{ t("icons.nextTo") }}
-            </p>
-            <ul class="flex flex-wrap gap-x-4 gap-y-2">
-              <li
-                v-for="neighbour in row"
-                :key="neighbour.name"
-                class="flex w-20 flex-col items-center gap-1 text-center"
+          <div class="flex min-w-0 flex-1 flex-col gap-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <code
+                class="rounded-md bg-elevated px-2 py-1 font-mono text-sm [overflow-wrap:anywhere] text-highlighted select-all"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  :class="[
-                    'size-8 fill-current',
-                    neighbour.own ? 'text-primary' : 'text-highlighted',
-                  ]"
-                  aria-hidden="true"
+                {{ fullName(current.name) }}
+              </code>
+              <UButton
+                size="xs"
+                color="neutral"
+                variant="outline"
+                :icon="copied ? 'i-mdi-check' : 'i-mdi-content-copy'"
+                :aria-label="
+                  t('icons.copyName', { name: fullName(current.name) })
+                "
+                @click="copy"
+              >
+                {{ copied ? t("icons.copied") : t("icons.copy") }}
+              </UButton>
+              <span class="sr-only" aria-live="polite">
+                {{ copied ? t("icons.copied") : "" }}
+              </span>
+              <UBadge
+                v-if="current.group !== 'mdi'"
+                color="primary"
+                variant="subtle"
+                size="sm"
+                >Spook</UBadge
+              >
+              <UBadge color="neutral" variant="soft" size="sm">
+                {{
+                  current.group === "mdi"
+                    ? "Material Design Icons"
+                    : t(`icons.groups.${current.group}`)
+                }}
+              </UBadge>
+            </div>
+
+            <div v-if="current.group !== 'mdi'">
+              <p class="mb-1.5 text-xs font-semibold text-muted">
+                {{ t("icons.keywords") }}
+              </p>
+              <ul class="flex flex-wrap gap-1.5">
+                <li v-for="keyword in keywordsOf(current)" :key="keyword">
+                  <UBadge color="neutral" variant="outline" size="sm">
+                    {{ keyword }}
+                  </UBadge>
+                </li>
+              </ul>
+            </div>
+
+            <div v-if="current.group !== 'mdi'">
+              <p class="mb-1.5 text-xs font-semibold text-muted">
+                {{ t("icons.nextTo") }}
+              </p>
+              <ul class="flex flex-wrap gap-x-4 gap-y-2">
+                <li
+                  v-for="neighbour in row"
+                  :key="neighbour.name"
+                  class="flex w-20 flex-col items-center gap-1 text-center"
                 >
-                  <path :d="neighbour.path" />
-                </svg>
-                <span
-                  class="text-[11px]/tight [overflow-wrap:anywhere] text-muted"
-                >
-                  {{ neighbour.name }}
-                </span>
-              </li>
-            </ul>
+                  <svg
+                    viewBox="0 0 24 24"
+                    :class="[
+                      'size-8 fill-current',
+                      neighbour.own ? 'text-primary' : 'text-highlighted',
+                    ]"
+                    aria-hidden="true"
+                  >
+                    <path :d="neighbour.path" />
+                  </svg>
+                  <span
+                    class="text-[11px]/tight [overflow-wrap:anywhere] text-muted"
+                  >
+                    {{ neighbour.name }}
+                  </span>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </UModal>
   </div>
 </template>
