@@ -12,6 +12,8 @@ import pytest
 from custom_components.spook.ectoplasms.homeassistant.tools.xray_problems import (
     SpookTool,
 )
+from custom_components.spook.const import DOMAIN
+from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
 from custom_components.spook.xray import DATA_XRAY
 from custom_components.spook.llm_tools import READ_ONLY
 from tests.xray_problems_house import ProblemsHouse
@@ -102,6 +104,31 @@ async def test_a_repair_without_a_key_is_titled_by_its_id(
 
     assert not result.error, result.data
     assert result.data["repairs"][0]["title"] == "Battery of binary_sensor.door"
+
+
+async def test_a_repair_on_a_floor_says_the_floor(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a repair that sits on a floor, in no room, says which floor."""
+    ProblemsHouse(hass)
+    await hass.async_block_till_done()
+    async_get_issue_owners(hass)["floor_unknown_references_first"] = IssueOwner(
+        "floor", "first", ("light.gone",)
+    )
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "floor_unknown_references_first",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="floor_unknown_references",
+    )
+
+    result = await call(PROBLEMS, hass_admin_user)
+
+    assert not result.error, result.data
+    (repair,) = result.data["repairs"]
+    assert (repair["rooms"], repair["floors"]) == ([], ["First"])
 
 
 async def test_a_room_by_its_name(

@@ -115,7 +115,8 @@ class SpookTool(AbstractSpookTool):
         "what it names, or null when it sits nowhere in the house, like a "
         "dashboard; for the whole home those are in `not_in_house` by "
         "integration, a floor or room leaves them out. `gone` "
-        "names what a repair points at that no longer exists. X-ray only "
+        "names what a repair points at that no longer exists. A repair "
+        "about a floor says it in `floors`, not in `rooms`. X-ray only "
         "shows: it fixes nothing."
     )
     annotations = READ_ONLY
@@ -213,6 +214,8 @@ class SpookTool(AbstractSpookTool):
                     "severity": repair["severity"],
                     "placed_by": repair["placed_by"],
                     "rooms": [_area_name(model, area) for area in repair["areas"]],
+                    # A repair about a floor sits on it, in none of its rooms.
+                    "floors": [model.floors[floor].name for floor in repair["floors"]],
                     "names": repair["names"],
                     "gone": repair["gone"],
                 }
