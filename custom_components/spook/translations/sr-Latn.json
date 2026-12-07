@@ -2313,7 +2313,7 @@
                 },
                 "issue_id": {
                     "name": "ID problema",
-                    "description": "Problem može imati identifikator, što vam omogućava da ga kasnije otkažete pomoću tog ID-ja ako bude potrebno. Takođe sprečava kreiranje dupliranih problema. Ako nije naveden, biće generisan nasumični ID."
+                    "description": "Problem može imati identifikator, što vam omogućava da ga kasnije otkažete pomoću tog ID-ja ako je potrebno. Takođe sprečava kreiranje duplikata problema. Ako se ne navede, generiše se nasumični ID. Spook ga čuva sa prefiksom \"user_\" ispred: \"battery_low\" postaje \"user_battery_low\", što je ono što prikazuje akcija „Prikaži probleme“. Akcija „Ukloni problem“ ga prihvata bez tog prefiksa \"user_\"."
                 },
                 "description": {
                     "name": "Opis",
@@ -2811,7 +2811,7 @@
             "fields": {
                 "issue_id": {
                     "name": "ID problema",
-                    "description": "ID problema koji se uklanja."
+                    "description": "ID problema naveden u akciji „Kreiraj problem“, bez prefiksa \"user_\" koji Spook stavlja ispred njega. Akcija „Prikaži probleme“ ga prikazuje sa tim prefiksom \"user_\"."
                 }
             },
             "description": "Uklanja ručno kreirani problem iz Home Assistant Popravki. Ova akcija može ukloniti samo probleme kreirane pomoću akcije `repairs_create`.",
@@ -9036,7 +9036,8 @@
                     "others_text": "Na njoj, bez uređaja u sistemu Home Assistant. Samo ih brojim.",
                     "on_network": "Na vašoj mreži",
                     "others": "Ostali uređaji: {count}",
-                    "others_label": "Ostali uređaji na njoj, bez uređaja u sistemu Home Assistant: {count}"
+                    "others_label": "Ostali uređaji na njoj, bez uređaja u sistemu Home Assistant: {count}",
+                    "integration_text": "To je način na koji Home Assistant komunicira sa njim, a ne gde se on nalazi."
                 }
             },
             "lenses": {
@@ -9358,7 +9359,8 @@
                     "stepped": "Preko prostorije, sprata ili oznake",
                     "list_label": "Do čega {name} dopire, prostoriju po prostoriju",
                     "legend_label": "Šta prikazuje slika",
-                    "when": "Kada"
+                    "when": "Kada",
+                    "unsure_title": "U šta nisam siguran"
                 }
             },
             "energy": {
@@ -9667,7 +9669,8 @@
                     "fine": "Izbledelo: sve je u redu",
                     "fine_device": "Izbledelo: u redu",
                     "unreachable": "Nedostupno",
-                    "low": "Slaba baterija"
+                    "low": "Slaba baterija",
+                    "spook_repair": "Spook-ova poravka"
                 },
                 "side": {
                     "not_in_house_text": "Ne odnosi se ni na šta u prostoriji, poput kontrolne table.",
@@ -9680,7 +9683,9 @@
                     "unreachable": "Nedostupno",
                     "on_floor": "Na spratu {floor}",
                     "repairs": "Popravke",
-                    "low": "Slaba baterija"
+                    "low": "Slaba baterija",
+                    "summary": "Stvari koje treba pogledati: {count}. Prostorije: {rooms} od {total}.",
+                    "title": "Šta treba pogledati"
                 },
                 "tile": {
                     "all_fine": "Sve je u redu",
@@ -9715,7 +9720,9 @@
                     "unknown": "Nedostupno. Još ne znam od kada.",
                     "exact": "Nedostupno od {when}."
                 },
-                "floor_repairs": "Popravke: {count}"
+                "floor_repairs": "Popravke: {count}",
+                "spook_repair": "Spook-ova poravka",
+                "corner": "Zahteva pregled: {count}"
             }
         },
         "icons_page": {
