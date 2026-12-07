@@ -19,28 +19,36 @@
     },
     {
       "id": "intro",
-      "hash": "1a4e4e5f3be43fff",
-      "source": "f3aded3eca3ed224",
+      "hash": "9f0b92a932e27286",
+      "source": "483390c48a3938b9",
       "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Repairs": "修復",
         "action": "アクション",
+        "area": "エリア",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
         "issue": "問題",
         "repair": "修復",
         "restart": "再起動",
         "script": "スクリプト",
+        "template": "テンプレート",
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
-      "hash": "cca2d38e127069da",
-      "source": "8a559eba717aeaef",
+      "hash": "5bf02f78f2ef6f48",
+      "source": "fdbc220ce50e1f36",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
+        "label": "ラベル",
         "person": "人",
         "restart": "再起動",
         "script": "スクリプト",
@@ -49,12 +57,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "run-in",
-      "hash": "eeee07959c174879",
-      "source": "b0ede848eb4ae641",
+      "hash": "1cf9fa3ce2db9c20",
+      "source": "4acddaaf9de75cbe",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -93,12 +101,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "run-at",
-      "hash": "afb21371b48e5c85",
-      "source": "d11d5d3961dc8a0a",
+      "hash": "5fe1abd276869493",
+      "source": "4f4412a67a00dcd8",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -134,12 +142,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "e6e50a9590ccb317",
-      "source": "72197e840744c086",
+      "hash": "dac1ad6af19c4d6e",
+      "source": "86bcf8f0c279fb7f",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -163,12 +171,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "4b23341c91f4f008",
-      "source": "80dae6bb0882a6a1",
+      "hash": "9cd46c5c46d0ff42",
+      "source": "a85c9bffe8c101a8",
       "glossary": {
         "Add action": "アクションを追加",
         "Response variable": "応答変数",
@@ -192,14 +200,13 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "get-traces",
-      "hash": "630ff3894a89d8f5",
-      "source": "2e31224269bdef31",
+      "hash": "33a14436c9e71320",
+      "source": "0ba4c1f2ddf4e6ff",
       "glossary": {
-        "Limit": "上限",
         "Add action": "アクションを追加",
         "Targets": "対象",
         "Response variable": "応答変数",
@@ -212,8 +219,6 @@
         "automation": "オートメーション",
         "label": "ラベル",
         "script": "スクリプト",
-        "state": "状態",
-        "user": "ユーザー",
         "zone": "ゾーン",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
@@ -230,11 +235,10 @@
         "newly added action": "新しく追加されたアクション",
         "integer": "整数",
         "boolean": "ブール値",
-        "list": "リスト",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -256,8 +260,8 @@
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "369878ab8b410839",
-      "source": "f31cfdc884dc9291",
+      "hash": "72a4e42b7e5983cb",
+      "source": "ac30e70ddb54254a",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -273,17 +277,17 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "aedc16cb6f5cfcf9",
-      "source": "45d90bf7d5abd035",
+      "hash": "fb8915ec12ddc154",
+      "source": "310e22b50f3347b5",
       "glossary": {
         "attribute": "属性",
+        "automation": "オートメーション",
         "condition": "条件",
         "entity": "エンティティ",
-        "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
@@ -294,42 +298,34 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "5c3f27d8b7d4c1d2",
-      "source": "b6fbf8275026a38b",
+      "hash": "26b45da0a1f65260",
+      "source": "f407f16f474eab1a",
       "glossary": {
-        "action": "アクション",
         "attribute": "属性",
+        "automation": "オートメーション",
         "condition": "条件",
-        "cover": "カバー",
-        "device": "デバイス",
         "entity": "エンティティ",
-        "helper": "ヘルパー",
-        "integration": "統合",
-        "issue": "問題",
         "label": "ラベル",
-        "person": "人",
         "repair": "修復",
         "script": "スクリプト",
         "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー",
-        "zone": "ゾーン",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
-        "boolean": "ブール値",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "c7a13853fa8dbe76",
-      "source": "5c310fb0f64631b3",
+      "hash": "ecb0f5af871a6348",
+      "source": "81d8157b14c468de",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -344,15 +340,14 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "split-devices",
-      "hash": "fa13d7ae23a31b88",
-      "source": "c7694902f342ea10",
+      "hash": "5ef82d4e7e797c87",
+      "source": "71dc30265449c7f1",
       "glossary": {
-        "action": "アクション",
-        "condition": "条件",
+        "automation": "オートメーション",
         "device": "デバイス",
         "integration": "統合",
         "label": "ラベル",
@@ -363,57 +358,51 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-integration-entries",
-      "hash": "3120b865f0511752",
-      "source": "06fc19893331578f",
+      "hash": "1ed38b0236083699",
+      "source": "a5bf8adfe72f7ffc",
       "glossary": {
         "action": "アクション",
+        "automation": "オートメーション",
         "integration": "統合",
         "integration entry": "統合エントリ",
         "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
-        "state": "状態",
-        "template": "テンプレート",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "519aa764019a68cf",
-      "source": "8a0cfcc1dd8c0e93",
+      "hash": "988260adadf9eedc",
+      "source": "ad5beabb06375920",
       "glossary": {
-        "action": "アクション",
         "automation": "オートメーション",
-        "condition": "条件",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
-        "helper": "ヘルパー",
         "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
-        "state": "状態",
-        "template": "テンプレート",
-        "trigger": "トリガー",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
         "unknown referenced entities": "参照先が不明なエンティティ"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "1d6475d82c5287e4",
-      "source": "52add5cd700c0b7f",
+      "hash": "3c128d8a9f52d0a9",
+      "source": "2bf158812003232a",
       "glossary": {
         "action": "アクション",
+        "automation": "オートメーション",
         "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
@@ -422,33 +411,31 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-icons",
-      "hash": "6e9fbe7703ea99f4",
-      "source": "380903ce2ce7edaa",
+      "hash": "bbc110cacbdffc33",
+      "source": "a16e09595fdcdf58",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
+        "automation": "オートメーション",
         "helper": "ヘルパー",
         "icon": "アイコン",
         "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
-        "template": "テンプレート",
         "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法",
-        "known limitations": "既知の制限",
-        "list": "リスト"
+        "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-floors",
-      "hash": "21525ad4ff2c8b0e",
-      "source": "582e3c6d947cddca",
+      "hash": "75cab4b1d83a74b3",
+      "source": "6b1ff76763469bd9",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -462,12 +449,12 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "fdec2ef9f5a0169f",
-      "source": "63d82355d9e7d4cc",
+      "hash": "4d68478443f75c7f",
+      "source": "777508065306d9bb",
       "glossary": {
         "automation": "オートメーション",
         "label": "ラベル",
@@ -478,12 +465,12 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-conditions",
-      "hash": "c3e33f27b704d61b",
-      "source": "097d0ffcb508b484",
+      "hash": "ae43bba8609c1f30",
+      "source": "c65c5fb68e0025d2",
       "glossary": {
         "condition": "条件",
         "integration": "統合",
@@ -495,12 +482,12 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-triggers",
-      "hash": "b8b304ff4c35f0c2",
-      "source": "1e594acecf97bbe5",
+      "hash": "f469a4b111ea5802",
+      "source": "3105ddaf3c76194f",
       "glossary": {
         "Wait for a trigger": "トリガーを待つ",
         "integration": "統合",
@@ -513,12 +500,12 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "f77a69f72801ba57",
-      "source": "27137e54a1f42a89",
+      "hash": "9bae1f90f5b8a779",
+      "source": "8974a4f698221a14",
       "glossary": {
         "automation": "オートメーション",
         "condition": "条件",
@@ -532,119 +519,111 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-functions",
-      "hash": "2d2e8e6681cf78e8",
-      "source": "d038f26633c11257",
+      "hash": "45434cb2e9e1b61f",
+      "source": "6b8ac7325baa1d84",
       "glossary": {
+        "automation": "オートメーション",
         "blueprint": "ブループリント",
-        "condition": "条件",
         "custom integration": "カスタム統合",
         "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
         "template": "テンプレート",
-        "trigger": "トリガー",
-        "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法",
-        "list": "リスト"
-      },
-      "model": "manual",
-      "date": "2026-12-01"
-    },
-    {
-      "id": "functions-limited-templates-cannot-use",
-      "hash": "9a2d8feeacfcae05",
-      "source": "bb19053a7f91aed7",
-      "glossary": {
-        "blueprint": "ブループリント",
-        "condition": "条件",
-        "label": "ラベル",
-        "repair": "修復",
-        "script": "スクリプト",
-        "template": "テンプレート",
-        "trigger": "トリガー",
-        "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法",
-        "list": "リスト"
-      },
-      "model": "manual",
-      "date": "2026-12-01"
-    },
-    {
-      "id": "states-used-as-numbers",
-      "hash": "3e687bf01e2dd2e5",
-      "source": "871e6a6cb73308ce",
-      "glossary": {
-        "blueprint": "ブループリント",
-        "condition": "条件",
-        "entity": "エンティティ",
-        "label": "ラベル",
-        "repair": "修復",
-        "script": "スクリプト",
-        "state": "状態",
-        "template": "テンプレート",
-        "trigger": "トリガー",
-        "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法",
-        "list": "リスト"
-      },
-      "model": "manual",
-      "date": "2026-12-01"
-    },
-    {
-      "id": "states-compared-with-numbers",
-      "hash": "f549d6bf2c8b44ce",
-      "source": "122198eb8bf8586f",
-      "glossary": {
-        "blueprint": "ブループリント",
-        "condition": "条件",
-        "entity": "エンティティ",
-        "label": "ラベル",
-        "repair": "修復",
-        "script": "スクリプト",
-        "state": "状態",
-        "template": "テンプレート",
-        "trigger": "トリガー",
-        "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法",
-        "list": "リスト"
-      },
-      "model": "manual",
-      "date": "2026-12-01"
-    },
-    {
-      "id": "wrong-kind-of-entity",
-      "hash": "34aad0323d6fc376",
-      "source": "029287cdbdb40b48",
-      "glossary": {
-        "action": "アクション",
-        "area": "エリア",
-        "blueprint": "ブループリント",
-        "device": "デバイス",
-        "entity": "エンティティ",
-        "entity ID": "エンティティ ID",
-        "floor": "フロア",
-        "integration": "統合",
-        "label": "ラベル",
-        "logs": "ログ",
-        "repair": "修復",
-        "scene": "シーン",
-        "script": "スクリプト",
-        "template": "テンプレート",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "37198badadc0e4a0",
+      "source": "bfd43a566f3dc5cc",
+      "glossary": {
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-07"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "8bdb9956e103e2aa",
+      "source": "983eb486d73b0297",
+      "glossary": {
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "entity": "エンティティ",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-07"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "299763abcfb5f28f",
+      "source": "3dd7d1cf2eecef9b",
+      "glossary": {
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "entity": "エンティティ",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-07"
+    },
+    {
+      "id": "wrong-kind-of-entity",
+      "hash": "3107f3eae3c17274",
+      "source": "18373291082a2a45",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "label": "ラベル",
+        "logs": "ログ",
+        "repair": "修復",
+        "script": "スクリプト",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "removed-users",
-      "hash": "205c52e91e3ae885",
-      "source": "67b31552830f566c",
+      "hash": "d4ddfeba67c2f2bc",
+      "source": "239352c37b4b3c10",
       "glossary": {
         "automation": "オートメーション",
         "label": "ラベル",
@@ -657,7 +636,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     }
   ]
 }
