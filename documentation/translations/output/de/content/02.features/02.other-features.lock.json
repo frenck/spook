@@ -18,16 +18,18 @@
     },
     {
       "id": "intro",
-      "hash": "ca604a0e1e97ec57",
-      "source": "3fc8d4f5d3d6ed2d",
+      "hash": "d0ff529223676bfd",
+      "source": "0fd4c9476384a496",
       "glossary": {
         "action": "Aktion",
+        "automation": "Automation",
+        "automation editor": "Automations-Editor",
         "condition": "Bedingung",
         "integration": "Integration",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -41,8 +43,8 @@
     },
     {
       "id": "boo",
-      "hash": "c096d1f36718a6b7",
-      "source": "875801d3a333e17b",
+      "hash": "79edb12dcf6c428a",
+      "source": "8006b3f2b5471a52",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Spook: Boo! 👻": "Spook: Boo! 👻",
@@ -53,12 +55,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "random-fail",
-      "hash": "82c729de3bc4327a",
-      "source": "d49981f04f8e807d",
+      "hash": "43209883eda11f7a",
+      "source": "60656fbadbc9fc0b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Spook: Random fail 👻": "Spook: Zufälliger Fehler 👻",
@@ -70,12 +72,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "aa471ebbc953b94f",
-      "source": "9691330a1f5d59fd",
+      "hash": "7b2526b65f58bbbb",
+      "source": "d345a2fab0ac7704",
       "glossary": {
         "If-then": "Wenn-dann",
         "Add action": "Aktion hinzufügen",
@@ -97,7 +99,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers",
@@ -117,8 +119,8 @@
     },
     {
       "id": "automation-turned-off",
-      "hash": "a5ccaa11eb3d3294",
-      "source": "8f82dee3e4b8a00c",
+      "hash": "9611a782fbd5eb25",
+      "source": "e1a172b22e0a7bf7",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -142,12 +144,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "cron-schedule",
-      "hash": "f205aae7d157fe3f",
-      "source": "7e5ed2b588dcb5bb",
+      "hash": "e153d4aed3e7c259",
+      "source": "c8e4198078096850",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -164,12 +166,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "device-discovered",
-      "hash": "bb945c8efff58909",
-      "source": "10fd7cd427e54630",
+      "hash": "b4373e8065205a1d",
+      "source": "781ac1b5b42fc4b8",
       "glossary": {
         "Discovered": "Entdeckt",
         "Settings": "Einstellungen",
@@ -188,12 +190,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-came-back",
-      "hash": "a60c3615437b883e",
-      "source": "e09278bc6c9b4a28",
+      "hash": "c1231135aef67e61",
+      "source": "4c0fb94e87322483",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -218,12 +220,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "device-added",
-      "hash": "1aa8521334c6aff9",
-      "source": "130969d30663e9a6",
+      "hash": "8644f2fab5aa8d9a",
+      "source": "8f5762904b721e02",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -239,12 +241,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-fell-silent",
-      "hash": "1f69c56fdd69c7e8",
-      "source": "6a49f82f2d2dfdde",
+      "hash": "df840023c3965dca",
+      "source": "8ba641925752e08b",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -268,12 +270,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-added",
-      "hash": "0affd5a334ffd482",
-      "source": "eed545cbef464897",
+      "hash": "a6b3fbc0f8fc2515",
+      "source": "d91e0f0af531c7cf",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -290,12 +292,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "8a79c978a0dd5386",
-      "source": "ccbb82b045005f71",
+      "hash": "a94cae86b0d9e34c",
+      "source": "b7a45297f415bbfc",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -317,12 +319,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "position-reached",
-      "hash": "53258c05e2f12eaa",
-      "source": "e908ab4ebd229d5d",
+      "hash": "aeadd5f615843ab6",
+      "source": "470bb04e578fc0ce",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -345,12 +347,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-created",
-      "hash": "d1ef8e5fe9d173c1",
-      "source": "93a7e969a9f6dc73",
+      "hash": "4c03f173aad0081c",
+      "source": "e67b3a2cee416219",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -372,12 +374,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-resolved",
-      "hash": "5fbc09d00dbeec3d",
-      "source": "0f1c3e8b1db5f05d",
+      "hash": "0a275d6750639d34",
+      "source": "ba9297e63286d745",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -397,12 +399,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "target-temperature-reached",
-      "hash": "33e8d49faefa3aa0",
-      "source": "189fbe28465c31a9",
+      "hash": "3d6f72bedebad6b1",
+      "source": "9c663b823cdb9c3e",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -424,12 +426,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "update-installed",
-      "hash": "28dee76f3e4bed57",
-      "source": "fb3b97beca45467e",
+      "hash": "a9dfc826235759f1",
+      "source": "af4b1ca9c733e6ad",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -450,12 +452,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "script-started",
-      "hash": "58d43c427cffbaee",
-      "source": "08390b083379f9e6",
+      "hash": "07b329e0e8d5883c",
+      "source": "fa817f1cfa267ca1",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -474,12 +476,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "0a9967dc3d47401d",
-      "source": "83231aaae02eb7f5",
+      "hash": "0d5c0bd55fc3fe0b",
+      "source": "0e54aa47f76536d8",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -515,12 +517,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "user-added",
-      "hash": "d183003a392bef2b",
-      "source": "459c5be8ba19b2ff",
+      "hash": "2d9f070bc0c68b91",
+      "source": "d4afb65b74907eae",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -535,12 +537,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-signed-in",
-      "hash": "05d14961e0ed67a9",
-      "source": "719b49a586c858a2",
+      "hash": "cfe681ae2f27a724",
+      "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -558,12 +560,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "all-of-these-happened",
-      "hash": "b0add720fffa54b9",
-      "source": "27e57dd10b4766a9",
+      "hash": "0825b6ebb061a87d",
+      "source": "bb5e5026d9c936a5",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -585,12 +587,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "once-it-settles",
-      "hash": "0ad5ecacf2e85e8c",
-      "source": "3a156d8ebcc539d3",
+      "hash": "7aaae1674ed165e1",
+      "source": "458f0962ecb1afed",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -612,12 +614,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers-in-order",
-      "hash": "53b379987a3a4da3",
-      "source": "3ad12c838f606d16",
+      "hash": "eedde73e53b83ce4",
+      "source": "2cb04dba80e8f498",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -641,12 +643,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "cf136446988b7345",
-      "source": "00eea54e43f29c25",
+      "hash": "c07499c3c6b1e09b",
+      "source": "7762e84ac7d602f1",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -669,12 +671,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "watchdog",
-      "hash": "8dbf3c12a824099e",
-      "source": "4acf4996433405f8",
+      "hash": "efb0e7d51d16c159",
+      "source": "0fd569a6a580299b",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -697,12 +699,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-will-not-settle",
-      "hash": "792dfebd5786f9cf",
-      "source": "eee6bc4bc0b5f647",
+      "hash": "894167b4e99c20e9",
+      "source": "2bf60a4feeae5e65",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -727,12 +729,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "condition-turned-true",
-      "hash": "97ac33806f0f16b8",
-      "source": "ecaf6dc45a716353",
+      "hash": "1f6bef0f67d30a76",
+      "source": "c18b041736db8712",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -756,7 +758,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "conditions",
@@ -778,8 +780,8 @@
     },
     {
       "id": "triggered-by-a-user",
-      "hash": "3dfdb7870d6e20b0",
-      "source": "ec52b35c9fcf1844",
+      "hash": "ebd7e118b5c7d91a",
+      "source": "d578d8210620a5fc",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -802,12 +804,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "not-triggered-by-a-user",
-      "hash": "2862be98ae115006",
-      "source": "990158faced4ac9a",
+      "hash": "514e9e61a1014331",
+      "source": "d2b280519a61619d",
       "glossary": {
         "Not": "Nicht",
         "And if": "Und wenn",
@@ -824,12 +826,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "e28b2b0f316b2b3d",
-      "source": "6dd96bb7425e9628",
+      "hash": "dd83c45830d60d98",
+      "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -846,12 +848,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "cooldown",
-      "hash": "5659238bf1a1c11b",
-      "source": "9736cec91697c310",
+      "hash": "74a5b61ff03cb133",
+      "source": "ed1e0ac421e483e2",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -871,12 +873,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "chance",
-      "hash": "0ab336cde0a5319b",
-      "source": "3d8dfc3eda3c462a",
+      "hash": "97343320e89a09b8",
+      "source": "58ffedf4cd4b29d3",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -895,12 +897,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggered-by-an-automation",
-      "hash": "d41b55f4571add04",
-      "source": "8aa4f354f9433844",
+      "hash": "9c1696c839b81a5e",
+      "source": "29af4bfea0106d02",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -921,12 +923,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "38938c337c9d263a",
-      "source": "b5a4172c38414b9f",
+      "hash": "11dce5319990b305",
+      "source": "270105b404fdde44",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -952,12 +954,12 @@
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "temperature-at-its-target",
-      "hash": "f3d2dd2ca8af80ac",
-      "source": "cf27a2e4734ed08e",
+      "hash": "e1d2f6062c63fdbf",
+      "source": "27a9ddf909b4fd13",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -982,12 +984,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "run-allowance-left",
-      "hash": "e6cdc72958b08445",
-      "source": "093dfcc323ab03a7",
+      "hash": "e81f928ecca44ba5",
+      "source": "bc77261267a6e8ab",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -1008,12 +1010,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-is-available",
-      "hash": "ebea5ecbf43e814c",
-      "source": "59063fb9637d8350",
+      "hash": "72bd1d0131f634ad",
+      "source": "a2a18fd330197a4b",
       "glossary": {
         "Not": "Nicht",
         "And if": "Und wenn",
@@ -1039,7 +1041,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     }
   ]
 }

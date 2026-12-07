@@ -31,9 +31,12 @@ function targetOf(hash: string): HTMLElement | null {
   }
 }
 
-/** Open every closed fold around the element. True when one was closed. */
+/**
+ * Open every closed fold around the element, and the folds that open with
+ * it when it is a heading. True when one was closed.
+ */
 function unfold(target: HTMLElement): boolean {
-  let opened = false;
+  let opened = openWithHeading(target);
 
   for (
     let element = target.parentElement;
@@ -41,6 +44,42 @@ function unfold(target: HTMLElement): boolean {
     element = element.parentElement
   ) {
     if (element instanceof HTMLDetailsElement && !element.open) {
+      element.open = true;
+      opened = true;
+    }
+  }
+
+  return opened;
+}
+
+/**
+ * A fold marked `opens-with-heading` opens when its heading is the target:
+ * somebody who follows a link to an entry came for it. Only the folds of
+ * that heading's own part of the page, up to the next heading as big.
+ */
+function openWithHeading(target: HTMLElement): boolean {
+  const level = /^H([2-6])$/.exec(target.tagName)?.[1];
+  if (!level) {
+    return false;
+  }
+
+  let opened = false;
+
+  for (
+    let element = target.nextElementSibling;
+    element;
+    element = element.nextElementSibling
+  ) {
+    const next = /^H([1-6])$/.exec(element.tagName)?.[1];
+    if (next && next <= level) {
+      break;
+    }
+
+    if (
+      element instanceof HTMLDetailsElement &&
+      element.dataset.opensWithHeading !== undefined &&
+      !element.open
+    ) {
       element.open = true;
       opened = true;
     }

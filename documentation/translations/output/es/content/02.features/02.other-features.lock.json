@@ -18,16 +18,18 @@
     },
     {
       "id": "intro",
-      "hash": "79005434ed422892",
-      "source": "3fc8d4f5d3d6ed2d",
+      "hash": "b23a2eddca2dede9",
+      "source": "0fd4c9476384a496",
       "glossary": {
         "action": "acción",
+        "automation": "automatización",
+        "automation editor": "editor de automatización",
         "condition": "condición",
         "integration": "integración",
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -41,8 +43,8 @@
     },
     {
       "id": "boo",
-      "hash": "c68c323a71f8b2b6",
-      "source": "875801d3a333e17b",
+      "hash": "20f0735811e19459",
+      "source": "8006b3f2b5471a52",
       "glossary": {
         "Add action": "Añadir acción",
         "Spook: Boo! 👻": "Spook: ¡Bu! 👻",
@@ -64,12 +66,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "random-fail",
-      "hash": "a1664d47735857e0",
-      "source": "d49981f04f8e807d",
+      "hash": "e457c1003d4784ed",
+      "source": "60656fbadbc9fc0b",
       "glossary": {
         "Add action": "Añadir acción",
         "Spook: Random fail 👻": "Spook: Fallo aleatorio 👻",
@@ -92,12 +94,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "6ec7d059c5bf2244",
-      "source": "9691330a1f5d59fd",
+      "hash": "41f02e42bb56a325",
+      "source": "d345a2fab0ac7704",
       "glossary": {
         "If-then": "Si-entonces",
         "Add action": "Añadir acción",
@@ -135,7 +137,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers",
@@ -156,8 +158,8 @@
     },
     {
       "id": "automation-turned-off",
-      "hash": "b9afb25e887a1ccf",
-      "source": "8f82dee3e4b8a00c",
+      "hash": "79c5a6bf55f478c3",
+      "source": "e1a172b22e0a7bf7",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -188,12 +190,12 @@
         "newly added trigger": "disparador nuevo"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "cron-schedule",
-      "hash": "860d8d7159bbef26",
-      "source": "7e5ed2b588dcb5bb",
+      "hash": "26f00e3b6939c347",
+      "source": "c8e4198078096850",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -222,12 +224,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "device-discovered",
-      "hash": "3363b76c5cce6f23",
-      "source": "10fd7cd427e54630",
+      "hash": "ec2e595cacad5093",
+      "source": "781ac1b5b42fc4b8",
       "glossary": {
         "Discovered": "Descubierto",
         "Settings": "Configuración",
@@ -254,12 +256,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-came-back",
-      "hash": "71abcd4b517967cf",
-      "source": "e09278bc6c9b4a28",
+      "hash": "674cfa337c28f08f",
+      "source": "4c0fb94e87322483",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -295,12 +297,12 @@
         "string": "cadena"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "device-added",
-      "hash": "6ffde24f79b54dc2",
-      "source": "130969d30663e9a6",
+      "hash": "9989afbac4ad30c2",
+      "source": "8f5762904b721e02",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -324,12 +326,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-fell-silent",
-      "hash": "27db0d8d406b6468",
-      "source": "6a49f82f2d2dfdde",
+      "hash": "80a8089f6d58412b",
+      "source": "8ba641925752e08b",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -364,12 +366,12 @@
         "string": "cadena"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-added",
-      "hash": "9293718020bca77c",
-      "source": "eed545cbef464897",
+      "hash": "7f5417dd322b00d3",
+      "source": "d91e0f0af531c7cf",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -393,12 +395,12 @@
         "newly added trigger": "disparador nuevo"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "fae245af46977f88",
-      "source": "ccbb82b045005f71",
+      "hash": "3848b0e34bbafcc7",
+      "source": "b7a45297f415bbfc",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -432,12 +434,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "position-reached",
-      "hash": "d103d4a0c22c83bc",
-      "source": "e908ab4ebd229d5d",
+      "hash": "da27e33abc917a88",
+      "source": "470bb04e578fc0ce",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -471,12 +473,12 @@
         "integer": "entero"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-created",
-      "hash": "52ab4a914eb82418",
-      "source": "93a7e969a9f6dc73",
+      "hash": "64751d490d13a82d",
+      "source": "e67b3a2cee416219",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -509,12 +511,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-resolved",
-      "hash": "43d3b80e8f3c376f",
-      "source": "0f1c3e8b1db5f05d",
+      "hash": "d318bafaefbf5074",
+      "source": "ba9297e63286d745",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -546,12 +548,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "target-temperature-reached",
-      "hash": "490d22a877d2761b",
-      "source": "189fbe28465c31a9",
+      "hash": "2a7fa957e962c78f",
+      "source": "9c663b823cdb9c3e",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -584,12 +586,12 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "update-installed",
-      "hash": "004b77dd9b34b0e9",
-      "source": "fb3b97beca45467e",
+      "hash": "54278fd0eef6f934",
+      "source": "af4b1ca9c733e6ad",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -618,12 +620,12 @@
         "newly added trigger": "disparador nuevo"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "script-started",
-      "hash": "87f554b91ec19200",
-      "source": "08390b083379f9e6",
+      "hash": "04380978e5f19305",
+      "source": "fa817f1cfa267ca1",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -650,12 +652,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "ef3dd2f4a290f15c",
-      "source": "83231aaae02eb7f5",
+      "hash": "8cb16b39fb7df378",
+      "source": "0e54aa47f76536d8",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -704,12 +706,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "user-added",
-      "hash": "04c98f672c2dfba3",
-      "source": "459c5be8ba19b2ff",
+      "hash": "0153e432f9f822e1",
+      "source": "d4afb65b74907eae",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -731,12 +733,12 @@
         "newly added trigger": "disparador nuevo"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-signed-in",
-      "hash": "6ce6c887acb8c812",
-      "source": "719b49a586c858a2",
+      "hash": "9b2cc23df72db0ff",
+      "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -766,12 +768,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "all-of-these-happened",
-      "hash": "97e762f6a310b941",
-      "source": "27e57dd10b4766a9",
+      "hash": "6c9a49f13e25fb09",
+      "source": "bb5e5026d9c936a5",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -806,12 +808,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "once-it-settles",
-      "hash": "20a8984f435654e0",
-      "source": "3a156d8ebcc539d3",
+      "hash": "375f5d41f2dcd0ef",
+      "source": "458f0962ecb1afed",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -845,12 +847,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers-in-order",
-      "hash": "1e01b981809e1971",
-      "source": "3ad12c838f606d16",
+      "hash": "4d62aa1ec8fb42c1",
+      "source": "2cb04dba80e8f498",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -886,12 +888,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "a0c62565b8c578f6",
-      "source": "00eea54e43f29c25",
+      "hash": "f1be9cf61f71b860",
+      "source": "7762e84ac7d602f1",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -924,12 +926,12 @@
         "string": "cadena"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "watchdog",
-      "hash": "3478b4be800768c1",
-      "source": "4acf4996433405f8",
+      "hash": "004fa10c81a2b4f0",
+      "source": "0fd569a6a580299b",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -962,12 +964,12 @@
         "string": "cadena"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-will-not-settle",
-      "hash": "8055984d66362d9f",
-      "source": "eee6bc4bc0b5f647",
+      "hash": "6c6c02ea09a278e5",
+      "source": "2bf60a4feeae5e65",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -1003,12 +1005,12 @@
         "integer": "entero"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "condition-turned-true",
-      "hash": "ad8d06d6c5594456",
-      "source": "ecaf6dc45a716353",
+      "hash": "e1c2e6dff09729e5",
+      "source": "c18b041736db8712",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -1044,7 +1046,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "conditions",
@@ -1067,8 +1069,8 @@
     },
     {
       "id": "triggered-by-a-user",
-      "hash": "01afc0db3609c31d",
-      "source": "ec52b35c9fcf1844",
+      "hash": "56876d7fd779668e",
+      "source": "d578d8210620a5fc",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1103,12 +1105,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "not-triggered-by-a-user",
-      "hash": "247dc7f40e6b4a0f",
-      "source": "990158faced4ac9a",
+      "hash": "c4fa961f00659253",
+      "source": "d2b280519a61619d",
       "glossary": {
         "Not": "Negar",
         "And if": "Y si",
@@ -1131,12 +1133,12 @@
         "newly added condition": "condición nueva"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "c38941788aac7afd",
-      "source": "6dd96bb7425e9628",
+      "hash": "21c719a1f0bd1498",
+      "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1165,12 +1167,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "cooldown",
-      "hash": "cf859ac0be9c8ca8",
-      "source": "9736cec91697c310",
+      "hash": "55d69565338f6815",
+      "source": "ed1e0ac421e483e2",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1199,12 +1201,12 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "chance",
-      "hash": "69ac929ebbd6bbfb",
-      "source": "3d8dfc3eda3c462a",
+      "hash": "81fcd7617e2c7d0d",
+      "source": "58ffedf4cd4b29d3",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1232,12 +1234,12 @@
         "float": "decimal"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggered-by-an-automation",
-      "hash": "7ba5fcf811f5b22e",
-      "source": "8aa4f354f9433844",
+      "hash": "f29a5922c841d23e",
+      "source": "29af4bfea0106d02",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1270,12 +1272,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "675a53f6afb6f340",
-      "source": "b5a4172c38414b9f",
+      "hash": "cdb7e40c368b3f6b",
+      "source": "270105b404fdde44",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1313,12 +1315,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "temperature-at-its-target",
-      "hash": "4efd0b3981113449",
-      "source": "cf27a2e4734ed08e",
+      "hash": "72f1a2292a96468d",
+      "source": "27a9ddf909b4fd13",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1355,12 +1357,12 @@
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "run-allowance-left",
-      "hash": "e171002122463419",
-      "source": "093dfcc323ab03a7",
+      "hash": "4f7f587055e1536b",
+      "source": "bc77261267a6e8ab",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1393,12 +1395,12 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-is-available",
-      "hash": "be8207c474285436",
-      "source": "59063fb9637d8350",
+      "hash": "4952e013dacd6ab0",
+      "source": "a2a18fd330197a4b",
       "glossary": {
         "Not": "Negar",
         "And if": "Y si",
@@ -1435,7 +1437,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     }
   ]
 }

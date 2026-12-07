@@ -18,16 +18,18 @@
     },
     {
       "id": "intro",
-      "hash": "6c09368b98aaec8b",
-      "source": "3fc8d4f5d3d6ed2d",
+      "hash": "8e8a59bf59816323",
+      "source": "0fd4c9476384a496",
       "glossary": {
         "action": "actie",
+        "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
         "condition": "voorwaarde",
         "integration": "integratie",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -41,8 +43,8 @@
     },
     {
       "id": "boo",
-      "hash": "89116082520fa918",
-      "source": "875801d3a333e17b",
+      "hash": "82e501ead17e4a9e",
+      "source": "8006b3f2b5471a52",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Spook: Boo! 👻": "Spook: Boe! 👻",
@@ -53,12 +55,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "random-fail",
-      "hash": "2913915948d171be",
-      "source": "d49981f04f8e807d",
+      "hash": "0f13f550f3bd28d9",
+      "source": "60656fbadbc9fc0b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Spook: Random fail 👻": "Spook: Willekeurige mislukking 👻",
@@ -70,12 +72,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "b26704d87e3f6734",
-      "source": "9691330a1f5d59fd",
+      "hash": "271ec8badc640f44",
+      "source": "d345a2fab0ac7704",
       "glossary": {
         "If-then": "Als, dan",
         "Add action": "Actie toevoegen",
@@ -98,7 +100,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers",
@@ -118,8 +120,8 @@
     },
     {
       "id": "automation-turned-off",
-      "hash": "abcbd3ba2cc55335",
-      "source": "8f82dee3e4b8a00c",
+      "hash": "bbdff9dc2f7185ce",
+      "source": "e1a172b22e0a7bf7",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -143,12 +145,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "cron-schedule",
-      "hash": "a58d59221fb590a2",
-      "source": "7e5ed2b588dcb5bb",
+      "hash": "e15a95ff2e2e0e5a",
+      "source": "c8e4198078096850",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -166,12 +168,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "device-discovered",
-      "hash": "75f63175102bb82f",
-      "source": "10fd7cd427e54630",
+      "hash": "d8662842538ef3de",
+      "source": "781ac1b5b42fc4b8",
       "glossary": {
         "Discovered": "Ontdekt",
         "Settings": "Instellingen",
@@ -190,12 +192,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-came-back",
-      "hash": "340e5c3a629ae97c",
-      "source": "e09278bc6c9b4a28",
+      "hash": "cace7247da623ff1",
+      "source": "4c0fb94e87322483",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -221,12 +223,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "device-added",
-      "hash": "c021aa91d8e42259",
-      "source": "130969d30663e9a6",
+      "hash": "bfd5bd760488492a",
+      "source": "8f5762904b721e02",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -242,12 +244,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-fell-silent",
-      "hash": "10e44a586e15e260",
-      "source": "6a49f82f2d2dfdde",
+      "hash": "6cc4f6463abae5af",
+      "source": "8ba641925752e08b",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -272,12 +274,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-added",
-      "hash": "3463bba8b44a8b6e",
-      "source": "eed545cbef464897",
+      "hash": "3fe5416a0c6d5ab4",
+      "source": "d91e0f0af531c7cf",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -294,12 +296,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "e29203a1f7ad0ab9",
-      "source": "ccbb82b045005f71",
+      "hash": "91c714ac8fb68279",
+      "source": "b7a45297f415bbfc",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -321,12 +323,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "position-reached",
-      "hash": "86a46ee40e8841ff",
-      "source": "e908ab4ebd229d5d",
+      "hash": "8b8a1b3fd90fda7a",
+      "source": "470bb04e578fc0ce",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -350,12 +352,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-created",
-      "hash": "2449530980d69def",
-      "source": "93a7e969a9f6dc73",
+      "hash": "2c9d558dc843aa54",
+      "source": "e67b3a2cee416219",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -377,12 +379,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-resolved",
-      "hash": "46b7c1862fa07eaa",
-      "source": "0f1c3e8b1db5f05d",
+      "hash": "4ad279507dd2d6b3",
+      "source": "ba9297e63286d745",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -402,12 +404,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "target-temperature-reached",
-      "hash": "69ee1b3c4012a2bc",
-      "source": "189fbe28465c31a9",
+      "hash": "e8e15e552e42c5a3",
+      "source": "9c663b823cdb9c3e",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -429,12 +431,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "update-installed",
-      "hash": "cf17bf2830147bb2",
-      "source": "fb3b97beca45467e",
+      "hash": "554e93d6048b1e63",
+      "source": "af4b1ca9c733e6ad",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -456,12 +458,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "script-started",
-      "hash": "8f1f49287e1b4bbc",
-      "source": "08390b083379f9e6",
+      "hash": "3203482ab900dc51",
+      "source": "fa817f1cfa267ca1",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -480,12 +482,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "9e7d39d39dd5558d",
-      "source": "83231aaae02eb7f5",
+      "hash": "e24e793f686d605b",
+      "source": "0e54aa47f76536d8",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -522,12 +524,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "user-added",
-      "hash": "e2c84b29bd280fd6",
-      "source": "459c5be8ba19b2ff",
+      "hash": "be4d1e4314a9c1b3",
+      "source": "d4afb65b74907eae",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -542,12 +544,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-signed-in",
-      "hash": "131d63632058c9b4",
-      "source": "719b49a586c858a2",
+      "hash": "04c6a9eaa73dc5dc",
+      "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -565,12 +567,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "all-of-these-happened",
-      "hash": "edcf09821d905cbe",
-      "source": "27e57dd10b4766a9",
+      "hash": "92b81a7659af51ec",
+      "source": "bb5e5026d9c936a5",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -593,12 +595,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "once-it-settles",
-      "hash": "607933b239e384ab",
-      "source": "3a156d8ebcc539d3",
+      "hash": "ec3969bbb8f68b00",
+      "source": "458f0962ecb1afed",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -620,12 +622,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers-in-order",
-      "hash": "633092933bda4e31",
-      "source": "3ad12c838f606d16",
+      "hash": "afd36a5f667427a8",
+      "source": "2cb04dba80e8f498",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -650,12 +652,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "7d2ed7d2c3485f19",
-      "source": "00eea54e43f29c25",
+      "hash": "4339a2b1513e0591",
+      "source": "7762e84ac7d602f1",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -678,12 +680,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "watchdog",
-      "hash": "2c9e479b454497fb",
-      "source": "4acf4996433405f8",
+      "hash": "577f6d5c5ba6f34a",
+      "source": "0fd569a6a580299b",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -706,12 +708,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-will-not-settle",
-      "hash": "2189450565858fe9",
-      "source": "eee6bc4bc0b5f647",
+      "hash": "5085f5110ff54dfb",
+      "source": "2bf60a4feeae5e65",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -736,12 +738,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "condition-turned-true",
-      "hash": "e0dd822f28405520",
-      "source": "ecaf6dc45a716353",
+      "hash": "561134e3138be5e2",
+      "source": "c18b041736db8712",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -766,7 +768,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "conditions",
@@ -788,8 +790,8 @@
     },
     {
       "id": "triggered-by-a-user",
-      "hash": "ceed0c5c364a09ba",
-      "source": "ec52b35c9fcf1844",
+      "hash": "8c7428a9f52b47d5",
+      "source": "d578d8210620a5fc",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -812,12 +814,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "not-triggered-by-a-user",
-      "hash": "9d7d6ececc8f46ca",
-      "source": "990158faced4ac9a",
+      "hash": "27e1bc26a42182a3",
+      "source": "d2b280519a61619d",
       "glossary": {
         "Not": "Niet",
         "And if": "En als",
@@ -834,12 +836,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "a3385813ffddfb58",
-      "source": "6dd96bb7425e9628",
+      "hash": "f5130d5451873e23",
+      "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -856,12 +858,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "cooldown",
-      "hash": "c25baf0de4593b72",
-      "source": "9736cec91697c310",
+      "hash": "f2623c180cf8de8a",
+      "source": "ed1e0ac421e483e2",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -881,12 +883,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "chance",
-      "hash": "4fe090c47e044898",
-      "source": "3d8dfc3eda3c462a",
+      "hash": "0a58288edd7695f9",
+      "source": "58ffedf4cd4b29d3",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -905,12 +907,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggered-by-an-automation",
-      "hash": "1bdd35f503d43855",
-      "source": "8aa4f354f9433844",
+      "hash": "dcc5379680696cee",
+      "source": "29af4bfea0106d02",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -931,12 +933,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "850a7af7b22af462",
-      "source": "b5a4172c38414b9f",
+      "hash": "347c96cb0e7bdfdd",
+      "source": "270105b404fdde44",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -962,12 +964,12 @@
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "temperature-at-its-target",
-      "hash": "e6b38687049532a2",
-      "source": "cf27a2e4734ed08e",
+      "hash": "c37e38832f99f729",
+      "source": "27a9ddf909b4fd13",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -992,12 +994,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "run-allowance-left",
-      "hash": "c9f092b6c15268ae",
-      "source": "093dfcc323ab03a7",
+      "hash": "15bf6813b23395d0",
+      "source": "bc77261267a6e8ab",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -1018,12 +1020,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-is-available",
-      "hash": "fd45453c92df8649",
-      "source": "59063fb9637d8350",
+      "hash": "990297155892e6b2",
+      "source": "a2a18fd330197a4b",
       "glossary": {
         "Not": "Niet",
         "And if": "En als",
@@ -1049,7 +1051,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     }
   ]
 }
