@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { defineNuxtModule } from "@nuxt/kit";
 
 type Node = string | [string, Record<string, unknown>, ...Node[]];
@@ -11,6 +12,26 @@ const FEATURES: Record<string, string> = {
   "devices-entities": "entities",
 };
 
+// Where the integration links each of its repairs: one page and heading per
+// repair, and a test there holds it to every repair Spook has.
+const REPAIR_DOCUMENTATION = new URL(
+  "../../custom_components/spook/repair_documentation.py",
+  import.meta.url,
+);
+
+/**
+ * Every check Spook has, as `page#anchor`, read from the integration.
+ *
+ * A heading under Repairs is not a check by itself: the panel page explains
+ * its Repairs tab under one, and a helper page explains a check another page
+ * owns. Only the heading the integration links a repair to counts.
+ */
+export function documentedChecks(source: string): Set<string> {
+  return new Set(
+    [...source.matchAll(/"([a-z0-9-]+#[a-z0-9-]+)"/g)].map((match) => match[1]),
+  );
+}
+
 function textOf(node: Node): string {
   if (typeof node === "string") {
     return node;
@@ -18,6 +39,65 @@ function textOf(node: Node): string {
 
   const [, , ...children] = node;
   return children.map(textOf).join("");
+}
+
+/**
+ * What one page offers, from its parsed body.
+ *
+ * Walks every heading, also the ones inside a component, in the order they
+ * are on the page. `slug` is the page's file name without its number, the
+ * way the integration names a page in `checks`.
+ */
+export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
+  const counts: Record<string, number> = {};
+  const repairs: { id: string; title: string; summary: string }[] = [];
+  let sections = 0;
+  let checksHere = 0;
+  let current: string | undefined;
+
+  const visit = (node: Node): void => {
+    if (typeof node === "string") {
+      return;
+    }
+
+    const [tag, props, ...children] = node;
+    if (tag === "h2") {
+      sections += 1;
+      current = FEATURES[props.id as string];
+      return;
+    }
+
+    if (tag === "h3" && current) {
+      counts[current] = (counts[current] ?? 0) + 1;
+
+      if (current === "repairs") {
+        repairs.push({
+          id: props.id as string,
+          title: textOf(node).trim(),
+          summary: "",
+        });
+
+        if (checks.has(`${slug}#${props.id}`)) {
+          checksHere += 1;
+        }
+      }
+      return;
+    }
+
+    if (tag === "p" && current === "repairs") {
+      // What is wrong, in a line or two: the first paragraph of a repair.
+      const repair = repairs.at(-1);
+      if (repair && !repair.summary) {
+        repair.summary = textOf(node).trim();
+      }
+      return;
+    }
+
+    children.forEach(visit);
+  };
+  nodes.forEach(visit);
+
+  return { counts, repairs, sections, checks: checksHere };
 }
 
 /**
@@ -31,48 +111,34 @@ function textOf(node: Node): string {
  * wrong, for the page that lists all of them.
  *
  * Alongside, each page gets how many entries it has per section, and how many
- * top-level sections it has at all. On the reference pages every section is
- * one action, trigger or condition, which is what the home page counts.
+ * sections it has at all. On the reference pages every section is one
+ * action, trigger or condition, which is what the home page counts. The home
+ * page counts checks too: the repairs on the page the integration links to,
+ * so a check explained on two pages still counts once.
  */
 export default defineNuxtModule({
   meta: { name: "page-features" },
   setup(_options, nuxt) {
+    const checks = documentedChecks(
+      readFileSync(REPAIR_DOCUMENTATION, "utf-8"),
+    );
+
     nuxt.hook("content:file:afterParse", ({ content }) => {
       const body = content.body as { type?: string; value?: Node[] };
       if (body?.type !== "minimark" || !body.value) {
         return;
       }
 
-      const counts: Record<string, number> = {};
-      const repairs: { id: string; title: string; summary: string }[] = [];
-      let sections = 0;
-      let current: string | undefined;
-      for (const node of body.value) {
-        if (typeof node === "string") {
-          continue;
-        }
-
-        if (node[0] === "h2") {
-          sections += 1;
-          current = FEATURES[node[1].id as string];
-        } else if (node[0] === "h3" && current) {
-          counts[current] = (counts[current] ?? 0) + 1;
-
-          if (current === "repairs") {
-            repairs.push({
-              id: node[1].id as string,
-              title: textOf(node).trim(),
-              summary: "",
-            });
-          }
-        } else if (node[0] === "p" && current === "repairs") {
-          // What is wrong, in a line or two: the first paragraph of a repair.
-          const repair = repairs.at(-1);
-          if (repair && !repair.summary) {
-            repair.summary = textOf(node).trim();
-          }
-        }
-      }
+      const slug = String(content.stem ?? "")
+        .split("/")
+        .at(-1)!
+        .replace(/^\d+\./, "");
+      const {
+        counts,
+        repairs,
+        sections,
+        checks: checksHere,
+      } = pageFeatures(body.value, slug, checks);
 
       content.meta = {
         ...(content.meta as object),
@@ -80,6 +146,7 @@ export default defineNuxtModule({
         counts,
         repairs,
         sections,
+        checks: checksHere,
       };
     });
   },
