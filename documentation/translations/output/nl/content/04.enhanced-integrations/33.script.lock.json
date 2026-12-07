@@ -19,40 +19,48 @@
     },
     {
       "id": "intro",
-      "hash": "7ba7c68e257ec6be",
-      "source": "f3aded3eca3ed224",
+      "hash": "265777f0a063e8bf",
+      "source": "483390c48a3938b9",
       "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem",
+        "Repairs": "Reparaties",
         "action": "actie",
+        "area": "ruimte",
         "automation": "automatisering",
         "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
         "issue": "probleem",
         "repair": "reparatie",
         "restart": "herstarten",
         "script": "script",
+        "template": "template",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
-      "hash": "9d166cff9c8e7259",
-      "source": "8a559eba717aeaef",
+      "hash": "ab2fa97b458a6948",
+      "source": "fdbc220ce50e1f36",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
+        "label": "label",
         "restart": "herstarten",
         "script": "script",
         "template": "template",
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "run-in",
-      "hash": "b0f1153e388ee80f",
-      "source": "b0ede848eb4ae641",
+      "hash": "915375bbece0e891",
+      "source": "4acddaaf9de75cbe",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -72,12 +80,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "run-at",
-      "hash": "046e9d9c31c33d81",
-      "source": "d11d5d3961dc8a0a",
+      "hash": "9697bcbb5115dee0",
+      "source": "4f4412a67a00dcd8",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -95,12 +103,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "0159be13d0a5278a",
-      "source": "72197e840744c086",
+      "hash": "0d2db97dce502a06",
+      "source": "86bcf8f0c279fb7f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -111,12 +119,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "0b76f2a89722cf5a",
-      "source": "80dae6bb0882a6a1",
+      "hash": "104975b079f8c057",
+      "source": "a85c9bffe8c101a8",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Response variable": "Antwoord-variabele",
@@ -128,14 +136,13 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "get-traces",
-      "hash": "836e235c8fc68777",
-      "source": "2e31224269bdef31",
+      "hash": "9892632594552f35",
+      "source": "0ba4c1f2ddf4e6ff",
       "glossary": {
-        "Limit": "Limiet",
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
         "Response variable": "Antwoord-variabele",
@@ -147,12 +154,10 @@
         "attribute": "attribuut",
         "automation": "automatisering",
         "label": "label",
-        "script": "script",
-        "state": "status",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -174,8 +179,8 @@
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "4cb7be57d7f22295",
-      "source": "f31cfdc884dc9291",
+      "hash": "934635537e173f53",
+      "source": "ac30e70ddb54254a",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -189,17 +194,17 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "4b4f77eea2a21937",
-      "source": "45d90bf7d5abd035",
+      "hash": "9255c0ee4abb229f",
+      "source": "310e22b50f3347b5",
       "glossary": {
         "attribute": "attribuut",
+        "automation": "automatisering",
         "condition": "voorwaarde",
         "entity": "entiteit",
-        "integration": "integratie",
         "label": "label",
         "repair": "reparatie",
         "script": "script",
@@ -208,22 +213,17 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "1e9067fb3c55a821",
-      "source": "b6fbf8275026a38b",
+      "hash": "d8a80d249ae2f54a",
+      "source": "f407f16f474eab1a",
       "glossary": {
-        "action": "actie",
         "attribute": "attribuut",
+        "automation": "automatisering",
         "condition": "voorwaarde",
-        "cover": "bedekking",
-        "device": "apparaat",
         "entity": "entiteit",
-        "helper": "helper",
-        "integration": "integratie",
-        "issue": "probleem",
         "label": "label",
         "repair": "reparatie",
         "script": "script",
@@ -232,12 +232,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "626fb40bbf0d8b4d",
-      "source": "5c310fb0f64631b3",
+      "hash": "124c4c0ed421bc87",
+      "source": "81d8157b14c468de",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -250,15 +250,14 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "split-devices",
-      "hash": "7858a226ce75a653",
-      "source": "c7694902f342ea10",
+      "hash": "fb2df8bdbc262d41",
+      "source": "71dc30265449c7f1",
       "glossary": {
-        "action": "actie",
-        "condition": "voorwaarde",
+        "automation": "automatisering",
         "device": "apparaat",
         "integration": "integratie",
         "label": "label",
@@ -267,81 +266,75 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-integration-entries",
-      "hash": "574e610939ffb265",
-      "source": "06fc19893331578f",
+      "hash": "a755a00baafede4a",
+      "source": "a5bf8adfe72f7ffc",
       "glossary": {
         "action": "actie",
+        "automation": "automatisering",
         "integration": "integratie",
         "integration entry": "integratie-instantie",
         "label": "label",
         "repair": "reparatie",
-        "script": "script",
-        "state": "status",
-        "template": "template"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "6206ac0d8069a519",
-      "source": "8a0cfcc1dd8c0e93",
+      "hash": "5a9c4f5414474a50",
+      "source": "ad5beabb06375920",
       "glossary": {
-        "action": "actie",
         "automation": "automatisering",
-        "condition": "voorwaarde",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
-        "helper": "helper",
         "label": "label",
         "repair": "reparatie",
-        "script": "script",
-        "state": "status",
-        "template": "template",
-        "trigger": "trigger"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "d8c7965e34fc7684",
-      "source": "52add5cd700c0b7f",
+      "hash": "1c9a9ce38ef1a163",
+      "source": "2bf158812003232a",
       "glossary": {
         "action": "actie",
+        "automation": "automatisering",
         "integration": "integratie",
         "label": "label",
         "repair": "reparatie",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-icons",
-      "hash": "2d4a8158d246b086",
-      "source": "380903ce2ce7edaa",
+      "hash": "00aa3973b97f49a0",
+      "source": "a16e09595fdcdf58",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
+        "automation": "automatisering",
         "helper": "helper",
         "icon": "icoon",
         "label": "label",
         "repair": "reparatie",
-        "script": "script",
-        "template": "template"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-floors",
-      "hash": "496bfba3a5cbc03d",
-      "source": "582e3c6d947cddca",
+      "hash": "3af42ad700113f67",
+      "source": "6b1ff76763469bd9",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -353,12 +346,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "b0df4036f86c2fbb",
-      "source": "63d82355d9e7d4cc",
+      "hash": "6b250e65cf4e9d75",
+      "source": "777508065306d9bb",
       "glossary": {
         "automation": "automatisering",
         "label": "label",
@@ -367,12 +360,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-conditions",
-      "hash": "f3c357275248f935",
-      "source": "097d0ffcb508b484",
+      "hash": "dba2ae939c6891b1",
+      "source": "c65c5fb68e0025d2",
       "glossary": {
         "condition": "voorwaarde",
         "integration": "integratie",
@@ -382,12 +375,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-triggers",
-      "hash": "c6270f5f018dbb28",
-      "source": "1e594acecf97bbe5",
+      "hash": "41a1272caa0a1a85",
+      "source": "3105ddaf3c76194f",
       "glossary": {
         "Wait for a trigger": "Wachten op een trigger",
         "integration": "integratie",
@@ -398,12 +391,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "54df76eb2e0c3f43",
-      "source": "27137e54a1f42a89",
+      "hash": "faedd01713c7868c",
+      "source": "8974a4f698221a14",
       "glossary": {
         "automation": "automatisering",
         "condition": "voorwaarde",
@@ -415,31 +408,31 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-functions",
-      "hash": "96a3fefaeb3d1b75",
-      "source": "d038f26633c11257",
+      "hash": "c2ff5bbb9a22b217",
+      "source": "6b8ac7325baa1d84",
       "glossary": {
+        "automation": "automatisering",
         "blueprint": "blueprint",
-        "condition": "voorwaarde",
         "custom integration": "aangepaste integratie",
         "integration": "integratie",
         "label": "label",
         "repair": "reparatie",
         "script": "script",
-        "template": "template",
-        "trigger": "trigger"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "a43556d25b8d4fdf",
-      "source": "bb19053a7f91aed7",
+      "hash": "c0763fe3a87f1603",
+      "source": "bfd43a566f3dc5cc",
       "glossary": {
+        "automation": "automatisering",
         "blueprint": "blueprint",
         "condition": "voorwaarde",
         "label": "label",
@@ -449,71 +442,64 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "4b1b9c797b6c1bf4",
-      "source": "871e6a6cb73308ce",
+      "hash": "628af091792bb664",
+      "source": "983eb486d73b0297",
       "glossary": {
+        "automation": "automatisering",
         "blueprint": "blueprint",
-        "condition": "voorwaarde",
         "entity": "entiteit",
         "label": "label",
         "repair": "reparatie",
         "script": "script",
         "state": "status",
-        "template": "template",
-        "trigger": "trigger"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "7f071cb3cc86836b",
-      "source": "122198eb8bf8586f",
+      "hash": "bbf33d2618836737",
+      "source": "3dd7d1cf2eecef9b",
       "glossary": {
+        "automation": "automatisering",
         "blueprint": "blueprint",
-        "condition": "voorwaarde",
         "entity": "entiteit",
         "label": "label",
         "repair": "reparatie",
         "script": "script",
         "state": "status",
-        "template": "template",
-        "trigger": "trigger"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "wrong-kind-of-entity",
-      "hash": "8f31a5ec59615c11",
-      "source": "029287cdbdb40b48",
+      "hash": "3ccbb27d85f41a0c",
+      "source": "18373291082a2a45",
       "glossary": {
         "action": "actie",
-        "area": "ruimte",
+        "automation": "automatisering",
         "blueprint": "blueprint",
-        "device": "apparaat",
         "entity": "entiteit",
-        "entity ID": "entiteit-ID",
-        "floor": "verdieping",
         "integration": "integratie",
         "label": "label",
         "logs": "logboeken",
         "repair": "reparatie",
-        "scene": "scène",
-        "script": "script",
-        "template": "template"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "removed-users",
-      "hash": "797dd4a54613512c",
-      "source": "67b31552830f566c",
+      "hash": "f1f610a8507626ed",
+      "source": "239352c37b4b3c10",
       "glossary": {
         "automation": "automatisering",
         "label": "label",
@@ -524,7 +510,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     }
   ]
 }
