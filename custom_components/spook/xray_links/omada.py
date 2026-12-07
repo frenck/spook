@@ -21,7 +21,7 @@ What that gives, and what it does not:
   and nothing else of them leaves here: not their name, not their address.
 
 Nothing here asks the controller anything. It reads what Home Assistant's
-Omada integration already holds, and hears when it changes. Every touch of
+Omada integration already holds, and looks again every so often. Every touch of
 it is fenced: when one moves in an update, this network says it could not
 be read, and nothing else breaks.
 """
@@ -51,6 +51,7 @@ from .router import (
     client_table,
     device_finder,
     given,
+    look_again,
     mac_address,
     number,
 )
@@ -83,7 +84,7 @@ class OmadaLinks(LinkReader):
     protocol = PROTOCOL_WIFI
     router = True
 
-    _stop_listening: list[Callable[[], None]]
+    _stop_looking: Callable[[], None] | None = None
 
     def _controller(self) -> Any:
         """Return the controller the entry keeps while it is loaded.
@@ -98,28 +99,22 @@ class OmadaLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Hear when the clients or the devices are polled. Asks nothing."""
-        controller = self._controller()
-        # One by one: when one moved, those before it still stop.
-        self._stop_listening = []
-        for coordinator in ("clients_coordinator", "devices_coordinator"):
-            add_listener = attribute(
-                attribute(controller, coordinator), "async_add_listener"
-            )
-            self._stop_listening.append(add_listener(self._async_heard))
+        """Look again every so often: a client may be on another access point.
+
+        Never a listener of its coordinators: the first one starts their
+        polling, and that asks the controller. Nothing says they polled.
+        """
+        self._stop_looking = look_again(
+            self.hass, self.changed, f"Spook X-ray Omada links of {self.entry.title}"
+        )
 
     @override
     @callback
     def async_stop(self) -> None:
-        """Stop listening."""
-        for stop in getattr(self, "_stop_listening", ()):
-            stop()
-        self._stop_listening = []
-
-    @callback
-    def _async_heard(self) -> None:
-        """Compare again: a client may be on another access point now."""
-        self.changed()
+        """Stop looking."""
+        if self._stop_looking is not None:
+            self._stop_looking()
+            self._stop_looking = None
 
     @override
     async def async_read(self) -> Found:

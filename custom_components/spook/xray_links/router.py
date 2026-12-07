@@ -12,23 +12,49 @@ from what Home Assistant's integration already holds, the same way:
 - Every touch of what the integration keeps is fenced: an attribute that
   moved in an update says this network could not be read, and nothing
   else breaks.
+- Never a listener of an integration's coordinator: the first listener
+  starts its polling, and that asks the router. A reader hears a signal
+  the integration sends anyway, or looks again on a timer of its own.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from typing import TYPE_CHECKING, Any
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.event import async_track_time_interval
 
 from .link import PROBLEM_COULD_NOT_READ, CouldNotReadError, Found, Unnamed
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    from datetime import datetime
 
     from homeassistant.core import HomeAssistant
 
     from .link import Link
+
+
+# How often a reader without a signal to hear looks again. It reads memory:
+# what the integration polled meanwhile, if anyone made it poll.
+LOOK_AGAIN: Final = timedelta(minutes=1)
+
+
+@callback
+def look_again(
+    hass: HomeAssistant, changed: Callable[[], None], name: str
+) -> Callable[[], None]:
+    """Say what a router said may have changed, every so often: return how to stop."""
+
+    @callback
+    def _async_look_again(_now: datetime) -> None:
+        """Say so. A callback: without, Home Assistant runs it in a thread."""
+        changed()
+
+    return async_track_time_interval(hass, _async_look_again, LOOK_AGAIN, name=name)
 
 
 def attribute(item: Any, name: str) -> Any:

@@ -41,6 +41,7 @@ from custom_components.spook.xray_links.link import (
 )
 from custom_components.spook.xray_links.mikrotik import ROUTER_NODE, MikrotikLinks
 from custom_components.spook.xray_links.omada import OmadaLinks
+from custom_components.spook.xray_links.router import LOOK_AGAIN
 from tests.xray_routers import (
     ACCESS_POINT,
     BOX,
@@ -213,20 +214,29 @@ async def test_omada_what_it_cannot_read(
     assert _problems(found) == [PROBLEM_COULD_NOT_READ]
 
 
-async def test_omada_hears_polls_and_stops_listening(hass: HomeAssistant) -> None:
-    """Test a reader hears both coordinators poll, and stops when told."""
+async def test_omada_looks_again_and_never_starts_a_poll(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a reader looks again on its own timer, and stops when told.
+
+    It never listens to a coordinator: the first listener starts its
+    polling, and that would ask the controller.
+    """
     omada = Omada(hass)
     heard: list[None] = []
     reader = OmadaLinks(hass, omada.entry, lambda: heard.append(None))
     reader.async_start()
 
-    omada.clients.polled()
-    omada.omada_devices.polled()
-    assert heard == [None, None]
-
-    reader.async_stop()
     assert not omada.clients.listeners
     assert not omada.omada_devices.listeners
+    freezer.tick(LOOK_AGAIN)
+    async_fire_time_changed(hass)
+    assert heard == [None]
+
+    reader.async_stop()
+    freezer.tick(LOOK_AGAIN)
+    async_fire_time_changed(hass)
+    assert heard == [None]
     omada.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -400,18 +410,28 @@ async def test_mikrotik_a_client_of_another_shape(
     assert _problems(found) == [PROBLEM_COULD_NOT_READ]
 
 
-async def test_mikrotik_hears_polls_and_stops_listening(hass: HomeAssistant) -> None:
-    """Test a reader hears the router polled, and stops when told."""
+async def test_mikrotik_looks_again_and_never_starts_a_poll(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a reader looks again on its own timer, and stops when told.
+
+    It never listens to the coordinator: the first listener starts its
+    polling, and that would ask the router.
+    """
     mikrotik = Mikrotik(hass)
     heard: list[None] = []
     reader = MikrotikLinks(hass, mikrotik.entry, lambda: heard.append(None))
     reader.async_start()
 
-    mikrotik.coordinator.polled()
+    assert not mikrotik.coordinator.listeners
+    freezer.tick(LOOK_AGAIN)
+    async_fire_time_changed(hass)
     assert heard == [None]
 
     reader.async_stop()
-    assert not mikrotik.coordinator.listeners
+    freezer.tick(LOOK_AGAIN)
+    async_fire_time_changed(hass)
+    assert heard == [None]
     mikrotik.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -620,22 +640,25 @@ async def test_fritz_a_client_of_another_shape(
     assert _problems(found) == [PROBLEM_COULD_NOT_READ]
 
 
-async def test_fritz_hears_scans_and_stops_listening(hass: HomeAssistant) -> None:
-    """Test a reader hears the box polled and the clients scanned, and stops."""
+async def test_fritz_hears_scans_and_never_starts_a_poll(hass: HomeAssistant) -> None:
+    """Test a reader hears the clients scanned, and stops when told.
+
+    It never listens to the coordinator: the first listener starts its
+    polling, and that would ask the box. Each poll scans the clients, and
+    the box says so after (`signal_device_update`).
+    """
     fritz = Fritz(hass)
     heard: list[None] = []
     reader = FritzLinks(hass, fritz.entry, lambda: heard.append(None))
     reader.async_start()
 
-    fritz.wrapper.polled()
-    # The clients are scanned on a timer of their own: only the box says so.
-    async_dispatcher_send(hass, fritz.wrapper.signal_device_update)
-    assert heard == [None, None]
-
-    reader.async_stop()
     assert not fritz.wrapper.listeners
     async_dispatcher_send(hass, fritz.wrapper.signal_device_update)
-    assert heard == [None, None]
+    assert heard == [None]
+
+    reader.async_stop()
+    async_dispatcher_send(hass, fritz.wrapper.signal_device_update)
+    assert heard == [None]
     fritz.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 

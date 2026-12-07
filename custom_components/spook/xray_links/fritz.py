@@ -87,16 +87,14 @@ class FritzLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Hear when the clients are scanned, or the box is polled. Asks nothing.
+        """Hear when the clients are scanned. Asks nothing.
 
-        The clients are scanned on a timer of their own, and only the box
-        says so (`signal_device_update`).
+        Each poll scans the clients, and the box says so after
+        (`signal_device_update`). Never a listener of its coordinator: the
+        first one starts its polling, and that asks the box.
         """
         wrapper = self._wrapper()
-        # One by one: when one moved, those before it still stop.
         self._stop_listening = []
-        add_listener = attribute(wrapper, "async_add_listener")
-        self._stop_listening.append(add_listener(self._async_heard))
         if not isinstance(scanned := attribute(wrapper, "signal_device_update"), str):
             raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
         self._stop_listening.append(

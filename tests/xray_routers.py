@@ -53,11 +53,6 @@ class Coordinator:  # pylint: disable=too-many-instance-attributes
         self.listeners.append(callback)
         return lambda: self.listeners.remove(callback)
 
-    def polled(self) -> None:
-        """Tell everyone listening it polled."""
-        for callback in list(self.listeners):
-            callback()
-
 
 def _register(
     hass: HomeAssistant, entry: MockConfigEntry, macs: tuple[str, ...]

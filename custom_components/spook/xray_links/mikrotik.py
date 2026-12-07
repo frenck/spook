@@ -31,7 +31,7 @@ What that gives, and what it does not:
   nothing else of them leaves here: not their name, not their address.
 
 Nothing here asks the router anything. It reads what Home Assistant's
-Mikrotik integration already holds, and hears when it changes. Every touch
+Mikrotik integration already holds, and looks again every so often. Every touch
 of it is fenced: when one moves in an update, this network says it could
 not be read, and nothing else breaks.
 """
@@ -56,7 +56,14 @@ from .link import (
     LinkReader,
 )
 from .matter import WIFI_RSSI
-from .router import attribute, client_table, device_finder, mac_address, number
+from .router import (
+    attribute,
+    client_table,
+    device_finder,
+    look_again,
+    mac_address,
+    number,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -91,7 +98,7 @@ class MikrotikLinks(LinkReader):
     protocol = PROTOCOL_WIFI
     router = True
 
-    _stop_listening: Callable[[], None] | None = None
+    _stop_looking: Callable[[], None] | None = None
 
     def _coordinator(self) -> Any:
         """Return the coordinator the entry keeps while it is loaded.
@@ -105,22 +112,24 @@ class MikrotikLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Hear when the router is polled. Asks the router nothing."""
-        add_listener = attribute(self._coordinator(), "async_add_listener")
-        self._stop_listening = add_listener(self._async_heard)
+        """Look again every so often: a client may have left the Wi-Fi.
+
+        Never a listener of its coordinator: the first one starts its
+        polling, and that asks the router. Nothing says it polled.
+        """
+        self._stop_looking = look_again(
+            self.hass,
+            self.changed,
+            f"Spook X-ray Mikrotik links of {self.entry.title}",
+        )
 
     @override
     @callback
     def async_stop(self) -> None:
-        """Stop listening."""
-        if self._stop_listening is not None:
-            self._stop_listening()
-            self._stop_listening = None
-
-    @callback
-    def _async_heard(self) -> None:
-        """Compare again: a client may have left the Wi-Fi."""
-        self.changed()
+        """Stop looking."""
+        if self._stop_looking is not None:
+            self._stop_looking()
+            self._stop_looking = None
 
     def _router(self, coordinator: Any) -> tuple[str | None, str | None]:
         """Return the router's device, or its name when it has none.
