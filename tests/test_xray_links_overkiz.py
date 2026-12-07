@@ -35,6 +35,7 @@ from custom_components.spook.xray_links.link import (
     route_of,
 )
 from custom_components.spook.xray_links.overkiz import OverkizLinks
+from custom_components.spook.xray_links.router import LOOK_AGAIN
 from tests.xray_overkiz import SECOND_BOX, TAHOMA, Overkiz, device
 
 if TYPE_CHECKING:
@@ -487,7 +488,10 @@ async def test_ticks_when_the_box_has_news(
     readers: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Test another word ticks for its device, and a box going down too."""
+    """Test another word ticks for its device, and a box going down too.
+
+    Heard when the reader looks again: it never listens to the coordinator.
+    """
     ticks: list[set[str]] = []
     async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     overkiz = Overkiz(hass, _home())
@@ -497,38 +501,51 @@ async def test_ticks_when_the_box_has_news(
         async_fire_time_changed(hass)
         await hass.async_block_till_done()
 
+    async def look_again() -> None:
+        freezer.tick(LOOK_AGAIN)
+        async_fire_time_changed(hass)
+        await settle()
+
     await settle()
     ticks.clear()
 
     overkiz.coordinator.data[KITCHEN_BLINDS].states["core:DiscreteRSSILevelState"] = (
         "low"
     )
-    overkiz.coordinator.async_update_listeners()
-    await settle()
+    await look_again()
     assert ticks == [{overkiz.devices[KITCHEN_BLINDS]}]
 
     ticks.clear()
     overkiz.coordinator.unreachable_gateways.add(TAHOMA)
-    overkiz.coordinator.async_update_listeners()
-    await settle()
+    await look_again()
     devices = set().union(*ticks)
     assert overkiz.devices[PATIO_SHUTTER] in devices
     assert overkiz.devices[KITCHEN_BLINDS] in devices
 
 
-async def test_stops_listening(hass: HomeAssistant) -> None:
-    """Test a reader listens to the coordinator, and stops when told."""
+async def test_looks_again_and_never_starts_a_poll(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a reader looks again on its own timer, and stops when told.
+
+    It never listens to the coordinator: the first listener starts its
+    polling, and that would ask the box.
+    """
     overkiz = Overkiz(hass, _home())
     heard: list[None] = []
     reader = OverkizLinks(hass, overkiz.entry, lambda: heard.append(None))
     reader.async_start()
 
-    overkiz.coordinator.async_update_listeners()
+    assert not overkiz.coordinator.listeners
+    freezer.tick(LOOK_AGAIN)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
     assert heard == [None]
 
     reader.async_stop()
-    assert not overkiz.coordinator.listeners
-    overkiz.coordinator.async_update_listeners()
+    freezer.tick(LOOK_AGAIN)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
     assert heard == [None]
     overkiz.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
