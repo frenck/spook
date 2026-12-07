@@ -600,7 +600,8 @@ const routing = (
 /**
  * The words on the picture no line may run through: the name and count of
  * every room, all of an empty room that says so, the name of a floor over
- * its rooms, what stands over the areas on no floor, No room yet's name and what it says at its foot, and
+ * its rooms, what an empty floor says across it, what stands over the
+ * areas on no floor, No room yet's name and what it says at its foot, and
  * the title and the names in the box of nodes.
  */
 export const lineWords = (
@@ -623,6 +624,12 @@ export const lineWords = (
       width: rail.above!.width,
       height: RAIL_HEAD,
     })),
+  ...layout.emptyFloors.map((empty) => ({
+    x: empty.x,
+    y: empty.y,
+    width: empty.width,
+    height: empty.height,
+  })),
   ...(layout.looseHead ? [layout.looseHead] : []),
   ...(corner
     ? [
@@ -668,7 +675,12 @@ const placeNodesUnder = (
     layout.corner ? layout.corner.x + layout.corner.width : 0,
   );
   const sorted = sortNodes(nodes);
-  const width = Math.min(right - left, nodesWidth(sorted));
+  // As wide as the house allows, but never under its narrowest: its rows
+  // are measured for that.
+  const width = Math.max(
+    NODES_WIDTH,
+    Math.min(right - left, nodesWidth(sorted)),
+  );
   const rows = sorted.map(
     (node) => NODES_ROW + NAME_LINE * (linesOf(node.name, width) - 1),
   );

@@ -154,14 +154,15 @@ const faded = (way: string) =>
 /**
  * The room pointed at, or that has the focus: its lines step forward, on
  * top of the rest, and the others step back. On the walls and in the gaps
- * lines run side by side: this is how one is followed.
+ * lines run side by side: this is how one is followed. The pointer and the
+ * focus each keep their own room: one leaving does not drop the other.
  */
-const followed = ref<ReadonlySet<string>>();
-const follow = (area: DrawnArea | undefined) => {
-  followed.value = area
-    ? new Set(area.devices.map((device) => device.id))
-    : undefined;
-};
+const pointed = ref<DrawnArea>();
+const focused = ref<DrawnArea>();
+const followed = computed(() => {
+  const area = pointed.value ?? focused.value;
+  return area ? new Set(area.devices.map((device) => device.id)) : undefined;
+});
 const steppedBack = (line: PlacedBackbone) =>
   faded(line.backbone.protocol) ||
   (followed.value !== undefined &&
@@ -369,10 +370,10 @@ const dashOf = (strength: string | null, probably: boolean) =>
             :tile="tile"
             :floor="floor"
             :connections="connections"
-            @pointerenter="follow(tile.area)"
-            @pointerleave="follow(undefined)"
-            @focusin="follow(tile.area)"
-            @focusout="follow(undefined)"
+            @pointerenter="pointed = tile.area"
+            @pointerleave="pointed = undefined"
+            @focusin="focused = tile.area"
+            @focusout="focused = undefined"
           />
         </template>
 

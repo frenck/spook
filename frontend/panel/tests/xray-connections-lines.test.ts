@@ -18,8 +18,8 @@ import { loadCases } from "./connections-cases";
 
 const CASES = loadCases();
 
-/** Panes from a small phone to a desktop beside the side. */
-const WIDTHS = [320, 382, 390, 600, 844, 1000, 1280];
+/** Panes from a small phone to a wide desktop beside the side. */
+const WIDTHS = [320, 382, 390, 600, 844, 1000, 1280, 2000];
 
 /** Every 2 pixels along a path of M, L, Q and C, the way the lens draws them. */
 const pointsOf = (d: string): [number, number][] => {
@@ -103,16 +103,18 @@ const drawn = (key: string, width: number) => {
   const picture = placeConnections(layout, connections, home.noRoom, {
     under: true,
   });
-  // An empty room says so under its name: as the page draws it, not as
-  // the lens counts its words, so a box the lens forgets still fails.
-  const empty = layout.tiles
-    .filter((tile) => tile.area.devices.length === 0)
-    .map((tile) => ({
-      x: tile.x,
-      y: tile.y,
-      width: tile.width,
-      height: tile.height,
-    }));
+  // An empty room says so under its name, an empty floor across it: as
+  // the page draws them, not as the lens counts its words, so a box the
+  // lens forgets still fails.
+  const empty = [
+    ...layout.tiles.filter((tile) => tile.area.devices.length === 0),
+    ...layout.emptyFloors,
+  ].map((box) => ({
+    x: box.x,
+    y: box.y,
+    width: box.width,
+    height: box.height,
+  }));
   return {
     picture,
     words: [...lineWords(layout, picture.corner, picture.nodes), ...empty],
@@ -173,6 +175,19 @@ describe("the backbone on the whole home, laid out to read down", () => {
       expect(onAnother).toEqual([]);
     },
   );
+
+  it("never squeezes the box of nodes under its narrowest", () => {
+    // 210 wide, as beside the house: "Reaches Home Assistant" and a short
+    // name each keep to one line, as its rows are measured.
+    const squeezed = homes.flatMap(([key]) =>
+      WIDTHS.flatMap((width) => {
+        const { nodes } = drawn(key, width).picture;
+        return nodes && nodes.box.width < 210 ? [`${key} at ${width}`] : [];
+      }),
+    );
+
+    expect(squeezed).toEqual([]);
+  });
 
   it("goes around in some of them: the rule is not only kept by luck", () => {
     const around = homes.flatMap(([key]) =>

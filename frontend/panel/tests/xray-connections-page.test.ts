@@ -1155,6 +1155,91 @@ const busyHouse = () => {
   return fake;
 };
 
+/**
+ * A tall house: six rooms upstairs, an empty floor in the middle and one
+ * room downstairs, whose relay, right of its eight sensors, reaches the
+ * rightmost room upstairs.
+ */
+const tallHouse = () => {
+  const fake = homeAssistant();
+  const sensors = Array.from(
+    { length: 8 },
+    (_, index) => `hall_sensor_${index + 1}`,
+  );
+  const upstairs = Array.from({ length: 6 }, (_, index) => `room_${index + 1}`);
+  fake.state.xray = xrayOverview({
+    floors: [
+      { id: "top", name: "Top floor", level: 2, icon: null, areas: upstairs },
+      { id: "middle", name: "Middle floor", level: 1, icon: null, areas: [] },
+      {
+        id: "ground",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        areas: ["hall"],
+      },
+    ],
+    areas: [
+      ...upstairs.map((id) => ({
+        id,
+        name: id,
+        floor: "top",
+        icon: null,
+        devices: [`${id}_relay`],
+      })),
+      {
+        id: "hall",
+        name: "Hall",
+        floor: "ground",
+        icon: null,
+        devices: [...sensors, "hall_relay"],
+      },
+    ],
+    devices: [
+      device("room_1_relay", { name: "Coordinator", kind: "hub" }),
+      ...upstairs.slice(1).map((id) => device(`${id}_relay`)),
+      device("hall_relay"),
+      ...sensors.map((id) => device(id)),
+    ],
+    no_room: [],
+    counts: {
+      floors: 3,
+      areas: 7,
+      devices: 15,
+      things: 15,
+      entities: 15,
+      hubs: 1,
+      no_room: 0,
+      services: 0,
+      unavailable: 0,
+      disabled: 0,
+    },
+  });
+  fake.state.xrayLinks = {
+    links: [
+      ...upstairs
+        .slice(1)
+        .map((id) =>
+          link(`${id}_relay`, "room_1_relay", { to_home: id === "room_2" }),
+        ),
+      link("hall_relay", "room_6_relay"),
+      ...sensors.map((id) => link(id, "hall_relay", { known_from: "child" })),
+    ],
+    signals: [],
+    sources: [
+      {
+        protocol: "zigbee",
+        integration: "zha",
+        entry_id: "zha-entry",
+        title: "Zigbee",
+        problem: null,
+        listen_only: [],
+      },
+    ],
+  };
+  return fake;
+};
+
 /** Where an element of the world is drawn, by its style. */
 const topOf = (style: string | undefined) =>
   Number(/top: ([\d.]+)px/.exec(style ?? "")?.[1]);
@@ -1196,6 +1281,18 @@ describe("the whole home of Connections, readable", () => {
     expect(
       wrapper.findAll("[data-xray-backbone] path.xray-backbone").length,
     ).toBeGreaterThan(8);
+  });
+
+  it("draws a tall house with an empty floor, its lines kept to xray-connections-lines", async () => {
+    const { hass } = tallHouse();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(
+      wrapper.findAll("[data-xray-backbone] path.xray-backbone").length,
+    ).toBeGreaterThan(1);
   });
 
   it("opens readable, with the legend and the zoom under the house", async () => {
@@ -1241,6 +1338,18 @@ describe("the whole home of Connections, readable", () => {
     await bedroom.trigger("focusin");
     expect(back()).toBe(all - 1);
     await bedroom.trigger("focusout");
+    expect(back()).toBe(0);
+
+    // The pointer passing over a room with the focus leaves it followed,
+    // and so does the focus leaving a room still pointed at.
+    await bedroom.trigger("focusin");
+    await bedroom.trigger("pointerenter");
+    await bedroom.trigger("pointerleave");
+    expect(back()).toBe(all - 1);
+    await bedroom.trigger("pointerenter");
+    await bedroom.trigger("focusout");
+    expect(back()).toBe(all - 1);
+    await bedroom.trigger("pointerleave");
     expect(back()).toBe(0);
   });
 
