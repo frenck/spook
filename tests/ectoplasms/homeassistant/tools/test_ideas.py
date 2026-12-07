@@ -1948,11 +1948,17 @@ async def test_door_left_open_only_takes_doors_of_the_building(
     _put(hass, "binary_sensor.door", "off", door, None)
     _on_device(hass, ["binary_sensor.door"], integration="home_connect", name="Bosch")
     _put(hass, "binary_sensor.oven_door", "off", door, None)
-    # A car of no integration Spook knows, called anything: it is tracked.
+    # A car of no integration Spook knows, called anything: GPS follows it.
     _put(hass, "binary_sensor.back_door", "off", door, None)
-    _put(hass, "device_tracker.location", "home", {}, None)
+    _put(hass, "device_tracker.location", "home", {"source_type": "gps"}, None)
     _on_device(
         hass, ["binary_sensor.back_door", "device_tracker.location"], name="Model 3"
+    )
+    # A door sensor on the wifi, that the router tracks too: it stays put.
+    _put(hass, "binary_sensor.garden_door", "off", door, None)
+    _put(hass, "device_tracker.shelly", "home", {"source_type": "router"}, None)
+    _on_device(
+        hass, ["binary_sensor.garden_door", "device_tracker.shelly"], name="Shelly"
     )
     _put(hass, "binary_sensor.fridge", "off", door, None)
     _on_device(hass, ["binary_sensor.fridge"], name="Koelkast")
@@ -1961,7 +1967,9 @@ async def test_door_left_open_only_takes_doors_of_the_building(
     result = await call(_START, hass_admin_user, idea="door_left_open")
 
     assert not result.error, result.data
-    assert result.data["filled_in"] == {"doors": ["binary_sensor.front_door"]}
+    assert result.data["filled_in"] == {
+        "doors": ["binary_sensor.front_door", "binary_sensor.garden_door"]
+    }
 
 
 @pytest.mark.usefixtures("areas")

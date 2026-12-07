@@ -201,3 +201,28 @@ async def test_a_device_named_without_a_filter_is_reached(
         kitchen.lamp,
         kitchen.thermometer,
     }
+
+
+async def test_a_generic_action_reaches_an_integration_that_came_late(
+    hass: HomeAssistant, kitchen: _Kitchen
+) -> None:
+    """Test the lights count once they have a `turn_on`, without a reload.
+
+    An integration can set up after X-ray read the automation. What the
+    automation was read as must not keep passing over its lights.
+    """
+    light_turn_on = hass.services.async_services_internal()["light"].pop("turn_on")
+    reached = await _async_reached(
+        hass, {"action": "homeassistant.turn_on", "target": {"area_id": "kitchen"}}
+    )
+    assert reached == {kitchen.plug}
+
+    hass.services.async_services_internal()["light"]["turn_on"] = light_turn_on
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    (key,) = async_find_place(usages, "Kitchen")
+
+    assert set(async_reach(hass, model, usages, key)["devices"]) == {
+        kitchen.lamp,
+        kitchen.plug,
+    }

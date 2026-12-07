@@ -51,7 +51,7 @@ _WAY_KEYS = {
 }
 
 # The generic actions of Home Assistant that pass each entity on to the
-# action of the same name in its own domain, see `_generic_action_domains`.
+# action of the same name in its own domain, see `generic_action_domains`.
 _GENERIC_ACTIONS = (SERVICE_TURN_ON, SERVICE_TURN_OFF, SERVICE_TOGGLE)
 
 
@@ -137,7 +137,7 @@ async def async_get_step_touches(hass: HomeAssistant) -> StepTouches:
         action: frozenset((domain, None) for domain in domains)
         for action, domains in action_domains.items()
     }
-    actions.update(_generic_action_domains(hass))
+    actions.update(generic_action_domains(hass))
 
     return StepTouches(
         actions=actions,
@@ -147,15 +147,17 @@ async def async_get_step_touches(hass: HomeAssistant) -> StepTouches:
 
 
 @callback
-def _generic_action_domains(hass: HomeAssistant) -> dict[str, Touches]:
+def generic_action_domains(hass: HomeAssistant) -> dict[str, Touches]:
     """Return what `homeassistant.turn_on`, `turn_off` and `toggle` can touch.
 
     Home Assistant groups what they are given by domain, and calls the
     action of the same name of each domain that has one. An entity of a
     domain without one is passed over, so is one of its own domain: that
-    would call itself.
+    would call itself. That changes as integrations set up: whoever keeps
+    what a place touches reads it again when this changed.
     """
-    services = hass.services.async_services()
+    # Only read, never changed: no copy of every action of the house.
+    services = hass.services.async_services_internal()
     return {
         f"{HOMEASSISTANT_DOMAIN}.{service}": frozenset(
             (domain, None)

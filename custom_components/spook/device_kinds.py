@@ -17,6 +17,11 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final
 
+from homeassistant.components.device_tracker import (
+    ATTR_SOURCE_TYPE,
+    DOMAIN as TRACKER_DOMAIN,
+    SourceType,
+)
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 if TYPE_CHECKING:
@@ -80,8 +85,6 @@ _WORDS: Final = (
     "vehicle",
 )
 
-_TRACKER_DOMAIN: Final = "device_tracker"
-
 
 def _named_as_one(text: str) -> bool:
     """Return whether a text calls something an appliance or a car, in whole words."""
@@ -130,9 +133,25 @@ def is_not_of_the_building(hass: HomeAssistant, entity_id: str) -> bool:
     if _named_as_one(described):
         return True
 
-    # Something that is tracked moves around: a car, or a phone. Neither is
-    # a part of the building.
-    return any(
-        other.domain == _TRACKER_DOMAIN
-        for other in er.async_entries_for_device(entity_registry, device.id)
-    )
+    return _followed_by_gps(hass, entity_registry, device.id)
+
+
+def _followed_by_gps(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry, device_id: str
+) -> bool:
+    """Return whether a device has a tracker that follows it by GPS.
+
+    Something followed by GPS moves around: a car, or a phone. Neither is
+    a part of the building. A router tracks a door sensor on the wifi as
+    well, and that one stays where it is.
+    """
+    for other in er.async_entries_for_device(entity_registry, device_id):
+        if other.domain != TRACKER_DOMAIN or other.disabled_by is not None:
+            continue
+        tracker = hass.states.get(other.entity_id)
+        if (
+            tracker is not None
+            and tracker.attributes.get(ATTR_SOURCE_TYPE) == SourceType.GPS
+        ):
+            return True
+    return False

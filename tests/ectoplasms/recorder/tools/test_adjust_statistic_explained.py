@@ -347,6 +347,12 @@ async def test_a_meter_that_can_go_down_is_not_called_a_glitch_for_it(
     drop = _jump(_hour(3), -20.0)
     assert _glitch(drop, [drop], only_rises=False) is None
 
+    # An hour that goes down as much as a typical one is nothing to fix.
+    ordinary = {**_jump(_hour(3), -1.0), "typical_change_in_window": -1.0}
+    _explain(ordinary, [ordinary], {}, {}, only_rises=False)
+    assert ordinary["verdict"] == WITHIN_TYPICAL
+    assert "suggested_adjustment" not in ordinary
+
 
 def _device(statistic_id: str, *, top_device: bool = True) -> _Other:
     """Return a device on the energy dashboard to put a jump next to."""

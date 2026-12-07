@@ -343,6 +343,17 @@ def _glitch(
     return None
 
 
+def _within_typical(change: float, expected: float) -> bool:
+    """Return whether a change is an ordinary busy hour, the way the meter goes.
+
+    A net meter can go down by the hour as a rule, while the sun shines:
+    then an hour that goes down as much is as ordinary.
+    """
+    if expected < 0:
+        return _BUSY_HOUR * expected <= change <= 0
+    return 0 <= change <= _BUSY_HOUR * expected
+
+
 def _explain(
     jump: dict[str, Any],
     jumps: list[dict[str, Any]],
@@ -396,7 +407,7 @@ def _explain(
         return
 
     expected = _expected(jump)
-    if 0 <= jump["change"] <= _BUSY_HOUR * expected:
+    if _within_typical(jump["change"], expected):
         jump["verdict"] = WITHIN_TYPICAL
         jump["why"] = (
             f"At most {_BUSY_HOUR} times a typical hour: a busy hour, or a "
