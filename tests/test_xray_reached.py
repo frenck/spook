@@ -137,6 +137,31 @@ async def test_a_broker_address_is_none_of_its_devices(hass: HomeAssistant) -> N
     assert reached.on_network == set()
 
 
+@pytest.mark.parametrize(
+    ("domain", "data"),
+    [
+        # A broker with one device on it: the broker's address all the same.
+        ("mqtt", {CONF_HOST: "192.168.1.2"}),
+        # The server a stick on USB hangs on, the only device of its entry.
+        ("zwave_js", {CONF_URL: "ws://192.168.1.2:3000"}),
+        ("matter", {CONF_URL: "ws://192.168.1.2:5580/ws"}),
+    ],
+)
+async def test_a_server_address_is_not_its_only_device(
+    hass: HomeAssistant, domain: str, data: dict[str, str]
+) -> None:
+    """Only an integration about one device keeps that device's address.
+
+    A hub or a service keeps the address of what it talks to: a broker, or
+    a server with a stick on USB. Its one device is not on that address.
+    """
+    _device(hass, _entry(hass, domain, **data), "controller")
+
+    reached = await async_reached(hass, _model(hass))
+
+    assert reached.on_network == set()
+
+
 async def test_a_device_behind_a_hub_or_a_service_says_nothing(
     hass: HomeAssistant,
 ) -> None:

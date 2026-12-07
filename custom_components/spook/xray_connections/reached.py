@@ -8,8 +8,9 @@ Two facts, each from one source:
   stick is local too.
 - `on_network`: something says it has an address on this network. A MAC
   address or UPnP ID as its connection, or the address its integration
-  entry talks to, when that is a private address or a `.local` name and
-  the entry is about that one device. True or nothing, never false: no
+  entry talks to, when that is a private address or a `.local` name, the
+  integration says it is about a single device (`integration_type`), and
+  the entry has that one device. True or nothing, never false: no
   address says nothing.
 
 A vacuum reached through its maker's cloud, that UniFi sees on the Wi-Fi,
@@ -56,6 +57,9 @@ _ON_THE_NETWORK: Final = frozenset({dr.CONNECTION_NETWORK_MAC, dr.CONNECTION_UPN
 # Where an integration entry keeps the address of the device it talks to,
 # the same keys as network discovery's `network_devices`.
 _ADDRESS_KEYS: Final = (CONF_HOST, CONF_IP_ADDRESS, CONF_URL)
+# An integration about a single device, like a plug: its entry's address is
+# that device's (`manifest.json`, `integration_type`).
+_ABOUT_ONE_DEVICE: Final = "device"
 
 
 @dataclass(slots=True)
@@ -123,9 +127,11 @@ async def async_reached(hass: HomeAssistant, model: Model) -> Reached:
         and (registered := registry.async_get(device.id)) is not None
     ]
 
-    # An entry with an address is about one device when it has one that
-    # stands on its own: a single plug, a bridge with its lamps behind it.
-    # A broker's entry has many: its address is the broker's, not theirs.
+    # An entry's address is its device's only when the integration is about
+    # a single device, like a plug, and the entry has one that stands on
+    # its own. A hub or a service keeps the address of what it talks to: a
+    # broker, or a server with a stick on USB behind it. A hub that is on
+    # this network itself says so by its MAC address.
     standing_in = Counter(
         registered.config_entry_id
         for _device, registered in standing
@@ -134,12 +140,20 @@ async def async_reached(hass: HomeAssistant, model: Model) -> Reached:
 
     routers = {domain for domain, reader in READERS.items() if reader.router}
     domains = {device.integration for device, _registered in standing} - {None}
-    found = await async_get_integrations(hass, domains - routers)
+    found = {
+        domain: integration
+        for domain, integration in (await async_get_integrations(hass, domains)).items()
+        if not isinstance(integration, BaseException)
+    }
     reached_over = {
         domain: _REACHED_OVER[integration.iot_class]
         for domain, integration in found.items()
-        if not isinstance(integration, BaseException)
-        and integration.iot_class in _REACHED_OVER
+        if domain not in routers and integration.iot_class in _REACHED_OVER
+    }
+    about_one_device = {
+        domain
+        for domain, integration in found.items()
+        if integration.integration_type == _ABOUT_ONE_DEVICE
     }
 
     reached = Reached()
@@ -154,6 +168,7 @@ async def async_reached(hass: HomeAssistant, model: Model) -> Reached:
         )
         at_its_address = (
             entry is not None
+            and entry.domain in about_one_device
             and standing_in[entry.entry_id] == 1
             and _entry_on_this_network(entry)
         )
