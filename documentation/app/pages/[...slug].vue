@@ -35,6 +35,10 @@ if (!page.value) {
   });
 }
 
+// For a component in the Markdown that reads the page itself, like the
+// index on top of `/other-features`.
+provide(shownPageKey, page);
+
 // A link to a heading that moved to a page of its own lands on that page.
 // The anchor of a link never reaches the server, so the browser does this.
 if (import.meta.client) {

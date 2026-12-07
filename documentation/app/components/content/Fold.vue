@@ -12,15 +12,20 @@
  * fold opens it as well: `plugins/folds.client.ts` does that, for every
  * fold on the page at once, so it works before this part of the page has
  * woken up.
+ *
+ * `opens-with-heading` opens it when somebody arrives at the heading above
+ * it: on `/other-features`, a link to an entry opens how to use it.
  */
 defineProps<{
   label: string;
   icon?: string;
+  opensWithHeading?: boolean;
 }>();
 </script>
 
 <template>
   <details
+    :data-opens-with-heading="opensWithHeading || undefined"
     class="fold group/fold my-4 rounded-lg border border-default open:bg-elevated/30"
   >
     <summary

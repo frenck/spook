@@ -18,16 +18,18 @@
     },
     {
       "id": "intro",
-      "hash": "c2d21214d0777822",
-      "source": "3fc8d4f5d3d6ed2d",
+      "hash": "69866f84ce021346",
+      "source": "0fd4c9476384a496",
       "glossary": {
         "action": "azione",
+        "automation": "automazione",
+        "automation editor": "editor di automazione",
         "condition": "condizione",
         "integration": "integrazione",
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -41,8 +43,8 @@
     },
     {
       "id": "boo",
-      "hash": "7fc944affa18f46d",
-      "source": "875801d3a333e17b",
+      "hash": "c35dab73c8363641",
+      "source": "8006b3f2b5471a52",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Spook: Boo! 👻": "Spook: Bu! 👻",
@@ -65,12 +67,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "random-fail",
-      "hash": "9c3eb6692b5c6ef0",
-      "source": "d49981f04f8e807d",
+      "hash": "3d36ed10f6b2c0e8",
+      "source": "60656fbadbc9fc0b",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Spook: Random fail 👻": "Spook: Fallimento casuale 👻",
@@ -94,12 +96,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "3206ee64afa6ba8f",
-      "source": "9691330a1f5d59fd",
+      "hash": "4fb9fcc79449b121",
+      "source": "d345a2fab0ac7704",
       "glossary": {
         "If-then": "se-allora",
         "Add action": "Aggiungi azione",
@@ -139,7 +141,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers",
@@ -160,8 +162,8 @@
     },
     {
       "id": "automation-turned-off",
-      "hash": "bbb00d3e73fbfe4f",
-      "source": "8f82dee3e4b8a00c",
+      "hash": "a23d4af1069d42ad",
+      "source": "e1a172b22e0a7bf7",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -194,12 +196,12 @@
         "optional": "facoltativo"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "cron-schedule",
-      "hash": "484d25665c355e5d",
-      "source": "7e5ed2b588dcb5bb",
+      "hash": "5b469ee2a753a83f",
+      "source": "c8e4198078096850",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -229,12 +231,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "device-discovered",
-      "hash": "88d9e4321970dfc9",
-      "source": "10fd7cd427e54630",
+      "hash": "ca098714f08c28e5",
+      "source": "781ac1b5b42fc4b8",
       "glossary": {
         "Discovered": "Rilevato",
         "Settings": "Impostazioni",
@@ -262,12 +264,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-came-back",
-      "hash": "b61bc57564a19531",
-      "source": "e09278bc6c9b4a28",
+      "hash": "232acc0fc555627c",
+      "source": "4c0fb94e87322483",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -304,12 +306,12 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "device-added",
-      "hash": "28be046975e6023f",
-      "source": "130969d30663e9a6",
+      "hash": "bcee0f8a87f0fa36",
+      "source": "8f5762904b721e02",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -334,12 +336,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-fell-silent",
-      "hash": "fc1e57c5a0c0a15a",
-      "source": "6a49f82f2d2dfdde",
+      "hash": "ae839ec6f628a616",
+      "source": "8ba641925752e08b",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -375,12 +377,12 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-added",
-      "hash": "5bd6adf5f5b816c2",
-      "source": "eed545cbef464897",
+      "hash": "4b81a9a87b5a5403",
+      "source": "d91e0f0af531c7cf",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -405,12 +407,12 @@
         "newly added trigger": "nuova attivazione aggiunta"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "a5fec9db06fb1d01",
-      "source": "ccbb82b045005f71",
+      "hash": "120fb500c3739aea",
+      "source": "b7a45297f415bbfc",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -446,12 +448,12 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "position-reached",
-      "hash": "b709e5fc96ed1e24",
-      "source": "e908ab4ebd229d5d",
+      "hash": "617830a5d38a6cab",
+      "source": "470bb04e578fc0ce",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -486,12 +488,12 @@
         "integer": "intero"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-created",
-      "hash": "01cdbcd61d368725",
-      "source": "93a7e969a9f6dc73",
+      "hash": "9073783e4df890ba",
+      "source": "e67b3a2cee416219",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -526,12 +528,12 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-resolved",
-      "hash": "83a9b07cacae4b38",
-      "source": "0f1c3e8b1db5f05d",
+      "hash": "91609206514f80a7",
+      "source": "ba9297e63286d745",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -565,12 +567,12 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "target-temperature-reached",
-      "hash": "6684cd5b3ae70a7f",
-      "source": "189fbe28465c31a9",
+      "hash": "bc6ea3aeba286f9a",
+      "source": "9c663b823cdb9c3e",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -605,12 +607,12 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "update-installed",
-      "hash": "b6a6d661a493133b",
-      "source": "fb3b97beca45467e",
+      "hash": "bb4abeaab25b3c02",
+      "source": "af4b1ca9c733e6ad",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -640,12 +642,12 @@
         "newly added trigger": "nuova attivazione aggiunta"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "script-started",
-      "hash": "9ac1ebdc6b5273bc",
-      "source": "08390b083379f9e6",
+      "hash": "a3afe43fca6feeee",
+      "source": "fa817f1cfa267ca1",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -674,12 +676,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "b7f8e936f6a5694f",
-      "source": "83231aaae02eb7f5",
+      "hash": "cfbf7c19eccac598",
+      "source": "0e54aa47f76536d8",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -730,12 +732,12 @@
         "boolean": "booleano"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "user-added",
-      "hash": "5e1a983181d736c1",
-      "source": "459c5be8ba19b2ff",
+      "hash": "bf8e570ddc9dec64",
+      "source": "d4afb65b74907eae",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -758,12 +760,12 @@
         "newly added trigger": "nuova attivazione aggiunta"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-signed-in",
-      "hash": "7b80bbcdea8d3dec",
-      "source": "719b49a586c858a2",
+      "hash": "da89b0de9c7f0bdb",
+      "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -795,12 +797,12 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "all-of-these-happened",
-      "hash": "38322ffaaad01c16",
-      "source": "27e57dd10b4766a9",
+      "hash": "101e5fd6d3873731",
+      "source": "bb5e5026d9c936a5",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -836,12 +838,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "once-it-settles",
-      "hash": "e1b0de17d1f9fcea",
-      "source": "3a156d8ebcc539d3",
+      "hash": "4336aa582bd4bba1",
+      "source": "458f0962ecb1afed",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -876,12 +878,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers-in-order",
-      "hash": "d1dee130fe1dd272",
-      "source": "3ad12c838f606d16",
+      "hash": "6bb2bb152c8ef89d",
+      "source": "2cb04dba80e8f498",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -919,12 +921,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "a0a691a746713304",
-      "source": "00eea54e43f29c25",
+      "hash": "2ba3f57c51c10ae9",
+      "source": "7762e84ac7d602f1",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -958,12 +960,12 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "watchdog",
-      "hash": "7e3c32a484e0efc2",
-      "source": "4acf4996433405f8",
+      "hash": "9cfc2c37a4e4ef82",
+      "source": "0fd569a6a580299b",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -997,12 +999,12 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-will-not-settle",
-      "hash": "483a457c40e89743",
-      "source": "eee6bc4bc0b5f647",
+      "hash": "49d36bc275e27d29",
+      "source": "2bf60a4feeae5e65",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -1039,12 +1041,12 @@
         "integer": "intero"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "condition-turned-true",
-      "hash": "4ab815c150aaf9a0",
-      "source": "ecaf6dc45a716353",
+      "hash": "0a7e8f8913b6e29e",
+      "source": "c18b041736db8712",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -1081,7 +1083,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "conditions",
@@ -1104,8 +1106,8 @@
     },
     {
       "id": "triggered-by-a-user",
-      "hash": "0367b605982ba6d3",
-      "source": "ec52b35c9fcf1844",
+      "hash": "edbaf62559dc11ce",
+      "source": "d578d8210620a5fc",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1142,12 +1144,12 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "not-triggered-by-a-user",
-      "hash": "4ba7a48350a42642",
-      "source": "990158faced4ac9a",
+      "hash": "93e1ab8c1ddf4ef4",
+      "source": "d2b280519a61619d",
       "glossary": {
         "Not": "Non",
         "And if": "e se",
@@ -1171,12 +1173,12 @@
         "newly added condition": "nuova condizione aggiunta"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "46cde214a2d54f81",
-      "source": "6dd96bb7425e9628",
+      "hash": "52a4843a395ab2e8",
+      "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1207,12 +1209,12 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "cooldown",
-      "hash": "d3959d8fb0010672",
-      "source": "9736cec91697c310",
+      "hash": "1c6892b3179ceacd",
+      "source": "ed1e0ac421e483e2",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1242,12 +1244,12 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "chance",
-      "hash": "70c8ffa17e59326a",
-      "source": "3d8dfc3eda3c462a",
+      "hash": "3b97981b81ec3eaa",
+      "source": "58ffedf4cd4b29d3",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1276,12 +1278,12 @@
         "float": "decimale"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggered-by-an-automation",
-      "hash": "96ca19831637ee0b",
-      "source": "8aa4f354f9433844",
+      "hash": "42b6ff8ddd46705e",
+      "source": "29af4bfea0106d02",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1317,12 +1319,12 @@
         "mapping": "mappatura"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "bf1e63e951c2bdfc",
-      "source": "b5a4172c38414b9f",
+      "hash": "f0e1cf89042e4347",
+      "source": "270105b404fdde44",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1362,12 +1364,12 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "temperature-at-its-target",
-      "hash": "86ed27fa5c602999",
-      "source": "cf27a2e4734ed08e",
+      "hash": "ee32a95aff171877",
+      "source": "27a9ddf909b4fd13",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1405,12 +1407,12 @@
         "float": "decimale"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "run-allowance-left",
-      "hash": "2bba0bb98f3d6f4f",
-      "source": "093dfcc323ab03a7",
+      "hash": "395dcc498868c4c3",
+      "source": "bc77261267a6e8ab",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1444,12 +1446,12 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-is-available",
-      "hash": "0cf6932c93c94d19",
-      "source": "59063fb9637d8350",
+      "hash": "82f6a0dfd52411db",
+      "source": "a2a18fd330197a4b",
       "glossary": {
         "Not": "Non",
         "And if": "e se",
@@ -1487,7 +1489,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     }
   ]
 }

@@ -18,16 +18,18 @@
     },
     {
       "id": "intro",
-      "hash": "a4b88dec3d92674a",
-      "source": "3fc8d4f5d3d6ed2d",
+      "hash": "93b5b5678e045626",
+      "source": "0fd4c9476384a496",
       "glossary": {
         "action": "アクション",
+        "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
         "condition": "条件",
         "integration": "統合",
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -41,8 +43,8 @@
     },
     {
       "id": "boo",
-      "hash": "a8c33c71dee048cc",
-      "source": "875801d3a333e17b",
+      "hash": "0d4f91bb5aefcee5",
+      "source": "8006b3f2b5471a52",
       "glossary": {
         "Add action": "アクションを追加",
         "Spook: Boo! 👻": "Spook: ばあ！ 👻",
@@ -65,12 +67,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "random-fail",
-      "hash": "0d4fa87828401944",
-      "source": "d49981f04f8e807d",
+      "hash": "acc65af4c71eb2ee",
+      "source": "60656fbadbc9fc0b",
       "glossary": {
         "Add action": "アクションを追加",
         "Spook: Random fail 👻": "Spook: ランダムに失敗 👻",
@@ -94,12 +96,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "03fd955685781779",
-      "source": "9691330a1f5d59fd",
+      "hash": "dc4a6085d2b32a6a",
+      "source": "d345a2fab0ac7704",
       "glossary": {
         "If-then": "条件分岐",
         "Add action": "アクションを追加",
@@ -139,7 +141,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers",
@@ -160,8 +162,8 @@
     },
     {
       "id": "automation-turned-off",
-      "hash": "4664f278b880b6cf",
-      "source": "8f82dee3e4b8a00c",
+      "hash": "9a2e21f88f2913bd",
+      "source": "e1a172b22e0a7bf7",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -195,12 +197,12 @@
         "optional": "任意"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "cron-schedule",
-      "hash": "a3a5032b6aec9be7",
-      "source": "7e5ed2b588dcb5bb",
+      "hash": "85235623a7d61ac4",
+      "source": "c8e4198078096850",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -231,12 +233,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "device-discovered",
-      "hash": "b47e89f74a2ca9b2",
-      "source": "10fd7cd427e54630",
+      "hash": "380cb5146f619870",
+      "source": "781ac1b5b42fc4b8",
       "glossary": {
         "Discovered": "発見",
         "Settings": "設定",
@@ -264,12 +266,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-came-back",
-      "hash": "56fc1eb8a105c075",
-      "source": "e09278bc6c9b4a28",
+      "hash": "4106e7351a1738a8",
+      "source": "4c0fb94e87322483",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -306,12 +308,12 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "device-added",
-      "hash": "c4d6b4514b2cb854",
-      "source": "130969d30663e9a6",
+      "hash": "b1477011fb7c77c7",
+      "source": "8f5762904b721e02",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -336,12 +338,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-fell-silent",
-      "hash": "66bd05f9042f19a9",
-      "source": "6a49f82f2d2dfdde",
+      "hash": "e23e120bdc51a280",
+      "source": "8ba641925752e08b",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -377,12 +379,12 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-added",
-      "hash": "d41af10ed4b266c4",
-      "source": "eed545cbef464897",
+      "hash": "be3f977152a8915e",
+      "source": "d91e0f0af531c7cf",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -408,12 +410,12 @@
         "newly added trigger": "新しく追加されたトリガー"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "930b7af1b9ed7b89",
-      "source": "ccbb82b045005f71",
+      "hash": "9ce3ae00859e2371",
+      "source": "b7a45297f415bbfc",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -449,12 +451,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "position-reached",
-      "hash": "9fc3a8e510a63aef",
-      "source": "e908ab4ebd229d5d",
+      "hash": "9287d74cb0a305f2",
+      "source": "470bb04e578fc0ce",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -489,12 +491,12 @@
         "integer": "整数"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-created",
-      "hash": "a770713eae3f8a2f",
-      "source": "93a7e969a9f6dc73",
+      "hash": "45f4e4869c864407",
+      "source": "e67b3a2cee416219",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -529,12 +531,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-resolved",
-      "hash": "2658b7469c521a94",
-      "source": "0f1c3e8b1db5f05d",
+      "hash": "9c9e61664f9d7677",
+      "source": "ba9297e63286d745",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -568,12 +570,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "target-temperature-reached",
-      "hash": "97d75ae28db8f104",
-      "source": "189fbe28465c31a9",
+      "hash": "47b1d78c73bd96f6",
+      "source": "9c663b823cdb9c3e",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -607,12 +609,12 @@
         "float": "浮動小数点数"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "update-installed",
-      "hash": "12cc215b25e45dcb",
-      "source": "fb3b97beca45467e",
+      "hash": "b612e006a76ae6d1",
+      "source": "af4b1ca9c733e6ad",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -642,12 +644,12 @@
         "newly added trigger": "新しく追加されたトリガー"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "script-started",
-      "hash": "53e7f837e6ce094c",
-      "source": "08390b083379f9e6",
+      "hash": "a4481ba46d50b8eb",
+      "source": "fa817f1cfa267ca1",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -676,12 +678,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "f46f3c459c7ce852",
-      "source": "83231aaae02eb7f5",
+      "hash": "7a2c3ec8babf2439",
+      "source": "0e54aa47f76536d8",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -732,12 +734,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "user-added",
-      "hash": "f18a892ffd824051",
-      "source": "459c5be8ba19b2ff",
+      "hash": "0103513751fdd95c",
+      "source": "d4afb65b74907eae",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -761,12 +763,12 @@
         "newly added trigger": "新しく追加されたトリガー"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-signed-in",
-      "hash": "49b5c9c4d4c267ee",
-      "source": "719b49a586c858a2",
+      "hash": "18bec8695d596844",
+      "source": "34cc69c058db00f7",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -800,12 +802,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "all-of-these-happened",
-      "hash": "1f1f5754a883d1aa",
-      "source": "27e57dd10b4766a9",
+      "hash": "754415646c3ec992",
+      "source": "bb5e5026d9c936a5",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -842,12 +844,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "once-it-settles",
-      "hash": "f746e51a5cedeedb",
-      "source": "3a156d8ebcc539d3",
+      "hash": "8eff47130a7b66ab",
+      "source": "458f0962ecb1afed",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -882,12 +884,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers-in-order",
-      "hash": "2d5c218212b3e178",
-      "source": "3ad12c838f606d16",
+      "hash": "69b3a2d3c297b619",
+      "source": "2cb04dba80e8f498",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -926,12 +928,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "7d6dfc59b88e06da",
-      "source": "00eea54e43f29c25",
+      "hash": "757a559bcd55eb4a",
+      "source": "7762e84ac7d602f1",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -966,12 +968,12 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "watchdog",
-      "hash": "2843b546fb3e6a8c",
-      "source": "4acf4996433405f8",
+      "hash": "d182ad1dfb73d760",
+      "source": "0fd569a6a580299b",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -1006,12 +1008,12 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-will-not-settle",
-      "hash": "09fe24cf2d7f67da",
-      "source": "eee6bc4bc0b5f647",
+      "hash": "6fefc93e090cacb6",
+      "source": "2bf60a4feeae5e65",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -1048,12 +1050,12 @@
         "integer": "整数"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "condition-turned-true",
-      "hash": "cd2d7baeecf64244",
-      "source": "ecaf6dc45a716353",
+      "hash": "621d8448ea6e8b35",
+      "source": "c18b041736db8712",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -1091,7 +1093,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "conditions",
@@ -1114,8 +1116,8 @@
     },
     {
       "id": "triggered-by-a-user",
-      "hash": "0d945647dbc2ba79",
-      "source": "ec52b35c9fcf1844",
+      "hash": "361881231ce53d8d",
+      "source": "d578d8210620a5fc",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1153,12 +1155,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "not-triggered-by-a-user",
-      "hash": "f139838d30558739",
-      "source": "990158faced4ac9a",
+      "hash": "c7ef3cd751d128f5",
+      "source": "d2b280519a61619d",
       "glossary": {
         "Not": "Not",
         "And if": "条件（And if）",
@@ -1183,12 +1185,12 @@
         "newly added condition": "新しく追加された条件"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "cbfe67274659c913",
-      "source": "6dd96bb7425e9628",
+      "hash": "e23d9070c0136adc",
+      "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1220,12 +1222,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "cooldown",
-      "hash": "2133992a78013c18",
-      "source": "9736cec91697c310",
+      "hash": "ba2674ed25364252",
+      "source": "ed1e0ac421e483e2",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1254,12 +1256,12 @@
         "newly added condition": "新しく追加された条件"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "chance",
-      "hash": "d26234812339a7f8",
-      "source": "3d8dfc3eda3c462a",
+      "hash": "020883fe06e28c0c",
+      "source": "58ffedf4cd4b29d3",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1288,12 +1290,12 @@
         "float": "浮動小数点数"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggered-by-an-automation",
-      "hash": "7c6da654eb0a0f4b",
-      "source": "8aa4f354f9433844",
+      "hash": "05cca3b90784956f",
+      "source": "29af4bfea0106d02",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1330,12 +1332,12 @@
         "mapping": "マッピング"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "d97f95e696271e67",
-      "source": "b5a4172c38414b9f",
+      "hash": "2ea0cb9d462cee95",
+      "source": "270105b404fdde44",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1375,12 +1377,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "temperature-at-its-target",
-      "hash": "8809ec98b6374abf",
-      "source": "cf27a2e4734ed08e",
+      "hash": "cc02f441ee4f46a9",
+      "source": "27a9ddf909b4fd13",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1418,12 +1420,12 @@
         "float": "浮動小数点数"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "run-allowance-left",
-      "hash": "41f683c891a34340",
-      "source": "093dfcc323ab03a7",
+      "hash": "e79fa1ce5214b730",
+      "source": "bc77261267a6e8ab",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1456,12 +1458,12 @@
         "integer": "整数"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-is-available",
-      "hash": "2f5e8da69541401a",
-      "source": "59063fb9637d8350",
+      "hash": "a3c84953c1077235",
+      "source": "a2a18fd330197a4b",
       "glossary": {
         "Not": "Not",
         "And if": "条件（And if）",
@@ -1499,7 +1501,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     }
   ]
 }

@@ -18,16 +18,18 @@
     },
     {
       "id": "intro",
-      "hash": "3bef676e63653470",
-      "source": "3fc8d4f5d3d6ed2d",
+      "hash": "ff0e2c880e6663dc",
+      "source": "0fd4c9476384a496",
       "glossary": {
         "action": "ação",
+        "automation": "automação",
+        "automation editor": "editor de automação",
         "condition": "condição",
         "integration": "integração",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -41,8 +43,8 @@
     },
     {
       "id": "boo",
-      "hash": "b5a5d854d9f172e6",
-      "source": "875801d3a333e17b",
+      "hash": "7b4af9e513414fd2",
+      "source": "8006b3f2b5471a52",
       "glossary": {
         "Add action": "Adicionar ação",
         "Spook: Boo! 👻": "Spook: Bu! 👻",
@@ -54,12 +56,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "random-fail",
-      "hash": "3ddc66e3c7651db8",
-      "source": "d49981f04f8e807d",
+      "hash": "81b05a27535aee18",
+      "source": "60656fbadbc9fc0b",
       "glossary": {
         "Add action": "Adicionar ação",
         "Spook: Random fail 👻": "Spook: Falha aleatória 👻",
@@ -72,12 +74,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "ef6d1b7d0cf9d674",
-      "source": "9691330a1f5d59fd",
+      "hash": "b476229335dd0d67",
+      "source": "d345a2fab0ac7704",
       "glossary": {
         "If-then": "Se-então",
         "Add action": "Adicionar ação",
@@ -102,7 +104,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers",
@@ -123,8 +125,8 @@
     },
     {
       "id": "automation-turned-off",
-      "hash": "752b6161e7cac862",
-      "source": "8f82dee3e4b8a00c",
+      "hash": "d05c32957e36ba61",
+      "source": "e1a172b22e0a7bf7",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -149,12 +151,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "cron-schedule",
-      "hash": "86db5e9bd1d4e8fa",
-      "source": "7e5ed2b588dcb5bb",
+      "hash": "24e6addd8e380ba5",
+      "source": "c8e4198078096850",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -174,12 +176,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "device-discovered",
-      "hash": "b3f460003620cfe0",
-      "source": "10fd7cd427e54630",
+      "hash": "73dfb859c6a714c4",
+      "source": "781ac1b5b42fc4b8",
       "glossary": {
         "Discovered": "Descoberto",
         "Settings": "Configurações",
@@ -199,12 +201,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-came-back",
-      "hash": "43559ded88d6fc13",
-      "source": "e09278bc6c9b4a28",
+      "hash": "4e937a30c7fc377a",
+      "source": "4c0fb94e87322483",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -232,12 +234,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "device-added",
-      "hash": "4f26de746ce8234f",
-      "source": "130969d30663e9a6",
+      "hash": "7c5efd10e1aba4b4",
+      "source": "8f5762904b721e02",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -254,12 +256,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-fell-silent",
-      "hash": "fff0f74a9618a907",
-      "source": "6a49f82f2d2dfdde",
+      "hash": "7dd6de3c201c68fb",
+      "source": "8ba641925752e08b",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -286,12 +288,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-added",
-      "hash": "39318b95d16a0bf1",
-      "source": "eed545cbef464897",
+      "hash": "e70d69f6ac845f92",
+      "source": "d91e0f0af531c7cf",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -310,12 +312,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "666572c7b8f5e26f",
-      "source": "ccbb82b045005f71",
+      "hash": "57f36037a2e31cf0",
+      "source": "b7a45297f415bbfc",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -340,12 +342,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "position-reached",
-      "hash": "df176c93722a2ee0",
-      "source": "e908ab4ebd229d5d",
+      "hash": "ae9a7f794f86b607",
+      "source": "470bb04e578fc0ce",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -370,12 +372,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-created",
-      "hash": "1e3626a3c2d61b6f",
-      "source": "93a7e969a9f6dc73",
+      "hash": "74cdf15edbdf68c7",
+      "source": "e67b3a2cee416219",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -400,12 +402,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-resolved",
-      "hash": "6cea91f8e09ba7af",
-      "source": "0f1c3e8b1db5f05d",
+      "hash": "e292be9eb86c6783",
+      "source": "ba9297e63286d745",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -428,12 +430,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "target-temperature-reached",
-      "hash": "1a4b375e932b3c30",
-      "source": "189fbe28465c31a9",
+      "hash": "403fb28dd6a6da7b",
+      "source": "9c663b823cdb9c3e",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -456,12 +458,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "update-installed",
-      "hash": "e2311b072010c22f",
-      "source": "fb3b97beca45467e",
+      "hash": "d7ae59642b3b08d4",
+      "source": "af4b1ca9c733e6ad",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -484,12 +486,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "script-started",
-      "hash": "23376f0759783a75",
-      "source": "08390b083379f9e6",
+      "hash": "b17e97a3f442ced8",
+      "source": "fa817f1cfa267ca1",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -510,12 +512,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "6d4fb6ba934e9fd8",
-      "source": "83231aaae02eb7f5",
+      "hash": "6024e89de58aa6bb",
+      "source": "0e54aa47f76536d8",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -554,12 +556,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "user-added",
-      "hash": "c629f1f941870308",
-      "source": "459c5be8ba19b2ff",
+      "hash": "73408815faffc5e6",
+      "source": "d4afb65b74907eae",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -575,12 +577,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-signed-in",
-      "hash": "a9f3425b0e5f43bc",
-      "source": "719b49a586c858a2",
+      "hash": "7b3740d9de3956be",
+      "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -601,12 +603,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "all-of-these-happened",
-      "hash": "48592c168b564160",
-      "source": "27e57dd10b4766a9",
+      "hash": "2f9a81553574310f",
+      "source": "bb5e5026d9c936a5",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -632,12 +634,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "once-it-settles",
-      "hash": "853c697f94c80be5",
-      "source": "3a156d8ebcc539d3",
+      "hash": "10df70142513c87c",
+      "source": "458f0962ecb1afed",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -662,12 +664,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggers-in-order",
-      "hash": "47d65385a058a934",
-      "source": "3ad12c838f606d16",
+      "hash": "cac337205b70d3ea",
+      "source": "2cb04dba80e8f498",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -695,12 +697,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "c3865ca0c3123179",
-      "source": "00eea54e43f29c25",
+      "hash": "71fc20acaf3f86f3",
+      "source": "7762e84ac7d602f1",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -725,12 +727,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "watchdog",
-      "hash": "1ef0f19b8b49641d",
-      "source": "4acf4996433405f8",
+      "hash": "004ee0b2d0c0cf90",
+      "source": "0fd569a6a580299b",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -756,12 +758,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-will-not-settle",
-      "hash": "4291d1f7165d477f",
-      "source": "eee6bc4bc0b5f647",
+      "hash": "d380ec7658332315",
+      "source": "2bf60a4feeae5e65",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -788,12 +790,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "condition-turned-true",
-      "hash": "b4cf606ba951f4de",
-      "source": "ecaf6dc45a716353",
+      "hash": "f09c6a57b1c158c6",
+      "source": "c18b041736db8712",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -819,7 +821,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-07"
     },
     {
       "id": "conditions",
@@ -842,8 +844,8 @@
     },
     {
       "id": "triggered-by-a-user",
-      "hash": "05acb9bd896afc5e",
-      "source": "ec52b35c9fcf1844",
+      "hash": "40ff537481dc0f5d",
+      "source": "d578d8210620a5fc",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -869,12 +871,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "not-triggered-by-a-user",
-      "hash": "0206620144f4e30b",
-      "source": "990158faced4ac9a",
+      "hash": "38742f300d107c45",
+      "source": "d2b280519a61619d",
       "glossary": {
         "Not": "Não",
         "And if": "E se",
@@ -892,12 +894,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "6b00743916f82dad",
-      "source": "6dd96bb7425e9628",
+      "hash": "63029bf45cd2027a",
+      "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -917,12 +919,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "id": "cooldown",
-      "hash": "91cbb18e0fd0c181",
-      "source": "9736cec91697c310",
+      "hash": "7b490a8dc509367f",
+      "source": "ed1e0ac421e483e2",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -943,12 +945,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "chance",
-      "hash": "966021c5bfbed91c",
-      "source": "3d8dfc3eda3c462a",
+      "hash": "d17fb9730ed28a03",
+      "source": "58ffedf4cd4b29d3",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -968,12 +970,12 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "triggered-by-an-automation",
-      "hash": "d4f0bcff8d1fc0c1",
-      "source": "8aa4f354f9433844",
+      "hash": "92c24f653d4cf8fe",
+      "source": "29af4bfea0106d02",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -997,12 +999,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "cd8cf834d9108017",
-      "source": "b5a4172c38414b9f",
+      "hash": "8dea0f3daaf496ca",
+      "source": "270105b404fdde44",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1031,12 +1033,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "temperature-at-its-target",
-      "hash": "92b41bd34dced2ba",
-      "source": "cf27a2e4734ed08e",
+      "hash": "bf413b26105bf506",
+      "source": "27a9ddf909b4fd13",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1063,12 +1065,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "run-allowance-left",
-      "hash": "14f1e01ab674f3b9",
-      "source": "093dfcc323ab03a7",
+      "hash": "7dfe2e62706c5c59",
+      "source": "bc77261267a6e8ab",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1091,12 +1093,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "entity-is-available",
-      "hash": "0d0ead3cbcd7aff8",
-      "source": "59063fb9637d8350",
+      "hash": "23d0cd1672d59f8f",
+      "source": "a2a18fd330197a4b",
       "glossary": {
         "Not": "Não",
         "And if": "E se",
@@ -1124,7 +1126,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     }
   ]
 }
