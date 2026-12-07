@@ -559,6 +559,40 @@ describe("one automation or script opened from a repair", () => {
     }
   });
 
+  it("keeps the repair and the way back to it when the automation is not there", async () => {
+    const fake = home("not_found");
+    fake.state.xrayProblems = withGone().state.xrayProblems;
+    const { wrapper } = await mountPanel(fake.hass, `${PAGE}&repair=${KEY}`);
+    await flushPromises();
+
+    const missing = wrapper.find("[data-xray-missing]");
+    expect(missing.exists()).toBe(true);
+    expect(
+      missing.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${KEY}`);
+  });
+
+  it("says a failed repair read when the automation is not there, and tries again", async () => {
+    const fake = home("not_found");
+    fake.state.xrayProblems = withGone().state.xrayProblems;
+    fake.state.refuseXrayProblems = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(fake.hass, `${PAGE}&repair=${KEY}`);
+    await flushPromises();
+
+    const failed = wrapper.find(
+      "[data-xray-missing] [data-xray-from-repair-problem]",
+    );
+    expect(failed.exists()).toBe(true);
+
+    fake.state.refuseXrayProblems = undefined;
+    await failed.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(
+      wrapper.find("[data-xray-missing] [data-xray-from-repair]").exists(),
+    ).toBe(true);
+  });
+
   it("says what is gone once: in What is gone, not again under Not in the house", async () => {
     const { hass } = withGone();
     const { wrapper } = await mountPanel(hass, `${PAGE}&repair=${KEY}`);
