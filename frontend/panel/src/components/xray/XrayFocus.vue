@@ -20,6 +20,7 @@ import { useXrayEnergy } from "../../composables/xray-energy";
 import { onOrBehind } from "../../xray-connections-answer";
 import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayFocus } from "../../composables/xray-focus";
+import { useFromRepair } from "../../composables/xray-from-repair";
 import { entityIcon } from "../../xray-area-icons";
 import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
 import {
@@ -32,6 +33,9 @@ import { readRoute } from "../../xray-route";
 import SpookGhost from "../SpookGhost.vue";
 import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
 import XrayFocusEnergy from "./XrayFocusEnergy.vue";
+import XrayFromRepair from "./XrayFromRepair.vue";
+import XrayFromRepairSide from "./XrayFromRepairSide.vue";
+import XrayFocusLook from "./XrayFocusLook.vue";
 import XrayFocusEnergyProblem from "./XrayFocusEnergyProblem.vue";
 import XrayFocusBar from "./XrayFocusBar.vue";
 import XrayFocusSide from "./XrayFocusSide.vue";
@@ -93,12 +97,37 @@ const when = (at: string) => momentWords(at, hass.value);
 
 const asked = computed(() => ("device_id" in props.on ? "device" : "entity"));
 
+// Opened from a repair: which one, and what it says is gone.
+const { repair: fromRepair } = useFromRepair();
+
 // A device offers the lenses that have a page for one; any other in the
 // address shows its walk home, Rooms, the way a room does.
 const deviceLens = useXrayPageLens("device");
 const usesHere = computed(
   () => asked.value === "device" && deviceLens.value === "who_uses",
 );
+
+// What wants a look about the device, under Problems only: Rooms pays
+// nothing for it. Read the way Rooms draws it: a twin as the device that
+// stands for it, in the room that one is drawn in.
+const lookAt = computed(() => {
+  const overview = view.value?.overview;
+  if (deviceLens.value !== "problems") {
+    return undefined;
+  }
+  const id = focus.value?.device?.id;
+  if (!overview || !id) {
+    return undefined;
+  }
+  const row = overview.devices.find((device) => device.id === id);
+  if (!row) {
+    return undefined;
+  }
+  const leader = row.twin_of ?? row.id;
+  const area =
+    overview.areas.find((each) => each.devices.includes(leader))?.id ?? null;
+  return { leader, area };
+});
 
 // What measures power and energy, in every lens: its power has a block of
 // its own. Without an answer that block is not there; the rest of the page
@@ -349,6 +378,7 @@ const behindLabel = (stop: FocusStop) =>
             :title="title"
             :lens="asked === 'device' ? deviceLens : undefined"
           />
+          <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
 
           <template v-if="read.picked">
             <XrayRoute
@@ -684,7 +714,17 @@ const behindLabel = (stop: FocusStop) =>
         :network-failed="networkProblem === 'failed'"
         :network-retrying="networkRetrying"
         @network-retry="networkRetry"
-      />
+      >
+        <template #look>
+          <XrayFocusLook
+            v-if="lookAt"
+            :key="`${lookAt.leader}:${lookAt.area}`"
+            :leader="lookAt.leader"
+            :area="lookAt.area"
+          />
+          <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
+        </template>
+      </XrayFocusSide>
     </div>
   </div>
 </template>

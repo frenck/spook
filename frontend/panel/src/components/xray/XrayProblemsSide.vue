@@ -15,6 +15,7 @@ import type {
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
+import { repairKey } from "../../composables/xray-from-repair";
 import { keptQuery } from "../../composables/xray-lens";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { momentWords } from "../../xray-focus-words";
@@ -27,12 +28,15 @@ import {
   sortedDevices,
   type LookFilter,
 } from "../../xray-problems";
+import XrayFromRepairSide from "./XrayFromRepairSide.vue";
 
 const props = defineProps<{
   problems: XrayProblems;
   overview: XrayOverview;
   /** Only one kind, like the house shows under the filter. */
   filter?: LookFilter;
+  /** The repair the page was opened from. */
+  fromRepair?: XrayProblemRepair;
 }>();
 defineSlots<{ legend?: () => unknown }>();
 const t = useStrings();
@@ -107,6 +111,10 @@ const notInHouse = computed(
   () => new Set(props.problems.not_in_house.flatMap((group) => group.repairs)),
 );
 
+// The repair the page was opened from: first, and marked.
+const cameFrom = computed(() =>
+  props.fromRepair ? repairKey(props.fromRepair) : null,
+);
 const repairs = computed(() =>
   Object.entries(props.problems.repairs)
     .filter(([key]) => !notInHouse.value.has(key))
@@ -116,7 +124,12 @@ const repairs = computed(() =>
       title: repairTitle(hass.value, repair),
       by: repairBy(hass.value, repair, t),
       where: whereOf(repair),
-    })),
+    }))
+    .sort(
+      (one, other) =>
+        Number(other.key === cameFrom.value) -
+        Number(one.key === cameFrom.value),
+    ),
 );
 
 const outside = computed(() =>
@@ -169,6 +182,8 @@ const openRepairs = (event: MouseEvent) => {
         }}
       </p>
     </div>
+
+    <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
 
     <slot name="legend" />
 
@@ -256,6 +271,7 @@ const openRepairs = (event: MouseEvent) => {
           <a
             :href="REPAIRS_PATH"
             class="xray-look-row"
+            :data-came-from="item.key === cameFrom || undefined"
             data-xray-look-repair
             @click="openRepairs"
           >
@@ -268,6 +284,14 @@ const openRepairs = (event: MouseEvent) => {
               <b class="block text-sm font-semibold text-highlighted">
                 {{ item.title }}
               </b>
+              <span
+                v-if="item.key === cameFrom"
+                class="xray-came-from-note"
+                data-xray-came-from-note
+              >
+                <UIcon name="i-mdi-map-marker" class="size-3.5" />
+                {{ t("xray.from_repair.this_one") }}
+              </span>
               <span class="block text-sm text-muted">
                 {{ item.by
                 }}<template v-if="item.where">. {{ item.where }}</template
@@ -317,7 +341,7 @@ const openRepairs = (event: MouseEvent) => {
     </section>
 
     <p
-      v-if="!nothing"
+      v-if="!nothing && !fromRepair"
       class="rounded-lg border border-dashed border-default p-3 text-sm text-muted"
     >
       <b class="text-default">{{ t("xray.look.side.only_show") }}</b>

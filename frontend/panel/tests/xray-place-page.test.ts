@@ -3,7 +3,12 @@ import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayReach } from "@spook/shared/websocket/xray-reach";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import {
+  homeAssistant,
+  mountPanel,
+  problemsAnswer,
+  xrayOverview,
+} from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -474,5 +479,112 @@ describe("one automation or script under the Who uses it lens", () => {
     expect(list.wrapper.find("[data-xray-place-side-outside]").exists()).toBe(
       false,
     );
+  });
+});
+
+describe("one automation or script opened from a repair", () => {
+  const KEY = "spook.automation_unknown_entity_references_automation.goodnight";
+
+  /** Goodnight starts on a light that is gone, and Spook said so. */
+  const withGone = () => {
+    const reach = answer();
+    reach.entities = [
+      {
+        entity_id: "light.gone",
+        device: null,
+        area: null,
+        known: false,
+        roles: ["starts"],
+      },
+    ];
+    const fake = home(reach);
+    fake.state.xrayProblems = problemsAnswer({
+      repairs: {
+        [KEY]: {
+          domain: "spook",
+          issue_id: KEY.slice("spook.".length),
+          spook: true,
+          issue_domain: "automation",
+          severity: "warning",
+          translation_key: null,
+          placeholders: {},
+          created: "2026-12-07T07:00:00Z",
+          placed_by: null,
+          owner: { kind: "entity", id: "automation.goodnight" },
+          names: [],
+          gone: ["light.gone"],
+          devices: [],
+          areas: [],
+          floors: [],
+          link: "/config/repairs",
+        },
+      },
+    });
+    return fake;
+  };
+
+  it("says what is gone once: in What is gone, not again under Not in the house", async () => {
+    const { hass } = withGone();
+    const { wrapper } = await mountPanel(hass, `${PAGE}&repair=${KEY}`);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+    expect(
+      wrapper.find('[data-xray-from-repair-gone="light.gone"]').exists(),
+    ).toBe(true);
+    expect(wrapper.find('[data-xray-place-entity="light.gone"]').exists()).toBe(
+      false,
+    );
+  });
+
+  it("marks the part of the strip that names it in a word, and the legend says so", async () => {
+    const { hass } = withGone();
+    const { wrapper } = await mountPanel(hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    const when = wrapper.find('[data-xray-place-part="when"]');
+    expect(when.find("[data-xray-place-part-gone]").text()).toContain(
+      'xray.from_repair.strip_gone {"count":1}',
+    );
+    expect(wrapper.text()).toContain("xray.from_repair.legend_gone");
+  });
+
+  it("says the repair it came from when the address gains it, on the page already open", async () => {
+    const fake = withGone();
+    const { wrapper, router } = await mountPanel(fake.hass, PICTURE);
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+    // No repair to come from: Problems is not asked.
+    expect(
+      fake.callWS.mock.calls.some(
+        ([message]) => message.type === "spook/xray/problems",
+      ),
+    ).toBe(false);
+
+    await router.push(`${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-place-part-gone]").exists()).toBe(true);
+
+    await router.back();
+    await flushPromises();
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+  });
+
+  it("stays as it was without a repair to come from", async () => {
+    const { hass } = withGone();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-from-repair-side]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-place-part-gone]").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("xray.from_repair.legend_gone");
+    wrapper.unmount();
+
+    const list = await mountPanel(hass, PAGE);
+    await flushPromises();
+    expect(
+      list.wrapper.find('[data-xray-place-entity="light.gone"]').exists(),
+    ).toBe(true);
   });
 });

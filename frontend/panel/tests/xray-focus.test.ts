@@ -46,7 +46,12 @@ import {
   walkSummary,
   type FocusNames,
 } from "../src/xray-focus-words";
-import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import {
+  homeAssistant,
+  mountPanel,
+  problemsAnswer,
+  xrayOverview,
+} from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -2925,5 +2930,169 @@ describe("a device nothing in Home Assistant connects through", () => {
     expect(aloneSentence(passing, undefined, t)).toBe(
       "xray.focus.side.alone_passes_on",
     );
+  });
+});
+
+describe("the page of a device under Problems", () => {
+  const overviewDevice = (
+    id: string,
+    overrides: Partial<XrayDevice> = {},
+  ): XrayDevice => ({
+    id,
+    name: id,
+    kind: "device",
+    integration: "zha",
+    hub: null,
+    part_of: null,
+    same_as: [],
+    state: "ok",
+    battery: null,
+    domain: null,
+    integration_name: null,
+    battery_low: false,
+    area_inherited: false,
+    twin_of: null,
+    ...overrides,
+  });
+
+  const REPAIR = "spook.automation_unknown_device_references_automation.hall";
+
+  /**
+   * The climate sensor is a twin of the sensor that leads it, in the living
+   * room. Problems says the leader is not reachable, and names it in a repair.
+   */
+  const withLook = () => {
+    const fake = withFocus(climate);
+    fake.state.xray = xrayOverview({
+      areas: [
+        {
+          id: "living",
+          name: "Living room",
+          floor: null,
+          icon: null,
+          devices: ["leader"],
+        },
+      ],
+      devices: [
+        overviewDevice("leader"),
+        overviewDevice("climate", { twin_of: "leader" }),
+      ],
+    });
+    fake.state.xrayProblems = problemsAnswer({
+      devices: {
+        leader: {
+          name: "Climate sensor",
+          area: "living",
+          mark: "unreachable",
+          unreachable: { at: "2026-12-07T07:20:00Z", exact: true },
+          low: null,
+          on_battery: false,
+          repairs: [REPAIR],
+        },
+      },
+      repairs: {
+        [REPAIR]: {
+          domain: "spook",
+          issue_id: REPAIR.slice("spook.".length),
+          spook: true,
+          issue_domain: "automation",
+          severity: "warning",
+          translation_key: null,
+          placeholders: {},
+          created: "2026-12-07T07:00:00Z",
+          placed_by: "named",
+          owner: { kind: "entity", id: "automation.hall" },
+          names: ["leader"],
+          gone: [],
+          devices: ["leader"],
+          areas: ["living"],
+          floors: [],
+          link: "/config/repairs",
+        },
+      },
+    });
+    return fake;
+  };
+
+  const problemAsks = (fake: ReturnType<typeof withLook>) =>
+    fake.callWS.mock.calls.filter(
+      ([message]) => message.type === "spook/xray/problems",
+    );
+
+  it("says what wants a look about it, read as its leader, with the repairs that name it", async () => {
+    const fake = withLook();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/device/climate?lens=problems",
+    );
+
+    const look = wrapper.find("[data-xray-focus-look]");
+    expect(
+      look
+        .find("[data-xray-focus-look-device]")
+        .attributes("data-xray-focus-look-device"),
+    ).toBe("unreachable");
+    expect(look.find("[data-xray-focus-look-repair]").attributes("href")).toBe(
+      "/config/repairs",
+    );
+    expect(problemAsks(fake)[0]?.[0]).toEqual({
+      type: "spook/xray/problems",
+      area_id: "living",
+    });
+    // The page stays under Problems.
+    expect(
+      wrapper.find("[data-xray-lens=problems]").attributes("aria-current"),
+    ).toBe("page");
+  });
+
+  it("asks Problems nothing under Rooms", async () => {
+    const fake = withLook();
+    const { wrapper } = await mountPanel(fake.hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-focus-look]").exists()).toBe(false);
+    expect(problemAsks(fake)).toHaveLength(0);
+  });
+
+  it("asks again on a tick of the repairs, and says the repair it came from", async () => {
+    const fake = withLook();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=problems&repair=${REPAIR}`,
+    );
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+    const first = problemAsks(fake).length;
+
+    fake.tick({ changed: ["problems"], areas: [] });
+    await flushPromises();
+
+    expect(problemAsks(fake).length).toBeGreaterThan(first);
+  });
+
+  it("says the repair it came from when the address gains it, on the page already open", async () => {
+    const fake = withLook();
+    const { wrapper, router } = await mountPanel(
+      fake.hass,
+      "/xray/device/climate?lens=problems",
+    );
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+
+    await router.push(`/xray/device/climate?lens=problems&repair=${REPAIR}`);
+    await flushPromises();
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+
+    await router.back();
+    await flushPromises();
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+  });
+
+  it("says nothing when nothing wants a look", async () => {
+    const fake = withLook();
+    fake.state.xrayProblems = problemsAnswer();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/device/climate?lens=problems",
+    );
+
+    expect(wrapper.find("[data-xray-focus-look]").exists()).toBe(false);
   });
 });

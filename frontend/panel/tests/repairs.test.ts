@@ -1,7 +1,12 @@
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { homeAssistant, issue, mountPanel } from "./home-assistant";
+import {
+  homeAssistant,
+  issue,
+  mountPanel,
+  problemsAnswer,
+} from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -514,5 +519,84 @@ describe("the issues of one rule", () => {
     expect(router.currentRoute.value.fullPath).toBe("/repairs/findings");
     expect(wrapper.find("[data-only-rule]").exists()).toBe(false);
     expect(titles(wrapper, "")).toHaveLength(4);
+  });
+});
+
+describe("Show in X-ray", () => {
+  const KEY = `spook.${issue().issue_id}`;
+
+  /** Problems says the issue sits in the hallway. */
+  const placed = (issues = [issue()]) => {
+    const fake = homeAssistant(issues);
+    fake.state.xrayProblems = problemsAnswer({
+      repairs: {
+        [KEY]: {
+          domain: "spook",
+          issue_id: issue().issue_id,
+          spook: true,
+          issue_domain: "automation",
+          severity: "warning",
+          translation_key: null,
+          placeholders: {},
+          created: "2026-11-25T08:00:00+00:00",
+          placed_by: "named",
+          owner: { kind: "entity", id: "group.hall" },
+          names: [],
+          gone: [],
+          devices: [],
+          areas: ["hallway"],
+          floors: [],
+          link: "/config/repairs",
+        },
+      },
+    });
+    return fake;
+  };
+  const problemAsks = (fake: ReturnType<typeof homeAssistant>) =>
+    fake.callWS.mock.calls.filter(
+      ([message]) => message.type === "spook/xray/problems",
+    );
+
+  it("leads a repair X-ray has a page for there, as a link, asking Problems once", async () => {
+    const fake = placed();
+    const { wrapper } = await mountPanel(fake.hass, "/repairs");
+
+    const link = wrapper.find("[data-show-in-xray]");
+    expect(link.element.tagName).toBe("A");
+    expect(link.attributes("href")).toContain(
+      `/xray/area/hallway?lens=problems&repair=${KEY}`,
+    );
+    expect(problemAsks(fake)).toEqual([[{ type: "spook/xray/problems" }]]);
+  });
+
+  it("offers nothing for a repair X-ray has no page for", async () => {
+    const fake = placed();
+    fake.state.xrayProblems = problemsAnswer();
+    const { wrapper } = await mountPanel(fake.hass, "/repairs");
+
+    expect(wrapper.find("[data-issue]").exists()).toBe(true);
+    expect(wrapper.find("[data-show-in-xray]").exists()).toBe(false);
+  });
+
+  it("asks Problems nothing without an open repair", async () => {
+    const fake = placed([]);
+    await mountPanel(fake.hass, "/repairs");
+
+    expect(problemAsks(fake)).toHaveLength(0);
+  });
+
+  it("marks the row it came back to from X-ray", async () => {
+    const fake = placed([
+      issue(),
+      issue({ issue_id: "other", translation_key: "other" }),
+    ]);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/repairs/findings?repair=${KEY}`,
+    );
+
+    const marked = wrapper.findAll("[data-issue][data-came-back]");
+    expect(marked).toHaveLength(1);
+    expect(marked[0]!.find("[data-show-in-xray]").exists()).toBe(true);
   });
 });

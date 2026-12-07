@@ -526,3 +526,197 @@ describe("a room through Problems", () => {
     expect(faded.join(" ")).not.toContain("Hall plug");
   });
 });
+
+/** The hallway repair, with a light it names that is gone. */
+const FROM_HALL = "spook.automation_gone";
+const WITH_GONE = problemsAnswer({
+  ...WANTS_A_LOOK,
+  repairs: {
+    [FROM_HALL]: {
+      ...WANTS_A_LOOK.repairs[FROM_HALL]!,
+      gone: ["light.hall_ceiling", "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a", "attic"],
+    },
+  },
+});
+
+describe("a page opened from a repair", () => {
+  it("says which repair over the whole home, opens on the filter it asks, and leads back to its row", async () => {
+    const { hass } = home(WITH_GONE);
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray?lens=problems&view=picture&filter=repairs&repair=${FROM_HALL}`,
+    );
+
+    const bar = wrapper.find("[data-xray-from-repair]");
+    expect(bar.text()).toContain("xray.from_repair.came_from");
+    expect(
+      bar.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${FROM_HALL}`);
+    expect(
+      wrapper
+        .find("[data-xray-look-filter-chip=repairs]")
+        .attributes("aria-pressed"),
+    ).toBe("true");
+    expect(
+      lines(wrapper, "hallway").map((line) => line.attributes("data-kind")),
+    ).toEqual(["repair"]);
+  });
+
+  it("reads a filter it does not know as all", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?lens=problems&view=picture&filter=haunted",
+    );
+
+    expect(
+      wrapper
+        .find("[data-xray-look-filter-chip=all]")
+        .attributes("aria-pressed"),
+    ).toBe("true");
+    expect(
+      lines(wrapper, "hallway").map((line) => line.attributes("data-kind")),
+    ).toEqual(["unreachable", "low", "repair"]);
+  });
+
+  it("says what is gone by its kind, and only shows: no fix, no ignore", async () => {
+    const { hass } = home(WITH_GONE);
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray?lens=problems&view=picture&repair=${FROM_HALL}`,
+    );
+
+    const side = wrapper.find("[data-xray-from-repair-side]");
+    const kind = (id: string) =>
+      side.find(`[data-xray-from-repair-gone="${id}"]`).text();
+    expect(kind("light.hall_ceiling")).toContain(
+      "xray.from_repair.gone_entity",
+    );
+    expect(kind("0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a")).toContain(
+      "xray.from_repair.gone_device",
+    );
+    expect(kind("attic")).toContain("xray.from_repair.gone_other");
+    expect(side.text()).toContain("xray.from_repair.only_here");
+    // One note that it only shows, not two.
+    expect(wrapper.text()).not.toContain("xray.look.side.only_show_text");
+    expect(wrapper.text()).not.toMatch(/resolve|repairs\.ignore/u);
+  });
+
+  it("lets the bar go once the repair is closed, and keeps the page", async () => {
+    const fake = home(WITH_GONE);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/area/hallway?lens=problems&repair=${FROM_HALL}`,
+    );
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-from-repair-side]").exists()).toBe(true);
+
+    fake.state.xrayProblems = problemsAnswer({ ...WITH_GONE, repairs: {} });
+    fake.tickXray({ changed: ["problems"], areas: [] });
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-from-repair-side]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-look-room-side]").exists()).toBe(true);
+  });
+
+  it("puts the bar of a room in the bar the picture starts under", async () => {
+    const { hass } = home(WITH_GONE);
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray/area/hallway?lens=problems&repair=${FROM_HALL}`,
+    );
+
+    expect(
+      wrapper.find("[data-xray-room-bar] [data-xray-from-repair]").exists(),
+    ).toBe(true);
+  });
+
+  it("shows no bar for a repair that is not open", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?lens=problems&view=picture&repair=spook.long_gone",
+    );
+
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+  });
+});
+
+describe("the repair a page was opened from, among the others", () => {
+  /** Two repairs in the hallway: the one opened from comes second. */
+  const TWO = problemsAnswer({
+    ...WITH_GONE,
+    places: WITH_GONE.places.map((place) =>
+      place.area === "hallway"
+        ? { ...place, repairs: ["spook.other", FROM_HALL] }
+        : place,
+    ),
+    repairs: {
+      "spook.other": {
+        ...WITH_GONE.repairs[FROM_HALL]!,
+        issue_id: "other",
+        gone: [],
+      },
+      [FROM_HALL]: WITH_GONE.repairs[FROM_HALL]!,
+    },
+  });
+
+  it("comes first on its tile, ringed and pinned", async () => {
+    const { hass } = home(TWO);
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray?lens=problems&view=picture&filter=repairs&repair=${FROM_HALL}`,
+    );
+
+    const [first, second] = lines(wrapper, "hallway");
+    expect(first!.attributes("data-came-from")).toBeDefined();
+    expect(first!.find(".xray-came-from-pin").exists()).toBe(true);
+    expect(second!.attributes("data-came-from")).toBeUndefined();
+  });
+
+  it("comes first in the side of the whole home and of the room, and says so in words", async () => {
+    for (const path of [
+      `/xray?lens=problems&view=picture&repair=${FROM_HALL}`,
+      `/xray/area/hallway?lens=problems&repair=${FROM_HALL}`,
+    ]) {
+      const { hass } = home(TWO);
+      const { wrapper } = await mountPanel(hass, path);
+
+      const rows = wrapper.findAll("[data-xray-look-repair]");
+      expect(rows[0]!.attributes("data-came-from")).toBeDefined();
+      expect(rows[0]!.find("[data-xray-came-from-note]").text()).toContain(
+        "xray.from_repair.this_one",
+      );
+      expect(
+        rows.slice(1).every((row) => !row.attributes("data-came-from")),
+      ).toBe(true);
+      wrapper.unmount();
+    }
+  });
+
+  it("marks nothing without a repair to come from", async () => {
+    const { hass } = home(TWO);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?lens=problems&view=picture",
+    );
+
+    expect(wrapper.find("[data-came-from]").exists()).toBe(false);
+  });
+});
+
+describe("the frame of a room", () => {
+  it("keeps the legend and More to the right off the picture, in a frame of their own", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    const frame = wrapper.find("[data-xray-room-frame]");
+    expect(frame.exists()).toBe(true);
+    expect(frame.element.closest(".xray-canvas")).toBeNull();
+    expect(frame.find("ul").exists()).toBe(true);
+  });
+});

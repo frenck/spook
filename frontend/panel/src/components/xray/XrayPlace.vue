@@ -15,6 +15,7 @@ import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
+import { useFromRepair } from "../../composables/xray-from-repair";
 import { useXrayPlace } from "../../composables/xray-place";
 import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayView } from "../../composables/xray-view";
@@ -28,6 +29,8 @@ import { headLine, ROLE_ICONS, roomSentence } from "../../xray-place-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayBar from "./XrayBar.vue";
 import XrayCrumb from "./XrayCrumb.vue";
+import XrayFromRepair from "./XrayFromRepair.vue";
+import XrayFromRepairSide from "./XrayFromRepairSide.vue";
 import XrayPicture from "./XrayPicture.vue";
 import XrayPlaceChips from "./XrayPlaceChips.vue";
 import XrayPlaceHead from "./XrayPlaceHead.vue";
@@ -43,6 +46,8 @@ const hass = useHass();
 const route = useRoute();
 const { view: shown, remember } = useXrayView();
 const { view, problem, retrying, retry } = useXrayPlace(props.placeId);
+// Opened from a repair: which one, and what it says is gone.
+const { repair: fromRepair } = useFromRepair();
 
 const language = computed(() => hass.value.language || "en");
 const reach = computed(() => view.value?.reach);
@@ -59,11 +64,23 @@ const entityName = (entityId: string): string => {
   );
 };
 
-const reading = computed(() =>
+const read = computed(() =>
   reach.value && view.value
     ? readPlace(reach.value, view.value.overview, entityName)
     : undefined,
 );
+// Opened from a repair, what it says is gone is said once: in What is gone,
+// not again under Not in the house.
+const reading = computed(() => {
+  const gone = fromRepair.value?.gone;
+  if (!read.value || !gone) {
+    return read.value;
+  }
+  return {
+    ...read.value,
+    loose: read.value.loose.filter((entity) => !gone.includes(entity.entityId)),
+  };
+});
 const home = computed(() =>
   view.value ? readHome(view.value.overview) : undefined,
 );
@@ -242,13 +259,18 @@ watch(
               @choose="remember"
             />
           </div>
+          <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
           <XrayPlaceHead
             class="lg:hidden"
             :place="reach.place"
             :ran="ran"
             :reaches="reaches"
           />
-          <XrayPlaceStrip class="xray-float" :reading="reading" />
+          <XrayPlaceStrip
+            class="xray-float"
+            :reading="reading"
+            :gone="fromRepair?.gone"
+          />
           <XrayPlaceList
             :reading="reading"
             :overview="view.overview"
@@ -270,6 +292,11 @@ watch(
             :place="reach.place"
             :ran="ran"
             :reaches="reaches"
+          />
+          <XrayFromRepairSide
+            v-if="fromRepair"
+            :repair="fromRepair"
+            class="lg:mt-6"
           />
         </template>
       </XrayPlaceSide>
@@ -314,12 +341,19 @@ watch(
                   />
                 </template>
               </XrayBar>
+              <XrayFromRepair
+                v-if="fromRepair"
+                :repair="fromRepair"
+                class="pointer-events-auto"
+                @pointerdown.stop
+              />
               <!-- On a phone it would leave no room for the house, and
                    below md the lens switch takes its place under the crumb:
                    the side under the picture shows it instead. -->
               <XrayPlaceStrip
                 class="xray-float pointer-events-auto max-md:hidden"
                 :reading="reading"
+                :gone="fromRepair?.gone"
                 @pointerdown.stop
               />
             </div>
@@ -430,6 +464,12 @@ watch(
                 />
                 {{ t("xray.uses.place.stepped") }}
               </li>
+              <li v-if="fromRepair" class="flex items-center gap-2">
+                <span class="xray-gone-mark" aria-hidden="true">
+                  <UIcon name="i-mdi-link-variant-off" class="size-3.5" />
+                </span>
+                {{ t("xray.from_repair.legend_gone") }}
+              </li>
               <li class="flex items-center gap-2">
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.uses.place.faded") }}
@@ -479,7 +519,13 @@ watch(
           <XrayPlaceStrip
             class="xray-float mt-4 md:hidden"
             :reading="reading"
+            :gone="fromRepair?.gone"
             data-xray-place-side-strip
+          />
+          <XrayFromRepairSide
+            v-if="fromRepair"
+            :repair="fromRepair"
+            class="mt-6"
           />
         </template>
       </XrayPlaceSide>

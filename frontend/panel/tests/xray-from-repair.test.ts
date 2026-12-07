@@ -1,0 +1,91 @@
+/** Where "Show in X-ray" leads for a repair, by what Problems says of it. */
+import type { XrayProblemRepair } from "@spook/shared/websocket/xray-problems";
+import { describe, expect, it } from "vitest";
+import { repairKey, xrayPathFor } from "../src/composables/xray-from-repair";
+
+const KEY = "spook.some_repair";
+const FROM = "repair=spook.some_repair";
+
+const repair = (
+  overrides: Partial<XrayProblemRepair> = {},
+): XrayProblemRepair => ({
+  domain: "spook",
+  issue_id: "some_repair",
+  spook: true,
+  issue_domain: null,
+  severity: "warning",
+  translation_key: null,
+  placeholders: {},
+  created: "2026-12-07T07:00:00Z",
+  placed_by: null,
+  owner: null,
+  names: [],
+  gone: [],
+  devices: [],
+  areas: [],
+  floors: [],
+  link: "/config/repairs",
+  ...overrides,
+});
+
+describe("where Show in X-ray leads", () => {
+  it("keys a repair by its integration and issue ID, the way Problems does", () => {
+    expect(repairKey({ domain: "spook", issue_id: "empty_floors_attic" })).toBe(
+      "spook.empty_floors_attic",
+    );
+  });
+
+  it("opens an automation or a script on its own page, even placed nowhere", () => {
+    for (const id of ["automation.movie_night", "script.goodnight"]) {
+      expect(xrayPathFor(KEY, repair({ owner: { kind: "entity", id } }))).toBe(
+        `/xray/place/${id}?${FROM}`,
+      );
+    }
+  });
+
+  it("opens one device under Problems", () => {
+    expect(
+      xrayPathFor(KEY, repair({ devices: ["lamp"], areas: ["hallway"] })),
+    ).toBe(`/xray/device/lamp?lens=problems&${FROM}`);
+  });
+
+  it("opens one room under Problems", () => {
+    expect(xrayPathFor(KEY, repair({ areas: ["hallway"] }))).toBe(
+      `/xray/area/hallway?lens=problems&${FROM}`,
+    );
+  });
+
+  it("opens the whole home, repairs only, for more rooms, a floor, or No room yet", () => {
+    const home = `/xray?lens=problems&view=picture&filter=repairs&${FROM}`;
+    expect(xrayPathFor(KEY, repair({ areas: ["hallway", "kitchen"] }))).toBe(
+      home,
+    );
+    expect(
+      xrayPathFor(
+        KEY,
+        repair({ owner: { kind: "floor", id: "attic" }, floors: ["attic"] }),
+      ),
+    ).toBe(home);
+    expect(xrayPathFor(KEY, repair({ areas: [null] }))).toBe(home);
+    // Two devices are not one device page.
+    expect(
+      xrayPathFor(KEY, repair({ devices: ["a", "b"], areas: ["hallway"] })),
+    ).toBe(`/xray/area/hallway?lens=problems&${FROM}`);
+  });
+
+  it("offers nothing for a repair outside the house that is not an automation or a script", () => {
+    expect(xrayPathFor(KEY, repair())).toBeUndefined();
+    expect(
+      xrayPathFor(
+        KEY,
+        repair({ owner: { kind: "entity", id: "person.somebody" } }),
+      ),
+    ).toBeUndefined();
+    expect(
+      xrayPathFor(
+        KEY,
+        repair({ owner: { kind: "dashboard", id: "lovelace" } }),
+      ),
+    ).toBeUndefined();
+  });
+});

@@ -12,11 +12,22 @@ import { useHass } from "../../hass";
 import type { PlaceReading } from "../../xray-place";
 import { changesLine, namesLine } from "../../xray-place-words";
 
-const props = defineProps<{ reading: PlaceReading }>();
+const props = defineProps<{
+  reading: PlaceReading;
+  /**
+   * What the repair the page was opened from says is gone: a part that
+   * names one says so, in a word, not by its colour alone.
+   */
+  gone?: readonly string[];
+}>();
 const t = useStrings();
 const hass = useHass();
 
 const language = computed(() => hass.value.language || "en");
+
+/** How many of these names the repair says are gone. */
+const goneIn = (names: readonly string[]) =>
+  names.filter((name) => props.gone?.includes(name)).length;
 
 const parts = computed(() =>
   [
@@ -24,17 +35,20 @@ const parts = computed(() =>
       key: "when",
       title: t("xray.uses.place.when"),
       text: namesLine(props.reading.named.starts, language.value, t),
+      gone: goneIn(props.reading.named.starts),
     },
     {
       key: "and_if",
       title: t("xray.uses.place.and_if"),
       text: namesLine(props.reading.named.checks, language.value, t),
+      gone: goneIn(props.reading.named.checks),
     },
     {
       key: "then",
       title: t("xray.uses.place.then"),
       text:
         props.reading.changes > 0 ? changesLine(props.reading, t) : undefined,
+      gone: goneIn(props.reading.named.does),
     },
   ].filter((part) => part.text !== undefined),
 );
@@ -59,6 +73,14 @@ const parts = computed(() =>
       </dt>
       <dd class="text-[14px] font-medium text-(--xray-highlighted)">
         {{ part.text }}
+      </dd>
+      <dd
+        v-if="part.gone > 0"
+        class="xray-gone-mark mt-1"
+        :data-xray-place-part-gone="part.gone"
+      >
+        <UIcon name="i-mdi-link-variant-off" class="size-3.5" />
+        {{ t("xray.from_repair.strip_gone", { count: part.gone }) }}
       </dd>
     </div>
   </dl>

@@ -6931,6 +6931,7 @@
         "text": "I keep floating around, and I tell you when I find something."
       },
       "open_in_repairs": "Fix in Repairs",
+      "show_in_xray": "Show in X-ray",
       "ignore": "Ignore",
       "undo": "Undo",
       "learn_more": "Learn more about this repair",
@@ -8863,6 +8864,9 @@
         "open_areas": "Areas in Home Assistant"
       },
       "focus": {
+        "look": {
+          "title": "Wants a look"
+        },
         "home_side": "Home Assistant's side",
         "picked": "What you picked",
         "walk": {
@@ -9151,6 +9155,19 @@
         "not_set_up": "Home Assistant is still starting. I draw your home once it runs.",
         "not_loaded": "Spook is not loaded right now. I draw your home again once it is back.",
         "failed": "I could not ask Home Assistant for your home."
+      },
+      "from_repair": {
+        "came_from": "You came from a repair: {title}.",
+        "back": "Back to the repair",
+        "gone_title": "What is gone",
+        "gone_entity": "Nothing in your home has this name now.",
+        "gone_device": "A device. Nothing in your home has this ID now.",
+        "gone_other": "An area, floor or label. Nothing in your home has this ID now.",
+        "strip_gone": "Gone: {count}",
+        "legend_gone": "Names something that is gone",
+        "this_one": "You came from this repair",
+        "only_here_title": "I only show it here.",
+        "only_here": "The fix lives in the repair, where you came from."
       },
       "look": {
         "spook_repair": "Spook's repair",

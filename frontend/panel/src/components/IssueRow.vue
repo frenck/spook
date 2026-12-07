@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /** One of Spook's issues: what it is, how bad, how old, and what to do. */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
-import { computed } from "vue";
+import { computed, onMounted, useTemplateRef } from "vue";
 import { useStrings } from "../composables/strings";
 import type { OwnerName } from "../exclusions";
 import { navigateInHomeAssistant, useHass } from "../hass";
+import { XRAY_ICON } from "../spook-icons";
 import { timeAgo } from "@spook/shared/time";
 
 const props = defineProps<{
@@ -15,6 +16,10 @@ const props = defineProps<{
   keptOut?: boolean;
   /** Keeping out, or taking that back, is on its way. */
   keeping?: boolean;
+  /** Where X-ray shows it, for a repair X-ray has a page for. */
+  xray?: string;
+  /** Back from X-ray: the row it was opened from. */
+  cameBack?: boolean;
 }>();
 const emit = defineEmits<{
   ignore: [];
@@ -49,6 +54,14 @@ const keepOutLabel = computed(() =>
   t("repairs.keep_out", { name: MARK }).split(MARK),
 );
 
+// Back from X-ray, the row comes into view, so nobody looks for it again.
+const row = useTemplateRef<HTMLElement>("row");
+onMounted(() => {
+  if (props.cameBack) {
+    row.value?.scrollIntoView({ block: "center" });
+  }
+});
+
 const openRepairs = (event: MouseEvent) => {
   // A click with a modifier is somebody opening a new tab: leave it be.
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
@@ -62,8 +75,11 @@ const openRepairs = (event: MouseEvent) => {
 
 <template>
   <div
+    ref="row"
     class="flex flex-wrap gap-x-3.5 gap-y-3 border-b border-muted px-4 py-3.5 last:border-b-0 sm:flex-nowrap sm:px-5"
+    :class="{ 'bg-primary/5': cameBack }"
     data-issue
+    :data-came-back="cameBack || undefined"
   >
     <span
       class="flex size-9 shrink-0 items-center justify-center rounded-full"
@@ -145,6 +161,17 @@ const openRepairs = (event: MouseEvent) => {
           @click="openRepairs"
         >
           {{ t("repairs.open_in_repairs") }}
+        </UButton>
+        <UButton
+          v-if="xray"
+          :to="xray"
+          size="xs"
+          variant="ghost"
+          color="neutral"
+          :icon="XRAY_ICON"
+          data-show-in-xray
+        >
+          {{ t("repairs.show_in_xray") }}
         </UButton>
         <UButton
           size="xs"

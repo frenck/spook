@@ -243,270 +243,297 @@ const place = (box: {
 </script>
 
 <template>
-  <div
-    ref="box"
-    class="xray-canvas relative min-h-90 overflow-hidden select-none"
-    tabindex="0"
-    role="group"
-    :aria-label="t('xray.room.label', { area: area.name })"
-    v-on="handlers"
-    @click.capture="onClickCapture"
-  >
+  <!--
+    The picture, and under it its frame: the legend, More to the right and
+    the zoom. From lg they float over the picture's corners. Under it they
+    get a row of their own: on a narrow screen a room is taller than the
+    picture at 12 pixels, and the frame would lie on its cards.
+  -->
+  <div class="relative flex flex-col">
     <div
-      class="xray-world absolute top-0 left-0"
-      :class="{ gliding }"
-      :style="{
-        width: `${size.width}px`,
-        height: `${size.height}px`,
-        transform,
-      }"
-      data-xray-world
+      ref="box"
+      class="xray-canvas relative min-h-90 flex-1 overflow-hidden select-none"
+      tabindex="0"
+      role="group"
+      :aria-label="t('xray.room.label', { area: area.name })"
+      v-on="handlers"
+      @click.capture="onClickCapture"
     >
-      <div class="xray-room absolute" :style="place(roomBox)" data-xray-room>
-        <!-- Nothing here is cut off: the name wraps, and the floor and the
+      <div
+        class="xray-world absolute top-0 left-0"
+        :class="{ gliding }"
+        :style="{
+          width: `${size.width}px`,
+          height: `${size.height}px`,
+          transform,
+        }"
+        data-xray-world
+      >
+        <div class="xray-room absolute" :style="place(roomBox)" data-xray-room>
+          <!-- Nothing here is cut off: the name wraps, and the floor and the
              count go under it when they do not fit beside. -->
-        <p
-          ref="head"
-          class="absolute top-3.5 right-5 left-5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-semibold text-(--xray-highlighted)"
-          data-xray-room-head
-        >
-          <span class="flex min-w-0 items-center gap-2">
-            <UIcon
-              :name="areaIcon(area.icon)"
-              class="size-4.5 shrink-0 text-(--xray-muted)"
-            />
-            <span ref="name" class="min-w-0 break-words">{{ area.name }}</span>
-          </span>
-          <small
-            class="min-w-0 text-[12px] font-medium break-words text-(--xray-dimmed)"
+          <p
+            ref="head"
+            class="absolute top-3.5 right-5 left-5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-semibold text-(--xray-highlighted)"
+            data-xray-room-head
           >
-            {{
-              [floor, t("xray.room.devices", { count: room.count })]
-                .filter(Boolean)
-                .join(" · ")
-            }}
-          </small>
-        </p>
+            <span class="flex min-w-0 items-center gap-2">
+              <UIcon
+                :name="areaIcon(area.icon)"
+                class="size-4.5 shrink-0 text-(--xray-muted)"
+              />
+              <span ref="name" class="min-w-0 break-words">{{
+                area.name
+              }}</span>
+            </span>
+            <small
+              class="min-w-0 text-[12px] font-medium break-words text-(--xray-dimmed)"
+            >
+              {{
+                [floor, t("xray.room.devices", { count: room.count })]
+                  .filter(Boolean)
+                  .join(" · ")
+              }}
+            </small>
+          </p>
+        </div>
+
+        <div
+          class="absolute inset-0"
+          :style="{ transform: `translateY(${headGrows}px)` }"
+        >
+          <svg
+            class="pointer-events-none absolute inset-0"
+            :width="layout.width"
+            :height="layout.height"
+            aria-hidden="true"
+          >
+            <path
+              v-for="(line, index) in layout.lines"
+              :key="index"
+              class="xray-link"
+              :data-kind="line.kind"
+              :d="line.d"
+            />
+          </svg>
+
+          <section
+            v-for="placed in layout.groups"
+            :key="placed.group.key"
+            class="xray-group absolute"
+            :style="place(placed)"
+            :aria-label="
+              t('xray.room.group_label', {
+                group: t(`xray.room.groups.${placed.group.key}`),
+                count: placed.group.devices.length,
+              })
+            "
+            :data-xray-group="placed.group.key"
+          >
+            <span class="xray-group-name" aria-hidden="true">
+              <UIcon :name="GROUP_ICONS[placed.group.key]" class="size-3.5" />
+              {{ t(`xray.room.groups.${placed.group.key}`) }}
+              · {{ placed.group.devices.length }}
+            </span>
+          </section>
+
+          <XrayDeviceTile
+            v-for="tile in layout.groups.flatMap((placed) => placed.tiles)"
+            :key="tile.device.id"
+            :tile="tile"
+            :open="tile.device.id === openTile?.device.id"
+            :faded="look !== undefined && !look.has(tile.device.id)"
+            @select="emit('select', tile.device.id)"
+          />
+
+          <section
+            v-if="layout.loose"
+            class="xray-group absolute"
+            :style="place(layout.loose)"
+            :aria-label="t('xray.room.loose.label')"
+            data-xray-loose-entities
+          >
+            <span class="xray-group-name" aria-hidden="true">
+              <UIcon name="i-mdi-shape-outline" class="size-3.5" />
+              {{ t("xray.room.loose.title") }} ·
+              {{ layout.loose.entities.length }}
+            </span>
+            <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
+              <li
+                v-for="entity in chipsOf(layout.loose, false)"
+                :key="entity.id"
+                class="xray-chip"
+              >
+                <UIcon
+                  :name="entity.icon"
+                  class="size-3.5 text-(--xray-muted)"
+                />
+                <span class="truncate">{{ entity.name }}</span>
+                <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
+              </li>
+            </ul>
+          </section>
+
+          <section
+            v-if="layout.open && openTile"
+            class="xray-group absolute"
+            data-kind="open"
+            :style="place(layout.open)"
+            :aria-label="
+              t('xray.room.open.label', { device: openTile.device.name })
+            "
+            data-xray-open
+          >
+            <span class="xray-group-name" aria-hidden="true">
+              {{ t("xray.room.open.title", { device: openTile.device.name }) }}
+            </span>
+            <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
+              <li
+                v-for="entity in chipsOf(layout.open, true)"
+                :key="entity.id"
+                class="xray-chip"
+                data-xray-entity
+              >
+                <UIcon
+                  :name="entity.icon"
+                  class="size-3.5 text-(--xray-muted)"
+                />
+                <span class="truncate">{{ entity.name }}</span>
+                <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
+              </li>
+            </ul>
+          </section>
+
+          <XrayDoor
+            v-for="(placed, index) in layout.doors"
+            :key="placed.door.area ?? ''"
+            :door="placed"
+            :name="names.area(placed.door.area)"
+            :floor="names.floorOf(placed.door.area)"
+            :icon="doorIcons[index] ?? 'i-mdi-help-circle-outline'"
+            :words="doorWords[index] ?? ''"
+            :arrow="doorArrows[index] ?? 'along'"
+            :lit="lit(placed.door)"
+          />
+        </div>
       </div>
+
+      <!-- What floats on the picture: it does not move along. -->
+      <div
+        ref="bar"
+        class="pointer-events-none absolute top-4 right-4 left-4 flex flex-wrap items-start gap-3"
+        data-xray-room-bar
+      >
+        <XrayRoomWhere
+          :area="area"
+          :floor="floor"
+          class="xray-float pointer-events-auto"
+          @pointerdown.stop
+          @wheel.stop
+        />
+        <XrayLenses
+          :lens="lens ?? 'rooms'"
+          room
+          class="xray-float pointer-events-auto"
+          @pointerdown.stop
+          @wheel.stop
+        />
+        <!-- A row of its own, like the repair a page was opened from: the
+           picture starts under it, it is measured with the bar. -->
+        <div v-if="$slots.bar" class="flex basis-full">
+          <slot name="bar" />
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="xray-room-frame pointer-events-none flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:absolute lg:right-4 lg:bottom-4 lg:left-4"
+      data-xray-room-frame
+    >
+      <!-- A lens with marks of its own brings its own legend. -->
+      <slot name="legend">
+        <ul
+          class="xray-float pointer-events-auto flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs font-semibold text-(--xray-text) sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px]"
+          :aria-label="t('xray.legend.label')"
+          @pointerdown.stop
+          @wheel.stop
+        >
+          <li
+            v-for="item in legend"
+            :key="item.mark"
+            class="flex items-center gap-2"
+            :data-legend="item.mark"
+          >
+            <UIcon
+              v-if="LEGEND_ICONS[item.mark]"
+              :name="LEGEND_ICONS[item.mark]!"
+              class="size-4"
+              :class="{
+                'text-(--xray-bad)': item.mark === 'unreachable',
+                'text-(--xray-warn)': item.mark === 'low',
+              }"
+              aria-hidden="true"
+            />
+            <span
+              v-else
+              class="xray-legend-box"
+              :data-mark="item.mark"
+              aria-hidden="true"
+            />
+            {{ item.label }}
+            <span
+              v-if="item.text"
+              class="font-normal text-(--xray-dimmed) max-sm:hidden"
+            >
+              {{ item.text }}
+            </span>
+          </li>
+        </ul>
+      </slot>
 
       <div
-        class="absolute inset-0"
-        :style="{ transform: `translateY(${headGrows}px)` }"
+        class="pointer-events-auto ms-auto flex items-center gap-2 lg:flex-col lg:items-end"
+        @pointerdown.stop
+        @wheel.stop
       >
-        <svg
-          class="pointer-events-none absolute inset-0"
-          :width="layout.width"
-          :height="layout.height"
-          aria-hidden="true"
+        <UButton
+          v-if="right.length > 0"
+          class="xray-float"
+          icon="i-mdi-chevron-right"
+          color="neutral"
+          variant="ghost"
+          data-xray-room-more-right
+          @click="showRight"
         >
-          <path
-            v-for="(line, index) in layout.lines"
-            :key="index"
-            class="xray-link"
-            :data-kind="line.kind"
-            :d="line.d"
+          {{ t("xray.room.more_right", { count: right.length }) }}
+        </UButton>
+        <!-- A row beside More to the right under lg, a column from it. -->
+        <div class="xray-float flex p-1 lg:flex-col">
+          <UButton
+            icon="i-mdi-plus"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.zoom_in')"
+            :disabled="!canZoomIn"
+            @click="zoomIn"
           />
-        </svg>
-
-        <section
-          v-for="placed in layout.groups"
-          :key="placed.group.key"
-          class="xray-group absolute"
-          :style="place(placed)"
-          :aria-label="
-            t('xray.room.group_label', {
-              group: t(`xray.room.groups.${placed.group.key}`),
-              count: placed.group.devices.length,
-            })
-          "
-          :data-xray-group="placed.group.key"
-        >
-          <span class="xray-group-name" aria-hidden="true">
-            <UIcon :name="GROUP_ICONS[placed.group.key]" class="size-3.5" />
-            {{ t(`xray.room.groups.${placed.group.key}`) }}
-            · {{ placed.group.devices.length }}
-          </span>
-        </section>
-
-        <XrayDeviceTile
-          v-for="tile in layout.groups.flatMap((placed) => placed.tiles)"
-          :key="tile.device.id"
-          :tile="tile"
-          :open="tile.device.id === openTile?.device.id"
-          :faded="look !== undefined && !look.has(tile.device.id)"
-          @select="emit('select', tile.device.id)"
-        />
-
-        <section
-          v-if="layout.loose"
-          class="xray-group absolute"
-          :style="place(layout.loose)"
-          :aria-label="t('xray.room.loose.label')"
-          data-xray-loose-entities
-        >
-          <span class="xray-group-name" aria-hidden="true">
-            <UIcon name="i-mdi-shape-outline" class="size-3.5" />
-            {{ t("xray.room.loose.title") }} ·
-            {{ layout.loose.entities.length }}
-          </span>
-          <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
-            <li
-              v-for="entity in chipsOf(layout.loose, false)"
-              :key="entity.id"
-              class="xray-chip"
-            >
-              <UIcon :name="entity.icon" class="size-3.5 text-(--xray-muted)" />
-              <span class="truncate">{{ entity.name }}</span>
-              <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
-            </li>
-          </ul>
-        </section>
-
-        <section
-          v-if="layout.open && openTile"
-          class="xray-group absolute"
-          data-kind="open"
-          :style="place(layout.open)"
-          :aria-label="
-            t('xray.room.open.label', { device: openTile.device.name })
-          "
-          data-xray-open
-        >
-          <span class="xray-group-name" aria-hidden="true">
-            {{ t("xray.room.open.title", { device: openTile.device.name }) }}
-          </span>
-          <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
-            <li
-              v-for="entity in chipsOf(layout.open, true)"
-              :key="entity.id"
-              class="xray-chip"
-              data-xray-entity
-            >
-              <UIcon :name="entity.icon" class="size-3.5 text-(--xray-muted)" />
-              <span class="truncate">{{ entity.name }}</span>
-              <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
-            </li>
-          </ul>
-        </section>
-
-        <XrayDoor
-          v-for="(placed, index) in layout.doors"
-          :key="placed.door.area ?? ''"
-          :door="placed"
-          :name="names.area(placed.door.area)"
-          :floor="names.floorOf(placed.door.area)"
-          :icon="doorIcons[index] ?? 'i-mdi-help-circle-outline'"
-          :words="doorWords[index] ?? ''"
-          :arrow="doorArrows[index] ?? 'along'"
-          :lit="lit(placed.door)"
-        />
+          <UButton
+            icon="i-mdi-minus"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.zoom_out')"
+            :disabled="!canZoomOut"
+            @click="zoomOut"
+          />
+          <UButton
+            icon="i-mdi-fit-to-screen-outline"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.fit')"
+            @click="fit"
+          />
+        </div>
       </div>
     </div>
-
-    <!-- What floats on the picture: it does not move along. -->
-    <div
-      ref="bar"
-      class="pointer-events-none absolute top-4 right-4 left-4 flex flex-wrap items-start gap-3"
-      data-xray-room-bar
-    >
-      <XrayRoomWhere
-        :area="area"
-        :floor="floor"
-        class="xray-float pointer-events-auto"
-        @pointerdown.stop
-        @wheel.stop
-      />
-      <XrayLenses
-        :lens="lens ?? 'rooms'"
-        room
-        class="xray-float pointer-events-auto"
-        @pointerdown.stop
-        @wheel.stop
-      />
-    </div>
-
-    <div
-      class="absolute right-4 bottom-4 flex flex-col items-end gap-2"
-      @pointerdown.stop
-      @wheel.stop
-    >
-      <UButton
-        v-if="right.length > 0"
-        class="xray-float"
-        icon="i-mdi-chevron-right"
-        color="neutral"
-        variant="ghost"
-        data-xray-room-more-right
-        @click="showRight"
-      >
-        {{ t("xray.room.more_right", { count: right.length }) }}
-      </UButton>
-      <div class="xray-float flex flex-col p-1">
-        <UButton
-          icon="i-mdi-plus"
-          color="neutral"
-          variant="ghost"
-          :aria-label="t('xray.picture.zoom_in')"
-          :disabled="!canZoomIn"
-          @click="zoomIn"
-        />
-        <UButton
-          icon="i-mdi-minus"
-          color="neutral"
-          variant="ghost"
-          :aria-label="t('xray.picture.zoom_out')"
-          :disabled="!canZoomOut"
-          @click="zoomOut"
-        />
-        <UButton
-          icon="i-mdi-fit-to-screen-outline"
-          color="neutral"
-          variant="ghost"
-          :aria-label="t('xray.picture.fit')"
-          @click="fit"
-        />
-      </div>
-    </div>
-
-    <!-- A lens with marks of its own brings its own legend. -->
-    <slot name="legend">
-      <ul
-        class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs font-semibold text-(--xray-text) sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px]"
-        :aria-label="t('xray.legend.label')"
-        @pointerdown.stop
-        @wheel.stop
-      >
-        <li
-          v-for="item in legend"
-          :key="item.mark"
-          class="flex items-center gap-2"
-          :data-legend="item.mark"
-        >
-          <UIcon
-            v-if="LEGEND_ICONS[item.mark]"
-            :name="LEGEND_ICONS[item.mark]!"
-            class="size-4"
-            :class="{
-              'text-(--xray-bad)': item.mark === 'unreachable',
-              'text-(--xray-warn)': item.mark === 'low',
-            }"
-            aria-hidden="true"
-          />
-          <span
-            v-else
-            class="xray-legend-box"
-            :data-mark="item.mark"
-            aria-hidden="true"
-          />
-          {{ item.label }}
-          <span
-            v-if="item.text"
-            class="font-normal text-(--xray-dimmed) max-sm:hidden"
-          >
-            {{ item.text }}
-          </span>
-        </li>
-      </ul>
-    </slot>
   </div>
 </template>

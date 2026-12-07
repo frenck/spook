@@ -16,7 +16,9 @@
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, ref, toRef, useTemplateRef, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useFromRepair } from "../../composables/xray-from-repair";
 import { useStrings } from "../../composables/strings";
 import { useReadablePane } from "../../composables/xray-readable";
 import type { XrayView } from "../../composables/xray-view";
@@ -31,6 +33,7 @@ import {
 import { layoutLook } from "../../xray-look-layout";
 import { momentWords } from "../../xray-focus-words";
 import {
+  cameFromFirst,
   filterLook,
   floorRepairs,
   lookIcon,
@@ -40,6 +43,7 @@ import {
   type LookFilter,
 } from "../../xray-problems";
 import XrayBar from "./XrayBar.vue";
+import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayPicture from "./XrayPicture.vue";
 import XrayProblemsFilter from "./XrayProblemsFilter.vue";
 import XrayProblemsLegend from "./XrayProblemsLegend.vue";
@@ -57,13 +61,36 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
 
 const t = useStrings();
 const hass = useHass();
-const filter = ref<LookFilter>("all");
+const route = useRoute();
+const router = useRouter();
+
+// The filter is in the address, so "Show in X-ray" can open on the repairs
+// and a link keeps what it showed. Anything else there reads as all.
+const FILTERS: readonly LookFilter[] = ["all", "unreachable", "low", "repairs"];
+const filterOf = (value: unknown): LookFilter =>
+  FILTERS.find((each) => each === value) ?? "all";
+const filter = ref<LookFilter>(filterOf(route.query.filter));
+watch(filter, (chosen) => {
+  const query = {
+    ...route.query,
+    filter: chosen === "all" ? undefined : chosen,
+  };
+  router.replace({ query });
+});
+
+// Opened from a repair: which one, read from the answer already here.
+const { key: fromKey, repair: fromRepair } = useFromRepair(
+  toRef(props, "problems"),
+);
+const cameFrom = computed(() => (fromRepair.value ? fromKey.value : null));
 
 const when = (at: string) => momentWords(at, hass.value);
 const everything = computed(() =>
   readLook(props.problems, hass.value, when, t),
 );
-const rooms = computed(() => filterLook(everything.value, filter.value));
+const rooms = computed(() =>
+  cameFromFirst(filterLook(everything.value, filter.value), cameFrom.value),
+);
 const onFloors = computed(() =>
   filter.value === "all" || filter.value === "repairs"
     ? floorRepairs(props.problems)
@@ -208,11 +235,17 @@ const nothing = computed(
                 </div>
               </template>
             </XrayBar>
+            <XrayFromRepair
+              v-if="fromRepair"
+              :repair="fromRepair"
+              class="pointer-events-auto"
+              @pointerdown.stop
+            />
             <XrayProblemsFilter
               v-if="!nothing"
               v-model="filter"
               :problems="problems"
-              class="xray-float pointer-events-auto max-w-full max-sm:flex-nowrap max-sm:overflow-x-auto"
+              class="xray-float pointer-events-auto max-w-full"
               @pointerdown.stop
               @wheel.stop
             />
@@ -225,6 +258,7 @@ const nothing = computed(
             :floor="floorOf(tile.area.id)"
             :room="rooms.get(tile.area.id)"
             :beyond="beyond"
+            :came-from="cameFrom"
           />
         </template>
 
@@ -327,6 +361,7 @@ const nothing = computed(
       :problems="problems"
       :overview="overview"
       :filter="filter"
+      :from-repair="fromRepair"
     >
       <template #legend>
         <XrayProblemsLegend class="md:hidden" />

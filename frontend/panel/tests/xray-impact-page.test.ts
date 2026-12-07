@@ -145,7 +145,7 @@ describe("one device under the Who uses it lens", () => {
       wrapper
         .findAll("[data-xray-lens]")
         .map((lens) => lens.attributes("data-xray-lens")),
-    ).toEqual(["rooms", "who_uses"]);
+    ).toEqual(["rooms", "who_uses", "problems"]);
   });
 
   it("shows the walk home for a lens without a device page, the way a room does", async () => {
