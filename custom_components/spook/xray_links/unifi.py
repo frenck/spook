@@ -132,10 +132,11 @@ class UnifiLinks(LinkReader):
     def async_start(self) -> None:
         """Hear when a client or a device changes. Asks the controller nothing."""
         api = _attribute(self._hub(), "api")
-        self._stop_listening = [
-            _attribute(_attribute(api, handler), "subscribe")(self._async_heard)
-            for handler in ("clients", "devices")
-        ]
+        # One by one: when the second moved, the first still stops.
+        self._stop_listening = []
+        for handler in ("clients", "devices"):
+            subscribe = _attribute(_attribute(api, handler), "subscribe")
+            self._stop_listening.append(subscribe(self._async_heard))
 
     @override
     @callback

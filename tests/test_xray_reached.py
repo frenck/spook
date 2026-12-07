@@ -101,6 +101,8 @@ async def test_a_stick_on_usb_is_local_not_on_the_network(
         ({CONF_HOST: "192.168.1.5"}, True),
         ({CONF_HOST: "10.0.0.5:8080"}, True),
         ({CONF_HOST: "fe80::1"}, True),
+        ({CONF_HOST: "[fe80::1]:8080"}, True),
+        ({CONF_URL: "http://[fd00::5]:8123/"}, True),
         ({CONF_HOST: "plug.local"}, True),
         ({CONF_URL: "http://192.168.1.5/api"}, True),
         ({CONF_HOST: "93.184.215.14"}, False),

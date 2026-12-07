@@ -72,6 +72,9 @@ def _host(value: object) -> str | None:
         return None
     if "://" in value:
         return urlsplit(value).hostname
+    # An IPv6 address with a port: in brackets.
+    if value.startswith("["):
+        return value[1:].split("]", 1)[0]
     # A host with a port, but not an IPv6 address.
     if value.count(":") == 1:
         return value.split(":", 1)[0]

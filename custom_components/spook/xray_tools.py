@@ -212,6 +212,8 @@ def link_row(model: Model, link: Link) -> JsonObjectType:
         "measured": link.measured.as_dict(),
         "to_home": link.to_home,
         "sleeps": link.sleeps,
+        # Only a cable has a port.
+        **({"port": link.port} if link.port is not None else {}),
     }
 
 

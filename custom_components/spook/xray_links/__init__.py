@@ -169,9 +169,11 @@ def _judged(found: Found) -> _Judged:
 
     Every word an answer carries: of every link, those only heard too,
     whether it is a route, how it is known, which end measured it, how
-    strong it is, whether `from` sleeps and the names of its ends; of
-    every signal, how strong, its status and whether it is known when; and
-    every device that only listens. The numbers are left out on purpose: a
+    strong it is, whether `from` sleeps, the names of its ends and the
+    port of a cable; of every signal, how strong, its status and whether it
+    is known when; how many clients without a device an access point or
+    switch has; and every device that only listens. The numbers of a
+    strength are left out on purpose: a
     signal that wobbles is no change. Its word changing is, and so is a word
     that is no longer of now.
     """
@@ -192,6 +194,7 @@ def _judged(found: Found) -> _Judged:
                 link.sleeps,
                 link.from_name,
                 link.to_name,
+                link.port,
             ),
             (link.from_device, link.to_device, owners.get(link.route_for)),
         )
@@ -206,6 +209,13 @@ def _judged(found: Found) -> _Judged:
             ),
         )
         for signal in found.signals
+    )
+    judged.update(
+        (
+            ("unnamed", each.protocol, each.node),
+            ((each.count,), (each.device,)),
+        )
+        for each in found.unnamed
     )
     judged.update(
         (("listen_only", device), ((True,), (device,))) for device in found.listen_only
@@ -412,10 +422,12 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
                     wanted_signals = [
                         signal for signal in found.signals if wanted(signal)
                     ]
+                    wanted_unnamed = [each for each in found.unnamed if wanted(each)]
                     links.extend(wanted_links)
                     signals.extend(wanted_signals)
-                    unnamed.extend(each for each in found.unnamed if wanted(each))
-                    gave = bool(wanted_links or wanted_signals)
+                    unnamed.extend(wanted_unnamed)
+                    # A count of clients is something it said of that network.
+                    gave = bool(wanted_links or wanted_signals or wanted_unnamed)
                     listen_only = (
                         found.listen_only
                         if protocol in (None, reader_class.protocol)

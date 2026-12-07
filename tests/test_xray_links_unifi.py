@@ -14,16 +14,22 @@ from typing import TYPE_CHECKING
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant.common import MockConfigEntry
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
-from custom_components.spook.xray_links import XrayLinks
+from custom_components.spook.xray_links import (
+    SIGNAL_XRAY_LINKS_CHANGED,
+    XrayLinks,
+    async_setup_xray_links,
+)
 from custom_components.spook.xray_links.link import (
     KNOWN_CLIENT_TABLE,
     MEDIUM,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_HUB_UNREACHABLE,
     PROBLEM_NOT_LOADED,
+    CouldNotReadError,
     PROTOCOL_WIFI,
     PROTOCOL_WIRED,
     STRONG,
@@ -42,6 +48,7 @@ from tests.xray_unifi import (
     PHONE_NAMES,
     PRINTER,
     SWITCH,
+    THIRD_PHONE,
     Unifi,
     client,
     office,
@@ -50,9 +57,13 @@ from tests.xray_unifi import (
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from freezegun.api import FrozenDateTimeFactory
+
     from homeassistant.core import HomeAssistant
 
 _COMPONENTS = Path(ha_const.__file__).parent / "components"
+# Longer than X-ray waits to compare after a change.
+_PAST_COMPARE = timedelta(seconds=31)
 
 
 @pytest.fixture
@@ -341,6 +352,82 @@ async def test_not_loaded(hass: HomeAssistant, readers: XrayLinks) -> None:
 
     assert found.links == ()
     assert [source.problem for source in found.sources] == [PROBLEM_NOT_LOADED]
+
+
+async def test_clients_without_a_device_of_another_network(
+    hass: HomeAssistant, readers: XrayLinks
+) -> None:
+    """Test asking for cable only still names the site, for a count of cable only.
+
+    A phone plugged in the switch Home Assistant has no device for: that is
+    something the site said of cable, so it is a source of cable.
+    """
+    clients = [client(PHONE, switch=SWITCH, port=4, name=PHONE_NAMES[0])]
+    unifi = Unifi(hass, clients=clients, unifi_devices=[])
+
+    found = await readers.async_read(PROTOCOL_WIRED)
+
+    assert found.links == ()
+    assert [each.count for each in found.unnamed] == [1]
+    assert [source.entry_id for source in found.sources] == [unifi.entry.entry_id]
+
+
+async def test_a_handler_that_moved_leaves_nothing_listening(
+    hass: HomeAssistant,
+) -> None:
+    """Test a reader that heard clients, but found no devices to hear, stops it all."""
+    unifi = Unifi(hass)
+    unifi.hub.api.devices = object()
+    reader = UnifiLinks(hass, unifi.entry, lambda: None)
+
+    with pytest.raises(CouldNotReadError):
+        reader.async_start()
+    reader.async_stop()
+
+    assert not unifi.clients.listeners
+    unifi.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+async def test_ticks_on_a_count_or_a_port_not_a_number(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a phone that joins or a cable moved to another port ticks.
+
+    A signal that wobbles does not: the same word, another number.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    unifi = Unifi(hass)
+    stop = await async_setup_xray_links(hass)
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    await settle()
+    assert not ticks
+
+    # Strong at -55, strong at -56.
+    unifi.clients.items[LAPTOP].raw["signal"] = -56
+    unifi.clients.changed(LAPTOP)
+    await settle()
+    assert not ticks
+
+    # A third phone on the hallway access point: only its count changes.
+    unifi.clients.items[THIRD_PHONE] = client(THIRD_PHONE, access_point=HALLWAY_AP)
+    unifi.clients.changed(THIRD_PHONE)
+    await settle()
+    assert ticks == [{unifi.devices[HALLWAY_AP]}]
+
+    # The printer plugged in port 8 of the same switch.
+    unifi.clients.items[PRINTER] = client(PRINTER, switch=SWITCH, port=8)
+    unifi.clients.changed(PRINTER)
+    await settle()
+    assert ticks[1:] == [{unifi.devices[PRINTER], unifi.devices[SWITCH]}]
+    stop()
+    for entry in hass.config_entries.async_entries("unifi"):
+        entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
 async def test_hears_changes_and_stops_listening(hass: HomeAssistant) -> None:
