@@ -562,6 +562,28 @@ describe("a page opened from a repair", () => {
     ).toEqual(["repair"]);
   });
 
+  it("follows the filter in the address, back and forward", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?lens=problems&view=picture&filter=repairs",
+    );
+    const pressed = () =>
+      wrapper
+        .find('[data-xray-look-filter-chip][aria-pressed="true"]')
+        .attributes("data-xray-look-filter-chip");
+    expect(pressed()).toBe("repairs");
+
+    await router.push("/xray?lens=problems&view=picture&filter=low");
+    await flushPromises();
+    expect(pressed()).toBe("low");
+
+    await router.back();
+    await flushPromises();
+    expect(pressed()).toBe("repairs");
+    expect(router.currentRoute.value.query.filter).toBe("repairs");
+  });
+
   it("reads a filter it does not know as all", async () => {
     const { hass } = home(WANTS_A_LOOK);
     const { wrapper } = await mountPanel(
@@ -693,6 +715,27 @@ describe("the repair a page was opened from, among the others", () => {
       ).toBe(true);
       wrapper.unmount();
     }
+  });
+
+  it("keeps the bar, What is gone and the mark in the List", async () => {
+    const { hass } = home(TWO);
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray?lens=problems&view=list&repair=${FROM_HALL}`,
+    );
+
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-from-repair-side]").exists()).toBe(true);
+    const marked = wrapper.findAll("[data-came-from]");
+    expect(marked).toHaveLength(1);
+    expect(marked[0]!.find("[data-xray-came-from-note]").text()).toContain(
+      "xray.from_repair.this_one",
+    );
+    // First of its room.
+    const hallway = wrapper.find('[data-xray-look-list-room="hallway"]');
+    expect(
+      hallway.find(".xray-look-row").attributes("data-came-from"),
+    ).toBeDefined();
   });
 
   it("marks nothing without a repair to come from", async () => {

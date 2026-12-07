@@ -8865,7 +8865,8 @@
       },
       "focus": {
         "look": {
-          "title": "Wants a look"
+          "title": "Wants a look",
+          "failed": "I could not read what wants a look about it."
         },
         "home_side": "Home Assistant's side",
         "picked": "What you picked",

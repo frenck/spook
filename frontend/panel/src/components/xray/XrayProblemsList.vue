@@ -37,6 +37,8 @@ const props = defineProps<{
   /** What the house shows, under the filter. */
   rooms: Map<string | null, LookRoom>;
   filter: LookFilter;
+  /** The repair the page was opened from, by its key: marked in words. */
+  cameFrom?: string | null;
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -239,6 +241,7 @@ const openRepairs = (event: MouseEvent) => {
           <a
             :href="REPAIRS_PATH"
             class="xray-look-row"
+            :data-came-from="row.key === cameFrom || undefined"
             data-xray-look-repair
             @click="openRepairs"
           >
@@ -249,6 +252,14 @@ const openRepairs = (event: MouseEvent) => {
               <b class="block text-sm font-semibold text-highlighted">
                 {{ row.name }}
               </b>
+              <span
+                v-if="row.key === cameFrom"
+                class="xray-came-from-note"
+                data-xray-came-from-note
+              >
+                <UIcon name="i-mdi-map-marker" class="size-3.5" />
+                {{ t("xray.from_repair.this_one") }}
+              </span>
               <span class="block text-sm text-muted">
                 {{ t("xray.look.list.on_floor", { floor: floor.name }) }}
                 {{ row.sentences.join(" ") }}
@@ -286,6 +297,9 @@ const openRepairs = (event: MouseEvent) => {
               :is="row.repair ? 'a' : 'div'"
               v-bind="row.repair ? { href: REPAIRS_PATH } : {}"
               class="xray-look-row"
+              :data-came-from="
+                (row.repair && row.key === cameFrom) || undefined
+              "
               @click="row.repair ? openRepairs($event) : undefined"
             >
               <span class="xray-look-row-icon" :data-kind="row.kind">
@@ -295,6 +309,14 @@ const openRepairs = (event: MouseEvent) => {
                 <b class="block text-sm font-semibold text-highlighted">
                   {{ row.name }}
                 </b>
+                <span
+                  v-if="row.repair && row.key === cameFrom"
+                  class="xray-came-from-note"
+                  data-xray-came-from-note
+                >
+                  <UIcon name="i-mdi-map-marker" class="size-3.5" />
+                  {{ t("xray.from_repair.this_one") }}
+                </span>
                 <span
                   v-for="sentence in row.sentences"
                   :key="sentence"

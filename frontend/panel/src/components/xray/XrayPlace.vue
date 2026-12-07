@@ -11,6 +11,7 @@
  * Followed live, see `useXrayPlace`. Keyed by the place, so another one
  * starts from the start.
  */
+import type { XrayReachRole } from "@spook/shared/websocket/xray-reach";
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
@@ -80,6 +81,27 @@ const reading = computed(() => {
     ...read.value,
     loose: read.value.loose.filter((entity) => !gone.includes(entity.entityId)),
   };
+});
+// Per part of the strip, how many of what it names are gone. By ID, from
+// the reading before What is gone took them out: a gone entity can still
+// have a state with a name of its own. Only entities: a device, area,
+// floor or label that is gone has no row in the reading, and What is gone
+// beside the page lists it.
+const goneBy = computed(() => {
+  const gone = fromRepair.value?.gone;
+  if (!read.value || !gone) {
+    return undefined;
+  }
+  const counts: Partial<Record<XrayReachRole, number>> = {};
+  for (const entity of read.value.loose) {
+    if (!gone.includes(entity.entityId)) {
+      continue;
+    }
+    for (const role of entity.roles) {
+      counts[role] = (counts[role] ?? 0) + 1;
+    }
+  }
+  return counts;
 });
 const home = computed(() =>
   view.value ? readHome(view.value.overview) : undefined,
@@ -269,7 +291,7 @@ watch(
           <XrayPlaceStrip
             class="xray-float"
             :reading="reading"
-            :gone="fromRepair?.gone"
+            :gone="goneBy"
           />
           <XrayPlaceList
             :reading="reading"
@@ -353,7 +375,7 @@ watch(
               <XrayPlaceStrip
                 class="xray-float pointer-events-auto max-md:hidden"
                 :reading="reading"
-                :gone="fromRepair?.gone"
+                :gone="goneBy"
                 @pointerdown.stop
               />
             </div>
@@ -519,7 +541,7 @@ watch(
           <XrayPlaceStrip
             class="xray-float mt-4 md:hidden"
             :reading="reading"
-            :gone="fromRepair?.gone"
+            :gone="goneBy"
             data-xray-place-side-strip
           />
           <XrayFromRepairSide

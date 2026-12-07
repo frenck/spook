@@ -3035,9 +3035,9 @@ describe("the page of a device under Problems", () => {
     expect(look.find("[data-xray-focus-look-repair]").attributes("href")).toBe(
       "/config/repairs",
     );
+    // The whole home: a repair that names it can sit in another room.
     expect(problemAsks(fake)[0]?.[0]).toEqual({
       type: "spook/xray/problems",
-      area_id: "living",
     });
     // The page stays under Problems.
     expect(
@@ -3083,6 +3083,47 @@ describe("the page of a device under Problems", () => {
     await router.back();
     await flushPromises();
     expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+  });
+
+  it("marks the repair it came from, first, and says so in words", async () => {
+    const fake = withLook();
+    const answer = fake.state.xrayProblems;
+    const OTHER = "spook.automation_other";
+    answer.repairs = {
+      [OTHER]: { ...answer.repairs[REPAIR]!, issue_id: "automation_other" },
+      [REPAIR]: answer.repairs[REPAIR]!,
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=problems&repair=${REPAIR}`,
+    );
+
+    const rows = wrapper.findAll("[data-xray-focus-look-repair]");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.attributes("data-came-from")).toBeDefined();
+    expect(rows[0]!.find("[data-xray-came-from-note]").text()).toContain(
+      "xray.from_repair.this_one",
+    );
+    expect(rows[1]!.attributes("data-came-from")).toBeUndefined();
+  });
+
+  it("says when it could not read what wants a look, and tries again", async () => {
+    const fake = withLook();
+    fake.state.refuseXrayProblems = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/device/climate?lens=problems",
+    );
+
+    const failed = wrapper.find("[data-xray-focus-look-problem]");
+    expect(failed.text()).toContain("xray.focus.look.failed");
+
+    fake.state.refuseXrayProblems = undefined;
+    await failed.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-focus-look-problem]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-focus-look]").exists()).toBe(true);
   });
 
   it("says nothing when nothing wants a look", async () => {

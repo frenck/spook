@@ -98,7 +98,7 @@ const when = (at: string) => momentWords(at, hass.value);
 const asked = computed(() => ("device_id" in props.on ? "device" : "entity"));
 
 // Opened from a repair: which one, and what it says is gone.
-const { repair: fromRepair } = useFromRepair();
+const { key: fromKey, repair: fromRepair } = useFromRepair();
 
 // A device offers the lenses that have a page for one; any other in the
 // address shows its walk home, Rooms, the way a room does.
@@ -109,7 +109,7 @@ const usesHere = computed(
 
 // What wants a look about the device, under Problems only: Rooms pays
 // nothing for it. Read the way Rooms draws it: a twin as the device that
-// stands for it, in the room that one is drawn in.
+// stands for it.
 const lookAt = computed(() => {
   const overview = view.value?.overview;
   if (deviceLens.value !== "problems") {
@@ -123,10 +123,7 @@ const lookAt = computed(() => {
   if (!row) {
     return undefined;
   }
-  const leader = row.twin_of ?? row.id;
-  const area =
-    overview.areas.find((each) => each.devices.includes(leader))?.id ?? null;
-  return { leader, area };
+  return { leader: row.twin_of ?? row.id };
 });
 
 // What measures power and energy, in every lens: its power has a block of
@@ -718,9 +715,9 @@ const behindLabel = (stop: FocusStop) =>
         <template #look>
           <XrayFocusLook
             v-if="lookAt"
-            :key="`${lookAt.leader}:${lookAt.area}`"
+            :key="lookAt.leader"
             :leader="lookAt.leader"
-            :area="lookAt.area"
+            :came-from="fromRepair ? fromKey : null"
           />
           <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
         </template>

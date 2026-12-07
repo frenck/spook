@@ -570,6 +570,21 @@ describe("one automation or script opened from a repair", () => {
     expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
   });
 
+  it("counts what is gone by its ID, not by the name it shows", async () => {
+    const fake = withGone();
+    // Home Assistant still holds a state for it, with a name of its own.
+    fake.hass.states["light.gone"] = {
+      ...fake.hass.states["automation.goodnight"]!,
+      entity_id: "light.gone",
+      attributes: { friendly_name: "Old hall light" },
+    };
+    const { wrapper } = await mountPanel(fake.hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    const when = wrapper.find('[data-xray-place-part="when"]');
+    expect(when.find("[data-xray-place-part-gone]").exists()).toBe(true);
+  });
+
   it("stays as it was without a repair to come from", async () => {
     const { hass } = withGone();
     const { wrapper } = await mountPanel(hass, PICTURE);

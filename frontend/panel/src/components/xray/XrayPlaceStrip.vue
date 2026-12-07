@@ -6,6 +6,7 @@
  * trigger or a template among them: what could not be read is said in
  * What I am not sure of.
  */
+import type { XrayReachRole } from "@spook/shared/websocket/xray-reach";
 import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
 import { useHass } from "../../hass";
@@ -15,19 +16,17 @@ import { changesLine, namesLine } from "../../xray-place-words";
 const props = defineProps<{
   reading: PlaceReading;
   /**
-   * What the repair the page was opened from says is gone: a part that
-   * names one says so, in a word, not by its colour alone.
+   * Per part, how many of what it names the repair the page was opened
+   * from says are gone: said in a word, not by its colour alone.
    */
-  gone?: readonly string[];
+  gone?: Partial<Record<XrayReachRole, number>>;
 }>();
 const t = useStrings();
 const hass = useHass();
 
 const language = computed(() => hass.value.language || "en");
 
-/** How many of these names the repair says are gone. */
-const goneIn = (names: readonly string[]) =>
-  names.filter((name) => props.gone?.includes(name)).length;
+const goneIn = (role: XrayReachRole) => props.gone?.[role] ?? 0;
 
 const parts = computed(() =>
   [
@@ -35,20 +34,20 @@ const parts = computed(() =>
       key: "when",
       title: t("xray.uses.place.when"),
       text: namesLine(props.reading.named.starts, language.value, t),
-      gone: goneIn(props.reading.named.starts),
+      gone: goneIn("starts"),
     },
     {
       key: "and_if",
       title: t("xray.uses.place.and_if"),
       text: namesLine(props.reading.named.checks, language.value, t),
-      gone: goneIn(props.reading.named.checks),
+      gone: goneIn("checks"),
     },
     {
       key: "then",
       title: t("xray.uses.place.then"),
       text:
         props.reading.changes > 0 ? changesLine(props.reading, t) : undefined,
-      gone: goneIn(props.reading.named.does),
+      gone: goneIn("does"),
     },
   ].filter((part) => part.text !== undefined),
 );

@@ -44,6 +44,7 @@ import {
 } from "../../xray-problems";
 import XrayBar from "./XrayBar.vue";
 import XrayFromRepair from "./XrayFromRepair.vue";
+import XrayFromRepairSide from "./XrayFromRepairSide.vue";
 import XrayPicture from "./XrayPicture.vue";
 import XrayProblemsFilter from "./XrayProblemsFilter.vue";
 import XrayProblemsLegend from "./XrayProblemsLegend.vue";
@@ -65,17 +66,27 @@ const route = useRoute();
 const router = useRouter();
 
 // The filter is in the address, so "Show in X-ray" can open on the repairs
-// and a link keeps what it showed. Anything else there reads as all.
+// and a link keeps what it showed. It follows the address too, so back and
+// forward bring the filter with them. Anything else there reads as all.
 const FILTERS: readonly LookFilter[] = ["all", "unreachable", "low", "repairs"];
 const filterOf = (value: unknown): LookFilter =>
   FILTERS.find((each) => each === value) ?? "all";
 const filter = ref<LookFilter>(filterOf(route.query.filter));
+watch(
+  () => filterOf(route.query.filter),
+  (inAddress) => {
+    filter.value = inAddress;
+  },
+);
 watch(filter, (chosen) => {
+  if (chosen === filterOf(route.query.filter)) {
+    return;
+  }
   const query = {
     ...route.query,
     filter: chosen === "all" ? undefined : chosen,
   };
-  router.replace({ query });
+  void router.replace({ query });
 });
 
 // Opened from a repair: which one, read from the answer already here.
@@ -179,6 +190,8 @@ const nothing = computed(
   >
     <div class="mx-auto flex max-w-180 flex-col gap-4 px-3 py-4 sm:px-8">
       <XrayBar lens="problems" :view="view" @choose="emit('choose', $event)" />
+      <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
+      <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
       <div v-if="!nothing" class="flex">
         <XrayProblemsFilter
           v-model="filter"
@@ -191,6 +204,7 @@ const nothing = computed(
         :overview="overview"
         :rooms="rooms"
         :filter="filter"
+        :came-from="cameFrom"
       />
     </div>
   </div>
