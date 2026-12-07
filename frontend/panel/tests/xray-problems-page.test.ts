@@ -792,6 +792,39 @@ describe("the repair a page was opened from, among the others", () => {
     expect(opened).toBeGreaterThan(plain);
   });
 
+  it("comes first among the repairs of its floor in the List", async () => {
+    const floorRepair = (id: string) => ({
+      ...EMPTY_FLOOR.repairs["spook.empty_floors"]!,
+      issue_id: id,
+    });
+    const TWO_ON_FLOOR = problemsAnswer({
+      ...EMPTY_FLOOR,
+      counts: { ...EMPTY_FLOOR.counts, repairs: 2 },
+      repairs: {
+        "spook.first": floorRepair("first"),
+        "spook.second": floorRepair("second"),
+      },
+    });
+    const fake = home(TWO_ON_FLOOR);
+    fake.state.xray = {
+      ...fake.state.xray,
+      floors: [
+        { id: "attic", name: "Attic", level: 1, icon: null, areas: [] },
+        ...fake.state.xray.floors,
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?lens=problems&view=list&repair=spook.second",
+    );
+
+    const rows = wrapper
+      .find("[data-xray-look-list-floor-repairs]")
+      .findAll("[data-xray-look-repair]");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.attributes("data-came-from")).toBeDefined();
+  });
+
   it("marks nothing without a repair to come from", async () => {
     const { hass } = home(TWO);
     const { wrapper } = await mountPanel(

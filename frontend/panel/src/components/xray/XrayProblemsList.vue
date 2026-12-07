@@ -129,6 +129,12 @@ const floors = computed(() => {
       ? (onFloors.value.get(floorId) ?? [])
           .map(repairRow)
           .filter((row): row is Row => row !== undefined)
+          // The repair the page was opened from leads its floor too.
+          .sort(
+            (one, other) =>
+              Number(other.key === props.cameFrom) -
+              Number(one.key === props.cameFrom),
+          )
       : [];
 
   // Every floor first, in the order of the house: one without rooms can
