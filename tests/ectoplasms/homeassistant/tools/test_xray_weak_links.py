@@ -10,7 +10,11 @@ from homeassistant.helpers import device_registry as dr
 import pytest
 
 from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_links import async_setup_xray_links
+from custom_components.spook.xray_links import (
+    DATA_XRAY_LINKS,
+    async_get_links,
+    async_setup_xray_links,
+)
 from tests.test_xray_links import (
     BEDROOM_SENSOR,
     HALLWAY_PLUG,
@@ -205,3 +209,29 @@ async def test_a_node_without_a_device_is_named_by_its_address(
         {"node": STRANGER, "protocol": "zigbee"}
     ]
     assert result.data["route_known"] is False
+
+
+async def test_the_weakest_links_when_spook_goes_while_reading(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test Spook going while the links are read: said not loaded, not half read."""
+    House(hass)
+    readers = async_get_links(hass)
+    assert readers is not None
+    read = readers.async_read
+
+    async def read_then_go(protocol: str | None = None) -> Any:
+        """Read, and have Spook unload meanwhile."""
+        found = await read(protocol)
+        hass.data.pop(DATA_XRAY_LINKS)
+        return found
+
+    monkeypatch.setattr(readers, "async_read", read_then_go)
+
+    result = await call(WEAK_LINKS, hass_admin_user)
+
+    assert result.error
+    assert result.data["error"] == "Spook is not loaded right now."

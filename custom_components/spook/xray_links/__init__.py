@@ -542,6 +542,27 @@ def async_get_links(hass: HomeAssistant) -> XrayLinks | None:
     return hass.data.get(DATA_XRAY_LINKS)
 
 
+async def async_read_links(
+    hass: HomeAssistant, protocol: str | None = None
+) -> Links | None:
+    """Return every link known now, None while Spook is not loaded.
+
+    Also None when Spook went while reading: a read can wait on a network,
+    like Matter's on its server. Whatever asks the model of the home after
+    it would start a new one then, following the registries with nobody
+    left to stop it. This holds only while the caller asks for the model
+    right after, with no await in between.
+    """
+    if (readers := async_get_links(hass)) is None:
+        return None
+
+    found = await readers.async_read(protocol)
+    if async_get_links(hass) is not readers:
+        return None
+
+    return found
+
+
 async def async_setup_xray_links(hass: HomeAssistant) -> CALLBACK_TYPE:
     """Start following every network's links, and return how to stop."""
     links = hass.data[DATA_XRAY_LINKS] = XrayLinks(hass)

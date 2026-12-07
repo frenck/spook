@@ -485,11 +485,33 @@ def read(  # noqa: C901, PLR0912, PLR0915
             current = drawn_of(part_of) or part_of
         return current if says_something(current) else device_id
 
-    # Where a network ends at Home Assistant: a coordinator, a controller.
-    # Only there does a device behind it talk over the same network.
-    home_ends = {
-        end for link in links if link["to_home"] and (end := drawn_of(link["to"]))
-    }
+    # Where a network ends at Home Assistant: a coordinator, a controller,
+    # and which networks end there. Only there does a device behind it talk
+    # over the same network.
+    networks_ending_at: dict[str, set[str]] = {}
+    for link in links:
+        if link["to_home"] and (end := drawn_of(link["to"])):
+            networks_ending_at.setdefault(end, set()).add(link["protocol"])
+
+    def handed_on(hub_id: str) -> str | None:
+        """Return the network a device behind this hub talks over, if known.
+
+        A hub can be on one network and end another, like a Zigbee device
+        that is a Z-Wave controller: what hangs off it is on the one that
+        ends there. Two others end there, and nobody knows which.
+        """
+        ending = networks_ending_at.get(hub_id)
+        if not ending:
+            return None
+
+        own = protocol_of(hub_id)
+        if own in ending:
+            return own
+
+        if len(ending) == 1:
+            return next(iter(ending))
+
+        return None
 
     devices: dict[str, dict[str, Any]] = {}
     for device_id in drawn:
@@ -527,7 +549,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
         hub_row = hub_of.get(device_id)
         if protocol is None and hub_row:
             hub_id = drawn_of(hub_row) or hub_row
-            hub_protocol = protocol_of(hub_id) if hub_id in home_ends else None
+            hub_protocol = handed_on(hub_id)
             if hub_protocol:
                 # Its hub is where a network read ends, which says nothing of it.
                 way = hub_protocol

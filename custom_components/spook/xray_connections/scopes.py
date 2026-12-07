@@ -378,17 +378,31 @@ def read_floor(  # noqa: C901, PLR0915
             hop = following.get(node_at(hop, "to"))
         return None
 
+    def starts_of(device: str, hops: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Return where the ways of a device start, the first to try first.
+
+        Hops no other of its hops leads to. A device with a twin has a way on
+        each network: the first that comes in here. In a loop, every hop is
+        led to by another: it still leaves from the device itself, so its own
+        hops go first.
+        """
+        reached_nodes = {node_at(hop, "to") for hop in hops}
+        starts = [hop for hop in hops if node_at(hop, "from") not in reached_nodes]
+        if starts:
+            return sorted(starts, key=lambda hop: locale_key(node_at(hop, "from")))
+
+        return sorted(
+            hops,
+            key=lambda hop: (
+                drawn_of(hop["from"]) != device,
+                locale_key(node_at(hop, "from")),
+            ),
+        )
+
     entry_of: dict[str, str] = {}
     for device, hops in hops_of.items():
         following = {node_at(hop, "from"): hop for hop in hops}
-        reached_nodes = {node_at(hop, "to") for hop in hops}
-        # Where its ways start: hops no other of its hops leads to. A device
-        # with a twin has a way on each network: the first that comes in here.
-        starts = sorted(
-            (hop for hop in hops if node_at(hop, "from") not in reached_nodes),
-            key=lambda hop: locale_key(node_at(hop, "from")),
-        )
-        for start in starts:
+        for start in starts_of(device, hops):
             if (entry := entry_on_way(start, following)) is not None:
                 entry_of[device] = entry
                 break

@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Final
 
 from ..xray import async_get_xray, async_overview
-from ..xray_links import async_get_links
+from ..xray_links import async_read_links
 from ..xray_links.behind import links_answer
 from .reading import Reading, read
 from .scopes import carries_others, read_floor, read_room
@@ -210,8 +210,8 @@ async def async_read_connections(
     was read is on its own link. The model comes along, so what names the
     answer is what it was read from.
     """
-    if (readers := async_get_links(hass)) is None:
+    if (found := await async_read_links(hass)) is None:
         return None
-    found = await readers.async_read()
+
     model = await async_get_xray(hass).async_index()
     return model, read(async_overview(hass, model), links_answer(model, found))

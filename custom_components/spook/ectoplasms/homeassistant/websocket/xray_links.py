@@ -8,7 +8,7 @@ import voluptuous as vol
 
 from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 from ....xray import async_get_xray
-from ....xray_links import async_get_links
+from ....xray_links import async_read_links
 from ....xray_links.behind import links_answer
 from ....xray_links.link import PROTOCOLS
 
@@ -72,7 +72,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `devices`: `behind` names devices, twins once, in the order of
         their names.
         """
-        if (links := async_get_links(hass)) is None:
+        if (found := await async_read_links(hass, msg.get("protocol"))) is None:
             connection.send_error(
                 msg["id"], ERR_NOT_LOADED, "Spook is not loaded right now."
             )
@@ -80,6 +80,5 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         # The model after the links: a device that joined while a network
         # was read is on its own link.
-        found = await links.async_read(msg.get("protocol"))
         model = await async_get_xray(hass).async_index()
         connection.send_result(msg["id"], links_answer(model, found))
