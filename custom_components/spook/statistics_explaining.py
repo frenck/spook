@@ -18,6 +18,7 @@ from homeassistant.components.recorder.statistics import (
     get_metadata,
     statistics_during_period,
 )
+from homeassistant.components.sensor import ATTR_STATE_CLASS, SensorStateClass
 from homeassistant.helpers import entity_registry as er
 
 from .energy_tools import DEVICE_PLACES, on_dashboard, shown_name
@@ -121,15 +122,15 @@ def read_alongside(
     units = {unit_class: statistic["unit"]} if unit_class is not None else None
     counted: list[dict[str, float]] = []
     for window in windows:
+        before = window.start - _HOUR
         rows = statistics_during_period(
-            hass, window.start, window.end, set(others), "hour", units, {"change"}
+            hass, before, window.end, set(others), "hour", units, {"sum"}
         )
         counted.append(
             {
-                statistic_id: sum(
-                    row["change"] for row in found if row.get("change") is not None
-                )
+                statistic_id: change
                 for statistic_id, found in rows.items()
+                if (change := _counted_in(found, before)) is not None
             }
         )
 
@@ -140,6 +141,25 @@ def read_alongside(
         },
         "counted": counted,
     }
+
+
+def _counted_in(rows: list[Any], before: datetime) -> float | None:
+    """Return what a meter counted after the hour before a window, None if unknown.
+
+    From the sum of that hour on. Not Home Assistant's own change of the
+    first row: that reaches back to whatever row came before, which can be
+    days earlier, or to nothing, for a meter that started in the window.
+    Then it counts more than the window, and explains a jump it had no
+    part in.
+    """
+    sums = [row.get("sum") for row in rows]
+    if (
+        len(rows) < 2  # noqa: PLR2004
+        or rows[0]["start"] != before.timestamp()
+        or None in sums
+    ):
+        return None
+    return sums[-1] - sums[0]
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,8 +173,14 @@ class _Other:
     on_dashboard: bool
 
 
-def _devices(hass: HomeAssistant, preferences: Mapping[str, Any]) -> dict[str, _Other]:
-    """Return the individual devices on the energy dashboard, by statistic ID."""
+def _devices(
+    hass: HomeAssistant, meter: str, preferences: Mapping[str, Any]
+) -> dict[str, _Other]:
+    """Return the individual devices on the energy dashboard, by statistic ID.
+
+    One inside the meter itself is a top one: the meter is what is
+    explained, so it is not compared with.
+    """
     items = [
         item
         for key in _DEVICE_LISTS
@@ -163,7 +189,7 @@ def _devices(hass: HomeAssistant, preferences: Mapping[str, Any]) -> dict[str, _
     ]
 
     devices: dict[str, _Other] = {}
-    on_it = {item.get("stat_consumption") for item in items}
+    on_it = {item.get("stat_consumption") for item in items} - {meter}
     for item in items:
         if not isinstance(statistic_id := item.get("stat_consumption"), str):
             continue
@@ -233,7 +259,7 @@ def _others(
     Assistant keeps statistics of itself. Not one an integration imports,
     like the totals of an energy supplier: those count the grid meter over.
     """
-    devices = _devices(hass, preferences)
+    devices = _devices(hass, meter, preferences)
     # A device on the dashboard always counts, also one that shares its
     # device with a source, like a charger that measures the grid too.
     left_out = _left_out(hass, meter, preferences) - devices.keys()
@@ -278,8 +304,17 @@ def _came_back(
     return None
 
 
-def _glitch(jump: Mapping[str, Any], jumps: Iterable[Mapping[str, Any]]) -> str | None:
-    """Return why a jump nothing explains looks like a reset or a misread."""
+def _glitch(
+    jump: Mapping[str, Any],
+    jumps: Iterable[Mapping[str, Any]],
+    *,
+    only_rises: bool = True,
+) -> str | None:
+    """Return why a jump nothing explains looks like a reset or a misread.
+
+    `only_rises` for a meter that only counts up. One with a state class
+    of total can go down for real, like a net meter while the sun shines.
+    """
     change = jump["change"]
     if (back := _came_back(jump, jumps)) is not None:
         return (
@@ -287,7 +322,7 @@ def _glitch(jump: Mapping[str, Any], jumps: Iterable[Mapping[str, Any]]) -> str 
             "big: the meter fell back and came back, or the other way round."
         )
 
-    if change < 0:
+    if change < 0 and only_rises:
         return (
             "The meter went down. A meter that counts what is used only does "
             "that when it reset or misread."
@@ -313,6 +348,8 @@ def _explain(
     jumps: list[dict[str, Any]],
     others: Mapping[str, _Other],
     counted: Mapping[str, float],
+    *,
+    only_rises: bool,
 ) -> None:
     """Put one jump next to what else counted then, and say what it is."""
     excess = jump["change"] - _expected(jump)
@@ -336,10 +373,21 @@ def _explain(
             for other, change in took_part[:_NAMED_AT_MOST]
         ]
 
-    devices = sum(change for other, change in took_part if other.top_device)
+    # Every device on the dashboard adds up, also the ones too small to
+    # name: six of them can count most of it between them.
+    devices = sum(
+        change
+        for statistic_id, change in counted.items()
+        if (other := others.get(statistic_id)) is not None
+        and other.top_device
+        and change > 0
+    )
     biggest = took_part[0][1] if took_part else 0.0
     if excess > 0 and max(devices, biggest) >= _EXPLAINS * excess:
-        names = ", ".join(other.name for other, _ in took_part[:_NAMED_AT_MOST])
+        names = (
+            ", ".join(other.name for other, _ in took_part[:_NAMED_AT_MOST])
+            or "the devices on the energy dashboard together"
+        )
         jump["verdict"] = EXPLAINED
         jump["why"] = (
             f"Explained by {names}: counted most of it in the same hours. "
@@ -356,7 +404,7 @@ def _explain(
         )
         return
 
-    if (why := _glitch(jump, jumps)) is not None:
+    if (why := _glitch(jump, jumps, only_rises=only_rises)) is not None:
         jump["verdict"] = LOOKS_LIKE_A_GLITCH
         jump["why"] = f"Nothing else counted it. {why}"
         jump["suggested_adjustment"] = "undo_jump"
@@ -392,8 +440,14 @@ def explain_jumps(
         return {"compared_with": None, "not_compared_because": read}
 
     others = _others(hass, meter, preferences, read["sources"])
+    # Without a state to tell by, it may be one that goes down for real.
+    state = hass.states.get(meter)
+    only_rises = (
+        state is not None
+        and state.attributes.get(ATTR_STATE_CLASS) == SensorStateClass.TOTAL_INCREASING
+    )
     for jump, counted in zip(jumps, read["counted"], strict=True):
-        _explain(jump, jumps, others, counted)
+        _explain(jump, jumps, others, counted, only_rises=only_rises)
 
     return {
         "compared_with": {

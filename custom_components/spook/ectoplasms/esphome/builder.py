@@ -15,9 +15,10 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import callback
 
-from ...house_diagnostics import text_without_secrets
+from ...house_diagnostics import is_secret_key, text_without_secrets
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -52,8 +53,21 @@ _SECRETS_FILES: Final = frozenset({"secrets.yaml", "secrets.yml"})
 # Large enough for any device, small enough to hand a model whole.
 MAX_CONFIGURATION_SIZE: Final = 64 * 1024
 
+# A line of YAML that is a key, maybe as an item of a list: where it
+# starts, the key, and its value up to a comment. Only a plain key: a
+# quoted one is left to `text_without_secrets`.
+_KEY_LINE: Final = re.compile(
+    r"(?P<lead>\s*(?:-\s+)*)(?P<key>[\w.-]+):(?:\s+(?P<value>[^#]*?))?\s*(?:#.*)?"
+)
+
 # A value that refers to secrets.yaml says nothing secret: kept as written.
-_SECRET_REFERENCE: Final = re.compile(r":\s*!secret\s")
+_SECRET_REFERENCE: Final = re.compile(r"!secret\s+\S+")
+
+# A value that goes on below, on lines of its own: `|`, `>-` and the like.
+_BLOCK_SCALAR: Final = re.compile(r"[|>][-+0-9]*")
+
+# A substitution a value uses, `${name}` or `$name`.
+_SUBSTITUTION: Final = re.compile(r"\$\{?(\w+)\}?")
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,16 +137,69 @@ def configuration_folders(hass: HomeAssistant, addon_slug: str | None) -> list[P
     return folders
 
 
+def _hidden_substitutions(lines: list[str]) -> set[str]:
+    """Return the substitutions a secret is put in with, like `key: ${api_key}`.
+
+    Its value is written under `substitutions`, by a name that need not
+    say it is a secret.
+    """
+    hidden: set[str] = set()
+    for line in lines:
+        found = _KEY_LINE.fullmatch(line)
+        if found is not None and found["value"] and is_secret_key(found["key"]):
+            hidden.update(_SUBSTITUTION.findall(found["value"]))
+    return hidden
+
+
+def _indent(line: str) -> int:
+    """Return how far a line is indented."""
+    return len(line) - len(line.lstrip())
+
+
 def without_secrets(text: str) -> str:
     """Return a YAML configuration without the secrets written in it.
 
     A value from secrets.yaml stays the reference it is: it tells which
-    secret, not what it is. A password written right in the file does not.
+    secret, not what it is, and so does a substitution put in. A password
+    written right in the file does not, also when it goes on below its key,
+    or is written under substitutions for a secret to use.
     """
-    return "\n".join(
-        line if _SECRET_REFERENCE.search(line) else text_without_secrets(line)
-        for line in text.splitlines()
-    )
+    lines = text.splitlines()
+    hidden = _hidden_substitutions(lines)
+
+    def _is_secret(name: str) -> bool:
+        return is_secret_key(name) or name in hidden
+
+    kept: list[str] = []
+    # The column of a secret key whose value goes on below it, while in it.
+    below: int | None = None
+    for line in lines:
+        if below is not None:
+            if not line.strip() or _indent(line) > below:
+                continue
+            below = None
+
+        found = _KEY_LINE.fullmatch(line)
+        if found is None or not _is_secret(found["key"]):
+            kept.append(text_without_secrets(line, _is_secret))
+            continue
+
+        # Nothing on the line, like `encryption:` above its key, or what
+        # only refers to where the secret is.
+        value = found["value"] or ""
+        if (
+            not value
+            or _SECRET_REFERENCE.fullmatch(value)
+            or _SUBSTITUTION.fullmatch(value.strip("\"'"))
+        ):
+            kept.append(line)
+            continue
+
+        if _BLOCK_SCALAR.fullmatch(value):
+            below = len(found["lead"])
+        kept.append(f"{found['lead']}{found['key']}: {REDACTED}")
+
+    return "\n".join(kept)
 
 
 def read_configuration(
@@ -165,6 +232,9 @@ def read_configuration(
         for name in names:
             path = (folder / name).resolve()
             if not path.is_relative_to(root) or not path.is_file():
+                continue
+            # A name can link to secrets.yaml, in the folder itself.
+            if path.name.lower() in _SECRETS_FILES:
                 continue
             if path.stat().st_size > MAX_CONFIGURATION_SIZE:
                 return None, (

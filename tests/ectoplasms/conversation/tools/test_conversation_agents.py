@@ -546,3 +546,79 @@ async def test_only_an_administrator_changes_an_agent(
 
     assert result.error
     assert openai.subentries[_BUTLER].data["chat_model"] == "gpt-4o"
+
+
+async def test_a_secret_hidden_inside_an_object_is_never_written_back(
+    hass: HomeAssistant, hass_admin_user: MockUser, openai: MockConfigEntry
+) -> None:
+    """Test an object handed back with the mark of a hidden secret is refused.
+
+    The list hides the key inside it. Writing the object back as shown
+    would put the mark over the real key.
+    """
+    butler = openai.subentries[_BUTLER]
+    hass.config_entries.async_update_subentry(
+        openai,
+        butler,
+        data={**butler.data, "search": {"api_key": _API_KEY, "timeout": 10}},
+    )
+    listed = await async_call_tool(hass, _LIST, hass_admin_user)
+    shown = _agent(listed, "Butler")["options"]["search"]
+    assert shown == {"api_key": "**REDACTED**", "timeout": 10}
+
+    result = await async_call_tool(
+        hass,
+        _UPDATE,
+        hass_admin_user,
+        entry_id=openai.entry_id,
+        subentry_id=_BUTLER,
+        options={"search": {**shown, "timeout": 20}},
+    )
+
+    assert result.error
+    assert "where Spook hid a secret" in result.data["error"]
+    assert openai.subentries[_BUTLER].data["search"]["api_key"] == _API_KEY
+
+    # Without the mark, an object is taken like any other setting.
+    result = await async_call_tool(
+        hass,
+        _UPDATE,
+        hass_admin_user,
+        entry_id=openai.entry_id,
+        subentry_id=_BUTLER,
+        options={"search": {"timeout": 20}},
+    )
+    assert not result.error, result.data
+
+
+async def test_a_model_is_text_also_when_no_agent_stores_one(
+    hass: HomeAssistant, hass_admin_user: MockUser, openai: MockConfigEntry
+) -> None:
+    """Test a model given as a number is refused with nothing to tell by.
+
+    The integration's default agent stores no model, so no agent may have
+    one to compare with. The integration calls the model with text.
+    """
+    butler = openai.subentries[_BUTLER]
+    hass.config_entries.async_update_subentry(
+        openai,
+        butler,
+        data={key: value for key, value in butler.data.items() if key != "chat_model"},
+    )
+
+    with patch(
+        "custom_components.spook.conversation_agents._integration_setting_keys",
+        return_value={"chat_model"},
+    ):
+        result = await async_call_tool(
+            hass,
+            _UPDATE,
+            hass_admin_user,
+            entry_id=openai.entry_id,
+            subentry_id=_KITCHEN,
+            options={"recommended": False, "chat_model": 5},
+        )
+
+    assert result.error
+    assert "chat_model takes a text, not a number" in result.data["error"]
+    assert "chat_model" not in openai.subentries[_KITCHEN].data

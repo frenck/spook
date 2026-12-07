@@ -864,6 +864,36 @@ async def test_a_draft_home_assistant_does_not_take_is_not_clean(
     assert "invalid" not in result.data
 
 
+async def test_an_automation_icon_is_checked_the_way_a_save_takes_it(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an icon in an automation draft is no reason to call it invalid.
+
+    spook__save_config takes it out and sets it on the entity. One that is
+    no icon at all is still refused, as the save refuses it.
+    """
+    config = _automation({"action": "spook.only", "response_variable": "answer"})
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config={**config, "icon": "mdi:door"},
+    )
+    assert not result.error, result.data
+    assert "invalid" not in result.data
+    assert result.data["clean"] is True
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config={**config, "icon": "door"},
+    )
+    assert result.data["clean"] is False
+    assert "is not an icon" in result.data["invalid"]
+
+
 async def test_steps_that_do_not_validate_say_what_was_not_checked(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:

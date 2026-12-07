@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import probatio
 
 from homeassistant.components import automation, script
+from homeassistant.const import CONF_ICON
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script
 
@@ -116,6 +117,7 @@ from .entity_suggestions import (
 from .guide import best_practices_for
 from .lint_rules import Family, lint, lint_rows
 from .repairs import AbstractSpookUnknownEntityNamesRepair, CouldNotLook
+from .sidebar_tools import check_icon
 from .user_references import (
     async_get_user_ids,
     extract_user_ids_from_dashboard_node,
@@ -561,9 +563,18 @@ async def async_invalid_draft(
         return None
 
     # On a copy: Home Assistant renames keys in place as it validates.
-    invalid = await async_validate_config(
-        hass, kind, draft_key(kind, config), deepcopy(config)
-    )
+    draft = deepcopy(config)
+
+    # An automation keeps its icon on its entity, not in its config.
+    # spook__save_config takes one out and sets it there, so it is checked
+    # here the way that save checks it, not refused for being there.
+    if kind == automation.DOMAIN and CONF_ICON in draft:
+        try:
+            check_icon(str(draft.pop(CONF_ICON)))
+        except ValueError as err:
+            return f"Home Assistant does not take this {kind}: {err}"
+
+    invalid = await async_validate_config(hass, kind, draft_key(kind, config), draft)
     if invalid is None:
         return None
     return f"Home Assistant does not take this {kind}: {invalid}"

@@ -53,11 +53,13 @@ def words_to_try(query: str) -> list[str]:
     """Return the words of a query to search one by one, most telling first.
 
     The last word first, then back to the front: "pellet stove" is
-    ["stove", "pellet"]. A query of one word has none to try.
+    ["stove", "pellet"]. A query of one word has none to try, unless the
+    words left out made it one: "icon of a heater" tries "heater".
     """
-    words = [word for word in _WORD.findall(query.casefold()) if word not in _LEFT_OUT]
+    all_words = _WORD.findall(query.casefold())
+    words = [word for word in all_words if word not in _LEFT_OUT]
     unique = list(dict.fromkeys(reversed(words)))
-    if len(unique) < 2:  # noqa: PLR2004
+    if not unique or (len(unique) == 1 and len(words) == len(all_words)):
         return []
     return unique[:_MAX_WORDS]
 

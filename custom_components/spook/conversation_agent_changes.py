@@ -75,18 +75,25 @@ def _family(value: Any) -> str:
     return type(value).__name__
 
 
+def _holds_redacted(value: Any) -> bool:
+    """Return whether a value carries the mark of a hidden secret, also deep inside."""
+    if isinstance(value, str):
+        return REDACTED in value
+    if isinstance(value, Mapping):
+        return any(_holds_redacted(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_holds_redacted(item) for item in value)
+    return False
+
+
 def _refuse_redacted(key: str, value: Any, current: Any) -> None:
     """Refuse a value that carries the mark of a secret Spook hid.
 
-    The list shows a secret as that mark. A model that edits what it was
-    shown and hands it back would otherwise write the mark over the real
-    secret.
+    The list shows a secret as that mark, also one inside an object. A
+    model that edits what it was shown and hands it back would otherwise
+    write the mark over the real secret.
     """
-    if (
-        isinstance(value, str)
-        and REDACTED in value
-        and not (isinstance(current, str) and REDACTED in current)
-    ):
+    if _holds_redacted(value) and not _holds_redacted(current):
         msg = (
             f"The new {key} holds {REDACTED}, where Spook hid a secret when "
             "it showed it. Writing that would replace the secret. Give the "
@@ -154,6 +161,10 @@ def _checked_option(
     _refuse_redacted(key, value, current)
 
     families = {_family(example) for example in known[key] if example is not None}
+    # A model is a name, also when no agent stores one yet to tell by: the
+    # integration calls it with text and fails on anything else.
+    if key in MODEL_KEYS:
+        families = {"text"}
     if families and _family(value) not in families:
         msg = (
             f"{key} takes a {' or '.join(sorted(families))}, not a "

@@ -24,6 +24,10 @@ if TYPE_CHECKING:
 _SCRIPT_DOMAIN: Final = "script"
 MESSAGE: Final = "message"
 
+# What a draft hands a notification script. One that requires anything
+# else would run without it.
+_HANDED: Final = frozenset({MESSAGE, "title"})
+
 # What a notification script is called, in whole words. In English, Dutch
 # and German, like the rest of the ideas.
 _WORDS: Final = (
@@ -58,7 +62,7 @@ def named_as_notifying(text: str) -> bool:
     return any(re.search(rf"\b{re.escape(word)}\b", text) for word in _WORDS)
 
 
-def _fields(entity: Any) -> frozenset[str]:
+def _fields(entity: Any) -> dict[str, Any]:
     """Return the fields a script takes, or none when it cannot be read.
 
     The fields as the script entity holds them, or as written in its
@@ -69,16 +73,26 @@ def _fields(entity: Any) -> frozenset[str]:
         if not isinstance(fields, dict):
             raw = getattr(entity, "raw_config", None) or {}
             fields = raw.get("fields")
-        return frozenset(fields) if isinstance(fields, dict) else frozenset()
+        return fields if isinstance(fields, dict) else {}
     except AttributeError, KeyError, TypeError:
-        return frozenset()
+        return {}
+
+
+def _requires_more(fields: dict[str, Any]) -> bool:
+    """Return whether a script requires a field a draft does not hand it."""
+    return any(
+        isinstance(field, dict) and field.get("required") is True
+        for name, field in fields.items()
+        if name not in _HANDED
+    )
 
 
 def notification_script(hass: HomeAssistant) -> NotificationScript | None:
     """Return the script the house sends its notifications with, or None.
 
     The first by entity ID when there are several, so the answer is the same
-    every time. A script that takes no message cannot be handed one.
+    every time. A script that takes no message cannot be handed one, and
+    one that requires more, like who to send it to, would go without it.
     """
     try:
         component = hass.data.get(DATA_INSTANCES, {}).get(_SCRIPT_DOMAIN)
@@ -94,8 +108,11 @@ def notification_script(hass: HomeAssistant) -> NotificationScript | None:
         name = str(getattr(entity, "name", None) or "")
         if not (named_as_notifying(entity_id) or named_as_notifying(name)):
             continue
-        if MESSAGE not in (fields := _fields(entity)):
+        fields = _fields(entity)
+        if MESSAGE not in fields or _requires_more(fields):
             continue
-        found.append(NotificationScript(entity_id, name or entity_id, fields))
+        found.append(
+            NotificationScript(entity_id, name or entity_id, frozenset(fields))
+        )
 
     return min(found, key=lambda script: script.entity_id, default=None)

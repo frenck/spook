@@ -27,7 +27,10 @@ from custom_components.spook.statistics_explaining import (
     LOOKS_LIKE_A_GLITCH,
     UNCLEAR,
     WITHIN_TYPICAL,
+    _devices,
+    _explain,
     _glitch,
+    _Other,
 )
 import pytest
 
@@ -272,3 +275,128 @@ def test_a_drop_and_a_leap_of_the_same_size_look_like_a_glitch() -> None:
 
     assert "fell back and came back" in (_glitch(back, [dropped, back]) or "")
     assert _glitch(far_away, [dropped, far_away]) is None
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_meter_with_a_gap_explains_nothing_it_did_not_count_then(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a meter without the hour before the jump is not put next to it.
+
+    Its first row in the window would change from whatever row came before,
+    hours earlier: all it counted over the gap, not in the jump's hour.
+    """
+    rows = []
+    total = 0.0
+    for hours_ago in range(_HOURS, 0, -1):
+        # Counted all along, but recorded nothing for the hours before.
+        total += 1.5
+        if _UNKNOWN < hours_ago <= _UNKNOWN + 6:
+            continue
+        rows.append({"start": _hour(hours_ago), "state": total, "sum": total})
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.NONE,
+            "has_sum": True,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": "sensor.boiler_energy",
+            "unit_class": "energy",
+            "unit_of_measurement": "kWh",
+        },
+        rows,
+    )
+    await async_wait_recording_done(hass)
+
+    result = await call(_NAME, hass_admin_user, statistic_id=_GRID)
+
+    assert not result.error
+    jumps = {jump["start"]: jump for jump in result.data["jumps"]}
+    unknown = jumps[_hour(_UNKNOWN).isoformat()]
+    assert unknown["verdict"] == UNCLEAR
+    assert "counted_too" not in unknown
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_meter_that_can_go_down_is_not_called_a_glitch_for_it(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a drop of a meter with a state class of total is left to the person.
+
+    A net meter goes down for real while the sun shines.
+    """
+    hass.states.async_set(
+        _GRID,
+        "1000",
+        {
+            "unit_of_measurement": "kWh",
+            "device_class": "energy",
+            "state_class": "total",
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, statistic_id=_GRID)
+
+    assert not result.error
+    jumps = {jump["start"]: jump for jump in result.data["jumps"]}
+    dropped = jumps[_hour(_DROPPED).isoformat()]
+    assert dropped["verdict"] == UNCLEAR
+    assert "suggested_adjustment" not in dropped
+
+    drop = _jump(_hour(3), -20.0)
+    assert _glitch(drop, [drop], only_rises=False) is None
+
+
+def _device(statistic_id: str, *, top_device: bool = True) -> _Other:
+    """Return a device on the energy dashboard to put a jump next to."""
+    return _Other(statistic_id, statistic_id, top_device=top_device, on_dashboard=True)
+
+
+def test_small_devices_explain_a_jump_between_them() -> None:
+    """Test devices each too small to name still add up to explain a jump."""
+    jump = _jump(_hour(3), 11.0, five_minute_change=10.9)
+    others = {
+        f"sensor.device_{number}": _device(f"sensor.device_{number}")
+        for number in range(6)
+    }
+
+    _explain(
+        jump,
+        [jump],
+        others,
+        dict.fromkeys(others, 0.9),
+        only_rises=True,
+    )
+
+    assert jump["verdict"] == EXPLAINED
+    assert "suggested_adjustment" not in jump
+    assert "devices on the energy dashboard together" in jump["why"]
+
+
+async def test_the_devices_inside_the_meter_itself_count(hass: HomeAssistant) -> None:
+    """Test a jump of a meter on the dashboard is explained by the devices in it.
+
+    The meter is what is explained, not compared with: the devices counted
+    inside it are top ones here.
+    """
+    devices = _devices(
+        hass,
+        "sensor.kitchen_group",
+        {
+            "device_consumption": [
+                {"stat_consumption": "sensor.kitchen_group"},
+                {
+                    "stat_consumption": "sensor.oven",
+                    "included_in_stat": "sensor.kitchen_group",
+                },
+                {
+                    "stat_consumption": "sensor.oven_light",
+                    "included_in_stat": "sensor.oven",
+                },
+            ]
+        },
+    )
+
+    assert devices["sensor.oven"].top_device
+    assert not devices["sensor.oven_light"].top_device

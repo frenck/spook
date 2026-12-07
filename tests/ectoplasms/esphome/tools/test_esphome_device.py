@@ -316,6 +316,54 @@ def test_secrets_and_links_out_are_never_read(tmp_path: Path) -> None:
     assert problem is not None
     assert "None of linked.yaml" in problem
 
+    # A link to secrets.yaml, right in the folder.
+    (folder / "bedroom.yaml").symlink_to(folder / "secrets.yaml")
+    found, problem = builder.read_configuration([folder], ["bedroom.yaml"])
+    assert found is None
+    assert problem is not None
+    assert "None of bedroom.yaml" in problem
+
+
+def test_a_secret_is_kept_back_however_it_is_written() -> None:
+    """A secret below its key, in a list, behind a comment or as a substitution."""
+    yaml = builder.without_secrets(
+        """\
+substitutions:
+  enc: "c2VjcmV0c2VjcmV0"
+  name: bedroom
+api:
+  encryption:
+    key: ${enc}
+wifi:
+  password: |-
+    block-password
+
+    still-block-password
+  ssid: !secret wifi_ssid
+  networks:
+  - password: list-password
+    ssid: attic
+ota:
+  - platform: esphome
+    password: "comment-password" # was: !secret ota_password
+"""
+    )
+
+    for secret in (
+        "c2VjcmV0",
+        "block-password",
+        "list-password",
+        "comment-password",
+    ):
+        assert secret not in yaml
+    # What only refers to a secret says which, not what: kept.
+    assert "    key: ${enc}" in yaml
+    assert "  ssid: !secret wifi_ssid" in yaml
+    # What comes after a secret below its key is read again.
+    assert "  name: bedroom" in yaml
+    assert "    ssid: attic" in yaml
+    assert "  - platform: esphome" in yaml
+
 
 def test_a_file_too_large_is_not_handed_over(tmp_path: Path) -> None:
     """A YAML larger than a model reads whole is told, not cut."""

@@ -721,3 +721,7 @@ def test_the_words_to_try_most_telling_first() -> None:
     ]
     assert not iconify_words.words_to_try("stove")
     assert not iconify_words.words_to_try("fan fan")
+    assert not iconify_words.words_to_try("the icon")
+
+    # One word left once the filler is out: the whole query had more.
+    assert iconify_words.words_to_try("icon of a heater") == ["heater"]

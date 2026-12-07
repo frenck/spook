@@ -1865,6 +1865,12 @@ async def _notify_script(hass: HomeAssistant) -> None:
                     "fields": {"color": {}},
                     "sequence": [],
                 },
+                "notify_person": {
+                    # Takes a message, but requires who to send it to: a
+                    # draft hands it only its message and title.
+                    "fields": {"message": {}, "recipient": {"required": True}},
+                    "sequence": [],
+                },
             }
         },
     )
