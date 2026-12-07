@@ -47,7 +47,7 @@ sections:
         description: Since when the door is shut. Unlike "last changed", a restart does not start it over.
         icon: i-mdi-timer-sand
       - title: Attribute as sensor
-        description: The setpoint of a thermostat, out of its attributes and into a sensor with long-term statistics.
+        description: See how your thermostat's target temperature changes over time. Spook turns that extra detail (an attribute) into a sensor that keeps a history.
         icon: i-mdi-format-list-bulleted-type
       - title: Recurring task
         description: Change the filter every 90 days. Due, next due, and a button to press when it is done.
