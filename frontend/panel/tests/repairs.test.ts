@@ -578,6 +578,23 @@ describe("Show in X-ray", () => {
     expect(wrapper.find("[data-show-in-xray]").exists()).toBe(false);
   });
 
+  it("says when it could not read where X-ray leads, keeps the repairs, and tries again", async () => {
+    const fake = placed();
+    fake.state.refuseXrayProblems = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(fake.hass, "/repairs");
+
+    const failed = wrapper.find("[data-xray-paths-problem]");
+    expect(failed.text()).toContain("xray.from_repair.paths_failed");
+    expect(wrapper.find("[data-issue]").exists()).toBe(true);
+
+    fake.state.refuseXrayProblems = undefined;
+    await failed.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-paths-problem]").exists()).toBe(false);
+    expect(wrapper.find("[data-show-in-xray]").exists()).toBe(true);
+  });
+
   it("asks Problems nothing without an open repair", async () => {
     const fake = placed([]);
     await mountPanel(fake.hass, "/repairs");

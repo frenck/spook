@@ -26,6 +26,7 @@ import {
   repairBy,
   repairTitle,
 } from "../../xray-problems";
+import XrayReadFailed from "./XrayReadFailed.vue";
 
 const props = defineProps<{
   /** The device that stands for its twins. */
@@ -84,27 +85,13 @@ const openRepairs = (event: MouseEvent) => {
 </script>
 
 <template>
-  <div
+  <XrayReadFailed
     v-if="problem === 'failed'"
-    class="flex flex-wrap items-center gap-3"
+    :text="t('xray.focus.look.failed')"
+    :retrying="retrying"
     data-xray-focus-look-problem
-  >
-    <p role="status" class="min-w-0 flex-1 text-[13px] text-muted">
-      {{ t("xray.focus.look.failed") }}
-    </p>
-    <UButton
-      color="neutral"
-      variant="outline"
-      size="sm"
-      :icon="retrying ? 'i-mdi-loading' : 'i-mdi-refresh'"
-      :ui="{ leadingIcon: retrying ? 'animate-spin' : '' }"
-      :aria-disabled="retrying"
-      data-xray-retry
-      @click="retrying || emit('retry')"
-    >
-      {{ t("xray.try_again") }}
-    </UButton>
-  </div>
+    @retry="emit('retry')"
+  />
   <section
     v-else-if="device || repairs.length > 0"
     class="flex flex-col gap-2"

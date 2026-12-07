@@ -9168,7 +9168,9 @@
         "legend_gone": "Names something that is gone",
         "this_one": "You came from this repair",
         "only_here_title": "I only show it here.",
-        "only_here": "The fix lives in the repair, where you came from."
+        "only_here": "The fix lives in the repair, where you came from.",
+        "failed": "I could not read the repair you came from.",
+        "paths_failed": "I could not read where Show in X-ray leads. The repairs are all here."
       },
       "look": {
         "spook_repair": "Spook's repair",

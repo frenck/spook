@@ -566,6 +566,22 @@ describe("a page opened from a repair", () => {
     ).toEqual(["repair"]);
   });
 
+  it("keeps a drag or a wheel on the repair bar off the picture", async () => {
+    const { hass } = home(WITH_GONE);
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray?lens=problems&view=picture&repair=${FROM_HALL}`,
+    );
+
+    const bar = wrapper.find("[data-xray-from-repair]").element;
+    const leaked: string[] = [];
+    for (const kind of ["pointerdown", "wheel"]) {
+      bar.parentElement!.addEventListener(kind, () => leaked.push(kind));
+      bar.dispatchEvent(new Event(kind, { bubbles: true }));
+    }
+    expect(leaked).toEqual([]);
+  });
+
   it("follows the filter in the address, back and forward", async () => {
     const { hass } = home(WANTS_A_LOOK);
     const { wrapper, router } = await mountPanel(
@@ -852,5 +868,20 @@ describe("the frame of a room", () => {
     expect(frame.exists()).toBe(true);
     expect(frame.element.closest(".xray-canvas")).toBeNull();
     expect(frame.find("ul").exists()).toBe(true);
+  });
+
+  it("grows the picture with its frame on a short phone, instead of spilling over the side", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    // The canvas keeps 360 pixels and the frame sits under it: a fixed
+    // height below that would let both run into the side.
+    const picture = wrapper.find("[data-xray-room-frame]").element
+      .parentElement!;
+    expect(picture.classList).toContain("min-h-[85dvh]");
+    expect(picture.classList).not.toContain("h-[85dvh]");
   });
 });

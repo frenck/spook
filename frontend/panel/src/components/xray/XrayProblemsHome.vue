@@ -254,6 +254,7 @@ const nothing = computed(
               :repair="fromRepair"
               class="pointer-events-auto"
               @pointerdown.stop
+              @wheel.stop
             />
             <XrayProblemsFilter
               v-if="!nothing"

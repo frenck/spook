@@ -356,6 +356,7 @@ watch(
                 :repair="fromRepair"
                 class="pointer-events-auto"
                 @pointerdown.stop
+                @wheel.stop
               />
               <!-- On a phone it would leave no room for the house, and
                    below md the lens switch takes its place under the crumb:

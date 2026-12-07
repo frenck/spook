@@ -273,7 +273,7 @@ const openDevices = (event: MouseEvent) => {
 
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <XrayRoomPicture
-        class="h-[85dvh] shrink-0 lg:h-auto lg:flex-1 lg:shrink"
+        class="min-h-[85dvh] shrink-0 lg:min-h-0 lg:flex-1 lg:shrink"
         :room="room"
         :layout="layout"
         :names="names"

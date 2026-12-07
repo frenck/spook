@@ -42,6 +42,7 @@ import XrayFocusBar from "./XrayFocusBar.vue";
 import XrayFocusSide from "./XrayFocusSide.vue";
 import XrayImpact from "./XrayImpact.vue";
 import XrayProblem from "./XrayProblem.vue";
+import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoute from "./XrayRoute.vue";
 import XrayWalk from "./XrayWalk.vue";
 
@@ -110,6 +111,14 @@ const look = useXrayProblemsWhile(
     typeof route.query[FROM_REPAIR] === "string",
 );
 const { key: fromKey, repair: fromRepair } = useFromRepair(look.problems);
+// Outside Problems the device's own look is not shown, so a failed read
+// would only take the repair bar away without a word: say it there.
+const fromRepairUnread = computed(
+  () =>
+    fromKey.value !== null &&
+    deviceLens.value !== "problems" &&
+    look.problem.value === "failed",
+);
 const usesHere = computed(
   () => asked.value === "device" && deviceLens.value === "who_uses",
 );
@@ -359,6 +368,13 @@ const behindLabel = (stop: FocusStop) =>
     >
       <template #over>
         <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
+        <XrayReadFailed
+          v-if="fromRepairUnread"
+          :text="t('xray.from_repair.failed')"
+          :retrying="look.retrying.value"
+          data-xray-from-repair-problem
+          @retry="look.retry"
+        />
       </template>
       <template #side>
         <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
@@ -389,6 +405,13 @@ const behindLabel = (stop: FocusStop) =>
             :lens="asked === 'device' ? deviceLens : undefined"
           />
           <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
+          <XrayReadFailed
+            v-if="fromRepairUnread"
+            :text="t('xray.from_repair.failed')"
+            :retrying="look.retrying.value"
+            data-xray-from-repair-problem
+            @retry="look.retry"
+          />
 
           <template v-if="read.picked">
             <XrayRoute

@@ -3158,6 +3158,39 @@ describe("the page of a device under Problems", () => {
     ).toBe(true);
   });
 
+  it("says when it could not read the repair it came from under Rooms and Who uses, and tries again", async () => {
+    for (const lens of ["rooms", "who_uses"]) {
+      const fake = withLook();
+      fake.state.refuseXrayProblems = {
+        code: "unknown_error",
+        message: "Nope",
+      };
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray/device/climate?lens=${lens}&repair=${REPAIR}`,
+      );
+      await flushPromises();
+
+      const failed = wrapper.findAll("[data-xray-from-repair-problem]");
+      expect(failed).toHaveLength(1);
+      expect(failed[0]!.text()).toContain("xray.from_repair.failed");
+      // The device's own look stays under Problems.
+      expect(wrapper.find("[data-xray-focus-look-problem]").exists()).toBe(
+        false,
+      );
+
+      fake.state.refuseXrayProblems = undefined;
+      await failed[0]!.find("[data-xray-retry]").trigger("click");
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-from-repair-problem]").exists()).toBe(
+        false,
+      );
+      expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+      wrapper.unmount();
+    }
+  });
+
   it("says nothing when nothing wants a look", async () => {
     const fake = withLook();
     fake.state.xrayProblems = problemsAnswer();

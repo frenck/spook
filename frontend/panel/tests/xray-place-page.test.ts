@@ -591,6 +591,25 @@ describe("one automation or script opened from a repair", () => {
     expect(when.find("[data-xray-place-part-gone]").exists()).toBe(true);
   });
 
+  it("keeps a drag or a wheel on the repair bar off the picture", async () => {
+    const { hass } = withGone();
+    const { wrapper } = await mountPanel(hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    const bars = wrapper.findAll("[data-xray-from-repair]");
+    expect(bars.length).toBeGreaterThan(0);
+    for (const bar of bars) {
+      const leaked: string[] = [];
+      for (const kind of PANS) {
+        bar.element.parentElement!.addEventListener(kind, () =>
+          leaked.push(kind),
+        );
+        bar.element.dispatchEvent(new Event(kind, { bubbles: true }));
+      }
+      expect(leaked).toEqual([]);
+    }
+  });
+
   it("says what is gone once in the picture's side too", async () => {
     const { hass } = withGone();
     const { wrapper } = await mountPanel(hass, `${PICTURE}&repair=${KEY}`);
