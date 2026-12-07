@@ -54,7 +54,10 @@ const goOutside = (event: MouseEvent) => {
           class="size-3.5"
         />
       </span>
-      <span class="min-w-0 text-sm text-(--xray-text)">
+      <span
+        class="min-w-0 text-sm wrap-anywhere text-(--xray-text)"
+        data-xray-from-repair-title
+      >
         {{ t("xray.from_repair.came_from", { title }) }}
       </span>
     </span>

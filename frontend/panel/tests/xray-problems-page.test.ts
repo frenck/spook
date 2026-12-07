@@ -549,6 +549,10 @@ describe("a page opened from a repair", () => {
 
     const bar = wrapper.find("[data-xray-from-repair]");
     expect(bar.text()).toContain("xray.from_repair.came_from");
+    // A long name without spaces, or the bare issue ID, wraps on a phone.
+    expect(bar.find("[data-xray-from-repair-title]").classes()).toContain(
+      "wrap-anywhere",
+    );
     expect(
       bar.find("[data-xray-from-repair-back]").attributes("href"),
     ).toContain(`/repairs/findings?repair=${FROM_HALL}`);
