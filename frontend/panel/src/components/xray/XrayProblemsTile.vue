@@ -29,6 +29,12 @@ const items = computed(() => props.room?.items ?? []);
 const shown = computed(() => items.value.slice(0, TILE_ITEMS));
 const more = computed(() => items.value.length - shown.value.length);
 const fine = computed(() => props.room?.fine ?? area.value.devices.length);
+// All fine only when Problems said so: a room it has not answered for yet
+// is unknown, and one the filter left something out of is not calm.
+const allFine = computed(
+  () =>
+    props.room !== undefined && items.value.length === 0 && !props.room.hidden,
+);
 const total = computed(() => props.room?.total ?? area.value.devices.length);
 
 // What a screen reader hears: the room, its counts in words, and every
@@ -53,7 +59,7 @@ const label = computed(() =>
     ...(props.room && props.room.repairs > 0
       ? [t("xray.look.tile.repairs", { count: props.room.repairs })]
       : []),
-    ...(items.value.length === 0 && !props.room?.hidden
+    ...(allFine.value
       ? [t("xray.look.tile.all_fine")]
       : items.value.map((item) => `${item.name}: ${item.reason}.`)),
   ].join(" "),
@@ -68,7 +74,7 @@ const label = computed(() =>
     }"
     class="xray-tile absolute flex flex-col"
     :data-outside="tile.outside || undefined"
-    :data-fine="(items.length === 0 && !room?.hidden) || undefined"
+    :data-fine="allFine || undefined"
     :data-beyond="beyond ? '' : undefined"
     :style="{
       left: `${tile.x}px`,
@@ -126,8 +132,8 @@ const label = computed(() =>
           t("xray.look.tile.fine", { count: fine })
         }}</span>
       </template>
-      <!-- Left out by the filter is not all fine: then it says nothing. -->
-      <template v-else-if="items.length === 0 && !room?.hidden">
+      <!-- Left out by the filter, or not known yet: then it says nothing. -->
+      <template v-else-if="allFine">
         {{ t("xray.look.tile.all_fine") }}
       </template>
     </span>

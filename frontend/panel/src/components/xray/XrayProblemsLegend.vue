@@ -36,7 +36,7 @@ const ITEMS: { kind: LookKind; spook: boolean; key: string }[] = [
     </li>
     <li class="flex items-center gap-2 whitespace-nowrap">
       <span
-        class="inline-block h-3.5 w-5 rounded-[4px] border border-(--xray-border-2) opacity-55"
+        class="xray-look-swatch inline-block h-3.5 w-5 rounded-[4px] border"
         aria-hidden="true"
       />
       {{ t(room ? "xray.look.legend.fine_device" : "xray.look.legend.fine") }}

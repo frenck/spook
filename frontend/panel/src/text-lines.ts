@@ -10,6 +10,11 @@
 
 /** A letter, as wide as this times the size of the text: the wide side. */
 const LETTER = 0.6;
+/** A capital, wider than most small letters. */
+const CAPITAL = 0.75;
+/** The widest Latin letters, like W and M, as wide as the text is tall. */
+const WIDEST = 0.95;
+const WIDEST_LETTERS = new Set(["M", "W", "m", "w", "@"]);
 /** A space between two words. */
 const SPACE = 0.3;
 
@@ -21,8 +26,15 @@ const WIDE =
   /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦\u{20000}-\u{3FFFD}]/u;
 
 /** How wide one character is, in pixels, at this size. */
-export const characterWidth = (character: string, size: number): number =>
-  WIDE.test(character) ? size : size * LETTER;
+export const characterWidth = (character: string, size: number): number => {
+  if (WIDE.test(character)) {
+    return size;
+  }
+  if (WIDEST_LETTERS.has(character)) {
+    return size * WIDEST;
+  }
+  return size * (/\p{Lu}/u.test(character) ? CAPITAL : LETTER);
+};
 
 /**
  * The pieces the browser may wrap between: words, and each East Asian
@@ -79,18 +91,19 @@ export const textLines = (
     }
 
     // On a line of its own, or broken over more when it is longer than one:
-    // a whole character per line at most fits, never a part of one.
+    // whole characters only, never a part of one.
     if (used > 0) {
       lines += 1;
     }
-    const characters = [...piece.text];
-    const widest = Math.max(
-      ...characters.map((character) => characterWidth(character, size)),
-    );
-    const perLine = Math.max(1, Math.floor(room / widest));
-    const over = Math.ceil(characters.length / perLine);
-    lines += over - 1;
-    used = (characters.length - (over - 1) * perLine) * widest;
+    used = 0;
+    for (const character of piece.text) {
+      const width = characterWidth(character, size);
+      if (used > 0 && used + width > room) {
+        lines += 1;
+        used = 0;
+      }
+      used += width;
+    }
   }
   return lines;
 };

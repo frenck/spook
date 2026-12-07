@@ -310,12 +310,19 @@ describe("a device's name in a room wraps, and the room grows along", () => {
   });
 
   it("breaks a long word without a space over lines of its own", () => {
+    // A capital, an m and a w, 30 small letters: 268 pixels at 13, three
+    // lines of 100. After "Der" it starts a line of its own.
     const word = "Bewegungsmelderschranktreppenhaus";
-    expect(textLines(word, 13, 100)).toBe(Math.ceil(word.length / 12));
-    expect(textLines(`Der ${word}`, 13, 100)).toBe(
-      1 + Math.ceil(word.length / 12),
-    );
+    expect(textLines(word, 13, 100)).toBe(3);
+    expect(textLines(`Der ${word}`, 13, 100)).toBe(4);
     expect(roomTileHeight(groups(word))).toBeGreaterThan(TILE_HEIGHT);
+  });
+
+  it("counts wide capitals wider than small letters", () => {
+    // Eight of W at 13 pixels: 98.8 pixels, still one line of 100.
+    expect(textLines("WWWWWWWW", 13, 100)).toBe(1);
+    expect(textLines("W".repeat(24), 13, 100)).toBe(3);
+    expect(textLines("HALLWAY MOTION SENSOR", 13, 100)).toBe(3);
   });
 
   it("keeps a short Latin name at the old height, exactly", () => {

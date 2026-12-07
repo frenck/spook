@@ -311,6 +311,25 @@ describe("the whole home through Problems", () => {
     expect(tile(wrapper, "kitchen").attributes("data-fine")).toBeDefined();
   });
 
+  it("calls a room it has no answer for yet nothing, not all fine", async () => {
+    const { hass } = home(
+      problemsAnswer({
+        ...NOTHING,
+        places: NOTHING.places.filter((place) => place.area !== "kitchen"),
+      }),
+    );
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=problems",
+    );
+
+    expect(tile(wrapper, "kitchen").attributes("data-fine")).toBeUndefined();
+    expect(tile(wrapper, "kitchen").text()).not.toContain(
+      "xray.look.tile.all_fine",
+    );
+    expect(tile(wrapper, "hallway").attributes("data-fine")).toBeDefined();
+  });
+
   it("asks again on a tick of the repairs, never on one of the links", async () => {
     const { hass, callWS, tickXray } = home(WANTS_A_LOOK);
     await mountPanel(hass, "/xray?view=picture&lens=problems");
