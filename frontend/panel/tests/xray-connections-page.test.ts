@@ -955,6 +955,206 @@ const house = () => {
   return fake;
 };
 
+/**
+ * A busy house: a floor with a long name, a room of eight Zigbee relays,
+ * an empty storage room and a room of nine relays that each reach the
+ * other side over it, and an attic of eight Thread plugs that each reach
+ * a border router Home Assistant has no device for. Every relay and plug
+ * passes a sensor on: only those draw a line. An access point in the east
+ * wing hangs off the router in the west wing, over Wi-Fi, one on the
+ * porch hangs off that, and one in the loft upstairs off the porch's.
+ * Zigbee sensors in the porch and the loft push both access points to
+ * the right of their rooms.
+ */
+const busyHouse = () => {
+  const fake = homeAssistant();
+  const range = (prefix: string, count: number) =>
+    Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`);
+  const west = range("west_relay_", 8);
+  const east = range("east_relay_", 9);
+  const attic = range("attic_plug_", 8);
+  const eastSensors = range("east_sensor_", 9);
+  const atticSensors = range("attic_sensor_", 8);
+  const loftSensors = range("loft_sensor_", 6);
+  const porchSensors = range("porch_sensor_", 6);
+  fake.state.xray = xrayOverview({
+    floors: [
+      {
+        id: "up",
+        name: "Attic",
+        level: 1,
+        icon: null,
+        areas: ["attic", "loft"],
+      },
+      {
+        id: "ground",
+        name: "Ground floor, with the stairs, the landing and the hall",
+        level: 0,
+        icon: null,
+        areas: ["west", "storage", "east", "porch"],
+      },
+    ],
+    areas: [
+      {
+        id: "attic",
+        name: "Attic",
+        floor: "up",
+        icon: null,
+        devices: [...attic, ...atticSensors],
+      },
+      {
+        id: "loft",
+        name: "Loft",
+        floor: "up",
+        icon: null,
+        devices: [...loftSensors, "loft_ap", "loft_phone"],
+      },
+      {
+        id: "west",
+        name: "West wing",
+        floor: "ground",
+        icon: null,
+        devices: [...west, "west_router"],
+      },
+      {
+        id: "storage",
+        name: "Storage",
+        floor: "ground",
+        icon: null,
+        devices: [],
+      },
+      {
+        id: "east",
+        name: "East wing",
+        floor: "ground",
+        icon: null,
+        devices: [...east, ...eastSensors, "east_ap", "east_phone"],
+      },
+      {
+        id: "porch",
+        name: "Porch",
+        floor: "ground",
+        icon: null,
+        devices: [...porchSensors, "porch_ap"],
+      },
+    ],
+    devices: [
+      device(west[0]!, { name: "Coordinator", kind: "hub" }),
+      ...west.slice(1).map((id) => device(id, { name: id })),
+      ...east.map((id) => device(id, { name: id })),
+      ...attic.map((id) => device(id, { name: id, integration: "matter" })),
+      ...eastSensors.map((id) => device(id, { name: id })),
+      device("west_router", { name: "Router", integration: "tplink_omada" }),
+      device("east_ap", { name: "Access point", integration: "tplink_omada" }),
+      device("east_phone", { name: "Phone", integration: "tplink_omada" }),
+      device("loft_ap", {
+        name: "Loft access point",
+        integration: "tplink_omada",
+      }),
+      ...[...loftSensors, ...porchSensors].map((id) =>
+        device(id, { name: id }),
+      ),
+      device("porch_ap", {
+        name: "Porch access point",
+        integration: "tplink_omada",
+      }),
+      device("loft_phone", { name: "Tablet", integration: "tplink_omada" }),
+      ...atticSensors.map((id) =>
+        device(id, { name: id, integration: "matter" }),
+      ),
+    ],
+    no_room: [],
+    counts: {
+      floors: 2,
+      areas: 6,
+      devices: 60,
+      things: 60,
+      entities: 60,
+      hubs: 1,
+      no_room: 0,
+      services: 0,
+      unavailable: 0,
+      disabled: 0,
+    },
+  });
+  const wifi = {
+    protocol: "wifi",
+    source: "tplink_omada",
+    entry_id: "omada-entry",
+    known_from: "client_table",
+    unit: "dBm",
+    value: -55,
+  } as const;
+  fake.state.xrayLinks = {
+    links: [
+      ...west
+        .slice(1)
+        .map((id) => link(id, west[0]!, { to_home: id === west[1] })),
+      ...east.slice(0, 8).map((id, index) => link(id, west[index]!)),
+      link(east[8]!, east[7]!),
+      ...eastSensors.map((id, index) =>
+        link(id, east[index]!, { known_from: "child" }),
+      ),
+      ...atticSensors.map((id, index) =>
+        link(id, attic[index]!, {
+          protocol: "thread",
+          source: "matter",
+          entry_id: "matter-entry",
+          known_from: "child",
+        }),
+      ),
+      ...attic.map((id, index) =>
+        link(id, "", {
+          protocol: "thread",
+          source: "matter",
+          entry_id: "matter-entry",
+          known_from: "hearing",
+          to: null,
+          to_node: `br-${index + 1}`,
+          to_name: `Border router ${index + 1}`,
+          to_home: true,
+        }),
+      ),
+      link("east_phone", "east_ap", wifi),
+      link("east_ap", "west_router", wifi),
+      link("loft_phone", "loft_ap", wifi),
+      link("porch_ap", "east_ap", wifi),
+      link("loft_ap", "porch_ap", wifi),
+      ...[...loftSensors, ...porchSensors].map((id) =>
+        link(id, west[1]!, { known_from: "child" }),
+      ),
+    ],
+    signals: [],
+    sources: [
+      {
+        protocol: "zigbee",
+        integration: "zha",
+        entry_id: "zha-entry",
+        title: "Zigbee",
+        problem: null,
+        listen_only: [],
+      },
+      {
+        protocol: "thread",
+        integration: "matter",
+        entry_id: "matter-entry",
+        title: "Matter",
+        problem: null,
+        listen_only: [],
+      },
+      {
+        protocol: "wifi",
+        integration: "tplink_omada",
+        entry_id: "omada-entry",
+        title: "Omada",
+        problem: null,
+        listen_only: [],
+      },
+    ],
+  };
+  return fake;
+};
+
 /** Where an element of the world is drawn, by its style. */
 const topOf = (style: string | undefined) =>
   Number(/top: ([\d.]+)px/.exec(style ?? "")?.[1]);
@@ -981,6 +1181,21 @@ describe("the whole home of Connections, readable", () => {
       "[data-xray-backbone] g[data-way=thread] path.xray-backbone",
     );
     expect(lines.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("draws a busy house, its lines kept to xray-connections-lines", async () => {
+    const { hass } = busyHouse();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-nodes]").text()).toContain(
+      "Border router 8",
+    );
+    expect(
+      wrapper.findAll("[data-xray-backbone] path.xray-backbone").length,
+    ).toBeGreaterThan(8);
   });
 
   it("opens readable, with the legend and the zoom under the house", async () => {

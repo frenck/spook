@@ -21,6 +21,7 @@ import {
   type Sizes,
 } from "./xray";
 import {
+  PROTOCOLS,
   WAYS,
   type Backbone,
   type ConnectionNode,
@@ -297,6 +298,11 @@ const TILE_HEAD = FIRST_ROW - ICON / 2 - 2;
 const RAIL_HEAD = 40;
 /** A line in a gap keeps off the edges: one network beside the other. */
 const LANE = 3;
+/**
+ * How far apart the outer lanes may be at most: in the gap between two
+ * rows, every lane keeps off the rooms on both sides.
+ */
+const LANES_SPREAD = 9;
 /** How round a line turns a corner on its way around. */
 const TURN = 6;
 /**
@@ -423,7 +429,17 @@ export const placeConnections = (
   );
   const lines: PlacedBackbone[] = [];
   const route = options.under
-    ? routing(layout, boxes, corner, nodes)
+    ? routing(
+        layout,
+        boxes,
+        corner,
+        nodes,
+        PROTOCOLS.filter((protocol) =>
+          connections.backbones.some(
+            (backbone) => backbone.protocol === protocol,
+          ),
+        ),
+      )
     : undefined;
   for (const backbone of connections.backbones) {
     const from = at.get(backbone.from);
@@ -461,19 +477,29 @@ export const placeConnections = (
  * under its row, along it to the wall nearest both ends, along the wall to
  * the gap under the other room's row, and up into the other room. Always
  * the gap under a row: a room's name is at its top. To the box of nodes,
- * along the wall to the node's row, and in from its left.
+ * along the left wall to the node's row, and in from its left: its names
+ * are right of its icons.
  *
- * In a gap and along a wall each network keeps a lane of its own, so two
- * lines on the same stretch do not lie on each other.
+ * In a gap and along a wall each network drawn keeps a lane of its own, so
+ * two lines on the same stretch do not lie on each other.
  */
 const routing = (
   layout: Layout,
   boxes: readonly { x: number; y: number; width: number; height?: number }[],
   corner: Box | undefined,
   nodes: ConnectionsPicture["nodes"],
+  ways: readonly string[],
 ) => {
   const words = lineWords(layout, corner, nodes);
 
+  // Spread out as far as a lane may go, closer when there are many.
+  const spacing =
+    ways.length > 1 ? Math.min(LANE, LANES_SPREAD / (ways.length - 1)) : 0;
+  const laneOf = (protocol: string) =>
+    (ways.indexOf(protocol) - (ways.length - 1) / 2) * spacing;
+
+  // Outside everything, the words too: a floor's name may reach further
+  // than its rooms.
   const all = [
     ...boxes.map((box) => ({
       x: box.x,
@@ -482,6 +508,7 @@ const routing = (
       height: box.height ?? 0,
     })),
     ...(nodes ? [nodes.box] : []),
+    ...words,
   ];
   const left = Math.min(...all.map((box) => box.x));
   const right = Math.max(...all.map((box) => box.x + box.width));
@@ -518,8 +545,10 @@ const routing = (
   };
 
   /**
-   * From an icon down to the gap under its row. Out of No room yet it goes
-   * sideways first, into the gap left of it: what it says is at its foot.
+   * From an icon down to the gap under its row, in its network's lane: the
+   * icon under it in the same column may be of another network, with a
+   * line of its own down. Out of No room yet it goes sideways first, into
+   * the gap left of it: what it says is at its foot.
    */
   const leg = (
     point: [number, number],
@@ -527,10 +556,11 @@ const routing = (
     lane: number,
   ): [number, number][] => {
     if (corner && within(point, corner)) {
-      const side = corner.x - GAP / 2 + lane * LANE;
+      const side = corner.x - GAP / 2 + lane;
       return [point, [side, point[1]], [side, gap]];
     }
-    return [point, [point[0], gap]];
+    const down = point[0] + lane;
+    return [point, [down, point[1]], [down, gap]];
   };
 
   return (
@@ -543,21 +573,22 @@ const routing = (
       return curve(from, to);
     }
 
-    const lane = (WAYS.indexOf(protocol as Way) % 3) - 1;
-    const wallLeft = left - WALL_LANE + lane * LANE;
-    const wallRight = right + WALL_LANE - lane * LANE;
+    const lane = laneOf(protocol);
+    const wallLeft = left - WALL_LANE + lane;
+    const wallRight = right + WALL_LANE - lane;
     const wall =
+      toNode ||
       Math.abs(from[0] - wallLeft) + Math.abs(to[0] - wallLeft) <=
-      Math.abs(from[0] - wallRight) + Math.abs(to[0] - wallRight)
+        Math.abs(from[0] - wallRight) + Math.abs(to[0] - wallRight)
         ? wallLeft
         : wallRight;
-    const out = gapUnder(from) + lane * LANE;
+    const out = gapUnder(from) + lane;
     const away = leg(from, out, lane);
 
     if (toNode) {
       return around([...away, [wall, out], [wall, to[1]], to]);
     }
-    const into = gapUnder(to) + lane * LANE;
+    const into = gapUnder(to) + lane;
     const back = leg(to, into, lane).reverse();
     if (Math.abs(out - into) < 1) {
       return around([...away, ...back]);
@@ -568,8 +599,8 @@ const routing = (
 
 /**
  * The words on the picture no line may run through: the name and count of
- * every room, the name of a floor over its rooms, what stands over the
- * areas on no floor, No room yet's name and what it says at its foot, and
+ * every room, all of an empty room that says so, the name of a floor over
+ * its rooms, what stands over the areas on no floor, No room yet's name and what it says at its foot, and
  * the title and the names in the box of nodes.
  */
 export const lineWords = (
@@ -577,11 +608,12 @@ export const lineWords = (
   corner: Box | undefined,
   nodes: ConnectionsPicture["nodes"],
 ): Words[] => [
+  // An empty room says so under its name: all of it is words.
   ...layout.tiles.map((tile) => ({
     x: tile.x,
     y: tile.y,
     width: tile.width,
-    height: TILE_HEAD,
+    height: tile.area.devices.length > 0 ? TILE_HEAD : tile.height,
   })),
   ...layout.rails
     .filter((rail) => rail.above)

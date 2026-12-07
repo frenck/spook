@@ -18,8 +18,8 @@ import { loadCases } from "./connections-cases";
 
 const CASES = loadCases();
 
-/** The pane of a phone, 390 wide, and of a desktop beside the side. */
-const WIDTHS = [390, 844];
+/** Panes from a small phone to a desktop beside the side. */
+const WIDTHS = [320, 382, 390, 600, 844, 1000, 1280];
 
 /** Every 2 pixels along a path of M, L, Q and C, the way the lens draws them. */
 const pointsOf = (d: string): [number, number][] => {
@@ -103,7 +103,20 @@ const drawn = (key: string, width: number) => {
   const picture = placeConnections(layout, connections, home.noRoom, {
     under: true,
   });
-  return { picture, words: lineWords(layout, picture.corner, picture.nodes) };
+  // An empty room says so under its name: as the page draws it, not as
+  // the lens counts its words, so a box the lens forgets still fails.
+  const empty = layout.tiles
+    .filter((tile) => tile.area.devices.length === 0)
+    .map((tile) => ({
+      x: tile.x,
+      y: tile.y,
+      width: tile.width,
+      height: tile.height,
+    }));
+  return {
+    picture,
+    words: [...lineWords(layout, picture.corner, picture.nodes), ...empty],
+  };
 };
 
 describe("the backbone on the whole home, laid out to read down", () => {
@@ -123,6 +136,41 @@ describe("the backbone on the whole home, laid out to read down", () => {
           .map((point) => `${line.backbone.key} at ${point.join(",")}`),
       );
       expect(crossings).toEqual([]);
+    },
+  );
+
+  it.each(homes.flatMap(([key]) => WIDTHS.map((width) => [key, width])))(
+    "case %s at %i wide lays no network on another",
+    (key, width) => {
+      const { picture } = drawn(key as string, width as number);
+
+      // Where two networks run the same stretch, one hides the other: the
+      // two lines share point after point. Two lines that cross share a
+      // point or two where they cross.
+      const routed = picture.lines
+        .filter((line) => line.d.includes("Q"))
+        .map((line) => ({
+          line,
+          points: new Set(
+            pointsOf(line.d).map(
+              ([x, y]) => `${Math.round(x)},${Math.round(y)}`,
+            ),
+          ),
+        }));
+      const onAnother = routed.flatMap((one, index) =>
+        routed
+          .slice(index + 1)
+          .filter(
+            (other) =>
+              other.line.backbone.protocol !== one.line.backbone.protocol &&
+              [...one.points].filter((point) => other.points.has(point))
+                .length > 4,
+          )
+          .map(
+            (other) => `${one.line.backbone.key} on ${other.line.backbone.key}`,
+          ),
+      );
+      expect(onAnother).toEqual([]);
     },
   );
 
