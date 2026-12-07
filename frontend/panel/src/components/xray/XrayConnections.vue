@@ -157,18 +157,18 @@ const faded = (way: string) =>
  * lines run side by side: this is how one is followed. The pointer and the
  * focus each keep their own room: one leaving does not drop the other.
  * By id, read in the home as it is now: a device that moved since is no
- * longer the room's.
+ * longer the room's, and a room that is gone follows nothing. Not every
+ * browser says the focus or the pointer left a tile that is taken away.
  */
 const pointed = ref<string>();
 const focused = ref<string>();
+const roomNow = (id: string | undefined) =>
+  id === undefined
+    ? undefined
+    : layout.value?.tiles.find((tile) => tile.area.id === id)?.area;
 const followed = computed(() => {
-  const id = pointed.value ?? focused.value;
-  if (id === undefined) {
-    return undefined;
-  }
-
-  const area = layout.value?.tiles.find((tile) => tile.area.id === id)?.area;
-  return new Set(area?.devices.map((device) => device.id));
+  const area = roomNow(pointed.value) ?? roomNow(focused.value);
+  return area ? new Set(area.devices.map((device) => device.id)) : undefined;
 });
 const steppedBack = (line: PlacedBackbone) =>
   faded(line.backbone.protocol) ||

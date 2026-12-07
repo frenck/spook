@@ -1380,6 +1380,38 @@ describe("the whole home of Connections, readable", () => {
     expect(back()).toBe(wrapper.findAll("[data-xray-backbone] g").length);
   });
 
+  it("steps nothing back once the room followed is gone", async () => {
+    const fake = house();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const back = () =>
+      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
+    const bedroom = wrapper
+      .findAll("[data-xray-area]")
+      .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
+    // Pointed at and focused: not every browser says the focus left a
+    // tile that is taken away.
+    await bedroom.trigger("focusin");
+    await bedroom.trigger("pointerenter");
+    expect(back()).toBeGreaterThan(0);
+
+    // The bedroom is removed: its devices go to the office.
+    const overview = fake.state.xray;
+    overview.areas = overview.areas.filter((area) => area.id !== "bedroom");
+    overview.areas
+      .find((area) => area.id === "office")!
+      .devices.push("bed_plug", "bed_sensor");
+    overview.floors[0]!.areas = ["office"];
+    overview.counts.areas = 4;
+    fake.tickXray();
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-xray-backbone] g").length).toBeGreaterThan(0);
+    expect(back()).toBe(0);
+  });
+
   it("steps the lines of the other networks back when one is picked", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(
