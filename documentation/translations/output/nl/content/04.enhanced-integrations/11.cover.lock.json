@@ -38,8 +38,8 @@
     },
     {
       "id": "increase-position",
-      "hash": "7a4ad3f15c828640",
-      "source": "c5ef952dfa7904ca",
+      "hash": "24b436a3bacc2ca4",
+      "source": "944e6a0d0b661cc7",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Cover: Increase position 👻": "Bedekking: Positie verhogen 👻",
@@ -57,13 +57,13 @@
         "script": "script",
         "template": "template"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-position",
-      "hash": "8fa4fdc5a57b0d76",
-      "source": "3b0444674febdb97",
+      "hash": "4622bc4afe772f03",
+      "source": "3ba67e97f52b4154",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Cover: Decrease position 👻": "Bedekking: Positie verlagen 👻",
@@ -80,13 +80,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "2bc368db2dcb2b19",
-      "source": "08c71d65da40db99",
+      "hash": "c28542a072a521d3",
+      "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -102,13 +102,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "9cf6a6bddc86392c",
-      "source": "48b26c9450acb414",
+      "hash": "0dcb4de1cb484799",
+      "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -124,8 +124,8 @@
         "label": "label",
         "script": "script"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-07"
     }
   ]
 }

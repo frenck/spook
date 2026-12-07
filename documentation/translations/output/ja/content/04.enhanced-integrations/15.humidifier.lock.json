@@ -73,8 +73,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "8836ebdbb5b05591",
-      "source": "a6be84470cffa342",
+      "hash": "e4312dae4c98e182",
+      "source": "0d02bd1420b969a9",
       "glossary": {
         "Add action": "アクションを追加",
         "Humidifier: Decrease humidity 👻": "加湿器: 湿度を下げる 👻",
@@ -108,7 +108,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",

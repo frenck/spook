@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "b97b854ec5272c38",
-      "source": "f4db1b0ceaeff05b",
+      "hash": "bb0686e9ca4818e1",
+      "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -79,12 +79,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-event",
-      "hash": "2f3678c01577285f",
-      "source": "c8861d626912e98f",
+      "hash": "a0542c13d55ab021",
+      "source": "ea2914a84fc7ff2a",
       "glossary": {
         "Add action": "アクションを追加",
         "Calendar: Delete event 👻": "カレンダー: イベントを削除 👻",
@@ -121,12 +121,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     },
     {
       "id": "update-event",
-      "hash": "3ae6f38cdbe2ea9b",
-      "source": "d3361885343254e4",
+      "hash": "fb1403c3e4f4f2c4",
+      "source": "3bfca617ca19a4fa",
       "glossary": {
         "Add action": "アクションを追加",
         "Calendar: Update event 👻": "カレンダー: イベントを更新 👻",
@@ -168,7 +168,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

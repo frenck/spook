@@ -58,8 +58,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "42194be937da0265",
-      "source": "a6be84470cffa342",
+      "hash": "e602bb8bfcc4c399",
+      "source": "0d02bd1420b969a9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Humidifier: Decrease humidity 👻": "Luchtbevochtiger: Vochtigheid verlagen 👻",
@@ -77,7 +77,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",
