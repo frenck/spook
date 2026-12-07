@@ -37,8 +37,8 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "b8b68193cbf9025e",
-      "source": "e5a047713c61c9d9",
+      "hash": "e429f877524a6b75",
+      "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "Precisión de visualización",
         "Add action": "Añadir acción",
@@ -76,7 +76,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "set-unit-of-measurement",
@@ -120,8 +120,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "f3a3b20a41f64759",
-      "source": "067ce8465874ea07",
+      "hash": "2d447bc53de32dc0",
+      "source": "f81166d80ba574c3",
       "glossary": {
         "action": "acción",
         "integration": "integración",
@@ -129,7 +129,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

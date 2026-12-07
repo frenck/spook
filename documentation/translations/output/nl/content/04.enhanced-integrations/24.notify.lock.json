@@ -41,9 +41,12 @@
     },
     {
       "id": "unknown-group-members",
-      "hash": "479db1c2fc8164b0",
-      "source": "3e238cdfe2234916",
+      "hash": "9874a2d6c15621c5",
+      "source": "e0175a2590b2c6d0",
       "glossary": {
+        "Groups, group entities, and notify services": "Groepen, groepsentiteiten en notificatiediensten",
+        "Settings": "Instellingen",
+        "Tools": "Hulpmiddelen",
         "action": "actie",
         "integration": "integratie",
         "label": "label",
@@ -51,7 +54,7 @@
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",

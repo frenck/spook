@@ -36,8 +36,8 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "1dc9babe195d58d0",
-      "source": "e5a047713c61c9d9",
+      "hash": "d7661b453fd8ffb4",
+      "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "表示精度",
         "Add action": "アクションを追加",
@@ -75,7 +75,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "set-unit-of-measurement",
@@ -120,15 +120,15 @@
     },
     {
       "id": "use-cases",
-      "hash": "27955d7699cee0e6",
-      "source": "067ce8465874ea07",
+      "hash": "481b89488bbfbdff",
+      "source": "f81166d80ba574c3",
       "glossary": {
         "action": "アクション",
         "integration": "統合",
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

@@ -41,9 +41,12 @@
     },
     {
       "id": "unknown-group-members",
-      "hash": "f2bc5e6dee102d20",
-      "source": "3e238cdfe2234916",
+      "hash": "f7b9e2c3918d6097",
+      "source": "e0175a2590b2c6d0",
       "glossary": {
+        "Groups, group entities, and notify services": "Grupos, entidades de grupo e serviços de notificação",
+        "Settings": "Configurações",
+        "Tools": "Ferramentas",
         "action": "ação",
         "integration": "integração",
         "label": "etiqueta",
@@ -51,7 +54,7 @@
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",

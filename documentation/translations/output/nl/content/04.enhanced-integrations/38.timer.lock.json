@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "fe2cc61597d70b5f",
-      "source": "bb408570dfd88171",
+      "hash": "c9baa6cc35a1d726",
+      "source": "92fc02acf93d673e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Timer: Create a timer 👻": "Timer: Een timer aanmaken 👻",
@@ -67,7 +67,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-a-timer",

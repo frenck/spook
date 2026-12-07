@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "fa9de50df0f77736",
-      "source": "bb408570dfd88171",
+      "hash": "8babcb9bc040bd89",
+      "source": "92fc02acf93d673e",
       "glossary": {
         "Add action": "添加动作",
         "Timer: Create a timer 👻": "计时器: 创建计时器 👻",
@@ -84,7 +84,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "delete-a-timer",
