@@ -19,9 +19,11 @@ export interface IntegrationRepair {
   // that points at it, so it is exactly the id the heading had.
   id: string;
   title: string;
-  // What is wrong, in a line or two: the first paragraph.
+  // What is wrong, in a line or two: the first paragraph. For a repair
+  // with a `::fold`, everything.
   summary: Node[];
-  // How to fix it, and how Spook checks.
+  // How to fix it, and how Spook checks. Empty for a repair with a `::fold`,
+  // which folds that itself.
   details: Node[];
 }
 
@@ -92,6 +94,17 @@ function repairsOf(nodes: Node[]) {
       repair.summary.push(node);
     } else {
       repair.details.push(node);
+    }
+  }
+
+  // A repair that folds its own detail, with `::fold`, puts what is wrong
+  // and how to fix it up front. All of it is shown, and the row does not
+  // fold a second time.
+  for (const repair of repairs) {
+    const nodes = [...repair.summary, ...repair.details];
+    if (nodes.some((node) => typeof node !== "string" && node[0] === "fold")) {
+      repair.summary = nodes;
+      repair.details = [];
     }
   }
 

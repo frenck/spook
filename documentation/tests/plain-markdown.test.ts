@@ -88,6 +88,26 @@ test("an accordion and a tab show everything, below their label", () => {
   );
 });
 
+test("a fold shows everything, below its label", () => {
+  assert.equal(
+    markdown([
+      [
+        "fold",
+        { label: "How Spook checks this", icon: "i-mdi-magnify" },
+        ["p", {}, "Spook looks."],
+      ],
+    ]),
+    "**How Spook checks this**\n\nSpook looks.",
+  );
+});
+
+test("the answer at the top reads like a callout", () => {
+  assert.equal(
+    markdown([["in-short", {}, ["p", {}, "Spook finds them."]]]),
+    "> **In short:** Spook finds them.",
+  );
+});
+
 test("cards are a list of links, with what each one is about", () => {
   assert.equal(
     markdown([

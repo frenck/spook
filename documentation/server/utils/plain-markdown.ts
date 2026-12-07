@@ -3,7 +3,7 @@
  * Markdown, for the Markdown copies of the pages and `llms-full.txt`.
  *
  * On the site, the components in the docs (`:term[...]`, `::screenshot`,
- * `::accordion` and friends) render into something a person sees. In a
+ * `::fold` and friends) render into something a person sees. In a
  * Markdown copy, they would print as MDC syntax: noise a model has to guess
  * at. Each one becomes the plain Markdown closest to what it shows.
  */
@@ -166,6 +166,11 @@ export function plainMarkdown(
       return [callout(CALLOUTS[tag]!, children)];
     }
 
+    // The answer at the top of a page reads like a callout in a copy too.
+    if (tag === "in-short") {
+      return [callout("In short", children)];
+    }
+
     // A word from the glossary: just the word. A link on every one of them
     // would add far more than it tells, and the glossary is a page of its
     // own.
@@ -183,7 +188,7 @@ export function plainMarkdown(
 
     // What sits behind a fold or a tab is all there in the copy, below its
     // label.
-    if (tag === "accordion-item" || tag === "tabs-item") {
+    if (tag === "accordion-item" || tag === "tabs-item" || tag === "fold") {
       const { label } = props as { label?: string };
       return label ? [["p", {}, ["strong", {}, label]], ...children] : children;
     }

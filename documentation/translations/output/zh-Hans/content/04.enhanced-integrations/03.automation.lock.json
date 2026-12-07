@@ -20,19 +20,24 @@
     },
     {
       "id": "intro",
-      "hash": "cbb3aec648f668b5",
-      "source": "5e690b04a2f39ed1",
+      "hash": "957c2f74669fd6ee",
+      "source": "cfe22c8913f0183c",
       "glossary": {
-        "action": "动作",
+        "Settings": "设置",
+        "System": "系统",
+        "Repairs": "修复",
+        "area": "区域",
         "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
         "integration": "集成",
-        "issue": "问题",
         "repair": "修复",
+        "template": "模板",
         "trigger": "触发条件",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -47,8 +52,8 @@
     },
     {
       "id": "snooze",
-      "hash": "7d2fe9c32fbfbbd1",
-      "source": "2b931dfcb8d02004",
+      "hash": "a90097193ec88e32",
+      "source": "d2c4185a05de35c2",
       "glossary": {
         "Add action": "添加动作",
         "Automation: Snooze 👻": "自动化: 打盹 👻",
@@ -86,13 +91,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",
-      "hash": "99080d4ab442ff79",
-      "source": "cda7e8a458dc4d97",
+      "hash": "a2e134220abf03bb",
+      "source": "6354a5f1ff60e9fd",
       "glossary": {
         "Add action": "添加动作",
         "Automation: Turn on for 👻": "自动化: 定时启用 👻",
@@ -127,13 +132,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "run",
-      "hash": "56720c1f78dcaedd",
-      "source": "3baf3c7313778a6a",
+      "hash": "16678bfb7df5b12f",
+      "source": "9c4464da66bb26ca",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -171,13 +176,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "get-traces",
-      "hash": "1ec9141728fdd9ca",
-      "source": "fb0b5239fc47faec",
+      "hash": "d3f07ab8d0528d5b",
+      "source": "1d91093e8e69d71a",
       "glossary": {
         "Limit": "上限",
         "Add action": "添加动作",
@@ -213,8 +218,8 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -238,15 +243,14 @@
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "b7096d9f27f37c7b",
-      "source": "f9866d1b36324166",
+      "hash": "4700764b30cc6820",
+      "source": "8be481233d5e51ca",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
         "device": "设备",
         "entity": "实体",
-        "issue": "问题",
         "label": "标签",
         "repair": "修复",
         "template": "模板",
@@ -254,13 +258,13 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "52c7bce394c49d8a",
-      "source": "5d3591d4798068c8",
+      "hash": "0e8cd1064e1bb6ff",
+      "source": "b5fa830b4954d20a",
       "glossary": {
         "attribute": "属性",
         "automation": "自动化",
@@ -275,13 +279,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "4e5a95eca77ea57b",
-      "source": "72cfdbd265c1136d",
+      "hash": "8f4b8df1d19db917",
+      "source": "8bbc40e183534c87",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -304,33 +308,32 @@
         "boolean": "布尔值",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "d968e57f0ababfd6",
-      "source": "c2c9d51beeacf48d",
+      "hash": "1ca78658e47edbc2",
+      "source": "ecc46b4eba0fcb20",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "condition": "条件",
         "device": "设备",
         "integration": "集成",
-        "issue": "问题",
         "label": "标签",
         "repair": "修复",
         "trigger": "触发条件",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "event-triggers-on-split-devices",
-      "hash": "09a64d143bb36d4d",
-      "source": "b794e3928592a59f",
+      "hash": "1586efce2e479545",
+      "source": "22d5a82329c3dac4",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -344,13 +347,13 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "split-devices",
-      "hash": "b7531e0966514bcc",
-      "source": "809969416ad4ead8",
+      "hash": "ebe490854a695f8a",
+      "source": "bd82f931c1089563",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -364,13 +367,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-integration-entries",
-      "hash": "3f104b5fa0eacd6e",
-      "source": "aaa8982ecf6bf512",
+      "hash": "18ec40f248761a95",
+      "source": "019b27a76909053e",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -383,13 +386,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "9cb0328735ad5a2d",
-      "source": "c7271c41feff8390",
+      "hash": "23cea50bd1f36111",
+      "source": "51f60907b0f1ad65",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -397,23 +400,21 @@
         "entity": "实体",
         "entity ID": "实体标识符",
         "helper": "辅助元素",
-        "issue": "问题",
         "label": "标签",
         "repair": "修复",
         "state": "状态",
         "template": "模板",
         "trigger": "触发条件",
         "how to fix it": "怎么修复",
-        "how Spook checks this": "Spook 怎么检查",
-        "list": "列表"
+        "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "dd544baffa98b9cf",
-      "source": "3906d80fc87c3e39",
+      "hash": "a5b0cde5ad060380",
+      "source": "8c83f66ea89e1701",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -423,13 +424,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-icons",
-      "hash": "83ef8d305c03b3f4",
-      "source": "082c4e526cc29e10",
+      "hash": "1b5ed860356801a1",
+      "source": "0cba4ecab4ff0437",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -444,13 +445,13 @@
         "known limitations": "已知限制",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-floors",
-      "hash": "fe1e55dd868ba7bf",
-      "source": "9a53cc54fd89a5a3",
+      "hash": "24ef3bde48c6cda4",
+      "source": "71767744c9c7081a",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -464,13 +465,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "c1c6134f04df37fb",
-      "source": "03690a0b1cdfa403",
+      "hash": "8a83e8c68aaa8f28",
+      "source": "b74ae59a06a7fbad",
       "glossary": {
         "area": "区域",
         "automation": "自动化",
@@ -480,13 +481,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-conditions",
-      "hash": "4849ac847d8536f4",
-      "source": "c4c6d77d13c2bcfe",
+      "hash": "46bfaadd44d4ab84",
+      "source": "d0eb73df1433b1a0",
       "glossary": {
         "automation": "自动化",
         "condition": "条件",
@@ -497,13 +498,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-triggers",
-      "hash": "2cf8372c12d5e2b7",
-      "source": "fb2b3aa4cc926899",
+      "hash": "af2edf650fac573d",
+      "source": "f477c12ec073c35e",
       "glossary": {
         "automation": "自动化",
         "condition": "条件",
@@ -515,13 +516,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-trigger-ids",
-      "hash": "388d8d69f584177a",
-      "source": "18f0e53be9622669",
+      "hash": "1e9355cb34050d68",
+      "source": "5e4d11a202e4aac7",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -536,13 +537,13 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "6411d9ceb6f9cfc4",
-      "source": "f14a49d990ebe707",
+      "hash": "76560e0e327d37f3",
+      "source": "fc1121035cae3fa0",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -562,13 +563,13 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-functions",
-      "hash": "e76f4507ca137910",
-      "source": "bc9f4818ed9fbfd9",
+      "hash": "16ff0ae6a3295c61",
+      "source": "9747dc44b704028f",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -584,13 +585,13 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-variables",
-      "hash": "25c98c65f849a0d8",
-      "source": "4e7ae91d4ee6e8c5",
+      "hash": "b842267e49089d59",
+      "source": "cb0a7e4fd6e05ed0",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -605,13 +606,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "2f7eeab447ddf802",
-      "source": "ca56bcf2a0a8e090",
+      "hash": "2ea9a15f817e2290",
+      "source": "b8a5c74b07f1ba2e",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -627,13 +628,13 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "f194a785438731e2",
-      "source": "104ac73c01d6602a",
+      "hash": "86eb73fbd616ff89",
+      "source": "b505985003dad85b",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -649,13 +650,13 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "8b368fe70baeec2d",
-      "source": "5963a58a8618c39b",
+      "hash": "321143ed22861d41",
+      "source": "849455faf6a4126c",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -671,13 +672,13 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "wrong-kind-of-entity",
-      "hash": "3473cc1b8c80af29",
-      "source": "7cb466a8d4cde8d4",
+      "hash": "0b74b5dfef9510dd",
+      "source": "2827b363353cf1c1",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -696,13 +697,13 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "removed-users",
-      "hash": "96b2d173edb04464",
-      "source": "4cbad7ba1c95a312",
+      "hash": "9041eca50320ff2f",
+      "source": "64f6f39cba01d561",
       "glossary": {
         "attribute": "属性",
         "automation": "自动化",
@@ -714,8 +715,8 @@
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     }
   ]
 }

@@ -20,19 +20,24 @@
     },
     {
       "id": "intro",
-      "hash": "a285f27ad18746b4",
-      "source": "5e690b04a2f39ed1",
+      "hash": "425f5edbd7b96c99",
+      "source": "cfe22c8913f0183c",
       "glossary": {
-        "action": "アクション",
+        "Settings": "設定",
+        "System": "システム",
+        "Repairs": "修復",
+        "area": "エリア",
         "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
         "integration": "統合",
-        "issue": "問題",
         "repair": "修復",
+        "template": "テンプレート",
         "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -47,8 +52,8 @@
     },
     {
       "id": "snooze",
-      "hash": "37f44d0a4c7b6ca3",
-      "source": "2b931dfcb8d02004",
+      "hash": "67e5f1c6500e6742",
+      "source": "d2c4185a05de35c2",
       "glossary": {
         "Add action": "アクションを追加",
         "Automation: Snooze 👻": "オートメーション: スヌーズ 👻",
@@ -86,13 +91,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",
-      "hash": "696174757a83a894",
-      "source": "cda7e8a458dc4d97",
+      "hash": "8a3ab5116cc31147",
+      "source": "6354a5f1ff60e9fd",
       "glossary": {
         "Add action": "アクションを追加",
         "Automation: Turn on for 👻": "オートメーション: 一定時間オンにする 👻",
@@ -127,13 +132,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "run",
-      "hash": "e69586d233cd84d5",
-      "source": "3baf3c7313778a6a",
+      "hash": "84624d7d543cf9c5",
+      "source": "9c4464da66bb26ca",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -171,13 +176,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "get-traces",
-      "hash": "3e6f3e8dd113e643",
-      "source": "fb0b5239fc47faec",
+      "hash": "8cc0eb70534088d4",
+      "source": "1d91093e8e69d71a",
       "glossary": {
         "Limit": "上限",
         "Add action": "アクションを追加",
@@ -214,8 +219,8 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -239,15 +244,14 @@
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "90eaa05dcbbfd4da",
-      "source": "f9866d1b36324166",
+      "hash": "8ad420b4534b8ea1",
+      "source": "8be481233d5e51ca",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
         "device": "デバイス",
         "entity": "エンティティ",
-        "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
         "template": "テンプレート",
@@ -255,13 +259,13 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "10d714bcd1f0f8e7",
-      "source": "5d3591d4798068c8",
+      "hash": "d330d49767c34aef",
+      "source": "b5fa830b4954d20a",
       "glossary": {
         "attribute": "属性",
         "automation": "オートメーション",
@@ -276,13 +280,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "f1499575255d7c00",
-      "source": "72cfdbd265c1136d",
+      "hash": "e1051075392c7b48",
+      "source": "8bbc40e183534c87",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -307,33 +311,32 @@
         "boolean": "ブール値",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "ce441806b06c181b",
-      "source": "c2c9d51beeacf48d",
+      "hash": "a452c746efe65094",
+      "source": "ecc46b4eba0fcb20",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "condition": "条件",
         "device": "デバイス",
         "integration": "統合",
-        "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
         "trigger": "トリガー",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "event-triggers-on-split-devices",
-      "hash": "3944c1dc8a94e861",
-      "source": "b794e3928592a59f",
+      "hash": "16b7316c64cf42b3",
+      "source": "22d5a82329c3dac4",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -347,13 +350,13 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "split-devices",
-      "hash": "9d6629a7e24873a1",
-      "source": "809969416ad4ead8",
+      "hash": "b6e0d60094d5f882",
+      "source": "bd82f931c1089563",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -367,13 +370,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-integration-entries",
-      "hash": "37c4bf04eb664b6f",
-      "source": "aaa8982ecf6bf512",
+      "hash": "58b2c299f399c459",
+      "source": "019b27a76909053e",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -386,13 +389,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "9b44e05ea7de6034",
-      "source": "c7271c41feff8390",
+      "hash": "9d4b1dc500da8d7d",
+      "source": "51f60907b0f1ad65",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -400,7 +403,6 @@
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
         "helper": "ヘルパー",
-        "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
         "state": "状態",
@@ -408,16 +410,15 @@
         "trigger": "トリガー",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
-        "unknown referenced entities": "参照先が不明なエンティティ",
-        "list": "リスト"
+        "unknown referenced entities": "参照先が不明なエンティティ"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "b489de789a46ff82",
-      "source": "3906d80fc87c3e39",
+      "hash": "37c7359c5cb82949",
+      "source": "8c83f66ea89e1701",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -427,13 +428,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-icons",
-      "hash": "d882319f3b8fdbd3",
-      "source": "082c4e526cc29e10",
+      "hash": "ed0d28c54555488e",
+      "source": "0cba4ecab4ff0437",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -448,13 +449,13 @@
         "known limitations": "既知の制限",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-floors",
-      "hash": "c895a0ea7de80a18",
-      "source": "9a53cc54fd89a5a3",
+      "hash": "dac52ea076c6cc73",
+      "source": "71767744c9c7081a",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -468,13 +469,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "f282eba307a0e575",
-      "source": "03690a0b1cdfa403",
+      "hash": "11b5a4317f6569c3",
+      "source": "b74ae59a06a7fbad",
       "glossary": {
         "area": "エリア",
         "automation": "オートメーション",
@@ -484,13 +485,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-conditions",
-      "hash": "5c0c5374d974eaa1",
-      "source": "c4c6d77d13c2bcfe",
+      "hash": "6b2029fd386b390a",
+      "source": "d0eb73df1433b1a0",
       "glossary": {
         "automation": "オートメーション",
         "condition": "条件",
@@ -501,13 +502,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-triggers",
-      "hash": "219a125f3d6fbbe9",
-      "source": "fb2b3aa4cc926899",
+      "hash": "b0b9a91a8fe4777e",
+      "source": "f477c12ec073c35e",
       "glossary": {
         "automation": "オートメーション",
         "condition": "条件",
@@ -519,13 +520,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-trigger-ids",
-      "hash": "01fbea6d3d3d7a1b",
-      "source": "18f0e53be9622669",
+      "hash": "9947f639dcff07bb",
+      "source": "5e4d11a202e4aac7",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -540,13 +541,13 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "eb4d52cbfc858fef",
-      "source": "f14a49d990ebe707",
+      "hash": "f18bd1db1f91f80f",
+      "source": "fc1121035cae3fa0",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -566,13 +567,13 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-functions",
-      "hash": "39b3ff9405869c14",
-      "source": "bc9f4818ed9fbfd9",
+      "hash": "1ac3c7a1626e3f1d",
+      "source": "9747dc44b704028f",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -588,13 +589,13 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-variables",
-      "hash": "67d5624dfbef46c3",
-      "source": "4e7ae91d4ee6e8c5",
+      "hash": "53a705c563b817de",
+      "source": "cb0a7e4fd6e05ed0",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -609,13 +610,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "8b613eb0d6a1f083",
-      "source": "ca56bcf2a0a8e090",
+      "hash": "de12d7c993421b12",
+      "source": "b8a5c74b07f1ba2e",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -631,13 +632,13 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "6397cf0bbe6eb1ac",
-      "source": "104ac73c01d6602a",
+      "hash": "d9deb291e25948a3",
+      "source": "b505985003dad85b",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -653,13 +654,13 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "c4e49c7b85e809e7",
-      "source": "5963a58a8618c39b",
+      "hash": "565e9eb3433e825e",
+      "source": "849455faf6a4126c",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -675,13 +676,13 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "wrong-kind-of-entity",
-      "hash": "6df8f00f855d670c",
-      "source": "7cb466a8d4cde8d4",
+      "hash": "b8c0fcc5e04f307e",
+      "source": "2827b363353cf1c1",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -700,13 +701,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "removed-users",
-      "hash": "4f78bb609296f359",
-      "source": "4cbad7ba1c95a312",
+      "hash": "fca2a126420b04db",
+      "source": "64f6f39cba01d561",
       "glossary": {
         "attribute": "属性",
         "automation": "オートメーション",
@@ -719,8 +720,8 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     }
   ]
 }

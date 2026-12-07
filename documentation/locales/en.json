@@ -44,7 +44,8 @@
     "copyLink": "Copy Markdown link",
     "copied": "Copied to clipboard",
     "viewMarkdown": "View as Markdown",
-    "moreCopy": "More ways to copy this page"
+    "moreCopy": "More ways to copy this page",
+    "inShort": "In short"
   },
   "search": {
     "placeholder": "Search Spook: an action, a repair, a question",

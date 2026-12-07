@@ -20,18 +20,23 @@
     },
     {
       "id": "intro",
-      "hash": "16f8d91002220fdb",
-      "source": "5e690b04a2f39ed1",
+      "hash": "371a788f391200c2",
+      "source": "cfe22c8913f0183c",
       "glossary": {
-        "action": "Aktion",
+        "Settings": "Einstellungen",
+        "System": "System",
+        "Repairs": "Reparaturen",
+        "area": "Bereich",
         "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
         "integration": "Integration",
-        "issue": "Problem",
         "repair": "Reparatur",
+        "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -46,8 +51,8 @@
     },
     {
       "id": "snooze",
-      "hash": "17783096814ff41e",
-      "source": "2b931dfcb8d02004",
+      "hash": "b95cdcb484000486",
+      "source": "d2c4185a05de35c2",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Automation: Snooze 👻": "Automation: Schlummern 👻",
@@ -69,13 +74,13 @@
         "snooze": "schlummern",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",
-      "hash": "c3cdfb723587894f",
-      "source": "cda7e8a458dc4d97",
+      "hash": "d1140e11204bde69",
+      "source": "6354a5f1ff60e9fd",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Automation: Turn on for 👻": "Automation: Einschalten für 👻",
@@ -94,13 +99,13 @@
         "snooze": "schlummern",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "run",
-      "hash": "ef30b2e5523a4c1e",
-      "source": "3baf3c7313778a6a",
+      "hash": "a2c903cedaaf09d6",
+      "source": "9c4464da66bb26ca",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -120,13 +125,13 @@
         "trigger": "Auslöser",
         "trigger ID": "Auslöser-ID"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "get-traces",
-      "hash": "6f8804a48c493182",
-      "source": "fb0b5239fc47faec",
+      "hash": "e8d185a7456500f1",
+      "source": "1d91093e8e69d71a",
       "glossary": {
         "Limit": "Limit",
         "Add action": "Aktion hinzufügen",
@@ -145,8 +150,8 @@
         "trigger": "Auslöser",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -170,26 +175,25 @@
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "d60e73e049a8637b",
-      "source": "f9866d1b36324166",
+      "hash": "9c64f167c4be7901",
+      "source": "8be481233d5e51ca",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
         "automation": "Automation",
         "device": "Gerät",
         "entity": "Entität",
-        "issue": "Problem",
         "label": "Label",
         "repair": "Reparatur",
         "template": "Template"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "724284dc42f1f3bf",
-      "source": "5d3591d4798068c8",
+      "hash": "136e37a84ea03fc6",
+      "source": "b5fa830b4954d20a",
       "glossary": {
         "attribute": "Attribut",
         "automation": "Automation",
@@ -202,13 +206,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "6b27d6e2acfce9b8",
-      "source": "72cfdbd265c1136d",
+      "hash": "2cbec9ec2be4dc67",
+      "source": "8bbc40e183534c87",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -226,31 +230,30 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "d9645c4b3793d5bf",
-      "source": "c2c9d51beeacf48d",
+      "hash": "216a2ec675b32c73",
+      "source": "ecc46b4eba0fcb20",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "condition": "Bedingung",
         "device": "Gerät",
         "integration": "Integration",
-        "issue": "Problem",
         "label": "Label",
         "repair": "Reparatur",
         "trigger": "Auslöser"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "event-triggers-on-split-devices",
-      "hash": "1d76c40a2a0ed894",
-      "source": "b794e3928592a59f",
+      "hash": "73fa8fe5486eeb49",
+      "source": "22d5a82329c3dac4",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -261,13 +264,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "split-devices",
-      "hash": "1a410b9c2e9961f4",
-      "source": "809969416ad4ead8",
+      "hash": "e0d5f63cdd070810",
+      "source": "bd82f931c1089563",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -279,13 +282,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-integration-entries",
-      "hash": "51a5005e4fc6b869",
-      "source": "aaa8982ecf6bf512",
+      "hash": "fd9f7d139534802e",
+      "source": "019b27a76909053e",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -296,13 +299,13 @@
         "state": "Zustand",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "75b396f5a5f412a5",
-      "source": "c7271c41feff8390",
+      "hash": "b9081614428104ee",
+      "source": "51f60907b0f1ad65",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -310,20 +313,19 @@
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
         "helper": "Helfer",
-        "issue": "Problem",
         "label": "Label",
         "repair": "Reparatur",
         "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "2dd61a8278cdd33f",
-      "source": "3906d80fc87c3e39",
+      "hash": "214aabf3706aacca",
+      "source": "8c83f66ea89e1701",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -331,13 +333,13 @@
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-icons",
-      "hash": "f12e7bd7c53522e2",
-      "source": "082c4e526cc29e10",
+      "hash": "9f945ef1bafa0dc1",
+      "source": "0cba4ecab4ff0437",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -348,13 +350,13 @@
         "repair": "Reparatur",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-floors",
-      "hash": "2fb9b5d92814b154",
-      "source": "9a53cc54fd89a5a3",
+      "hash": "a01ba96865840dc7",
+      "source": "71767744c9c7081a",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -366,13 +368,13 @@
         "repair": "Reparatur",
         "template": "Template"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "012d4c0aca59860b",
-      "source": "03690a0b1cdfa403",
+      "hash": "0e7bcf0f4f74bc14",
+      "source": "b74ae59a06a7fbad",
       "glossary": {
         "area": "Bereich",
         "automation": "Automation",
@@ -380,13 +382,13 @@
         "repair": "Reparatur",
         "template": "Template"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-conditions",
-      "hash": "f70e2b544db7331e",
-      "source": "c4c6d77d13c2bcfe",
+      "hash": "c717754ce9f66e64",
+      "source": "d0eb73df1433b1a0",
       "glossary": {
         "automation": "Automation",
         "condition": "Bedingung",
@@ -395,13 +397,13 @@
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-triggers",
-      "hash": "001e770cb48893b7",
-      "source": "fb2b3aa4cc926899",
+      "hash": "c5fc13c4aca861a0",
+      "source": "f477c12ec073c35e",
       "glossary": {
         "automation": "Automation",
         "condition": "Bedingung",
@@ -411,13 +413,13 @@
         "repair": "Reparatur",
         "trigger": "Auslöser"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-trigger-ids",
-      "hash": "fde9476449660196",
-      "source": "18f0e53be9622669",
+      "hash": "2f5384e3ecb0a600",
+      "source": "5e4d11a202e4aac7",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -429,13 +431,13 @@
         "trigger": "Auslöser",
         "trigger ID": "Auslöser-ID"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "4cfe00a9bd78747e",
-      "source": "f14a49d990ebe707",
+      "hash": "e8bfaadf58956a63",
+      "source": "fc1121035cae3fa0",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -452,13 +454,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-functions",
-      "hash": "7e9647a55f3363d7",
-      "source": "bc9f4818ed9fbfd9",
+      "hash": "a3adc5a0be77c359",
+      "source": "9747dc44b704028f",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -471,13 +473,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-variables",
-      "hash": "100e0ea17f2aeaf0",
-      "source": "4e7ae91d4ee6e8c5",
+      "hash": "4e9e9275df90b739",
+      "source": "cb0a7e4fd6e05ed0",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -490,13 +492,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "81b01ebb8cd77bbb",
-      "source": "ca56bcf2a0a8e090",
+      "hash": "83f4b4c9613ea379",
+      "source": "b8a5c74b07f1ba2e",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -509,13 +511,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "7757c4437e076133",
-      "source": "104ac73c01d6602a",
+      "hash": "8ff659e4d7357f38",
+      "source": "b505985003dad85b",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -528,13 +530,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "92b5988f2fd11bfa",
-      "source": "5963a58a8618c39b",
+      "hash": "99dbbeaa415d62e6",
+      "source": "849455faf6a4126c",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -547,13 +549,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "wrong-kind-of-entity",
-      "hash": "5175cab933a03ff1",
-      "source": "7cb466a8d4cde8d4",
+      "hash": "29eca56fc41a47e8",
+      "source": "2827b363353cf1c1",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -570,13 +572,13 @@
         "scene": "Szene",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "removed-users",
-      "hash": "df3e154ed43e9618",
-      "source": "4cbad7ba1c95a312",
+      "hash": "68653d963e521e7d",
+      "source": "64f6f39cba01d561",
       "glossary": {
         "attribute": "Attribut",
         "automation": "Automation",
@@ -586,8 +588,8 @@
         "trigger": "Auslöser",
         "user": "Benutzer"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     }
   ]
 }
