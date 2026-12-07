@@ -18,6 +18,7 @@ from ....xray_tools import (
     MEASURED_DESCRIPTION,
     NETWORKS_DESCRIPTION,
     NODE_DESCRIPTION,
+    PLACE_FILTER,
     device_row,
 )
 
@@ -347,14 +348,7 @@ class SpookTool(AbstractSpookTool):
     annotations = READ_ONLY
     parameters = probatio.Schema(
         {
-            probatio.Optional(
-                "floor",
-                description="Only this floor: its floor ID or name.",
-            ): str,
-            probatio.Optional(
-                "area",
-                description="Only this room: its area ID or name.",
-            ): str,
+            **PLACE_FILTER,
             probatio.Optional(
                 "limit",
                 description=(

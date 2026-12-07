@@ -25,7 +25,11 @@ from ....core_compat import (
     async_is_child_device,
 )
 from ....guide import async_guide
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools import (
+    FINDINGS_PAGING,
+    READ_ONLY,
+    AbstractSpookTool,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -532,22 +536,7 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "kind", description="Only findings of this kind."
             ): probatio.In(KINDS),
-            probatio.Optional(
-                "limit",
-                description=(
-                    "Maximum number of findings to return "
-                    f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT})."
-                ),
-                default=DEFAULT_LIMIT,
-            ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
-            probatio.Optional(
-                "offset",
-                description=(
-                    "Skip this many findings first, to read on where the "
-                    "last answer stopped (default: 0)."
-                ),
-                default=0,
-            ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
+            **FINDINGS_PAGING,
         }
     )
 

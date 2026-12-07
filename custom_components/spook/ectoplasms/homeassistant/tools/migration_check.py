@@ -11,7 +11,11 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....lint_rules import FAMILIES, RULES, RULES_BY_ID, Family, Rule
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools import (
+    FINDINGS_PAGING,
+    READ_ONLY,
+    AbstractSpookTool,
+)
 from ....migration_checking import MIGRATION_KINDS, async_migration_check
 
 if TYPE_CHECKING:
@@ -79,22 +83,7 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "rule", description="Only this rule, by its ID."
             ): probatio.In(tuple(RULES_BY_ID)),
-            probatio.Optional(
-                "limit",
-                description=(
-                    "Maximum number of findings to return "
-                    f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT})."
-                ),
-                default=DEFAULT_LIMIT,
-            ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
-            probatio.Optional(
-                "offset",
-                description=(
-                    "Skip this many findings first, to read on where the "
-                    "last answer stopped (default: 0)."
-                ),
-                default=0,
-            ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
+            **FINDINGS_PAGING,
         }
     )
 

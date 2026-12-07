@@ -16,6 +16,8 @@ import importlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, override
 
+import probatio
+
 from homeassistant.const import MATCH_ALL
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.llm import (
@@ -63,6 +65,26 @@ _TRANSLATION_LANGUAGES = frozenset(
 
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 200
+
+# The limit and offset of a tool that lists findings, to page through them.
+FINDINGS_PAGING: dict[Any, Any] = {
+    probatio.Optional(
+        "limit",
+        description=(
+            "Maximum number of findings to return "
+            f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT})."
+        ),
+        default=DEFAULT_LIMIT,
+    ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
+    probatio.Optional(
+        "offset",
+        description=(
+            "Skip this many findings first, to read on where the "
+            "last answer stopped (default: 0)."
+        ),
+        default=0,
+    ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
+}
 
 READ_ONLY = ToolAnnotations(
     read_only=True, destructive=False, idempotent=True, open_world=False

@@ -4,6 +4,7 @@
   "after_dependencies": [
     "ai_task",
     "alarm_control_panel",
+    "alexa",
     "application_credentials",
     "assist_pipeline",
     "automation",
@@ -25,6 +26,7 @@
     "filter",
     "generic_hygrostat",
     "generic_thermostat",
+    "google_assistant",
     "group",
     "hassio",
     "history_stats",
@@ -43,6 +45,7 @@
     "media_source",
     "mobile_app",
     "mqtt",
+    "network",
     "otbr",
     "persistent_notification",
     "proximity",
