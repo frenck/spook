@@ -151,7 +151,7 @@ dev = [
   "aiodhcpwatcher==1.2.7",
   "aiodiscover==3.3.2",
   "aiohasupervisor==0.11.0",  # Required by the Supervisor integration discovery reads apps from, and by hassio, which the Bluetooth tests import through usb
-  "aiohue==4.9.2",  # Required by Philips Hue, which the hue link tests build bridges with
+  "aiohue==4.9.3",  # Required by Philips Hue, which the hue link tests build bridges with
   "aiosqlite==0.22.1",
   "aiousbwatcher==1.1.2",  # Required by usb, which the Bluetooth tests import
   "async-upnp-client==0.49.1",  # Required by the SSDP integration discovery listens along with

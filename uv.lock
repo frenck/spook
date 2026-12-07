@@ -235,16 +235,16 @@ wheels = [
 
 [[package]]
 name = "aiohue"
-version = "4.9.2"
+version = "4.9.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "asyncio-throttle" },
     { name = "awesomeversion" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5d/d9/e41eb6fcf00778a80583106f2d025db0ea1489e06e6387fb9c79562993ca/aiohue-4.9.2.tar.gz", hash = "sha256:3f1e0e33b5f9b4b75b305d852bea0693234acb669cb9d1625842755a28203462", size = 67946, upload-time = "2026-11-16T15:11:16.556Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/32/8b/046b9e68df51a3d0649c94b5e434dd127b59b1af8043c769c8cfa43a41bb/aiohue-4.9.3.tar.gz", hash = "sha256:f85f136702321e24c8f467c2d5623b82b22cc422a59ba15dfe45fe9d44830efa", size = 68717, upload-time = "2026-12-02T23:38:54.758Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/85/c8/e72a8bf392c0ba070f832d60de0f9432a3de0d0d0d290fc8a48c989d607d/aiohue-4.9.2-py3-none-any.whl", hash = "sha256:00875688337d34cf68f51957398360cea8b231df3b5599f076a89d62849d78bf", size = 98656, upload-time = "2026-11-16T15:11:15.328Z" },
+    { url = "https://files.pythonhosted.org/packages/67/e2/6fd1474f8f755bda9568021ac4d245a32137ccf0dcf770d886bbce17c737/aiohue-4.9.3-py3-none-any.whl", hash = "sha256:58b8ead958f3d2f0dc62da88b71ede1b8bbd3601cb49ec738fad1e84e0588f94", size = 99103, upload-time = "2026-12-02T23:38:53.799Z" },
 ]
 
 [[package]]
@@ -3592,7 +3592,7 @@ dev = [
     { name = "aiodhcpwatcher", specifier = "==1.2.7" },
     { name = "aiodiscover", specifier = "==3.3.2" },
     { name = "aiohasupervisor", specifier = "==0.11.0" },
-    { name = "aiohue", specifier = "==4.9.2" },
+    { name = "aiohue", specifier = "==4.9.3" },
     { name = "aiosqlite", specifier = "==0.22.1" },
     { name = "aiousbwatcher", specifier = "==1.1.2" },
     { name = "async-upnp-client", specifier = "==0.49.1" },

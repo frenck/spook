@@ -411,8 +411,8 @@ def test_aiohue_is_the_one_home_assistant_runs() -> None:
     pin that one in `pyproject.toml`.
     """
     manifest = json.loads(_COMPONENTS.joinpath("hue", "manifest.json").read_text())
-    assert "aiohue==4.9.2" in manifest["requirements"], (
+    assert "aiohue==4.9.3" in manifest["requirements"], (
         "Home Assistant moved to another aiohue: check X-ray's Hue reader "
         "against it, and pin that one."
     )
-    assert version("aiohue") == "4.9.2"
+    assert version("aiohue") == "4.9.3"
