@@ -11,19 +11,12 @@
  * Followed live, see `useXrayPlace`. Keyed by the place, so another one
  * starts from the start.
  */
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  ref,
-  shallowRef,
-  useTemplateRef,
-  watch,
-} from "vue";
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useXrayPlace } from "../../composables/xray-place";
+import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { layoutHome, readHome, type DrawnArea } from "../../xray";
@@ -121,71 +114,12 @@ const layout = computed(() =>
 
 /** The smallest text in the house, so it reads at 12 on the screen at rest. */
 const SMALLEST_TEXT = 13;
-/** Some air between what floats over the picture and the first room. */
-const UNDER_THE_TOP = 14;
-
 // The picture gets the height of its pane, less the frame under it: what
-// it leans on, the legend, the zoom and More below. Nothing of that lies on
-// a room. It opens under what floats over its top, as tall as that is
-// drawn: on a narrow screen it stacks.
+// it leans on, the legend, the zoom and More below. See `useReadablePane`.
 const pane = useTemplateRef<HTMLElement>("pane");
 const frame = useTemplateRef<HTMLElement>("frame");
 const picture = useTemplateRef<InstanceType<typeof XrayPicture>>("picture");
-const pictureRoom = ref(0);
-const pictureWidth = ref(0);
-const pictureTop = ref(150);
-const measurePane = () => {
-  const box = pane.value;
-  if (!box) {
-    return;
-  }
-  pictureWidth.value = box.clientWidth;
-  pictureRoom.value = Math.max(
-    0,
-    box.clientHeight - (frame.value?.offsetHeight ?? 0),
-  );
-  const top = box.getBoundingClientRect().top;
-  const floating = [
-    ...box.querySelectorAll<HTMLElement>("[data-xray-place-over]"),
-  ];
-  const lowest = Math.max(
-    0,
-    ...floating.map((element) => element.getBoundingClientRect().bottom - top),
-  );
-  if (lowest > 0) {
-    pictureTop.value = Math.round(lowest + UNDER_THE_TOP);
-  }
-};
-let paneSizing: ResizeObserver | undefined;
-watch(
-  pane,
-  (element) => {
-    paneSizing?.disconnect();
-    if (!element || typeof ResizeObserver === "undefined") {
-      return;
-    }
-    paneSizing = new ResizeObserver(measurePane);
-    paneSizing.observe(element);
-    if (frame.value) {
-      paneSizing.observe(frame.value);
-    }
-    for (const floating of element.querySelectorAll<HTMLElement>(
-      "[data-xray-place-over]",
-    )) {
-      paneSizing.observe(floating);
-    }
-    measurePane();
-  },
-  { flush: "post" },
-);
-onBeforeUnmount(() => paneSizing?.disconnect());
-
-const readable = computed(() => ({
-  top: pictureTop.value,
-  room: pictureRoom.value,
-  width: pictureWidth.value,
-  smallestText: SMALLEST_TEXT,
-}));
+const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
 
 // No room yet is a room of this page like the others: how many of its
 // things this touches, faded when none.
@@ -362,6 +296,7 @@ watch(
             <div
               class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col items-start gap-3"
               data-xray-place-over
+              data-xray-over
             >
               <XrayBar
                 lens="who_uses"

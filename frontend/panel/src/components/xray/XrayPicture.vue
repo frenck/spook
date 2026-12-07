@@ -38,6 +38,7 @@ import {
   type Home,
   type Layout,
   type Mark,
+  type Rail,
 } from "../../xray";
 import {
   blocksBelow,
@@ -45,6 +46,7 @@ import {
   restingHeight,
   type Block,
 } from "../../xray-hub";
+import type { Icon } from "../../spook-icons";
 import SpookGhost from "../SpookGhost.vue";
 import XrayTile from "./XrayTile.vue";
 
@@ -62,10 +64,21 @@ const props = defineProps<{
    */
   cornerShare?: { text: string; faded: boolean };
   /**
+   * No room yet steps back like a room where all is fine, for a lens that
+   * fades those. Its foot then comes from the lens too: see the
+   * `corner-foot` slot.
+   */
+  cornerFine?: boolean;
+  /**
    * Where the name of a floor leads, for a lens that has a page per floor.
    * Without, the name is only a name.
    */
   floorTo?: (floor: DrawnFloor) => RouteLocationRaw;
+  /**
+   * One more line under the name of a floor, for a lens with something on
+   * the floor itself, in none of its rooms. Its icon goes along.
+   */
+  railNote?: (floor: DrawnFloor) => { text: string; icon: Icon } | undefined;
   /**
    * How tall what each tile says is drawn, by area ID. The page lays the
    * house out again with it. A lens whose tiles say nothing leaves it out.
@@ -105,8 +118,30 @@ const READABLE_TEXT = 12;
  */
 const CUT_ROOM = 10;
 
+/** The air kept over Spook on the ridge at rest, with `readable`. */
+const GHOST_AIR = 8;
+
 /** The ground line is drawn on the ground, this thick under it at most. */
 const GROUND_LINE = 2;
+
+/**
+ * Where the name of a floor goes: left of its storey, in the middle, or
+ * over its rooms on a narrow screen.
+ */
+const railAt = (rail: Rail) =>
+  rail.above
+    ? {
+        "data-above": "",
+        style: {
+          left: `${rail.above.x}px`,
+          top: `${rail.y}px`,
+          width: `${rail.above.width}px`,
+        },
+      }
+    : {
+        class: "left-0 w-26 -translate-y-1/2 text-right",
+        style: { top: `${rail.y}px` },
+      };
 
 /** The key of No room yet among the rooms. */
 const CORNER = "\u0000corner";
@@ -150,20 +185,26 @@ const readableView = (picture: Size, box: Size): View => {
     width: width > 0 ? width : box.width,
     height: room > 0 ? room : box.height,
   };
+  // The air over Spook on the ridge is nothing: it may go under what
+  // floats over the top. The roof stays, as on Rooms: never under it.
+  const air = Math.max(0, props.layout.ghost.y - GHOST_AIR);
   const scale = Math.min(
     1,
-    Math.max(smallest, fitView(picture, space, top).scale),
+    Math.max(
+      smallest,
+      fitView(picture, { ...space, height: space.height + air }, top).scale,
+    ),
   );
-  // The roof stays, as on Rooms: never under what floats over the top.
   if (picture.width * scale <= space.width - 2 * FIT_MARGIN) {
     const left = (space.width - picture.width * scale) / 2;
-    return { scale, x: Math.max(FIT_MARGIN, left), y: top };
+    return { scale, x: Math.max(FIT_MARGIN, left), y: top - air * scale };
   }
-  return fitCards({ top, smallest, largest: scale })(
+  const start = fitCards({ top, smallest, largest: scale })(
     picture,
     space,
     cards.value,
   );
+  return { ...start, y: start.y - air * start.scale };
 };
 
 const {
@@ -499,8 +540,8 @@ const place = (box: {
         <RouterLink
           v-if="floorTo"
           :to="floorTo(rail.floor)"
-          class="xray-rail absolute left-0 w-26 -translate-y-1/2 text-right hover:underline"
-          :style="{ top: `${rail.y}px` }"
+          class="xray-rail absolute hover:underline"
+          v-bind="railAt(rail)"
           :aria-label="
             t('xray.connections.floor.open', { floor: rail.floor.name })
           "
@@ -510,17 +551,33 @@ const place = (box: {
           <small>{{
             t("xray.floor_devices", { count: rail.floor.devices })
           }}</small>
+          <small
+            v-if="railNote?.(rail.floor)"
+            class="xray-rail-note"
+            data-xray-rail-note
+          >
+            <UIcon :name="railNote(rail.floor)!.icon" class="size-3.5" />
+            {{ railNote(rail.floor)!.text }}
+          </small>
         </RouterLink>
         <div
           v-else
-          class="xray-rail absolute left-0 w-26 -translate-y-1/2 text-right"
-          :style="{ top: `${rail.y}px` }"
+          class="xray-rail absolute"
+          v-bind="railAt(rail)"
           aria-hidden="true"
         >
           {{ rail.floor.name }}
           <small>{{
             t("xray.floor_devices", { count: rail.floor.devices })
           }}</small>
+          <small
+            v-if="railNote?.(rail.floor)"
+            class="xray-rail-note"
+            data-xray-rail-note
+          >
+            <UIcon :name="railNote(rail.floor)!.icon" class="size-3.5" />
+            {{ railNote(rail.floor)!.text }}
+          </small>
         </div>
       </template>
 
@@ -574,6 +631,7 @@ const place = (box: {
             : t('xray.corner.label', { count: home.noRoom.length }))
         "
         :data-faded="cornerShare?.faded ? '' : undefined"
+        :data-fine="cornerFine ? '' : undefined"
         :data-beyond="beyond.has(CORNER) ? '' : undefined"
         data-xray-corner
       >
@@ -609,15 +667,16 @@ const place = (box: {
             />
           </span>
         </slot>
-        <span
-          v-if="!cornerShare"
-          class="mt-auto flex items-center gap-1 pt-2 text-[12px] font-semibold text-(--xray-primary)"
-          aria-hidden="true"
-          data-xray-small
-        >
-          {{ t("xray.corner.give") }}
-          <UIcon name="i-mdi-chevron-right" class="size-3.5" />
-        </span>
+        <slot v-if="!cornerShare" name="corner-foot">
+          <span
+            class="mt-auto flex items-center gap-1 pt-2 text-[12px] font-semibold text-(--xray-primary)"
+            aria-hidden="true"
+            data-xray-small
+          >
+            {{ t("xray.corner.give") }}
+            <UIcon name="i-mdi-chevron-right" class="size-3.5" />
+          </span>
+        </slot>
       </component>
 
       <div

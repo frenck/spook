@@ -11,7 +11,7 @@ import type { XrayAreaView } from "../../composables/xray-area";
 import { useStrings } from "../../composables/strings";
 import { useHass } from "../../hass";
 import { readHome } from "../../xray";
-import { layoutRoom } from "../../xray-area";
+import { layoutRoom, roomTileHeight } from "../../xray-area";
 import { readAlwaysOnHome, type AlwaysOnRoom } from "../../xray-always-on";
 import { kwhADayText, wattsOf } from "../../xray-always-on-words";
 import { standsFor } from "../../xray-energy-home";
@@ -113,7 +113,7 @@ const layout = computed(() =>
     },
     () => "",
     undefined,
-    TILE_HEIGHT,
+    roomTileHeight(groups.value.groups, TILE_HEIGHT),
   ),
 );
 </script>

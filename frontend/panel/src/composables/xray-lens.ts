@@ -64,8 +64,8 @@ export const LENSES: readonly XrayLensItem[] = [
   {
     lens: "problems",
     icon: DEVICES_ALERT_ICON,
-    live: false,
-    room: false,
+    live: true,
+    room: true,
     device: false,
     place: false,
   },

@@ -225,10 +225,11 @@ describe("the Energy lens", () => {
     expect(lenses.map((lens) => lens.attributes("data-xray-lens"))).toEqual([
       "rooms",
       "who_uses",
+      "problems",
       "connections",
       "energy",
     ]);
-    expect(lenses[3]!.attributes("href")).toContain("lens=energy");
+    expect(lenses[4]!.attributes("href")).toContain("lens=energy");
   });
 
   it("draws its own icon from the bundle, not a Material Design one", async () => {

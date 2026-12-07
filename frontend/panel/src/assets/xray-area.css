@@ -256,3 +256,21 @@
     transition: none;
   }
 }
+
+/* Through a lens that looks at others, like Problems: this one steps back. */
+.xray-node[data-faded] {
+  opacity: 0.45;
+}
+
+.xray-node[data-faded]:hover,
+.xray-node[data-faded]:focus-visible {
+  opacity: 1;
+}
+
+/* A device's name in a room wraps, never cut: see `roomTileHeight`. */
+.xray-node-name[data-wrap] {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}

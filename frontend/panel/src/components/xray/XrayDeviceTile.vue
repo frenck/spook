@@ -10,7 +10,12 @@ import type { PlacedTile } from "../../xray-area";
 import { deviceIcon } from "../../xray-area-icons";
 import { TILE_WIDTH } from "../../xray-area";
 
-const props = defineProps<{ tile: PlacedTile; open: boolean }>();
+const props = defineProps<{
+  tile: PlacedTile;
+  open: boolean;
+  /** Through a lens that looks at others: this one steps back. */
+  faded?: boolean;
+}>();
 defineEmits<{ select: [] }>();
 const t = useStrings();
 
@@ -84,6 +89,7 @@ const label = computed(() => {
     :data-mark="device.mark"
     :data-twin="device.integrations > 1 || undefined"
     :aria-pressed="open"
+    :data-faded="faded || undefined"
     :aria-label="label"
     data-xray-device
     @click="$emit('select')"
@@ -108,7 +114,10 @@ const label = computed(() => {
         <UIcon name="i-mdi-battery-alert-variant-outline" class="size-3" />
       </span>
     </span>
-    <span class="xray-node-name" aria-hidden="true">{{ device.name }}</span>
+    <!-- Wraps, never cut: the room grows its tiles for the longest name. -->
+    <span class="xray-node-name" data-wrap aria-hidden="true">{{
+      device.name
+    }}</span>
     <span v-if="sub" class="xray-node-sub" aria-hidden="true">{{ sub }}</span>
   </button>
 </template>

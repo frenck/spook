@@ -9,7 +9,7 @@ import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today"
 import { computed } from "vue";
 import type { XrayAreaView } from "../../composables/xray-area";
 import { useStrings } from "../../composables/strings";
-import { layoutRoom } from "../../xray-area";
+import { layoutRoom, roomTileHeight } from "../../xray-area";
 import type { EnergyWhen } from "../../xray-energy-home";
 import { readEnergyRoom, type EnergyGroup } from "../../xray-energy-room";
 import { groupName, type AreaName } from "../../xray-energy-room-words";
@@ -69,7 +69,7 @@ const layout = computed(() =>
     },
     () => "",
     undefined,
-    TILE_HEIGHT,
+    roomTileHeight(reading.value.groups, TILE_HEIGHT),
   ),
 );
 </script>

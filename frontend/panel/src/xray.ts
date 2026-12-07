@@ -276,6 +276,13 @@ export const AIR_UNDER = 40;
 export const HOUSE_X = 118;
 /** How wide the house is, walls included. */
 export const HOUSE_WIDTH = 920;
+/**
+ * How tall the words over the areas on no floor are, beside the house: the
+ * title, and a sentence that wraps to five lines in the narrow column.
+ * Room for all of it, so it never runs into the first area under it.
+ */
+const LOOSE_HEAD = 18 + 4 + 5 * 16;
+
 /** How wide the column beside the house is: No room yet, areas on no floor. */
 export const COLUMN_WIDTH = 150;
 
@@ -310,8 +317,10 @@ export interface PlacedTile {
 /** The name of a floor, left of its storey. */
 export interface Rail {
   floor: DrawnFloor;
-  /** Where its middle is. */
+  /** Where its middle is, or with `above`, where its top is. */
   y: number;
+  /** Over its rooms instead of left of them, on a narrow screen. */
+  above?: { x: number; width: number };
 }
 
 /** A part of the house, drawn as a line. */
@@ -640,7 +649,7 @@ const layoutHouse = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
       0,
     );
     const columnTop = ground - 14 - columnHeight;
-    const headTop = columnTop - 64;
+    const headTop = columnTop - LOOSE_HEAD - 8;
     const roomAbove = corner ? corner.y + corner.height + 24 : 24;
 
     if (headTop >= roomAbove) {
@@ -658,7 +667,7 @@ const layoutHouse = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
         x: columnX,
         y: headTop,
         width: COLUMN_WIDTH,
-        height: 56,
+        height: LOOSE_HEAD,
         beside: true,
       };
       groundTo = columnX + COLUMN_WIDTH + 20;

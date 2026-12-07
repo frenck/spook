@@ -24,6 +24,7 @@ import type {
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import { markOf, withTwins, type Mark } from "./xray";
+import { textLines } from "./text-lines";
 
 /**
  * The groups of a room, in the order they are drawn. A hub is a hub, whatever
@@ -343,6 +344,33 @@ export const readRoom = (answer: XrayArea, overview?: XrayOverview): Room => {
 /** A device's tile: its icon, its name in two lines, and a line under. */
 export const TILE_WIDTH = 112;
 export const TILE_HEIGHT = 116;
+/** One line of a device's name under its icon, and how wide it may run. */
+const NAME_LINE = 17;
+const NAME_ROOM = TILE_WIDTH - 4 - 2 * 4;
+/** The size of a device's name: 13 pixels, bold. */
+const NAME_SIZE = 13;
+
+/**
+ * How tall the tiles of a room are: the room of `TILE_HEIGHT` takes a name
+ * of two lines. A longer name wraps, never cut, and every tile of the room
+ * grows along, so the rows stay rows. A lens that says more under a name
+ * starts from its own height.
+ */
+export const roomTileHeight = (
+  groups: readonly { devices: readonly { name: string }[] }[],
+  height = TILE_HEIGHT,
+): number => {
+  const lines = Math.max(
+    2,
+    ...groups.flatMap((group) =>
+      group.devices.map((device) =>
+        textLines(device.name, NAME_SIZE, NAME_ROOM),
+      ),
+    ),
+  );
+  return height + (lines - 2) * NAME_LINE;
+};
+
 /** At most this many tiles next to each other in a group. */
 export const MAX_COLUMNS = 4;
 /** Between two groups, and between a group's border and its tiles. */
@@ -503,6 +531,42 @@ export interface RoomToLay<Key extends string = GroupKey> {
  * `tileHeight` is the room a tile takes down, for a lens that says more
  * under a name.
  */
+/** Where a device or a door starts and ends across the room. */
+export interface Span {
+  start: number;
+  end: number;
+}
+
+/**
+ * The devices and doors of a room past the right edge of a box this wide,
+ * not whole in view at this view, left first. One cut by the edge counts:
+ * its end is out of view. At 12 pixels a room can be wider than a phone,
+ * and these are what More to the right leads to.
+ */
+export const pastTheEdge = (
+  layout: Pick<RoomLayout<string>, "tiles" | "doors">,
+  view: { x: number; scale: number },
+  width: number,
+): Span[] => {
+  if (width === 0) {
+    return [];
+  }
+  const half = TILE_WIDTH / 2;
+  return [
+    // A device with twins is in the map once for each: count it once.
+    ...[...new Set(layout.tiles.values())].map((tile) => ({
+      start: tile.x - half,
+      end: tile.x + half,
+    })),
+    ...layout.doors.map((door) => ({
+      start: door.x,
+      end: door.x + door.width,
+    })),
+  ]
+    .filter((span) => view.x + span.end * view.scale > width + 0.5)
+    .sort((one, other) => one.start - other.start);
+};
+
 export const layoutRoom = <Key extends string = GroupKey>(
   room: RoomToLay<Key>,
   doorWords: DoorWords,

@@ -63,7 +63,9 @@ const words = computed(() =>
         class="size-6"
       />
     </span>
-    <span class="xray-node-name" aria-hidden="true">{{ room.name }}</span>
+    <span class="xray-node-name" data-wrap aria-hidden="true">{{
+      room.name
+    }}</span>
     <span
       v-if="words.value"
       class="xray-node-value"
