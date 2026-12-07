@@ -171,6 +171,7 @@ const wayHome = computed(() => {
           :view="view"
           @choose="remember"
         />
+        <slot name="over" />
 
         <XrayProblem
           v-if="problem"
@@ -257,7 +258,11 @@ const wayHome = computed(() => {
       :network="network"
       :way-home="wayHome"
       :device-page="focus.pages.device"
-    />
+    >
+      <template #head>
+        <slot name="side" />
+      </template>
+    </XrayHubSide>
     <XrayImpactSide
       v-else-if="reading"
       class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
@@ -266,6 +271,10 @@ const wayHome = computed(() => {
       :where="where"
       :way-home="wayHome"
       :device-page="focus.pages.device"
-    />
+    >
+      <template #head>
+        <slot name="side" />
+      </template>
+    </XrayImpactSide>
   </div>
 </template>

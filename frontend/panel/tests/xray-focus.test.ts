@@ -3138,6 +3138,26 @@ describe("the page of a device under Problems", () => {
     expect(problemAsks(fake)).toHaveLength(1);
   });
 
+  it("keeps the repair it came from under Who uses too", async () => {
+    const fake = withLook();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=who_uses&repair=${REPAIR}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-impact]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${REPAIR}`);
+    expect(
+      wrapper
+        .find("[data-xray-impact-side] [data-xray-from-repair-side]")
+        .exists(),
+    ).toBe(true);
+  });
+
   it("says nothing when nothing wants a look", async () => {
     const fake = withLook();
     fake.state.xrayProblems = problemsAnswer();

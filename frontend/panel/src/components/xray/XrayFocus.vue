@@ -356,7 +356,14 @@ const behindLabel = (stop: FocusStop) =>
       :device="focus.device"
       :overview="view.overview"
       :title="title"
-    />
+    >
+      <template #over>
+        <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
+      </template>
+      <template #side>
+        <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
+      </template>
+    </XrayImpact>
 
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div
