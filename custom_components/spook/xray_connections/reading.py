@@ -217,10 +217,13 @@ def _stale_wifi(
         if (device_id := drawn_of(signal["device"])) is not None:
             heard.setdefault(device_id, []).append(signal)
 
-    def when(reading: dict[str, Any]) -> float:
+    # Of one moment, the reading measured then wins: the other is that old
+    # at least, so maybe older.
+    def when(reading: dict[str, Any]) -> tuple[float, bool]:
         at = reading["measured"]["at"]
         parsed = _parse(at) if at is not None else None
-        return parsed.timestamp() if parsed is not None else float("-inf")
+        moment = parsed.timestamp() if parsed is not None else float("-inf")
+        return (moment, reading["measured"]["exact"] is True)
 
     stale: set[str] = set()
     for readings in heard.values():

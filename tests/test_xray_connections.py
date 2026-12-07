@@ -954,6 +954,17 @@ def test_matter_heard_last_says_how_well() -> None:
     assert [way["device"] for way in reading.weak] == ["laptop"]
 
 
+def test_of_one_moment_the_exact_reading_says_how_well() -> None:
+    """Two readings of one moment: the one measured then wins.
+
+    The other is that old at least, so maybe older: never the freshest.
+    """
+    reading = _laptop_heard_twice(matter=JUST_NOW, unifi={**JUST_NOW, "exact": False})
+
+    laptop = reading.devices["laptop"]
+    assert (laptop["strength"], laptop["strength_source"]) == ("weak", "matter")
+
+
 def test_a_twin_on_the_client_table_is_drawn_once() -> None:
     """A Bluetooth proxy on Wi-Fi: UniFi's tracker and ESPHome's device.
 

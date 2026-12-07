@@ -172,7 +172,19 @@ NETWORKS_DESCRIPTION = (
     "link of it goes `to_home`: a way in ends at the top of what the "
     "router says. Clients on it Home Assistant has no device for are "
     "only counted, never named. An access point or switch Home Assistant "
-    "has no device for has the router's name for it."
+    "has no device for has the router's name for it. "
+    "Wi-Fi through TP-Link Omada: which access point a device is on, and "
+    "how well it hears it; it never says which devices are on a cable, "
+    "nor what an access point is plugged into. "
+    "Wi-Fi through Mikrotik: which devices are on the router's Wi-Fi, and "
+    "how well; it never says which access point (with CAPsMAN the way "
+    "ends at the router), nor which devices are on a cable. With "
+    '"Force scanning using DHCP" on, a device that moved from the Wi-Fi '
+    "to a cable stays on the Wi-Fi until Home Assistant restarts. "
+    "Wi-Fi and cable through a FRITZ!Box mesh: which FRITZ!, the box or a "
+    "repeater, a device is on, and how well over Wi-Fi; it never says "
+    "what a repeater hangs on, so the way ends at that FRITZ!, named the "
+    "way the mesh names it, without a device."
 )
 
 

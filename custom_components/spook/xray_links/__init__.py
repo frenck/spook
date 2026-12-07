@@ -99,6 +99,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..const import LOGGER
 from .bluetooth import BluetoothLinks
+from .fritz import FritzLinks
 from .hue import HueLinks
 from .link import (
     PROBLEM_COULD_NOT_READ,
@@ -114,6 +115,8 @@ from .link import (
     Unnamed,
 )
 from .matter import MatterLinks
+from .mikrotik import MikrotikLinks
+from .omada import OmadaLinks
 from .overkiz import OverkizLinks
 from .unifi import UnifiLinks
 from .zha import ZhaLinks
@@ -142,6 +145,9 @@ READERS: Final[dict[str, type[LinkReader]]] = {
         HueLinks,
         OverkizLinks,
         UnifiLinks,
+        OmadaLinks,
+        MikrotikLinks,
+        FritzLinks,
     )
 }
 
