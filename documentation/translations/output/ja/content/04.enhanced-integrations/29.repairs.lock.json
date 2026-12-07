@@ -115,8 +115,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "6e99c9041c8af7bd",
-      "source": "066acb3b5d5111d9",
+      "hash": "afae9e9b76ce425e",
+      "source": "2426c96a2ace79fd",
       "glossary": {
         "Add action": "アクションを追加",
         "Repairs: Create issue 👻": "Repairs: 問題を作成 👻",
@@ -127,6 +127,7 @@
         "Domain": "ドメイン",
         "Persistent": "永続",
         "Save": "保存",
+        "Submit": "送信",
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
@@ -159,10 +160,11 @@
         "optional": "任意",
         "string": "文字列",
         "boolean": "ブール値",
+        "list": "リスト",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "ignore-all-issues",

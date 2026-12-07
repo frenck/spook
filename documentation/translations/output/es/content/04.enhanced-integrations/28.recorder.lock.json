@@ -40,8 +40,8 @@
     },
     {
       "id": "import-statistics",
-      "hash": "722803f0ce9f3153",
-      "source": "4e13debf515bac8d",
+      "hash": "c54be9fd3c4d6e94",
+      "source": "f2afc160b4d4a3ce",
       "glossary": {
         "Add action": "Añadir acción",
         "Recorder: Import statistics 👻": "Recorder: Importar estadísticas 👻",
@@ -86,7 +86,7 @@
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -104,8 +104,8 @@
     },
     {
       "id": "orphaned-long-term-statistics",
-      "hash": "2406f86c4cda49f9",
-      "source": "2c06d2b3f5bd1947",
+      "hash": "5d273e92198992ca",
+      "source": "fdb84d618daa4a6d",
       "glossary": {
         "Clear these statistics": "Borrar estas estadísticas",
         "Let me do it myself": "Lo hago yo mismo",
@@ -124,7 +124,7 @@
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",

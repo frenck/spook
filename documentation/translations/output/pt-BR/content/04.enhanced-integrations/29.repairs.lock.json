@@ -114,8 +114,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "a9faafd9522a68e6",
-      "source": "066acb3b5d5111d9",
+      "hash": "748529359636d6a5",
+      "source": "2426c96a2ace79fd",
       "glossary": {
         "Add action": "Adicionar ação",
         "Repairs: Create issue 👻": "Repairs: Criar um problema 👻",
@@ -126,6 +126,7 @@
         "Domain": "Domínio",
         "Persistent": "Persistente",
         "Save": "Salvar",
+        "Submit": "Enviar",
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obrigatório",
@@ -145,7 +146,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "ignore-all-issues",
