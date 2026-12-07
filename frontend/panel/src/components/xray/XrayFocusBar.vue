@@ -10,6 +10,7 @@ import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery, type XrayLens } from "../../composables/xray-lens";
 import type { XrayView } from "../../composables/xray-view";
+import XrayCrumb, { type XrayCrumbStep } from "./XrayCrumb.vue";
 import XrayLenses from "./XrayLenses.vue";
 import XrayViews from "./XrayViews.vue";
 
@@ -42,66 +43,27 @@ const areaRoute = computed(() => {
     query: keptQuery(route.query),
   };
 });
+
+/** Its floor where there is room for it, its room, and the thing itself. */
+const crumbSteps = computed((): XrayCrumbStep[] => [
+  ...(props.focus.floor
+    ? [{ name: props.focus.floor.name, hide: "md" as const }]
+    : []),
+  {
+    name: props.focus.area?.name ?? t("xray.room.door.no_room"),
+    to: areaRoute.value,
+  },
+  { name: props.title },
+]);
 </script>
 
 <template>
   <div class="flex flex-wrap items-center gap-3">
-    <nav
-      class="xray-float flex h-11 max-w-full items-center self-start px-3.5 text-sm"
-      :aria-label="t('xray.room.where')"
-    >
-      <ol class="flex min-w-0 items-center gap-1.5">
-        <li class="flex shrink-0 items-center">
-          <RouterLink
-            :to="wholeHome"
-            class="flex items-center gap-1.5 rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
-          >
-            <UIcon
-              name="i-mdi-home-outline"
-              class="size-4 text-(--xray-dimmed)"
-            />
-            <span class="max-sm:sr-only">{{ t("xray.whole_home") }}</span>
-          </RouterLink>
-        </li>
-        <li
-          v-if="focus.floor"
-          class="flex min-w-0 items-center gap-1.5 text-(--xray-muted) max-md:hidden"
-        >
-          <UIcon
-            name="i-mdi-chevron-right"
-            class="size-4 shrink-0 text-(--xray-dimmed)"
-            aria-hidden="true"
-          />
-          <span class="truncate">{{ focus.floor.name }}</span>
-        </li>
-        <li class="flex min-w-0 items-center gap-1.5">
-          <UIcon
-            name="i-mdi-chevron-right"
-            class="size-4 shrink-0 text-(--xray-dimmed)"
-            aria-hidden="true"
-          />
-          <RouterLink
-            :to="areaRoute"
-            class="truncate rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
-          >
-            {{ focus.area?.name ?? t("xray.room.door.no_room") }}
-          </RouterLink>
-        </li>
-        <li class="flex min-w-0 items-center gap-1.5">
-          <UIcon
-            name="i-mdi-chevron-right"
-            class="size-4 shrink-0 text-(--xray-dimmed)"
-            aria-hidden="true"
-          />
-          <span
-            class="truncate font-semibold text-(--xray-highlighted)"
-            aria-current="page"
-          >
-            {{ title }}
-          </span>
-        </li>
-      </ol>
-    </nav>
+    <XrayCrumb
+      class="xray-float min-h-11 self-start px-3.5 py-1.5 max-sm:py-0"
+      :home="wholeHome"
+      :steps="crumbSteps"
+    />
 
     <XrayLenses
       v-if="lens"

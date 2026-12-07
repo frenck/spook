@@ -146,19 +146,15 @@ const KEEP_ROOM = 80;
  *
  * A picture that does not fit opens on its start, or on its end when
  * `keep`, a spot in it, is in the half nearer the end: what matters most
- * is in view first. A spot further down than the box reaches moves the
- * picture up, just far enough to show it.
+ * is in view first. Never higher than `top`, not even for a spot further
+ * down than the box reaches: nothing of the picture lies under what floats
+ * over it at rest, and the spot is a pan away.
  */
 export const fitWidth =
   (options: { top: number; smallest: number; largest: number }) =>
   (picture: Size, box: Size, keep?: { x: number; y: number }): View => {
     const scale = fitScale(options, picture.width, box.width);
-
-    let y = options.top;
-    if (keep) {
-      const below = y + keep.y * scale - (box.height - KEEP_ROOM);
-      y -= Math.max(0, below);
-    }
+    const y = options.top;
 
     const left = (box.width - picture.width * scale) / 2;
     if (left >= FIT_MARGIN) {

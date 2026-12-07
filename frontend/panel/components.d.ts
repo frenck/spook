@@ -94,6 +94,7 @@ declare module 'vue' {
     XrayConnectionsList: typeof import('./src/components/xray/XrayConnectionsList.vue')['default']
     XrayConnectionsSide: typeof import('./src/components/xray/XrayConnectionsSide.vue')['default']
     XrayConnectionsTile: typeof import('./src/components/xray/XrayConnectionsTile.vue')['default']
+    XrayCrumb: typeof import('./src/components/xray/XrayCrumb.vue')['default']
     XrayDeviceTile: typeof import('./src/components/xray/XrayDeviceTile.vue')['default']
     XrayDoor: typeof import('./src/components/xray/XrayDoor.vue')['default']
     XrayEnergy: typeof import('./src/components/xray/XrayEnergy.vue')['default']

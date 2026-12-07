@@ -125,6 +125,25 @@ const home = (
 const PAGE = "/xray/place/automation.goodnight?view=list&lens=who_uses";
 const PICTURE = "/xray/place/automation.goodnight?view=picture&lens=who_uses";
 
+/** The kinds of events that would pan or zoom the picture under the bar. */
+const PANS = ["pointerdown", "wheel"] as const;
+
+/** Which events from inside the bar's lenses and views get past the bar. */
+const leakingOut = (bar: Element): string[] => {
+  const leaked: string[] = [];
+  for (const kind of PANS) {
+    bar.parentElement!.addEventListener(kind, () => leaked.push(kind));
+  }
+  for (const control of bar.querySelectorAll(
+    "[data-xray-lens], [data-xray-view]",
+  )) {
+    for (const kind of PANS) {
+      control.dispatchEvent(new Event(kind, { bubbles: true }));
+    }
+  }
+  return leaked;
+};
+
 describe("one automation or script under the Who uses it lens", () => {
   it("says what starts it, what it checks and how much it changes, by name", async () => {
     const { hass } = home();
@@ -335,6 +354,14 @@ describe("one automation or script under the Who uses it lens", () => {
     ).toBe(false);
   });
 
+  it("keeps a drag or a wheel on the lenses and views off the picture", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    expect(leakingOut(wrapper.find("[data-xray-bar]").element)).toEqual([]);
+  });
+
   it("offers only the lens with a page for one automation or script", async () => {
     const { hass } = home();
     for (const address of [PAGE, PICTURE]) {
@@ -348,6 +375,26 @@ describe("one automation or script under the Who uses it lens", () => {
       ).toEqual(["who_uses"]);
       wrapper.unmount();
     }
+  });
+
+  it("says where you are once on the picture, whole: the copy that measures it is never read", async () => {
+    const { hass } = home(
+      answer({ name: "Goodnight, every light in the house off" }),
+    );
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    const crumbs = wrapper.findAll("[data-xray-crumb]");
+    const read = crumbs.filter(
+      (crumb) => !crumb.element.closest("[aria-hidden=true][inert]"),
+    );
+    expect(read).toHaveLength(1);
+    expect(read[0]?.find("[aria-current=page]").text()).toBe(
+      "Goodnight, every light in the house off",
+    );
+    expect(read[0]?.html()).not.toContain("truncate");
+    // Its cell is no wider than the bar: one long word breaks, never sticks out.
+    expect(read[0]?.element.parentElement?.classList).toContain("max-w-full");
   });
 
   it("draws No room yet as a room of its own: its share, no way to another task", async () => {
