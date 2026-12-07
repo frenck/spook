@@ -1353,6 +1353,33 @@ describe("the whole home of Connections, readable", () => {
     expect(back()).toBe(0);
   });
 
+  it("follows the room as it is now when the home changes under the focus", async () => {
+    const fake = house();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const back = () =>
+      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
+    const bedroom = () =>
+      wrapper
+        .findAll("[data-xray-area]")
+        .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
+    await bedroom().trigger("focusin");
+    const all = wrapper.findAll("[data-xray-backbone] g").length;
+    expect(back()).toBe(all - 1);
+
+    // The bed plug moves to the office: the bedroom keeps the focus, but
+    // its line is no longer the bedroom's.
+    const areas = fake.state.xray.areas;
+    areas.find((area) => area.id === "bedroom")!.devices = ["bed_sensor"];
+    areas.find((area) => area.id === "office")!.devices.push("bed_plug");
+    fake.tickXray();
+    await flushPromises();
+
+    expect(back()).toBe(wrapper.findAll("[data-xray-backbone] g").length);
+  });
+
   it("steps the lines of the other networks back when one is picked", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

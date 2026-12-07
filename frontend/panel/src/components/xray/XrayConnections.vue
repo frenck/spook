@@ -156,12 +156,19 @@ const faded = (way: string) =>
  * top of the rest, and the others step back. On the walls and in the gaps
  * lines run side by side: this is how one is followed. The pointer and the
  * focus each keep their own room: one leaving does not drop the other.
+ * By id, read in the home as it is now: a device that moved since is no
+ * longer the room's.
  */
-const pointed = ref<DrawnArea>();
-const focused = ref<DrawnArea>();
+const pointed = ref<string>();
+const focused = ref<string>();
 const followed = computed(() => {
-  const area = pointed.value ?? focused.value;
-  return area ? new Set(area.devices.map((device) => device.id)) : undefined;
+  const id = pointed.value ?? focused.value;
+  if (id === undefined) {
+    return undefined;
+  }
+
+  const area = layout.value?.tiles.find((tile) => tile.area.id === id)?.area;
+  return new Set(area?.devices.map((device) => device.id));
 });
 const steppedBack = (line: PlacedBackbone) =>
   faded(line.backbone.protocol) ||
@@ -370,9 +377,9 @@ const dashOf = (strength: string | null, probably: boolean) =>
             :tile="tile"
             :floor="floor"
             :connections="connections"
-            @pointerenter="pointed = tile.area"
+            @pointerenter="pointed = tile.area.id"
             @pointerleave="pointed = undefined"
-            @focusin="focused = tile.area"
+            @focusin="focused = tile.area.id"
             @focusout="focused = undefined"
           />
         </template>
