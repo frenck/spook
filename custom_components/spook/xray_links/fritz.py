@@ -24,9 +24,9 @@ What that gives, and what it does not:
   nothing else of them leaves here: not their name, not their address.
 
 Nothing here asks the box anything. It reads what Home Assistant's FRITZ!
-integration already holds, and hears when it changes. Every touch of it is
-fenced: when one moves in an update, this network says it could not be
-read, and nothing else breaks.
+integration already holds, hears when it scans, and looks again every so
+often. Every touch of it is fenced: when one moves in an update, this
+network says it could not be read, and nothing else breaks.
 """
 
 from __future__ import annotations
@@ -51,7 +51,14 @@ from .link import (
     Measured,
 )
 from .matter import WIFI_RSSI
-from .router import attribute, client_table, device_finder, mac_address, number
+from .router import (
+    attribute,
+    client_table,
+    device_finder,
+    look_again,
+    mac_address,
+    number,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -87,19 +94,25 @@ class FritzLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Hear when the clients are scanned. Asks nothing.
+        """Hear when the clients are scanned, and look again. Asks nothing.
 
         Each poll scans the clients, and the box says so after
-        (`signal_device_update`). Never a listener of its coordinator: the
-        first one starts its polling, and that asks the box.
+        (`signal_device_update`). A box that became a repeater, or a poll
+        that failed, says nothing: so it looks again every so often too.
+        Never a listener of its coordinator: the first one starts its
+        polling, and that asks the box.
         """
         wrapper = self._wrapper()
-        self._stop_listening = []
         if not isinstance(scanned := attribute(wrapper, "signal_device_update"), str):
             raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
-        self._stop_listening.append(
-            async_dispatcher_connect(self.hass, scanned, self._async_heard)
-        )
+        self._stop_listening = [
+            async_dispatcher_connect(self.hass, scanned, self._async_heard),
+            look_again(
+                self.hass,
+                self.changed,
+                f"Spook X-ray FRITZ!Box links of {self.entry.title}",
+            ),
+        ]
 
     @override
     @callback

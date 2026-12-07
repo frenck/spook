@@ -640,12 +640,15 @@ async def test_fritz_a_client_of_another_shape(
     assert _problems(found) == [PROBLEM_COULD_NOT_READ]
 
 
-async def test_fritz_hears_scans_and_never_starts_a_poll(hass: HomeAssistant) -> None:
-    """Test a reader hears the clients scanned, and stops when told.
+async def test_fritz_hears_scans_and_never_starts_a_poll(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a reader hears the clients scanned, looks again, and stops.
 
     It never listens to the coordinator: the first listener starts its
-    polling, and that would ask the box. Each poll scans the clients, and
-    the box says so after (`signal_device_update`).
+    polling, and that would ask the box. A scan says so after
+    (`signal_device_update`). A box that became a repeater, or a poll that
+    failed, says nothing: so it looks again on a timer of its own too.
     """
     fritz = Fritz(hass)
     heard: list[None] = []
@@ -655,10 +658,15 @@ async def test_fritz_hears_scans_and_never_starts_a_poll(hass: HomeAssistant) ->
     assert not fritz.wrapper.listeners
     async_dispatcher_send(hass, fritz.wrapper.signal_device_update)
     assert heard == [None]
+    freezer.tick(LOOK_AGAIN)
+    async_fire_time_changed(hass)
+    assert heard == [None, None]
 
     reader.async_stop()
     async_dispatcher_send(hass, fritz.wrapper.signal_device_update)
-    assert heard == [None]
+    freezer.tick(LOOK_AGAIN)
+    async_fire_time_changed(hass)
+    assert heard == [None, None]
     fritz.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
