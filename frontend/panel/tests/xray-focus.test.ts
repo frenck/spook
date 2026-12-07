@@ -2795,6 +2795,14 @@ describe("what a device on a router's way is", () => {
     expect(routeRole(way, 1)).toBe("access_point");
   });
 
+  it("says nothing of Mikrotik's end of a Wi-Fi hop: router or CAPsMAN", () => {
+    // With CAPsMAN the client is on an access point the router manages,
+    // and the link still ends at the router: no telling which.
+    expect(
+      routeRole([{ protocol: "wifi", source: "mikrotik" }], 1),
+    ).toBeUndefined();
+  });
+
   it("says a device between two cable hops is a switch", () => {
     expect(routeRole(way, 2)).toBe("switch");
     // A cable in and the air out, like a repeater on a cable: no switch.
