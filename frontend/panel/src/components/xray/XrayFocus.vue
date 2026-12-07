@@ -20,7 +20,8 @@ import { useXrayEnergy } from "../../composables/xray-energy";
 import { onOrBehind } from "../../xray-connections-answer";
 import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayFocus } from "../../composables/xray-focus";
-import { useFromRepair } from "../../composables/xray-from-repair";
+import { FROM_REPAIR, useFromRepair } from "../../composables/xray-from-repair";
+import { useXrayProblemsWhile } from "../../composables/xray-problems";
 import { entityIcon } from "../../xray-area-icons";
 import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
 import {
@@ -97,19 +98,24 @@ const when = (at: string) => momentWords(at, hass.value);
 
 const asked = computed(() => ("device_id" in props.on ? "device" : "entity"));
 
-// Opened from a repair: which one, and what it says is gone.
-const { key: fromKey, repair: fromRepair } = useFromRepair();
-
 // A device offers the lenses that have a page for one; any other in the
 // address shows its walk home, Rooms, the way a room does.
 const deviceLens = useXrayPageLens("device");
+
+// What wants a look, for the Problems lens and for the repair the page was
+// opened from: one read of the whole home serves both. Rooms pays nothing.
+const look = useXrayProblemsWhile(
+  () =>
+    deviceLens.value === "problems" ||
+    typeof route.query[FROM_REPAIR] === "string",
+);
+const { key: fromKey, repair: fromRepair } = useFromRepair(look.problems);
 const usesHere = computed(
   () => asked.value === "device" && deviceLens.value === "who_uses",
 );
 
-// What wants a look about the device, under Problems only: Rooms pays
-// nothing for it. Read the way Rooms draws it: a twin as the device that
-// stands for it.
+// What wants a look about the device, under Problems only. Read the way
+// Rooms draws it: a twin as the device that stands for it.
 const lookAt = computed(() => {
   const overview = view.value?.overview;
   if (deviceLens.value !== "problems") {
@@ -717,7 +723,11 @@ const behindLabel = (stop: FocusStop) =>
             v-if="lookAt"
             :key="lookAt.leader"
             :leader="lookAt.leader"
+            :problems="look.problems.value"
+            :problem="look.problem.value"
+            :retrying="look.retrying.value"
             :came-from="fromRepair ? fromKey : null"
+            @retry="look.retry"
           />
           <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
         </template>

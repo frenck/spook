@@ -14,18 +14,9 @@ import type {
   XrayProblemRepair,
   XrayProblems,
 } from "@spook/shared/websocket/xray-problems";
-import {
-  computed,
-  effectScope,
-  getCurrentInstance,
-  onScopeDispose,
-  shallowRef,
-  watch,
-  type EffectScope,
-  type Ref,
-} from "vue";
+import { computed, type Ref } from "vue";
 import { useRoute } from "vue-router";
-import { useXrayProblems } from "./xray-problems";
+import { useXrayProblemsWhile } from "./xray-problems";
 
 /** The query key that carries it. Forever, once shipped. */
 export const FROM_REPAIR = "repair";
@@ -83,59 +74,11 @@ export const useFromRepair = (
     return typeof asked === "string" && asked.includes(".") ? asked : null;
   });
 
-  const problems = answer ?? useProblemsWhile(() => key.value !== null);
+  const problems =
+    answer ?? useXrayProblemsWhile(() => key.value !== null).problems;
 
   const repair = computed((): XrayProblemRepair | undefined =>
     key.value === null ? undefined : problems.value?.repairs[key.value],
   );
   return { key, repair };
-};
-
-/**
- * The whole home's problems, followed only while `wanted` says so. Started
- * in its own scope, which ends when it is no longer wanted or the page goes.
- */
-const useProblemsWhile = (wanted: () => boolean) => {
-  const problems = shallowRef<XrayProblems | null>();
-  // What the page was given, like `hass`, is the app's: a scope started
-  // later, outside of setup, reads it through the app.
-  const app = getCurrentInstance()?.appContext.app;
-  let scope: EffectScope | undefined;
-
-  const stop = () => {
-    scope?.stop();
-    scope = undefined;
-    problems.value = undefined;
-  };
-
-  watch(
-    wanted,
-    (now) => {
-      if (!now) {
-        stop();
-        return;
-      }
-      if (scope !== undefined) {
-        return;
-      }
-
-      const started = effectScope(true);
-      scope = started;
-      const followed = () => started.run(() => useXrayProblems().problems);
-      const asked = app ? app.runWithContext(followed) : followed();
-      started.run(() =>
-        watch(
-          () => asked?.value,
-          (answered) => {
-            problems.value = answered;
-          },
-          { immediate: true },
-        ),
-      );
-    },
-    { immediate: true },
-  );
-  onScopeDispose(stop);
-
-  return problems;
 };

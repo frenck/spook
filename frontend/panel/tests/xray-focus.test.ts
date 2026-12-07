@@ -3126,6 +3126,18 @@ describe("the page of a device under Problems", () => {
     expect(wrapper.find("[data-xray-focus-look]").exists()).toBe(true);
   });
 
+  it("asks Problems once when it was opened from a repair", async () => {
+    const fake = withLook();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=problems&repair=${REPAIR}`,
+    );
+
+    expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-focus-look]").exists()).toBe(true);
+    expect(problemAsks(fake)).toHaveLength(1);
+  });
+
   it("says nothing when nothing wants a look", async () => {
     const fake = withLook();
     fake.state.xrayProblems = problemsAnswer();
