@@ -19,6 +19,7 @@ from homeassistant.components.homeassistant.exposed_entities import (
     async_set_assistant_option,
 )
 from homeassistant.components.http.ban import KEY_BAN_MANAGER, IpBan
+from homeassistant.helpers.entityfilter import FILTER_SCHEMA
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -341,6 +342,42 @@ async def test_home_assistant_cloud_assistants(
     ]
     assert _risks(result)["google_opens_without_pin"] == 1
     assert PIN not in json.dumps(result.data)
+
+
+async def test_a_yaml_filter_still_opens_without_the_pin(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a lock a YAML filter gives Google is a risk without the PIN.
+
+    The filter decides what Google gets, not whether it is on: the PIN
+    setting is read from the entity all the same.
+    """
+    cloud = make_cloud()
+    cloud.client.google_user_config = {
+        "filter": FILTER_SCHEMA({"include_entities": [FRONT_DOOR]})
+    }
+    set_up_cloud(hass, cloud)
+    hass.states.async_set(FRONT_DOOR, "locked", {"friendly_name": "Front door"})
+    hass.states.async_set(BACK_DOOR, "locked", {"friendly_name": "Back door"})
+    for entity_id in (FRONT_DOOR, BACK_DOOR):
+        async_set_assistant_option(hass, GOOGLE, entity_id, "disable_2fa", True)  # noqa: FBT003
+
+    result = await call(_NAME, hass_admin_user)
+
+    google = result.data["home_assistant_cloud"]["google_assistant"]
+    assert google["status"] == "yaml_filter"
+    assert [row["entity_id"] for row in google["opens_without_pin"]] == [FRONT_DOOR]
+    assert [row["entity_id"] for row in google["disable_2fa_but_not_reached"]] == [
+        BACK_DOOR
+    ]
+    assert _risks(result)["google_opens_without_pin"] == 1
+
+    # Switched off, the filter gives Google nothing.
+    cloud.client.prefs.google_enabled = False
+    result = await call(_NAME, hass_admin_user)
+    google = result.data["home_assistant_cloud"]["google_assistant"]
+    assert google["opens_without_pin"] == []
+    assert "google_opens_without_pin" not in _risks(result)
 
 
 async def test_no_cloud_no_cloud_section(

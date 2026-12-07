@@ -27,7 +27,7 @@ from ....cloud_tools import (
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....people_tools import user_row
 from ....sessions import async_users_who_sign_in, describe_token, is_shown, last_use
-from ....voice_tools import IN_USE, STATUS_NOTES, assistant_status
+from ....voice_tools import IN_USE, STATUS_NOTES, YAML_FILTER, assistant_status
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import RefreshToken, User
@@ -138,6 +138,22 @@ def _voice_assistant(hass: HomeAssistant, cloud: Any, assistant: str) -> JsonObj
     }
 
 
+def _google_serves(cloud: Any, status: str) -> bool:
+    """Return whether Google gets what it is given now.
+
+    A YAML filter only decides what it is given. Google still has to be on,
+    signed in and paid for, the same checks the cloud makes itself.
+    """
+    if status == IN_USE:
+        return True
+    return (
+        status == YAML_FILTER
+        and bool(cloud.is_logged_in)
+        and not cloud.subscription_expired
+        and bool(cloud.client.prefs.google_enabled)
+    )
+
+
 def _home_assistant_cloud(hass: HomeAssistant) -> JsonObjectType | None:
     """Return the cloud's subscription and assistants, and who skips the PIN.
 
@@ -159,11 +175,11 @@ def _home_assistant_cloud(hass: HomeAssistant) -> JsonObjectType | None:
             "google_assistant": google,
         }
         without_pin = disable_2fa_entities(hass)
+        serves = _google_serves(cloud, google["status"])
         reached = [
             entity_row(hass, entity_id)
             for entity_id in without_pin
-            if google["status"] == IN_USE
-            and cloud_exposed(hass, cloud, GOOGLE, entity_id)
+            if serves and cloud_exposed(hass, cloud, GOOGLE, entity_id)
         ]
     except CLOUD_INTERNALS as err:
         return {"read": False, "reason": f"Could not be read: {type(err).__name__}"}
