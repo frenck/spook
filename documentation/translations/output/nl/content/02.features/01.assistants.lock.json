@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "e4f82c7226f6238a",
-      "source": "e64edb1a15146893",
+      "hash": "37bffd6922e950d3",
+      "source": "0a9fa17de2298565",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -82,7 +82,18 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "notes",
+      "hash": "74ee34c67814968b",
+      "source": "57607dd072140c8f",
+      "glossary": {
+        "AI agent": "AI-agent",
+        "automation": "automatisering"
+      },
+      "model": "manual",
       "date": "2026-12-06"
     },
     {

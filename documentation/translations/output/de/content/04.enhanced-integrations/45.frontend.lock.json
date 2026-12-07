@@ -40,8 +40,8 @@
     },
     {
       "id": "update-panel",
-      "hash": "aafddbc283dd2eb4",
-      "source": "bbfc298139c87d20",
+      "hash": "746e8811c06f9ca1",
+      "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
@@ -62,7 +62,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     }
   ]
 }

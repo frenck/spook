@@ -40,8 +40,8 @@
     },
     {
       "id": "update-panel",
-      "hash": "be98405bb8495790",
-      "source": "bbfc298139c87d20",
+      "hash": "09e8206976e3dfa8",
+      "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
@@ -82,7 +82,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     }
   ]
 }

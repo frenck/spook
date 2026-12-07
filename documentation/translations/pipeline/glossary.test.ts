@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { active } from "./config.ts";
 import type { Language } from "./config.ts";
-import { bold, build, isEmphasis, used } from "./glossary.ts";
+import { bold, build, isEmphasis, lookup, used } from "./glossary.ts";
 import type { Glossary } from "./glossary.ts";
 
 const GLOSSARY: Glossary = {
@@ -71,10 +71,15 @@ test("a language code with a region or a script finds Spook's strings", () => {
 });
 
 test("the start of a repair title loses the space French puts before the colon", () => {
-  // Spook's French says `… utilisées dans : {automation}`, with a
-  // non-breaking space before the colon. The label is the start, without it.
-  const label = build("fr").labels["Unknown entities used in"];
+  const label = lookup("Empty area", [
+    {
+      origin: "spook",
+      key: "spook.issues.empty_areas.title",
+      english: "Empty area: {area}",
+      translation: "Pièce vide\u00a0: {area}",
+    },
+  ]);
 
   assert.ok(label, "the label is matched");
-  assert.equal(label.translation, label.translation.trim());
+  assert.equal(label.translation, "Pièce vide");
 });

@@ -40,8 +40,8 @@
     },
     {
       "id": "update-panel",
-      "hash": "c677d1ad844cb32e",
-      "source": "bbfc298139c87d20",
+      "hash": "f8bc115fd54f1fe1",
+      "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
@@ -82,7 +82,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     }
   ]
 }

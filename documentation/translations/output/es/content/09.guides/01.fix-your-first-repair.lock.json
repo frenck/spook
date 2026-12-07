@@ -5,14 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "174631661e30321b",
-      "source": "b514c0cff37c1dfc",
+      "hash": "51c4b178c5533038",
+      "source": "640456b6ccf06f74",
       "glossary": {
         "automation": "automatización",
+        "entity": "entidad",
         "repair": "reparación"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "intro",
@@ -42,21 +43,19 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "f10568955d8d268f",
-      "source": "e4923bb11601cc6f",
+      "hash": "2a500e05c736622a",
+      "source": "983708e1d3a857e7",
       "glossary": {
         "Settings": "Configuración",
         "Repairs": "Reparaciones",
-        "Unknown entities used in": "Entidades desconocidas usadas en",
         "automation": "automatización",
         "dashboard": "panel de control",
-        "issue": "problema",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "step-2-read-what-spook-found",

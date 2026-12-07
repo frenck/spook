@@ -77,8 +77,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "192da8060dd2515b",
-      "source": "d70d32474a44d33e",
+      "hash": "08025eca185f8c0d",
+      "source": "b6bb2386c0221c07",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -106,8 +106,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "829b7f9990546658",
-      "source": "9144f14f743a131e",
+      "hash": "75be6a8e4f7f97ce",
+      "source": "907315721e2cf9dc",
       "glossary": {
         "area": "area",
         "device": "dispositivo",
@@ -197,6 +197,20 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "system-information",
+      "hash": "23aa95398145877d",
+      "source": "0fd3603b42c0750f",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "System": "Sistema",
+        "Repairs": "Riparazioni",
+        "helper": "aiutante",
+        "repair": "riparazione"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
     },
     {
       "id": "still-stuck",

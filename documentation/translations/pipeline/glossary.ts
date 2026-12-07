@@ -246,7 +246,7 @@ function pick(hits: Entry[]): Label {
   };
 }
 
-function lookup(label: string, entries: Entry[]): Label | undefined {
+export function lookup(label: string, entries: Entry[]): Label | undefined {
   for (const origin of ["spook", "frontend", "core"] as const) {
     const hits = entries.filter(
       (entry) => entry.origin === origin && entry.english === label,
@@ -262,8 +262,7 @@ function lookup(label: string, entries: Entry[]): Label | undefined {
     return found && { ...found, translation: `+ ${found.translation}` };
   }
 
-  // The start of a repair title, like `Unknown entities used in`, where
-  // Spook's own string goes on with `: {automation}`.
+  // The start of a repair title, like `Empty area` in `Empty area: {area}`.
   const repairTitles = entries.filter(
     (entry) =>
       entry.origin === "spook" &&
@@ -271,8 +270,7 @@ function lookup(label: string, entries: Entry[]): Label | undefined {
       entry.english.startsWith(label) &&
       /: \{[a-z_]+\}$/.test(entry.translation),
   );
-  // French puts a (non-breaking) space before the colon: `dans : {automation}`.
-  // That space belongs to the colon, not to the title.
+  // French uses a non-breaking space before the colon. Drop it with the suffix.
   const starts = new Set(
     repairTitles.map((entry) =>
       entry.translation.replace(/\s*: \{[a-z_]+\}$/, ""),
