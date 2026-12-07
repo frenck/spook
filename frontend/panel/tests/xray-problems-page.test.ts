@@ -296,6 +296,21 @@ describe("the whole home through Problems", () => {
     expect(corner().text()).not.toContain("xray.look.tile.all_fine");
   });
 
+  it("never fades a room whose problems the filter only left out", async () => {
+    const { hass } = home(PHONE_DOWN);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=problems",
+    );
+
+    await wrapper
+      .find("[data-xray-look-filter-chip=unreachable]")
+      .trigger("click");
+
+    expect(tile(wrapper, "hallway").attributes("data-fine")).toBeUndefined();
+    expect(tile(wrapper, "kitchen").attributes("data-fine")).toBeDefined();
+  });
+
   it("asks again on a tick of the repairs, never on one of the links", async () => {
     const { hass, callWS, tickXray } = home(WANTS_A_LOOK);
     await mountPanel(hass, "/xray?view=picture&lens=problems");
@@ -458,6 +473,26 @@ describe("a room through Problems", () => {
         .find("[data-xray-look-room-side] [data-xray-look-repair]")
         .exists(),
     ).toBe(true);
+  });
+
+  it("fades every device of a room that only has a repair", async () => {
+    const { hass } = home(
+      problemsAnswer({
+        ...WANTS_A_LOOK,
+        places: WANTS_A_LOOK.places.map((place) =>
+          place.area === "hallway" ? { ...place, devices: [], fine: 3 } : place,
+        ),
+        devices: {},
+      }),
+    );
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    const faded = wrapper.findAll("[data-faded]").map((node) => node.text());
+    expect(faded.join(" ")).toContain("Hall lamp");
+    expect(faded.join(" ")).toContain("Hall plug");
   });
 
   it("fades the devices that are fine, and only those", async () => {

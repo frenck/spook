@@ -67,10 +67,14 @@ const retry = () => {
 };
 
 const problems = computed(() => look?.problems.value ?? undefined);
-// In a room where nothing wants a look, nothing steps back either.
+// In a room where nothing wants a look, nothing steps back either. With
+// only a repair in it, every device is fine and steps back.
 const lookAt = computed(() => {
   const devices = Object.keys(problems.value?.devices ?? {});
-  return devices.length > 0 ? new Set(devices) : undefined;
+  const repairs = problems.value?.places.some(
+    (place) => place.area === props.areaId && place.repairs.length > 0,
+  );
+  return devices.length > 0 || repairs ? new Set(devices) : undefined;
 });
 const { settings } = useSpookSettings();
 

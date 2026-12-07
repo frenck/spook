@@ -68,7 +68,7 @@ const label = computed(() =>
     }"
     class="xray-tile absolute flex flex-col"
     :data-outside="tile.outside || undefined"
-    :data-fine="items.length === 0 || undefined"
+    :data-fine="(items.length === 0 && !room?.hidden) || undefined"
     :data-beyond="beyond ? '' : undefined"
     :style="{
       left: `${tile.x}px`,
