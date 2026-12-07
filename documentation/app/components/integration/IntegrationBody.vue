@@ -8,6 +8,9 @@ import type { IntegrationChunk } from "~/utils/integration";
  * repairs: an integration can have fifteen of them, and nobody reads fifteen
  * sections to find the one their Home Assistant is showing. So each is a row
  * that says what is wrong, and opens for how to fix it.
+ *
+ * A repair that folds its own detail with `::fold` is the newer shape: what
+ * is wrong and how to fix it up front, only how Spook checks folded away.
  */
 const props = defineProps<{ chunks: IntegrationChunk[] }>();
 
@@ -69,15 +72,12 @@ function onToggle(id: string, event: Event) {
         v-else
         class="not-prose my-6 divide-y divide-default overflow-hidden rounded-xl border border-default"
       >
-        <details
-          v-for="repair in chunk.repairs"
-          :key="repair.id"
-          :open="opened.has(repair.id)"
-          class="integration-repair group/repair transition-colors"
-          @toggle="onToggle(repair.id, $event)"
-        >
-          <summary
-            class="flex cursor-pointer list-none items-start gap-3 px-4 py-4 transition-colors hover:bg-elevated/50 sm:px-5 [&::-webkit-details-marker]:hidden"
+        <template v-for="repair in chunk.repairs" :key="repair.id">
+          <!-- A repair that folds its own detail shows what is wrong and how
+             to fix it straight away. -->
+          <div
+            v-if="!repair.details.length"
+            class="integration-repair flex items-start gap-3 px-4 py-4 sm:px-5"
           >
             <UIcon
               name="i-mdi-wrench-outline"
@@ -85,33 +85,63 @@ function onToggle(id: string, event: Event) {
             />
 
             <div class="min-w-0 flex-1">
-              <!-- The anchor is on the heading itself: "On this page" follows
-                   headings, and lights up the wrong ones without it. -->
               <h3
                 :id="repair.id"
                 class="scroll-mt-[calc(var(--ui-header-height)+5.5rem)] lg:scroll-mt-[calc(var(--ui-header-height)+2.5rem)] font-display text-lg/7 font-bold text-highlighted"
               >
                 {{ repair.title }}
               </h3>
-              <ContentRenderer
+              <LazyContentRenderer
+                hydrate-on-visible
                 :value="body(repair.summary)"
-                class="text-[15px]/6 text-toned *:my-0"
+                class="text-[15px]/6 text-toned *:my-3 *:first:mt-1 *:last:mb-0"
               />
             </div>
+          </div>
 
-            <UIcon
-              name="i-mdi-chevron-down"
-              class="mt-1.5 size-5 shrink-0 text-dimmed transition-transform group-open/repair:rotate-180"
+          <details
+            v-else
+            :open="opened.has(repair.id)"
+            class="integration-repair group/repair transition-colors"
+            @toggle="onToggle(repair.id, $event)"
+          >
+            <summary
+              class="flex cursor-pointer list-none items-start gap-3 px-4 py-4 transition-colors hover:bg-elevated/50 sm:px-5 [&::-webkit-details-marker]:hidden"
+            >
+              <UIcon
+                name="i-mdi-wrench-outline"
+                class="mt-1 size-5 shrink-0 text-primary"
+              />
+
+              <div class="min-w-0 flex-1">
+                <!-- The anchor is on the heading itself: "On this page" follows
+                   headings, and lights up the wrong ones without it. -->
+                <h3
+                  :id="repair.id"
+                  class="scroll-mt-[calc(var(--ui-header-height)+5.5rem)] lg:scroll-mt-[calc(var(--ui-header-height)+2.5rem)] font-display text-lg/7 font-bold text-highlighted"
+                >
+                  {{ repair.title }}
+                </h3>
+                <ContentRenderer
+                  :value="body(repair.summary)"
+                  class="text-[15px]/6 text-toned *:my-0"
+                />
+              </div>
+
+              <UIcon
+                name="i-mdi-chevron-down"
+                class="mt-1.5 size-5 shrink-0 text-dimmed transition-transform group-open/repair:rotate-180"
+              />
+            </summary>
+
+            <!-- Wakes up when its row is opened, not before. -->
+            <LazyContentRenderer
+              hydrate-on-visible
+              :value="body(repair.details)"
+              class="px-4 pb-5 text-[15px]/6 *:first:mt-0 *:last:mb-0 sm:px-5 sm:ps-13"
             />
-          </summary>
-
-          <!-- Wakes up when its row is opened, not before. -->
-          <LazyContentRenderer
-            hydrate-on-visible
-            :value="body(repair.details)"
-            class="px-4 pb-5 text-[15px]/6 *:first:mt-0 *:last:mb-0 sm:px-5 sm:ps-13"
-          />
-        </details>
+          </details>
+        </template>
       </div>
     </template>
 
