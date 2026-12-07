@@ -124,6 +124,7 @@ describe("the lenses of X-ray", () => {
     expect(lenses.map((lens) => lens.attributes("data-xray-lens"))).toEqual([
       "rooms",
       "who_uses",
+      "problems",
       "connections",
       "energy",
     ]);
@@ -161,11 +162,11 @@ describe("the lenses of X-ray", () => {
     expect(list.attributes("href")).toContain("lens=connections");
   });
 
-  it("reads a lens it does not know, or one not built yet, as Rooms", async () => {
+  it("reads a lens it does not know as Rooms", async () => {
     const { hass, callWS } = kitchen();
     const { wrapper } = await mountPanel(
       hass,
-      "/xray?view=picture&lens=problems",
+      "/xray?view=picture&lens=haunted",
     );
 
     expect(

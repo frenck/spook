@@ -187,6 +187,18 @@
   text-transform: none;
 }
 
+/* Over its rooms, on a narrow screen: one line, wrapping when it must. */
+.xray-rail[data-above] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.xray-rail[data-above] .xray-rail-note {
+  margin-top: 0;
+}
+
 /* An area. */
 .xray-tile {
   border-radius: 14px;
@@ -742,4 +754,144 @@
   .xray-tile {
     transition: none;
   }
+}
+
+/* Something on a floor itself, in none of its rooms, under its name. */
+.xray-rail .xray-rail-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--xray-border-2);
+  background: var(--xray-panel);
+  color: var(--xray-text);
+  font-weight: 600;
+}
+
+/* The Problems lens: a room where nothing wants a look steps back. */
+.xray-tile[data-fine],
+.xray-corner[data-fine] {
+  opacity: 0.55;
+}
+
+.xray-tile[data-fine]:hover,
+.xray-tile[data-fine]:focus-visible,
+.xray-corner[data-fine]:hover,
+.xray-corner[data-fine]:focus-visible {
+  opacity: 1;
+}
+
+/* One thing that wants a look, on a tile. */
+.xray-look-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--xray-border);
+  color: var(--xray-text);
+}
+
+.xray-look-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--xray-on-flag);
+  background: var(--xray-primary);
+}
+
+.xray-look-line[data-kind="unreachable"] {
+  border-color: color-mix(in oklab, var(--xray-bad) 45%, transparent);
+  background: color-mix(in oklab, var(--xray-bad) 8%, var(--xray-panel));
+}
+
+.xray-look-line[data-kind="unreachable"] .xray-look-icon {
+  background: var(--xray-bad);
+}
+
+.xray-look-line[data-kind="low"] {
+  border-color: color-mix(in oklab, var(--xray-warn) 45%, transparent);
+  background: color-mix(in oklab, var(--xray-warn) 8%, var(--xray-panel));
+}
+
+.xray-look-line[data-kind="low"] .xray-look-icon {
+  background: var(--xray-warn);
+}
+
+.xray-look-line[data-kind="repair"] {
+  border-color: color-mix(in oklab, var(--xray-primary) 40%, transparent);
+  background: color-mix(in oklab, var(--xray-primary) 6%, var(--xray-panel));
+}
+
+/* The side of the Problems lens: a heading with its count. */
+.xray-look-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-text-muted);
+}
+
+.xray-look-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  color: var(--ui-text-muted);
+}
+
+.xray-look-row:hover b {
+  text-decoration: underline;
+}
+
+.xray-look-row-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 18px;
+}
+
+.xray-look-row-icon[data-kind="unreachable"] {
+  color: var(--xray-bad);
+  border-color: color-mix(in oklab, var(--xray-bad) 45%, transparent);
+  background: color-mix(in oklab, var(--xray-bad) 8%, transparent);
+}
+
+.xray-look-row-icon[data-kind="low"] {
+  color: var(--xray-warn);
+  border-color: color-mix(in oklab, var(--xray-warn) 45%, transparent);
+  background: color-mix(in oklab, var(--xray-warn) 8%, transparent);
+}
+
+.xray-look-row-icon[data-kind="repair"] {
+  color: var(--xray-primary);
+  border-color: color-mix(in oklab, var(--xray-primary) 40%, transparent);
+  background: color-mix(in oklab, var(--xray-primary) 6%, transparent);
+}
+
+.xray-look-icon[data-kind="unreachable"] {
+  background: var(--xray-bad);
+}
+
+.xray-look-icon[data-kind="low"] {
+  background: var(--xray-warn);
+}
+
+.xray-segments > button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

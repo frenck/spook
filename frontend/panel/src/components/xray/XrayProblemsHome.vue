@@ -1,0 +1,324 @@
+<script setup lang="ts">
+/**
+ * The Problems lens on the whole home, drawn: the same house as Rooms,
+ * every room with what wants a look in it, a room where nothing does
+ * faded. A repair on a floor itself sits beside the floor's name, in none
+ * of its rooms. Beside it, in words, the same by why. Or as a list, room
+ * by room.
+ *
+ * Opens readable, from the top: no text under 12 pixels at rest. What
+ * does not fit is a pan away, and More below and More to the right say
+ * how much. The legend and the zoom sit in a frame under the house, never
+ * on a room.
+ *
+ * Gets what it draws. Asks for nothing itself: the filter only changes
+ * what is drawn.
+ */
+import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
+import { computed, ref, useTemplateRef } from "vue";
+import { useStrings } from "../../composables/strings";
+import { useReadablePane } from "../../composables/xray-readable";
+import type { XrayView } from "../../composables/xray-view";
+import { useHass } from "../../hass";
+import {
+  cornerHeight,
+  type DrawnArea,
+  type DrawnFloor,
+  type Home,
+  type Sizes,
+} from "../../xray";
+import { layoutLook } from "../../xray-look-layout";
+import { momentWords } from "../../xray-focus-words";
+import {
+  filterLook,
+  floorRepairs,
+  lookIcon,
+  lookTileHeight,
+  readLook,
+  type LookFilter,
+} from "../../xray-problems";
+import XrayBar from "./XrayBar.vue";
+import XrayPicture from "./XrayPicture.vue";
+import XrayProblemsFilter from "./XrayProblemsFilter.vue";
+import XrayProblemsLegend from "./XrayProblemsLegend.vue";
+import XrayProblemsList from "./XrayProblemsList.vue";
+import XrayProblemsSide from "./XrayProblemsSide.vue";
+import XrayProblemsTile from "./XrayProblemsTile.vue";
+
+const props = defineProps<{
+  home: Home;
+  overview: XrayOverview;
+  problems: XrayProblems;
+  view: XrayView;
+}>();
+const emit = defineEmits<{ choose: [view: XrayView] }>();
+
+const t = useStrings();
+const hass = useHass();
+const filter = ref<LookFilter>("all");
+
+const when = (at: string) => momentWords(at, hass.value);
+const everything = computed(() =>
+  readLook(props.problems, hass.value, when, t),
+);
+const rooms = computed(() => filterLook(everything.value, filter.value));
+const onFloors = computed(() =>
+  filter.value === "all" || filter.value === "repairs"
+    ? floorRepairs(props.problems)
+    : new Map<string, string[]>(),
+);
+const noRoom = computed(() => rooms.value.get(null));
+
+// Taller than the tiles of Rooms: a line for each thing that wants a look,
+// as tall as it takes to cut nothing. Laid out for everything, so a filter
+// fades what it leaves out and the house stays where it is.
+const wantsALook = (area: DrawnArea) =>
+  (everything.value.get(area.id)?.items.length ?? 0) > 0;
+const sizes = computed<Sizes>(() => ({
+  tile: (area: DrawnArea, width: number) =>
+    lookTileHeight(area, width, everything.value.get(area.id)),
+  corner: (count: number) =>
+    cornerHeight(count) + (everything.value.get(null)?.items.length ? 20 : 0),
+}));
+
+// As wide as the pane, so it reads down, never across. Until the pane is
+// measured, about a desktop's.
+const FIRST_WIDTH = 1000;
+
+const floorOf = (areaId: string) =>
+  props.home.floors.find((floor) =>
+    floor.areas.some((area) => area.id === areaId),
+  )?.name;
+
+const railNote = (floor: DrawnFloor) => {
+  const count = onFloors.value.get(floor.id)?.length ?? 0;
+  return count > 0
+    ? {
+        text: t("xray.look.floor_repairs", { count }),
+        icon: lookIcon({ kind: "repair", spook: false }),
+      }
+    : undefined;
+};
+
+const noRoomLabel = computed(() =>
+  [
+    t("xray.corner.label", { count: props.home.noRoom.length }),
+    ...(noRoom.value?.items ?? []).map(
+      (item) => `${item.name}: ${item.reason}.`,
+    ),
+  ].join(" "),
+);
+
+/** The smallest text in the house is 12 pixels: at rest, never smaller. */
+const SMALLEST_TEXT = 12;
+
+const pane = useTemplateRef<HTMLElement>("pane");
+const frame = useTemplateRef<HTMLElement>("frame");
+const picture = useTemplateRef<InstanceType<typeof XrayPicture>>("picture");
+const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
+const layout = computed(() =>
+  layoutLook(
+    props.home,
+    sizes.value,
+    readable.value.width || FIRST_WIDTH,
+    wantsALook,
+  ),
+);
+
+// Nothing wants a look: four zeros say nothing the side does not.
+const nothing = computed(
+  () =>
+    props.problems.counts.devices === 0 && props.problems.counts.repairs === 0,
+);
+</script>
+
+<template>
+  <div
+    v-if="view === 'list'"
+    class="min-h-0 flex-1 overflow-y-auto"
+    data-xray-look
+  >
+    <div class="mx-auto flex max-w-180 flex-col gap-4 px-3 py-4 sm:px-8">
+      <XrayBar lens="problems" :view="view" @choose="emit('choose', $event)" />
+      <div v-if="!nothing" class="flex">
+        <XrayProblemsFilter
+          v-model="filter"
+          :problems="problems"
+          class="xray-float"
+        />
+      </div>
+      <XrayProblemsList
+        :problems="problems"
+        :overview="overview"
+        :rooms="rooms"
+        :filter="filter"
+      />
+    </div>
+  </div>
+
+  <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row" data-xray-look>
+    <div
+      ref="pane"
+      class="relative flex h-[85dvh] shrink-0 flex-col lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+    >
+      <XrayPicture
+        ref="picture"
+        class="min-w-0 flex-1"
+        :home="home"
+        :layout="layout"
+        :heard-of="() => []"
+        :corner-label="noRoomLabel"
+        :corner-fine="!noRoom?.items.length"
+        :rail-note="railNote"
+        :readable="readable"
+      >
+        <template #top>
+          <div
+            class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col items-start gap-2"
+            data-xray-over
+          >
+            <XrayBar
+              lens="problems"
+              :view="view"
+              floating
+              class="self-stretch"
+              @choose="emit('choose', $event)"
+            >
+              <template #crumb>
+                <div
+                  class="xray-float pointer-events-auto flex h-11 items-center gap-1.5 px-3.5 text-sm font-semibold text-(--xray-highlighted)"
+                >
+                  <UIcon
+                    name="i-mdi-home-outline"
+                    class="size-4 text-(--xray-dimmed)"
+                  />
+                  {{ t("xray.whole_home") }}
+                </div>
+              </template>
+            </XrayBar>
+            <XrayProblemsFilter
+              v-if="!nothing"
+              v-model="filter"
+              :problems="problems"
+              class="xray-float pointer-events-auto max-w-full max-sm:flex-nowrap max-sm:overflow-x-auto"
+              @pointerdown.stop
+              @wheel.stop
+            />
+          </div>
+        </template>
+
+        <template #tile="{ tile, beyond }">
+          <XrayProblemsTile
+            :tile="tile"
+            :floor="floorOf(tile.area.id)"
+            :room="rooms.get(tile.area.id)"
+            :beyond="beyond"
+          />
+        </template>
+
+        <!-- Marked by what Problems says of each, never by Rooms' marks. -->
+        <template #corner>
+          <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
+            <span
+              v-for="device in home.noRoom"
+              :key="device.id"
+              class="xray-square"
+              :data-mark="problems.devices[device.id]?.mark"
+            />
+          </span>
+        </template>
+
+        <!-- Giving a room is Rooms' task: here it says what wants a look. -->
+        <template #corner-foot>
+          <span
+            class="mt-auto pt-2 text-xs leading-[15px]"
+            :class="
+              noRoom?.items.length
+                ? 'font-semibold text-(--xray-text)'
+                : 'text-(--xray-dimmed)'
+            "
+            aria-hidden="true"
+            data-xray-look-corner
+          >
+            {{
+              noRoom?.items.length
+                ? t("xray.look.corner", { count: noRoom.items.length })
+                : t("xray.look.tile.all_fine")
+            }}
+          </span>
+        </template>
+      </XrayPicture>
+
+      <!-- Under the picture, never on it: at the cut, nothing on a room. -->
+      <div
+        ref="frame"
+        class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
+        data-xray-look-frame
+      >
+        <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+          <UButton
+            v-if="(picture?.belowCount ?? 0) > 0"
+            class="xray-float shrink-0"
+            icon="i-mdi-chevron-down"
+            color="neutral"
+            variant="ghost"
+            data-xray-picture-more-below
+            @click="picture?.showNext()"
+          >
+            {{ t("xray.look.more_below", { count: picture?.belowCount ?? 0 }) }}
+          </UButton>
+          <UButton
+            v-if="(picture?.rightCount ?? 0) > 0"
+            class="xray-float shrink-0"
+            icon="i-mdi-chevron-right"
+            color="neutral"
+            variant="ghost"
+            data-xray-picture-more-right
+            @click="picture?.showRight()"
+          >
+            {{ t("xray.look.more_right", { count: picture?.rightCount ?? 0 }) }}
+          </UButton>
+          <!-- On a phone the side under the picture shows it: the house keeps the room. -->
+          <XrayProblemsLegend class="min-w-0 max-md:hidden" />
+        </div>
+        <div class="xray-float flex shrink-0 p-1">
+          <UButton
+            icon="i-mdi-plus"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.zoom_in')"
+            :disabled="!picture?.canZoomIn"
+            @click="picture?.zoomIn()"
+          />
+          <UButton
+            icon="i-mdi-minus"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.zoom_out')"
+            :disabled="!picture?.canZoomOut"
+            @click="picture?.zoomOut()"
+          />
+          <UButton
+            icon="i-mdi-fit-to-screen-outline"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('xray.picture.fit')"
+            @click="picture?.fit()"
+          />
+        </div>
+      </div>
+    </div>
+
+    <XrayProblemsSide
+      class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+      :problems="problems"
+      :overview="overview"
+      :filter="filter"
+    >
+      <template #legend>
+        <XrayProblemsLegend class="md:hidden" />
+      </template>
+    </XrayProblemsSide>
+  </div>
+</template>

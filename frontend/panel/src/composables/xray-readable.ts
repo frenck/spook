@@ -1,0 +1,93 @@
+/**
+ * The room a picture with `readable` gets on its page: the height of its
+ * pane, less the frame under it (the legend, the zoom, More below), and
+ * opening under what floats over its top, as tall as that is drawn. On a
+ * narrow screen what floats stacks, and the picture opens lower.
+ *
+ * What floats over the top is marked with `data-xray-over`, inside the
+ * pane. Nothing of the frame lies on a room.
+ */
+import {
+  computed,
+  onBeforeUnmount,
+  ref,
+  watch,
+  type ComputedRef,
+  type Ref,
+} from "vue";
+
+/** Some air between what floats over the picture and the first room. */
+const UNDER_THE_TOP = 14;
+
+/** What floats over the top of the picture. */
+const OVER = "[data-xray-over]";
+
+export const useReadablePane = (
+  pane: Readonly<Ref<HTMLElement | null>>,
+  frame: Readonly<Ref<HTMLElement | null>>,
+  /** The smallest text in the picture, so it reads at 12 on the screen. */
+  smallestText: number,
+): ComputedRef<{
+  top: number;
+  room: number;
+  width: number;
+  smallestText: number;
+}> => {
+  const room = ref(0);
+  const width = ref(0);
+  const top = ref(150);
+
+  const measure = () => {
+    const box = pane.value;
+    if (!box) {
+      return;
+    }
+
+    width.value = box.clientWidth;
+    room.value = Math.max(
+      0,
+      box.clientHeight - (frame.value?.offsetHeight ?? 0),
+    );
+
+    const paneTop = box.getBoundingClientRect().top;
+    const lowest = Math.max(
+      0,
+      ...[...box.querySelectorAll<HTMLElement>(OVER)].map(
+        (element) => element.getBoundingClientRect().bottom - paneTop,
+      ),
+    );
+    if (lowest > 0) {
+      top.value = Math.round(lowest + UNDER_THE_TOP);
+    }
+  };
+
+  let sizing: ResizeObserver | undefined;
+  watch(
+    pane,
+    (element) => {
+      sizing?.disconnect();
+      if (!element || typeof ResizeObserver === "undefined") {
+        return;
+      }
+
+      sizing = new ResizeObserver(measure);
+      sizing.observe(element);
+      if (frame.value) {
+        sizing.observe(frame.value);
+      }
+      for (const floating of element.querySelectorAll<HTMLElement>(OVER)) {
+        sizing.observe(floating);
+      }
+      measure();
+    },
+    { flush: "post" },
+  );
+  onBeforeUnmount(() => sizing?.disconnect());
+
+  return computed(() => ({
+    top: top.value,
+    room: room.value,
+    width: width.value,
+    smallestText,
+  }));
+};

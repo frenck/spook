@@ -10,11 +10,24 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
-import { usePanZoom } from "../../composables/pan-zoom";
+import {
+  FIT_MARGIN,
+  fitView,
+  fitWidth,
+  usePanZoom,
+  type Size,
+} from "../../composables/pan-zoom";
 import { lineOf, useHeadGrows } from "../../composables/xray-head";
 import { useStrings } from "../../composables/strings";
+import type { XrayLens } from "../../composables/xray-lens";
 import type { Mark } from "../../xray";
-import type { Door, PlacedChips, Room, RoomLayout } from "../../xray-area";
+import {
+  pastTheEdge,
+  type Door,
+  type PlacedChips,
+  type Room,
+  type RoomLayout,
+} from "../../xray-area";
 import { entityIcon, GROUP_ICONS } from "../../xray-area-icons";
 import type { RoomNames } from "../../xray-area-words";
 import XrayDeviceTile from "./XrayDeviceTile.vue";
@@ -35,6 +48,13 @@ const props = defineProps<{
   /** The icon of each door's room, in the same order. */
   doorIcons: string[];
   openId: string | undefined;
+  /** The lens it is seen through: Rooms, unless a lens draws on it. */
+  lens?: XrayLens;
+  /**
+   * The devices the lens looks at, by ID. The others step back. Without,
+   * every device is drawn the same.
+   */
+  look?: ReadonlySet<string>;
 }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const t = useStrings();
@@ -63,34 +83,87 @@ const barHeight = ref(44);
 // above the card already.
 const BAR_TOP = 16;
 
+// How wide the box is: what is past its right edge gets a word.
+const boxWidth = ref(0);
+
 let barObserver: ResizeObserver | undefined;
+let boxObserver: ResizeObserver | undefined;
 onMounted(() => {
-  if (bar.value && typeof ResizeObserver !== "undefined") {
+  if (typeof ResizeObserver === "undefined") {
+    return;
+  }
+  if (bar.value) {
     barObserver = new ResizeObserver(() => {
       barHeight.value = bar.value?.offsetHeight || barHeight.value;
     });
     barObserver.observe(bar.value);
   }
+  if (box.value) {
+    boxObserver = new ResizeObserver(() => {
+      boxWidth.value = box.value?.clientWidth ?? 0;
+    });
+    boxObserver.observe(box.value);
+  }
 });
-onBeforeUnmount(() => barObserver?.disconnect());
+onBeforeUnmount(() => {
+  barObserver?.disconnect();
+  boxObserver?.disconnect();
+});
 
 const underTheBar = computed(() => BAR_TOP + barHeight.value);
+
+/**
+ * The smallest text in the room is 12 pixels: at rest it never shows
+ * smaller. A room that fits the box at that size shows whole, one that
+ * does not opens on its start, from the top, and pans to the rest.
+ */
+const SMALLEST_SCALE = 1;
+const restingView = (picture: Size, box: Size) => {
+  const whole = fitView(picture, box, underTheBar.value);
+  return whole.scale >= SMALLEST_SCALE
+    ? whole
+    : fitWidth({
+        top: underTheBar.value,
+        smallest: SMALLEST_SCALE,
+        largest: SMALLEST_SCALE,
+      })(picture, box);
+};
 
 const size = computed(() => ({
   width: props.layout.width,
   height: props.layout.height + headGrows.value,
 }));
 const {
+  view,
   transform,
   gliding,
   zoomIn,
   zoomOut,
   fit,
+  panBy,
   canZoomIn,
   canZoomOut,
   handlers,
   onClickCapture,
-} = usePanZoom(box, size, { top: underTheBar });
+} = usePanZoom(box, size, { top: underTheBar, fit: restingView });
+
+/** What More to the right leads to: see `pastTheEdge`. */
+const right = computed(() =>
+  pastTheEdge(props.layout, view.value, boxWidth.value),
+);
+
+/** Moves the room left just far enough to show the next one whole. */
+const showRight = () => {
+  const next = right.value[0];
+  if (next === undefined) {
+    return;
+  }
+  const { x, scale } = view.value;
+  const toItsEnd = x + next.end * scale - (boxWidth.value - FIT_MARGIN);
+  const toItsStart = x + next.start * scale - FIT_MARGIN;
+  // A device wider than the box shows its start first, its end next time.
+  panBy(-(toItsStart > 0.5 ? Math.min(toItsEnd, toItsStart) : toItsEnd), 0);
+};
 
 const openTile = computed(() =>
   props.openId === undefined ? undefined : props.layout.tiles.get(props.openId),
@@ -260,6 +333,7 @@ const place = (box: {
           :key="tile.device.id"
           :tile="tile"
           :open="tile.device.id === openTile?.device.id"
+          :faded="look !== undefined && !look.has(tile.device.id)"
           @select="emit('select', tile.device.id)"
         />
 
@@ -343,7 +417,7 @@ const place = (box: {
         @wheel.stop
       />
       <XrayLenses
-        lens="rooms"
+        :lens="lens ?? 'rooms'"
         room
         class="xray-float pointer-events-auto"
         @pointerdown.stop
@@ -352,71 +426,87 @@ const place = (box: {
     </div>
 
     <div
-      class="xray-float absolute right-4 bottom-4 flex flex-col p-1"
+      class="absolute right-4 bottom-4 flex flex-col items-end gap-2"
       @pointerdown.stop
       @wheel.stop
     >
       <UButton
-        icon="i-mdi-plus"
+        v-if="right.length > 0"
+        class="xray-float"
+        icon="i-mdi-chevron-right"
         color="neutral"
         variant="ghost"
-        :aria-label="t('xray.picture.zoom_in')"
-        :disabled="!canZoomIn"
-        @click="zoomIn"
-      />
-      <UButton
-        icon="i-mdi-minus"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t('xray.picture.zoom_out')"
-        :disabled="!canZoomOut"
-        @click="zoomOut"
-      />
-      <UButton
-        icon="i-mdi-fit-to-screen-outline"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t('xray.picture.fit')"
-        @click="fit"
-      />
+        data-xray-room-more-right
+        @click="showRight"
+      >
+        {{ t("xray.room.more_right", { count: right.length }) }}
+      </UButton>
+      <div class="xray-float flex flex-col p-1">
+        <UButton
+          icon="i-mdi-plus"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('xray.picture.zoom_in')"
+          :disabled="!canZoomIn"
+          @click="zoomIn"
+        />
+        <UButton
+          icon="i-mdi-minus"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('xray.picture.zoom_out')"
+          :disabled="!canZoomOut"
+          @click="zoomOut"
+        />
+        <UButton
+          icon="i-mdi-fit-to-screen-outline"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('xray.picture.fit')"
+          @click="fit"
+        />
+      </div>
     </div>
 
-    <ul
-      class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs font-semibold text-(--xray-text) sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px]"
-      :aria-label="t('xray.legend.label')"
-      @pointerdown.stop
-      @wheel.stop
-    >
-      <li
-        v-for="item in legend"
-        :key="item.mark"
-        class="flex items-center gap-2"
-        :data-legend="item.mark"
+    <!-- A lens with marks of its own brings its own legend. -->
+    <slot name="legend">
+      <ul
+        class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs font-semibold text-(--xray-text) sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px]"
+        :aria-label="t('xray.legend.label')"
+        @pointerdown.stop
+        @wheel.stop
       >
-        <UIcon
-          v-if="LEGEND_ICONS[item.mark]"
-          :name="LEGEND_ICONS[item.mark]!"
-          class="size-4"
-          :class="{
-            'text-(--xray-bad)': item.mark === 'unreachable',
-            'text-(--xray-warn)': item.mark === 'low',
-          }"
-          aria-hidden="true"
-        />
-        <span
-          v-else
-          class="xray-legend-box"
-          :data-mark="item.mark"
-          aria-hidden="true"
-        />
-        {{ item.label }}
-        <span
-          v-if="item.text"
-          class="font-normal text-(--xray-dimmed) max-sm:hidden"
+        <li
+          v-for="item in legend"
+          :key="item.mark"
+          class="flex items-center gap-2"
+          :data-legend="item.mark"
         >
-          {{ item.text }}
-        </span>
-      </li>
-    </ul>
+          <UIcon
+            v-if="LEGEND_ICONS[item.mark]"
+            :name="LEGEND_ICONS[item.mark]!"
+            class="size-4"
+            :class="{
+              'text-(--xray-bad)': item.mark === 'unreachable',
+              'text-(--xray-warn)': item.mark === 'low',
+            }"
+            aria-hidden="true"
+          />
+          <span
+            v-else
+            class="xray-legend-box"
+            :data-mark="item.mark"
+            aria-hidden="true"
+          />
+          {{ item.label }}
+          <span
+            v-if="item.text"
+            class="font-normal text-(--xray-dimmed) max-sm:hidden"
+          >
+            {{ item.text }}
+          </span>
+        </li>
+      </ul>
+    </slot>
   </div>
 </template>

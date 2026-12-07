@@ -8715,6 +8715,7 @@
       },
       "room": {
         "label": "The picture of {area}. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
+        "more_right": "More to the right: {count}",
         "where": "Where you are",
         "devices": "Devices: {count}",
         "groups": {
@@ -9142,6 +9143,75 @@
         "not_set_up": "Home Assistant is still starting. I draw your home once it runs.",
         "not_loaded": "Spook is not loaded right now. I draw your home again once it is back.",
         "failed": "I could not ask Home Assistant for your home."
+      },
+      "look": {
+        "spook_repair": "Spook's repair",
+        "asleep": "It runs on a battery: it may be asleep, or gone.",
+        "low_sensor": "Battery low, says {entity}.",
+        "low_level": "Battery at {level}%, says {entity}.",
+        "no_room": "No room yet",
+        "floor_repairs": "Repairs: {count}",
+        "corner": "Wants a look: {count}",
+        "tile": {
+          "label": "{area}.",
+          "label_on_floor": "{area}, {floor}.",
+          "of": "{count} of {total}",
+          "more": "More: {count}",
+          "fine": "Fine: {count}",
+          "all_fine": "All fine",
+          "repairs": "Repairs listed here: {count}."
+        },
+        "legend": {
+          "label": "What the lines mean",
+          "unreachable": "Not reachable",
+          "low": "Running low",
+          "spook_repair": "Spook's repair",
+          "repair": "A repair",
+          "fine": "Faded: all fine",
+          "fine_device": "Faded: fine"
+        },
+        "side": {
+          "title": "What wants a look",
+          "nothing": "Nothing wants a look.",
+          "nothing_text": "Every device is reachable, no battery is low, no repair is open.",
+          "unreachable": "Not reachable",
+          "low": "Running low",
+          "repairs": "Repairs",
+          "not_in_house": "Not in the house",
+          "not_in_house_text": "About nothing in a room, like a dashboard.",
+          "in_area": "{device}, {area}",
+          "on_floor": "On {floor}",
+          "only_show": "I only show here.",
+          "only_show_text": "A repair is fixed, or ignored, on the repairs page of Home Assistant.",
+          "summary": "Things that want a look: {count}. Rooms: {rooms} of {total}."
+        },
+        "room": {
+          "nothing": "Nothing wants a look in {area}.",
+          "summary": "Devices that want a look: {count} of {total}.",
+          "devices": "Devices",
+          "owner": "It sits here: it is about something in this room.",
+          "named": "It sits here: it names {names}.",
+          "gone": "It names what is gone: {names}.",
+          "fine": "Devices that are fine: {count}."
+        },
+        "since": {
+          "exact": "Not reachable since {when}.",
+          "at_least": "Not reachable, at least since {when}.",
+          "unknown": "Not reachable. I do not know since when yet."
+        },
+        "filter": {
+          "label": "Show",
+          "all": "All: {count}",
+          "unreachable": "Not reachable: {count}",
+          "low": "Running low: {count}",
+          "repairs": "Repairs: {count}"
+        },
+        "more_below": "More below: {count}",
+        "more_right": "More to the right: {count}",
+        "list": {
+          "on_floor": "On {floor}.",
+          "fine": "All fine: {rooms}."
+        }
       },
       "try_again": "Try again",
       "links": {

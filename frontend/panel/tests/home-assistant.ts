@@ -52,6 +52,7 @@ import type { PowerHours } from "@spook/shared/websocket/recorder-statistics";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
 import { recordedAnswer } from "./connections-cases";
 import {
@@ -425,6 +426,14 @@ export const homeAssistant = (
     } as XrayImpact,
     /** Set to make `spook/xray/impact` fail with this error. */
     refuseXrayImpact: undefined as
+      { code: string; message: string } | undefined,
+    /**
+     * What `spook/xray/problems` answers, for any scope: nothing wants a
+     * look. A test of one room sets the answer of that room.
+     */
+    xrayProblems: problemsAnswer(),
+    /** Set to make `spook/xray/problems` fail with this error. */
+    refuseXrayProblems: undefined as
       { code: string; message: string } | undefined,
     /** What `spook/xray/energy_today` answers: nothing compiled yet. */
     xrayEnergyToday: {
@@ -838,6 +847,11 @@ export const homeAssistant = (
         };
       case "spook/xray/energy_today":
         return structuredClone(state.xrayEnergyToday);
+      case "spook/xray/problems":
+        if (state.refuseXrayProblems) {
+          throw state.refuseXrayProblems;
+        }
+        return structuredClone(state.xrayProblems);
       case "spook/icons/usages":
         return structuredClone(state.iconUsages);
       case "spook/local_icons/inspect":
@@ -1183,6 +1197,19 @@ export const homeAssistant = (
 };
 
 /** The overview of a home for X-ray, empty unless told otherwise. */
+/** What `spook/xray/problems` answers: nothing wants a look, unless told. */
+export const problemsAnswer = (
+  overrides: Partial<XrayProblems> = {},
+): XrayProblems => ({
+  low_at: { level: 20, from: "spook_settings" },
+  counts: { devices: 0, unreachable: 0, low: 0, repairs: 0, not_in_house: 0 },
+  places: [],
+  devices: {},
+  repairs: {},
+  not_in_house: [],
+  ...overrides,
+});
+
 export const xrayOverview = (
   overrides: Partial<XrayOverview> = {},
 ): XrayOverview => ({

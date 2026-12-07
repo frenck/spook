@@ -6,6 +6,9 @@
  * Followed live, see `useXrayArea` for what asks for it again. The open
  * device is in the address, so a reload or a shared link opens the same
  * one.
+ *
+ * Through the Problems lens, the same room: what wants a look stands out,
+ * the rest steps back, and beside it every reason. See `useXrayRoomProblems`.
  */
 import { computed, onBeforeUnmount, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -15,14 +18,26 @@ import { useSpookSettings } from "../../composables/settings";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useXrayArea } from "../../composables/xray-area";
-import { layoutRoom, readRoom, type Door } from "../../xray-area";
+import { useXrayRoomProblems } from "../../composables/xray-problems";
+import {
+  layoutRoom,
+  readRoom,
+  roomTileHeight,
+  type Door,
+} from "../../xray-area";
 import { doorWords, roomNames } from "../../xray-area-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayProblem from "./XrayProblem.vue";
+import XrayProblemsLegend from "./XrayProblemsLegend.vue";
+import XrayProblemsRoomSide from "./XrayProblemsRoomSide.vue";
 import XrayRoomPicture from "./XrayRoomPicture.vue";
 import XrayRoomSide from "./XrayRoomSide.vue";
 
-const props = defineProps<{ areaId: string }>();
+const props = defineProps<{
+  areaId: string;
+  /** Rooms, without. Fixed for the life of the page: it is keyed by it. */
+  lens?: "rooms" | "problems";
+}>();
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
@@ -32,7 +47,31 @@ const wholeHome = computed(() => ({
   path: "/xray",
   query: keptQuery(route.query),
 }));
-const { view, problem, retrying, retry } = useXrayArea(props.areaId);
+const followed = useXrayArea(props.areaId);
+const view = followed.view;
+// What wants a look, only asked for through the Problems lens.
+const look =
+  props.lens === "problems" ? useXrayRoomProblems(props.areaId) : undefined;
+
+const problem = computed(() => followed.problem.value ?? look?.problem.value);
+const retrying = computed(
+  () => followed.retrying.value || (look?.retrying.value ?? false),
+);
+const retry = () => {
+  if (followed.problem.value) {
+    followed.retry();
+  }
+  if (look?.problem.value) {
+    look.retry();
+  }
+};
+
+const problems = computed(() => look?.problems.value ?? undefined);
+// In a room where nothing wants a look, nothing steps back either.
+const lookAt = computed(() => {
+  const devices = Object.keys(problems.value?.devices ?? {});
+  return devices.length > 0 ? new Set(devices) : undefined;
+});
 const { settings } = useSpookSettings();
 
 // Where a device gets its room, in Home Assistant.
@@ -106,6 +145,7 @@ const layout = computed(() =>
         room.value,
         (door) => words.value[room.value!.doors.indexOf(door)] ?? "",
         open.value?.id,
+        roomTileHeight(room.value.groups),
       )
     : undefined,
 );
@@ -159,7 +199,7 @@ const openDevices = (event: MouseEvent) => {
     />
 
     <div
-      v-else-if="!view"
+      v-else-if="!view || (look && look.problems.value === undefined)"
       class="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
       role="status"
       data-xray-loading
@@ -230,9 +270,28 @@ const openDevices = (event: MouseEvent) => {
         :door-arrows="arrows"
         :door-icons="icons"
         :open-id="open?.id"
+        :lens="lens"
+        :look="lookAt"
         @select="select"
+      >
+        <template v-if="lens === 'problems'" #legend>
+          <XrayProblemsLegend
+            room
+            class="absolute bottom-4 left-4 max-w-[calc(100%-6rem)]"
+            @pointerdown.stop
+            @wheel.stop
+          />
+        </template>
+      </XrayRoomPicture>
+      <XrayProblemsRoomSide
+        v-if="lens === 'problems' && problems"
+        class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+        :problems="problems"
+        :area="area"
+        :overview="view.overview"
       />
       <XrayRoomSide
+        v-else
         class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
         :room="room"
         :names="names"

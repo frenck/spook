@@ -82,7 +82,13 @@ export const isSpookFinding = (issue: RepairsIssue): boolean =>
  * Home Assistant's own Repairs puts it together, fallback included, so an
  * issue reads the same on a dashboard as in Settings.
  */
-export const issueTitle = (hass: HomeAssistant, issue: RepairsIssue): string =>
+export const issueTitle = (
+  hass: HomeAssistant,
+  issue: Pick<
+    RepairsIssue,
+    "domain" | "issue_id" | "translation_key" | "translation_placeholders"
+  >,
+): string =>
   hass.localize(
     `component.${issue.domain}.issues.${issue.translation_key || issue.issue_id}.title`,
     issue.translation_placeholders || {},
