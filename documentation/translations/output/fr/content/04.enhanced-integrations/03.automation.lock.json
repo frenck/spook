@@ -20,19 +20,24 @@
     },
     {
       "id": "intro",
-      "hash": "f2b2fa22ed71ed3c",
-      "source": "5e690b04a2f39ed1",
+      "hash": "cabda54a396c25d2",
+      "source": "cfe22c8913f0183c",
       "glossary": {
-        "action": "action",
+        "Settings": "Paramètres",
+        "System": "Système",
+        "Repairs": "Corrections",
+        "area": "pièce",
         "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
         "integration": "intégration",
-        "issue": "problème",
         "repair": "correction",
+        "template": "modèle",
         "trigger": "déclencheur",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "actions",
@@ -47,8 +52,8 @@
     },
     {
       "id": "snooze",
-      "hash": "5efb9b8d4cce806d",
-      "source": "2b931dfcb8d02004",
+      "hash": "dc0c5d1661cdc06c",
+      "source": "d2c4185a05de35c2",
       "glossary": {
         "Add action": "Ajouter une action",
         "Automation: Snooze 👻": "Automatisation: Mettre en veille 👻",
@@ -86,13 +91,13 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "turn-on-for",
-      "hash": "2ab6a1dd9acf9f6d",
-      "source": "cda7e8a458dc4d97",
+      "hash": "15fe5c953f4190ff",
+      "source": "6354a5f1ff60e9fd",
       "glossary": {
         "Add action": "Ajouter une action",
         "Automation: Turn on for 👻": "Automatisation: Activer pendant 👻",
@@ -127,13 +132,13 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "run",
-      "hash": "301361e342e3857d",
-      "source": "3baf3c7313778a6a",
+      "hash": "a28c7174e59f5ff4",
+      "source": "9c4464da66bb26ca",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -171,13 +176,13 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "get-traces",
-      "hash": "e73e6b77acc88a50",
-      "source": "fb0b5239fc47faec",
+      "hash": "05f4c56a136226f2",
+      "source": "1d91093e8e69d71a",
       "glossary": {
         "Limit": "Limite",
         "Add action": "Ajouter une action",
@@ -213,8 +218,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "repairs",
@@ -238,15 +243,14 @@
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "0aa8de0200f84572",
-      "source": "f9866d1b36324166",
+      "hash": "7d221afcea396412",
+      "source": "8be481233d5e51ca",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "automation": "automatisation",
         "device": "appareil",
         "entity": "entité",
-        "issue": "problème",
         "label": "étiquette",
         "repair": "correction",
         "template": "modèle",
@@ -254,13 +258,13 @@
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "e8e85e3b9a7531aa",
-      "source": "5d3591d4798068c8",
+      "hash": "edde767361a9cf50",
+      "source": "b5fa830b4954d20a",
       "glossary": {
         "attribute": "attribut",
         "automation": "automatisation",
@@ -275,13 +279,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "4da9c23a30477133",
-      "source": "72cfdbd265c1136d",
+      "hash": "fc0c5f8bfaa20ab1",
+      "source": "8bbc40e183534c87",
       "glossary": {
         "action": "action",
         "attribute": "attribut",
@@ -305,33 +309,32 @@
         "list": "liste",
         "number": "nombre"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-devices",
-      "hash": "eadcb70337686398",
-      "source": "c2c9d51beeacf48d",
+      "hash": "8e0ebf568a44ec05",
+      "source": "ecc46b4eba0fcb20",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
         "condition": "condition",
         "device": "appareil",
         "integration": "intégration",
-        "issue": "problème",
         "label": "étiquette",
         "repair": "correction",
         "trigger": "déclencheur",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "event-triggers-on-split-devices",
-      "hash": "ce49b5f99d6d3546",
-      "source": "b794e3928592a59f",
+      "hash": "58e31512d5d132ad",
+      "source": "22d5a82329c3dac4",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -345,13 +348,13 @@
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "split-devices",
-      "hash": "771b3bc8210b2229",
-      "source": "809969416ad4ead8",
+      "hash": "1d53ae9f0840e88a",
+      "source": "bd82f931c1089563",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -365,13 +368,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-integration-entries",
-      "hash": "f451a903bbdfb98e",
-      "source": "aaa8982ecf6bf512",
+      "hash": "0c65b3d7421e78a5",
+      "source": "019b27a76909053e",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -384,13 +387,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "8cd9b90d574cae23",
-      "source": "c7271c41feff8390",
+      "hash": "db1b305314ce7e4e",
+      "source": "51f60907b0f1ad65",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -398,23 +401,21 @@
         "entity": "entité",
         "entity ID": "ID d'entité",
         "helper": "entrée",
-        "issue": "problème",
         "label": "étiquette",
         "repair": "correction",
         "state": "état",
         "template": "modèle",
         "trigger": "déclencheur",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie",
-        "list": "liste"
+        "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "b152227c3607513d",
-      "source": "3906d80fc87c3e39",
+      "hash": "1cbef5770d9dab79",
+      "source": "8c83f66ea89e1701",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -424,13 +425,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-icons",
-      "hash": "3a952c88d1d56fdc",
-      "source": "082c4e526cc29e10",
+      "hash": "7dd1f0df18eb2564",
+      "source": "0cba4ecab4ff0437",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -445,13 +446,13 @@
         "known limitations": "limites connues",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-floors",
-      "hash": "e088c228785155f3",
-      "source": "9a53cc54fd89a5a3",
+      "hash": "886f529a2c70efd0",
+      "source": "71767744c9c7081a",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -465,13 +466,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "aede1265eaa07c15",
-      "source": "03690a0b1cdfa403",
+      "hash": "12b68ba09009a345",
+      "source": "b74ae59a06a7fbad",
       "glossary": {
         "area": "pièce",
         "automation": "automatisation",
@@ -481,13 +482,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-conditions",
-      "hash": "4de6a47e0105b29f",
-      "source": "c4c6d77d13c2bcfe",
+      "hash": "bfc26ae4e585a816",
+      "source": "d0eb73df1433b1a0",
       "glossary": {
         "automation": "automatisation",
         "condition": "condition",
@@ -498,13 +499,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-triggers",
-      "hash": "8ab4cbc2b3cb963d",
-      "source": "fb2b3aa4cc926899",
+      "hash": "b828eb6f122fb8af",
+      "source": "f477c12ec073c35e",
       "glossary": {
         "automation": "automatisation",
         "condition": "condition",
@@ -516,13 +517,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-referenced-trigger-ids",
-      "hash": "d1e58224fe5d1ccb",
-      "source": "18f0e53be9622669",
+      "hash": "505f3bafec57f44e",
+      "source": "5e4d11a202e4aac7",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -537,13 +538,13 @@
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "3fcab0cfff37cad6",
-      "source": "f14a49d990ebe707",
+      "hash": "1d29d8ce84b14da5",
+      "source": "fc1121035cae3fa0",
       "glossary": {
         "action": "action",
         "attribute": "attribut",
@@ -564,13 +565,13 @@
         "list": "liste",
         "number": "nombre"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-functions",
-      "hash": "b472960f0c9d8110",
-      "source": "bc9f4818ed9fbfd9",
+      "hash": "6648e7d937f84f01",
+      "source": "9747dc44b704028f",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -586,13 +587,13 @@
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "unknown-template-variables",
-      "hash": "8af1f4dc8cd0b876",
-      "source": "4e7ae91d4ee6e8c5",
+      "hash": "586431d5fa9a23d2",
+      "source": "cb0a7e4fd6e05ed0",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -607,13 +608,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "07c60db66cee58be",
-      "source": "ca56bcf2a0a8e090",
+      "hash": "adfe104c2b765ae8",
+      "source": "b8a5c74b07f1ba2e",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -629,13 +630,13 @@
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "ec6a76e9302b3f53",
-      "source": "104ac73c01d6602a",
+      "hash": "c894b70e093eb92a",
+      "source": "b505985003dad85b",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -652,13 +653,13 @@
         "list": "liste",
         "number": "nombre"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "4df6c2f8461b42c6",
-      "source": "5963a58a8618c39b",
+      "hash": "7efc5c74a57a3d51",
+      "source": "849455faf6a4126c",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -675,13 +676,13 @@
         "list": "liste",
         "number": "nombre"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "wrong-kind-of-entity",
-      "hash": "54ebdd213637969f",
-      "source": "7cb466a8d4cde8d4",
+      "hash": "f019a35ab4212607",
+      "source": "2827b363353cf1c1",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -700,13 +701,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "removed-users",
-      "hash": "accd27cb75c75e71",
-      "source": "4cbad7ba1c95a312",
+      "hash": "75e5bbffb48ec5ba",
+      "source": "64f6f39cba01d561",
       "glossary": {
         "attribute": "attribut",
         "automation": "automatisation",
@@ -718,8 +719,8 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     }
   ]
 }
