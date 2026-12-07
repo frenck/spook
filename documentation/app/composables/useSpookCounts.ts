@@ -1,7 +1,11 @@
 interface Item {
   path: string;
   stem: string;
-  meta?: { counts?: Record<string, number>; sections?: number };
+  meta?: {
+    counts?: Record<string, number>;
+    sections?: number;
+    checks?: number;
+  };
 }
 
 /**
@@ -34,10 +38,9 @@ export async function useSpookCounts() {
       triggers: sectionsOf("/triggers"),
       conditions: sectionsOf("/conditions"),
       integrations: integrations.length,
-      repairs: all.reduce(
-        (total, item) => total + (item.meta?.counts?.repairs ?? 0),
-        0,
-      ),
+      // Checks, not repair headings: a page can explain a repair another
+      // page owns, or explain its own Repairs tab.
+      repairs: all.reduce((total, item) => total + (item.meta?.checks ?? 0), 0),
     };
   });
 }

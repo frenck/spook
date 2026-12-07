@@ -8,6 +8,8 @@ on:
       - "design/**"
       # The site reads the minimum Home Assistant version from it.
       - "hacs.json"
+      # The site counts Spook's checks from it.
+      - "custom_components/spook/repair_documentation.py"
       - ".github/workflows/documentation.yaml"
   push:
     branches:
@@ -17,6 +19,8 @@ on:
       - "design/**"
       # The site reads the minimum Home Assistant version from it.
       - "hacs.json"
+      # The site counts Spook's checks from it.
+      - "custom_components/spook/repair_documentation.py"
       - ".github/workflows/documentation.yaml"
   workflow_dispatch:
 
