@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Any, Final, override
 
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .link import (
     KNOWN_CLIENT_TABLE,
@@ -130,13 +131,23 @@ class UnifiLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Hear when a client or a device changes. Asks the controller nothing."""
-        api = _attribute(self._hub(), "api")
-        # One by one: when the second moved, the first still stops.
+        """Hear when a client or a device changes. Asks the controller nothing.
+
+        And when the controller comes or goes: then its tables stop changing,
+        and only the hub says so (`hub.signal_reachable`).
+        """
+        hub = self._hub()
+        api = _attribute(hub, "api")
+        # One by one: when one moved, those before it still stop.
         self._stop_listening = []
         for handler in ("clients", "devices"):
             subscribe = _attribute(_attribute(api, handler), "subscribe")
             self._stop_listening.append(subscribe(self._async_heard))
+        if not isinstance(reachable := _attribute(hub, "signal_reachable"), str):
+            raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
+        self._stop_listening.append(
+            async_dispatcher_connect(self.hass, reachable, self._async_heard)
+        )
 
     @override
     @callback

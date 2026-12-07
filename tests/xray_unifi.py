@@ -185,6 +185,7 @@ class Unifi:
         # What the reader reads of Home Assistant's `UnifiHub`.
         self.hub = SimpleNamespace(
             available=True,
+            signal_reachable=f"unifi-reachable-{self.entry.entry_id}",
             api=SimpleNamespace(clients=self.clients, devices=self.unifi_devices),
             config=SimpleNamespace(
                 option_detection_time=DETECTION_TIME,

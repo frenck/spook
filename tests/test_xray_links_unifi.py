@@ -14,7 +14,10 @@ from typing import TYPE_CHECKING
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
@@ -441,11 +444,17 @@ async def test_hears_changes_and_stops_listening(hass: HomeAssistant) -> None:
     unifi.unifi_devices.changed(SWITCH)
     assert heard == [None, None]
 
+    # The controller went away: its tables stop changing, the hub says so.
+    unifi.hub.available = False
+    async_dispatcher_send(hass, unifi.hub.signal_reachable)
+    assert heard == [None, None, None]
+
     reader.async_stop()
     assert not unifi.clients.listeners
     assert not unifi.unifi_devices.listeners
     unifi.clients.changed(LAPTOP)
-    assert heard == [None, None]
+    async_dispatcher_send(hass, unifi.hub.signal_reachable)
+    assert heard == [None, None, None]
     unifi.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -456,6 +465,8 @@ async def test_hears_changes_and_stops_listening(hass: HomeAssistant) -> None:
         (("unifi", "__init__.py"), "type UnifiConfigEntry = ConfigEntry[UnifiHub]\n"),
         (("unifi", "hub", "hub.py"), "        self.api = api\n"),
         (("unifi", "hub", "hub.py"), "    def available(self) -> bool:\n"),
+        # When the controller comes or goes, the hub says so on this signal.
+        (("unifi", "hub", "hub.py"), "    def signal_reachable(self) -> str:\n"),
         # When its trackers call a client connected, mirrored by the reader.
         (
             ("unifi", "device_tracker.py"),
