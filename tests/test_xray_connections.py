@@ -10,7 +10,13 @@ from typing import Any
 import pytest
 
 from custom_components.spook.xray_connections import answer
-from custom_components.spook.xray_connections.reading import is_weak, locale_key, read
+from custom_components.spook.xray_connections.reading import (
+    HUB,
+    is_weak,
+    locale_key,
+    read,
+)
+from custom_components.spook.xray_connections.scopes import read_floor
 
 from . import xray_connections_cases as cases_helper
 from .xray_connections_cases import answer_case, load_cases, recorded
@@ -532,3 +538,570 @@ def test_folding_adds_to_the_cases(
         "home",
     ]
     assert folded["cases"][home_key] == known["cases"][home_key]
+
+
+# A hub hands on a network only where that network ends at it.
+
+
+def _combo_home(
+    *ends: str, own_way: bool = True
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return a hub that ends the given networks, with its own Zigbee way or none.
+
+    `thing` hangs off it and says nothing of its own.
+    """
+    overview = _home(
+        _device("combo", kind="hub", integration="acme"),
+        _device("thing", integration="acme", hub="combo"),
+        *(_device(f"{end}_node", integration="acme") for end in ends),
+    )
+    links = _links([])
+    links["links"] += [
+        # Its own way in: a Zigbee device, like any other.
+        *([_link("combo", "coordinator", to_home=True)] if own_way else []),
+        *(
+            _link(
+                f"{end}_node",
+                "combo",
+                protocol=end,
+                entry_id=f"{end}-entry",
+                to_home=True,
+            )
+            for end in ends
+        ),
+    ]
+    return overview, links
+
+
+def test_a_hub_hands_on_only_a_network_that_ends_at_it() -> None:
+    """Zigbee is its own way, Z-Wave ends at it: what hangs off it is Z-Wave."""
+    reading = read(*_combo_home("zwave"))
+
+    assert reading.devices["combo"]["way"] == "zigbee"
+    assert reading.devices["thing"]["way"] == "zwave"
+
+
+def test_a_hub_that_ends_two_other_networks_hands_on_neither() -> None:
+    """Z-Wave and Thread end at it, Zigbee is its own: which one, nobody knows."""
+    reading = read(*_combo_home("zwave", "thread"))
+
+    assert reading.devices["thing"]["way"] == HUB
+    assert reading.devices["thing"]["hub"] == "combo"
+
+
+def test_a_hub_of_no_network_of_its_own_hands_on_neither() -> None:
+    """Z-Wave and Thread end at it, and it says nothing of a way of its own.
+
+    That both end at it says nothing of which one is its own.
+    """
+    reading = read(*_combo_home("zwave", "thread", own_way=False))
+
+    assert reading.devices["thing"]["way"] == HUB
+    assert reading.devices["thing"]["hub"] == "combo"
+
+
+def test_a_hub_that_hears_bluetooth_hands_on_nothing() -> None:
+    """A Bluetooth device ends at it: a proxy hears, it ends no network."""
+    reading = read(*_combo_home("bluetooth", own_way=False))
+
+    assert reading.devices["thing"]["way"] == HUB
+    assert reading.devices["thing"]["hub"] == "combo"
+
+
+# The floor walk. An attic upstairs, its devices coming down
+# through the kitchen.
+
+
+def _two_floors(*devices: dict[str, Any]) -> dict[str, Any]:
+    overview = _home(*devices)
+    overview["floors"].insert(
+        0,
+        {
+            "id": "up",
+            "name": "First floor",
+            "level": 1,
+            "icon": None,
+            "areas": ["attic"],
+        },
+    )
+    overview["areas"].append(
+        {
+            "id": "attic",
+            "name": "Attic",
+            "floor": "up",
+            "icon": None,
+            "devices": [device["id"] for device in devices],
+        }
+    )
+    # `_home` puts every extra device in the hallway too: not these.
+    hallway = next(area for area in overview["areas"] if area["id"] == "hallway")
+    hallway["devices"] = ["bridge", "bulb"]
+    return overview
+
+
+def _attic() -> dict[str, Any]:
+    return _two_floors(_device("far"), _device("attic_plug"))
+
+
+def test_the_floor_follows_the_route_not_a_try() -> None:
+    """Far goes home through the attic plug and the kitchen plug.
+
+    The attic plug also once tried the sensor directly, and failed. The way
+    in is the plug: a try that did not get there is no way in.
+    """
+    links = _links([])
+    links["links"] += [
+        _link("far", "attic_plug", behind=["far"]),
+        _link("attic_plug", "plug", behind=["far", "attic_plug"]),
+        _link(
+            "attic_plug",
+            "sensor",
+            uses=False,
+            known_from="tried",
+            strength="none",
+            behind=["far", "attic_plug"],
+        ),
+    ]
+
+    floor = read_floor(read(_attic(), links), "down")
+
+    assert floor is not None
+    assert floor["above"]["through"] == [{"id": "plug", "count": 2}]
+
+
+def test_a_loop_of_routes_still_comes_in_somewhere() -> None:
+    """Far's route table says far to the attic plug and back: a loop.
+
+    Every hop is led to by another, so no hop is the start: far still comes
+    in through the kitchen plug, from its own node.
+    """
+    links = _links([])
+    links["links"] += [
+        _link("far", "attic_plug", behind=["far"]),
+        _link("attic_plug", "far", behind=["far"]),
+        _link("attic_plug", "plug", behind=["far", "attic_plug"]),
+    ]
+
+    floor = read_floor(read(_attic(), links), "down")
+
+    assert floor is not None
+    assert floor["above"]["devices"] == len(["far", "attic_plug"])
+    assert floor["above"]["through"] == [{"id": "plug", "count": 2}]
+
+
+def test_a_loop_still_comes_in_next_to_a_way_that_stays_upstairs() -> None:
+    """Far's Z-Wave twin goes no further than the attic, its Zigbee loops.
+
+    The Z-Wave hop is where a way starts, and it never comes down: the loop
+    still does, through the kitchen plug.
+    """
+    links = _links([])
+    links["links"] += [
+        _link(
+            "far",
+            "attic_plug",
+            protocol="zwave",
+            entry_id="zwave-entry",
+            from_node="far_z",
+            to_node="attic_plug_z",
+            behind=["far"],
+        ),
+        _link("far", "attic_plug", behind=["far"]),
+        _link("attic_plug", "far", behind=["far"]),
+        _link("attic_plug", "plug", behind=["far", "attic_plug"]),
+    ]
+
+    floor = read_floor(read(_attic(), links), "down")
+
+    assert floor is not None
+    assert floor["above"]["devices"] == len(["far", "attic_plug"])
+    assert floor["above"]["through"] == [{"id": "plug", "count": 2}]
+
+
+# The network Home Assistant is on itself: a router's client table, Wi-Fi
+# and cable. It never reaches Home Assistant's own radio, so nothing in it
+# is `to_home`: a way in ends at the top of what the router says.
+
+
+def _client(device: str, to: str, protocol: str, **overrides: Any) -> dict[str, Any]:
+    wifi = protocol == "wifi"
+    return (
+        _link(device, to)
+        | {
+            "protocol": protocol,
+            "source": "unifi",
+            "entry_id": "unifi-entry",
+            "from_node": f"mac-{device}",
+            "to_node": f"mac-{to}",
+            "known_from": "client_table",
+            "strength": "strong" if wifi else None,
+            "value": -55 if wifi else None,
+            "unit": "dBm" if wifi else None,
+            "heard_by": "to" if wifi else None,
+        }
+        | overrides
+    )
+
+
+def _office() -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return a laptop on Wi-Fi and a printer on a cable, up to the gateway.
+
+    The laptop is on the access point, the printer on a port of the switch,
+    the access point hangs on the switch by cable, the switch on the gateway.
+    """
+    overview = _home(
+        _device("laptop", integration="unifi"),
+        _device("printer", integration="ipp"),
+        _device("ap", integration="unifi"),
+        _device("switch", integration="unifi"),
+        _device("gateway", integration="unifi"),
+    )
+    links = _links(
+        [],
+        _source(
+            protocol="wifi",
+            integration="unifi",
+            entry_id="unifi-entry",
+            title="UniFi Network",
+        ),
+    )
+    links["links"] += [
+        _client("laptop", "ap", "wifi"),
+        _client("printer", "switch", "wired", port=7),
+        _client("ap", "switch", "wired", port=1),
+        _client("switch", "gateway", "wired", port=2),
+    ]
+    return overview, links
+
+
+def test_a_network_that_ends_nowhere_gives_every_device_its_way() -> None:
+    """Nothing on the router's network reaches Home Assistant's own radio.
+
+    Each device still has its way: the laptop Wi-Fi, the rest a cable, and
+    none of them is where a network reaches Home Assistant.
+    """
+    reading = read(*_office())
+
+    assert {
+        device: reading.devices[device]["way"]
+        for device in ("laptop", "printer", "ap", "switch", "gateway")
+    } == {
+        "laptop": "wifi",
+        "printer": "wired",
+        "ap": "wired",
+        "switch": "wired",
+        "gateway": "wired",
+    }
+    assert reading.home_ends == ["coordinator"]
+    assert not any(node["home"] for node in reading.nodes)
+
+
+def test_the_backbone_of_the_network_ends_at_the_gateway() -> None:
+    """The access point and the switch pass others on: their way in is drawn.
+
+    The access point passes its clients on over Wi-Fi and hangs on the
+    switch by cable: that cable is its way in all the same. The gateway
+    has none: it is the top of what the router says.
+    """
+    reading = read(*_office())
+
+    assert {
+        (hop["protocol"], hop["from"], hop["to"])
+        for hop in reading.backbones
+        if hop["protocol"] in ("wifi", "wired")
+    } == {("wired", "ap", "switch"), ("wired", "switch", "gateway")}
+    assert reading.devices["ap"]["passes_on"]
+    assert reading.devices["switch"]["passes_on"]
+
+
+def test_a_floor_of_the_network_that_ends_nowhere() -> None:
+    """The router's network on one floor: no way in comes from elsewhere."""
+    floor = read_floor(read(*_office()), "down")
+
+    assert floor is not None
+    assert floor["above"] is None
+    assert floor["below"] is None
+    assert not any(end in ("ap", "switch", "gateway") for end in floor["home_ends"])
+
+
+def test_a_matter_entry_draws_only_its_thread_way() -> None:
+    """One Matter entry carries Thread links and Wi-Fi signals.
+
+    The Thread router passes its child on, so its own Thread way is drawn.
+    The Wi-Fi Matter device only says how well it hears its access point:
+    no link, so no hop of a backbone.
+    """
+    overview = _home(
+        _device("router", integration="matter"),
+        _device("child", integration="matter", domain="binary_sensor"),
+        _device("speaker", integration="matter"),
+    )
+    matter = {"source": "matter", "entry_id": "matter-entry"}
+    links = _links(
+        [
+            _signal(
+                "speaker",
+                protocol="wifi",
+                source="matter",
+                entry_id="matter-entry",
+                value=-60,
+                unit="dBm",
+            )
+        ],
+        _source(
+            protocol="thread",
+            integration="matter",
+            entry_id="matter-entry",
+            title="Matter",
+        ),
+    )
+    links["links"] += [
+        _link("child", "router", protocol="thread", known_from="child") | matter,
+        _link(
+            "router",
+            None,
+            protocol="thread",
+            to_node="border",
+            to_name="Living-Room",
+            to_home=True,
+        )
+        | matter,
+    ]
+
+    reading = read(overview, links)
+
+    assert [
+        (hop["protocol"], hop["from"], hop["to"], hop["node"])
+        for hop in reading.backbones
+        if hop["protocol"] in ("thread", "wifi")
+    ] == [("thread", "router", None, '["matter-entry","border"]')]
+    assert reading.devices["speaker"]["way"] == "wifi"
+
+
+def test_passing_on_in_one_network_draws_nothing_in_another() -> None:
+    """Two UniFi sites: the access point passes clients on in one only.
+
+    Its cable in the other site is no way in of a backbone: nobody there
+    leans on it.
+    """
+    overview, links = _office()
+    links["links"] = [
+        link for link in links["links"] if link["protocol"] not in ("wifi", "wired")
+    ] + [
+        _client("laptop", "ap", "wifi"),
+        _client("ap", "switch", "wired", entry_id="unifi-other"),
+    ]
+
+    reading = read(overview, links)
+
+    assert reading.devices["ap"]["passes_on"]
+    assert not [hop for hop in reading.backbones if hop["protocol"] == "wired"]
+
+
+JUST_NOW = {"at": "2026-12-05T11:59:00Z", "exact": True}
+
+
+def _laptop_heard_twice(*, matter: dict[str, Any], unifi: dict[str, Any]) -> Any:
+    """Return the office with Matter saying how well the laptop hears Wi-Fi too."""
+    overview, links = _office()
+    links["links"] = [link for link in links["links"] if link["from"] != "laptop"] + [
+        _client("laptop", "ap", "wifi", measured=unifi)
+    ]
+    links["signals"].append(
+        _signal(
+            "laptop",
+            protocol="wifi",
+            source="matter",
+            entry_id="matter-entry",
+            strength="weak",
+            value=-88,
+            unit="dBm",
+            measured=matter,
+        )
+    )
+    return read(overview, links)
+
+
+def test_the_client_table_heard_last_says_how_well() -> None:
+    """Matter and UniFi both hear the laptop: one way in, the latest strength.
+
+    The way in is still the one to the access point, and the weak Matter
+    reading of two hours ago is no weak way any more.
+    """
+    reading = _laptop_heard_twice(matter=TWO_HOURS_AGO, unifi=JUST_NOW)
+
+    laptop = reading.devices["laptop"]
+    assert (laptop["way"], laptop["strength"], laptop["strength_source"]) == (
+        "wifi",
+        "strong",
+        "unifi",
+    )
+    assert laptop["measured"] == JUST_NOW
+    assert not [way for way in reading.weak if way["device"] == "laptop"]
+
+
+def test_matter_heard_last_says_how_well() -> None:
+    """Matter heard the laptop after the controller: its word is the strength."""
+    reading = _laptop_heard_twice(matter=JUST_NOW, unifi=TWO_HOURS_AGO)
+
+    laptop = reading.devices["laptop"]
+    assert (laptop["way"], laptop["strength"], laptop["strength_source"]) == (
+        "wifi",
+        "weak",
+        "matter",
+    )
+    assert laptop["measured"] == JUST_NOW
+    assert [way["device"] for way in reading.weak] == ["laptop"]
+
+
+def test_of_one_moment_the_exact_reading_says_how_well() -> None:
+    """Two readings of one moment: the one measured then wins.
+
+    The other is that old at least, so maybe older: never the freshest.
+    """
+    reading = _laptop_heard_twice(matter=JUST_NOW, unifi={**JUST_NOW, "exact": False})
+
+    laptop = reading.devices["laptop"]
+    assert (laptop["strength"], laptop["strength_source"]) == ("weak", "matter")
+
+
+def test_a_twin_on_the_client_table_is_drawn_once() -> None:
+    """A Bluetooth proxy on Wi-Fi: UniFi's tracker and ESPHome's device.
+
+    Drawn once, as the ESPHome device, its way in Wi-Fi. It still passes
+    Bluetooth on: the tag it hears leans on it.
+    """
+    overview, links = _office()
+    overview["devices"] += [
+        _device("proxy", integration="esphome"),
+        _device("proxy_tracker", integration="unifi", twin_of="proxy"),
+        _device("tag", integration="bluetooth"),
+    ]
+    overview["areas"][1]["devices"] += ["proxy", "proxy_tracker", "tag"]
+    links["links"] += [
+        _client("proxy_tracker", "ap", "wifi"),
+        _link("tag", "proxy")
+        | {
+            "protocol": "bluetooth",
+            "source": "bluetooth",
+            "entry_id": "bluetooth-entry",
+            "known_from": "hearing",
+            "to_home": True,
+        },
+    ]
+
+    reading = read(overview, links)
+
+    assert "proxy_tracker" not in reading.devices
+    proxy = reading.devices["proxy"]
+    assert (proxy["way"], proxy["passes_on"], proxy["on_network"]) == (
+        "wifi",
+        True,
+        True,
+    )
+    assert not [hop for hop in reading.backbones if hop["from"] == "proxy"]
+
+
+def test_a_cloud_vacuum_on_the_wifi() -> None:
+    """A vacuum reached through its maker's cloud, that UniFi sees on the Wi-Fi.
+
+    Three facts, all true: its way in is Wi-Fi, it is on this network, and
+    Home Assistant reaches it through a cloud service.
+    """
+    overview, links = _office()
+    overview["devices"] += [
+        _device("vacuum", integration="ring"),
+        _device("vacuum_tracker", integration="unifi", twin_of="vacuum"),
+    ]
+    overview["areas"][1]["devices"] += ["vacuum", "vacuum_tracker"]
+    links["links"].append(_client("vacuum_tracker", "ap", "wifi"))
+    # The router's device says nothing of how the vacuum is reached.
+    links["reached_over"] = {"vacuum": "cloud"}
+    links["on_network"] = ["vacuum", "vacuum_tracker"]
+
+    vacuum = read(overview, links).devices["vacuum"]
+
+    assert (vacuum["way"], vacuum["on_network"], vacuum["reached_over"]) == (
+        "wifi",
+        True,
+        "cloud",
+    )
+
+
+def test_how_home_assistant_reaches_a_device() -> None:
+    """Each from its own source: how it is reached, and if it is on this network.
+
+    On Wi-Fi or a cable is on this network, whatever its integration does.
+    One twin reached without a cloud service is a way without one. Local is
+    no address: a stick on USB is local, and nothing says it is on this
+    network. Nothing said is null, never false.
+    """
+    overview, links = _office()
+    overview["devices"] += [
+        _device("doorbell", integration="ring"),
+        _device("heater", integration="ring"),
+        _device("heater_plug", integration="shelly", twin_of="heater"),
+        _device("stick", integration="rfxtrx"),
+    ]
+    overview["areas"][1]["devices"] += ["doorbell", "heater", "heater_plug", "stick"]
+    links["reached_over"] = {
+        "laptop": "local",
+        "doorbell": "cloud",
+        "heater": "cloud",
+        "heater_plug": "local",
+        "stick": "local",
+    }
+    links["on_network"] = ["heater_plug"]
+
+    reading = read(overview, links)
+
+    assert {
+        device: (
+            reading.devices[device]["reached_over"],
+            reading.devices[device]["on_network"],
+        )
+        for device in ("laptop", "printer", "doorbell", "heater", "stick", "plug")
+    } == {
+        "laptop": ("local", True),
+        "printer": (None, True),
+        "doorbell": ("cloud", None),
+        "heater": ("local", True),
+        "stick": ("local", None),
+        "plug": (None, None),
+    }
+
+
+def test_clients_without_a_device_are_a_count_on_their_access_point() -> None:
+    """The phones on the access point: a number on its row, and nothing more."""
+    overview, links = _office()
+    links["unnamed"] = [
+        {
+            "protocol": "wifi",
+            "entry_id": "unifi-entry",
+            "node": "mac-ap",
+            "device": "ap",
+            "count": 2,
+        },
+        {
+            "protocol": "wired",
+            "entry_id": "unifi-entry",
+            "node": "mac-switch",
+            "device": "switch",
+            "count": 1,
+        },
+        # A switch Home Assistant has no device for: nowhere to say it.
+        {
+            "protocol": "wired",
+            "entry_id": "unifi-entry",
+            "node": "mac-other",
+            "device": None,
+            "count": 4,
+        },
+    ]
+
+    rows = {row["id"]: row for row in answer(read(overview, links))["devices"]}
+
+    assert {
+        device: rows[device]["clients_without_device"]
+        for device in ("ap", "switch", "gateway", "laptop")
+    } == {"ap": 2, "switch": 1, "gateway": 0, "laptop": 0}

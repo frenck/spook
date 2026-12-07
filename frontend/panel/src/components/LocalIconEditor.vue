@@ -6,7 +6,8 @@
  * Every change goes into the SVG file itself. A rename keeps the old name
  * in the file, so whatever uses it keeps drawing the icon. Deleting
  * removes the file, after a question. Both show where it is used first,
- * and change none of those places.
+ * and change none of those places. An old name nothing uses can go, after
+ * a question too: Spook checks the home again before it does.
  */
 import type { IconUsage } from "@spook/shared/websocket/icons-usages";
 import { deleteLocalIcon } from "@spook/shared/websocket/local-icons-delete";
@@ -25,6 +26,7 @@ import {
   tidyKeyword,
   type BrowsedIcon,
 } from "../icon-browser";
+import { usagesOfOldName } from "../icon-usages";
 import IconUsageList from "./IconUsageList.vue";
 
 const props = defineProps<{
@@ -33,6 +35,8 @@ const props = defineProps<{
   folder: string;
   /** Where it is used, by its name or an old one. Unknown while undefined. */
   usages?: IconUsage[];
+  /** Whether the usages may miss some, like on a dashboard not read. */
+  usagesUnsure?: boolean;
 }>();
 const emit = defineEmits<{
   /** Its keywords changed. */
@@ -138,6 +142,46 @@ const rename = async () => {
   }
 };
 
+// Old names: each one nothing uses can go. Only offered when the usages
+// are known and complete; Spook checks again itself before it removes.
+const oldNames = computed(() =>
+  (props.icon.aliases ?? []).map((alias) => {
+    const icon = `${LOCAL_PREFIX}:${alias}`;
+    return {
+      alias,
+      icon,
+      used: props.usages ? usagesOfOldName(props.usages, icon).length : 0,
+    };
+  }),
+);
+const canRemoveOldNames = computed(
+  () => props.usages !== undefined && !props.usagesUnsure,
+);
+
+// Kept after the question closes, so its title does not change on the way out.
+const removingOldName = ref("");
+const removeOldNameOpen = ref(false);
+
+const askRemoveOldName = (alias: string) => {
+  removingOldName.value = alias;
+  removeOldNameOpen.value = true;
+};
+
+const removeOldName = async () => {
+  removeOldNameOpen.value = false;
+  const alias = removingOldName.value;
+  if (await change({ remove_aliases: [alias] })) {
+    toast.add({
+      color: "success",
+      icon: "i-mdi-check",
+      title: t("icons_page.mine.old_name_removed", {
+        icon: `${LOCAL_PREFIX}:${alias}`,
+      }),
+    });
+    emit("changed");
+  }
+};
+
 // Delete: only after a question that says what happens.
 const confirmOpen = ref(false);
 const remove = async () => {
@@ -201,18 +245,50 @@ const remove = async () => {
         {{ t("icons_page.mine.old_names") }}
       </h3>
       <ul class="flex flex-wrap gap-1.5">
-        <li v-for="alias in icon.aliases" :key="alias">
+        <li
+          v-for="oldName in oldNames"
+          :key="oldName.alias"
+          class="flex items-center gap-1"
+          :data-old-name="oldName.alias"
+        >
           <UBadge
             color="neutral"
             variant="outline"
             size="md"
             class="font-mono"
-            :label="`${LOCAL_PREFIX}:${alias}`"
+            :label="oldName.icon"
+          />
+          <span
+            v-if="oldName.used"
+            class="text-[13px] text-muted"
+            data-old-name-used
+          >
+            {{ t("icons_page.mine.old_name_used", { count: oldName.used }) }}
+          </span>
+          <UButton
+            v-else-if="canRemoveOldNames"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            icon="i-mdi-close"
+            :aria-label="
+              t('icons_page.mine.old_name_remove', { icon: oldName.icon })
+            "
+            :disabled="busy"
+            data-old-name-remove
+            @click="askRemoveOldName(oldName.alias)"
           />
         </li>
       </ul>
       <p class="mt-1.5 text-[13px]/snug text-muted">
         {{ t("icons_page.mine.old_names_help") }}
+      </p>
+      <p
+        v-if="usagesUnsure"
+        class="mt-1.5 text-[13px]/snug text-muted"
+        data-old-names-unsure
+      >
+        {{ t("icons_page.mine.old_names_unsure") }}
       </p>
     </section>
 
@@ -302,6 +378,37 @@ const remove = async () => {
     </div>
 
     <!-- Over the detail it opens from, which sits over the panel's bar. -->
+    <UModal
+      v-model:open="removeOldNameOpen"
+      :ui="{ overlay: 'z-30', content: 'z-30' }"
+      :title="
+        t('icons_page.mine.old_name_remove_title', {
+          icon: `${LOCAL_PREFIX}:${removingOldName}`,
+        })
+      "
+      :description="
+        t('icons_page.mine.old_name_remove_text', {
+          icon: `${LOCAL_PREFIX}:${removingOldName}`,
+        })
+      "
+    >
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            data-cancel
+            @click="removeOldNameOpen = false"
+          >
+            {{ t("icons_page.mine.cancel") }}
+          </UButton>
+          <UButton color="error" data-go-remove-old-name @click="removeOldName">
+            {{ t("icons_page.mine.remove") }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
+
     <UModal
       v-model:open="confirmOpen"
       :ui="{ overlay: 'z-30', content: 'z-30' }"

@@ -11,7 +11,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 from ....xray import async_get_xray
-from ....xray_links import async_get_links
+from ....xray_links import async_get_links, async_read_links
 from ....xray_links.behind import (
     carries,
     crossing,
@@ -188,12 +188,13 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Read the links, and line up the weakest routes."""
-        if (readers := async_get_links(hass)) is None:
+        if async_get_links(hass) is None:
             return error("Spook is not loaded right now.")
 
         limit: int = args["limit"]
         model = await async_get_xray(hass).async_index()
-        found = await readers.async_read(args.get("protocol"))
+        if (found := await async_read_links(hass, args.get("protocol"))) is None:
+            return error("Spook is not loaded right now.")
 
         weak = _weakest(found.links)
         weak_signals = sorted(

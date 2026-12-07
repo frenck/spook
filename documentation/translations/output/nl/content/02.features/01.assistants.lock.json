@@ -16,38 +16,37 @@
     },
     {
       "id": "intro",
-      "hash": "0a8b8a222aa73f76",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "60a5faaa899b92a1",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "Assist",
         "AI agent": "AI-agent",
         "automation": "automatisering",
-        "repair": "reparatie",
-        "user": "gebruiker"
+        "device": "apparaat",
+        "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "ab5440566e4351ed",
-      "source": "c61d4093622e5871",
+      "hash": "bcb3064544201253",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "Assist",
         "AI agent": "AI-agent",
         "automation": "automatisering",
+        "device": "apparaat",
         "issue": "probleem",
         "repair": "reparatie",
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
-      "hash": "37bffd6922e950d3",
-      "source": "0a9fa17de2298565",
+      "hash": "8fbb635ffc49a767",
+      "source": "939062e7a2cec7c9",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -82,8 +81,8 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "notes",
@@ -98,8 +97,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "8659fc3b2cd01d0a",
-      "source": "3b125f625a4df98f",
+      "hash": "2cd16855384bae87",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "ruimte",
         "attribute": "attribuut",
@@ -114,13 +113,14 @@
         "integration": "integratie",
         "issue": "probleem",
         "label": "label",
+        "repair": "reparatie",
         "scene": "scène",
         "script": "script",
         "state": "status",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

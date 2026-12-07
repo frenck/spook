@@ -16,38 +16,37 @@
     },
     {
       "id": "intro",
-      "hash": "828059071b72d417",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "ca103493443c626e",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "Assist",
         "AI agent": "agente de IA",
         "automation": "automação",
-        "repair": "reparo",
-        "user": "usuário"
+        "device": "dispositivo",
+        "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "9f165d4d3ae0c77f",
-      "source": "c61d4093622e5871",
+      "hash": "fcdaaf41088bcdc2",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "Assist",
         "AI agent": "agente de IA",
         "automation": "automação",
+        "device": "dispositivo",
         "issue": "problema",
         "repair": "reparo",
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
-      "hash": "135b99f89281ed3d",
-      "source": "0a9fa17de2298565",
+      "hash": "fe972978da54609d",
+      "source": "939062e7a2cec7c9",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -83,8 +82,8 @@
         "trigger": "gatilho",
         "by hand": "à mão"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "notes",
@@ -99,8 +98,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "3e9e40ff1ee6788a",
-      "source": "3b125f625a4df98f",
+      "hash": "430a6c27d02b6c5a",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -115,13 +114,14 @@
         "integration": "integração",
         "issue": "problema",
         "label": "etiqueta",
+        "repair": "reparo",
         "scene": "cena",
         "script": "script",
         "state": "estado",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

@@ -41,12 +41,15 @@ const rows = computed(() =>
     name: protocolName(summary.protocol, t),
     age: ageSentence(summary.measured, language.value, now.value, t),
     // Strength in words: weak ones counted, never "fine" without a reading.
+    // A cable has no strength: nothing to count, and nothing missing.
     tail:
-      summary.weak > 0
-        ? t("xray.connections.side.weak", { count: summary.weak })
-        : summary.rated === 0
-          ? t("xray.focus.route.strength.unknown")
-          : t("xray.connections.side.none_weak"),
+      summary.protocol === "wired"
+        ? t("xray.focus.route.strength.cable")
+        : summary.weak > 0
+          ? t("xray.connections.side.weak", { count: summary.weak })
+          : summary.rated === 0
+            ? t("xray.focus.route.strength.unknown")
+            : t("xray.connections.side.none_weak"),
   })),
 );
 

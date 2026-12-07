@@ -369,8 +369,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "b567be2077f24bdc",
-      "source": "df5c8e49e54a138f",
+      "hash": "98876959dd9f286d",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "添加动作",
         "Input select: Sort options 👻": "输入选择表: 排序选项 👻",
@@ -400,8 +400,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "2740f5330e3c252d",
-      "source": "be2dbf39523be45a",
+      "hash": "7e1e10a3c9ce0d14",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "自动化",
         "helper": "辅助元素",

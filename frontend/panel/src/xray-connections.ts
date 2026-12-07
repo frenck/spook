@@ -29,6 +29,7 @@ export const PROTOCOLS = [
   "bluetooth",
   "io_homecontrol",
   "wifi",
+  "wired",
 ] as const;
 
 export type Protocol = (typeof PROTOCOLS)[number];

@@ -230,8 +230,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "5119b2315e6c3880",
-      "source": "df5c8e49e54a138f",
+      "hash": "3403f061dc94a0b8",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input select: Sort options 👻": "Invoer selecteren: Opties sorteren 👻",
@@ -248,8 +248,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "520941c8f8e8d612",
-      "source": "be2dbf39523be45a",
+      "hash": "a979918487b9b01f",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "automatisering",
         "helper": "helper",

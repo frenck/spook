@@ -374,8 +374,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "4aaabf4eae200ee6",
-      "source": "df5c8e49e54a138f",
+      "hash": "0f63bce67ffab508",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Sort options 👻": "Input selezione: Ordina le opzioni 👻",
@@ -406,16 +406,15 @@
     },
     {
       "id": "use-cases",
-      "hash": "48fd4a0023bc5ff1",
-      "source": "be2dbf39523be45a",
+      "hash": "036b1399f204b30d",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "automazione",
         "helper": "aiutante",
         "restart": "riavviare",
         "scene": "scena",
         "script": "script",
-        "use cases": "casi d'uso",
-        "made in the UI": "creato nell'interfaccia"
+        "use cases": "casi d'uso"
       },
       "model": "manual",
       "date": "2026-12-07"

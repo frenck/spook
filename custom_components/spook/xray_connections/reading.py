@@ -36,6 +36,7 @@ PROTOCOLS: Final = (
     "bluetooth",
     "io_homecontrol",
     "wifi",
+    "wired",
 )
 
 HUB: Final = "hub"
@@ -50,6 +51,8 @@ _BOX_SOURCES: Final = frozenset({"overkiz"})
 # Integrations that are a network themselves: all their devices talk over
 # it. MQTT carries more than Zigbee2MQTT, Matter talks Thread and Wi-Fi.
 _ONE_NETWORK_INTEGRATIONS: Final = frozenset({"zha", "zwave_js"})
+# Wi-Fi and a cable are the home's own network: a device on one is on it.
+_ON_THIS_NETWORK: Final = frozenset({"wifi", "wired"})
 
 # Weakest first. `_RANK` in the weak links tool.
 _RANK: Final = {"none": 0, "weak": 1}
@@ -180,10 +183,63 @@ def weaker(one: str | None, other: str | None) -> str | None:
     )
 
 
-def _way_in_strength(readings: list[str | None]) -> str | None:
+def _way_in_reading(readings: list[dict[str, Any]]) -> dict[str, Any]:
     """Return the weakest of a device's ways in."""
     # The first of the weakest.
-    return min(readings, key=lambda reading: _WAY_IN_ORDER.get(reading or "unknown", 0))
+    return min(
+        readings,
+        key=lambda reading: _WAY_IN_ORDER.get(reading["strength"] or "unknown", 0),
+    )
+
+
+def _reading_key(reading: dict[str, Any]) -> str:
+    """Return a link or a signal the way the weak list keys it."""
+    if "from_node" in reading:
+        return pair_of(reading)
+    return f"signal:{reading['entry_id']}:{reading['node']}"
+
+
+def _stale_wifi(
+    links: list[dict[str, Any]], signals: list[dict[str, Any]], drawn_of: Any
+) -> set[str]:
+    """Return the Wi-Fi readings another, later one of the same device replaces.
+
+    Two integrations can say how well one device hears Wi-Fi, like Matter
+    from the device and UniFi from its access point. That is one way in,
+    heard at two moments: the later one is how it is now.
+    """
+    heard: dict[str, list[dict[str, Any]]] = {}
+    for link in links:
+        own = link.get("route_for") is None or link["route_for"] == link["from_node"]
+        if link["uses"] and own and (device_id := drawn_of(link["from"])):
+            heard.setdefault(device_id, []).append(link)
+    for signal in signals:
+        if (device_id := drawn_of(signal["device"])) is not None:
+            heard.setdefault(device_id, []).append(signal)
+
+    # Of one moment, the reading measured then wins: the other is that old
+    # at least, so maybe older.
+    def when(reading: dict[str, Any]) -> tuple[float, bool]:
+        at = reading["measured"]["at"]
+        parsed = _parse(at) if at is not None else None
+        moment = parsed.timestamp() if parsed is not None else float("-inf")
+        return (moment, reading["measured"]["exact"] is True)
+
+    stale: set[str] = set()
+    for readings in heard.values():
+        wifi = [
+            reading
+            for reading in readings
+            if reading["protocol"] == "wifi" and reading["strength"] is not None
+        ]
+        if len(wifi) <= 1:
+            continue
+        # The first of the freshest, in the order of the readings.
+        freshest = max(wifi, key=when)
+        stale.update(
+            _reading_key(reading) for reading in wifi if reading is not freshest
+        )
+    return stale
 
 
 def _weak_rank(link: dict[str, Any]) -> tuple[int, int, float, str]:
@@ -377,12 +433,17 @@ def read(  # noqa: C901, PLR0912, PLR0915
         to = drawn_of(link["to"])
         if link["uses"] and to is not None and to != drawn_of(link["from"]):
             passes_on.add(to)
-            passes_on_in.add((link["protocol"], to))
+            # By entry, not protocol: an entry is one network, and an access
+            # point passes its clients on over Wi-Fi but hangs on a cable.
+            passes_on_in.add((link["entry_id"], to))
 
     # Per device, everything that says how it reaches Home Assistant.
     own_ways: dict[str, list[dict[str, Any]]] = {}
     tries: dict[str, list[dict[str, Any]]] = {}
     mentioned: dict[str, list[str]] = {}
+    # The networks a device says something on itself: a link from it, or a
+    # signal of it. A link to it is what another one says.
+    speaks: dict[str, set[str]] = {}
     # Who sleeps, whatever the link says it with: a Thread child whose
     # parent has no device only has a link that hears it.
     sleepers: set[str] = set()
@@ -400,6 +461,8 @@ def read(  # noqa: C901, PLR0912, PLR0915
         mention(drawn_of(link["to"]), link["protocol"])
         if source is None:
             continue
+
+        speaks.setdefault(source, set()).add(link["protocol"])
         # A hop of another node's own route says nothing of this one's way in.
         own = link.get("route_for") is None or link["route_for"] == link["from_node"]
         if link["sleeps"] and own:
@@ -415,6 +478,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
         mention(device_id, signal["protocol"])
         if device_id is not None:
             signals_of.setdefault(device_id, []).append(signal)
+            speaks.setdefault(device_id, set()).add(signal["protocol"])
 
     # The network of each integration read, for a device nothing else names.
     protocol_of_integration: dict[str, str] = {}
@@ -485,11 +549,83 @@ def read(  # noqa: C901, PLR0912, PLR0915
             current = drawn_of(part_of) or part_of
         return current if says_something(current) else device_id
 
-    # Where a network ends at Home Assistant: a coordinator, a controller.
-    # Only there does a device behind it talk over the same network.
-    home_ends = {
-        end for link in links if link["to_home"] and (end := drawn_of(link["to"]))
+    stale = _stale_wifi(links, signals, drawn_of)
+
+    # How Home Assistant reaches a device on its own, per drawn device: one
+    # twin reached without a cloud service is a way without one.
+    reached: dict[str, set[str]] = {}
+    for device_id, how in answer.get("reached_over", {}).items():
+        if (drawn_id := drawn_of(device_id)) is not None:
+            reached.setdefault(drawn_id, set()).add(how)
+    # Something says it has an address on this network, any twin of it.
+    addressed = {
+        drawn_id
+        for device_id in answer.get("on_network", [])
+        if (drawn_id := drawn_of(device_id)) is not None
     }
+
+    # Clients of an access point or switch Home Assistant has no device for:
+    # only a count, never who.
+    without_device: dict[str, int] = {}
+    for unnamed in answer.get("unnamed", []):
+        if (drawn_id := drawn_of(unnamed["device"])) is not None:
+            without_device[drawn_id] = (
+                without_device.get(drawn_id, 0) + unnamed["count"]
+            )
+
+    def reached_over(device_id: str) -> str | None:
+        how = reached.get(device_id, set())
+        if "local" in how:
+            return "local"
+        return "cloud" if "cloud" in how else None
+
+    def on_network(device_id: str, radio: str, way: str) -> bool | None:
+        # On Wi-Fi or a cable of this network is on it. A part goes the way
+        # of the device it is in. Nothing said is no answer, never false.
+        if (radio == device_id and way in _ON_THIS_NETWORK) or device_id in addressed:
+            return True
+        return None
+
+    # Where a network ends at Home Assistant: a coordinator, a controller,
+    # and which networks end there. Only there does a device behind it talk
+    # over the same network. Not Bluetooth: a proxy hears, it ends nothing.
+    networks_ending_at: dict[str, set[str]] = {}
+    for link in links:
+        if (
+            link["to_home"]
+            and link["protocol"] != "bluetooth"
+            and (end := drawn_of(link["to"]))
+        ):
+            networks_ending_at.setdefault(end, set()).add(link["protocol"])
+
+    def handed_on(hub_id: str) -> str | None:
+        """Return the network a device behind this hub talks over, if known.
+
+        A hub can be on one network and end another, like a Zigbee device
+        that is a Z-Wave controller: what hangs off it is on the one that
+        ends there. Two others end there, and nobody knows which.
+        """
+        ending = networks_ending_at.get(hub_id)
+        if not ending:
+            return None
+
+        # Its own network from what it says itself, never from the networks
+        # that end at it: those all name it.
+        own = speaks.get(hub_id)
+        if own is None:
+            row = rows.get(hub_id)
+            integration = row["integration"] if row else None
+            by_integration = protocol_of_integration.get(integration or "")
+            own = {by_integration} if by_integration else set()
+
+        own_ending = own & ending
+        if len(own_ending) == 1:
+            return next(iter(own_ending))
+
+        if not own_ending and len(ending) == 1:
+            return next(iter(ending))
+
+        return None
 
     devices: dict[str, dict[str, Any]] = {}
     for device_id in drawn:
@@ -510,16 +646,25 @@ def read(  # noqa: C901, PLR0912, PLR0915
             for signal in signals_of.get(radio, [])
             if node_key(signal["entry_id"], signal["node"]) not in arrived
         ]
-        readings = [*ways, *tried, *alone]
+        readings = [
+            reading
+            for reading in (*ways, *tried, *alone)
+            if _reading_key(reading) not in stale
+        ]
 
         strength: str | None = None
+        strength_source: str | None = None
         measured: dict[str, Any] | None = None
         # A try that did not get there is none, whatever its hops say.
         if tried:
             strength = "none"
+            strength_source = tried[0]["source"]
             measured = oldest_of(tried if not ways else readings)
         elif readings:
-            strength = _way_in_strength([reading["strength"] for reading in readings])
+            weakest_reading = _way_in_reading(readings)
+            strength = weakest_reading["strength"]
+            if strength is not None:
+                strength_source = weakest_reading["source"]
             measured = oldest_of(readings)
 
         way = protocol or UNREAD
@@ -527,7 +672,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
         hub_row = hub_of.get(device_id)
         if protocol is None and hub_row:
             hub_id = drawn_of(hub_row) or hub_row
-            hub_protocol = protocol_of(hub_id) if hub_id in home_ends else None
+            hub_protocol = handed_on(hub_id)
             if hub_protocol:
                 # Its hub is where a network read ends, which says nothing of it.
                 way = hub_protocol
@@ -542,10 +687,14 @@ def read(  # noqa: C901, PLR0912, PLR0915
             "hub": hub,
             "passes_on": device_id in passes_on,
             "strength": strength,
+            "strength_source": strength_source,
             "measured": measured,
             "tried": bool(tried),
             "sleeps": radio in sleepers,
             "says": says_of(alone),
+            "reached_over": reached_over(device_id),
+            "on_network": on_network(device_id, radio, way),
+            "clients_without_device": without_device.get(device_id, 0),
             # Only by the network it is drawn on: a Bluetooth number says
             # nothing of how well Zigbee hears it.
             "heard": any(
@@ -567,7 +716,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
             continue
         if (
             source == to
-            or (link["protocol"], source) not in passes_on_in
+            or (link["entry_id"], source) not in passes_on_in
             # A device the picture does not draw, like a service: no end.
             or (to is None and link["to"] is not None)
         ):
@@ -762,6 +911,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
             name_of=name_of,
             areas=areas,
             title_of=title_of,
+            stale=stale,
         ),
         oldest=oldest,
         nothing=nothing,
@@ -786,12 +936,13 @@ def _weak_ways(  # noqa: C901, PLR0913
     name_of: Any,
     areas: dict[str, str],
     title_of: Any,
+    stale: set[str],
 ) -> list[dict[str, Any]]:
     """Return the weak ways in, weakest first.
 
     A weak hop once, for the device whose hop it is; a try that did not get
     there for the device it was for; a signal that arrived weak, for a
-    network that says no more.
+    network that says no more. Never a Wi-Fi reading a later one replaces.
     """
     # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals
     ways: list[tuple[int, dict[str, Any]]] = []
@@ -834,7 +985,7 @@ def _weak_ways(  # noqa: C901, PLR0913
         broke_at[owner] = known_at if known_at is not None else at
 
     for link in weakest(links):
-        if link["known_from"] == "tried":
+        if link["known_from"] == "tried" or pair_of(link) in stale:
             continue
         source = drawn_of(link["from"])
         via: str | None = None
@@ -918,7 +1069,11 @@ def _weak_ways(  # noqa: C901, PLR0913
     }
     for signal in weak_signals:
         device_id = drawn_of(signal["device"])
-        if device_id is None or node_key(signal["entry_id"], signal["node"]) in routed:
+        if (
+            device_id is None
+            or node_key(signal["entry_id"], signal["node"]) in routed
+            or _reading_key(signal) in stale
+        ):
             continue
         status = signal.get("status")
         box = is_box_signal(signal)

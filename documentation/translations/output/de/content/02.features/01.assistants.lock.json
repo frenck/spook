@@ -16,38 +16,37 @@
     },
     {
       "id": "intro",
-      "hash": "eca01998ce3d0349",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "633630bcaed6a3e3",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "Assist",
         "AI agent": "KI-Agent",
         "automation": "Automation",
-        "repair": "Reparatur",
-        "user": "Benutzer"
+        "device": "Gerät",
+        "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "d9a16309c449a4b5",
-      "source": "c61d4093622e5871",
+      "hash": "c3b95180a9d10e0c",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "Assist",
         "AI agent": "KI-Agent",
         "automation": "Automation",
+        "device": "Gerät",
         "issue": "Problem",
         "repair": "Reparatur",
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
-      "hash": "bf71c858f9541c9d",
-      "source": "0a9fa17de2298565",
+      "hash": "90f8cadd034546e0",
+      "source": "939062e7a2cec7c9",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -81,8 +80,8 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "notes",
@@ -97,8 +96,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "b800a007f4f6b655",
-      "source": "3b125f625a4df98f",
+      "hash": "4445c797dbd6ca55",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "Bereich",
         "attribute": "Attribut",
@@ -113,13 +112,14 @@
         "integration": "Integration",
         "issue": "Problem",
         "label": "Label",
+        "repair": "Reparatur",
         "scene": "Szene",
         "script": "Skript",
         "state": "Zustand",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

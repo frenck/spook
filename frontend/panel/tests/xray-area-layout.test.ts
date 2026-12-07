@@ -277,6 +277,54 @@ describe("the tiles", () => {
     expect(tv?.twins).toEqual([]);
   });
 
+  it("reads a switched off leader by what its twin does, as the whole home does", () => {
+    // The leader is disabled, its twin is not reachable: the thing is not
+    // reachable, on this page and on the whole home alike.
+    const answer = areaAnswer({
+      devices: [
+        areaDevice("plug", {
+          name: "Plug",
+          state: "disabled",
+          same_as: ["plug-router"],
+        }),
+        areaDevice("plug-router", {
+          name: "Plug",
+          state: "unavailable",
+          same_as: ["plug"],
+          twin_of: "plug",
+        }),
+      ],
+    });
+    const room = readRoom(answer, xrayOverview({ devices: answer.devices }));
+    expect(room.tileOf.get("plug")?.mark).toBe("unreachable");
+  });
+
+  it("reads a switched off leader by its twin in another room", () => {
+    const answer = areaAnswer({
+      devices: [
+        areaDevice("plug", {
+          name: "Plug",
+          state: "disabled",
+          same_as: ["plug-router"],
+        }),
+      ],
+    });
+    const room = readRoom(
+      answer,
+      xrayOverview({
+        devices: [
+          answer.devices[0]!,
+          areaDevice("plug-router", {
+            name: "Plug",
+            same_as: ["plug"],
+            twin_of: "plug",
+          }),
+        ],
+      }),
+    );
+    expect(room.tileOf.get("plug")?.mark).toBe("device");
+  });
+
   it("draws a thing as a hub when one of its twins here is the hub", () => {
     // The twin that is not the hub stands for the thing.
     const room = readRoom(

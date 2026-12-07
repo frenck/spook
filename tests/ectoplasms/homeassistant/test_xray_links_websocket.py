@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.config_entries import ConfigEntryState
@@ -10,6 +11,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.spook import xray_links
+from custom_components.spook.xray import DATA_XRAY
 from custom_components.spook.xray_links.link import (
     KNOWN_HEARING,
     KNOWN_ROUTE_TABLE,
@@ -44,6 +46,7 @@ if TYPE_CHECKING:
 
 LINKS = "spook/xray/links"
 FOCUS = "spook/xray/focus"
+CONNECTIONS = "spook/xray/connections"
 
 
 @pytest.fixture(name="set_up_spook")
@@ -70,6 +73,7 @@ def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
             "scanner",
             "tried",
             "joining",
+            "slow",
             "overkiz",
         ):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
@@ -124,6 +128,7 @@ async def test_the_links_of_the_home(
         "from_name",
         "to_name",
         "route_for",
+        "port",
         "behind",
     }
     # Who leans on a route: its own device first, then by name. A link two
@@ -153,7 +158,12 @@ async def test_the_links_of_the_home(
     assert [signal["device"] for signal in result["signals"]] == [house.sensor]
 
     response = await _call(client, type=LINKS, protocol="zwave")
-    assert response["result"] == {"links": [], "signals": [], "sources": []}
+    assert response["result"] == {
+        "links": [],
+        "signals": [],
+        "sources": [],
+        "unnamed": [],
+    }
 
     response = await _call(client, type=LINKS, protocol="smoke signals")
     assert not response["success"]
@@ -690,3 +700,56 @@ async def test_a_box_and_what_only_listens(
     assert response["success"], response
     assert response["result"]["listen_only"] is False
     assert [signal["strength"] for signal in response["result"]["signals"]] == ["weak"]
+
+
+@pytest.mark.parametrize("command", [LINKS, CONNECTIONS])
+async def test_a_read_spook_unloads_during_starts_no_model(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+) -> None:
+    """Test Spook going while a network is read leaves nothing running.
+
+    Like Matter, whose read waits on its server. The answer says Spook is
+    not loaded, so a page offers to try again. No model of the home starts
+    after it, following the registries with nobody left to stop it.
+    """
+    reading = asyncio.Event()
+    go_on = asyncio.Event()
+    # Set once the page asks: reads before that, at the start, wait for nothing.
+    asked: list[bool] = []
+
+    class Slow(LinkReader):
+        """A network whose read waits, the way Matter's does."""
+
+        domain = "slow"
+        protocol = "thread"
+
+        @override
+        async def async_read(self) -> Found:
+            """Wait to be let go, once the page asks."""
+            if asked:
+                reading.set()
+                await go_on.wait()
+            return Found()
+
+    monkeypatch.setitem(xray_links.READERS, "slow", Slow)
+    _loaded(hass, "slow", "Matter")
+    entry = await set_up_spook()
+    client = await hass_ws_client(hass)
+    asked.append(True)
+
+    await client.send_json_auto_id({"type": command})
+    await reading.wait()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert DATA_XRAY not in hass.data
+
+    go_on.set()
+    response = await client.receive_json()
+    await hass.async_block_till_done()
+
+    assert not response["success"]
+    assert response["error"]["code"] == "not_loaded"
+    assert DATA_XRAY not in hass.data

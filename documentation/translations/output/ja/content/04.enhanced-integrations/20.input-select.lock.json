@@ -370,8 +370,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "1a9e54a31eda436d",
-      "source": "df5c8e49e54a138f",
+      "hash": "ce74e19157a45804",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Sort options 👻": "選択肢入力: オプションを並べ替え 👻",
@@ -401,8 +401,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "264de99e62e53da0",
-      "source": "be2dbf39523be45a",
+      "hash": "aefff0a406430c9c",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "オートメーション",
         "helper": "ヘルパー",

@@ -136,8 +136,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `usages` in `changed` says who uses what may have changed: an
         automation, script, scene, group, helper or dashboard, or what an
         area, floor or label reaches. It names no areas: ask
-        `spook/xray/impact` and `spook/xray/usage_counts` again. Only once
-        one of those was asked since Spook started.
+        `spook/xray/impact`, `spook/xray/usage_counts` and
+        `spook/xray/problems` again, a repair can sit by what an automation
+        names. Only once one of those was asked since Spook started.
 
         `energy` in `changed` says what measures power and energy, or how
         the energy settings count it, may have changed: the energy settings
@@ -146,6 +147,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `spook/xray/energy`, `spook/xray/energy_today` and
         `spook/xray/always_on` again. Only once one of those was asked since
         Spook started. Never for a value that changed: that is a state.
+
+        `problems` in `changed` says a repair came, went or was ignored.
+        It names no areas: ask `spook/xray/problems` again. A device that
+        became reachable or not, or a battery, is `states`, as always. A
+        repair that moved with what its automation names is `usages`.
 
         When Spook unloads, a last event holds `not_loaded` and the
         subscription ends: subscribe again once it is back.

@@ -230,8 +230,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "1e73f96591a7aa05",
-      "source": "df5c8e49e54a138f",
+      "hash": "26ff154c192ba752",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input select: Sort options 👻": "Auswahl-Eingabe: Optionen sortieren 👻",
@@ -248,8 +248,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "9225f3c670dc1281",
-      "source": "be2dbf39523be45a",
+      "hash": "65db55240014ebe4",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "Automation",
         "helper": "Helfer",

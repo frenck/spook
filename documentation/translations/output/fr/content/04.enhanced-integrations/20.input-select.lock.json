@@ -368,8 +368,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "778734049cefee53",
-      "source": "df5c8e49e54a138f",
+      "hash": "301d02a5c0de095d",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input select: Sort options 👻": "Liste déroulante: Trier les options 👻",
@@ -399,8 +399,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "ced1ba1c62e47c13",
-      "source": "be2dbf39523be45a",
+      "hash": "f55a017c5974c1c8",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "automatisation",
         "helper": "entrée",

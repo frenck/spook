@@ -61,6 +61,7 @@ from custom_components.spook.happiness.lasts import (
 from custom_components.spook.happiness.readings import CheckState, Reading
 from custom_components.spook.happiness.sources.batteries import (
     LOW_BATTERIES,
+    async_devices_on_battery,
     async_read_batteries,
 )
 from custom_components.spook.settings import (
@@ -404,6 +405,34 @@ async def test_only_a_rechargeable_is_nothing_to_look_at(
     _level(hass, _device(hass, entry, "phone"), "5", platform="mobile_app")
 
     assert _read(hass, Lasts(hass)) == NOTHING_TO_LOOK_AT
+
+
+async def test_on_battery_counts_what_charges_too(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """Test which devices run on a battery, for X-ray's Problems.
+
+    A phone too, though it is never judged. Like the low check, a disabled
+    battery sensor says nothing, and a disabled charging sensor still says
+    what the device is.
+    """
+    phone = _device(hass, entry, "phone")
+    _level(hass, phone, "5", platform="mobile_app")
+    charges = _device(hass, entry, "charges")
+    _entity(
+        hass,
+        charges,
+        Platform.BINARY_SENSOR,
+        "charges-charging",
+        None,
+        device_class="battery_charging",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    sensor_off = _device(hass, entry, "sensor-off")
+    _level(hass, sensor_off, "5", disabled_by=er.RegistryEntryDisabler.USER)
+    _device(hass, entry, "plug")
+
+    assert async_devices_on_battery(hass) == {phone, charges}
 
 
 @pytest.mark.parametrize("state", [STATE_UNAVAILABLE, STATE_UNKNOWN, "empty"])

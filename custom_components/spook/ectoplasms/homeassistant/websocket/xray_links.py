@@ -8,7 +8,7 @@ import voluptuous as vol
 
 from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 from ....xray import async_get_xray
-from ....xray_links import async_get_links
+from ....xray_links import async_read_links
 from ....xray_links.behind import links_answer
 from ....xray_links.link import PROTOCOLS
 
@@ -51,8 +51,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         it itself. Null where each node has one next hop for all.
         `known_from` says how the network knows: `route_table`, `child`,
         `hearing`, worked out from who hears whom: for a route, the likely
-        one, or `tried`, a link a message was tried over and did not arrive
-        by: with strength `none`, it broke there.
+        one, `tried`, a link a message was tried over and did not arrive
+        by: with strength `none`, it broke there, or `client_table`, an
+        access point or switch that says `from` is on it now. Nothing on
+        Wi-Fi or a cable is `to_home`: Home Assistant is on that network
+        itself. `port`: the port of a switch a cable is in, null otherwise.
         How well in `strength`, a word, and `value` in `unit`. `heard_by`
         says which end measured it. `measured` says when: `at` and whether
         it is `exact`, at least that old when not, `at` null when nobody
@@ -68,11 +71,15 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `sources`: every network set up, and its `problem` when it could not
         be read, null when it was.
 
+        `unnamed`: per access point or switch, how many clients it has that
+        Home Assistant has no device for. Only the count: nothing else of
+        them is said.
+
         Ask again on a tick of `spook/xray/subscribe` that says `links` or
         `devices`: `behind` names devices, twins once, in the order of
         their names.
         """
-        if (links := async_get_links(hass)) is None:
+        if (found := await async_read_links(hass, msg.get("protocol"))) is None:
             connection.send_error(
                 msg["id"], ERR_NOT_LOADED, "Spook is not loaded right now."
             )
@@ -80,6 +87,5 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         # The model after the links: a device that joined while a network
         # was read is on its own link.
-        found = await links.async_read(msg.get("protocol"))
         model = await async_get_xray(hass).async_index()
         connection.send_result(msg["id"], links_answer(model, found))

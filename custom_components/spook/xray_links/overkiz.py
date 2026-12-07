@@ -31,7 +31,8 @@ no signal. The same for a coordinator whose last update failed: it keeps
 the last word of every device too, and says nothing about that either.
 
 Nothing here asks the box anything. It reads what Home Assistant's Overkiz
-integration already holds, and hears when its coordinator has news.
+integration already holds, and looks again every so often. Never a
+listener of its coordinator: the first one starts its polling.
 """
 
 from __future__ import annotations
@@ -57,6 +58,7 @@ from .link import (
     LinkReader,
     Signal,
 )
+from .router import look_again
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -116,7 +118,7 @@ class OverkizLinks(LinkReader):
     protocol = PROTOCOL_IO_HOMECONTROL
     gives = (PROTOCOL_IO_HOMECONTROL, PROTOCOL_ZIGBEE)
 
-    _stop_listening: Callable[[], None] | None = None
+    _stop_looking: Callable[[], None] | None = None
 
     def _coordinator(self) -> Any:
         """Return the coordinator that holds every device of the box.
@@ -147,21 +149,22 @@ class OverkizLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Hear when the coordinator has news. Asks the box for none."""
-        self._stop_listening = self._coordinator().async_add_listener(self._async_heard)
+        """Look again every so often: a device may have another word.
+
+        Never a listener of its coordinator: the first one starts its
+        polling, and that asks the box. It sends no signal when it polled.
+        """
+        self._stop_looking = look_again(
+            self.hass, self.changed, f"Spook X-ray Overkiz links of {self.entry.title}"
+        )
 
     @override
     @callback
     def async_stop(self) -> None:
-        """Stop listening."""
-        if self._stop_listening is not None:
-            self._stop_listening()
-            self._stop_listening = None
-
-    @callback
-    def _async_heard(self) -> None:
-        """Compare again: a device may have another word, or its box went."""
-        self.changed()
+        """Stop looking."""
+        if self._stop_looking is not None:
+            self._stop_looking()
+            self._stop_looking = None
 
     @override
     async def async_read(self) -> Found:  # pylint: disable=too-many-locals

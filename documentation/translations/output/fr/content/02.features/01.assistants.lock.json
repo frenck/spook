@@ -16,41 +16,40 @@
     },
     {
       "id": "intro",
-      "hash": "e90182d786f1f01b",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "b85bd9b99c149a49",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "Assist",
         "AI agent": "agent IA",
         "automation": "automatisation",
+        "device": "appareil",
         "repair": "correction",
-        "user": "utilisateur",
-        "tools": "outils",
-        "float": "nombre décimal"
-      },
-      "model": "manual",
-      "date": "2026-12-05"
-    },
-    {
-      "id": "using-them",
-      "hash": "b93d844700dff1fc",
-      "source": "c61d4093622e5871",
-      "glossary": {
-        "Home Assistant": "Home Assistant",
-        "Assist": "Assist",
-        "AI agent": "agent IA",
-        "automation": "automatisation",
-        "issue": "problème",
-        "repair": "correction",
-        "user": "utilisateur",
         "tools": "outils"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
+    },
+    {
+      "id": "using-them",
+      "hash": "2559c6824d10bd01",
+      "source": "5e748032ec74dcb2",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "AI agent": "agent IA",
+        "automation": "automatisation",
+        "device": "appareil",
+        "issue": "problème",
+        "repair": "correction",
+        "user": "utilisateur",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
-      "hash": "dc0d14eee5f0488c",
-      "source": "0a9fa17de2298565",
+      "hash": "117f7c3912b66379",
+      "source": "939062e7a2cec7c9",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -88,8 +87,8 @@
         "list": "liste",
         "number": "nombre"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "notes",
@@ -104,8 +103,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "3dd379a2c38dde67",
-      "source": "3b125f625a4df98f",
+      "hash": "3d768f3e0eede7db",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "pièce",
         "attribute": "attribut",
@@ -120,6 +119,7 @@
         "integration": "intégration",
         "issue": "problème",
         "label": "étiquette",
+        "repair": "correction",
         "scene": "scène",
         "script": "script",
         "state": "état",
@@ -127,7 +127,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

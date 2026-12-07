@@ -16,42 +16,40 @@
     },
     {
       "id": "intro",
-      "hash": "46c2b339c9504c94",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "77c33ad4b7239c33",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "アシスト",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
-        "person": "人",
+        "device": "デバイス",
         "repair": "修復",
-        "user": "ユーザー",
-        "tools": "ツール",
-        "float": "浮動小数点数"
-      },
-      "model": "manual",
-      "date": "2026-12-05"
-    },
-    {
-      "id": "using-them",
-      "hash": "b806f76bf5422145",
-      "source": "c61d4093622e5871",
-      "glossary": {
-        "Home Assistant": "Home Assistant",
-        "Assist": "アシスト",
-        "AI agent": "AIエージェント",
-        "automation": "オートメーション",
-        "issue": "問題",
-        "repair": "修復",
-        "user": "ユーザー",
         "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
+    },
+    {
+      "id": "using-them",
+      "hash": "d9c228b7077f337d",
+      "source": "5e748032ec74dcb2",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "AI agent": "AIエージェント",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "issue": "問題",
+        "repair": "修復",
+        "user": "ユーザー",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
-      "hash": "017b913f4e5d02be",
-      "source": "0a9fa17de2298565",
+      "hash": "c07d393c8df4ff4e",
+      "source": "939062e7a2cec7c9",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -89,8 +87,8 @@
         "optional": "任意",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-07"
     },
     {
       "id": "notes",
@@ -105,8 +103,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "76df20fd493d39df",
-      "source": "3b125f625a4df98f",
+      "hash": "cca46c77745cc5f6",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",
@@ -121,6 +119,7 @@
         "integration": "統合",
         "issue": "問題",
         "label": "ラベル",
+        "repair": "修復",
         "scene": "シーン",
         "script": "スクリプト",
         "state": "状態",
@@ -128,7 +127,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

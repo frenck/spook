@@ -83,7 +83,9 @@ KNOWN_DESCRIPTION = (
     "`known_from` says how the network knows: `route_table` from the "
     "device's own routing table, `child` from the parent that names it as "
     "its child, `hearing` worked out from who hears whom, `tried` a link a "
-    "message was tried over and did not arrive by, never the way in use. A "
+    "message was tried over and did not arrive by, never the way in use, "
+    "`client_table` from a router's list of who is on which access point "
+    "or switch port, as it saw them last. A "
     "route worked "
     "out from hearing is the likely one: say 'probably', like 'probably "
     "straight to the coordinator'. Bluetooth has no mesh: a device is "
@@ -147,7 +149,7 @@ LINK_PROBLEMS: Final = {
 
 #: What a model needs to know about which networks have links at all.
 NETWORKS_DESCRIPTION = (
-    "Spook reads seven networks. Zigbee through Zigbee Home Automation: "
+    "Spook reads these networks. Zigbee through Zigbee Home Automation: "
     "routes. Zigbee through Zigbee2MQTT: only how well each device's last "
     "message arrived, never a route. Zigbee through Philips Hue: only "
     "whether a device reaches the bridge, in the bridge's word. Matter and "
@@ -162,7 +164,27 @@ NETWORKS_DESCRIPTION = (
     "io-homecontrol through Overkiz, like a Somfy TaHoma: the box's word "
     "for the signal between it and each device, never a route, also not "
     "over a repeater; a TaHoma's own Zigbee devices the same way. "
-    "RTS devices of such a box only listen: nothing to hear, by design."
+    "RTS devices of such a box only listen: nothing to hear, by design. "
+    "Wi-Fi and cable (`wired`) through UniFi Network: which access point "
+    "a device is on and how well it hears it, or which switch `port` it "
+    "is plugged in, and what each access point and switch hangs on, up "
+    "to the gateway. Home Assistant is on that network itself, so no "
+    "link of it goes `to_home`: a way in ends at the top of what the "
+    "router says. Clients on it Home Assistant has no device for are "
+    "only counted, never named. An access point or switch Home Assistant "
+    "has no device for has the router's name for it. "
+    "Wi-Fi through TP-Link Omada: which access point a device is on, and "
+    "how well the access point hears it; it never says which devices are "
+    "on a cable, nor what an access point is plugged into. "
+    "Wi-Fi through Mikrotik: which devices are on the router's Wi-Fi, and "
+    "how well; it never says which access point (with CAPsMAN the way "
+    "ends at the router), nor which devices are on a cable. With "
+    '"Force scanning using DHCP" on, a device that moved from the Wi-Fi '
+    "to a cable stays on the Wi-Fi until Home Assistant restarts. "
+    "Wi-Fi and cable through a FRITZ!Box mesh: which FRITZ!, the box or a "
+    "repeater, a device is on, and how well over Wi-Fi; it never says "
+    "what a repeater hangs on, so the way ends at that FRITZ!, named the "
+    "way the mesh names it, without a device."
 )
 
 
@@ -203,6 +225,8 @@ def link_row(model: Model, link: Link) -> JsonObjectType:
         "measured": link.measured.as_dict(),
         "to_home": link.to_home,
         "sleeps": link.sleeps,
+        # Only a cable has a port.
+        **({"port": link.port} if link.port is not None else {}),
     }
 
 
