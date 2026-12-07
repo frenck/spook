@@ -16,22 +16,21 @@
     },
     {
       "id": "intro",
-      "hash": "0a8b8a222aa73f76",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "be0ac4acff9ab574",
+      "source": "724ae1f26340e545",
       "glossary": {
         "Assist": "Assist",
         "AI agent": "AI-agent",
         "automation": "automatisering",
-        "repair": "reparatie",
-        "user": "gebruiker"
+        "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "ab5440566e4351ed",
-      "source": "c61d4093622e5871",
+      "hash": "4c05990ae8fd0f7d",
+      "source": "102e04c92dae78ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
@@ -42,7 +41,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
@@ -98,8 +97,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "8659fc3b2cd01d0a",
-      "source": "3b125f625a4df98f",
+      "hash": "fcdeae447e4fd0bc",
+      "source": "417311f362825c03",
       "glossary": {
         "area": "ruimte",
         "attribute": "attribuut",
@@ -114,13 +113,14 @@
         "integration": "integratie",
         "issue": "probleem",
         "label": "label",
+        "repair": "reparatie",
         "scene": "scène",
         "script": "script",
         "state": "status",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

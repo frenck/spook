@@ -16,22 +16,21 @@
     },
     {
       "id": "intro",
-      "hash": "828059071b72d417",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "229d7deb2045820c",
+      "source": "724ae1f26340e545",
       "glossary": {
         "Assist": "Assist",
         "AI agent": "agente de IA",
         "automation": "automação",
-        "repair": "reparo",
-        "user": "usuário"
+        "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "9f165d4d3ae0c77f",
-      "source": "c61d4093622e5871",
+      "hash": "266e2b4ed1471752",
+      "source": "102e04c92dae78ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
@@ -42,7 +41,7 @@
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
@@ -99,8 +98,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "3e9e40ff1ee6788a",
-      "source": "3b125f625a4df98f",
+      "hash": "fee9b791e86ccd1f",
+      "source": "417311f362825c03",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -115,13 +114,14 @@
         "integration": "integração",
         "issue": "problema",
         "label": "etiqueta",
+        "repair": "reparo",
         "scene": "cena",
         "script": "script",
         "state": "estado",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

@@ -37,6 +37,7 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
     floor_registry as fr,
+    issue_registry as ir,
 )
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.dispatcher import (
@@ -153,6 +154,10 @@ CHANGED_LINKS: Final = "links"
 # What measures power and energy, or how the energy settings count it,
 # changed. Not in the model either: see `xray_energy`.
 CHANGED_ENERGY: Final = "energy"
+
+# A repair came, went, was ignored or changed. Where it sits is read when
+# asked, see `xray_problems`.
+CHANGED_PROBLEMS: Final = "problems"
 
 # What a device is, in X-ray.
 KIND_DEVICE: Final = "device"
@@ -1477,6 +1482,7 @@ class Xray(KeptIndex[Model]):
 
         The registries, for the model. The states and Spook's battery level,
         for a device becoming reachable or not and a battery running low.
+        The repairs, for what wants a look.
         And since when a device is not reachable, once that is known, and
         the real links of a device, once they changed.
         """
@@ -1494,6 +1500,9 @@ class Xray(KeptIndex[Model]):
             ),
             async_dispatcher_connect(
                 self.hass, SIGNAL_XRAY_LINKS_CHANGED, self.async_links_changed
+            ),
+            bus.async_listen(
+                ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._async_repairs_changed
             ),
             bus.async_listen(
                 fr.EVENT_FLOOR_REGISTRY_UPDATED, self._async_floor_changed
@@ -1625,6 +1634,15 @@ class Xray(KeptIndex[Model]):
             for device_id in device_ids:
                 areas.update(_areas_drawn(model, device_id))
         self._async_tick_about(CHANGED_LINKS, areas)
+
+    @callback
+    def _async_repairs_changed(self, _: Event[Any]) -> None:
+        """Tick in a moment: a repair came, went, or was ignored.
+
+        The model stays as it is, and no area is named: where a repair sits
+        is read when asked.
+        """
+        self._async_tick_about(CHANGED_PROBLEMS, ())
 
     @callback
     def _async_floor_changed(self, _: Event[Any]) -> None:

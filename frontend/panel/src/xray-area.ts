@@ -23,7 +23,7 @@ import type {
   XrayDevice,
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
-import type { Mark } from "./xray";
+import { markOf, withTwins, type Mark } from "./xray";
 
 /**
  * The groups of a room, in the order they are drawn. A hub is a hub, whatever
@@ -144,26 +144,6 @@ export interface Room {
   /** Services in the room, like a weather forecast. Not drawn. */
   services: XrayAreaDevice[];
 }
-
-/**
- * The tile of a device. Switched off and not reachable say what it is doing,
- * which matters more than being a hub, the same as on the whole home.
- */
-const markOf = (
-  device: Pick<XrayAreaDevice, "kind" | "state">,
-  batteryLow: boolean,
-): Mark => {
-  if (device.state === "disabled") {
-    return "off";
-  }
-  if (device.state === "unavailable") {
-    return "unreachable";
-  }
-  if (batteryLow) {
-    return "low";
-  }
-  return device.kind === "hub" ? "hub" : "device";
-};
 
 /** By name, and by ID for two of the same name: the same order every time. */
 const byName = (first: RoomDevice, second: RoomDevice) =>
@@ -286,11 +266,13 @@ export const readRoom = (answer: XrayArea, overview?: XrayOverview): Room => {
     .map((device): RoomDevice => {
       const twins = twinsOf.get(device.id) ?? [];
       const all = [device, ...twins];
-      const batteries = [...all, ...(twinsElsewhere.get(device.id) ?? [])];
-      const levels = batteries.flatMap((each) =>
-        each.battery === null ? [] : [each.battery],
-      );
-      const low = batteries.some((each) => each.battery_low);
+      // What the thing does, read the way the whole home reads it: every
+      // twin, here and elsewhere, so a room and the home never disagree.
+      const thing = withTwins(device, [
+        ...twins,
+        ...(twinsElsewhere.get(device.id) ?? []),
+      ]);
+      const low = thing.battery_low;
       // The twin that stands for the thing need not be the one that is the
       // hub: the thing is a hub when any of its twins here is.
       const kind = all.some((each) => each.kind === "hub")
@@ -303,9 +285,9 @@ export const readRoom = (answer: XrayArea, overview?: XrayOverview): Room => {
         id: device.id,
         name: device.name,
         kind,
-        mark: markOf({ kind, state: device.state }, low),
+        mark: markOf({ ...thing, kind }),
         group: groupOf({ kind, domain: device.domain }),
-        battery: levels.length > 0 ? Math.min(...levels) : null,
+        battery: thing.battery,
         low,
         integrations: 1 + device.same_as.length,
         behind: behindAll.size,

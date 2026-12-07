@@ -20,11 +20,13 @@ from typing import TYPE_CHECKING, Any
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
     floor_registry as fr,
+    issue_registry as ir,
 )
 from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from homeassistant.helpers.json import json_bytes
@@ -41,7 +43,10 @@ from custom_components.spook.xray import (
     between,
 )
 from custom_components.spook.configuration_cache import forget_dashboards
+from custom_components.spook.const import DOMAIN
+from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
 from custom_components.spook.usage_finding import async_sources
+from custom_components.spook.xray_problems import async_problems
 from custom_components.spook.xray_usage import (
     XrayUsage,
     async_impact,
@@ -448,6 +453,101 @@ async def test_who_uses_what_in_a_large_home(  # pylint: disable=too-many-locals
     assert warm < _USAGES_WARM_SECONDS, report
     assert impact < _IMPACT_SECONDS, report
     assert counts < _COUNTS_SECONDS, report
+
+
+# Problems of the large home with 50 open repairs. Cold reads who uses
+# what for the first time, for the repairs of automations without a room.
+_PROBLEMS_COLD_SECONDS = 5.0
+_PROBLEMS_WARM_SECONDS = 0.025
+_PROBLEMS_BYTES = 60_000
+_REPAIRS = 50
+
+
+def _repairs(hass: HomeAssistant, random_: random.Random) -> None:
+    """File 50 open repairs, of every kind of place they can sit.
+
+    Twenty of Spook's about an automation without a room, ten about a
+    dashboard, fifteen of Home Assistant's naming an entity, five naming
+    nothing.
+    """
+    entity_ids = sorted(er.async_get(hass).entities)
+    owners = async_get_issue_owners(hass)
+
+    def file(domain: str, issue_id: str, **kwargs: Any) -> None:
+        ir.async_create_issue(
+            hass,
+            domain,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=issue_id,
+            **kwargs,
+        )
+
+    for number in range(20):
+        issue_id = f"automation_unknown_entity_references_{number}"
+        owners[issue_id] = IssueOwner(
+            "entity", f"automation.automation_{number}", (f"light.gone_{number}",)
+        )
+        file(DOMAIN, issue_id)
+    for number in range(10):
+        issue_id = f"lovelace_unknown_entity_references_{number}"
+        owners[issue_id] = IssueOwner("dashboard", f"dash_{number}")
+        file(DOMAIN, issue_id)
+    for number in range(15):
+        file(
+            "zha",
+            f"named_{number}",
+            translation_placeholders={"entity": random_.choice(entity_ids)},
+        )
+    for number in range(5):
+        file("hue", f"nothing_{number}")
+
+
+async def test_problems_in_a_large_home(  # pylint: disable=too-many-locals
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test what wants a look in a large home with 50 repairs, within its ceilings."""
+    hass.loop.set_debug(False)
+    random_ = random.Random(2028)  # noqa: S311
+    area_ids = large_home(hass)
+    await _places(hass, hass_storage, area_ids)
+
+    # Twenty devices not reachable: every entity of theirs.
+    devices = dr.async_get(hass)
+    entities = er.async_get(hass)
+    for device_id in random_.sample(
+        sorted(device.id for device in devices.devices), 20
+    ):
+        for entry in er.async_entries_for_device(entities, device_id):
+            hass.states.async_set(entry.entity_id, STATE_UNAVAILABLE)
+    _repairs(hass, random_)
+    model = async_read_model(hass, await async_integration_names(hass))
+
+    started = time.perf_counter()
+    found = await async_problems(hass, model)
+    cold = time.perf_counter() - started
+    warm = await _best(lambda: async_problems(hass, model), 5)
+    room = await _best(
+        lambda: async_problems(hass, model, area_id=area_ids[0], whole=False), 5
+    )
+    sent = json_bytes(found)
+    gzipped = len(gzip.compress(sent))
+
+    report = (
+        f"problems of {len(model.devices)} devices and {_REPAIRS} repairs: "
+        f"{cold * 1000:.0f} ms cold, {warm * 1000:.1f} ms warm, a room "
+        f"{room * 1000:.1f} ms, {len(sent):,} bytes, {gzipped:,} gzipped, "
+        f"{found['counts']}"
+    )
+    print(report)  # noqa: T201
+
+    assert found["counts"]["repairs"] == _REPAIRS
+    assert found["counts"]["not_in_house"] >= 15  # noqa: PLR2004
+    assert cold < _PROBLEMS_COLD_SECONDS, report
+    assert warm < _PROBLEMS_WARM_SECONDS, report
+    assert room < _PROBLEMS_WARM_SECONDS, report
+    assert len(sent) < _PROBLEMS_BYTES, report
 
 
 def _awaitable(function: Callable[[], Any]) -> Callable[[], Awaitable[Any]]:

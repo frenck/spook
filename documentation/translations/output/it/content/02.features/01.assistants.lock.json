@@ -16,24 +16,22 @@
     },
     {
       "id": "intro",
-      "hash": "064b01f419143d10",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "70868ec665e47e89",
+      "source": "724ae1f26340e545",
       "glossary": {
         "Assist": "Assist",
         "AI agent": "agente IA",
         "automation": "automazione",
         "repair": "riparazione",
-        "user": "utente",
-        "tools": "strumenti",
-        "float": "decimale"
+        "tools": "strumenti"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "6c0c25935385cfab",
-      "source": "c61d4093622e5871",
+      "hash": "ab2781e95c07d2d1",
+      "source": "102e04c92dae78ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
@@ -45,7 +43,7 @@
         "tools": "strumenti"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
@@ -106,8 +104,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "a9ad1cb0f2571e49",
-      "source": "3b125f625a4df98f",
+      "hash": "bc7ea93cee039976",
+      "source": "417311f362825c03",
       "glossary": {
         "area": "area",
         "attribute": "attributo",
@@ -122,6 +120,7 @@
         "integration": "integrazione",
         "issue": "problema",
         "label": "etichetta",
+        "repair": "riparazione",
         "scene": "scena",
         "script": "script",
         "state": "stato",
@@ -129,7 +128,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

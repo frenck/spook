@@ -16,6 +16,8 @@ export interface XrayTick {
    * `states`: a device became reachable or not, or its battery changed.
    * `links`: a real link of a device came, went, or changed its strength in
    * words; `areas` are where those devices are.
+   * `problems`: a repair came, went or was ignored; it names no areas, ask
+   * `spook/xray/problems` again.
    */
   changed: string[];
   /** The areas whose content changed, null for the devices in no room. */

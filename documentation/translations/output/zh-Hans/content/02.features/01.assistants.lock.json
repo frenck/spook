@@ -16,24 +16,22 @@
     },
     {
       "id": "intro",
-      "hash": "a6846c2a43d2d78b",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "c77b892edaf9e43b",
+      "source": "724ae1f26340e545",
       "glossary": {
         "Assist": "语音助手",
         "AI agent": "AI 智能体",
         "automation": "自动化",
         "repair": "修复",
-        "user": "用户",
-        "tools": "工具",
-        "float": "浮点数"
+        "tools": "工具"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "179e37e3bd3b6eee",
-      "source": "c61d4093622e5871",
+      "hash": "108d7da1bad99aff",
+      "source": "102e04c92dae78ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "语音助手",
@@ -45,7 +43,7 @@
         "tools": "工具"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
@@ -104,8 +102,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "3607ac5cd4377b07",
-      "source": "3b125f625a4df98f",
+      "hash": "7f6653835c108ca7",
+      "source": "417311f362825c03",
       "glossary": {
         "area": "区域",
         "attribute": "属性",
@@ -120,6 +118,7 @@
         "integration": "集成",
         "issue": "问题",
         "label": "标签",
+        "repair": "修复",
         "scene": "场景",
         "script": "脚本",
         "state": "状态",
@@ -127,7 +126,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

@@ -16,22 +16,21 @@
     },
     {
       "id": "intro",
-      "hash": "eca01998ce3d0349",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "15adf0550b9a9034",
+      "source": "724ae1f26340e545",
       "glossary": {
         "Assist": "Assist",
         "AI agent": "KI-Agent",
         "automation": "Automation",
-        "repair": "Reparatur",
-        "user": "Benutzer"
+        "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "d9a16309c449a4b5",
-      "source": "c61d4093622e5871",
+      "hash": "59b27f3aa1da74e1",
+      "source": "102e04c92dae78ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
@@ -42,7 +41,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
@@ -97,8 +96,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "b800a007f4f6b655",
-      "source": "3b125f625a4df98f",
+      "hash": "59a5cef011592319",
+      "source": "417311f362825c03",
       "glossary": {
         "area": "Bereich",
         "attribute": "Attribut",
@@ -113,13 +112,14 @@
         "integration": "Integration",
         "issue": "Problem",
         "label": "Label",
+        "repair": "Reparatur",
         "scene": "Szene",
         "script": "Skript",
         "state": "Zustand",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",
