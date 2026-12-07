@@ -340,6 +340,16 @@ const behindLabel = (stop: FocusStop) =>
       class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center"
       data-xray-missing
     >
+      <!-- Gone since the repair led here: the way back to it stays. -->
+      <XrayFromRepair v-if="fromRepair" :repair="fromRepair" class="mb-4" />
+      <XrayReadFailed
+        v-else-if="fromKey !== null && look.problem.value === 'failed'"
+        class="mb-4 text-left"
+        :text="t('xray.from_repair.failed')"
+        :retrying="look.retrying.value"
+        data-xray-from-repair-problem
+        @retry="look.retry"
+      />
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
       <h2
         class="font-display text-lg font-bold text-highlighted"

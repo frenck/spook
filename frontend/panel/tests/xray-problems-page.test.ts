@@ -812,6 +812,44 @@ describe("the repair a page was opened from, among the others", () => {
     expect(opened).toBeGreaterThan(plain);
   });
 
+  it("keeps its tile tall enough for what a filter shows after the repair moves up", async () => {
+    // Three low batteries and a short repair. First, the repair pushes the
+    // last one under More, but Running low still shows it: its name counts.
+    const lock = WANTS_A_LOOK.devices.lock!;
+    const withLast = (name: string) =>
+      problemsAnswer({
+        ...WANTS_A_LOOK,
+        places: WANTS_A_LOOK.places.map((place) =>
+          place.area === "hallway"
+            ? { ...place, devices: ["a", "b", "z"] }
+            : place,
+        ),
+        devices: {
+          a: { ...lock, name: "A lock" },
+          b: { ...lock, name: "B lock" },
+          z: { ...lock, name },
+        },
+      });
+    const height = async (answer: ReturnType<typeof problemsAnswer>) => {
+      const { hass } = home(answer);
+      const { wrapper } = await mountPanel(
+        hass,
+        `/xray?lens=problems&view=picture&repair=${FROM_HALL}`,
+      );
+      const style = tile(wrapper, "hallway").attributes("style") ?? "";
+      wrapper.unmount();
+      return Number(/height:\s*([\d.]+)px/u.exec(style)?.[1]);
+    };
+
+    const short = await height(withLast("Z lock"));
+    const long = await height(
+      withLast("Z lock with a name long enough to wrap ".repeat(4).trim()),
+    );
+
+    expect(short).toBeGreaterThan(0);
+    expect(long).toBeGreaterThan(short);
+  });
+
   it("comes first among the repairs of its floor in the List", async () => {
     const floorRepair = (id: string) => ({
       ...EMPTY_FLOOR.repairs["spook.empty_floors"]!,
@@ -868,6 +906,23 @@ describe("the frame of a room", () => {
     expect(frame.exists()).toBe(true);
     expect(frame.element.closest(".xray-canvas")).toBeNull();
     expect(frame.find("ul").exists()).toBe(true);
+  });
+
+  it("still pans and zooms by keyboard from a button in the frame", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    const world = () =>
+      (wrapper.find(".xray-world").element as HTMLElement).style.transform;
+    const before = world();
+    const button = wrapper.find("[data-xray-room-frame] button");
+    expect(button.exists()).toBe(true);
+    await button.trigger("keydown", { key: "ArrowLeft" });
+
+    expect(world()).not.toBe(before);
   });
 
   it("grows the picture with its frame on a short phone, instead of spilling over the side", async () => {

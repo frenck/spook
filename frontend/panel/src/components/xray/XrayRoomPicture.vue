@@ -247,7 +247,9 @@ const place = (box: {
     The picture, and under it its frame: the legend, More to the right and
     the zoom. From lg they float over the picture's corners. Under it they
     get a row of their own: on a narrow screen a room is taller than the
-    picture at 12 pixels, and the frame would lie on its cards.
+    picture at 12 pixels, and the frame would lie on its cards. Outside the
+    canvas, the frame passes the keyboard on itself: after Zoom in, the
+    arrows still move the room.
   -->
   <div class="relative flex flex-col">
     <div
@@ -449,6 +451,7 @@ const place = (box: {
     <div
       class="xray-room-frame pointer-events-none flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:absolute lg:right-4 lg:bottom-4 lg:left-4"
       data-xray-room-frame
+      @keydown="handlers.keydown"
     >
       <!-- A lens with marks of its own brings its own legend. -->
       <slot name="legend">

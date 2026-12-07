@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** One of Spook's issues: what it is, how bad, how old, and what to do. */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
-import { computed, onMounted, useTemplateRef } from "vue";
+import { computed, onMounted, useTemplateRef, watch } from "vue";
 import { useStrings } from "../composables/strings";
 import type { OwnerName } from "../exclusions";
 import { navigateInHomeAssistant, useHass } from "../hass";
@@ -55,12 +55,16 @@ const keepOutLabel = computed(() =>
 );
 
 // Back from X-ray, the row comes into view, so nobody looks for it again.
+// Also when the address comes back to it on a page that stayed open, like
+// Back and Forward.
 const row = useTemplateRef<HTMLElement>("row");
-onMounted(() => {
+const intoView = () => {
   if (props.cameBack) {
     row.value?.scrollIntoView({ block: "center" });
   }
-});
+};
+onMounted(intoView);
+watch(() => props.cameBack, intoView, { flush: "post" });
 
 const openRepairs = (event: MouseEvent) => {
   // A click with a modifier is somebody opening a new tab: leave it be.

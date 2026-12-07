@@ -124,9 +124,18 @@ const noRoomMark = (id: string) => {
 // fades what it leaves out and the house stays where it is.
 const wantsALook = (area: DrawnArea) =>
   (everything.value.get(area.id)?.items.length ?? 0) > 0;
+// Every filter shows the first lines of what it keeps: the tile is as tall
+// as the tallest of those, so no filter cuts one off.
+const filtered = computed(() =>
+  FILTERS.map((each) => filterLook(everything.value, each)),
+);
 const sizes = computed<Sizes>(() => ({
   tile: (area: DrawnArea, width: number) =>
-    lookTileHeight(area, width, everything.value.get(area.id)),
+    Math.max(
+      ...filtered.value.map((rooms) =>
+        lookTileHeight(area, width, rooms.get(area.id)),
+      ),
+    ),
   corner: (count: number) =>
     cornerHeight(count) + (everything.value.get(null)?.items.length ? 20 : 0),
 }));

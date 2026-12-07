@@ -1,6 +1,6 @@
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import { flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   homeAssistant,
   issue,
@@ -615,5 +615,22 @@ describe("Show in X-ray", () => {
     const marked = wrapper.findAll("[data-issue][data-came-back]");
     expect(marked).toHaveLength(1);
     expect(marked[0]!.find("[data-show-in-xray]").exists()).toBe(true);
+  });
+
+  it("brings the row into view again when the address comes back to it", async () => {
+    const scrolled = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    onTestFinished(() => {
+      Element.prototype.scrollIntoView = original;
+    });
+    const fake = placed();
+    const { router } = await mountPanel(fake.hass, "/repairs/findings");
+    expect(scrolled).not.toHaveBeenCalled();
+
+    await router.push(`/repairs/findings?repair=${KEY}`);
+    await flushPromises();
+
+    expect(scrolled).toHaveBeenCalledTimes(1);
   });
 });

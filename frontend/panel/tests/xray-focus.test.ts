@@ -3138,6 +3138,30 @@ describe("the page of a device under Problems", () => {
     expect(problemAsks(fake)).toHaveLength(1);
   });
 
+  it("keeps the repair and the way back to it when the device is not there", async () => {
+    const fake = withLook();
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      if (message.type === "spook/xray/focus") {
+        throw { code: "not_found", message: "There is no device." };
+      }
+      return faked(message);
+    }) as typeof faked);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=problems&repair=${REPAIR}`,
+    );
+    await flushPromises();
+
+    const missing = wrapper.find("[data-xray-missing]");
+    expect(missing.exists()).toBe(true);
+    expect(
+      missing.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${REPAIR}`);
+  });
+
   it("keeps the repair it came from under Who uses too", async () => {
     const fake = withLook();
     const { wrapper } = await mountPanel(
