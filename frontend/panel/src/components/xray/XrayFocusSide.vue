@@ -33,7 +33,11 @@ import {
   type RouteNode,
   type RouteRead,
 } from "../../xray-route";
-import { routeNodeIcon, routerNamed } from "../../xray-route-icons";
+import {
+  routeNodeIcon,
+  routerNamed,
+  routeRoleSentence,
+} from "../../xray-route-icons";
 import {
   hopSentence,
   measuredWords,
@@ -476,7 +480,10 @@ const entityPage = computed(() =>
           :data-probably="hop.probably || undefined"
           :data-tried="hop.tried || undefined"
         >
-          <p class="sr-only">{{ hopSentence(hop, t) }}</p>
+          <p class="sr-only">
+            {{ hopSentence(hop, t) }}
+            {{ routeRoleSentence(hops, index, picked?.id, t) }}
+          </p>
           <div class="flex items-start gap-3" aria-hidden="true">
             <span
               class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"

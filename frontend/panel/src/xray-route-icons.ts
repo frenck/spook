@@ -7,6 +7,7 @@ import {
   NETWORK_SWITCH_ICON,
   type Icon,
 } from "./spook-icons";
+import type { Translate } from "./composables/strings";
 import { deviceIcon } from "./xray-area-icons";
 import { WAY_ICONS } from "./xray-connections-icons";
 import { routeRole, type RouteHop, type RouteRole } from "./xray-route";
@@ -65,4 +66,25 @@ export const routeNodeIcon = (
         kind: node.stop.device.kind,
         domain: node.stop.device.domain,
       });
+};
+
+/**
+ * The role of the stop a hop ends at, in words: what its icon shows, for a
+ * screen reader, which hears no icon. Empty when it has none, or it is the
+ * picked device.
+ */
+export const routeRoleSentence = (
+  hops: readonly RouteHop[],
+  hopIndex: number,
+  picked: string | undefined,
+  t: Translate,
+): string => {
+  const index = hopIndex + 1;
+  const node = nodeAt(hops, index);
+  if (!node?.stop || node.stop.id === picked) {
+    return "";
+  }
+
+  const role = routeRole(hops, index);
+  return role ? t(`xray.focus.route.role.${role}`, { device: node.name }) : "";
 };

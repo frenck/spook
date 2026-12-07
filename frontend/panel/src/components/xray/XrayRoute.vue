@@ -17,7 +17,11 @@ import { focusPath, type FocusStop } from "../../xray-focus";
 import { stopWords, type FocusNames } from "../../xray-focus-words";
 import type { XraySignalStatus } from "@spook/shared/websocket/xray-links";
 import type { RouteNode, RouteRead } from "../../xray-route";
-import { routeNodeIcon, routerNamed } from "../../xray-route-icons";
+import {
+  routeNodeIcon,
+  routerNamed,
+  routeRoleSentence,
+} from "../../xray-route-icons";
 import {
   hopSentence,
   measuredWords,
@@ -285,7 +289,7 @@ const isPicked = (node: RouteNode) =>
         >
           {{
             index < hops.length
-              ? hopSentence(hops[index]!, t)
+              ? `${hopSentence(hops[index]!, t)} ${routeRoleSentence(hops, index, picked, t)}`.trim()
               : route.state === "home"
                 ? t("xray.focus.route.home", { device: node.name })
                 : t("xray.focus.route.not_home", { device: node.name })

@@ -25,7 +25,11 @@ import {
   type RouteNode,
   type RouteRead,
 } from "../src/xray-route";
-import { routeNodeIcon, routerNamed } from "../src/xray-route-icons";
+import {
+  routeNodeIcon,
+  routerNamed,
+  routeRoleSentence,
+} from "../src/xray-route-icons";
 import { ACCESS_POINT_ICON, NETWORK_SWITCH_ICON } from "../src/spook-icons";
 import {
   hopSentence,
@@ -2854,6 +2858,30 @@ describe("the icons of a way", () => {
 
     expect(routeNodeIcon(toBox, 1, "tv")).toBe("i-mdi-wifi");
     expect(routerNamed(toBox, 1)).toBe(true);
+  });
+
+  it("says in words what the icon shows, for a screen reader", () => {
+    // The hop from the TV ends at the access point, and so on up.
+    expect(routeRoleSentence(way, 0, "tv", t)).toBe(
+      'xray.focus.route.role.access_point {"device":"ap"}',
+    );
+    expect(routeRoleSentence(way, 1, "tv", t)).toBe(
+      'xray.focus.route.role.switch {"device":"switch"}',
+    );
+    expect(routeRoleSentence(way, 2, "tv", t)).toBe(
+      'xray.focus.route.role.router {"device":"gateway"}',
+    );
+    // The picked device keeps its own: no role said of it either.
+    expect(routeRoleSentence(way, 1, "switch", t)).toBe("");
+    // No role, nothing to say.
+    expect(
+      routeRoleSentence(
+        [between(device("lamp"), zigbeeNode, "zigbee")],
+        0,
+        "lamp",
+        t,
+      ),
+    ).toBe("");
   });
 
   it("draws any other node without a device as a question, by address", () => {

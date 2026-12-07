@@ -8962,6 +8962,11 @@
           "label": "The way home of {device}, as measured",
           "hop": "{from} talks to {to}. {strength}",
           "hop_probably": "{from} probably talks to {to}: I worked that out from who hears whom. {strength}",
+          "role": {
+            "access_point": "On this way, {device} is an access point.",
+            "switch": "On this way, {device} is a switch.",
+            "router": "On this way, {device} is the router."
+          },
           "hop_tried": "The last message was tried from {from} to {to}. {strength}",
           "home": "{device} hands it to Home Assistant.",
           "not_home": "From {device} on, I do not know the way.",
