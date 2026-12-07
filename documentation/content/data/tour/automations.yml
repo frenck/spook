@@ -10,7 +10,7 @@ menu:
 hero:
   headline: Triggers, conditions and actions 🧰
   title: Automations, without the workarounds.
-  description: Spook adds {triggers} triggers, {conditions} conditions and {actions} actions for the things you kept building helpers for. They live in the automation editor, right next to the ones Home Assistant ships.
+  description: Spook brings {triggers} triggers, {conditions} conditions and {actions} actions for the things you kept building helpers for. They live in the automation editor, right next to the ones Home Assistant ships.
   screenshot: automation-editor
   alt: An automation in the Home Assistant editor using Spook's cron schedule trigger and cooldown condition, with a regular light action.
 
