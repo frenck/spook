@@ -1278,6 +1278,24 @@ describe("the way home, as measured", () => {
     expect(hopSentence(only!, t)).toContain("xray.focus.route.said.unknown");
   });
 
+  it("says a cable is a cable, never that its reading is missing", () => {
+    const focus = measuredClimate();
+    focus.route = [
+      hop("climate", "kitchen", { strength: null, protocol: "wired" }),
+    ];
+    const [only] = readRoute(focus, undefined).hops;
+
+    expect(only!.protocol).toBe("wired");
+    expect(strengthWord(only!.strength, t, false, only!.protocol)).toBe(
+      "xray.focus.route.strength.cable",
+    );
+    expect(hopSentence(only!, t)).toContain("xray.focus.route.said.cable");
+    // Only without a strength: a Wi-Fi hop with no reading is still none.
+    expect(strengthWord(null, t, false, "wifi")).toBe(
+      "xray.focus.route.strength.unknown",
+    );
+  });
+
   it("says Okay for medium, and that a message did not get there for none", () => {
     expect(strengthWord("medium", t)).toBe("xray.focus.route.strength.medium");
     expect(strengthWord("none", t, true)).toBe(

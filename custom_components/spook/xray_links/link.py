@@ -24,6 +24,8 @@ PROTOCOL_ZIGBEE: Final = "zigbee"
 PROTOCOL_ZWAVE: Final = "zwave"
 PROTOCOL_THREAD: Final = "thread"
 PROTOCOL_WIFI: Final = "wifi"
+# A cable: a port of a switch, or what an access point hangs on.
+PROTOCOL_WIRED: Final = "wired"
 PROTOCOL_BLUETOOTH: Final = "bluetooth"
 # Somfy's radio, of the boxes Overkiz speaks to, like a TaHoma.
 PROTOCOL_IO_HOMECONTROL: Final = "io_homecontrol"
@@ -34,6 +36,7 @@ PROTOCOLS: Final = (
     PROTOCOL_WIFI,
     PROTOCOL_BLUETOOTH,
     PROTOCOL_IO_HOMECONTROL,
+    PROTOCOL_WIRED,
 )
 
 # How strong a link is, in words. The same four Home Assistant's Matter
@@ -101,7 +104,16 @@ KNOWN_HEARING: Final = "hearing"
 # A message was tried over it, and did not arrive by it. With strength
 # `none`, it broke there. Never a route: one the message arrived by is.
 KNOWN_TRIED: Final = "tried"
-KNOWN: Final = (KNOWN_ROUTE_TABLE, KNOWN_CHILD, KNOWN_HEARING, KNOWN_TRIED)
+# An access point or a switch says `from` is its client right now: on it
+# over Wi-Fi, or on one of its ports.
+KNOWN_CLIENT_TABLE: Final = "client_table"
+KNOWN: Final = (
+    KNOWN_ROUTE_TABLE,
+    KNOWN_CHILD,
+    KNOWN_HEARING,
+    KNOWN_TRIED,
+    KNOWN_CLIENT_TABLE,
+)
 
 
 class CouldNotReadError(Exception):
@@ -244,6 +256,8 @@ class Link:  # pylint: disable=too-many-instance-attributes
     #: on it may go home another way itself. None when each node has one
     #: next hop for all, like in Zigbee.
     route_for: str | None = None
+    #: The port of `to` that `from` is on, for a cable to a switch.
+    port: int | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Return it the way an answer of X-ray carries it."""
@@ -267,6 +281,7 @@ class Link:  # pylint: disable=too-many-instance-attributes
             "from_name": self.from_name,
             "to_name": self.to_name,
             "route_for": self.route_for,
+            "port": self.port,
         }
 
 
@@ -313,6 +328,34 @@ class Signal:  # pylint: disable=too-many-instance-attributes
 
 
 @dataclass(frozen=True, slots=True)
+class Unnamed:
+    """How many clients a node has that Home Assistant has no device for.
+
+    Only how many: what they are, their address, their name, never leaves
+    the reader. Like the phones on an access point.
+    """
+
+    protocol: str
+    #: The config entry it was read from, like a link's.
+    entry_id: str
+    #: The node they are on, and its device, None when Home Assistant has
+    #: none for it either.
+    node: str
+    device: str | None
+    count: int
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return it the way an answer of X-ray carries it."""
+        return {
+            "protocol": self.protocol,
+            "entry_id": self.entry_id,
+            "node": self.node,
+            "device": self.device,
+            "count": self.count,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class Found:
     """What one reader knows right now."""
 
@@ -322,6 +365,8 @@ class Found:
     #: nothing back. Like an RTS blind. Nothing to hear, so no signal, and
     #: that is how they work, never a problem.
     listen_only: tuple[str, ...] = ()
+    #: Per node, how many of its clients Home Assistant has no device for.
+    unnamed: tuple[Unnamed, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,6 +402,7 @@ class Links:
     links: tuple[Link, ...]
     signals: tuple[Signal, ...]
     sources: tuple[Source, ...]
+    unnamed: tuple[Unnamed, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         """Return it the way an answer of X-ray carries it."""
@@ -364,6 +410,7 @@ class Links:
             "links": [link.as_dict() for link in self.links],
             "signals": [signal.as_dict() for signal in self.signals],
             "sources": [source.as_dict() for source in self.sources],
+            "unnamed": [unnamed.as_dict() for unnamed in self.unnamed],
         }
 
 
@@ -380,6 +427,10 @@ class LinkReader:
     #: The networks its links and signals can be of, when more than its
     #: own: Matter reads Thread links and Wi-Fi signals. Empty: its own.
     gives: ClassVar[tuple[str, ...]] = ()
+    #: A router: its devices are what it sees on the network, like a
+    #: client its tracker follows. That says nothing of how Home Assistant
+    #: reaches the device itself.
+    router: ClassVar[bool] = False
 
     def __init__(
         self, hass: HomeAssistant, entry: ConfigEntry, changed: Callable[[], None]

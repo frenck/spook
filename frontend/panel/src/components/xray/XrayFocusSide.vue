@@ -448,7 +448,7 @@ const entityPage = computed(() =>
                 <template v-if="hop.probably">
                   {{ t("xray.focus.route.probably") }} ·
                 </template>
-                {{ strengthWord(hop.strength, t) }}
+                {{ strengthWord(hop.strength, t, false, hop.protocol) }}
               </template>
             </span>
           </div>

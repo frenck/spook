@@ -111,9 +111,11 @@ from .link import (
     NothingHereError,
     Signal,
     Source,
+    Unnamed,
 )
 from .matter import MatterLinks
 from .overkiz import OverkizLinks
+from .unifi import UnifiLinks
 from .zha import ZhaLinks
 from .zigbee2mqtt import Zigbee2MqttLinks
 from .zwave_js import ZwaveJsLinks
@@ -139,6 +141,7 @@ READERS: Final[dict[str, type[LinkReader]]] = {
         BluetoothLinks,
         HueLinks,
         OverkizLinks,
+        UnifiLinks,
     )
 }
 
@@ -379,8 +382,9 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
         links: list[Link] = []
         signals: list[Signal] = []
         sources: list[Source] = []
+        unnamed: list[Unnamed] = []
 
-        def wanted(found: Link | Signal) -> bool:
+        def wanted(found: Link | Signal | Unnamed) -> bool:
             return protocol is None or found.protocol == protocol
 
         for domain, reader_class in READERS.items():
@@ -410,6 +414,7 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
                     ]
                     links.extend(wanted_links)
                     signals.extend(wanted_signals)
+                    unnamed.extend(each for each in found.unnamed if wanted(each))
                     gave = bool(wanted_links or wanted_signals)
                     listen_only = (
                         found.listen_only
@@ -448,7 +453,8 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             )
         )
         signals.sort(key=lambda signal: (signal.protocol, signal.entry_id, signal.node))
-        return Links(tuple(links), tuple(signals), tuple(sources))
+        unnamed.sort(key=lambda each: (each.protocol, each.entry_id, each.node))
+        return Links(tuple(links), tuple(signals), tuple(sources), tuple(unnamed))
 
     @callback
     def _async_note(self, entry_id: str) -> None:

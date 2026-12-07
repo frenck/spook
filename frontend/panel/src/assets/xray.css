@@ -37,6 +37,7 @@
   --xray-bluetooth: #db2777;
   --xray-io-homecontrol: #0e7490;
   --xray-wifi: #047857;
+  --xray-wired: #4d7c0f;
   --xray-other: var(--color-ink-500);
   --xray-zigbee-line: #d19a0a;
   --xray-zwave-line: #3b82f6;
@@ -44,6 +45,7 @@
   --xray-bluetooth-line: #ec4899;
   --xray-io-homecontrol-line: #0891b2;
   --xray-wifi-line: #10b981;
+  --xray-wired-line: #65a30d;
 }
 
 .dark .xray {
@@ -74,6 +76,7 @@
   --xray-bluetooth: #f472b6;
   --xray-io-homecontrol: #67e8f9;
   --xray-wifi: #34d399;
+  --xray-wired: #a3e635;
   --xray-other: #8a929d;
   --xray-zigbee-line: #fde047;
   --xray-zwave-line: #60a5fa;
@@ -81,6 +84,7 @@
   --xray-bluetooth-line: #f472b6;
   --xray-io-homecontrol-line: #67e8f9;
   --xray-wifi-line: #34d399;
+  --xray-wired-line: #a3e635;
 }
 
 /* The canvas: a faint grid of dots, and the ghost's glow from the top. */
@@ -374,6 +378,11 @@
 [data-way="wifi"] {
   --xray-way: var(--xray-wifi);
   --xray-way-line: var(--xray-wifi-line);
+}
+
+[data-way="wired"] {
+  --xray-way: var(--xray-wired);
+  --xray-way-line: var(--xray-wired-line);
 }
 
 [data-way="hub"],

@@ -51,8 +51,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         it itself. Null where each node has one next hop for all.
         `known_from` says how the network knows: `route_table`, `child`,
         `hearing`, worked out from who hears whom: for a route, the likely
-        one, or `tried`, a link a message was tried over and did not arrive
-        by: with strength `none`, it broke there.
+        one, `tried`, a link a message was tried over and did not arrive
+        by: with strength `none`, it broke there, or `client_table`, an
+        access point or switch that says `from` is on it now. Nothing on
+        Wi-Fi or a cable is `to_home`: Home Assistant is on that network
+        itself. `port`: the port of a switch a cable is in, null otherwise.
         How well in `strength`, a word, and `value` in `unit`. `heard_by`
         says which end measured it. `measured` says when: `at` and whether
         it is `exact`, at least that old when not, `at` null when nobody
@@ -67,6 +70,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         `sources`: every network set up, and its `problem` when it could not
         be read, null when it was.
+
+        `unnamed`: per access point or switch, how many clients it has that
+        Home Assistant has no device for. Only the count: nothing else of
+        them is said.
 
         Ask again on a tick of `spook/xray/subscribe` that says `links` or
         `devices`: `behind` names devices, twins once, in the order of

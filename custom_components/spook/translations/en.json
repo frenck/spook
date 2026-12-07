@@ -8978,7 +8978,8 @@
             "weak": "Weak",
             "none": "Did not get there",
             "too_weak": "Too weak",
-            "unknown": "No reading"
+            "unknown": "No reading",
+            "cable": "By cable"
           },
           "said": {
             "strong": "The link is strong.",
@@ -8986,7 +8987,8 @@
             "weak": "The link is weak. Messages may drop out.",
             "none": "The last message did not get there.",
             "too_weak": "The link is too weak to count on.",
-            "unknown": "There is no reading of how strong the link is."
+            "unknown": "There is no reading of how strong the link is.",
+            "cable": "It is a cable: there is no strength to measure."
           },
           "age": {
             "exact": "Measured {when}.",
@@ -9168,7 +9170,8 @@
           "thread": "Thread and Matter",
           "bluetooth": "Bluetooth",
           "io_homecontrol": "io-homecontrol",
-          "wifi": "Wi-Fi"
+          "wifi": "Wi-Fi",
+          "wired": "Cable"
         },
         "oldest": {
           "exact": "Oldest reading: {when}, {network}",
@@ -9195,6 +9198,7 @@
           "bluetooth": "Bluetooth: {count}.",
           "io_homecontrol": "io-homecontrol: {count}.",
           "wifi": "Wi-Fi: {count}.",
+          "wired": "Cable: {count}.",
           "hub": "Through a hub I cannot see into: {count}.",
           "unread": "Nothing I read says how they talk: {count}.",
           "weak": "With a weak way in: {count}."

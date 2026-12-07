@@ -38,6 +38,8 @@ export interface RouteNode {
 export interface RouteHop {
   from: RouteNode;
   to: RouteNode;
+  /** The network of the hop, like `wired` for a cable. */
+  protocol: string;
   strength: XrayLinkStrength;
   /** Worked out from who hears whom: the likely way, not a sure one. */
   probably: boolean;
@@ -195,6 +197,7 @@ export const readRoute = (
   const hops = route.map((link): RouteHop => ({
     from: nodeOf(focus, picked, link.from, link.from_node, link.from_name),
     to: nodeOf(focus, picked, link.to, link.to_node, link.to_name),
+    protocol: link.protocol,
     strength: link.strength,
     probably: link.known_from === "hearing",
     tried,

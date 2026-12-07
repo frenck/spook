@@ -112,6 +112,10 @@ def _device_way(model: Model, device: dict[str, Any]) -> JsonObjectType:
         "measured": device["measured"],
         "sleeps": device["sleeps"],
         "says": device["says"],
+        "strength_source": device["strength_source"],
+        "reached_over": device["reached_over"],
+        "on_network": device["on_network"],
+        "clients_without_device": device["clients_without_device"],
     }
 
 
@@ -242,14 +246,28 @@ class SpookTool(AbstractSpookTool):
         "is, and which devices depend on each hop of the mesh, the way the "
         "Connections lens of X-ray in Spook's panel shows it. Use it when "
         "someone asks how a room or floor connects, which devices pass "
-        "others on, what is out of range, or which devices depend on a "
-        "router or bridge. For what is weakest across the home, use "
+        "others on, what is out of range, which devices depend on a "
+        "router, bridge or access point, which are on Wi-Fi or a cable, or "
+        "which Home Assistant reaches through a cloud service. For what is weakest across the home, use "
         "`spook__xray_weak_links`; for the way of one device, "
         "`spook__xray_path`. `networks` counts the devices per protocol, "
         "how many are weak and how many have a strength at all. `devices` "
-        "says each device's `way` (a protocol, `hub` behind a hub, `unread` "
-        "when nothing was read), its `radio` and `hub`, whether it "
-        "`passes_on` others, and its `strength`; in a room, the devices at "
+        "says each device's `way` (a protocol, `wired` for a cable, `hub` "
+        "behind a hub, `unread` when nothing was read), its `radio` and "
+        "`hub`, whether it `passes_on` others, and its `strength`, with "
+        "the integration that said it in `strength_source`: of two Wi-Fi "
+        "readings, the latest. Two facts apart, both can be true: "
+        "`reached_over` is how Home Assistant talks to a device, by what "
+        "its integration says: `cloud` through the maker's cloud service, "
+        "`local` without one (a USB stick is local too), null when its "
+        "integration says neither. `on_network` true means the device has "
+        "an address on the home network, like a Wi-Fi or cable connection "
+        "or its MAC address; null means nothing says, never that it is not. "
+        "A robot vacuum controlled through its maker's cloud is often on "
+        "the Wi-Fi too: say 'Home Assistant reaches it through a cloud "
+        "service', never 'it is in the cloud'. `clients_without_device` counts the "
+        "devices on an access point or switch Home Assistant has no device "
+        "for: only a number, never who. In a room, the devices at "
         "the far end of a line come along with `here` false. `lines` in the "
         "whole home are only the hops of the devices that pass others on; "
         "on a floor or in a room, every hop that touches it, most leaned on "

@@ -128,6 +128,7 @@ async def test_the_links_of_the_home(
         "from_name",
         "to_name",
         "route_for",
+        "port",
         "behind",
     }
     # Who leans on a route: its own device first, then by name. A link two
@@ -157,7 +158,12 @@ async def test_the_links_of_the_home(
     assert [signal["device"] for signal in result["signals"]] == [house.sensor]
 
     response = await _call(client, type=LINKS, protocol="zwave")
-    assert response["result"] == {"links": [], "signals": [], "sources": []}
+    assert response["result"] == {
+        "links": [],
+        "signals": [],
+        "sources": [],
+        "unnamed": [],
+    }
 
     response = await _call(client, type=LINKS, protocol="smoke signals")
     assert not response["success"]
