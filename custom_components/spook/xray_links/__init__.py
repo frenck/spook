@@ -168,9 +168,9 @@ def _judged(found: Found) -> _Judged:
     """Return what a reader found, the way a change is judged.
 
     Every word an answer carries: of every link, those only heard too,
-    whether it is a route, how it is known, which end measured it, how
-    strong it is, whether `from` sleeps, the names of its ends and the
-    port of a cable; of every signal, how strong, its status and whether it
+    its network, whether it is a route, how it is known, which end
+    measured it, how strong it is, whether `from` sleeps, the names of its
+    ends and the port of a cable; of every signal, how strong, its status and whether it
     is known when; how many clients without a device an access point or
     switch has; and every device that only listens. The numbers of a
     strength are left out on purpose: a
@@ -187,6 +187,7 @@ def _judged(found: Found) -> _Judged:
     judged: _Judged = {
         ("link", link.route_for, link.from_node, link.to_node): (
             (
+                link.protocol,
                 link.uses,
                 link.known_from,
                 link.heard_by,

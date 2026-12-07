@@ -170,8 +170,9 @@ NETWORKS_DESCRIPTION = (
     "is plugged in, and what each access point and switch hangs on, up "
     "to the gateway. Home Assistant is on that network itself, so no "
     "link of it goes `to_home`: a way in ends at the top of what the "
-    "router says. Devices on it Home Assistant has no device for are "
-    "only counted, never named."
+    "router says. Clients on it Home Assistant has no device for are "
+    "only counted, never named. An access point or switch Home Assistant "
+    "has no device for has the router's name for it."
 )
 
 

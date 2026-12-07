@@ -391,10 +391,10 @@ async def test_a_handler_that_moved_leaves_nothing_listening(
     unifi.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
-async def test_ticks_on_a_count_or_a_port_not_a_number(
+async def test_ticks_on_a_count_a_port_or_a_cable_not_a_number(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test a phone that joins or a cable moved to another port ticks.
+    """Test a phone that joins, a cable moved to another port, or a cable now, ticks.
 
     A signal that wobbles does not: the same word, another number.
     """
@@ -428,6 +428,17 @@ async def test_ticks_on_a_count_or_a_port_not_a_number(
     unifi.clients.changed(PRINTER)
     await settle()
     assert ticks[1:] == [{unifi.devices[PRINTER], unifi.devices[SWITCH]}]
+
+    # The garden access point on a cable now, to the same access point, and
+    # without a port it says: only how it hangs on changed.
+    unifi.unifi_devices.items[GARDEN_AP].raw["uplink"] = {
+        "type": "wire",
+        "uplink_mac": HALLWAY_AP,
+        "up": True,
+    }
+    unifi.unifi_devices.changed(GARDEN_AP)
+    await settle()
+    assert ticks[2:] == [{unifi.devices[GARDEN_AP], unifi.devices[HALLWAY_AP]}]
     stop()
     for entry in hass.config_entries.async_entries("unifi"):
         entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
