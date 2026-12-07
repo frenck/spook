@@ -1311,7 +1311,7 @@
             "title": "Nepoznate oznake u: {script}"
         },
         "script_unknown_service_references": {
-            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lutao okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta referencira sledeće akcije koje su nepoznate Home Assistant‑u:\n\n{services}\n\n\n\nOvo se često dešava kada je integracija koja obezbeđuje akciju uklonjena. Da biste ispravili ovu grešku, [izmenite skriptu]({edit}) i uklonite korišćenje ovih nepostojećih akcija ili vratite integraciju koja ih obezbeđuje.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "[{script}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u sistemu Home Assistant:\n\n{services}\n\nKorak koji poziva neku od ovih akција ne može da je izvrši.\n\n[Uredite skriptu]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{script} poziva akcije koje više ne postoje"
         },
         "user_issue": {
@@ -1711,7 +1711,7 @@
         },
         "script_unknown_state_references": {
             "title": "{script} proverava stanja koja nisam video",
-            "description": "Spook je pronašao duha u vašim skriptama 👻\n\nDok je lebdeo okolo, Spook je naišao na sledeću skriptu:\n\n[{script}]({edit}) (`{entity_id}`)\n\nOva skripta čeka ili proverava sledeća stanja u kojima se njeni entiteti nikada ne nalaze: niti ta vrsta entiteta može poprimiti takvo stanje, niti je ono među opcijama koje entitet nudi, a nema ga ni bilo gde u istoriji zapisa o njima:\n\n{states}\n\n\n\nPokretač koji čeka stanje koje se nikada ne aktivira neće se ni izvršiti, uslov koji ga proverava nikada neće proći, a da o tome ne dobijate nikakvo obaveštenje. Stanja razlikuju velika i mala slova: „On“ nije isto što i „on“. Da biste ovo popravili, [uredite skriptu]({edit}) i upotrebite stanje u kojem taj entitet može biti.\n\n\nSpook 👻 Vaš pomoćnik."
+            "description": "[{script}]({edit}) (`{entity_id}`) proverava stanja koja nisam video:\n\n{states}\n\nPokretač koji čeka na neko od ovih stanja možda se neće aktivirati. Uslov koji ga traži možda nikada neće proći.\n\n[Uredite skriptu]({edit}) i proverite pravopis u odnosu na stvarno stanje entiteta. `On` и `on` се разликују.\n\nSpook 👻 Vaš pomoćnik."
         },
         "automation_unknown_trigger_id_references": {
             "title": "{automation} proverava ID-jeve pokretača koje nikada ne šalje",
