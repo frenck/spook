@@ -16,7 +16,8 @@ What that gives, and what it does not:
   the mesh gives it, next to the device Home Assistant has for the box.
 - Not what a repeater hangs on: the integration does not keep it.
 - Nothing without the mesh: a box without it, or set to the old way of
-  finding devices, says nobody is on anything.
+  finding devices, says nobody is on anything. Nor a box that is a
+  repeater in a mesh: the box that leads it says where each client is.
 - Never Home Assistant: it is a client on this network itself. So no link
   here is `to_home`.
 - Clients Home Assistant has no device for are counted per FRITZ!, and
@@ -60,6 +61,8 @@ FRITZ: Final = "fritz"
 # How a client is on its FRITZ! (`components/fritz/const.py`).
 _WIFI: Final = "WLAN"
 _CABLE: Final = "LAN"
+# Its role in the mesh when it is a repeater (`MeshRoles`, a `StrEnum`).
+_REPEATER: Final = "slave"
 
 
 class FritzLinks(LinkReader):
@@ -123,6 +126,12 @@ class FritzLinks(LinkReader):
         # The last poll failed: what it holds is from before.
         if attribute(wrapper, "last_update_success") is not True:
             raise CouldNotReadError(PROBLEM_HUB_UNREACHABLE)
+
+        # A repeater cannot read the mesh: its scan stops before it updates
+        # a client, so what it holds is from when it led. The box that
+        # leads the mesh says where each client is.
+        if attribute(wrapper, "mesh_role") == _REPEATER:
+            return Found()
 
         followed = attribute(wrapper, "devices")
         if not isinstance(followed, dict):

@@ -293,6 +293,8 @@ class Fritz:
         self.wrapper = Coordinator()
         self.wrapper.devices = {each.mac_address: each for each in clients}
         self.wrapper.signal_device_update = f"fritz-device-update-{self.entry.entry_id}"
+        # `MeshRoles`, a `StrEnum`: the box leads the mesh.
+        self.wrapper.mesh_role = "master"
         self.entry.runtime_data = self.wrapper
         self.devices = _register(hass, self.entry, (LAPTOP, PRINTER))
         self.entry.mock_state(hass, ConfigEntryState.LOADED)

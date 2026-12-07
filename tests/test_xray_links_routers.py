@@ -507,6 +507,25 @@ async def test_fritz_what_says_nothing_of_where(
     assert found.unnamed == ()
 
 
+async def test_fritz_a_box_that_is_a_repeater_now(
+    hass: HomeAssistant, readers: XrayLinks
+) -> None:
+    """Test a box that no longer leads the mesh says nobody is on anything.
+
+    As a repeater it cannot read the mesh, and the integration stops before
+    it updates a client: what it holds is from when it led. The box that
+    leads the mesh now says where each client is.
+    """
+    fritz = Fritz(hass)
+    fritz.wrapper.mesh_role = "slave"
+
+    found = await readers.async_read()
+
+    assert found.links == ()
+    assert found.unnamed == ()
+    assert _problems(found) == [None]
+
+
 async def test_fritz_two_meshes_with_one_name_stay_apart(
     hass: HomeAssistant, readers: XrayLinks
 ) -> None:
@@ -690,6 +709,9 @@ async def test_fritz_hears_scans_and_stops_listening(hass: HomeAssistant) -> Non
             ("fritz", "coordinator.py"),
             '                        dev_info.connected_to = intf["device"]\n',
         ),
+        # A repeater cannot read the mesh: the scan stops before the clients.
+        (("fritz", "coordinator.py"), "            self.mesh_role = MeshRoles.SLAVE\n"),
+        (("fritz", "const.py"), '    SLAVE = "slave"\n'),
         (("fritz", "models.py"), "    def connection_type(self) -> str:\n"),
         (("fritz", "models.py"), "    def last_activity(self) -> datetime | None:\n"),
         (("fritz", "models.py"), "    def link_info(self) -> LinkInfo | None:\n"),
