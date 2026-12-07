@@ -13,12 +13,45 @@
     },
     {
       "id": "intro",
-      "hash": "56aca1a5a6044b9d",
-      "source": "c0a51fdeb89fc9bf",
+      "hash": "68826719e75ceb39",
+      "source": "451ba1a889ff393f",
       "glossary": {
-        "blueprint": "progetto",
         "dashboard": "plancia"
       },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "spook-and-accessibility",
+      "hash": "ce0f5d69efff565b",
+      "source": "f0780ad0a462141e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "classic-palettes",
+      "hash": "124bb463d259a394",
+      "source": "bcd0c4623fbbad7a",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "neon-retro-and-calm",
+      "hash": "5073ae93b1eee668",
+      "source": "e2bb7a97f30e139b",
+      "glossary": {
+        "blueprint": "progetto"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "holidays-and-celebrations",
+      "hash": "54d0e116791df85b",
+      "source": "adf2657727591125",
+      "glossary": {},
       "model": "manual",
       "date": "2026-12-06"
     }

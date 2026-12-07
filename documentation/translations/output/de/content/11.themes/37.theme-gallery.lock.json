@@ -13,12 +13,45 @@
     },
     {
       "id": "intro",
-      "hash": "6665fc57f91e4b95",
-      "source": "c0a51fdeb89fc9bf",
+      "hash": "043a6443eb6f82bc",
+      "source": "451ba1a889ff393f",
       "glossary": {
-        "blueprint": "Blueprint",
         "dashboard": "Dashboard"
       },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "spook-and-accessibility",
+      "hash": "ce0f5d69efff565b",
+      "source": "f0780ad0a462141e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "classic-palettes",
+      "hash": "124bb463d259a394",
+      "source": "bcd0c4623fbbad7a",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "neon-retro-and-calm",
+      "hash": "178157868c95fee8",
+      "source": "e2bb7a97f30e139b",
+      "glossary": {
+        "blueprint": "Blueprint"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "holidays-and-celebrations",
+      "hash": "54d0e116791df85b",
+      "source": "adf2657727591125",
+      "glossary": {},
       "model": "manual",
       "date": "2026-12-06"
     }
