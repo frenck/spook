@@ -111,9 +111,11 @@ from .link import (
     NothingHereError,
     Signal,
     Source,
+    Unnamed,
 )
 from .matter import MatterLinks
 from .overkiz import OverkizLinks
+from .unifi import UnifiLinks
 from .zha import ZhaLinks
 from .zigbee2mqtt import Zigbee2MqttLinks
 from .zwave_js import ZwaveJsLinks
@@ -139,6 +141,7 @@ READERS: Final[dict[str, type[LinkReader]]] = {
         BluetoothLinks,
         HueLinks,
         OverkizLinks,
+        UnifiLinks,
     )
 }
 
@@ -165,10 +168,12 @@ def _judged(found: Found) -> _Judged:
     """Return what a reader found, the way a change is judged.
 
     Every word an answer carries: of every link, those only heard too,
-    whether it is a route, how it is known, which end measured it, how
-    strong it is, whether `from` sleeps and the names of its ends; of
-    every signal, how strong, its status and whether it is known when; and
-    every device that only listens. The numbers are left out on purpose: a
+    its network, whether it is a route, how it is known, which end
+    measured it, how strong it is, whether `from` sleeps, the names of its
+    ends and the port of a cable; of every signal, how strong, its status and whether it
+    is known when; how many clients without a device an access point or
+    switch has; and every device that only listens. The numbers of a
+    strength are left out on purpose: a
     signal that wobbles is no change. Its word changing is, and so is a word
     that is no longer of now.
     """
@@ -182,6 +187,7 @@ def _judged(found: Found) -> _Judged:
     judged: _Judged = {
         ("link", link.route_for, link.from_node, link.to_node): (
             (
+                link.protocol,
                 link.uses,
                 link.known_from,
                 link.heard_by,
@@ -189,6 +195,7 @@ def _judged(found: Found) -> _Judged:
                 link.sleeps,
                 link.from_name,
                 link.to_name,
+                link.port,
             ),
             (link.from_device, link.to_device, owners.get(link.route_for)),
         )
@@ -203,6 +210,13 @@ def _judged(found: Found) -> _Judged:
             ),
         )
         for signal in found.signals
+    )
+    judged.update(
+        (
+            ("unnamed", each.protocol, each.node),
+            ((each.count,), (each.device,)),
+        )
+        for each in found.unnamed
     )
     judged.update(
         (("listen_only", device), ((True,), (device,))) for device in found.listen_only
@@ -379,8 +393,9 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
         links: list[Link] = []
         signals: list[Signal] = []
         sources: list[Source] = []
+        unnamed: list[Unnamed] = []
 
-        def wanted(found: Link | Signal) -> bool:
+        def wanted(found: Link | Signal | Unnamed) -> bool:
             return protocol is None or found.protocol == protocol
 
         for domain, reader_class in READERS.items():
@@ -408,9 +423,12 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
                     wanted_signals = [
                         signal for signal in found.signals if wanted(signal)
                     ]
+                    wanted_unnamed = [each for each in found.unnamed if wanted(each)]
                     links.extend(wanted_links)
                     signals.extend(wanted_signals)
-                    gave = bool(wanted_links or wanted_signals)
+                    unnamed.extend(wanted_unnamed)
+                    # A count of clients is something it said of that network.
+                    gave = bool(wanted_links or wanted_signals or wanted_unnamed)
                     listen_only = (
                         found.listen_only
                         if protocol in (None, reader_class.protocol)
@@ -448,7 +466,8 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             )
         )
         signals.sort(key=lambda signal: (signal.protocol, signal.entry_id, signal.node))
-        return Links(tuple(links), tuple(signals), tuple(sources))
+        unnamed.sort(key=lambda each: (each.protocol, each.entry_id, each.node))
+        return Links(tuple(links), tuple(signals), tuple(sources), tuple(unnamed))
 
     @callback
     def _async_note(self, entry_id: str) -> None:

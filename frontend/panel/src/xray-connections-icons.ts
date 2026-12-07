@@ -17,6 +17,7 @@ export const WAY_ICONS: Record<Way, Icon> = {
   bluetooth: "i-mdi-bluetooth",
   io_homecontrol: RADIO_GATEWAY_ICON,
   wifi: "i-mdi-wifi",
+  wired: "i-mdi-ethernet",
   hub: MESH_BRIDGE_ICON,
   unread: "i-mdi-help-circle-outline",
 };

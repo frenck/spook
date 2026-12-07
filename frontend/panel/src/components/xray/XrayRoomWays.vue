@@ -87,7 +87,7 @@ const rowOf = (line: RoomLine, mine: RoomLine["from"]) => {
     detail: [
       // Worked out from who hears whom, as the device's page says it.
       ...(line.probably ? [t("xray.focus.route.probably")] : []),
-      strengthWord(line.strength, t),
+      strengthWord(line.strength, t, false, line.protocol),
       ...(counted
         ? [t("xray.connections.floor.lean", { count: line.behind.length })]
         : []),

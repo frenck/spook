@@ -16,10 +16,18 @@ import { believableAt, type RouteHop, type RouteRead } from "./xray-route";
  * where a message did not get there only on a hop it was tried over.
  * Anywhere else it is a reading, like link quality 0 in a table or a
  * Bluetooth device under -100 dBm: too weak, which may still be heard.
+ * A cable has no strength at all: nothing is missing, it is a cable.
  */
-const strengthKey = (strength: XrayLinkStrength, tried: boolean): string => {
+const strengthKey = (
+  strength: XrayLinkStrength,
+  tried: boolean,
+  protocol?: string,
+): string => {
   if (strength === "none" && !tried) {
     return "too_weak";
+  }
+  if (strength === null && protocol === "wired") {
+    return "cable";
   }
   return strength ?? "unknown";
 };
@@ -29,7 +37,9 @@ export const strengthWord = (
   strength: XrayLinkStrength,
   t: Translate,
   tried = false,
-): string => t(`xray.focus.route.strength.${strengthKey(strength, tried)}`);
+  protocol?: string,
+): string =>
+  t(`xray.focus.route.strength.${strengthKey(strength, tried, protocol)}`);
 
 /**
  * One hop, as one sentence: who talks to whom, whether that is sure or
@@ -40,7 +50,7 @@ export const hopSentence = (hop: RouteHop, t: Translate): string => {
     from: hop.from.name,
     to: hop.to.name,
     strength: t(
-      `xray.focus.route.said.${strengthKey(hop.strength, hop.tried)}`,
+      `xray.focus.route.said.${strengthKey(hop.strength, hop.tried, hop.protocol)}`,
     ),
   };
   if (hop.tried) {

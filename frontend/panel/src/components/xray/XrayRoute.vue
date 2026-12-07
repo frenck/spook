@@ -330,7 +330,10 @@ const isPicked = (node: RouteNode) =>
               class="size-3.5"
             />
             <UIcon
-              v-else-if="hops[index]!.strength === null"
+              v-else-if="
+                hops[index]!.strength === null &&
+                hops[index]!.protocol !== 'wired'
+              "
               name="i-mdi-help"
               class="size-3.5"
             />
@@ -346,7 +349,14 @@ const isPicked = (node: RouteNode) =>
                 <template v-if="hops[index]!.probably">
                   {{ t("xray.focus.route.probably") }} ·
                 </template>
-                {{ strengthWord(hops[index]!.strength, t) }}
+                {{
+                  strengthWord(
+                    hops[index]!.strength,
+                    t,
+                    false,
+                    hops[index]!.protocol,
+                  )
+                }}
               </template>
             </span>
           </span>

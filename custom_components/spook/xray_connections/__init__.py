@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Final
 from ..xray import async_get_xray, async_overview
 from ..xray_links import async_read_links
 from ..xray_links.behind import links_answer
+from .reached import async_reached
 from .reading import Reading, read
 from .scopes import carries_others, read_floor, read_room
 
@@ -35,6 +36,10 @@ _DEVICE_FIELDS: Final = (
     "measured",
     "sleeps",
     "says",
+    "strength_source",
+    "reached_over",
+    "on_network",
+    "clients_without_device",
 )
 
 _WEAK_FIELDS: Final = (
@@ -214,4 +219,8 @@ async def async_read_connections(
         return None
 
     model = await async_get_xray(hass).async_index()
-    return model, read(async_overview(hass, model), links_answer(model, found))
+    links = links_answer(model, found)
+    reached = await async_reached(hass, model)
+    links["reached_over"] = reached.reached_over
+    links["on_network"] = sorted(reached.on_network)
+    return model, read(async_overview(hass, model), links)
