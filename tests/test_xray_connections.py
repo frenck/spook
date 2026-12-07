@@ -543,8 +543,10 @@ def test_folding_adds_to_the_cases(
 # A hub hands on a network only where that network ends at it.
 
 
-def _combo_home(*ends: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Return a hub with its own Zigbee way that ends the given networks.
+def _combo_home(
+    *ends: str, own_way: bool = True
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return a hub that ends the given networks, with its own Zigbee way or none.
 
     `thing` hangs off it and says nothing of its own.
     """
@@ -556,7 +558,7 @@ def _combo_home(*ends: str) -> tuple[dict[str, Any], dict[str, Any]]:
     links = _links([])
     links["links"] += [
         # Its own way in: a Zigbee device, like any other.
-        _link("combo", "coordinator", to_home=True),
+        *([_link("combo", "coordinator", to_home=True)] if own_way else []),
         *(
             _link(
                 f"{end}_node",
@@ -582,6 +584,17 @@ def test_a_hub_hands_on_only_a_network_that_ends_at_it() -> None:
 def test_a_hub_that_ends_two_other_networks_hands_on_neither() -> None:
     """Z-Wave and Thread end at it, Zigbee is its own: which one, nobody knows."""
     reading = read(*_combo_home("zwave", "thread"))
+
+    assert reading.devices["thing"]["way"] == HUB
+    assert reading.devices["thing"]["hub"] == "combo"
+
+
+def test_a_hub_of_no_network_of_its_own_hands_on_neither() -> None:
+    """Z-Wave and Thread end at it, and it says nothing of a way of its own.
+
+    That both end at it says nothing of which one is its own.
+    """
+    reading = read(*_combo_home("zwave", "thread", own_way=False))
 
     assert reading.devices["thing"]["way"] == HUB
     assert reading.devices["thing"]["hub"] == "combo"
@@ -656,6 +669,35 @@ def test_a_loop_of_routes_still_comes_in_somewhere() -> None:
     """
     links = _links([])
     links["links"] += [
+        _link("far", "attic_plug", behind=["far"]),
+        _link("attic_plug", "far", behind=["far"]),
+        _link("attic_plug", "plug", behind=["far", "attic_plug"]),
+    ]
+
+    floor = read_floor(read(_attic(), links), "down")
+
+    assert floor is not None
+    assert floor["above"]["devices"] == len(["far", "attic_plug"])
+    assert floor["above"]["through"] == [{"id": "plug", "count": 2}]
+
+
+def test_a_loop_still_comes_in_next_to_a_way_that_stays_upstairs() -> None:
+    """Far's Z-Wave twin goes no further than the attic, its Zigbee loops.
+
+    The Z-Wave hop is where a way starts, and it never comes down: the loop
+    still does, through the kitchen plug.
+    """
+    links = _links([])
+    links["links"] += [
+        _link(
+            "far",
+            "attic_plug",
+            protocol="zwave",
+            entry_id="zwave-entry",
+            from_node="far_z",
+            to_node="attic_plug_z",
+            behind=["far"],
+        ),
         _link("far", "attic_plug", behind=["far"]),
         _link("attic_plug", "far", behind=["far"]),
         _link("attic_plug", "plug", behind=["far", "attic_plug"]),

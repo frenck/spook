@@ -383,6 +383,9 @@ def read(  # noqa: C901, PLR0912, PLR0915
     own_ways: dict[str, list[dict[str, Any]]] = {}
     tries: dict[str, list[dict[str, Any]]] = {}
     mentioned: dict[str, list[str]] = {}
+    # The networks a device says something on itself: a link from it, or a
+    # signal of it. A link to it is what another one says.
+    speaks: dict[str, set[str]] = {}
     # Who sleeps, whatever the link says it with: a Thread child whose
     # parent has no device only has a link that hears it.
     sleepers: set[str] = set()
@@ -400,6 +403,8 @@ def read(  # noqa: C901, PLR0912, PLR0915
         mention(drawn_of(link["to"]), link["protocol"])
         if source is None:
             continue
+
+        speaks.setdefault(source, set()).add(link["protocol"])
         # A hop of another node's own route says nothing of this one's way in.
         own = link.get("route_for") is None or link["route_for"] == link["from_node"]
         if link["sleeps"] and own:
@@ -415,6 +420,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
         mention(device_id, signal["protocol"])
         if device_id is not None:
             signals_of.setdefault(device_id, []).append(signal)
+            speaks.setdefault(device_id, set()).add(signal["protocol"])
 
     # The network of each integration read, for a device nothing else names.
     protocol_of_integration: dict[str, str] = {}
@@ -504,11 +510,20 @@ def read(  # noqa: C901, PLR0912, PLR0915
         if not ending:
             return None
 
-        own = protocol_of(hub_id)
-        if own in ending:
-            return own
+        # Its own network from what it says itself, never from the networks
+        # that end at it: those all name it.
+        own = speaks.get(hub_id)
+        if own is None:
+            row = rows.get(hub_id)
+            integration = row["integration"] if row else None
+            by_integration = protocol_of_integration.get(integration or "")
+            own = {by_integration} if by_integration else set()
 
-        if len(ending) == 1:
+        own_ending = own & ending
+        if len(own_ending) == 1:
+            return next(iter(own_ending))
+
+        if not own_ending and len(ending) == 1:
             return next(iter(ending))
 
         return None

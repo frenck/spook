@@ -14,7 +14,7 @@ recorded cases in `tests/xray_connections_cases.json` hold it to that.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -313,6 +313,22 @@ def cut(
     }
 
 
+def _node_at(link: dict[str, Any], end: str) -> str:
+    return f"{link['entry_id']} {link['from_node' if end == 'from' else 'to_node']}"
+
+
+def _walk(
+    start: dict[str, Any], following: dict[str, dict[str, Any]]
+) -> Iterator[dict[str, Any]]:
+    """Yield the hops of a way from where it starts, each once: a loop ends it."""
+    walked: set[int] = set()
+    hop: dict[str, Any] | None = start
+    while hop is not None and id(hop) not in walked:
+        walked.add(id(hop))
+        yield hop
+        hop = following.get(_node_at(hop, "to"))
+
+
 def read_floor(  # noqa: C901, PLR0915
     reading: Reading, floor_id: str
 ) -> dict[str, Any] | None:
@@ -362,47 +378,48 @@ def read_floor(  # noqa: C901, PLR0915
                 continue
             hops_of.setdefault(drawn, []).append(link)
 
-    def node_at(link: dict[str, Any], end: str) -> str:
-        return f"{link['entry_id']} {link['from_node' if end == 'from' else 'to_node']}"
-
     def entry_on_way(
         start: dict[str, Any], following: dict[str, dict[str, Any]]
     ) -> str | None:
-        walked: set[int] = set()
-        hop: dict[str, Any] | None = start
-        while hop is not None and id(hop) not in walked:
-            walked.add(id(hop))
+        for hop in _walk(start, following):
             to = drawn_of(hop["to"])
             if to is not None and to in here:
                 return to
-            hop = following.get(node_at(hop, "to"))
         return None
 
-    def starts_of(device: str, hops: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def starts_of(
+        device: str,
+        hops: list[dict[str, Any]],
+        following: dict[str, dict[str, Any]],
+    ) -> list[dict[str, Any]]:
         """Return where the ways of a device start, the first to try first.
 
         Hops no other of its hops leads to. A device with a twin has a way on
         each network: the first that comes in here. In a loop, every hop is
         led to by another: it still leaves from the device itself, so its own
-        hops go first.
+        hops of a loop come after, own first. A twin can have both.
         """
-        reached_nodes = {node_at(hop, "to") for hop in hops}
-        starts = [hop for hop in hops if node_at(hop, "from") not in reached_nodes]
-        if starts:
-            return sorted(starts, key=lambda hop: locale_key(node_at(hop, "from")))
+        reached_nodes = {_node_at(hop, "to") for hop in hops}
+        starts = sorted(
+            (hop for hop in hops if _node_at(hop, "from") not in reached_nodes),
+            key=lambda hop: locale_key(_node_at(hop, "from")),
+        )
 
-        return sorted(
-            hops,
+        on_a_way = {id(hop) for start in starts for hop in _walk(start, following)}
+
+        in_a_loop = sorted(
+            (hop for hop in hops if id(hop) not in on_a_way),
             key=lambda hop: (
                 drawn_of(hop["from"]) != device,
-                locale_key(node_at(hop, "from")),
+                locale_key(_node_at(hop, "from")),
             ),
         )
+        return starts + in_a_loop
 
     entry_of: dict[str, str] = {}
     for device, hops in hops_of.items():
-        following = {node_at(hop, "from"): hop for hop in hops}
-        for start in starts_of(device, hops):
+        following = {_node_at(hop, "from"): hop for hop in hops}
+        for start in starts_of(device, hops, following):
             if (entry := entry_on_way(start, following)) is not None:
                 entry_of[device] = entry
                 break
