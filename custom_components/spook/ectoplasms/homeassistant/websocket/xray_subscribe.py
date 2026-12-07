@@ -147,6 +147,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `spook/xray/always_on` again. Only once one of those was asked since
         Spook started. Never for a value that changed: that is a state.
 
+        `problems` in `changed` says a repair came, went or was ignored.
+        It names no areas: ask `spook/xray/problems` again. A device that
+        became reachable or not, or a battery, is `states`, as always.
+
         When Spook unloads, a last event holds `not_loaded` and the
         subscription ends: subscribe again once it is back.
         """

@@ -16,25 +16,22 @@
     },
     {
       "id": "intro",
-      "hash": "46c2b339c9504c94",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "c93a438cebca592a",
+      "source": "724ae1f26340e545",
       "glossary": {
         "Assist": "アシスト",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
-        "person": "人",
         "repair": "修復",
-        "user": "ユーザー",
-        "tools": "ツール",
-        "float": "浮動小数点数"
+        "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "b806f76bf5422145",
-      "source": "c61d4093622e5871",
+      "hash": "1de060754b42cb29",
+      "source": "102e04c92dae78ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "アシスト",
@@ -46,7 +43,7 @@
         "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
@@ -105,8 +102,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "76df20fd493d39df",
-      "source": "3b125f625a4df98f",
+      "hash": "b191bb3f4af64932",
+      "source": "417311f362825c03",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",
@@ -121,6 +118,7 @@
         "integration": "統合",
         "issue": "問題",
         "label": "ラベル",
+        "repair": "修復",
         "scene": "シーン",
         "script": "スクリプト",
         "state": "状態",
@@ -128,7 +126,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",

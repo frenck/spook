@@ -16,24 +16,22 @@
     },
     {
       "id": "intro",
-      "hash": "26cd00dd936cbd23",
-      "source": "b2f2848f0f90a8b4",
+      "hash": "82a571eb700128cd",
+      "source": "724ae1f26340e545",
       "glossary": {
         "Assist": "Assist",
         "AI agent": "agente de IA",
         "automation": "automatización",
         "repair": "reparación",
-        "user": "usuario",
-        "tools": "herramientas",
-        "float": "decimal"
+        "tools": "herramientas"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "using-them",
-      "hash": "f2a5b9d29624a996",
-      "source": "c61d4093622e5871",
+      "hash": "b674b429a951a2a2",
+      "source": "102e04c92dae78ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
@@ -45,7 +43,7 @@
         "tools": "herramientas"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "the-tools",
@@ -105,8 +103,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "ed97483a39b51b0c",
-      "source": "3b125f625a4df98f",
+      "hash": "76a7a020fb621248",
+      "source": "417311f362825c03",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -121,6 +119,7 @@
         "integration": "integración",
         "issue": "problema",
         "label": "etiqueta",
+        "repair": "reparación",
         "scene": "escena",
         "script": "script",
         "state": "estado",
@@ -129,7 +128,7 @@
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "automations-and-scripts",
