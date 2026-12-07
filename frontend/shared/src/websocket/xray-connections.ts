@@ -28,6 +28,12 @@ export interface XrayConnectionsDevice {
   /** For `hub`: the hub it is behind. */
   hub: string | null;
   passes_on: boolean;
+  /**
+   * The networks it passes others on over, in X-ray's order, like `wifi`
+   * for an access point or `bluetooth` for a proxy. Empty when none: never
+   * missing. `passes_on` is whether it has any.
+   */
+  passes_on_over: string[];
   strength: XrayLinkStrength;
   measured: XrayMeasured | null;
   sleeps: boolean;

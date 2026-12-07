@@ -97,7 +97,7 @@ export interface ConnectedDevice {
    * Assistant has no device for. Only a count, never who.
    */
   others?: number;
-  /** It passes others on over Wi-Fi or a cable: see `routerRelays`. */
+  /** It passes others on over Wi-Fi or a cable: see `passesOnRouter`. */
   routerRelay?: boolean;
   /** How its integration works: over the cloud, or locally. */
   reachedOver?: "cloud" | "local";

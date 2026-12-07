@@ -42,7 +42,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         `devices`: every connected device the picture draws, with its `way`
         home (a protocol, `wired` for a cable, `hub` for one behind a hub, or
-        `unread`), its `radio` and `hub`, whether it `passes_on` others, its
+        `unread`), its `radio` and `hub`, whether it `passes_on` others and
+        over which networks (`passes_on_over`: always a list, empty when
+        none, in X-ray's order; `passes_on` is whether it has any, also for
+        an access point whose only clients have no device), its
         `strength`, who said it (`strength_source`) and when that was
         `measured`. `reached_over`: `local` or `cloud`, how Home Assistant
         reaches it by its integration's word, null when that says neither.

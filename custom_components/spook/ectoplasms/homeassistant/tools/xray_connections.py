@@ -111,6 +111,7 @@ def _device_way(model: Model, device: dict[str, Any]) -> JsonObjectType:
         "radio": _device(model, device["radio"]),
         "hub": _device(model, device["hub"]),
         "passes_on": device["passes_on"],
+        "passes_on_over": device["passes_on_over"],
         "strength": device["strength"],
         "measured": device["measured"],
         "sleeps": device["sleeps"],
@@ -307,7 +308,11 @@ class SpookTool(AbstractSpookTool):
         "strength alone. `devices` "
         "says each device's `way` (a protocol, `wired` for a cable, `hub` "
         "behind a hub, `unread` when nothing was read), its `radio` and "
-        "`hub`, whether it `passes_on` others, and its `strength`, with "
+        "`hub`, whether it `passes_on` others and `passes_on_over` which "
+        "networks (always a list, empty when none: `wifi` for an access "
+        "point, `wired` for a switch, `bluetooth` for a proxy on the Wi-Fi; "
+        "`passes_on` is whether it has any, also for an access point whose "
+        "only clients have no device in Home Assistant), and its `strength`, with "
         "the integration that said it in `strength_source`: of two Wi-Fi "
         "readings, the latest. Two facts apart, both can be true: "
         "`reached_over` is how Home Assistant talks to a device, by what "

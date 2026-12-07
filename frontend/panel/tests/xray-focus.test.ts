@@ -2901,40 +2901,28 @@ describe("the icons of a way", () => {
 });
 
 describe("a device nothing in Home Assistant connects through", () => {
-  const passing = (clients: number) => ({
-    passes_on: true,
-    clients_without_device: clients,
-  });
+  const passing = { passes_on: true };
 
   it("says so plainly when its network passes nothing on over it", () => {
     expect(aloneSentence(undefined, 0, t)).toBe("xray.focus.side.alone");
-    expect(
-      aloneSentence({ passes_on: false, clients_without_device: 0 }, 0, t),
-    ).toBe("xray.focus.side.alone");
+    expect(aloneSentence({ passes_on: false }, 0, t)).toBe(
+      "xray.focus.side.alone",
+    );
   });
 
   it("says whose sense it is, and who is on it, for an access point", () => {
     // Five on it or behind it, with or without a device.
-    expect(aloneSentence(passing(3), 5, t)).toBe(
+    expect(aloneSentence(passing, 5, t)).toBe(
       'xray.focus.side.alone_network {"count":5}',
     );
   });
 
-  it("counts clients with no device as passing on, though no line says so", () => {
-    // Its clients are only counted: no link of theirs makes it pass on.
-    const onlyUnnamed = { passes_on: false, clients_without_device: 3 };
-
-    expect(aloneSentence(onlyUnnamed, undefined, t)).toBe(
-      "xray.focus.side.alone_passes_on",
-    );
-  });
-
   it("still never says nothing connects when the network passes on uncounted", () => {
-    expect(aloneSentence(passing(0), 0, t)).toBe(
+    expect(aloneSentence(passing, 0, t)).toBe(
       "xray.focus.side.alone_passes_on",
     );
     // A gateway at the end of the cable: its network cannot say how many.
-    expect(aloneSentence(passing(1), undefined, t)).toBe(
+    expect(aloneSentence(passing, undefined, t)).toBe(
       "xray.focus.side.alone_passes_on",
     );
   });

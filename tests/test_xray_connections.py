@@ -1240,3 +1240,119 @@ def test_a_router_node_of_the_backbone_is_one_node(first: str, second: str) -> N
             "home": False,
         }
     ]
+
+
+def _proxy_and_omada() -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return the office with a Bluetooth proxy, and an Omada access point.
+
+    The proxy is on the UniFi Wi-Fi and hears a tag. The Omada access point
+    has a phone on its Wi-Fi, and Omada says nothing of what it hangs on.
+    """
+    overview, links = _office()
+    overview["devices"] += [
+        _device("proxy", integration="esphome"),
+        _device("tag", integration="bluetooth"),
+        _device("omada_ap", integration="tplink_omada"),
+        _device("phone", integration="mobile_app"),
+    ]
+    overview["areas"][1]["devices"] += ["proxy", "tag", "omada_ap", "phone"]
+    links["links"] += [
+        _client("proxy", "ap", "wifi"),
+        _link("tag", "proxy")
+        | {
+            "protocol": "bluetooth",
+            "source": "bluetooth",
+            "entry_id": "bluetooth-entry",
+            "known_from": "hearing",
+            "to_home": True,
+        },
+        _client("phone", "omada_ap", "wifi", source="tplink_omada", entry_id="omada"),
+    ]
+    return overview, links
+
+
+def test_says_over_which_networks_a_device_passes_others_on() -> None:
+    """The access point over Wi-Fi, the switch and gateway by cable.
+
+    A Bluetooth proxy on the Wi-Fi passes on Bluetooth, never Wi-Fi. An
+    access point with no uplink read still passes its Wi-Fi on.
+    """
+    rows = {row["id"]: row for row in answer(read(*_proxy_and_omada()))["devices"]}
+
+    assert {
+        device: rows[device]["passes_on_over"]
+        for device in (
+            "ap",
+            "switch",
+            "gateway",
+            "proxy",
+            "omada_ap",
+            "laptop",
+            "tag",
+        )
+    } == {
+        "ap": ["wifi"],
+        "switch": ["wired"],
+        "gateway": ["wired"],
+        "proxy": ["bluetooth"],
+        "omada_ap": ["wifi"],
+        "laptop": [],
+        "tag": [],
+    }
+
+
+def test_clients_without_a_device_make_their_access_point_pass_on() -> None:
+    """Only a count, no link: still a network it passes others on over."""
+    overview, links = _office()
+    links["links"] = [link for link in links["links"] if link["from"] != "laptop"]
+    links["unnamed"] = [
+        {
+            "protocol": "wifi",
+            "entry_id": "unifi-entry",
+            "node": "mac-ap",
+            "device": "ap",
+            "count": 3,
+        }
+    ]
+
+    device = read(overview, links).devices["ap"]
+
+    assert device["passes_on_over"] == ["wifi"]
+    assert device["passes_on"]
+
+
+def test_passes_on_is_whether_it_passes_on_over_any_network() -> None:
+    """One fact, two shapes: `passes_on` never says other than the list."""
+    reading = read(*_proxy_and_omada())
+
+    assert all(
+        device["passes_on"] == bool(device["passes_on_over"])
+        for device in reading.devices.values()
+    )
+
+
+@pytest.mark.parametrize("key", sorted(load_cases()["cases"]))
+def test_every_recorded_device_has_its_networks_as_a_list(key: str) -> None:
+    """Always a list, empty when nothing: never missing, never null."""
+    found = load_cases()["cases"][key]["answer"]
+    if found is None:
+        return
+
+    for device in found["devices"]:
+        assert isinstance(device["passes_on_over"], list)
+        assert device["passes_on"] == bool(device["passes_on_over"])
+
+
+def test_a_device_passes_on_over_the_same_networks_in_every_scope() -> None:
+    """The whole home, its floor and its room say the same of a device."""
+    reading = read(*_proxy_and_omada())
+
+    def networks(found: dict[str, Any]) -> dict[str, list[str]]:
+        return {row["id"]: row["passes_on_over"] for row in found["devices"]}
+
+    home = networks(answer(reading))
+    floor = networks(answer(reading, floor="down"))
+    room = networks(answer(reading, area="hallway"))
+
+    for device in ("ap", "omada_ap", "proxy", "switch"):
+        assert home[device] == floor[device] == room[device]

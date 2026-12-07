@@ -447,13 +447,13 @@ def read(  # noqa: C901, PLR0912, PLR0915
 
     # Who passes others on: the nearer end of a route another node takes.
     # Per network too: a Bluetooth proxy that is a Zigbee leaf carries no
-    # Zigbee backbone.
-    passes_on: set[str] = set()
+    # Zigbee backbone, and one on the Wi-Fi passes on Bluetooth, not Wi-Fi.
+    passes_on_over: dict[str, set[str]] = {}
     passes_on_in: set[tuple[str, str]] = set()
     for link in links:
         to = drawn_of(link["to"])
         if link["uses"] and to is not None and to != drawn_of(link["from"]):
-            passes_on.add(to)
+            passes_on_over.setdefault(to, set()).add(link["protocol"])
             # By entry, not protocol: an entry is one network, and an access
             # point passes its clients on over Wi-Fi but hangs on a cable.
             passes_on_in.add((link["entry_id"], to))
@@ -587,12 +587,16 @@ def read(  # noqa: C901, PLR0912, PLR0915
 
     # Clients of an access point or switch Home Assistant has no device for:
     # only a count, never who.
+    # They leave no link, and their access point passes them on all the
+    # same: one with only such clients passes on over its Wi-Fi too.
     without_device: dict[str, int] = {}
     for unnamed in answer.get("unnamed", []):
         if (drawn_id := drawn_of(unnamed["device"])) is not None:
             without_device[drawn_id] = (
                 without_device.get(drawn_id, 0) + unnamed["count"]
             )
+            if is_protocol(unnamed["protocol"]):
+                passes_on_over.setdefault(drawn_id, set()).add(unnamed["protocol"])
 
     def reached_over(device_id: str) -> str | None:
         how = reached.get(device_id, set())
@@ -706,7 +710,11 @@ def read(  # noqa: C901, PLR0912, PLR0915
             "way": way,
             "radio": None if radio == device_id else radio,
             "hub": hub,
-            "passes_on": device_id in passes_on,
+            # One fact, two shapes: `passes_on` is whether the list has any.
+            "passes_on": bool(passes_on_over.get(device_id)),
+            "passes_on_over": sorted(
+                passes_on_over.get(device_id, ()), key=PROTOCOLS.index
+            ),
             "strength": strength,
             "strength_source": strength_source,
             "measured": measured,

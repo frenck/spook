@@ -16,7 +16,7 @@ import {
   floorFromAnswer,
   roomFromAnswer,
   onOrBehind,
-  routerRelays,
+  passesOnRouter,
 } from "../src/xray-connections-answer";
 import { loadCases } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
@@ -244,60 +244,18 @@ describe("how many are on a device or behind it, as its network says", () => {
 });
 
 describe("who passes others on over Wi-Fi or a cable", () => {
-  const line = (
-    from: string,
-    protocol: string,
-    to: string,
-    behind: string[],
-  ) => ({
-    key: `${protocol}:${from}`,
-    protocol,
-    from: { kind: "device" as const, id: from },
-    to: { kind: "device" as const, id: to },
-    strength: null,
-    measured: { at: null, exact: false },
-    probably: false,
-    behind,
-  });
-  const device = (id: string, way: string, clients = 0) => ({
-    id,
-    way,
-    clients_without_device: clients,
-  });
-  const relays = (
-    lines: ReturnType<typeof line>[],
-    devices: ReturnType<typeof device>[],
-  ) =>
-    [...routerRelays({ lines, devices } as unknown as XrayConnections)].sort();
+  const over = (...networks: string[]) => ({ passes_on_over: networks });
 
-  it("has an access point on a cable with a laptop on its Wi-Fi, and its switch", () => {
-    expect(
-      relays(
-        [line("ap", "wired", "switch", ["ap", "laptop"])],
-        [
-          device("ap", "wired"),
-          device("switch", "wired"),
-          device("laptop", "wifi"),
-        ],
-      ),
-    ).toEqual(["ap", "switch"]);
+  it("has an access point and a switch, as their network says", () => {
+    expect(passesOnRouter(over("wifi"))).toBe(true);
+    expect(passesOnRouter(over("wired"))).toBe(true);
+    // A FRITZ! with a client on its Wi-Fi and one on its cable.
+    expect(passesOnRouter(over("wifi", "wired"))).toBe(true);
   });
 
-  it("has an access point whose clients all have no device", () => {
-    // Its clients are only counted: no line of theirs starts or ends here.
-    expect(relays([], [device("ap", "wired", 3)])).toEqual(["ap"]);
-  });
-
-  it("leaves out a Bluetooth proxy on Wi-Fi, but not its access point", () => {
-    expect(
-      relays(
-        [line("proxy", "wifi", "ap", ["proxy", "tag"])],
-        [
-          device("proxy", "wifi"),
-          device("ap", "wired"),
-          device("tag", "bluetooth"),
-        ],
-      ),
-    ).toEqual(["ap"]);
+  it("leaves out a Bluetooth proxy, and what passes nothing on", () => {
+    // On the Wi-Fi itself, passing on Bluetooth only.
+    expect(passesOnRouter(over("bluetooth"))).toBe(false);
+    expect(passesOnRouter(over())).toBe(false);
   });
 });
