@@ -14,6 +14,10 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.auth import auth_mfa_module_from_config
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN
 from homeassistant.components import webhook
+from homeassistant.components.homeassistant.exposed_entities import (
+    async_expose_entity,
+    async_set_assistant_option,
+)
 from homeassistant.components.http.ban import KEY_BAN_MANAGER, IpBan
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -24,6 +28,14 @@ from custom_components.spook.ectoplasms.homeassistant.tools.access_audit import 
 )
 
 import pytest
+from tests.ectoplasms.cloud.tools.cloud_stand_in import (
+    BACK_DOOR,
+    FRONT_DOOR,
+    KITCHEN,
+    PIN,
+    make_cloud,
+    set_up_cloud,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -34,6 +46,7 @@ if TYPE_CHECKING:
     from tests.ectoplasms.homeassistant.tools.conftest import CallTool
 
 _NAME = "spook__access_audit"
+GOOGLE = "cloud.google_assistant"
 
 # A webhook ID as Home Assistant makes them: the secret of the webhook.
 WEBHOOK_ID = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -283,10 +296,61 @@ async def test_home_assistant_cloud(
     assert rows["alpha"]["reachable_from_internet"] is False
     assert "hooks.nabu.casa" not in json.dumps(result.data)
 
+    # This stand-in has no assistants or subscription: a cloud that moved
+    # them is told, not a crash.
+    assert result.data["home_assistant_cloud"]["read"] is False
+
     hass.data["cloud"].client.prefs.remote_enabled = True
     result = await call(_NAME, hass_admin_user)
 
     assert result.data["addresses"]["reachable_through"] == ["home_assistant_cloud"]
+
+
+async def test_home_assistant_cloud_assistants(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the cloud's subscription, what its assistants reach, and the PIN.
+
+    A lock Google opens without the PIN is a risk while it is exposed. One
+    that is hidden is listed apart: it is one again once exposed.
+    """
+    set_up_cloud(hass, make_cloud(alexa_enabled=False))
+    hass.states.async_set(FRONT_DOOR, "locked", {"friendly_name": "Front door"})
+    hass.states.async_set(BACK_DOOR, "locked", {"friendly_name": "Back door"})
+    hass.states.async_set(KITCHEN, "on", {"friendly_name": "Kitchen"})
+    for entity_id in (FRONT_DOOR, KITCHEN):
+        async_expose_entity(hass, GOOGLE, entity_id, should_expose=True)
+    async_expose_entity(hass, GOOGLE, BACK_DOOR, should_expose=False)
+    for entity_id in (FRONT_DOOR, BACK_DOOR):
+        async_set_assistant_option(hass, GOOGLE, entity_id, "disable_2fa", True)  # noqa: FBT003
+
+    result = await call(_NAME, hass_admin_user)
+
+    cloud = result.data["home_assistant_cloud"]
+    assert cloud["subscription"]["active"] is True
+    assert cloud["alexa"]["status"] == "switched_off"
+    assert cloud["alexa"]["exposed"] is None
+    google = cloud["google_assistant"]
+    assert google["status"] == "in_use"
+    # The front door and the kitchen; the back door is hidden.
+    assert google["exposed"] == len((FRONT_DOOR, KITCHEN))
+    assert google["secure_devices_pin_set"] is True
+    assert [row["entity_id"] for row in google["opens_without_pin"]] == [FRONT_DOOR]
+    assert [row["entity_id"] for row in google["disable_2fa_but_not_reached"]] == [
+        BACK_DOOR
+    ]
+    assert _risks(result)["google_opens_without_pin"] == 1
+    assert PIN not in json.dumps(result.data)
+
+
+async def test_no_cloud_no_cloud_section(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test without Home Assistant Cloud the section is empty, not made up."""
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["home_assistant_cloud"] is None
+    assert "google_opens_without_pin" not in _risks(result)
 
 
 async def test_users_sign_in_from_where_and_how(

@@ -815,6 +815,76 @@ async def test_a_well_written_draft_is_clean(
     assert result.data == {"clean": True, "unknown": {}, "lint": [], "rules": {}}
 
 
+# A battery trigger with its threshold written the wrong way: the number goes
+# under `number`, not straight under `value`. What an assistant wrote, and what
+# the check said was clean while a save refused it.
+_BATTERY_LOW = {
+    "trigger": "battery.level_crossed_threshold",
+    "target": {"entity_id": "sensor.remote_battery"},
+    "options": {"threshold": {"type": "below", "value": 15}},
+}
+
+
+async def test_a_draft_home_assistant_does_not_take_is_not_clean(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a draft is validated the way the editor validates it on save.
+
+    The same check spook__save_config refuses a save by, so a draft the
+    check calls clean is never refused by the save.
+    """
+    config = _automation(
+        {"action": "spook.only", "response_variable": "answer"},
+        triggers=[_BATTERY_LOW],
+    )
+
+    result = await call(_NAME, hass_admin_user, kind="automation", config=config)
+
+    assert not result.error, result.data
+    assert result.data["clean"] is False
+    assert result.data["invalid"].startswith(
+        "Home Assistant does not take this automation: "
+    )
+    assert "triggers[0].options.threshold.value" in result.data["invalid"]
+
+    # The draft the caller holds stays as written.
+    assert config["triggers"] == [_BATTERY_LOW]
+
+    # Written the way Home Assistant takes it, nothing is said.
+    fixed = {
+        **_BATTERY_LOW,
+        "options": {"threshold": {"type": "below", "value": {"number": 15}}},
+    }
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config={**config, "triggers": [fixed]},
+    )
+    assert "invalid" not in result.data
+
+
+async def test_steps_that_do_not_validate_say_what_was_not_checked(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test steps that do not validate are invalid, not an error, nor "nothing unknown".
+
+    What they name cannot be read, so unknown is null, with why.
+    """
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="script",
+        config=_script({"action": "spook.only", "not_a_step_option": True}),
+    )
+
+    assert not result.error, result.data
+    assert result.data["clean"] is False
+    assert "invalid" in result.data
+    assert result.data["unknown"] is None
+    assert "invalid" in result.data["unknown_not_checked"]
+
+
 async def test_service_is_found_before_home_assistant_rewrites_it(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:
@@ -2137,6 +2207,45 @@ async def test_an_android_phone_told_to_alert_once_is_left_alone(
 
     step["action"] = "notify.mobile_app_iphone"
     found = await _lint(call, hass_admin_user, "automation", _repeating(step))
+    assert [row["rule"] for row in found] == ["notification_when_reevaluating"]
+
+
+async def test_a_phone_notification_kept_as_a_state_is_left_alone(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a phone notification written the way the rule says to is not found.
+
+    A fixed tag, alert_once, and cleared by that tag once the reason is
+    gone: the rule's own advice, and what Spook's leak alert idea writes.
+    Also on a phone that is not known to read alert_once. Without the clear,
+    or with the clear of another tag, it is found.
+    """
+    warn = {
+        "action": "notify.mobile_app_phone",
+        "data": {"message": "Water!", "data": {"tag": "leak", "alert_once": True}},
+    }
+    clear = {
+        "action": "notify.mobile_app_phone",
+        "data": {"message": "clear_notification", "data": {"tag": "leak"}},
+    }
+
+    assert (
+        await _lint(call, hass_admin_user, "automation", _repeating(warn, clear)) == []
+    )
+
+    other_tag = {**clear, "data": {**clear["data"], "data": {"tag": "other"}}}
+    found = await _lint(
+        call, hass_admin_user, "automation", _repeating(warn, other_tag)
+    )
+    assert [row["rule"] for row in found] == ["notification_when_reevaluating"]
+
+    without_alert_once = {
+        **warn,
+        "data": {"message": "Water!", "data": {"tag": "leak"}},
+    }
+    found = await _lint(
+        call, hass_admin_user, "automation", _repeating(without_alert_once, clear)
+    )
     assert [row["rule"] for row in found] == ["notification_when_reevaluating"]
 
 

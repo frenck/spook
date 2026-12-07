@@ -4,7 +4,9 @@ An automation with a moisture trigger on the kitchen does not touch the
 kitchen lamp. Home Assistant hands that trigger only the moisture sensors
 in the kitchen, and `light.turn_on` on the kitchen only its lights. What
 each one takes is in what it says about itself: the entity filter of its
-target, a domain and maybe a device class.
+target, a domain and maybe a device class. A generic `homeassistant.turn_on`
+says nothing there, yet hands each entity to the action of the same name
+in its own domain: it only touches the domains that have one.
 
 Only an area, floor or label that every step naming it holds to such a
 filter is held to one. Named anywhere else, by a template, an action that
@@ -18,6 +20,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.homeassistant import DOMAIN as HOMEASSISTANT_DOMAIN
+from homeassistant.const import SERVICE_TOGGLE, SERVICE_TURN_OFF, SERVICE_TURN_ON
 from homeassistant.core import callback, split_entity_id
 from homeassistant.helpers import (
     condition as condition_helper,
@@ -38,8 +42,17 @@ if TYPE_CHECKING:
 # or None for any of that domain.
 type Touches = frozenset[tuple[str, str | None]]
 
-# The keys a step names an area, floor or label in, and their kind.
-_WAY_KEYS = {"area_id": "area", "floor_id": "floor", "label_id": "label"}
+# The keys a step names an area, floor, label or device in, and their kind.
+_WAY_KEYS = {
+    "area_id": "area",
+    "floor_id": "floor",
+    "label_id": "label",
+    "device_id": "device",
+}
+
+# The generic actions of Home Assistant that pass each entity on to the
+# action of the same name in its own domain, see `_generic_action_domains`.
+_GENERIC_ACTIONS = (SERVICE_TURN_ON, SERVICE_TURN_OFF, SERVICE_TOGGLE)
 
 
 def _description_touches(description: Any) -> Touches | None:
@@ -120,14 +133,37 @@ async def async_get_step_touches(hass: HomeAssistant) -> StepTouches:
             if (touches := _description_touches(description)) is not None
         }
 
+    actions = {
+        action: frozenset((domain, None) for domain in domains)
+        for action, domains in action_domains.items()
+    }
+    actions.update(_generic_action_domains(hass))
+
     return StepTouches(
-        actions={
-            action: frozenset((domain, None) for domain in domains)
-            for action, domains in action_domains.items()
-        },
+        actions=actions,
         triggers=known(triggers),
         conditions=known(conditions),
     )
+
+
+@callback
+def _generic_action_domains(hass: HomeAssistant) -> dict[str, Touches]:
+    """Return what `homeassistant.turn_on`, `turn_off` and `toggle` can touch.
+
+    Home Assistant groups what they are given by domain, and calls the
+    action of the same name of each domain that has one. An entity of a
+    domain without one is passed over, so is one of its own domain: that
+    would call itself.
+    """
+    services = hass.services.async_services()
+    return {
+        f"{HOMEASSISTANT_DOMAIN}.{service}": frozenset(
+            (domain, None)
+            for domain, actions in services.items()
+            if service in actions and domain != HOMEASSISTANT_DOMAIN
+        )
+        for service in _GENERIC_ACTIONS
+    }
 
 
 def _walk(
@@ -178,7 +214,7 @@ def _is_step(config: Mapping[str, Any]) -> bool:
 def touched_through(
     config: Any, step_touches: StepTouches
 ) -> dict[tuple[str, str], Touches]:
-    """Return the areas, floors and labels only named for steps that hold to a filter.
+    """Return the areas, floors, labels and devices only named for steps that hold to a filter.
 
     By kind and the value as written, with what those steps can touch
     there. One named anywhere else is left out: it reaches everything in

@@ -8,7 +8,8 @@ is one of your files, as it was that moment. No link back, no updates.
 Nothing goes to Iconify until somebody searches. What they typed does.
 
 The sets left out: colour sets, emoji sets and the ones Iconify hides.
-Home Assistant draws an icon in one colour.
+Home Assistant draws an icon in one colour. An AI agent's search leaves the
+logo sets out too, unless asked: "fire" should not find Firefox.
 """
 
 from __future__ import annotations
@@ -63,6 +64,14 @@ _MAX_ANSWER: Final = 2 * 1024 * 1024
 # an emoji drawn in one colour is no icon either.
 _EMOJI: Final = "Emoji"
 
+# Iconify's categories of the sets that draw logos: of brands, social
+# networks, programming languages and tools. "Fire" finds Firefox there.
+_BRAND_CATEGORIES: Final = frozenset({"Brands / Social", "Logos", "Programming"})
+# Logo sets in another category, or in none, by prefix.
+_BRAND_SETS: Final = frozenset(
+    {"cib", "devicon", "devicon-plain", "logos", "simple-icons", "skill-icons"}
+)
+
 # What Iconify takes for an icon without a size of its own.
 _DEFAULT_SIZE: Final = 16
 
@@ -84,8 +93,9 @@ class IconifyError(Exception):
         self.code = code
 
 
+# What Iconify says of a set, each part asked for by name.
 @dataclass(frozen=True, slots=True)
-class IconifySet:
+class IconifySet:  # pylint: disable=too-many-instance-attributes
     """One of Iconify's icon sets: what it is called, its licence, its maker."""
 
     prefix: str
@@ -95,6 +105,17 @@ class IconifySet:
     license_url: str | None
     author: str
     author_url: str | None
+    #: Iconify's category of the set, like "Material" or "Brands / Social".
+    category: str | None = None
+
+    @property
+    def brands(self) -> bool:
+        """Return whether the set draws logos, of brands and the like."""
+        return (
+            self.category in _BRAND_CATEGORIES
+            or self.prefix in _BRAND_SETS
+            or self.prefix.endswith("-brands")
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,6 +233,7 @@ def _usable_set(prefix: str, info: Any) -> IconifySet | None:
         license_url=_link(license_info.get("url")),
         author=_text(author_info.get("name")) or "",
         author_url=_link(author_info.get("url")),
+        category=_text(info.get("category")),
     )
 
 
@@ -243,16 +265,23 @@ async def async_search(
     *,
     page: int = 0,
     prefixes: list[str] | None = None,
+    include_brands: bool = True,
 ) -> SearchPage:
     """Search Iconify, in the sets Spook offers, or in these of them.
 
-    Iconify's own `start` is refused by its API, so a later page asks for
-    all pages up to it, and takes the last.
+    Without `include_brands`, the logo sets are left out, unless they are
+    asked for by prefix. Iconify's own `start` is refused by its API, so a
+    later page asks for all pages up to it, and takes the last.
     """
     sets = await async_get_sets(hass)
-    wanted = [
-        prefix for prefix in (sets if prefixes is None else prefixes) if prefix in sets
-    ]
+    if prefixes is None:
+        wanted = [
+            prefix
+            for prefix, found_set in sets.items()
+            if include_brands or not found_set.brands
+        ]
+    else:
+        wanted = [prefix for prefix in prefixes if prefix in sets]
     if not wanted:
         return SearchPage((), more=False)
 

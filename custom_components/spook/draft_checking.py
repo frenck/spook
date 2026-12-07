@@ -21,6 +21,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script
 
 from .action_extraction import ActionDescriptionsUnavailableError
+from .config_views import async_validate_config, draft_key
 from .configuration_cache import read_once, reading_for
 from .const import LOGGER
 from .dashboard_extraction import (
@@ -547,14 +548,36 @@ async def async_check_draft(
     return await _async_check_with_repairs(hass, kind, config, blueprint)
 
 
+async def async_invalid_draft(
+    hass: HomeAssistant, kind: DraftKind, config: dict[str, Any]
+) -> str | None:
+    """Return why Home Assistant would not save this draft, None if it would.
+
+    Validated by the editor's own view, the very check spook__save_config
+    refuses a save by, so a draft that passes here is not refused there. A
+    dashboard has no such check: its editor saves anything.
+    """
+    if kind == "dashboard":
+        return None
+
+    # On a copy: Home Assistant renames keys in place as it validates.
+    invalid = await async_validate_config(
+        hass, kind, draft_key(kind, config), deepcopy(config)
+    )
+    if invalid is None:
+        return None
+    return f"Home Assistant does not take this {kind}: {invalid}"
+
+
 async def async_review_draft(
     hass: HomeAssistant, kind: DraftKind, config: dict[str, Any]
 ) -> dict[str, Any]:
-    """Return all spook__check_draft says of a draft: its ghosts, then its lint.
+    """Return all spook__check_draft says of a draft: valid, its ghosts, its lint.
 
     For every tool that hands out or takes a draft, so each says the same
-    of the same draft. `clean` is false when it names something that does
-    not exist, or breaks a rule; advice alone never makes it unclean.
+    of the same draft. `clean` is false when Home Assistant would not take
+    it, when it names something that does not exist, or when it breaks a
+    rule; advice alone never makes it unclean.
 
     Raises `DraftError` when the draft cannot be read as that kind.
     """
@@ -565,19 +588,36 @@ async def async_review_draft(
     with read_once():
         found = lint(hass, kind, config)
 
-    # Checked on a copy, so the draft the caller holds stays as written.
-    unknown: dict[str, Any] = await async_check_draft(hass, kind, deepcopy(config))
-    if entities := unknown.get("entities"):
+    invalid = await async_invalid_draft(hass, kind, config)
+
+    # Checked on a copy, so the draft the caller holds stays as written. A
+    # draft Home Assistant does not take can have steps the reference check
+    # cannot read either: then that is said, not an empty "nothing unknown".
+    unknown: dict[str, Any] | None
+    try:
+        unknown = await async_check_draft(hass, kind, deepcopy(config))
+    except DraftError:
+        if invalid is None:
+            raise
+        unknown = None
+    if unknown and (entities := unknown.get("entities")):
         unknown["entities"] = await async_describe_unknown_entities(hass, entities)
 
     # Advice is for writing it better: what works is no reason to hold the
     # draft back.
     wrong = [rule for rule, _ in found if rule.family is not Family.ADVICE]
     review: dict[str, Any] = {
-        "clean": not unknown and not wrong,
+        "clean": invalid is None and not unknown and not wrong,
         "unknown": unknown,
         **lint_rows(found),
     }
+    if invalid is not None:
+        review["invalid"] = invalid
+    if unknown is None:
+        review["unknown_not_checked"] = (
+            "Its steps do not validate, so what they name could not be "
+            "looked up. Fix what invalid says, and check it again."
+        )
 
     # Where the guide tells the rules that were found, advice too.
     if read := best_practices_for(rule for rule, _ in found):

@@ -17,6 +17,20 @@ see_also:
 lines:
   - rule: notify_notify
   - write: >-
+      For something that needs fixing, like an empty battery or a filter
+      that is due, raise a repair with Spook's repairs.create in the
+      automation, with an issue_id of your own. Remove it with repairs.remove
+      once it is resolved, from the same automation. Keep a push notification
+      for what needs someone now.
+    not: >-
+      A push notification for every battery that runs low, swiped away and
+      forgotten by the next morning.
+    why: >-
+      A repair stays in Settings until it is dealt with, next to the other
+      things Home Assistant asks to fix, and goes away by itself when the
+      automation sees it is fixed. Nobody is woken up for a filter.
+    docs: https://www.home-assistant.io/integrations/repairs/
+  - write: >-
       Give notify.send_message a notify entity as its target, a message, and
       a title when wanted. Nothing more.
     not: >-

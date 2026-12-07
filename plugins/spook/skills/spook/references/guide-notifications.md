@@ -18,6 +18,14 @@ See also: [Idempotent automations](guide-idempotent.md), [Modes](guide-modes.md)
 
   Rule `notify_notify` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/actions/notify.notify/
 
+- **Write:** For something that needs fixing, like an empty battery or a filter that is due, raise a repair with Spook's repairs.create in the automation, with an issue_id of your own. Remove it with repairs.remove once it is resolved, from the same automation. Keep a push notification for what needs someone now.
+
+  **Not:** A push notification for every battery that runs low, swiped away and forgotten by the next morning.
+
+  **Why:** A repair stays in Settings until it is dealt with, next to the other things Home Assistant asks to fix, and goes away by itself when the automation sees it is fixed. Nobody is woken up for a filter.
+
+  Documentation: https://www.home-assistant.io/integrations/repairs/
+
 - **Write:** Give notify.send_message a notify entity as its target, a message, and a title when wanted. Nothing more.
 
   **Not:** Buttons, a tag, an image or a critical setting in its data.

@@ -21,12 +21,16 @@ from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.config import async_hass_config_yaml
 from homeassistant.core import Context
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import (
+    category_registry as cr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml
 
-from custom_components.spook import config_writing, llm_tools
+from custom_components.spook import config_views, config_writing, llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.lint_rules import RULES_BY_ID
 import pytest
@@ -983,7 +987,7 @@ async def test_a_save_waits_for_the_editor_and_loses_nothing(
     waited for, and then seen: Spook refuses rather than write over it.
     """
     assert await async_setup_component(hass, "config", {})
-    view = config_writing.registered_view(hass, config_writing.kind_of("automation"))
+    view = config_views.registered_view(hass, "automation")
     assert view is not None
     view.mutation_lock = lock = _ToldLock()
 
@@ -1434,3 +1438,136 @@ async def test_saving_what_is_there_still_lints_it(
     assert "see lint" in result.data["note"]
     assert "before" not in result.data
     assert "undo" not in result.data
+
+
+async def test_an_automation_gets_its_icon_and_category_on_its_entity(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an automation's icon and category go where Home Assistant keeps them.
+
+    An automation has no icon in its configuration, so it goes on its entity,
+    like its category.
+    """
+    safety = cr.async_get(hass).async_create(scope="automation", name="Safety")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config=_NEW_AUTOMATION,
+        icon="mdi:water-alert",
+        category="safety",
+    )
+
+    assert not result.error, result.data
+    assert result.data["icon"] == {
+        "icon": "mdi:water-alert",
+        "set_in": "entity registry",
+        "was": None,
+    }
+    assert result.data["category"] == {
+        "name": "Safety",
+        "category_id": safety.category_id,
+        "was": None,
+    }
+
+    entry = er.async_get(hass).async_get("automation.lights_out")
+    assert entry.icon == "mdi:water-alert"
+    assert entry.categories == {"automation": safety.category_id}
+    assert "icon" not in _stored(hass, "automations.yaml", result.data["id"])
+
+
+async def test_an_icon_in_an_automation_config_goes_on_its_entity(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an icon written in an automation's config is no reason to refuse it.
+
+    Home Assistant does not take one there, so it is set on the entity.
+    """
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        entity_id="automation.wake_up",
+        config={**_NEW_AUTOMATION, "alias": "Wake up", "icon": "mdi:alarm"},
+    )
+
+    assert not result.error, result.data
+    assert result.data["icon"]["set_in"] == "entity registry"
+    assert er.async_get(hass).async_get("automation.wake_up").icon == "mdi:alarm"
+    assert "icon" not in _stored(hass, "automations.yaml", "1700000000000")
+
+
+async def test_a_script_keeps_its_icon_in_its_config(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a script's icon is written in its configuration, where it has one."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        entity_id="script.morning",
+        config={"alias": "Morning", "sequence": []},
+        icon="mdi:weather-sunny",
+    )
+
+    assert not result.error, result.data
+    assert result.data["icon"] == {"icon": "mdi:weather-sunny", "set_in": "config"}
+    assert _stored(hass, "scripts.yaml", "morning")["icon"] == "mdi:weather-sunny"
+    assert er.async_get(hass).async_get("script.morning").icon is None
+
+
+async def test_a_category_that_is_not_there_saves_nothing(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a category the page does not have is refused before anything is saved.
+
+    A name that is not there is often a typo: it is not made.
+    """
+    cr.async_get(hass).async_create(scope="automation", name="Safety")
+    before = _text(hass, "automations.yaml")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config=_NEW_AUTOMATION,
+        category="Safty",
+    )
+
+    assert result.error
+    assert "Its categories: Safety" in result.data["error"]
+    assert _text(hass, "automations.yaml") == before
+
+
+async def test_what_check_draft_calls_invalid_is_what_a_save_refuses(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a draft the check calls invalid is refused by the save, for the same reason.
+
+    A battery trigger with its threshold written the wrong way: the check
+    once called it clean, and the save refused it.
+    """
+    draft = {
+        **_NEW_AUTOMATION,
+        "triggers": [
+            {
+                "trigger": "battery.level_crossed_threshold",
+                "target": {"entity_id": "sensor.remote_battery"},
+                "options": {"threshold": {"type": "below", "value": 15}},
+            }
+        ],
+    }
+
+    checked = await _call(
+        hass, "spook__check_draft", hass_admin_user, kind="automation", config=draft
+    )
+    saved = await _call(hass, _SAVE, hass_admin_user, kind="automation", config=draft)
+
+    assert checked.data["clean"] is False
+    assert saved.error
+    assert saved.data["error"].startswith(checked.data["invalid"])

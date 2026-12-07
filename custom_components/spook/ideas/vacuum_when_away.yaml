@@ -4,6 +4,7 @@ title: Vacuum when everybody has left
 summary: >-
   Starts the robot vacuum once nobody has been home for ten minutes, during
   the day, and at most once a day.
+icon: spook:robot-vacuum-clock
 kind: automation
 spook:
   - spook.cooldown
@@ -14,6 +15,12 @@ needs:
   vacuum:
     what: a robot vacuum
     domain: vacuum
+    # A self-cleaning litter box can show up as a vacuum. It is no robot
+    # vacuum.
+    not_named:
+      - litter
+      - kattenbak
+      - katzenklo
   people:
     what: a person, so Home Assistant knows when nobody is home
     domain: person

@@ -2,11 +2,11 @@
 
 # Devices and networks
 
-How to read the health of a Z-Wave, Zigbee, Matter or Thread device: what a signal says and how old it is, when to ping, interview or reconfigure, what a border router and a preferred network are, and what never to hand out.
+How to read the health of a Z-Wave, Zigbee, Matter, Thread or ESPHome device: what a signal says and how old it is, when to ping, interview or reconfigure, what an ESPHome device logs, what a border router and a preferred network are, and what never to hand out.
 
-Documentation: https://www.home-assistant.io/integrations/zwave_js/ and https://www.home-assistant.io/integrations/zha/ and https://www.home-assistant.io/integrations/matter/ and https://www.home-assistant.io/integrations/thread/
+Documentation: https://www.home-assistant.io/integrations/zwave_js/ and https://www.home-assistant.io/integrations/zha/ and https://www.home-assistant.io/integrations/matter/ and https://www.home-assistant.io/integrations/thread/ and https://www.home-assistant.io/integrations/esphome/
 
-Spook's tools for this: `spook__xray_overview`, `spook__xray_path`, `spook__xray_weak_links`, `spook__xray_connections`, `spook__xray_neighbours`, `spook__xray_between`, `spook__xray_impact`, `spook__xray_single_points`, `spook__zwave_network`, `spook__zwave_node`, `spook__zwave_ping`, `spook__zwave_config_parameters`, `spook__zha_network`, `spook__zha_device`, `spook__zha_reconfigure`, `spook__matter_network`, `spook__matter_node`, `spook__matter_ping`, `spook__matter_interview`, `spook__thread_network`, `spook__thread_set_preferred_network`, `spook__remove_device`.
+Spook's tools for this: `spook__xray_overview`, `spook__xray_path`, `spook__xray_weak_links`, `spook__xray_connections`, `spook__xray_neighbours`, `spook__xray_between`, `spook__xray_impact`, `spook__xray_single_points`, `spook__zwave_network`, `spook__zwave_node`, `spook__zwave_ping`, `spook__zwave_config_parameters`, `spook__zha_network`, `spook__zha_device`, `spook__zha_reconfigure`, `spook__matter_network`, `spook__matter_node`, `spook__matter_ping`, `spook__matter_interview`, `spook__thread_network`, `spook__thread_set_preferred_network`, `spook__esphome_device`, `spook__esphome_logs`, `spook__remove_device`.
 
 See also: [Setting up a home](guide-setup.md), [Maintenance](guide-maintenance.md), [Organizing](guide-organizing.md).
 
@@ -79,6 +79,14 @@ See also: [Setting up a home](guide-setup.md), [Maintenance](guide-maintenance.m
   **Why:** Devices on the other networks stay where they are. The documentation also says it is not complete yet: adding a Matter device with the companion app uses the preferred network of the phone.
 
   Documentation: https://www.home-assistant.io/integrations/thread/#about-the-preferred-network
+
+- **Write:** For an ESPHome device that acts weird, listen to it first: spook__esphome_logs, for 15 seconds at debug. Read the lines marked [E] and [W] before the rest. spook__esphome_device tells its ESPHome version, whether a firmware update is there, and its YAML when Home Assistant can read it.
+
+  **Not:** Guessing from its entities alone. And installing a firmware update with update.install without asking the person first.
+
+  **Why:** The device logs what goes wrong: a component that failed to set up, a sensor that times out, Wi-Fi that drops, a reboot loop. An update builds new firmware in the ESPHome Device Builder and puts it on the device over the air, and the device restarts.
+
+  Documentation: https://www.home-assistant.io/integrations/esphome/
 
 - **Write:** Never hand out network credentials: a Thread dataset, the Z-Wave security keys, the Zigbee network key, a Wi-Fi password. Not in an answer, a note, a file or a log. Tell the person where Home Assistant shows them.
 

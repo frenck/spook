@@ -12,7 +12,7 @@ See also: [Templates](guide-templates.md), [Waits and delays](guide-waits.md), [
 
 - **Write:** Add a helper when Home Assistant has to remember something, when a person should be able to set something an automation then uses, or for a value worked out from other entities. Ask spook__suggest_helper for the one that fits, and spook__list_helpers whether it exists already.
 
-  **Not:** A helper for every automation. Most need none.
+  **Not:** A helper for every automation. Most need none: for:, trigger ids, choose, wait_for_trigger and variables keep it inside the automation.
 
   **Why:** A helper is one more thing to name and keep. It earns its place when it carries state, or a setting.
 

@@ -260,6 +260,49 @@ async def test_a_connection_in_any_case_is_matched(
     assert _heard_by(found, plant)[KITCHEN_PROXY].from_device == plant_sensor
 
 
+@pytest.mark.parametrize("identifier", ["C4:7C:8D:00:00:03", "c4:7c:8d:00:00:03-probe"])
+async def test_a_device_known_by_its_address_as_identifier(
+    hass: HomeAssistant, home: Home, identifier: str
+) -> None:
+    """Test a device with its address only as its identifier is still found.
+
+    Like a sensor of Home Assistant's passive Bluetooth that is more than
+    one device: `<address>-<device>`, and no Bluetooth connection at all.
+    """
+    probe = "C4:7C:8D:00:00:03"
+    entry = MockConfigEntry(domain="probe", title="Probe")
+    entry.add_to_hass(hass)
+    probe_device = home.bluetooth.registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("probe", identifier)},
+        name="Probe",
+    ).id
+    home.bluetooth.hears(home.kitchen, probe, -70)
+
+    found = await _read(hass)
+
+    assert _heard_by(found, probe)[KITCHEN_PROXY].from_device == probe_device
+
+
+async def test_a_connection_wins_over_an_identifier(
+    hass: HomeAssistant, home: Home
+) -> None:
+    """Test a device with the address as its connection wins over an identifier."""
+    entry = MockConfigEntry(domain="other", title="Other")
+    entry.add_to_hass(hass)
+    home.bluetooth.registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("other", THERMOMETER)},
+        name="Other",
+    )
+
+    found = await _read(hass)
+
+    assert {link.from_device for link in _heard_by(found, THERMOMETER).values()} == {
+        home.thermometer
+    }
+
+
 async def test_devices_are_read_the_way_home_assistant_keeps_them(
     hass: HomeAssistant, home: Home, caplog: pytest.LogCaptureFixture
 ) -> None:

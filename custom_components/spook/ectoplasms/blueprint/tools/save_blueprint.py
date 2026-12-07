@@ -311,7 +311,7 @@ class SpookTool(AbstractSpookTool):
         "Use it when someone wants to write, create, add, save, change, edit "
         "or fix a blueprint of their own, or turn an automation into a "
         "blueprint. To import one from a URL, use the blueprint.import "
-        "action; to make an automation from a blueprint, spook__save_config "
+        "action, which answers with the path it saved it as; to make an automation from a blueprint, spook__save_config "
         "with use_blueprint; to delete one, spook__delete_blueprint; to turn "
         "one made from a blueprint into plain config, spook__take_control. "
         "Read the blueprints topic of spook__best_practices before writing "

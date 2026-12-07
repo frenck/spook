@@ -559,6 +559,8 @@ def test_the_voice_tools_wait_for_assist(hass: HomeAssistant) -> None:
         "spook__pipeline_runs",
         "spook__test_sentence",
         "spook__assistant_setup_check",
+        "spook__list_conversation_agents",
+        "spook__update_conversation_agent",
     }
 
 

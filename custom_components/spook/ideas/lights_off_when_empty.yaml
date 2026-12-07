@@ -4,6 +4,7 @@ title: Turn the lights off when a room is empty
 summary: >-
   Turns the lights of an area off once every motion, occupancy or presence
   sensor in it has seen nobody for ten minutes.
+icon: spook:lightbulb-auto-off
 kind: automation
 spook:
   - spook.state_changed

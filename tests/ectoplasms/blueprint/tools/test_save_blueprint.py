@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 
 from homeassistant.util.yaml import parse_yaml
@@ -183,6 +184,51 @@ async def test_overwrite_previews_then_saves_once_confirmed(
     blueprints = hass.data["blueprint"]["automation"]
     blueprint = await blueprints.async_get_blueprint(MOTION_LIGHT_PATH)
     assert blueprint.inputs["wait_time"]["default"] == 60  # noqa: PLR2004
+
+
+async def test_overwrite_answers_are_what_the_mcp_server_can_send(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the preview and the save over it go out as JSON without help.
+
+    Home Assistant's MCP server dumps a tool's answer with a plain
+    `json.dumps`, no encoder: anything else fails the whole call. Given as
+    YAML and as a mapping with inputs, which become YAML tags on the way in.
+    """
+    as_mapping = {
+        "blueprint": {
+            "name": "Motion light",
+            "author": "Frenck",
+            "domain": "automation",
+            "input": {
+                "motion_entity": {"name": "Motion sensor"},
+                "light_target": {"name": "Light"},
+                "wait_time": {"name": "Wait time", "default": 30},
+            },
+        },
+        "triggers": [
+            {"trigger": "state", "entity_id": "!input motion_entity", "to": "on"}
+        ],
+        "actions": [
+            {"action": "light.turn_on", "target": {"entity_id": "!input light_target"}}
+        ],
+    }
+
+    for given in ({"yaml": _MOTION_LIGHT_CHANGED}, {"blueprint": as_mapping}):
+        preview = await call(hass, _SAVE, hass_admin_user, overwrite=True, **given)
+        assert preview.data["action"] == "nothing_saved", preview.data
+        json.dumps(preview.data, ensure_ascii=False)
+
+        saved = await call(
+            hass,
+            _SAVE,
+            hass_admin_user,
+            overwrite=True,
+            confirm=preview.data["confirm"],
+            **given,
+        )
+        assert saved.data["action"] == "changed", saved.data
+        json.dumps(saved.data, ensure_ascii=False)
 
 
 async def test_overwrite_refuses_a_token_once_the_file_changed(

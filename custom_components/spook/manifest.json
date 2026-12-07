@@ -19,6 +19,7 @@
     "derivative",
     "dhcp",
     "energy",
+    "esphome",
     "fan",
     "file",
     "filter",

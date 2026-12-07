@@ -3,6 +3,7 @@
 title: A reminder when a door is left open
 summary: >-
   A notification when a door or garage door has been open for ten minutes.
+icon: spook:door-open-clock
 kind: automation
 spook:
   - spook.state_changed
@@ -15,6 +16,16 @@ needs:
     domain: binary_sensor
     device_class: [door, garage_door]
     pick: all
+    # The door of a dishwasher, an oven or a car is no door of the house.
+    of_the_building: true
+    # A door class on what only says something about a door or a window,
+    # like whether airing at night is possible, is no door either.
+    not_named:
+      - possible
+      - mogelijk
+      - möglich
+      - advice
+      - advies
 draft:
   alias: Door left open
   description: Reminds when a door has been open for ten minutes.

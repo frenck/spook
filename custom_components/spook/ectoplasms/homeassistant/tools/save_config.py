@@ -41,6 +41,7 @@ from ....guide import best_practices_for
 from ....helper_writing import caller
 from ....lint_rules import Family, Hit, Rule, lint, lint_rows
 from ....llm_tools import AbstractSpookTool, error
+from ..icon_and_category import Dressing, DressingError, dress, dressing_for
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -106,8 +107,11 @@ class _Save:
 
 def _asked_for(
     hass: HomeAssistant, args: dict[str, Any]
-) -> tuple[Kind, dict[str, Any]] | ToolResult:
-    """Return the kind and the configuration to save, or why not."""
+) -> tuple[Kind, dict[str, Any], Dressing] | ToolResult:
+    """Return the kind, the configuration to save and its icon and category.
+
+    Or why not.
+    """
     kind = kind_of(args["kind"])
     if kind.domain not in hass.config.components:
         return error(
@@ -116,9 +120,15 @@ def _asked_for(
         )
 
     try:
-        return kind, without_id(draft_config(args["config"]))
+        config = without_id(draft_config(args["config"]))
     except DraftError as err:
         return error(f"{err} Nothing was saved.")
+
+    try:
+        dressing = dressing_for(hass, kind.domain, config, args)
+    except DressingError as err:
+        return error(str(err))
+    return kind, config, dressing
 
 
 async def _async_plan(
@@ -307,20 +317,31 @@ async def _async_save(hass: HomeAssistant, save: _Save) -> ToolResult | None:
 
 
 async def _async_reloaded(
-    hass: HomeAssistant, save: _Save, llm_context: LLMContext
+    hass: HomeAssistant, save: _Save, llm_context: LLMContext, dressing: Dressing
 ) -> dict[str, Any]:
-    """Reload it, and return whether it loaded, or why not."""
+    """Reload it, and return whether it loaded, or why not.
+
+    Then give its entity the icon and category asked for: only once it is
+    loaded is there one, for a new one.
+    """
     try:
         await async_reload(
             hass, save.kind, save.key, caller(llm_context), saved=save.config
         )
     except HomeAssistantError as err:
-        return {"loaded": False, "load_error": f"The reload failed: {err}"}
-    return loaded(hass, save.kind, save.key)
+        answer: dict[str, Any] = {
+            "loaded": False,
+            "load_error": f"The reload failed: {err}",
+        }
+    else:
+        answer = loaded(hass, save.kind, save.key)
+
+    entity_id = entity_id_of(hass, save.kind, save.key)
+    return {**answer, **dress(hass, save.kind.domain, entity_id, dressing)}
 
 
 async def _async_unchanged(
-    hass: HomeAssistant, save: _Save, llm_context: LLMContext
+    hass: HomeAssistant, save: _Save, llm_context: LLMContext, dressing: Dressing
 ) -> ToolResult:
     """Return the answer for a save of what the file holds already.
 
@@ -333,7 +354,7 @@ async def _async_unchanged(
         "action": "unchanged",
         "kind": save.kind.domain,
         "id": save.key,
-        **await _async_reloaded(hass, save, llm_context),
+        **await _async_reloaded(hass, save, llm_context, dressing),
     }
     answer["note"] = (
         f"The {save.kind.domain} is like this in {save.kind.file} already, so "
@@ -377,11 +398,16 @@ class SpookTool(AbstractSpookTool):
         "saving, says whether it loaded, or why not, and returns what was "
         "there before under before, to save back for an undo. One written by "
         "hand in YAML elsewhere is refused, with where it is. Its entity ID "
-        "never changes."
+        "never changes. Give a new one an icon and a category: a script or "
+        "scene keeps its icon in its configuration, an automation has none "
+        "there, so its icon is set on its entity once it loads, also when "
+        "written in its config. The category has to be on that page already. "
+        "What was set, and where, comes back under icon and category."
     )
     prompt_hint = (
         "Use spook__save_config to make or change an automation, script or "
-        "scene. It checks and lints what it saves: read what it reports back."
+        "scene, with an icon and a category for a new one. It checks and "
+        "lints what it saves: read what it reports back."
     )
     # A change replaces the whole configuration: what the caller left out
     # of it is gone. Making a new one twice makes two.
@@ -408,6 +434,21 @@ class SpookTool(AbstractSpookTool):
                 ),
             ): str,
             probatio.Optional(
+                "icon",
+                description=(
+                    "The icon to show it with, like 'mdi:water-alert'. Find "
+                    "one with spook__search_icons."
+                ),
+            ): str,
+            probatio.Optional(
+                "category",
+                description=(
+                    "The category on the automations, scripts or scenes page, "
+                    "by name or ID. It has to be there: spook__list_categories "
+                    "lists them, spook__set_category with create makes one."
+                ),
+            ): str,
+            probatio.Optional(
                 "save_anyway", description=SAVE_ANYWAY_DESCRIPTION, default=False
             ): bool,
         }
@@ -420,7 +461,7 @@ class SpookTool(AbstractSpookTool):
         """Validate, check and save, then reload and see whether it loaded."""
         if isinstance(asked_for := _asked_for(hass, args), ToolResult):
             return asked_for
-        kind, config = asked_for
+        kind, config, dressing = asked_for
 
         async with writing(hass):
             if isinstance(
@@ -432,7 +473,7 @@ class SpookTool(AbstractSpookTool):
             # a reload that failed after the last save leaves it behind.
             # Reloaded, so what runs is what is stored.
             if save.unchanged:
-                return await _async_unchanged(hass, save, llm_context)
+                return await _async_unchanged(hass, save, llm_context, dressing)
 
             linted = _lint(hass, save)
             findings = await _async_checked(
@@ -449,7 +490,7 @@ class SpookTool(AbstractSpookTool):
             "action": action,
             "kind": kind.domain,
             "id": save.key,
-            **await _async_reloaded(hass, save, llm_context),
+            **await _async_reloaded(hass, save, llm_context, dressing),
         }
 
         name = answer.get("entity_id", save.key)

@@ -18,6 +18,7 @@ from ....house_ideas import (
     Filling,
     async_energy_names,
     async_ideas,
+    clears_notifications,
     every_one_of,
     fill,
     left_out_of,
@@ -26,10 +27,18 @@ from ....house_ideas import (
     notify_fallback,
     placeholders,
 )
-from ....house_matching import area_id_of, describe
+from ....house_matching import area_id_of, describe, plain_name
 from ....idea_catalogue import HouseLook, async_catalogue, fits_an_area
+from ....idea_looks import looks
 from ....idea_overlap import already_covered_by
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....maintenance_counters import (
+    about_maintenance,
+    counters_draft,
+    counters_in_house,
+    counters_of_device,
+)
+from ....notification_scripts import notification_script
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
@@ -258,6 +267,12 @@ async def _async_add_what_the_check_finds(
     spook__check_draft tells it, so it gets fixed before it is saved.
     """
     review = await async_review_draft(hass, kind, data["draft"])
+    if invalid := review.get("invalid"):
+        data["invalid"] = invalid
+        data["next"] += (
+            " Home Assistant does not take the draft as it is, see invalid: "
+            "fix it before saving."
+        )
     if review["unknown"]:
         data["unknown"] = review["unknown"]
         data["next"] += (
@@ -273,16 +288,130 @@ async def _async_add_what_the_check_finds(
 
 
 def _add_what_the_house_has_already(
-    hass: HomeAssistant, data: dict[str, Any], place: _Place
+    hass: HomeAssistant, data: dict[str, Any], idea: Idea, place: _Place
 ) -> None:
-    """Add the automations of the house that already do what the draft does."""
+    """Add the automations of the house that already do what the draft does.
+
+    Always there, also when empty: none found is an answer too. Judged by
+    the idea as written, so a notification counts as one whatever the house
+    sends it with.
+    """
     about = {state.entity_id for states in place.picks.values() for state in states}
-    if covered := already_covered_by(hass, data["draft"], about):
-        data["already_covered_by"] = covered
+    data["already_covered_by"] = already_covered_by(
+        hass, idea.template, about, idea.covered_when_watching
+    )
+    if data["already_covered_by"]:
         data["next"] += (
             " This house has an automation that may do this already, see "
             "already_covered_by: ask the person whether they want both."
         )
+
+
+@dataclass(frozen=True, slots=True)
+class _Notify:
+    """What a draft notifies with, and what the answer says about it."""
+
+    action: str
+    #: The fields of the person's own script, when it goes through that.
+    fields: frozenset[str] | None
+    said: dict[str, Any]
+    choices: list[str]
+
+
+def _notify(hass: HomeAssistant, idea: Idea) -> _Notify:
+    """Return what a draft notifies with: the person's own script, or notify.
+
+    Their own script first: it knows where their notifications go. Not for a
+    draft that takes its notification back once all is well: a script only
+    sends.
+    """
+    phones = notify_actions(hass)
+    fallback = notify_fallback(hass)
+    script = notification_script(hass) if idea.notifies else None
+
+    if script is not None and not clears_notifications(idea.template):
+        takes = ", ".join(sorted(script.fields))
+        return _Notify(
+            script.entity_id,
+            script.fields,
+            {
+                "via": script.entity_id,
+                "why": (
+                    f"This house has its own notification script, {script.name}, "
+                    f"so the draft calls it with what it takes ({takes}), and "
+                    "the notification goes where the person's other ones go."
+                ),
+            },
+            [script.entity_id, *([] if fallback else phones)],
+        )
+
+    said: dict[str, Any] = dict(fallback) if fallback else {"via": phones[0]}
+    if script is not None:
+        why = (
+            f"{script.name} is not used: this draft takes its notification "
+            "back once all is well, and a script can only send one."
+        )
+        said["why"] = f"{said['why']} {why}" if "why" in said else why
+    choices = phones if not fallback and len(phones) > 1 else []
+    return _Notify(phones[0], None, said, choices)
+
+
+def _own_counters(
+    hass: HomeAssistant, idea: Idea, place: _Place
+) -> tuple[State, list[State]] | None:
+    """Return the device a helper idea is about, and its own counters, if it has any."""
+    if idea.helper is None or idea.own_counters is None:
+        return None
+    device = place.picks[idea.own_counters][0]
+    if counters := counters_of_device(hass, device.entity_id):
+        return device, counters
+    return None
+
+
+async def _async_counters_answer(
+    hass: HomeAssistant,
+    idea: Idea,
+    about: dict[str, Any],
+    device: State,
+    counters: list[State],
+) -> ToolResult:
+    """Return an automation on a device's own counters, in place of a fixed interval.
+
+    A vacuum that counts the hours its filter has left knows better than a
+    reminder every 30 days. A repair is upkeep, so it sorts with the rest of
+    the upkeep of the house, whatever the idea's own category.
+    """
+    name = plain_name(device) or device.name
+    draft = counters_draft(name, counters)
+    data = looks(hass, "maintenance", idea.icon) | about
+    data |= {
+        "kind": "automation",
+        "spook": ["repairs.create", "repairs.remove"],
+        "why_spook": (
+            "Spook's repairs.create puts a part that is due in Home "
+            "Assistant's repairs, where it stays until it is done, and "
+            "repairs.remove takes it away once the counter is reset."
+        ),
+        "own_counters": [describe(hass, state) for state in counters],
+        "instead_of": {
+            "helper": idea.helper,
+            "why": (
+                f"{name} counts its own maintenance, see own_counters. A "
+                "fixed interval nags while a part is fine, and is quiet "
+                "while it is worn."
+            ),
+        },
+        "draft": draft,
+        "next": (
+            "Show the draft to the person. Save it with spook__save_config "
+            "as kind automation once they agree, and read what it reports "
+            "back: it checks and lints what it saves. Only when they want "
+            f"a fixed interval after all, make the {idea.helper} helper "
+            "instead."
+        ),
+    }
+    await _async_add_what_the_check_finds(hass, "automation", data)
+    return ToolResult(data=data)
 
 
 def _credit(idea: CatalogueIdea) -> str:
@@ -357,10 +486,10 @@ def _inspiration(match: CatalogueMatch, hass: HomeAssistant) -> dict[str, Any]:
     is for the assistant to work out with the person.
     """
     idea = match.idea
-    data: dict[str, Any] = {
+    data: dict[str, Any] = looks(hass, idea.category, None) | {
         "idea": idea.id,
         "title": idea.title,
-        "category": idea.category,
+        "idea_category": idea.category,
         "draft": False,
         "what": idea.what,
         "why": idea.why,
@@ -380,12 +509,30 @@ def _inspiration(match: CatalogueMatch, hass: HomeAssistant) -> dict[str, Any]:
     data["popularity"] = idea.popularity_level
     data |= _sources(idea)
     data["credit"] = _credit(idea)
+
+    # A device that counts its own maintenance knows better than a fixed
+    # interval does.
+    counters = (
+        counters_in_house(hass)
+        if about_maintenance(" ".join((idea.title, idea.what, *idea.keywords)))
+        else []
+    )
+    if counters:
+        data["own_counters"] = [describe(hass, state) for state in counters]
+
     data["next"] = (
         ("Tell the person the caution first. " if idea.caution else "")
         + (
             "Ask the person which of their entities are the ones under check: "
             "Spook cannot tell. "
             if match.check
+            else ""
+        )
+        + (
+            "This house has devices that count their own maintenance, see "
+            "own_counters: build on those before a fixed interval, and raise "
+            "a repair with repairs.create while one is due. "
+            if counters
             else ""
         )
         + "Work it out with the person: which of their entities play which "
@@ -437,9 +584,17 @@ class SpookTool(AbstractSpookTool):
         "'your washing machine', and named which entities say so. unsure "
         "means nothing did and the pick is by name only: ask the person "
         "which one it is, and start again with it in entities. "
-        "already_covered_by lists automations of the house that trigger on "
-        "the same entities and call the same kind of action: ask the person "
-        "before adding a second one. A helper idea "
+        "already_covered_by, always there on a draft, lists automations of "
+        "the house that already do it, also through an area, floor or label "
+        "target or by what does the same job: ask the person before adding a "
+        "second one. Every answer starts with icon and category to give the "
+        "automation when it is saved, and looks says whether that category "
+        "exists. notify says what the draft notifies with and why: the "
+        "person's own notification script when there is one, else a phone. "
+        "A maintenance helper idea for a device that counts its own "
+        "maintenance (filter or brush time left, a maintenance needed "
+        "sensor) becomes an automation that raises a repair instead, with "
+        "own_counters and instead_of saying why. A helper idea "
         "comes with the current readings of what it is about. Any other idea "
         "comes with what it does and why, its building blocks, the entities "
         "of this house that could play each part, what is missing, and its "
@@ -497,7 +652,15 @@ class SpookTool(AbstractSpookTool):
         if isinstance(place, str):
             return error(place)
 
-        notify = notify_actions(hass)
+        if (counted := _own_counters(hass, idea, place)) is not None:
+            return await _async_counters_answer(
+                hass,
+                idea,
+                _about(idea, place) | _sources(known) | {"credit": _credit(known)},
+                *counted,
+            )
+
+        notify = _notify(hass, idea)
         filling = Filling(
             picks=place.picks,
             pick_all=frozenset(need.role for need in idea.needs if need.pick_all),
@@ -508,9 +671,15 @@ class SpookTool(AbstractSpookTool):
             },
             area_id=place.area.area_id if place.area else None,
             area_name=place.area.name if place.area else None,
-            notify=notify[0],
+            notify=notify.action,
+            notify_fields=notify.fields,
         )
-        data = _about(idea, place) | _sources(known) | {"credit": _credit(known)}
+        data = (
+            looks(hass, known.category, idea.icon, idea.kind)
+            | _about(idea, place)
+            | _sources(known)
+            | {"credit": _credit(known)}
+        )
 
         if idea.helper is not None:
             data["helper"] = idea.helper
@@ -535,18 +704,15 @@ class SpookTool(AbstractSpookTool):
 
         data["draft"] = fill(idea.template, filling)
         if idea.notifies:
-            if fallback := notify_fallback(hass):
-                data["notify"] = fallback
-            else:
-                data["notify"] = {"via": filling.notify}
-                if len(notify) > 1:
-                    data["notify_choices"] = notify
+            data["notify"] = notify.said
+            if notify.choices:
+                data["notify_choices"] = notify.choices
         data["next"] = (
             f"Show the draft to the person. Save it with spook__save_config "
             f"as kind {idea.kind} once they agree, and read what it reports "
             "back: it checks and lints what it saves." + _ask_first(data)
         )
 
-        _add_what_the_house_has_already(hass, data, place)
+        _add_what_the_house_has_already(hass, data, idea, place)
         await _async_add_what_the_check_finds(hass, idea.kind, data)
         return ToolResult(data=data)

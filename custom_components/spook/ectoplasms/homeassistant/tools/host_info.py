@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from ....host_tools import (
     WITHOUT_SUPERVISOR,
+    async_network_adapters,
     async_serial_ports,
     read_machine,
     uptime,
@@ -96,9 +97,17 @@ class SpookTool(AbstractSpookTool):
         "and its sensor; disk use; and the serial ports, like a Zigbee or "
         "Z-Wave stick, with their stable /dev/serial/by-id path (the one to "
         "set up ZHA or Z-Wave JS with), vendor and product ID, serial number "
-        "and the integrations or apps that use each. A port an integration "
+        "and the integrations or apps that use each. A port no integration "
+        "or app names, while a running app can reach it, like Z-Wave JS UI "
+        "that picks its port in its own settings, has used_by null, "
+        "used_by_unknown saying why and may_be_used_by naming those apps: "
+        "never say it is unused then. A port an integration "
         "is set up on that is not plugged in is listed too, first, with "
-        "found false and the path it was set up with. On Home Assistant OS, "
+        "found false and the path it was set up with. The network adapters "
+        "Home Assistant listens and announces itself on for discovery, like "
+        "mDNS and SSDP (its network settings), with their IPv4 and IPv6 "
+        "addresses, which are enabled and which is the default. On Home "
+        "Assistant OS, "
         "also: the board, the Home Assistant OS version and its update, "
         "which boot slot it booted from and what the other slot holds; data "
         "disk wear. With the Supervisor, also: every network interface with its "
@@ -119,10 +128,16 @@ class SpookTool(AbstractSpookTool):
         """Show the machine, the system and its health."""
         not_known: dict[str, str] = {}
 
-        (supervisor, host), reading, (ports, ports_reason) = await asyncio.gather(
+        (
+            (supervisor, host),
+            reading,
+            (ports, ports_reason),
+            (adapters, adapters_reason),
+        ) = await asyncio.gather(
             _async_from_supervisor(hass, not_known),
             hass.async_add_executor_job(read_machine, hass.config.config_dir),
             async_serial_ports(hass),
+            async_network_adapters(hass),
         )
 
         # The Supervisor knows when the host booted, and the disk it counts
@@ -136,6 +151,8 @@ class SpookTool(AbstractSpookTool):
         not_known.update(reading.not_known)
         if ports_reason is not None:
             not_known["serial_ports"] = ports_reason
+        if adapters_reason is not None:
+            not_known["network_adapters"] = adapters_reason
 
         data: JsonObjectType = {
             "machine": supervisor.pop("machine", None) or _own_machine(),
@@ -145,6 +162,7 @@ class SpookTool(AbstractSpookTool):
             "cpu_temperature": reading.cpu_temperature,
             "disk": supervisor.pop("disk", None) or reading.disk,
             "serial_ports": ports,
+            "network_adapters": adapters,
             **supervisor,
         }
         if not_known:

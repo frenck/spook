@@ -78,6 +78,22 @@ def _heard(message: ReceiveMessage) -> dict[str, Any]:
     }
 
 
+def _not_subscribed(topic_filters: list[str], reason: str) -> ToolResult:
+    """Return that nothing was listened to, and why.
+
+    Said apart from the error text too: no messages from a subscription
+    that never came is not a quiet topic.
+    """
+    return ToolResult(
+        data={
+            "subscribed": False,
+            "topics": topic_filters,
+            "error": reason,
+        },
+        error=True,
+    )
+
+
 def _answer(
     heard: list[dict[str, Any]], more: int, skipped: int, seconds: float
 ) -> dict[str, Any]:
@@ -105,6 +121,7 @@ def _answer(
         )
 
     return {
+        "subscribed": True,
         "seconds": seconds,
         "count": len(heard) + more,
         "messages": heard,
@@ -149,6 +166,9 @@ class SpookTool(AbstractSpookTool):
         "spook__mqtt_clear_retained lists and clears those. A filter like # "
         "works, but a busy broker fills the limit at once: aim at a topic. "
         "Long values are cut, and what looks like a secret is redacted. "
+        "subscribed says whether the broker confirmed the subscription: "
+        "false comes with error and means nothing was listened to, never a "
+        "quiet topic. "
         "Publishes nothing and changes nothing. No messages only says "
         "nothing was published there in that window."
     )
@@ -205,7 +225,7 @@ class SpookTool(AbstractSpookTool):
         try:
             async_connected_entry(hass)
         except HomeAssistantError as err:
-            return error(str(err))
+            return _not_subscribed(topic_filters, str(err))
 
         limit: int = args["limit"]
         with_retained: bool = args["retained"]
@@ -250,9 +270,18 @@ class SpookTool(AbstractSpookTool):
                 seconds = max(0, min(args["seconds"], deadline - hass.loop.time()))
                 await asyncio.sleep(seconds)
         except NotConfirmedError as err:
-            return error(
+            return _not_subscribed(
+                topic_filters,
                 f"The MQTT broker did not confirm the subscription to "
-                f"{err.topic_filters} in time, so nothing was listened to."
+                f"{err.topic_filters} in time, so nothing was listened to.",
+            )
+        except HomeAssistantError as err:
+            return _not_subscribed(
+                topic_filters,
+                f"Home Assistant could not subscribe, so nothing was "
+                f"listened to: {err}",
             )
 
-        return ToolResult(data=_answer(heard, more, skipped, seconds))
+        return ToolResult(
+            data={"topics": topic_filters, **_answer(heard, more, skipped, seconds)}
+        )

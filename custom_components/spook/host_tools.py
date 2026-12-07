@@ -16,6 +16,8 @@ import psutil
 
 from homeassistant.util import dt as dt_util
 
+from .serial_port_apps import async_apps_that_may_use, may_be_used_by
+
 if TYPE_CHECKING:
     from datetime import datetime
 
@@ -24,6 +26,7 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
 USB_DOMAIN: Final = "usb"
+NETWORK_DOMAIN: Final = "network"
 
 # Why a part only the Supervisor knows is not known.
 WITHOUT_SUPERVISOR: Final = (
@@ -191,6 +194,62 @@ def uptime(booted_at: datetime) -> JsonObjectType:
     }
 
 
+async def async_network_adapters(
+    hass: HomeAssistant,
+) -> tuple[JsonObjectType | None, str | None]:
+    """Return the network adapters Home Assistant uses, or why not known.
+
+    The list of its network settings: an enabled adapter is one Home
+    Assistant listens and announces itself on for discovery, like mDNS and
+    SSDP; the default one has the default route. Without a choice made,
+    Home Assistant picks them itself (`auto`).
+    """
+    if NETWORK_DOMAIN not in hass.config.components:
+        return None, (
+            "Home Assistant's network integration is not loaded, so which "
+            "network adapters it uses is not known."
+        )
+
+    # Imported here: only used once the network integration is loaded,
+    # and then it already is.
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components import network  # noqa: PLC0415
+
+    try:
+        adapters = await network.async_get_adapters(hass)
+        rows = [
+            {
+                "name": adapter["name"],
+                "enabled": adapter["enabled"],
+                "default": adapter["default"],
+                "auto": adapter["auto"],
+                "ipv4": [
+                    f"{address['address']}/{address['network_prefix']}"
+                    for address in adapter["ipv4"]
+                ],
+                "ipv6": [
+                    f"{address['address']}/{address['network_prefix']}"
+                    for address in adapter["ipv6"]
+                ],
+            }
+            for adapter in adapters
+        ]
+    except (AttributeError, KeyError, TypeError) as err:
+        return None, (
+            "Spook could not read the network adapters from Home Assistant: "
+            f"{type(err).__name__}."
+        )
+
+    # Enabled first, the default one first of those.
+    rows.sort(key=lambda row: (not row["enabled"], not row["default"], row["name"]))
+    return {
+        "only_default_enabled": not any(
+            row["enabled"] and not row["default"] for row in rows
+        ),
+        "adapters": rows,
+    }, None
+
+
 async def async_serial_ports(
     hass: HomeAssistant,
 ) -> tuple[list[JsonObjectType] | None, str | None]:
@@ -261,10 +320,52 @@ async def async_serial_ports(
         if path not in scanned
     )
 
+    await _async_add_apps_that_may_use(hass, rows)
+
     # What is missing first, then a USB stick, the ports built into the
     # board last.
     rows.sort(key=lambda row: (row["found"], row["vid"] is None, row["device"]))
     return rows, None
+
+
+async def _async_add_apps_that_may_use(
+    hass: HomeAssistant, rows: list[JsonObjectType]
+) -> None:
+    """Say who may use a port nothing is attributed to, never that nobody does.
+
+    Only a port of this machine: a radio on the network is no app's to map.
+    `used_by` turns null, `used_by_unknown` says why, and `may_be_used_by`
+    names the running apps that can reach it.
+    """
+    unclaimed = [
+        row
+        for row in rows
+        if not row["used_by"] and row["found"] and str(row["device"]).startswith("/")
+    ]
+    if not unclaimed:
+        return
+
+    apps = await async_apps_that_may_use(hass)
+    if apps is None:
+        return
+
+    for row in unclaimed:
+        if isinstance(apps, str):
+            row["used_by"] = None
+            row["used_by_unknown"] = apps
+            continue
+
+        if not (maybe := may_be_used_by(row, apps)):
+            continue
+
+        names = ", ".join(str(app["title"]) for app in maybe)
+        row["used_by"] = None
+        row["used_by_unknown"] = (
+            f"No integration or app names this port, but {names} can reach "
+            "it and may pick it in its own settings, like Z-Wave JS UI does. "
+            "Whether it uses it is not known."
+        )
+        row["may_be_used_by"] = maybe
 
 
 def _used_by(consumers: list[SerialPortConsumer]) -> list[JsonObjectType]:

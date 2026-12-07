@@ -5,6 +5,7 @@ summary: >-
   A notification as soon as any moisture sensor in the house detects water,
   naming the ones that do, and again after a restart while one still does.
   Cleared once every one is dry.
+icon: spook:water-leak-sensor-alert
 kind: automation
 spook:
   - spook.state_changed

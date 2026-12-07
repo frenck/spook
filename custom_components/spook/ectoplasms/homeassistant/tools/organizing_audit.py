@@ -114,21 +114,37 @@ def _device_name(device: dr.DeviceEntry) -> str:
     return device.name_by_user or device.name or ""
 
 
-def _own_name(entry: er.RegistryEntry, device_name: str | None) -> tuple[str, ...]:
-    """Return the words of the entity's own part of its name.
+def _chosen_entity_name(
+    entry: er.RegistryEntry, *, has_device: bool
+) -> tuple[str, ...] | None:
+    """Return the words of the name a person chose for an entity, or None.
 
-    Home Assistant shows an entity of a device as the device's name, then
-    the entity's own. An integration that does not name its entities that
-    way repeats the device in the name it gives, and Home Assistant cuts
-    that off again, so that repeat is not the person's to fix. A name the
-    person gave is taken as it is.
+    A name set in the registry is the person's, unless it is the one the
+    integration gives anyway. An entity on a device without a name set goes
+    by what the integration calls it, translated or not: nobody chose that,
+    so there is nothing to tell them. An entity without a device, like a
+    scene, a script or a helper, is named in its own settings, by the person.
     """
-    own = _words(entry.name if entry.name is not None else entry.original_name)
-    if entry.name is None and not entry.has_entity_name and device_name:
-        device = _words(device_name)
-        if own[: len(device)] == device:
-            own = own[len(device) :]
-    return own
+    if entry.name is not None:
+        if entry.original_name is not None and (
+            entry.name.casefold() == entry.original_name.casefold()
+        ):
+            return None
+        return _words(entry.name)
+    if has_device:
+        return None
+    return _words(entry.original_name)
+
+
+def _chosen_device_name(device: dr.DeviceEntry) -> tuple[str, ...] | None:
+    """Return the words of the name a person gave a device, or None.
+
+    The name the integration gives a device is its own, often what the
+    device calls itself. Only a name set in Home Assistant is told about.
+    """
+    if device.name_by_user is None or device.name_by_user == device.name:
+        return None
+    return _words(device.name_by_user)
 
 
 class House:
@@ -214,13 +230,15 @@ def _finding(kind: str, guide: list[str], fix: list[str], **row: Any) -> JsonObj
 
 
 def _entity_names(house: House) -> list[JsonObjectType]:
-    """Return the entities whose own name repeats their device or area."""
+    """Return the entities whose name, chosen by a person, repeats device or area."""
     findings: list[JsonObjectType] = []
     for entry in house.entities:
         device = house.devices_by_id.get(entry.device_id or "")
+        if (own := _chosen_entity_name(entry, has_device=device is not None)) is None:
+            continue
+
         device_name = _device_name(device) if device is not None else None
         area_name = house.area_name(er.async_get_effective_area_id(house.hass, entry))
-        own = _own_name(entry, device_name)
 
         repeats: list[str] = []
         guide: list[str] = []
@@ -249,15 +267,16 @@ def _entity_names(house: House) -> list[JsonObjectType]:
 
 
 def _device_names(house: House) -> list[JsonObjectType]:
-    """Return the devices whose name repeats the area they are in."""
+    """Return the devices whose name, given by a person, repeats their area."""
     findings: list[JsonObjectType] = []
     for device in house.devices:
         if device.disabled_by is not None:
             continue
+        if (chosen := _chosen_device_name(device)) is None:
+            continue
 
-        name = _device_name(device)
         area_name = house.area_name(house.area_of_device(device))
-        if not _repeats(_words(name), _words(area_name)):
+        if not _repeats(chosen, _words(area_name)):
             continue
 
         findings.append(
@@ -266,7 +285,7 @@ def _device_names(house: House) -> list[JsonObjectType]:
                 ["organizing/area_name"],
                 [_UPDATE_DEVICE],
                 device_id=device.id,
-                name=name,
+                name=_device_name(device),
                 repeats=["area"],
                 area=area_name,
             )
@@ -494,7 +513,9 @@ class SpookTool(AbstractSpookTool):
         "floors or labels. For devices added lately, use "
         "spook__new_devices_review. It finds: names of entities that repeat "
         "their area or device, and devices whose name repeats their area "
-        "(name_repeats); floors without areas (empty_floor); areas with "
+        "(name_repeats), judging only names a person chose: a name the "
+        "integration gives by itself, translated or not, is left alone; "
+        "floors without areas (empty_floor); areas with "
         "nothing in them (empty_area); devices without an area "
         "(device_without_area), leaving out service devices, phones of the "
         "companion app and disabled devices, counted under left_out; labels "

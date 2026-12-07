@@ -3,7 +3,10 @@
 title: A reminder to clean the robot vacuum
 summary: >-
   A recurring task that comes back every 30 days to clean the brushes and
-  the filter of the robot vacuum, with a button to press when done.
+  the filter of the robot vacuum, with a button to press when done. A
+  vacuum that counts the hours its filter and brushes have left gets a
+  repair raised when one is due instead.
+icon: spook:robot-vacuum-cog
 kind: helper
 spook:
   - spook_recurring_task
@@ -14,6 +17,14 @@ needs:
   vacuum:
     what: a robot vacuum
     domain: vacuum
+    # A self-cleaning litter box can show up as a vacuum. It is no robot
+    # vacuum.
+    not_named:
+      - litter
+      - kattenbak
+      - katzenklo
+# A vacuum that counts its own maintenance knows better than 30 days.
+own_counters: vacuum
 helper:
   domain: spook_recurring_task
   options:

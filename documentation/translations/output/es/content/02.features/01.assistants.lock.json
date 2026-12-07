@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "d6bff4701245dd08",
-      "source": "939062e7a2cec7c9",
+      "hash": "89c51491a418dd73",
+      "source": "9d2db2c121473434",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -88,7 +88,7 @@
         "number": "número",
         "frontend": "frontend"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-07"
     },
     {
@@ -104,8 +104,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "98f83a0267eb2b79",
-      "source": "8b3bbd77ae6e6620",
+      "hash": "eea6df4d05be1f5f",
+      "source": "b81aa986eb28c351",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -133,8 +133,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "ac43d4a34056cd0f",
-      "source": "1c5d0d943bbf4ce0",
+      "hash": "0066da536803deea",
+      "source": "a4d0c5cb65be3cc1",
       "glossary": {
         "action": "acción",
         "AI agent": "agente de IA",
@@ -144,6 +144,7 @@
         "device": "dispositivo",
         "entity": "entidad",
         "entity ID": "ID de entidad",
+        "icon": "icono",
         "repair": "reparación",
         "restart": "reiniciar",
         "scene": "escena",
@@ -153,7 +154,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "helpers",
@@ -254,27 +255,29 @@
     },
     {
       "id": "people-users-and-zones",
-      "hash": "98fd14928e504096",
-      "source": "06e1fea1bbd6805c",
+      "hash": "fd7bfa51ebb2fb5f",
+      "source": "91a42468d456039a",
       "glossary": {
         "device": "dispositivo",
         "user": "usuario",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "voice",
-      "hash": "bedb337f40af8ebc",
-      "source": "08bc37840f96837b",
+      "hash": "40d0c92fbb8ee260",
+      "source": "79d6976763470bb2",
       "glossary": {
         "cover": "persiana",
         "device": "dispositivo",
+        "entity": "entidad",
+        "state": "estado",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-07"
     },
     {
       "id": "to-do-lists",
@@ -298,8 +301,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "2c4499a8f48effe3",
-      "source": "b2c9fe89a4470e41",
+      "hash": "6a92650dc9c9f9ce",
+      "source": "791be0005f2a50c2",
       "glossary": {
         "Statistics": "Estadísticas",
         "Settings": "Configuración",
@@ -316,7 +319,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "radios",

@@ -272,6 +272,70 @@ async def test_unknown_only(call: CallTool, hass_admin_user: MockUser) -> None:
 
 
 @pytest.mark.usefixtures("network")
+async def test_known_by_its_configuration_url(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a device without a MAC address is matched by its configuration URL.
+
+    Like an Itho fan over MQTT: no MAC address in the registry, but its web
+    page is on its own IP address, or on a hostname it goes by. A device
+    behind a bridge has the bridge's page, so it is not matched, and a page
+    of Home Assistant itself never is.
+    """
+    mqtt = MockConfigEntry(domain="mqtt", title="Mosquitto")
+    mqtt.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    fan = devices.async_get_or_create(
+        config_entry_id=mqtt.entry_id,
+        identifiers={("mqtt", "itho")},
+        name="Itho fan",
+        configuration_url="http://192.168.1.37/",
+    )
+    plug = devices.async_get_or_create(
+        config_entry_id=mqtt.entry_id,
+        identifiers={("mqtt", "plug")},
+        name="Plug",
+        configuration_url="http://plug.local",
+    )
+    bridge = devices.async_get_or_create(
+        config_entry_id=mqtt.entry_id,
+        identifiers={("mqtt", "bridge")},
+        name="Bridge",
+    )
+    devices.async_get_or_create(
+        config_entry_id=mqtt.entry_id,
+        identifiers={("mqtt", "behind")},
+        name="Behind the bridge",
+        configuration_url="http://192.168.1.37/",
+        via_device_id=bridge.id,
+    )
+    devices.async_get_or_create(
+        config_entry_id=mqtt.entry_id,
+        identifiers={("mqtt", "panel")},
+        name="Panel",
+        configuration_url="homeassistant://config/mqtt",
+    )
+
+    result = await call(_NAME, hass_admin_user)
+    rows = _by_ip(result)
+
+    assert rows["192.168.1.37"]["known"] is True
+    assert rows["192.168.1.37"]["devices"] == [
+        {
+            "device_id": fan.id,
+            "name": "Itho fan",
+            "area": None,
+            "integration": "mqtt",
+            "matched_by": "configuration_url",
+        }
+    ]
+    assert [device["device_id"] for device in rows["192.168.1.50"]["devices"]] == [
+        plug.id
+    ]
+    assert rows["192.168.1.5"]["known"] is False
+
+
+@pytest.mark.usefixtures("network")
 async def test_discovered_and_ignored(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
 ) -> None:

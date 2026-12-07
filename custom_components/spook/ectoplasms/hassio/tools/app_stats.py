@@ -23,6 +23,7 @@ from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
 if TYPE_CHECKING:
     from aiohasupervisor import SupervisorClient
     from aiohasupervisor.models import AddonsStats, InstalledAddon
+    from aiohasupervisor.models.host import DiskUsage
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
@@ -42,10 +43,31 @@ _NOT_CHECKED = (
 )
 
 
+# Why the disk reads and writes of an app have no numbers. The Supervisor
+# adds up only what Docker labels `Read` and `Write`, the way the first
+# control groups of Linux (cgroup v1) put it. A system on cgroup v2 labels
+# them `read` and `write`, so it counts nothing, ever (Supervisor,
+# `docker/stats.py`). An app that ran for a while has read something.
+_DISK_IO_NOT_MEASURED = (
+    "not measured: the Supervisor counted no disk reads nor writes at all, "
+    "which is what it says on a system where it cannot count them"
+)
+# The folders of an app the Supervisor counts the size of, in its storage
+# breakdown. Both hold a folder per app, named after its slug.
+_APP_FOLDERS = ("addons_data", "addons_config")
+
+
 def _row(
-    app: InstalledAddon, stats: AddonsStats, *, network_unknown: str | None = None
+    app: InstalledAddon,
+    stats: AddonsStats,
+    disk_used: int | str,
+    *,
+    network_unknown: str | None = None,
 ) -> JsonObjectType:
-    """Return what an app uses, in units people read."""
+    """Return what an app uses, in units people read.
+
+    `disk_used` is the size of its folders, or why that is not known.
+    """
     row: JsonObjectType = {
         "slug": app.slug,
         "name": app.name,
@@ -57,13 +79,63 @@ def _row(
         "network_sent": human_bytes(stats.network_tx),
         "disk_read": human_bytes(stats.blk_read),
         "disk_written": human_bytes(stats.blk_write),
+        "disk_used": None,
     }
+
     # Zero there is no traffic counted, not no traffic.
     if network_unknown is not None:
         row["network_received"] = None
         row["network_sent"] = None
         row["network_not_measured"] = network_unknown
+
+    if stats.blk_read == 0 and stats.blk_write == 0:
+        row["disk_read"] = None
+        row["disk_written"] = None
+        row["disk_io_not_measured"] = _DISK_IO_NOT_MEASURED
+
+    if isinstance(disk_used, str):
+        row["disk_used_not_measured"] = disk_used
+    else:
+        row["disk_used"] = human_bytes(disk_used)
     return row
+
+
+def _sizes_by_slug(usage: DiskUsage) -> dict[str, int]:
+    """Return the size of the data and config folders of every app, by its slug.
+
+    The Supervisor lists only folders with something in them: an app that
+    is not listed has empty folders, or none.
+    """
+    sizes: dict[str, int] = {}
+    for folder in usage.children or ():
+        if folder.id not in _APP_FOLDERS:
+            continue
+        for app_folder in folder.children or ():
+            sizes[app_folder.id] = sizes.get(app_folder.id, 0) + app_folder.used_bytes
+    return sizes
+
+
+async def _async_disk_used(client: SupervisorClient) -> dict[str, int] | str:
+    """Return how much disk each app takes, or why that is not known.
+
+    One look at the Supervisor's storage breakdown, the one of the storage
+    settings page: two levels deep is a folder per app.
+    """
+    try:
+        usage = await client.host.get_disk_usage(max_depth=2)
+    except AttributeError:
+        # A client of before the storage breakdown, with an older Home
+        # Assistant.
+        return (
+            "not measured: this version of Home Assistant cannot ask the "
+            "Supervisor for the size of the app folders"
+        )
+    except SupervisorError as err:
+        return (
+            "not measured: the Supervisor could not tell the size of the app "
+            f"folders ({supervisor_message(str(err)) or type(err).__name__})"
+        )
+    return _sizes_by_slug(usage)
 
 
 async def _async_network_unknown(
@@ -100,10 +172,18 @@ async def _async_network_unknown(
 async def _async_rows(
     client: SupervisorClient, page: list[tuple[InstalledAddon, AddonsStats]]
 ) -> list[JsonObjectType]:
-    """Return the rows of a page of apps, network numbers only where measured."""
-    unknown = await _async_network_unknown(client, page)
+    """Return the rows of a page of apps, numbers only where measured."""
+    unknown, disk_used = await asyncio.gather(
+        _async_network_unknown(client, page), _async_disk_used(client)
+    )
     return [
-        _row(app, stats, network_unknown=unknown.get(app.slug)) for app, stats in page
+        _row(
+            app,
+            stats,
+            disk_used if isinstance(disk_used, str) else disk_used.get(app.slug, 0),
+            network_unknown=unknown.get(app.slug),
+        )
+        for app, stats in page
     ]
 
 
@@ -138,14 +218,19 @@ class SpookTool(AbstractSpookAppTool):
     description = (
         "What the running Home Assistant apps (formerly add-ons) use of the "
         "machine right now: CPU, memory used against its limit, network "
-        "received and sent, and disk read and written since the app started. "
+        "received and sent, disk read and written since the app started, and "
+        "disk space used by its data and config folders (disk_used). "
         "Use it when someone asks which app or add-on uses so much memory, CPU "
         "or network, or why the machine is slow or busy. The heaviest on "
         "memory first. For every running app, or one named. An app on the host "
         "network has no network numbers, nor has one that might be but could "
         "not be checked: those are null, with `network_not_measured` saying "
-        "why. Never read that as no traffic. An app the Supervisor could not "
-        "read is listed as such."
+        "why. Never read that as no traffic. Disk read and written are null "
+        "with `disk_io_not_measured` when the Supervisor counted nothing, "
+        "which is what it says on systems where it cannot count them; "
+        "disk_used is null with `disk_used_not_measured` when the Supervisor "
+        "could not tell. An app the Supervisor could not read is listed as "
+        "such."
     )
     annotations = READ_ONLY
     doing = "read what the apps use"

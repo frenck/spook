@@ -32,6 +32,22 @@ See also: [Idempotent automations](guide-idempotent.md), [Triggers](guide-trigge
 
   Rule `without_alias_or_description` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/docs/automation/yaml/
 
+- **Write:** Solve it inside the automation first. for: on a trigger waits for a state to hold, trigger ids with choose handle several cases in one automation, wait_for_trigger waits halfway, and variables carry a value from one step to the next. Reach for a helper only when a value has to survive a restart, or be shared with another automation or a person.
+
+  **Not:** A toggle helper to remember which trigger fired, or a timer helper for a wait of a few minutes that a restart may as well cut short.
+
+  **Why:** Every helper is one more entity to name, keep and clean up, and the logic is then spread over two places. What the automation holds itself reads as one, in the editor and in the trace.
+
+  Documentation: https://www.home-assistant.io/docs/automation/trigger/#trigger-id
+
+- **Write:** Give every automation a category and an icon. Use a category the house has, from spook__list_categories, before making a new one, and find the icon with spook__search_icons. spook__start_idea suggests both for an idea; spook__set_category sets the category afterwards.
+
+  **Not:** An automation saved without either: one more robot in a long table.
+
+  **Why:** The category sorts the automations table. The icon lives on the automation's entity, and tells it apart in that table, in the logbook and on a dashboard.
+
+  Documentation: https://www.home-assistant.io/docs/organizing/categories/#assigning-a-category
+
 - **Write:** Leave the id to spook__save_config for a new automation. In YAML written by hand, give each automation an id as text, in quotes when it is a number.
 
   **Not:** A hand-written automation without an id.

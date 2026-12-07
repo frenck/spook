@@ -23,18 +23,21 @@ from homeassistant.components.persistent_notification.helpers import (
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import (
     area_registry as ar,
+    category_registry as cr,
     condition,
     device_registry as dr,
     entity_registry as er,
     floor_registry as fr,
+    label_registry as lr,
     template,
 )
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import draft_checking
+from custom_components.spook import draft_checking, icon_checking
 from custom_components.spook.house_ideas import IDEAS_PATH, load_ideas
 from custom_components.spook.house_matching import wanted_states
+from custom_components.spook.idea_looks import CATEGORY_LOOKS
 from custom_components.spook.lint_rules import RULES_BY_ID, Hit
 from custom_components.spook.integrations.spook_calibration.config_flow import (
     CONFIG_SCHEMA as CALIBRATION_SCHEMA,
@@ -416,14 +419,40 @@ async def test_a_draft_that_breaks_a_rule_in_this_house_says_where_to_read(
     )
 
 
+def _an_iphone(hass: HomeAssistant) -> None:
+    """Give the house an iPhone with the companion app, which reads no alert_once."""
+
+    def _nothing(_call: ServiceCall) -> None:
+        return None
+
+    hass.services.async_register("notify", "mobile_app_iphone", _nothing)
+    MockConfigEntry(
+        domain="mobile_app", data={"device_name": "iPhone", "os_name": "iOS"}
+    ).add_to_hass(hass)
+
+
+@pytest.mark.parametrize("phone", [False, True], ids=["sidebar", "iphone"])
 @pytest.mark.parametrize(
     "idea_id", sorted(idea.id for idea in IDEAS.values() if idea.kind != "helper")
 )
 @pytest.mark.usefixtures("house")
 async def test_every_draft_passes_check_draft(
-    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool, idea_id: str
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    idea_id: str,
+    *,
+    phone: bool,
 ) -> None:
-    """Test every draft an idea starts names only what is there, written well."""
+    """Test every draft an idea starts names only what is there, written well.
+
+    Told in the sidebar, and on an iPhone: the phone that reads no
+    alert_once, so the one the linter is strictest about. Spook's own ideas
+    pass Spook's own linter, wherever they notify.
+    """
+    if phone:
+        _an_iphone(hass)
+
     result = await call(_START, hass_admin_user, idea=idea_id)
 
     assert not result.error, result.data
@@ -442,6 +471,7 @@ async def test_every_draft_passes_check_draft(
     )
 
     assert not checked.error, checked.data
+    assert "invalid" not in checked.data
     assert checked.data["unknown"] == {}
     assert checked.data["lint"] == []
     assert checked.data["clean"] is True
@@ -1516,11 +1546,12 @@ async def test_an_automation_that_does_it_already_is_named(
     assert (
         rows["leak_alert"]["already_covered_by"] == (result.data["already_covered_by"])
     )
-    assert "already_covered_by" not in rows["lights_off_when_empty"]
+    # None found is an answer too, and said as one.
+    assert rows["lights_off_when_empty"]["already_covered_by"] == []
 
-    # Nothing like it for a door: nothing said.
     result = await call(_START, hass_admin_user, idea="lights_off_when_empty")
-    assert "already_covered_by" not in result.data
+    assert result.data["already_covered_by"] == []
+    assert "already_covered_by" not in result.data["next"]
 
 
 @pytest.mark.usefixtures("areas")
@@ -1661,3 +1692,430 @@ async def test_a_draft_that_names_what_is_not_there_says_so(
         "The draft names what this house does not have, see unknown: "
         "fix it before saving."
     )
+
+
+def _on_device(
+    hass: HomeAssistant,
+    entity_ids: list[str],
+    *,
+    integration: str = "test",
+    name: str = "Device",
+) -> dr.DeviceEntry:
+    """Put entities on one device, of an integration, by the name it has."""
+    entry = MockConfigEntry(domain=integration)
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(integration, name)},
+        name=name,
+    )
+    for entity_id in entity_ids:
+        er.async_get(hass).async_update_entity(entity_id, device_id=device.id)
+    return device
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_leak_alert_on_a_floor_covers_the_idea(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an automation that targets a floor watches the sensors on it.
+
+    Written for the floor, it names no sensor at all. The floor stands for
+    every sensor in its areas, the way Home Assistant works it out, and a
+    label does the same for what carries it.
+    """
+    floor = fr.async_get(hass).async_create("Ground floor")
+    ar.async_get(hass).async_update("kitchen", floor_id=floor.floor_id)
+    moisture = {"device_class": "moisture"}
+    _put(hass, "binary_sensor.sink_leak", "off", moisture, "kitchen")
+    _put(hass, "binary_sensor.boiler_leak", "off", moisture, None)
+    label = lr.async_get(hass).async_create("Leak sensors")
+    er.async_get(hass).async_update_entity(
+        "binary_sensor.boiler_leak", labels={label.label_id}
+    )
+
+    def _leak(automation_id: str, target: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "id": automation_id,
+            "alias": automation_id.replace("_", " ").capitalize(),
+            "triggers": [
+                {
+                    "trigger": "spook.state_changed",
+                    "target": target,
+                    "options": {"to": "on"},
+                }
+            ],
+            "actions": [
+                {"action": "persistent_notification.create", "data": {"message": "!"}}
+            ],
+        }
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                _leak("leak_detected", {"floor_id": floor.floor_id}),
+                _leak("boiler_leak", {"label_id": label.label_id}),
+                _leak("upstairs", {"floor_id": "upstairs"}),
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    rows = _rows(await call(_LIST, hass_admin_user, limit=50, draft=True))
+
+    covered = rows["leak_alert"]["already_covered_by"]
+    assert [found["entity_id"] for found in covered] == [
+        "automation.boiler_leak",
+        "automation.leak_detected",
+    ]
+    assert "binary_sensor.sink_leak" in covered[1]["why"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_an_appliance_that_says_it_is_done_covers_the_idea(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an automation on the operation state of a washer covers the idea.
+
+    Home Connect says when a run is done, so the automation reads no power
+    at all, and notifies through the person's own script. A power sensor
+    for the idea is beside the point.
+    """
+    hass.states.async_set("sensor.washer_operation_state", "run")
+    hass.states.async_set("event.dishwasher_program_finished", "unknown")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "washer_done",
+                    "alias": "Washer done",
+                    "triggers": [
+                        {
+                            "trigger": "state",
+                            "entity_id": "sensor.washer_operation_state",
+                            "to": "finished",
+                        }
+                    ],
+                    "actions": [
+                        {
+                            "action": "script.notify_everyone",
+                            "data": {"message": "Washer done"},
+                        }
+                    ],
+                },
+                {
+                    "id": "dishwasher_done",
+                    "alias": "Dishwasher done",
+                    "triggers": [
+                        {
+                            "trigger": "state",
+                            "entity_id": "event.dishwasher_program_finished",
+                        }
+                    ],
+                    "actions": [{"action": "tts.speak", "data": {"message": "Done"}}],
+                },
+                {
+                    # Reads the operation state, and only turns a light off.
+                    "id": "washer_light",
+                    "alias": "Washer light",
+                    "triggers": [
+                        {
+                            "trigger": "state",
+                            "entity_id": "sensor.washer_operation_state",
+                        }
+                    ],
+                    "actions": [{"action": "light.turn_off"}],
+                },
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    rows = _rows(await call(_LIST, hass_admin_user, limit=50, draft=True))
+
+    covered = rows["appliance_done"]["already_covered_by"]
+    assert [found["entity_id"] for found in covered] == [
+        "automation.dishwasher_done",
+        "automation.washer_done",
+    ]
+    assert covered[1]["why"] == (
+        "It triggers on sensor.washer_operation_state and calls "
+        "script.notify_everyone, like this draft."
+    )
+
+
+async def _notify_script(hass: HomeAssistant) -> None:
+    """Give the house its own notification script, with a message and a title."""
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "send_it": {
+                    "alias": "Melding sturen",
+                    "fields": {"message": {}, "title": {}},
+                    "sequence": [],
+                },
+                "notify_lights": {
+                    # Says notify, but takes no message.
+                    "fields": {"color": {}},
+                    "sequence": [],
+                },
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_draft_notifies_through_the_persons_own_script(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the person's own notification script is used over a phone.
+
+    It knows where the notifications of the house go. Only what it takes is
+    handed to it.
+    """
+    hass.services.async_register("notify", "mobile_app_pixel", lambda _call: None)
+    await _notify_script(hass)
+
+    result = await call(_START, hass_admin_user, idea="door_left_open")
+
+    assert not result.error, result.data
+    assert result.data["notify"]["via"] == "script.send_it"
+    assert "Melding sturen" in result.data["notify"]["why"]
+    assert result.data["notify_choices"] == [
+        "script.send_it",
+        "notify.mobile_app_pixel",
+    ]
+    assert result.data["draft"]["actions"] == [
+        {
+            "action": "script.send_it",
+            "data": {
+                "title": "Door open",
+                "message": "{{ trigger.to_state.name }} has been open for ten minutes.",
+            },
+        }
+    ]
+    assert "unknown" not in result.data
+    assert "lint" not in result.data
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_draft_that_clears_its_notification_skips_the_script(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a draft that takes its notification back notifies directly.
+
+    A script only sends: the all clear of the leak alert cannot go through
+    it. The answer says why the script was passed over.
+    """
+    hass.services.async_register("notify", "mobile_app_pixel", lambda _call: None)
+    await _notify_script(hass)
+
+    result = await call(_START, hass_admin_user, idea="leak_alert")
+
+    assert result.data["notify"]["via"] == "notify.mobile_app_pixel"
+    assert "Melding sturen is not used" in result.data["notify"]["why"]
+    assert _notify_steps(result.data["draft"]) == [
+        "notify.mobile_app_pixel",
+        "notify.mobile_app_pixel",
+    ]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_door_left_open_only_takes_doors_of_the_building(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the doors of appliances and cars, and what only says door, are left out.
+
+    A dishwasher opens its door after every run, a car on every trip, an
+    oven is no way in. A sensor that says airing at night is possible is no
+    door, whatever its device class.
+    """
+    door = {"device_class": "door"}
+    _put(hass, "binary_sensor.front_door", "off", door, None)
+    _put(hass, "binary_sensor.door", "off", door, None)
+    _on_device(hass, ["binary_sensor.door"], integration="home_connect", name="Bosch")
+    _put(hass, "binary_sensor.oven_door", "off", door, None)
+    # A car of no integration Spook knows, called anything: it is tracked.
+    _put(hass, "binary_sensor.back_door", "off", door, None)
+    _put(hass, "device_tracker.location", "home", {}, None)
+    _on_device(
+        hass, ["binary_sensor.back_door", "device_tracker.location"], name="Model 3"
+    )
+    _put(hass, "binary_sensor.fridge", "off", door, None)
+    _on_device(hass, ["binary_sensor.fridge"], name="Koelkast")
+    _put(hass, "binary_sensor.nachtventilatie_mogelijk", "off", door, None)
+
+    result = await call(_START, hass_admin_user, idea="door_left_open")
+
+    assert not result.error, result.data
+    assert result.data["filled_in"] == {"doors": ["binary_sensor.front_door"]}
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_vacuum_that_counts_its_own_maintenance_gets_a_repair(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a vacuum's own counters come before a reminder every 30 days.
+
+    A Roborock knows how long its filter and brushes have left; a device can
+    say maintenance is needed outright. The draft raises a repair while one
+    is due, and removes it once the counter is reset.
+    """
+    duration = {"device_class": "duration", "unit_of_measurement": "h"}
+    _put(hass, "vacuum.roborock", "docked", {}, None)
+    _put(
+        hass,
+        "sensor.roborock_filter_time_left",
+        "0",
+        duration,
+        None,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+    _put(hass, "sensor.roborock_main_brush_time_left", "120", duration, None)
+    _put(hass, "binary_sensor.roborock_onderhoud_nodig", "off", {}, None)
+    # On the vacuum, but no counter.
+    _put(
+        hass,
+        "sensor.roborock_battery",
+        "80",
+        {"device_class": "battery", "unit_of_measurement": "%"},
+        None,
+    )
+    _on_device(
+        hass,
+        [
+            "vacuum.roborock",
+            "sensor.roborock_filter_time_left",
+            "sensor.roborock_main_brush_time_left",
+            "binary_sensor.roborock_onderhoud_nodig",
+            "sensor.roborock_battery",
+        ],
+        integration="roborock",
+        name="Roborock",
+    )
+    # Spook's own, standing in like the actions of the fixture.
+    for action in ("create", "remove"):
+        hass.services.async_register("repairs", action, lambda _call: None)
+
+    result = await call(_START, hass_admin_user, idea="vacuum_maintenance")
+
+    assert not result.error, result.data
+    assert result.data["kind"] == "automation"
+    assert result.data["instead_of"]["helper"] == "spook_recurring_task"
+    assert [found["entity_id"] for found in result.data["own_counters"]] == [
+        "binary_sensor.roborock_onderhoud_nodig",
+        "sensor.roborock_filter_time_left",
+        "sensor.roborock_main_brush_time_left",
+    ]
+    draft = result.data["draft"]
+    assert draft["actions"][0]["repeat"]["for_each"] == [
+        "binary_sensor.roborock_onderhoud_nodig",
+        "sensor.roborock_filter_time_left",
+        "sensor.roborock_main_brush_time_left",
+    ]
+    assert "unknown" not in result.data
+    assert "lint" not in result.data
+
+    validated = await async_validate_config_item(hass, "vacuum_counters", draft)
+    assert validated is not None
+    assert validated.validation_error is None, validated.validation_error
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_vacuum_without_counters_keeps_the_fixed_interval(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a vacuum that counts nothing gets the recurring task, and a litter box none.
+
+    A self-cleaning litter box shows up as a vacuum. It is no robot vacuum.
+    """
+    _put(hass, "vacuum.litter_robot_4", "docked", {}, None)
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all", draft=True))
+    assert "vacuum_maintenance" not in rows
+
+    _put(hass, "vacuum.robot", "docked", {}, None)
+    result = await call(_START, hass_admin_user, idea="vacuum_maintenance")
+
+    assert not result.error, result.data
+    assert result.data["helper"] == "spook_recurring_task"
+    assert result.data["filled_in"] == {"vacuum": ["vacuum.robot"]}
+    assert "own_counters" not in result.data
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_filter_idea_points_at_the_counters_of_the_house(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an idea of the catalogue about a filter names the counters there are."""
+    _put(
+        hass,
+        "sensor.cooker_hood_filter_remaining",
+        "12",
+        {"unit_of_measurement": "d"},
+        None,
+    )
+    _put(hass, "sensor.living_room_temperature", "21", {}, None)
+
+    result = await call(_START, hass_admin_user, idea="filter_change_reminder")
+
+    assert [found["entity_id"] for found in result.data["own_counters"]] == [
+        "sensor.cooker_hood_filter_remaining"
+    ]
+    assert "own_counters" in result.data["next"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_every_answer_suggests_an_icon_and_a_category(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a started idea leads with an icon and a category to save it with.
+
+    One the house has already is used as the house spells it.
+    """
+    cr.async_get(hass).async_create(scope="automation", name="water")
+
+    result = await call(_START, hass_admin_user, idea="leak_alert")
+
+    assert list(result.data)[:2] == ["icon", "category"]
+    assert result.data["icon"] == "spook:water-leak-sensor-alert"
+    assert result.data["category"] == "water"
+    assert "has the automation category water already" in result.data["looks"]
+
+    result = await call(_START, hass_admin_user, idea="filter_change_reminder")
+    assert result.data["icon"] == "mdi:thermostat"
+    assert result.data["category"] == "Climate"
+    assert result.data["idea_category"] == "climate"
+
+
+def test_every_icon_of_an_idea_is_drawn() -> None:
+    """Test every icon an idea or category suggests is one there is.
+
+    Spook's own are read from its icon set. The `mdi:` ones are checked
+    against the frontend's list when it is installed.
+    """
+    # The readers the icon repair uses, for the same lists.
+    # pylint: disable-next=protected-access
+    spook_icons = icon_checking._load_spook_icons()  # noqa: SLF001
+    # pylint: disable-next=protected-access
+    mdi_icons = icon_checking._load_mdi_icons()  # noqa: SLF001
+    assert spook_icons is not None
+
+    icons = {idea.icon for idea in IDEAS.values()} | {
+        icon for _name, icon in CATEGORY_LOOKS.values()
+    }
+    assert None not in icons, "every idea has an icon"
+    for icon in icons:
+        prefix, _, name = str(icon).partition(":")
+        if prefix == "spook":
+            assert name in spook_icons, icon
+        else:
+            assert prefix == "mdi", icon
+            if mdi_icons is not None:
+                assert name in mdi_icons.names, icon

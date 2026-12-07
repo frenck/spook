@@ -6,7 +6,7 @@ Where floors, areas, labels and categories each fit, so a house stays easy to fi
 
 Documentation: https://www.home-assistant.io/docs/organizing/ and https://www.home-assistant.io/docs/organizing/tables/
 
-Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`, `spook__house_layout`, `spook__order_floors`, `spook__order_areas`, `spook__organizing_audit`.
+Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`, `spook__house_layout`, `spook__order_floors`, `spook__order_areas`, `spook__organizing_audit`, `spook__entity_usage_ranking`.
 
 See also: [Setting up a home](guide-setup.md), [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-targets.md), [Energy](guide-energy.md), [Devices and networks](guide-devices_and_networks.md).
 

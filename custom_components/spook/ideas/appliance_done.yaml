@@ -4,6 +4,7 @@ title: Hear when the washing machine is done
 summary: >-
   A notification once a washing machine, dryer or dishwasher has finished:
   its power use was up for a while, then dropped and stayed low.
+icon: spook:washing-machine-check
 kind: automation
 spook:
   - spook.sequence
@@ -27,6 +28,24 @@ needs:
         - wasmachine
         - droger
         - vaatwasser
+# Appliances that say themselves when a run is done: the operation state
+# and the program finished event of Home Connect, WashData and the like. An
+# automation on one of those does this already.
+covered_when_watching:
+  - operation state
+  - program finished
+  - programme finished
+  - program progress
+  - remaining program time
+  - machine state
+  - washer state
+  - dryer state
+  - dishwasher state
+  - run state
+  - cycle state
+  - cycle finished
+  - washdata
+  - wash data
 draft:
   alias: ${appliance.name} is done
   description: Says so when ${appliance.name} has finished a run.

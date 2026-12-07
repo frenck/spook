@@ -1006,8 +1006,8 @@
     "blueprint_gone": {
       "message": "{name} is no longer here, so there is nothing to update. Nothing has been written."
     },
-    "blueprint_url_not_supported": {
-      "message": "This URL is not supported."
+    "blueprint_not_imported": {
+      "message": "No blueprint was imported, nothing was saved: {error}"
     },
     "blueprint_write_failed": {
       "message": "Error writing file."
@@ -2650,7 +2650,7 @@
     },
     "blueprint_import": {
       "name": "Import blueprint",
-      "description": "Imports a blueprint from a URL, like a GitHub link or a forum post, and saves it with your blueprints.",
+      "description": "Imports a blueprint from a URL, like a GitHub link or a forum post, and saves it with your blueprints. Responds with where it was saved.",
       "fields": {
         "url": {
           "name": "URL",
@@ -5512,7 +5512,7 @@
         },
         "issue_id": {
           "name": "Issue ID",
-          "description": "The issue can have an identifier, which allows you to cancel it later with that ID if needed. It also prevents duplicate issues to be created. If not provided, a random ID will be generated."
+          "description": "The issue can have an identifier, which allows you to cancel it later with that ID if needed. It also prevents duplicate issues to be created. If not provided, a random ID will be generated. Spook stores it with \"user_\" in front: \"battery_low\" becomes \"user_battery_low\", which is what List issues shows. Remove issue takes it without that \"user_\"."
         },
         "domain": {
           "name": "Domain",
@@ -5562,7 +5562,7 @@
       "fields": {
         "issue_id": {
           "name": "Issue ID",
-          "description": "The issue ID to remove."
+          "description": "The issue ID given to Create issue, without the \"user_\" Spook puts in front of it. List issues shows it with that \"user_\"."
         }
       }
     },

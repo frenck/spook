@@ -1627,7 +1627,9 @@ def async_reach(
     how = _HowReached()
 
     for device_id in place.named.get("device", ()):
-        if device_id in model.devices:
+        if device_id in model.devices and _async_device_touched(
+            hass, model, place, device_id
+        ):
             how.add(
                 leader_of(model, device_id),
                 "device",
@@ -1668,6 +1670,24 @@ def async_reach(
         "calls": _async_calls(hass, usages, place),
         "hubs": _hubs_under(model, how.ways_in),
     }
+
+
+@callback
+def _async_device_touched(
+    hass: HomeAssistant, model: Model, place: Place, device_id: str
+) -> bool:
+    """Return whether a place touches a device it names.
+
+    A device named only by steps that hold to a filter, like `light.turn_on`
+    on the device of a thermostat, touches it only with an entity of it
+    those steps take: Home Assistant hands them nothing else.
+    """
+    if (touches := place.touches.get(("device", device_id))) is None:
+        return True
+    return any(
+        async_touches(hass, touches, entity_id)
+        for entity_id in model.devices[device_id].entity_ids
+    )
 
 
 @callback

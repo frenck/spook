@@ -1678,8 +1678,8 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: inputs filled in.
     blueprint: str | None = None
     config_entry_id: str | None = None
-    #: The areas, floors and labels it only names for steps that touch some
-    #: entities in there, by kind and value as written, see
+    #: The areas, floors, labels and devices it only names for steps that
+    #: touch some entities in there, by kind and value as written, see
     #: `target_touching`. One not in here reaches everything in it.
     touches: Mapping[tuple[str, str], Touches] = field(default_factory=dict)
     #: What each of what it names does there, by kind and value as written,

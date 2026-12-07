@@ -94,9 +94,12 @@ def _drafted_row(
     if fallback and idea.notifies:
         row["notify"] = fallback
 
+    # Always there, also when empty: none found is an answer too, and one
+    # that is left out reads as never looked for.
     about = {state.entity_id for states in match.found.values() for state in states}
-    if covered := already_covered_by(hass, idea.template, about):
-        row["already_covered_by"] = covered
+    row["already_covered_by"] = already_covered_by(
+        hass, idea.template, about, idea.covered_when_watching
+    )
 
     return row
 
@@ -247,9 +250,12 @@ class SpookTool(AbstractSpookTool):
         "spook__start_idea. source is one place it was seen. A drafted idea "
         "has assumes when it depends on what a plug powers, like 'your "
         "washing machine', and named lists the entities whose name says so. "
-        "already_covered_by on a drafted idea lists the automations of the "
-        "house that trigger on the same entities and call the same kind of "
-        "action. Without a query, the full fits: the drafted ones first, then "
+        "already_covered_by, on every drafted idea, lists the automations of "
+        "the house that already do it: they trigger on the same entities, "
+        "directly or through an area, floor, label or device target, or on "
+        "what does the same job (like the operation state of a washing "
+        "machine), and call the same kind of action. Empty means none was "
+        "found; ask the person before suggesting one that is listed. Without a query, the full fits: the drafted ones first, then "
         "the most popular. When you share an idea, tell the person Spook "
         "brought it up, and name its source when it has one."
     )

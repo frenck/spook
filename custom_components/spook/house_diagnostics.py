@@ -151,6 +151,15 @@ def _is_secret_key(key: object) -> bool:
     return any(part.casefold() in SECRET_PARTS for part in _KEY_PARTS.findall(text))
 
 
+def is_secret_key(key: object) -> bool:
+    """Return whether a key looks like it holds a secret, like `api_key`.
+
+    The check every key of diagnostics goes through, for a tool that shows
+    settings of its own and wants the same side to be wrong on.
+    """
+    return _is_secret_key(key)
+
+
 def _secret_in_text(found: re.Match[str]) -> str:
     """Return what stays of a secret found in a text: its header or scheme."""
     kept = found["lead"] or found["scheme"] or found["digest"] or ""

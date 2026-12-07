@@ -41,6 +41,7 @@ from aiohasupervisor.models import (
     SupervisorOptions,
 )
 from aiohasupervisor.models.addons import Repository
+from aiohasupervisor.models.host import DiskUsage
 
 from homeassistant.components import hassio
 from homeassistant.core import Context
@@ -440,6 +441,47 @@ class Supervisor:
     resolved: list[tuple[str, UUID]] = field(default_factory=list)
     # How often the Supervisor was reloaded.
     reloads: int = 0
+    #: Its storage breakdown, as JSON, or how asking for it fails.
+    disk_usage: dict[str, Any] | SupervisorError = field(
+        default_factory=lambda: {
+            "id": "root",
+            "label": "Root",
+            "total_bytes": 64 * 1024**3,
+            "used_bytes": 20 * 1024**3,
+            "children": [
+                {
+                    "id": "addons_data",
+                    "label": "addons_data",
+                    "used_bytes": 3 * 1024**3,
+                    "children": [
+                        {
+                            "id": "a0d7b954_vscode",
+                            "label": "a0d7b954_vscode",
+                            "used_bytes": 2 * 1024**3,
+                        },
+                        {
+                            "id": "core_mosquitto",
+                            "label": "core_mosquitto",
+                            "used_bytes": 1024**2,
+                        },
+                    ],
+                },
+                {
+                    "id": "addons_config",
+                    "label": "addons_config",
+                    "used_bytes": 1024**2,
+                    "children": [
+                        {
+                            "id": "a0d7b954_vscode",
+                            "label": "a0d7b954_vscode",
+                            "used_bytes": 1024**2,
+                        },
+                    ],
+                },
+                {"id": "media", "label": "media", "used_bytes": 1024**3},
+            ],
+        }
+    )
 
     def _answer(self) -> None:
         """Fail, the way a Supervisor that is restarting does."""
@@ -571,6 +613,14 @@ class Supervisor:
         """Return the host."""
         self._answer()
         return HostInfo.from_dict(self.system["host"])
+
+    async def get_disk_usage(self, max_depth: int = 1) -> DiskUsage:
+        """Return the storage breakdown, the folder of each app two levels deep."""
+        self._answer()
+        if isinstance(self.disk_usage, SupervisorError):
+            raise self.disk_usage
+        assert max_depth == 2  # noqa: PLR2004
+        return DiskUsage.from_dict(self.disk_usage)
 
     async def os_info(self) -> OSInfo:
         """Return Home Assistant OS, refused like on another operating system."""
@@ -742,7 +792,9 @@ def supervisor_stand_in(hass: HomeAssistant) -> Iterator[Supervisor]:
         ),
         discovery=SimpleNamespace(list=stand_in.discovery_list),
         info=stand_in.root_info,
-        host=SimpleNamespace(info=stand_in.host_info),
+        host=SimpleNamespace(
+            info=stand_in.host_info, get_disk_usage=stand_in.get_disk_usage
+        ),
         os=SimpleNamespace(info=stand_in.os_info),
         network=SimpleNamespace(info=stand_in.network_info),
         mounts=SimpleNamespace(info=stand_in.mounts_info),

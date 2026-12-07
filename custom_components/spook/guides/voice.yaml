@@ -17,6 +17,8 @@ tools:
   - spook__set_preferred_pipeline
   - spook__pipeline_runs
   - spook__assistant_setup_check
+  - spook__list_conversation_agents
+  - spook__update_conversation_agent
 see_also:
   - naming
   - scripts
@@ -123,3 +125,17 @@ lines:
       that agent all of its APIs, so it fails on every voice device and only
       works in the app for an administrator.
     docs: https://www.home-assistant.io/voice_control/voice_remote_local_assistant/#letting-an-assistant-act-as-a-user
+  - write: >-
+      Read how an AI agent is set up with spook__list_conversation_agents
+      before tuning it: its prompt, model, the APIs it may use and the
+      pipelines it runs in. Change one with spook__update_conversation_agent,
+      and show the person the preview first.
+    not: >-
+      Giving an agent more APIs, or a new prompt, without the person seeing
+      what changes.
+    why: >-
+      The prompt and the APIs decide what that assistant says and what it
+      may do in the house, for everyone who talks to it. An agent of a voice
+      pipeline with an API for administrators only fails on every voice
+      device.
+    docs: https://www.home-assistant.io/integrations/openai_conversation/
