@@ -144,8 +144,13 @@ describe("when the Problems lens asks again", () => {
     expect(problemsMatter(tick(["areas"], ["hallway"]), "hallway")).toBe(true);
   });
 
-  it("leaves a tick of the links alone", () => {
+  it("leaves a tick of the links alone, even one that names rooms", () => {
     expect(problemsMatter(tick(["links"]))).toBe(false);
+    expect(problemsMatter(tick(["links"], ["kitchen"]))).toBe(false);
+    expect(problemsMatter(tick(["links"], ["hallway"]), "hallway")).toBe(false);
+    expect(problemsMatter(tick(["energy"], ["hallway"]), "hallway")).toBe(
+      false,
+    );
   });
 });
 

@@ -184,6 +184,46 @@ const NOTHING = problemsAnswer({
   ],
 });
 
+/** The phone in no room yet is not reachable, the hallway lock runs low. */
+const PHONE_DOWN = problemsAnswer({
+  counts: { devices: 2, unreachable: 1, low: 1, repairs: 0, not_in_house: 0 },
+  places: NOTHING.places.map((place) =>
+    place.area === null
+      ? { ...place, devices: ["phone"], fine: 0 }
+      : place.area === "hallway"
+        ? { ...place, devices: ["lock"], fine: 2 }
+        : place,
+  ),
+  devices: {
+    lock: WANTS_A_LOOK.devices.lock!,
+    phone: {
+      name: "Phone",
+      area: null,
+      mark: "unreachable",
+      unreachable: { at: "2026-12-07T07:20:00Z", exact: true },
+      low: null,
+      on_battery: true,
+      repairs: [],
+    },
+  },
+});
+
+/** A repair of a floor, on a floor with no rooms. */
+const EMPTY_FLOOR = problemsAnswer({
+  counts: { devices: 0, unreachable: 0, low: 0, repairs: 1, not_in_house: 0 },
+  places: NOTHING.places,
+  repairs: {
+    "spook.empty_floors": {
+      ...WANTS_A_LOOK.repairs["spook.automation_gone"]!,
+      issue_id: "empty_floors",
+      placed_by: "named",
+      owner: null,
+      areas: [],
+      floors: ["attic"],
+    },
+  },
+});
+
 type Wrapper = Awaited<ReturnType<typeof mountPanel>>["wrapper"];
 
 const tile = (wrapper: Wrapper, area: string) =>
@@ -237,6 +277,23 @@ describe("the whole home through Problems", () => {
       lines(wrapper, "hallway").map((line) => line.attributes("data-kind")),
     ).toEqual(["low"]);
     expect(tile(wrapper, "kitchen").attributes("style")).toBe(before);
+  });
+
+  it("marks No room yet only with what the filter shows, and never calls it fine then", async () => {
+    const { hass } = home(PHONE_DOWN);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=problems",
+    );
+    const corner = () => wrapper.find("[data-xray-corner]");
+    expect(corner().findAll(".xray-square[data-mark]")).toHaveLength(1);
+
+    await wrapper.find("[data-xray-look-filter-chip=low]").trigger("click");
+
+    expect(corner().findAll(".xray-square")).toHaveLength(1);
+    expect(corner().findAll(".xray-square[data-mark]")).toHaveLength(0);
+    expect(corner().attributes("data-fine")).toBeUndefined();
+    expect(corner().text()).not.toContain("xray.look.tile.all_fine");
   });
 
   it("asks again on a tick of the repairs, never on one of the links", async () => {
@@ -305,6 +362,31 @@ describe("the whole home through Problems, as a list", () => {
       "Kitchen",
     );
   });
+
+  it("keeps the repair of a floor without rooms", async () => {
+    const fake = home(EMPTY_FLOOR);
+    fake.state.xray = {
+      ...fake.state.xray,
+      floors: [
+        {
+          id: "attic",
+          name: "Attic",
+          level: 1,
+          icon: null,
+          areas: [],
+        },
+        ...fake.state.xray.floors,
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=list&lens=problems",
+    );
+
+    const floor = wrapper.find("[data-xray-look-list-floor=attic]");
+    expect(floor.exists()).toBe(true);
+    expect(floor.find("[data-xray-look-repair]").exists()).toBe(true);
+  });
 });
 
 describe("a room through Problems", () => {
@@ -325,6 +407,57 @@ describe("a room through Problems", () => {
     expect(side.find("[data-xray-look-repair]").attributes("href")).toBe(
       "/config/repairs",
     );
+  });
+
+  it("says a repair sits here by its room when it names nothing in it", async () => {
+    const { hass } = home(
+      problemsAnswer({
+        ...WANTS_A_LOOK,
+        repairs: {
+          "spook.automation_gone": {
+            ...WANTS_A_LOOK.repairs["spook.automation_gone"]!,
+            placed_by: "named",
+            names: [],
+            devices: [],
+          },
+        },
+      }),
+    );
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    const side = wrapper.find("[data-xray-look-room-side]");
+    expect(side.text()).toContain("xray.look.room.owner");
+    expect(side.text()).not.toContain("xray.look.room.named");
+  });
+
+  it("says the repair of an empty room, instead of only that it is empty", async () => {
+    const fake = home(WANTS_A_LOOK);
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
+      message.type === "spook/xray/area"
+        ? areaAnswer({
+            area: {
+              id: "hallway",
+              name: "Hallway",
+              floor: "ground",
+              icon: null,
+            },
+          })
+        : faked(message)) as typeof faked);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(false);
+    expect(
+      wrapper
+        .find("[data-xray-look-room-side] [data-xray-look-repair]")
+        .exists(),
+    ).toBe(true);
   });
 
   it("fades the devices that are fine, and only those", async () => {

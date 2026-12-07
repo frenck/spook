@@ -36,6 +36,7 @@ import {
   lookIcon,
   lookTileHeight,
   readLook,
+  shownBy,
   type LookFilter,
 } from "../../xray-problems";
 import XrayBar from "./XrayBar.vue";
@@ -69,6 +70,16 @@ const onFloors = computed(() =>
     : new Map<string, string[]>(),
 );
 const noRoom = computed(() => rooms.value.get(null));
+// All fine only when the filter hid nothing: never calm by leaving out.
+const noRoomFine = computed(
+  () => !noRoom.value?.items.length && !noRoom.value?.hidden,
+);
+
+/** The mark of a device in no room yet, when the filter shows it. */
+const noRoomMark = (id: string) => {
+  const mark = props.problems.devices[id]?.mark;
+  return mark && shownBy(filter.value, mark) ? mark : undefined;
+};
 
 // Taller than the tiles of Rooms: a line for each thing that wants a look,
 // as tall as it takes to cut nothing. Laid out for everything, so a filter
@@ -169,7 +180,7 @@ const nothing = computed(
         :layout="layout"
         :heard-of="() => []"
         :corner-label="noRoomLabel"
-        :corner-fine="!noRoom?.items.length"
+        :corner-fine="noRoomFine"
         :rail-note="railNote"
         :readable="readable"
       >
@@ -224,7 +235,7 @@ const nothing = computed(
               v-for="device in home.noRoom"
               :key="device.id"
               class="xray-square"
-              :data-mark="problems.devices[device.id]?.mark"
+              :data-mark="noRoomMark(device.id)"
             />
           </span>
         </template>
@@ -232,6 +243,7 @@ const nothing = computed(
         <!-- Giving a room is Rooms' task: here it says what wants a look. -->
         <template #corner-foot>
           <span
+            v-if="noRoom?.items.length || noRoomFine"
             class="mt-auto pt-2 text-xs leading-[15px]"
             :class="
               noRoom?.items.length

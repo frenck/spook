@@ -122,6 +122,24 @@ const floors = computed(() => {
         : (props.overview.floors.find((floor) => floor.id === floorId)?.name ??
           floorId);
 
+  const floorRows = (floorId: string | null): Row[] =>
+    floorId !== null && shownBy(props.filter, "repair")
+      ? (onFloors.value.get(floorId) ?? [])
+          .map(repairRow)
+          .filter((row): row is Row => row !== undefined)
+      : [];
+
+  // Every floor first, in the order of the house: one without rooms can
+  // still have a repair, like Spook's own about an empty floor.
+  for (const floor of props.overview.floors) {
+    groups.push({
+      key: floor.id,
+      name: floor.name,
+      repairs: floorRows(floor.id),
+      rooms: [],
+    });
+  }
+
   for (const place of props.problems.places) {
     const key = place.area === null ? "\u0000" : (place.floor ?? "");
     let group = groups.find((each) => each.key === key);
@@ -129,12 +147,7 @@ const floors = computed(() => {
       group = {
         key,
         name: floorName(place.floor, place),
-        repairs:
-          place.floor !== null && shownBy(props.filter, "repair")
-            ? (onFloors.value.get(place.floor) ?? [])
-                .map(repairRow)
-                .filter((row): row is Row => row !== undefined)
-            : [],
+        repairs: floorRows(place.floor),
         rooms: [],
       };
       groups.push(group);

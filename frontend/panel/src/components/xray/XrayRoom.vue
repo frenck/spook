@@ -171,9 +171,14 @@ onMounted(() => document.addEventListener("keydown", onKeydown));
 onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 
 // Nothing to draw: no devices, nothing placed here on its own, no doors.
+// Under Problems, a repair in the room is still something to say, like
+// Spook's own about an empty room: the side says it.
 const empty = computed(
   () =>
     room.value &&
+    !problems.value?.places.some(
+      (place) => place.area === props.areaId && place.repairs.length > 0,
+    ) &&
     room.value.count === 0 &&
     room.value.loose.length === 0 &&
     room.value.doors.length === 0,

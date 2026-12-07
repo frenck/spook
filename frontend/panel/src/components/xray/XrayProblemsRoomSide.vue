@@ -68,9 +68,11 @@ const whyOf = (repair: XrayProblemRepair): string => {
   const here = repair.devices
     .map((id) => props.problems.devices[id]?.name)
     .filter((name): name is string => name !== undefined);
-  return t("xray.look.room.named", {
-    names: (here.length > 0 ? here : repair.names.map(nameOf)).join(", "),
-  });
+  const names = here.length > 0 ? here : repair.names.map(nameOf);
+  // Placed by an area it targets, it names nothing in the room by itself.
+  return names.length > 0
+    ? t("xray.look.room.named", { names: names.join(", ") })
+    : t("xray.look.room.owner");
 };
 
 const repairs = computed(() =>

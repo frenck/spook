@@ -6,7 +6,9 @@
  * came, went or was ignored), `states` (a device went or came back, a
  * battery changed) or `usages` (an automation was edited, and the repair
  * about it may sit in another room now). And on a tick that names a room
- * on screen: a device moved in or out. See `xray-follow.ts`.
+ * on screen, when the registries say so: a device moved in or out. A tick
+ * of only the links or the energy names rooms too, and changes nothing
+ * here. See `xray-follow.ts`.
  *
  * The titles of the repairs come from Home Assistant's own translations,
  * the way its repairs page says them. They are loaded with every answer,
@@ -26,15 +28,19 @@ import { useXrayFollow } from "./xray-follow";
 /** What a tick says changed that changes what wants a look, anywhere. */
 const PROBLEMS_CHANGE = new Set(["problems", "states", "usages"]);
 
+/** What a tick says changed that moves a device in or out of a room. */
+const ROOMS_CHANGE = new Set(["floors", "areas", "devices", "entities"]);
+
 /**
  * Whether a tick changes what the lens shows: the whole home, or one room
  * (null for no room yet).
  */
 export const problemsMatter = (tick: XrayTick, room?: string | null): boolean =>
   tick.changed.some((what) => PROBLEMS_CHANGE.has(what)) ||
-  (room === undefined
-    ? tick.areas.length > 0
-    : tick.areas.some((area) => area === room));
+  (tick.changed.some((what) => ROOMS_CHANGE.has(what)) &&
+    (room === undefined
+      ? tick.areas.length > 0
+      : tick.areas.some((area) => area === room)));
 
 /** The answer, and with it the titles of its repairs loaded. */
 const askProblems = async (
