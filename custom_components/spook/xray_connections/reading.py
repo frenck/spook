@@ -164,6 +164,17 @@ def oldest_of(readings: list[dict[str, Any]]) -> dict[str, Any] | None:
     return oldest
 
 
+def oldest_dated(readings: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Return the oldest age of the readings that say when, None without any.
+
+    A reading of no known moment, like Mikrotik's Wi-Fi strength, leaves the
+    age to the readings that say when. Only when none of them does is the
+    age unknown.
+    """
+    dated = [reading for reading in readings if reading["measured"]["at"] is not None]
+    return oldest_of(dated or readings)
+
+
 def _older_first(one: dict[str, Any], other: dict[str, Any]) -> float:
     """Compare two ages: older first, one nobody knows the age of before all."""
     if one["at"] is None or other["at"] is None:
@@ -789,17 +800,15 @@ def read(  # noqa: C901, PLR0912, PLR0915
             *(link for link in links if link["protocol"] == protocol and carries(link)),
             *(signal for signal in signals if signal["protocol"] == protocol),
         ]
-        dated = oldest_of(
-            [reading for reading in readings if reading["measured"]["at"] is not None]
-        )
-        if dated is not None:
-            dated_oldest[protocol] = dated
+        measured = oldest_dated(readings)
+        if measured is not None and measured["at"] is not None:
+            dated_oldest[protocol] = measured
         by_source: dict[str, list[dict[str, Any]]] = {}
         for reading in readings:
             by_source.setdefault(reading["entry_id"], []).append(reading)
         ages = [
             {
-                "measured": oldest_of(own),
+                "measured": oldest_dated(own),
                 "devices": list(
                     dict.fromkeys(
                         drawn_id
@@ -821,9 +830,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
                 "devices": len(talking),
                 "weak": sum(1 for device in talking if is_weak(device["strength"])),
                 "rated": sum(1 for device in talking if device["strength"] is not None),
-                # A reading of no known moment, like Mikrotik's Wi-Fi
-                # strength, leaves the age to the readings that say when.
-                "measured": dated if dated is not None else oldest_of(readings),
+                "measured": measured,
                 "ages": ages,
                 "problems": [
                     source for source in sources if source["problem"] is not None

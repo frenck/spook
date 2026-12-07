@@ -1158,12 +1158,18 @@ def test_a_router_node_on_wifi_and_cable_is_one_node(first: str, second: str) ->
     ]
 
 
-def test_a_networks_age_is_its_oldest_reading_that_says_when() -> None:
+@pytest.mark.parametrize(
+    "scope", [{}, {"floor": "down"}, {"area": "hallway"}], ids=["home", "floor", "room"]
+)
+def test_a_networks_age_is_its_oldest_reading_that_says_when(
+    scope: dict[str, str],
+) -> None:
     """Test a reading of no known moment leaves the network's age alone.
 
     Like Mikrotik's Wi-Fi strength next to UniFi's: the network is as old
-    as its oldest reading that says when. Only a network none of whose
-    readings says when is of no known age.
+    as its oldest reading that says when, in the whole home, on a floor and
+    in a room. Only a network none of whose readings says when is of no
+    known age.
     """
     overview, links = _office()
     tablet = _device("tablet", integration="mikrotik")
@@ -1181,7 +1187,7 @@ def test_a_networks_age_is_its_oldest_reading_that_says_when() -> None:
         | {"to": None}
     )
 
-    found = answer(read(overview, links))
+    found = answer(read(overview, links), **scope)
 
     (wifi,) = (
         network for network in found["networks"] if network["protocol"] == "wifi"

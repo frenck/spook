@@ -27,7 +27,7 @@ from .reading import (
     locale_key,
     node_key,
     older,
-    oldest_of,
+    oldest_dated,
     weaker,
 )
 
@@ -231,7 +231,7 @@ def _cut_networks(
         networks.append(
             {
                 **summary,
-                "measured": oldest_of(ages),
+                "measured": oldest_dated(ages),
                 "devices": len(own),
                 "weak": sum(1 for device in own if is_weak(device["strength"])),
                 "rated": sum(1 for device in own if device["strength"] is not None),
