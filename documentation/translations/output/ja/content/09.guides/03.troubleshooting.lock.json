@@ -77,8 +77,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "724b3403fc2ae8c7",
-      "source": "d70d32474a44d33e",
+      "hash": "bcacc7768c8d0a75",
+      "source": "b6bb2386c0221c07",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -107,8 +107,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "ac502b80442457f4",
-      "source": "9144f14f743a131e",
+      "hash": "5ec2c70c1ac2fb6e",
+      "source": "907315721e2cf9dc",
       "glossary": {
         "area": "エリア",
         "device": "デバイス",
@@ -198,6 +198,20 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "system-information",
+      "hash": "43815c66ef8088b3",
+      "source": "0fd3603b42c0750f",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Repairs": "修復",
+        "helper": "ヘルパー",
+        "repair": "修復"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
     },
     {
       "id": "still-stuck",

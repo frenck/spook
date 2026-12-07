@@ -76,8 +76,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "acea803bcc95802b",
-      "source": "d70d32474a44d33e",
+      "hash": "740681aa460f447f",
+      "source": "b6bb2386c0221c07",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -104,8 +104,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "6256edccb74113df",
-      "source": "9144f14f743a131e",
+      "hash": "b505479111d3cbdc",
+      "source": "907315721e2cf9dc",
       "glossary": {
         "area": "ruimte",
         "device": "apparaat",
@@ -192,6 +192,20 @@
       },
       "model": "manual-pilot",
       "date": "2026-11-25"
+    },
+    {
+      "id": "system-information",
+      "hash": "8ae1ab4107e422f1",
+      "source": "0fd3603b42c0750f",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem",
+        "Repairs": "Reparaties",
+        "helper": "helper",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
     },
     {
       "id": "still-stuck",

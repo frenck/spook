@@ -5,14 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "15078394ee1ed062",
-      "source": "b514c0cff37c1dfc",
+      "hash": "16293c066a40c0a7",
+      "source": "640456b6ccf06f74",
       "glossary": {
         "automation": "自动化",
+        "entity": "实体",
         "repair": "修复"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "intro",
@@ -42,20 +43,19 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "7f3463a54510230d",
-      "source": "e4923bb11601cc6f",
+      "hash": "56a0e9013ccfc398",
+      "source": "983708e1d3a857e7",
       "glossary": {
         "Settings": "设置",
         "Repairs": "修复",
         "automation": "自动化",
         "dashboard": "仪表盘",
-        "issue": "问题",
         "repair": "修复",
         "repairs dashboard": "修复页面",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "step-2-read-what-spook-found",

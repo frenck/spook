@@ -77,8 +77,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "2411db3d9d4df1d2",
-      "source": "d70d32474a44d33e",
+      "hash": "8800620e48bb61ef",
+      "source": "b6bb2386c0221c07",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -106,8 +106,8 @@
     },
     {
       "id": "spooks-label",
-      "hash": "ba2acfdbbf7e6027",
-      "source": "9144f14f743a131e",
+      "hash": "b543835991e99b26",
+      "source": "907315721e2cf9dc",
       "glossary": {
         "area": "区域",
         "device": "设备",
@@ -197,6 +197,20 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "system-information",
+      "hash": "6044c99b8e17cb46",
+      "source": "0fd3603b42c0750f",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统",
+        "Repairs": "修复",
+        "helper": "辅助元素",
+        "repair": "修复"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
     },
     {
       "id": "still-stuck",
