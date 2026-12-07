@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "c8e599aa8ead033c",
-      "source": "e64edb1a15146893",
+      "hash": "e57e040af8528445",
+      "source": "0a9fa17de2298565",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -89,7 +89,18 @@
         "number": "número",
         "frontend": "frontend"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "notes",
+      "hash": "123380ac6e2bb754",
+      "source": "57607dd072140c8f",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "automation": "automatización"
+      },
+      "model": "manual",
       "date": "2026-12-06"
     },
     {

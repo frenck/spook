@@ -5,14 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "162341ad7d2c56ad",
-      "source": "b514c0cff37c1dfc",
+      "hash": "9c83f23fde496d81",
+      "source": "640456b6ccf06f74",
       "glossary": {
         "automation": "オートメーション",
+        "entity": "エンティティ",
         "repair": "修復"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-06"
     },
     {
       "id": "intro",
@@ -42,21 +43,19 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "6551d7a833cb43d6",
-      "source": "e4923bb11601cc6f",
+      "hash": "28d2dea5a86413cf",
+      "source": "983708e1d3a857e7",
       "glossary": {
         "Settings": "設定",
         "Repairs": "修復",
-        "Unknown entities used in": "不明なエンティティが使われています",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
-        "issue": "問題",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-06"
     },
     {
       "id": "step-2-read-what-spook-found",

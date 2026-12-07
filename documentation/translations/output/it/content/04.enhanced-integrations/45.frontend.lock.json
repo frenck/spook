@@ -40,8 +40,8 @@
     },
     {
       "id": "update-panel",
-      "hash": "a57f89cfe31e821e",
-      "source": "bbfc298139c87d20",
+      "hash": "2b3292b441ff8857",
+      "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "Impostazioni",
         "Dashboards": "Plance",
@@ -82,7 +82,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-06"
     }
   ]
 }
