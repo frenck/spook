@@ -15,6 +15,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
+import { FROM_REPAIR } from "../../composables/xray-from-repair";
 import { useXrayImpact } from "../../composables/xray-impact";
 import { keptQuery, useXrayPageLens } from "../../composables/xray-lens";
 import { useXrayView } from "../../composables/xray-view";
@@ -141,10 +142,17 @@ const where = computed(() =>
   ),
 );
 
-/** The same device under Rooms: its walk home. */
+/**
+ * The same device under Rooms: its walk home. Only the lens changes, so
+ * the repair the page was opened from stays, as with the lens switch.
+ */
 const wayHome = computed(() => {
   const query = keptQuery(route.query);
   delete query.lens;
+  const repair = route.query[FROM_REPAIR];
+  if (typeof repair === "string") {
+    query[FROM_REPAIR] = repair;
+  }
   return { path: focusPath(props.device.id), query };
 });
 </script>

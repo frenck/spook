@@ -3182,6 +3182,21 @@ describe("the page of a device under Problems", () => {
     ).toBe(true);
   });
 
+  it("keeps the repair when Its way home opens the same device under Rooms", async () => {
+    const fake = withLook();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=who_uses&repair=${REPAIR}`,
+    );
+    await flushPromises();
+
+    const href = wrapper
+      .find("[data-xray-impact-way-home]")
+      .attributes("href")!;
+    expect(href).toContain(`repair=${encodeURIComponent(REPAIR)}`);
+    expect(href).not.toContain("lens=");
+  });
+
   it("says when it could not read the repair it came from under Rooms and Who uses, and tries again", async () => {
     for (const lens of ["rooms", "who_uses"]) {
       const fake = withLook();
