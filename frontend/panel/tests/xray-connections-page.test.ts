@@ -730,3 +730,106 @@ describe("the Connections lens on the whole home", () => {
     );
   });
 });
+
+describe("the access points, switches and routers of the whole home", () => {
+  /**
+   * An Omada access point with a phone on its Wi-Fi, and nothing said of
+   * what it hangs on: no line of the whole home starts or ends at it.
+   */
+  const omada = () => {
+    const fake = homeAssistant();
+    fake.state.xray = xrayOverview({
+      floors: [],
+      areas: [
+        {
+          id: "hallway",
+          name: "Hallway",
+          floor: null,
+          icon: null,
+          devices: ["ap", "phone"],
+        },
+      ],
+      devices: [
+        device("ap", {
+          name: "Hallway access point",
+          integration: "tplink_omada",
+        }),
+        device("phone", { name: "Phone", integration: "mobile_app" }),
+      ],
+      counts: {
+        floors: 0,
+        areas: 1,
+        devices: 2,
+        things: 2,
+        entities: 2,
+        hubs: 0,
+        no_room: 0,
+        services: 0,
+        unavailable: 0,
+        disabled: 0,
+      },
+    });
+    const wifi = {
+      protocol: "wifi",
+      source: "tplink_omada",
+      entry_id: "omada-entry",
+      known_from: "client_table",
+      unit: "dBm",
+      value: -55,
+    };
+    fake.state.xrayLinks = {
+      links: [link("phone", "ap", wifi)],
+      signals: [],
+      sources: [
+        {
+          protocol: "wifi",
+          integration: "tplink_omada",
+          entry_id: "omada-entry",
+          title: "Omada",
+          problem: null,
+          listen_only: [],
+        },
+      ],
+    };
+    return fake;
+  };
+
+  it("lists an access point whose only clients have no device", async () => {
+    // Its phone is only counted, and leaves no link: it passes on all the
+    // same, so the backend says `passes_on` too.
+    const fake = omada();
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks,
+      links: [],
+      unnamed: [
+        {
+          protocol: "wifi",
+          entry_id: "omada-entry",
+          node: "ap",
+          device: "ap",
+          count: 1,
+        },
+      ],
+    } as typeof fake.state.xrayLinks;
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=list&lens=connections",
+    );
+
+    const row = wrapper.find("[data-xray-passing-row=ap]");
+    expect(row.exists()).toBe(true);
+  });
+
+  it("lists an access point with no uplink read", async () => {
+    const { hass } = omada();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=list&lens=connections",
+    );
+
+    const rows = wrapper
+      .findAll("[data-xray-passing-row]")
+      .map((row) => row.attributes("data-xray-passing-row"));
+    expect(rows).toEqual(["ap"]);
+  });
+});

@@ -48,36 +48,13 @@ interface Reader {
 const ROUTER_WAYS: ReadonlySet<string> = new Set(["wifi", "wired"]);
 
 /**
- * The devices that pass others on over Wi-Fi or a cable: an access point,
+ * Whether a device passes others on over Wi-Fi or a cable: an access point,
  * a switch, a router. Not a Bluetooth proxy that only hangs on the Wi-Fi
- * itself: `passes_on` says it passes on, not over which network.
+ * itself: its network says it passes on Bluetooth.
  */
-export const routerRelays = (answer: XrayConnections): Set<string> => {
-  const ways = new Map(answer.devices.map((device) => [device.id, device.way]));
-  const relays = new Set(
-    answer.devices
-      .filter((device) => device.clients_without_device > 0)
-      .map((device) => device.id),
-  );
-  for (const line of answer.lines) {
-    // Something hangs on it over Wi-Fi or a cable, like an access point.
-    if (ROUTER_WAYS.has(line.protocol) && line.to.kind === "device") {
-      relays.add(line.to.id);
-    }
-    // Something leans on it that is on Wi-Fi or a cable itself, like a
-    // laptop on an access point that hangs on a cable.
-    const from = line.from.kind === "device" ? line.from.id : undefined;
-    if (
-      from !== undefined &&
-      line.behind.some(
-        (id) => id !== from && ROUTER_WAYS.has(ways.get(id) ?? ""),
-      )
-    ) {
-      relays.add(from);
-    }
-  }
-  return relays;
-};
+export const passesOnRouter = (device: {
+  passes_on_over: readonly string[];
+}): boolean => device.passes_on_over.some((each) => ROUTER_WAYS.has(each));
 
 const reader = (
   answer: XrayConnections,
@@ -90,7 +67,6 @@ const reader = (
       (area) => [area.id, area.name],
     ),
   );
-  const relays = routerRelays(answer);
   const devices = new Map<string, ConnectedDevice>();
   for (const device of answer.devices) {
     const row = rows.get(device.id);
@@ -109,7 +85,7 @@ const reader = (
       sleeps: device.sleeps,
       says: device.says ?? undefined,
       others: device.clients_without_device || undefined,
-      routerRelay: relays.has(device.id) || undefined,
+      routerRelay: passesOnRouter(device) || undefined,
       reachedOver: device.reached_over ?? undefined,
       onNetwork: device.on_network ?? undefined,
     });

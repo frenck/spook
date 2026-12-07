@@ -296,14 +296,12 @@ export const stopWords = (
  * whose sense it is, and what the network says, in the same breath.
  */
 export const aloneSentence = (
-  network: { passes_on: boolean; clients_without_device: number } | undefined,
+  network: { passes_on: boolean } | undefined,
   /** Undefined when its network cannot say how many: see `onOrBehind`. */
   onOrBehind: number | undefined,
   t: Translate,
 ): string => {
-  // Clients with no device are only counted, so no line of theirs makes
-  // their access point pass on: the count says it does.
-  if (!network?.passes_on && !network?.clients_without_device) {
+  if (!network?.passes_on) {
     return t("xray.focus.side.alone");
   }
   return onOrBehind

@@ -32,6 +32,7 @@ _DEVICE_FIELDS: Final = (
     "radio",
     "hub",
     "passes_on",
+    "passes_on_over",
     "strength",
     "measured",
     "sleeps",
