@@ -170,8 +170,8 @@
     },
     {
       "id": "select-random-option",
-      "hash": "468b5ea02c457a22",
-      "source": "d254d8427c5b1eda",
+      "hash": "1e5e7c46efc0f89e",
+      "source": "8dfb384bea4e7fef",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input select: Select random option 👻": "Auswahl-Eingabe: Zufällige Option auswählen 👻",
@@ -189,7 +189,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "reverse-options",
@@ -230,8 +230,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "b6b9eca4c06b6e26",
-      "source": "89484bd1b308d235",
+      "hash": "26ff154c192ba752",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input select: Sort options 👻": "Auswahl-Eingabe: Optionen sortieren 👻",
@@ -244,12 +244,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",
-      "hash": "02ab9d256f25c6e2",
-      "source": "4f85aab87ee016a3",
+      "hash": "65db55240014ebe4",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "Automation",
         "helper": "Helfer",
@@ -258,7 +258,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

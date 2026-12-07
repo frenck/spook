@@ -263,8 +263,8 @@
     },
     {
       "id": "select-random-option",
-      "hash": "e185876e660d647c",
-      "source": "d254d8427c5b1eda",
+      "hash": "e71e221fe6f3b0d9",
+      "source": "8dfb384bea4e7fef",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input select: Select random option 👻": "Liste déroulante: Choisir une option au hasard 👻",
@@ -300,7 +300,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "reverse-options",
@@ -368,8 +368,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "2fa13ddf970ae102",
-      "source": "89484bd1b308d235",
+      "hash": "301d02a5c0de095d",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input select: Sort options 👻": "Liste déroulante: Trier les options 👻",
@@ -395,12 +395,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",
-      "hash": "6ce42f1ad75e871b",
-      "source": "4f85aab87ee016a3",
+      "hash": "f55a017c5974c1c8",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "automatisation",
         "helper": "entrée",
@@ -410,7 +410,7 @@
         "use cases": "cas d'usage"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

@@ -263,8 +263,8 @@
     },
     {
       "id": "select-random-option",
-      "hash": "889155a97f048e05",
-      "source": "d254d8427c5b1eda",
+      "hash": "5a03b0c35b06dec8",
+      "source": "8dfb384bea4e7fef",
       "glossary": {
         "Add action": "添加动作",
         "Input select: Select random option 👻": "输入选择表: 选择随机选项 👻",
@@ -301,7 +301,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "reverse-options",
@@ -369,8 +369,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "2b58c08383bc6e35",
-      "source": "89484bd1b308d235",
+      "hash": "98876959dd9f286d",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "添加动作",
         "Input select: Sort options 👻": "输入选择表: 排序选项 👻",
@@ -396,12 +396,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",
-      "hash": "6cf8777927828082",
-      "source": "4f85aab87ee016a3",
+      "hash": "7e1e10a3c9ce0d14",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "自动化",
         "helper": "辅助元素",
@@ -411,7 +411,7 @@
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }

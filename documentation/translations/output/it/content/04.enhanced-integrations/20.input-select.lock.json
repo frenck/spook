@@ -268,8 +268,8 @@
     },
     {
       "id": "select-random-option",
-      "hash": "0096621512c6e77a",
-      "source": "d254d8427c5b1eda",
+      "hash": "af489f8883899f63",
+      "source": "8dfb384bea4e7fef",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Select random option 👻": "Input selezione: Seleziona un'opzione casuale 👻",
@@ -306,7 +306,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "reverse-options",
@@ -374,8 +374,8 @@
     },
     {
       "id": "sort-options",
-      "hash": "c7f40377d956e9ac",
-      "source": "89484bd1b308d235",
+      "hash": "0f63bce67ffab508",
+      "source": "1b288c4850489bb3",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Sort options 👻": "Input selezione: Ordina le opzioni 👻",
@@ -398,15 +398,16 @@
         "tools": "strumenti",
         "no response": "nessuna risposta",
         "newly added action": "nuova azione aggiunta",
+        "made in the UI": "creato nell'interfaccia",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-07"
     },
     {
       "id": "use-cases",
-      "hash": "4c9ef82701e2ec19",
-      "source": "4f85aab87ee016a3",
+      "hash": "036b1399f204b30d",
+      "source": "a9bb925adb048501",
       "glossary": {
         "automation": "automazione",
         "helper": "aiutante",
@@ -416,7 +417,7 @@
         "use cases": "casi d'uso"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-07"
     }
   ]
 }
