@@ -76,6 +76,16 @@ def is_protocol(value: object) -> bool:
     return value in PROTOCOLS
 
 
+def first_protocol(one: str, other: str) -> str:
+    """Return the first of two networks in X-ray's order.
+
+    A node at the end of links of two networks, like a FRITZ! with a client
+    on its Wi-Fi and one on its cable, goes under one of them: always the
+    same one, whichever link came first.
+    """
+    return min(one, other, key=PROTOCOLS.index)
+
+
 def is_box(source: str) -> bool:
     """Return whether an integration is a box that measures for its devices."""
     return source in _BOX_SOURCES
@@ -725,11 +735,16 @@ def read(  # noqa: C901, PLR0912, PLR0915
         node: str | None = None
         if to is None:
             node = node_key(link["entry_id"], link["to_node"])
+            known_node = nodes.get(node)
             nodes[node] = {
                 "key": node,
-                "protocol": link["protocol"],
+                "protocol": (
+                    first_protocol(known_node["protocol"], link["protocol"])
+                    if known_node
+                    else link["protocol"]
+                ),
                 "name": link.get("to_name") or link["to_node"],
-                "home": nodes.get(node, {}).get("home", False) or link["to_home"],
+                "home": bool(known_node and known_node["home"]) or link["to_home"],
             }
 
         key = js_key([link["protocol"], source, to if to is not None else node])
@@ -806,7 +821,9 @@ def read(  # noqa: C901, PLR0912, PLR0915
                 "devices": len(talking),
                 "weak": sum(1 for device in talking if is_weak(device["strength"])),
                 "rated": sum(1 for device in talking if device["strength"] is not None),
-                "measured": oldest_of(readings),
+                # A reading of no known moment, like Mikrotik's Wi-Fi
+                # strength, leaves the age to the readings that say when.
+                "measured": dated if dated is not None else oldest_of(readings),
                 "ages": ages,
                 "problems": [
                     source for source in sources if source["problem"] is not None
