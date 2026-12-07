@@ -260,19 +260,29 @@
 /*
  * Through a lens that looks at others, like Problems: this one steps back.
  * Its box does, its name stays readable in muted ink: 4.5:1 or better.
+ * Pointed at, or focused, it is itself again: these rules let go.
+ *
+ * The box fades by its colours, never by opacity: opacity on the box would
+ * lift the second box of a twin over it. Mixed with the room, both stay
+ * solid, and the twin stays behind.
  */
-.xray-node[data-faded] {
+.xray-node[data-faded]:not(:hover, :focus-visible) {
   --xray-highlighted: var(--xray-muted);
   --xray-dimmed: var(--xray-muted);
 }
 
-.xray-node[data-faded] .xray-node-box {
-  opacity: 0.45;
+.xray-node[data-faded]:not(:hover, :focus-visible) .xray-node-box,
+.xray-node[data-faded]:not(:hover, :focus-visible) .xray-node-box::before {
+  background: color-mix(in oklab, var(--xray-panel-2) 45%, var(--xray-panel));
+  border-color: color-mix(
+    in oklab,
+    var(--xray-border-2) 45%,
+    var(--xray-panel)
+  );
 }
 
-.xray-node[data-faded]:hover .xray-node-box,
-.xray-node[data-faded]:focus-visible .xray-node-box {
-  opacity: 1;
+.xray-node[data-faded]:not(:hover, :focus-visible) .xray-node-box > * {
+  opacity: 0.45;
 }
 
 /* A device's name in a room wraps, never cut: see `roomTileHeight`. */

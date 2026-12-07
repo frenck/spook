@@ -775,9 +775,12 @@
  * its box does: the background, the border, the icon and the squares. Its
  * words stay as readable as any, in muted ink: 4.5:1 or better, in both
  * themes. The legend's swatch is the same box.
+ *
+ * Pointed at, or focused, it comes back whole: these rules let go, and the
+ * tile's own hover and focus, glow and all, take over.
  */
-.xray-tile[data-fine],
-.xray-corner[data-fine],
+.xray-tile[data-fine]:not(:hover, :focus-visible),
+.xray-corner[data-fine]:not(:hover, :focus-visible),
 .xray-look-swatch {
   --xray-highlighted: var(--xray-muted);
   --xray-text: var(--xray-muted);
@@ -787,26 +790,9 @@
   box-shadow: none;
 }
 
-.xray-tile[data-fine] :is(svg, .xray-square),
-.xray-corner[data-fine] :is(svg, .xray-square) {
+.xray-tile[data-fine]:not(:hover, :focus-visible) :is(svg, .xray-square),
+.xray-corner[data-fine]:not(:hover, :focus-visible) :is(svg, .xray-square) {
   opacity: 0.5;
-}
-
-/* Pointed at, or focused, it comes back whole: words, box and all. */
-.xray-tile[data-fine]:hover,
-.xray-tile[data-fine]:focus-visible,
-.xray-corner[data-fine]:hover,
-.xray-corner[data-fine]:focus-visible {
-  --xray-highlighted: inherit;
-  --xray-text: inherit;
-  --xray-dimmed: inherit;
-  background: var(--xray-panel);
-  border-color: var(--xray-border);
-}
-
-.xray-tile[data-fine]:is(:hover, :focus-visible) :is(svg, .xray-square),
-.xray-corner[data-fine]:is(:hover, :focus-visible) :is(svg, .xray-square) {
-  opacity: 1;
 }
 
 /* One thing that wants a look, on a tile. */
