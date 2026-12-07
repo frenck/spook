@@ -2803,9 +2803,10 @@ describe("what a device on a router's way is", () => {
     );
   });
 
-  it("says the last end of a cable is the router", () => {
-    expect(routeRole(way, 3)).toBe("router");
-    expect(routeRole([{ protocol: "wired" }], 1)).toBe("router");
+  it("says nothing of the last end of a cable: that is no proof of a router", () => {
+    // UniFi ends a way at a switch that tells no uplink, as at its gateway.
+    expect(routeRole(way, 3)).toBeUndefined();
+    expect(routeRole([{ protocol: "wired" }], 1)).toBeUndefined();
   });
 
   it("says nothing of the device itself, or of a mesh of radios", () => {
@@ -2842,10 +2843,11 @@ describe("the icons of a way", () => {
     between(device("switch"), device("gateway"), "wired"),
   ];
 
-  it("draws an access point, a switch and the router, not their entities", () => {
+  it("draws an access point and a switch, not their entities", () => {
     expect(routeNodeIcon(way, 1, "tv")).toBe(ACCESS_POINT_ICON);
     expect(routeNodeIcon(way, 2, "tv")).toBe(NETWORK_SWITCH_ICON);
-    expect(routeNodeIcon(way, 3, "tv")).toBe("i-mdi-router-network");
+    // The end of the way keeps its own: nothing proves it is the router.
+    expect(routeNodeIcon(way, 3, "tv")).toBe("i-mdi-eye-outline");
   });
 
   it("keeps the picked device its own icon, wherever it is on the way", () => {
@@ -2868,9 +2870,7 @@ describe("the icons of a way", () => {
     expect(routeRoleSentence(way, 1, "tv", t)).toBe(
       'xray.focus.route.role.switch {"device":"switch"}',
     );
-    expect(routeRoleSentence(way, 2, "tv", t)).toBe(
-      'xray.focus.route.role.router {"device":"gateway"}',
-    );
+    expect(routeRoleSentence(way, 2, "tv", t)).toBe("");
     // The picked device keeps its own: no role said of it either.
     expect(routeRoleSentence(way, 1, "switch", t)).toBe("");
     // No role, nothing to say.

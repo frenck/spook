@@ -292,14 +292,15 @@ export const believableAt = (
 };
 
 /** What a device is on a router's way, by the hops on either side of it. */
-export type RouteRole = "access_point" | "switch" | "router";
+export type RouteRole = "access_point" | "switch";
 
 /**
  * What the node at `index` of a way is, from the device (0) toward Home
  * Assistant: the end of a Wi-Fi hop is an access point, a node between two
- * cable hops a switch, the last end of a cable the router. By the way it
- * is on, never by its name or its entities: a gateway's sensors make it no
- * sensor. Undefined for the device itself and for a mesh of radios.
+ * cable hops a switch. By the way it is on, never by its name or its
+ * entities. Undefined for the device itself, for a mesh of radios, and for
+ * the last end of a cable: a router's reader ends a way there at the
+ * gateway, but also at a switch that tells no uplink.
  */
 export const routeRole = (
   hops: readonly { protocol: string }[],
@@ -317,11 +318,7 @@ export const routeRole = (
     return undefined;
   }
 
-  const onward = hops[index];
-  if (onward === undefined) {
-    return "router";
-  }
-  return onward.protocol === "wired" ? "switch" : undefined;
+  return hops[index]?.protocol === "wired" ? "switch" : undefined;
 };
 
 /**

@@ -8964,8 +8964,7 @@
           "hop_probably": "{from} probably talks to {to}: I worked that out from who hears whom. {strength}",
           "role": {
             "access_point": "On this way, {device} is an access point.",
-            "switch": "On this way, {device} is a switch.",
-            "router": "On this way, {device} is the router."
+            "switch": "On this way, {device} is a switch."
           },
           "hop_tried": "The last message was tried from {from} to {to}. {strength}",
           "home": "{device} hands it to Home Assistant.",

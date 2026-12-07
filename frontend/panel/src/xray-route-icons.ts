@@ -15,7 +15,6 @@ import { routeRole, type RouteHop, type RouteRole } from "./xray-route";
 const ROLE_ICONS: Record<RouteRole, Icon> = {
   access_point: ACCESS_POINT_ICON,
   switch: NETWORK_SWITCH_ICON,
-  router: "i-mdi-router-network",
 };
 
 /** The node at `index` of a way, from the device (0) toward Home Assistant. */
@@ -43,8 +42,8 @@ export const routerNamed = (
 
 /**
  * The icon of the node at `index`. A device on a router's way by what it is
- * there, an access point, a switch or the router, whatever its entities
- * say: a gateway's sensors make it no sensor. The picked device keeps its
+ * there, an access point or a switch, whatever its entities
+ * say: an access point's sensors make it no sensor. The picked device keeps its
  * own. A node without a device by its network's mark when a router names
  * it, else a question mark.
  */
