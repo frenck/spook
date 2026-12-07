@@ -8,7 +8,7 @@
  * Without a floor or an area: the whole home, no room yet and what is not
  * in the house included. An `area_id` of null is no room yet. A floor or
  * area that does not exist fails with `not_found`. Ask again on a tick of
- * `spook/xray/subscribe` that says `problems` or `states`. See
+ * `spook/xray/subscribe` that says `problems`, `states` or `usages`. See
  * `custom_components/spook/xray_problems.py`.
  */
 import type { HomeAssistant } from "../hass";
@@ -96,13 +96,18 @@ export interface XrayProblems {
   devices: Record<string, XrayProblemDevice>;
   /** By key: the integration and the issue ID. */
   repairs: Record<string, XrayProblemRepair>;
-  /** The repairs that sit nowhere in the house, by integration. */
+  /**
+   * The repairs that sit nowhere in the house, by integration. The whole
+   * home only: a floor or a room leaves them out, they sit in neither.
+   */
   not_in_house: { domain: string; repairs: string[] }[];
 }
 
-/** What to ask about: the whole home, a floor, or a room. */
+/** What to ask about: the whole home, a floor, or a room. Never both. */
 export type XrayProblemsScope =
-  Record<string, never> | { floor_id: string } | { area_id: string | null };
+  | Record<string, never>
+  | { floor_id: string; area_id?: never }
+  | { area_id: string | null; floor_id?: never };
 
 export const xrayProblems = (
   hass: HomeAssistant,

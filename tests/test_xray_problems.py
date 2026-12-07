@@ -3,15 +3,19 @@
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
+from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.const import PERCENTAGE, STATE_UNAVAILABLE
 from homeassistant.helpers import (
     area_registry as ar,
+    device_registry as dr,
     entity_registry as er,
     issue_registry as ir,
 )
@@ -19,10 +23,13 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 import pytest
 
+from custom_components.spook import xray_problems
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.core_compat import async_is_issue_hidden
 from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
 from custom_components.spook.xray import (
     CHANGED_PROBLEMS,
+    CHANGED_USAGES,
     DATA_XRAY,
     SIGNAL_XRAY_CHANGED,
     async_get_xray,
@@ -40,6 +47,7 @@ from custom_components.spook.xray_problems import (
     thing_places,
     read_things,
 )
+from custom_components.spook.xray_unreachable import UNKNOWN, Unreachable
 from tests.xray_problems_house import EXPECTED, ProblemsHouse, by_name
 
 if TYPE_CHECKING:
@@ -595,3 +603,342 @@ async def test_an_area_named_by_a_word_is_never_placed(
     found = await _problems(hass)
 
     assert found["repairs"]["zha.a_word"]["placed_by"] is None
+
+
+async def test_an_id_at_the_end_of_a_sentence_places(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a full stop after an ID ends the sentence, not the ID."""
+    _ = house
+    _issue(
+        hass,
+        "zha",
+        "a_sentence",
+        translation_placeholders={"what": "Check binary_sensor.door."},
+    )
+    _issue(
+        hass,
+        "zha",
+        "more_of_an_id",
+        translation_placeholders={"what": "Check light.bulb.extra."},
+    )
+
+    repairs = (await _problems(hass))["repairs"]
+
+    assert repairs["zha.a_sentence"]["areas"] == ["hall"]
+    assert repairs["zha.more_of_an_id"]["placed_by"] is None
+
+
+async def test_an_id_in_a_list_or_a_mapping_places(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test an ID in a list or a mapping of a repair's data places, like one alone."""
+    _ = house
+    _issue(hass, "zha", "a_list", data={"entity_ids": ["light.bulb"]})
+    _issue(
+        hass,
+        "zha",
+        "a_mapping",
+        data={"target": {"entity_id": ["binary_sensor.door"], "count": 1}},
+    )
+
+    repairs = (await _problems(hass))["repairs"]
+
+    assert repairs["zha.a_list"]["areas"] == ["kitchen"]
+    assert repairs["zha.a_mapping"]["areas"] == ["hall"]
+
+
+async def test_a_template_entity_or_group_sits_where_what_it_names_is(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a repair about a YAML template entity or a group sits by what it names.
+
+    Neither has a room of its own, nor a registry entry to give it one. A
+    template entity names the room it counts by its ID, the group its door.
+    """
+    _ = house
+    assert await async_setup_component(
+        hass,
+        "template",
+        {
+            "template": [
+                {
+                    "sensor": [
+                        {
+                            "name": "Kitchen count",
+                            "state": "{{ area_entities('kitchen') | count }}",
+                        }
+                    ]
+                }
+            ]
+        },
+    )
+    assert await async_setup_component(
+        hass,
+        "binary_sensor",
+        {
+            "binary_sensor": [
+                {
+                    "platform": "group",
+                    "name": "Doors",
+                    "entities": ["binary_sensor.door"],
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+    for entity_id in ("sensor.kitchen_count", "binary_sensor.doors"):
+        _issue(
+            hass,
+            DOMAIN,
+            f"unknown_references_{entity_id}",
+            owner=IssueOwner("entity", entity_id, ("light.gone",)),
+        )
+
+    repairs = (await _problems(hass))["repairs"]
+
+    template = repairs[f"{DOMAIN}.unknown_references_sensor.kitchen_count"]
+    group = repairs[f"{DOMAIN}.unknown_references_binary_sensor.doors"]
+    assert (template["placed_by"], template["areas"]) == (PLACED_BY_NAMED, ["kitchen"])
+    assert (group["placed_by"], group["areas"]) == (PLACED_BY_NAMED, ["hall"])
+
+
+async def test_a_repair_sits_on_a_floor_its_automation_names(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test an automation without a room that names a floor by its ID sits there.
+
+    One that names only what is gone still sits nowhere.
+    """
+    _ = house
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "upstairs",
+                    "alias": "Upstairs",
+                    "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                    "actions": [
+                        {
+                            "action": "light.turn_off",
+                            "target": {"floor_id": "first", "entity_id": "light.gone"},
+                        }
+                    ],
+                },
+                {
+                    "id": "nowhere",
+                    "alias": "Nowhere",
+                    "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                    "actions": [
+                        {
+                            "action": "light.turn_off",
+                            "target": {"entity_id": "light.gone"},
+                        }
+                    ],
+                },
+            ]
+        },
+    )
+    for automation in ("upstairs", "nowhere"):
+        _issue(
+            hass,
+            DOMAIN,
+            f"automation_unknown_entity_references_{automation}",
+            owner=IssueOwner("entity", f"automation.{automation}", ("light.gone",)),
+        )
+    upstairs = f"{DOMAIN}.automation_unknown_entity_references_upstairs"
+    nowhere = f"{DOMAIN}.automation_unknown_entity_references_nowhere"
+
+    whole = await _problems(hass)
+    first = await _problems(hass, floor_id="first", whole=False)
+
+    assert whole["repairs"][upstairs]["placed_by"] == PLACED_BY_NAMED
+    assert whole["repairs"][upstairs]["floors"] == ["first"]
+    assert whole["repairs"][nowhere]["placed_by"] is None
+    assert whole["not_in_house"] == [{"domain": DOMAIN, "repairs": [nowhere]}]
+    assert set(first["repairs"]) == {upstairs}
+    assert first["counts"]["repairs"] == 1
+
+
+async def test_unreachable_since_is_when_the_last_working_twin_went(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a switched off plug is not reachable since its last twin went.
+
+    Its router twin went at ten, a mesh twin at noon: until noon the mesh
+    twin answered for it. A twin without a moment makes the moment unknown.
+    """
+    entry = MockConfigEntry(domain="mqtt")
+    entry.add_to_hass(hass)
+    mesh = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("mqtt", "plug_mesh")},
+        name="Plug mesh",
+        connections={(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:01")},
+    )
+    sensor = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "mqtt",
+        "plug_mesh",
+        config_entry=entry,
+        device_id=mesh.id,
+        suggested_object_id="plug_mesh",
+    )
+    hass.states.async_set(sensor.entity_id, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    ten = Unreachable(at=datetime(2026, 12, 7, 10, tzinfo=UTC), exact=True)
+    noon = Unreachable(at=datetime(2026, 12, 7, 12, tzinfo=UTC), exact=True)
+    moments = {house.devices["Plug router"]: ten, mesh.id: noon}
+
+    async def plug() -> dict[str, Any]:
+        with patch(
+            "custom_components.spook.xray_problems.async_unreachable_since",
+            side_effect=lambda _hass, device_id: moments.get(device_id),
+        ):
+            found = await _problems(hass)
+        return found["devices"][house.devices["Plug"]]
+
+    assert (await plug())["unreachable"] == noon.as_dict()
+
+    moments[mesh.id] = UNKNOWN
+    assert (await plug())["unreachable"] == UNKNOWN.as_dict()
+
+
+async def test_a_rechargeable_device_runs_on_a_battery(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a phone that stopped answering runs on a battery, and is never low."""
+    entry = MockConfigEntry(domain="mobile_app")
+    entry.add_to_hass(hass)
+    phone = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("mobile_app", "phone")},
+        name="Phone",
+    )
+    dr.async_get(hass).async_update_device(phone.id, area_id="hall")
+    battery = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "mobile_app",
+        "phone_battery",
+        config_entry=entry,
+        device_id=phone.id,
+        suggested_object_id="phone_battery",
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    hass.states.async_set(battery.entity_id, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+
+    found = await _problems(hass)
+
+    assert found["devices"][phone.id]["mark"] == MARK_UNREACHABLE
+    assert found["devices"][phone.id]["on_battery"] is True
+    assert found["devices"][phone.id]["low"] is None
+    assert found["devices"][house.devices["Door"]]["on_battery"] is False
+
+
+async def test_a_mark_and_its_reason_are_read_at_once(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a battery that changes while the repairs are read keeps mark and reason one.
+
+    Both are read before the repairs: a mark of low always says why.
+    """
+    read_repairs = xray_problems._async_repairs  # noqa: SLF001  # pylint: disable=protected-access
+
+    async def repairs_while_charged(*args: Any, **kwargs: Any) -> Any:
+        hass.states.async_set("sensor.sensor_battery", "90")
+        return await read_repairs(*args, **kwargs)
+
+    with patch.object(xray_problems, "_async_repairs", repairs_while_charged):
+        found = await _problems(hass)
+
+    sensor = found["devices"][house.devices["Sensor"]]
+    assert sensor["mark"] == MARK_LOW
+    assert sensor["low"] == {
+        "entity_id": "sensor.sensor_battery",
+        "level": 10,
+        "said_by": "level",
+    }
+
+
+async def test_a_repair_moves_with_its_automation_on_a_usages_tick(
+    hass: HomeAssistant, house: ProblemsHouse, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test an automation pointed at another room ticks `usages`, and its repair moves.
+
+    The tick a Problems client asks again on, next to `problems` and `states`.
+    """
+    _ = house
+
+    def evening(entity_id: str) -> dict[str, Any]:
+        return {
+            "automation": {
+                "id": "evening",
+                "alias": "Evening",
+                "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                "actions": [
+                    {
+                        "action": "light.turn_on",
+                        "target": {"entity_id": [entity_id, "light.gone"]},
+                    }
+                ],
+            }
+        }
+
+    assert await async_setup_component(hass, "automation", evening("light.bulb"))
+    _issue(
+        hass,
+        DOMAIN,
+        "automation_unknown_entity_references_evening",
+        owner=IssueOwner("entity", "automation.evening", ("light.gone",)),
+    )
+    key = f"{DOMAIN}.automation_unknown_entity_references_evening"
+    assert (await _problems(hass))["repairs"][key]["areas"] == ["kitchen"]
+    for _ in range(2):
+        freezer.tick(timedelta(seconds=2))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    ticks: list[list[str]] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: ticks.append(changed)
+    )
+
+    with patch(
+        "homeassistant.config.load_yaml_config_file",
+        return_value=evening("binary_sensor.door"),
+    ):
+        await hass.services.async_call("automation", "reload", blocking=True)
+    for _ in range(2):
+        freezer.tick(timedelta(seconds=2))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    assert [CHANGED_USAGES] in ticks
+    assert (await _problems(hass))["repairs"][key]["areas"] == ["hall"]
+
+
+async def test_a_hidden_repair_is_skipped(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a repair Home Assistant hides, of a disabled config entry, is skipped."""
+    _ = house
+    entry = MockConfigEntry(domain="hue", disabled_by=ConfigEntryDisabler.USER)
+    entry.add_to_hass(hass)
+    _issue(
+        hass,
+        "hue",
+        "bridge_gone",
+        config_entry_id=entry.entry_id,
+        translation_placeholders={"what": "light.bulb"},
+    )
+    assert async_is_issue_hidden(
+        ir.async_get(hass), ir.async_get(hass).async_get_issue("hue", "bridge_gone")
+    )
+
+    found = await _problems(hass)
+
+    assert found["repairs"] == {}
+    assert found["counts"]["repairs"] == 0

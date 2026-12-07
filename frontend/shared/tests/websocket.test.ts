@@ -9,6 +9,7 @@ import {
   subscribeHeldAutomations,
 } from "../src/websocket/held-automations-subscribe";
 import { fetchSpookInfo } from "../src/websocket/info";
+import { xrayProblems } from "../src/websocket/xray-problems";
 import { fakeHass } from "./fake-hass";
 
 describe("callSpookCommand", () => {
@@ -74,6 +75,23 @@ describe("subscribeHeldAutomations", () => {
   it("tells the last event of an unloaded Spook from a list", () => {
     expect(isHeldAutomationsNotLoaded({ not_loaded: true })).toBe(true);
     expect(isHeldAutomationsNotLoaded({ held: {} })).toBe(false);
+  });
+});
+
+describe("xrayProblems", () => {
+  it("asks for the whole home, a floor or a room, never a floor and a room", async () => {
+    const hass = fakeHass({ callWS: vi.fn().mockResolvedValue({}) });
+
+    await xrayProblems(hass);
+    await xrayProblems(hass, { floor_id: "first" });
+    await xrayProblems(hass, { area_id: null });
+    // @ts-expect-error The websocket refuses a floor and a room at once.
+    await xrayProblems(hass, { floor_id: "first", area_id: "attic" });
+
+    expect(hass.callWS).toHaveBeenNthCalledWith(2, {
+      type: "spook/xray/problems",
+      floor_id: "first",
+    });
   });
 });
 

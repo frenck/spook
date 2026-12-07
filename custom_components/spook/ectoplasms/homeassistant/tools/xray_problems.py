@@ -64,7 +64,11 @@ def _area_name(model: Model, area_id: str | None) -> str | None:
 async def _async_titles(
     hass: HomeAssistant, llm_context: LLMContext, repairs: dict[str, dict[str, Any]]
 ) -> dict[str, str]:
-    """Return the title of every repair, the way the repairs page says it."""
+    """Return the title of every repair, the way the repairs page says it.
+
+    Looked up by its translation key, else its ID, and without a title the
+    integration and that key: the repairs page's own fallback.
+    """
     domains = {repair["domain"] for repair in repairs.values()}
     if not domains:
         return {}
@@ -74,11 +78,12 @@ async def _async_titles(
     )
     titles: dict[str, str] = {}
     for key, repair in repairs.items():
-        template = strings.get(
-            f"component.{repair['domain']}.issues.{repair['translation_key']}.title"
-        )
+        looked_up = repair["translation_key"] or repair["issue_id"]
+        template = strings.get(f"component.{repair['domain']}.issues.{looked_up}.title")
         titles[key] = (
-            render(template, repair["placeholders"]) if template else repair["issue_id"]
+            render(template, repair["placeholders"])
+            if template
+            else f"{repair['domain']}: {looked_up}"
         )
     return titles
 
@@ -108,8 +113,10 @@ class SpookTool(AbstractSpookTool):
         "`on_battery`. Ignored repairs are skipped. A repair's `placed_by` "
         "says why it sits where it sits: `owner` what it is about, `named` "
         "what it names, or null when it sits nowhere in the house, like a "
-        "dashboard; those are in `not_in_house` by integration. `gone` "
-        "names what a repair points at that no longer exists. X-ray only "
+        "dashboard; for the whole home those are in `not_in_house` by "
+        "integration, a floor or room leaves them out. `gone` "
+        "names what a repair points at that no longer exists. A repair "
+        "about a floor says it in `floors`, not in `rooms`. X-ray only "
         "shows: it fixes nothing."
     )
     annotations = READ_ONLY
@@ -207,6 +214,8 @@ class SpookTool(AbstractSpookTool):
                     "severity": repair["severity"],
                     "placed_by": repair["placed_by"],
                     "rooms": [_area_name(model, area) for area in repair["areas"]],
+                    # A repair about a floor sits on it, in none of its rooms.
+                    "floors": [model.floors[floor].name for floor in repair["floors"]],
                     "names": repair["names"],
                     "gone": repair["gone"],
                 }

@@ -16,12 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "c77b892edaf9e43b",
-      "source": "724ae1f26340e545",
+      "hash": "6d24e0724f1ee4b3",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "语音助手",
         "AI agent": "AI 智能体",
         "automation": "自动化",
+        "device": "设备",
         "repair": "修复",
         "tools": "工具"
       },
@@ -30,17 +30,18 @@
     },
     {
       "id": "using-them",
-      "hash": "108d7da1bad99aff",
-      "source": "102e04c92dae78ef",
+      "hash": "053f8c6a27475924",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "语音助手",
         "AI agent": "AI 智能体",
         "automation": "自动化",
+        "device": "设备",
         "issue": "问题",
         "repair": "修复",
         "user": "用户",
-        "tools": "工具"
+        "tools": "工具",
+        "list": "列表"
       },
       "model": "manual",
       "date": "2026-12-07"
@@ -102,8 +103,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "7f6653835c108ca7",
-      "source": "417311f362825c03",
+      "hash": "d5a33cade24fc991",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "区域",
         "attribute": "属性",

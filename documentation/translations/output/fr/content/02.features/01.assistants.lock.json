@@ -16,12 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "d9fe01fbb40c95bb",
-      "source": "724ae1f26340e545",
+      "hash": "b85bd9b99c149a49",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "Assist",
         "AI agent": "agent IA",
         "automation": "automatisation",
+        "device": "appareil",
         "repair": "correction",
         "tools": "outils"
       },
@@ -30,17 +30,18 @@
     },
     {
       "id": "using-them",
-      "hash": "bf648f9e82b6a042",
-      "source": "102e04c92dae78ef",
+      "hash": "2559c6824d10bd01",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "Assist",
         "AI agent": "agent IA",
         "automation": "automatisation",
+        "device": "appareil",
         "issue": "problème",
         "repair": "correction",
         "user": "utilisateur",
-        "tools": "outils"
+        "tools": "outils",
+        "list": "liste"
       },
       "model": "manual",
       "date": "2026-12-07"
@@ -102,8 +103,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "98d853e5375ecb47",
-      "source": "417311f362825c03",
+      "hash": "3d768f3e0eede7db",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "pièce",
         "attribute": "attribut",

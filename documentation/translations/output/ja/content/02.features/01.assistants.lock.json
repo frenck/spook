@@ -16,12 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "c93a438cebca592a",
-      "source": "724ae1f26340e545",
+      "hash": "77c33ad4b7239c33",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "アシスト",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
+        "device": "デバイス",
         "repair": "修復",
         "tools": "ツール"
       },
@@ -30,17 +30,18 @@
     },
     {
       "id": "using-them",
-      "hash": "1de060754b42cb29",
-      "source": "102e04c92dae78ef",
+      "hash": "d9c228b7077f337d",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "アシスト",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
+        "device": "デバイス",
         "issue": "問題",
         "repair": "修復",
         "user": "ユーザー",
-        "tools": "ツール"
+        "tools": "ツール",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-12-07"
@@ -102,8 +103,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "b191bb3f4af64932",
-      "source": "417311f362825c03",
+      "hash": "cca46c77745cc5f6",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",

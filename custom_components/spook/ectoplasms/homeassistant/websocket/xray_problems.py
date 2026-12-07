@@ -46,8 +46,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `area_id` of null is no room yet. See `xray_problems` for what
         counts, and where a repair sits.
 
-        Ask again on a tick of `spook/xray/subscribe` that says `problems`
-        or `states`, or names a room shown.
+        Ask again on a tick of `spook/xray/subscribe` that says `problems`,
+        `states` or `usages`, or names a room shown.
         """
         model = await async_get_xray(hass).async_index()
         try:
