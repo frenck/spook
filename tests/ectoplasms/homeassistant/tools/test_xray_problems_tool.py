@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from homeassistant.helpers import issue_registry as ir
 import pytest
@@ -62,8 +63,8 @@ async def test_it_says_what_wants_a_look(
     assert tv["area"] == "Hall"
     assert tv["battery"]["entity_id"] == "sensor.tv_remote_battery"
     (repair,) = result.data["repairs"]
-    # No translation for a made-up issue: its ID stands in.
-    assert repair["title"] == "door_battery"
+    # No translation for a made-up issue: the repairs page's own fallback.
+    assert repair["title"] == "zha: door_battery"
     assert repair["rooms"] == ["Hall"]
     assert repair["placed_by"] == "named"
     rooms = {room["name"]: room for room in result.data["rooms"]}
@@ -72,6 +73,35 @@ async def test_it_says_what_wants_a_look(
     assert house.devices["Lamp"] not in {
         device["id"] for device in result.data["devices"]
     }
+
+
+async def test_a_repair_without_a_key_is_titled_by_its_id(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a repair without a translation key looks its title up by its ID.
+
+    The way Home Assistant's repairs page does.
+    """
+    ir.async_create_issue(
+        hass,
+        "zha",
+        "door_battery",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=None,  # type: ignore[arg-type]
+        translation_placeholders={"entity": "binary_sensor.door"},
+    )
+    titles = {"component.zha.issues.door_battery.title": "Battery of {entity}"}
+
+    with patch(
+        "custom_components.spook.ectoplasms.homeassistant.tools.xray_problems."
+        "async_get_translations",
+        return_value=titles,
+    ):
+        result = await call(PROBLEMS, hass_admin_user)
+
+    assert not result.error, result.data
+    assert result.data["repairs"][0]["title"] == "Battery of binary_sensor.door"
 
 
 async def test_a_room_by_its_name(

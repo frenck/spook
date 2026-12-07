@@ -60,6 +60,25 @@ def _is_rechargeable(entry: er.RegistryEntry) -> bool:
 
 
 @callback
+def async_devices_on_battery(hass: HomeAssistant) -> set[str]:
+    """Return every device that runs on a battery, the ones that charge too.
+
+    Not whether it is low: a phone runs on a battery, and is never low here.
+    Read like `async_battery_devices`: a disabled battery entity says
+    nothing, a disabled charging sensor or robot still says what it is.
+    """
+    return {
+        entry.device_id
+        for entry in er.async_get(hass).entities.values()
+        if entry.device_id is not None
+        and (
+            _is_rechargeable(entry)
+            or (not entry.disabled and _device_class(entry) == _BATTERY)
+        )
+    }
+
+
+@callback
 def async_battery_devices(hass: HomeAssistant) -> dict[str, BatteryDevice]:
     """Return every enabled device with a battery that does not charge itself.
 

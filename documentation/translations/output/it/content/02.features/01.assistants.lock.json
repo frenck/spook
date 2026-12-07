@@ -16,12 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "70868ec665e47e89",
-      "source": "724ae1f26340e545",
+      "hash": "2dd4d94f56945dd7",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "Assist",
         "AI agent": "agente IA",
         "automation": "automazione",
+        "device": "dispositivo",
         "repair": "riparazione",
         "tools": "strumenti"
       },
@@ -30,17 +30,18 @@
     },
     {
       "id": "using-them",
-      "hash": "ab2781e95c07d2d1",
-      "source": "102e04c92dae78ef",
+      "hash": "ef1d4befbf07c0a2",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "Assist",
         "AI agent": "agente IA",
         "automation": "automazione",
+        "device": "dispositivo",
         "issue": "problema",
         "repair": "riparazione",
         "user": "utente",
-        "tools": "strumenti"
+        "tools": "strumenti",
+        "list": "lista"
       },
       "model": "manual",
       "date": "2026-12-07"
@@ -104,8 +105,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "bc7ea93cee039976",
-      "source": "417311f362825c03",
+      "hash": "7fc7f793201c60a8",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "area",
         "attribute": "attributo",

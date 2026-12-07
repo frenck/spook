@@ -16,12 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "15adf0550b9a9034",
-      "source": "724ae1f26340e545",
+      "hash": "633630bcaed6a3e3",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "Assist",
         "AI agent": "KI-Agent",
         "automation": "Automation",
+        "device": "Gerät",
         "repair": "Reparatur"
       },
       "model": "manual",
@@ -29,13 +29,13 @@
     },
     {
       "id": "using-them",
-      "hash": "59b27f3aa1da74e1",
-      "source": "102e04c92dae78ef",
+      "hash": "c3b95180a9d10e0c",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "Assist",
         "AI agent": "KI-Agent",
         "automation": "Automation",
+        "device": "Gerät",
         "issue": "Problem",
         "repair": "Reparatur",
         "user": "Benutzer"
@@ -96,8 +96,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "59a5cef011592319",
-      "source": "417311f362825c03",
+      "hash": "4445c797dbd6ca55",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "Bereich",
         "attribute": "Attribut",

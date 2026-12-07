@@ -16,12 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "be0ac4acff9ab574",
-      "source": "724ae1f26340e545",
+      "hash": "60a5faaa899b92a1",
+      "source": "f2c85c30778ab73d",
       "glossary": {
-        "Assist": "Assist",
         "AI agent": "AI-agent",
         "automation": "automatisering",
+        "device": "apparaat",
         "repair": "reparatie"
       },
       "model": "manual",
@@ -29,13 +29,13 @@
     },
     {
       "id": "using-them",
-      "hash": "4c05990ae8fd0f7d",
-      "source": "102e04c92dae78ef",
+      "hash": "bcb3064544201253",
+      "source": "5e748032ec74dcb2",
       "glossary": {
         "Home Assistant": "Home Assistant",
-        "Assist": "Assist",
         "AI agent": "AI-agent",
         "automation": "automatisering",
+        "device": "apparaat",
         "issue": "probleem",
         "repair": "reparatie",
         "user": "gebruiker"
@@ -97,8 +97,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "fcdeae447e4fd0bc",
-      "source": "417311f362825c03",
+      "hash": "2cd16855384bae87",
+      "source": "8b3bbd77ae6e6620",
       "glossary": {
         "area": "ruimte",
         "attribute": "attribuut",

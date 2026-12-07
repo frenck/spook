@@ -32,7 +32,8 @@ Where a repair sits, it says in `placed_by`:
   Home Assistant's own, an exact entity or device ID in its data or its
   placeholders. Never a word that only looks like a name.
 - None: it sits nowhere in the house, like a repair about a dashboard or an
-  integration. Those are kept apart, by integration, and never dropped.
+  integration. The whole home keeps those apart, by integration, and never
+  drops them. A floor or a room leaves them out: they sit in neither.
 
 What a repair names that is gone places nothing: there is nothing left to
 put it next to.
@@ -41,8 +42,10 @@ put it next to.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 import math
+from operator import itemgetter
 import re
 from typing import TYPE_CHECKING, Any, Final
 
@@ -52,6 +55,7 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN
 from .core_compat import async_is_issue_hidden
 from .exclusions import async_get_issue_owners
+from .happiness.sources.batteries import async_devices_on_battery
 from .settings import async_get_settings
 from .xray import (
     KIND_SERVICE,
@@ -60,11 +64,11 @@ from .xray import (
     STATE_OK,
     async_overview,
 )
-from .xray_unreachable import async_unreachable_since
+from .xray_unreachable import UNKNOWN, Unreachable, async_unreachable_since
 from .xray_usage import async_get_xray_usage, leader_of
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Iterator
 
     from homeassistant.core import HomeAssistant
 
@@ -92,8 +96,9 @@ REPAIRS_PAGE: Final = "/config/repairs"
 LOW_AT_FROM: Final = "spook_settings"
 
 # An entity ID or a device ID, as a whole word. Only one the registries
-# know places anything: `_found_ids` checks every one.
-_ID = re.compile(r"(?<![\w.])(?:[a-z0-9_]+\.[a-z0-9_]+|[0-9a-f]{32})(?![\w.])")
+# know places anything: `_found_ids` checks every one. A full stop after it
+# ends a sentence; one with more after it makes a longer ID.
+_ID = re.compile(r"(?<![\w.])(?:[a-z0-9_]+\.[a-z0-9_]+|[0-9a-f]{32})(?!\w|\.\w)")
 
 # A finding that is an ID on its own: an entity, a device, or the slug of an
 # area, floor or label.
@@ -218,26 +223,49 @@ def _low_reading(
     return {"entity_id": entity_id, "level": round(level), "said_by": "level"}
 
 
+def _async_unreachable(hass: HomeAssistant, model: Model, thing: Thing) -> Unreachable:
+    """Return since when a thing is not reachable.
+
+    The thing's state is its leader's, unless the leader is switched off:
+    then it is not reachable once the last of its working twins went. So
+    since the latest moment of those, and unknown when one of them has none.
+    """
+    counted = (
+        [thing.id]
+        if not model.devices[thing.id].disabled
+        else [
+            device_id
+            for device_id in thing.devices
+            if not model.devices[device_id].disabled
+        ]
+    )
+    moments = [async_unreachable_since(hass, device_id) for device_id in counted]
+    known = [
+        (moment.at, moment)
+        for moment in moments
+        if moment is not None and moment.at is not None
+    ]
+    if not known or len(known) != len(moments):
+        return UNKNOWN
+    return max(known, key=itemgetter(0))[1]
+
+
 def _async_device_problem(
-    hass: HomeAssistant, model: Model, thing: Thing, low_at: int
+    hass: HomeAssistant,
+    model: Model,
+    thing: Thing,
+    low_at: int,
+    on_battery: set[str],
 ) -> dict[str, Any]:
     """Return a thing that is a problem, with every reason it is one.
 
-    Not reachable since when: of the device the thing's state comes from,
-    the leader unless it is switched off. Low: of the first twin that says
-    so. Both can be true at once, when one twin is not reachable and
-    another says its battery is low.
+    Not reachable since when: see `_async_unreachable`. Low: of the first
+    twin that says so. Both can be true at once, when one twin is not
+    reachable and another says its battery is low.
     """
     unreachable = None
     if thing.state == STATE_DEVICE_UNAVAILABLE:
-        for device_id in thing.devices:
-            if model.devices[device_id].disabled:
-                continue
-            if (since := async_unreachable_since(hass, device_id)) is not None:
-                unreachable = since.as_dict()
-                break
-        else:
-            unreachable = {"at": None, "exact": False}
+        unreachable = _async_unreachable(hass, model, thing).as_dict()
 
     low = None
     for device_id in thing.devices:
@@ -254,7 +282,8 @@ def _async_device_problem(
         "unreachable": unreachable,
         "low": low,
         # Asleep or gone, nobody can tell: it says it runs on a battery.
-        "on_battery": any(device_id in model.batteries for device_id in thing.devices),
+        # One that charges itself too, though it is never low.
+        "on_battery": any(device_id in on_battery for device_id in thing.devices),
     }
 
 
@@ -327,19 +356,33 @@ def _found_ids(model: Model, issue: ir.IssueEntry) -> list[str]:
     Its data and its placeholders, the values only: a key is no name.
     """
     found: list[str] = []
-    values = [
-        *(issue.data or {}).values(),
-        *(issue.translation_placeholders or {}).values(),
-    ]
-    for value in values:
-        if not isinstance(value, str):
-            continue
+    for value in _texts(
+        [
+            *(issue.data or {}).values(),
+            *(issue.translation_placeholders or {}).values(),
+        ]
+    ):
         found.extend(
             match
             for match in _ID.findall(value)
             if match in model.entities or match in model.devices
         )
     return found
+
+
+def _texts(value: Any) -> Iterator[str]:
+    """Yield every text in a value, in its lists and mappings too.
+
+    Of a mapping its values only: a key is no name.
+    """
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        for item in value.values():
+            yield from _texts(item)
+    elif isinstance(value, list | tuple | set | frozenset):
+        for item in value:
+            yield from _texts(item)
 
 
 # One thing to ask, kept for the whole ask: one method is the point.
@@ -353,10 +396,17 @@ class _Places:
         self._usages: Usages | None = None
 
     async def async_get(self, entity_id: str) -> Place | None:
-        """Return the place an automation, script or other entity is, if any."""
+        """Return the place an automation, script or other entity is, if any.
+
+        Most are read under their domain. A template entity from YAML and a
+        group of a domain, like a light group, under what made them.
+        """
         if self._usages is None:
             self._usages = await async_get_xray_usage(self._hass).async_usages()
-        return self._usages.places.get((entity_id.split(".", 1)[0], entity_id))
+        for kind in (entity_id.split(".", 1)[0], "yaml_template", "group"):
+            if (place := self._usages.places.get((kind, entity_id))) is not None:
+                return place
+        return None
 
 
 async def _async_place(
@@ -405,12 +455,16 @@ async def _async_place(
         placed.names |= known.names
         placed.devices |= known.devices
         placed.areas |= known.areas
-        # A room it names by its ID. One named by its name is a word, and
-        # a word places nothing.
+        # A room or a floor it names by its ID. One named by its name is a
+        # word, and a word places nothing. A floor is the floor, the way a
+        # repair about a floor sits on it, not in each of its rooms.
         placed.areas |= {
             area for area in place.named.get("area", ()) if area in model.areas
         }
-    placed.placed_by = PLACED_BY_NAMED if placed.areas else None
+        placed.floors |= {
+            floor for floor in place.named.get("floor", ()) if floor in model.floors
+        }
+    placed.placed_by = PLACED_BY_NAMED if placed.areas or placed.floors else None
     return placed
 
 
@@ -551,17 +605,22 @@ async def async_problems(  # pylint: disable=too-many-locals
     in_area = thing_places(overview)
     low_at = async_get_settings(hass).low_battery_level
     scope = _in_scope(model, floor_id, area_id, whole=whole)
-    repairs = await _async_repairs(hass, model, scope, floor_id, whole=whole)
+    on_battery = async_devices_on_battery(hass)
 
+    # Every reason is read with the marks, before the repairs: reading those
+    # can wait on who uses what, and a battery can change meanwhile.
     devices: dict[str, dict[str, Any]] = {}
     for area in _by_room(scope):
         for thing_id in in_area.get(area, ()):
             if things[thing_id].mark is None:
                 continue
             devices[thing_id] = _async_device_problem(
-                hass, model, things[thing_id], low_at
+                hass, model, things[thing_id], low_at, on_battery
             )
-            devices[thing_id]["repairs"] = repairs.of_thing.get(thing_id, [])
+
+    repairs = await _async_repairs(hass, model, scope, floor_id, whole=whole)
+    for thing_id, device in devices.items():
+        device["repairs"] = repairs.of_thing.get(thing_id, [])
 
     places = [
         _place_row(area["id"], area["floor"], in_area, things, repairs.in_room)
