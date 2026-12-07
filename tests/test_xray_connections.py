@@ -600,6 +600,14 @@ def test_a_hub_of_no_network_of_its_own_hands_on_neither() -> None:
     assert reading.devices["thing"]["hub"] == "combo"
 
 
+def test_a_hub_that_hears_bluetooth_hands_on_nothing() -> None:
+    """A Bluetooth device ends at it: a proxy hears, it ends no network."""
+    reading = read(*_combo_home("bluetooth", own_way=False))
+
+    assert reading.devices["thing"]["way"] == HUB
+    assert reading.devices["thing"]["hub"] == "combo"
+
+
 # The floor walk. An attic upstairs, its devices coming down
 # through the kitchen.
 

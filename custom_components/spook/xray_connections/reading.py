@@ -493,10 +493,14 @@ def read(  # noqa: C901, PLR0912, PLR0915
 
     # Where a network ends at Home Assistant: a coordinator, a controller,
     # and which networks end there. Only there does a device behind it talk
-    # over the same network.
+    # over the same network. Not Bluetooth: a proxy hears, it ends nothing.
     networks_ending_at: dict[str, set[str]] = {}
     for link in links:
-        if link["to_home"] and (end := drawn_of(link["to"])):
+        if (
+            link["to_home"]
+            and link["protocol"] != "bluetooth"
+            and (end := drawn_of(link["to"]))
+        ):
             networks_ending_at.setdefault(end, set()).add(link["protocol"])
 
     def handed_on(hub_id: str) -> str | None:
