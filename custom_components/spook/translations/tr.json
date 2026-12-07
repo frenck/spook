@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} artık burada değil, yani güncellenecek bir şey yok. Hiçbir şey yazılmadı."
         },
-        "blueprint_url_not_supported": {
-            "message": "Bu URL desteklenmiyor."
-        },
         "blueprint_write_failed": {
             "message": "Dosya yazılırken hata oluştu."
         },

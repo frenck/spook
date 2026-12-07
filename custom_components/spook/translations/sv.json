@@ -265,9 +265,6 @@
         "blueprint_gone": {
             "message": "{name} finns inte längre här, så det finns inget att uppdatera. Ingenting har skrivits."
         },
-        "blueprint_url_not_supported": {
-            "message": "Denna URL stöds inte."
-        },
         "blueprint_write_failed": {
             "message": "Fel vid skrivning av fil."
         },

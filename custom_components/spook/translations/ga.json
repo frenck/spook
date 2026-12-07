@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "Níl {name} anseo a thuilleadh, mar sin níl aon rud le nuashonrú. Níor scríobhadh aon rud."
         },
-        "blueprint_url_not_supported": {
-            "message": "Ní thacaítear leis an URL seo."
-        },
         "blueprint_write_failed": {
             "message": "Earráid agus an comhad á scríobh."
         },

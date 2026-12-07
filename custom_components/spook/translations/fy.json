@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} is der net mear, dus der is neat om by te wurkjen. Der is neat skreaun."
         },
-        "blueprint_url_not_supported": {
-            "message": "Dizze URL wurdt net stipe."
-        },
         "blueprint_write_failed": {
             "message": "Flater by it skriuwen fan it bestân."
         },

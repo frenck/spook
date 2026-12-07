@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} ja no hi és, així que no hi ha res a actualitzar. No s'ha escrit res."
         },
-        "blueprint_url_not_supported": {
-            "message": "Aquest URL no és compatible."
-        },
         "blueprint_write_failed": {
             "message": "Error en escriure el fitxer."
         },

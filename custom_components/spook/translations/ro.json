@@ -1263,9 +1263,6 @@
         "blueprint_gone": {
             "message": "{name} nu mai este aici, deci nu e nimic de actualizat. Nu s-a scris nimic."
         },
-        "blueprint_url_not_supported": {
-            "message": "Acest URL nu este suportat."
-        },
         "blueprint_write_failed": {
             "message": "Eroare la scrierea fișierului."
         },

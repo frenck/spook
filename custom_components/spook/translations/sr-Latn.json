@@ -341,9 +341,6 @@
         "blueprint_gone": {
             "message": "{name} više nije ovde, tako da nema šta da se ažurira. Ništa nije upisano."
         },
-        "blueprint_url_not_supported": {
-            "message": "Ova URL adresa nije podržana."
-        },
         "blueprint_write_failed": {
             "message": "Greška pri upisu datoteke."
         },

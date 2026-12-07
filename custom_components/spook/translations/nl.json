@@ -338,9 +338,6 @@
         "blueprint_gone": {
             "message": "{name} is er niet meer, dus er valt niets bij te werken. Er is niets geschreven."
         },
-        "blueprint_url_not_supported": {
-            "message": "Deze URL wordt niet ondersteund."
-        },
         "blueprint_write_failed": {
             "message": "Fout bij het schrijven van het bestand."
         },

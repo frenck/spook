@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} pole enam siin, nii et pole midagi uuendada. Midagi ei kirjutatud."
         },
-        "blueprint_url_not_supported": {
-            "message": "Seda URL-i ei toetata."
-        },
         "blueprint_write_failed": {
             "message": "Viga faili kirjutamisel."
         },

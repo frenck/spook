@@ -338,9 +338,6 @@
         "blueprint_gone": {
             "message": "{name} n'est plus là, il n'y a donc rien à mettre à jour. Rien n'a été écrit."
         },
-        "blueprint_url_not_supported": {
-            "message": "Cette URL n'est pas prise en charge."
-        },
         "blueprint_write_failed": {
             "message": "Erreur lors de l'écriture du fichier."
         },

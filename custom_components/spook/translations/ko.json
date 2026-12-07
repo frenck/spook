@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name}이(가) 더 이상 여기에 없으므로 업데이트할 것이 없습니다. 아무것도 기록되지 않았습니다."
         },
-        "blueprint_url_not_supported": {
-            "message": "이 URL은 지원되지 않습니다."
-        },
         "blueprint_write_failed": {
             "message": "파일을 쓰는 중 오류가 발생했습니다."
         },

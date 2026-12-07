@@ -845,9 +845,6 @@
         "blueprint_gone": {
             "message": "{name} はもう存在しないため、更新するものがありません。何も書き込まれていません。"
         },
-        "blueprint_url_not_supported": {
-            "message": "この URL はサポートされていません。"
-        },
         "blueprint_write_failed": {
             "message": "ファイルの書き込み中にエラーが発生しました。"
         },

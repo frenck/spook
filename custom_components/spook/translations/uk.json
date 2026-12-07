@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} тут більше немає, тож оновлювати нічого. Нічого не записано."
         },
-        "blueprint_url_not_supported": {
-            "message": "Ця URL-адреса не підтримується."
-        },
         "blueprint_write_failed": {
             "message": "Помилка запису файлу."
         },

@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} không còn ở đây nữa, nên không có gì để cập nhật. Chưa có gì được ghi."
         },
-        "blueprint_url_not_supported": {
-            "message": "URL này không được hỗ trợ."
-        },
         "blueprint_write_failed": {
             "message": "Lỗi khi ghi tệp."
         },

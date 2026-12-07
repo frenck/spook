@@ -341,9 +341,6 @@
         "blueprint_gone": {
             "message": "{name} 已經不在了，所以沒有東西可以更新。尚未寫入任何內容。"
         },
-        "blueprint_url_not_supported": {
-            "message": "不支援此網址。"
-        },
         "blueprint_write_failed": {
             "message": "寫入檔案時發生錯誤。"
         },

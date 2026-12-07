@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} čia nebėra, todėl nėra ką atnaujinti. Niekas neįrašyta."
         },
-        "blueprint_url_not_supported": {
-            "message": "Šis URL nepalaikomas."
-        },
         "blueprint_write_failed": {
             "message": "Klaida rašant failą."
         },

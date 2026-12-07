@@ -265,9 +265,6 @@
         "blueprint_gone": {
             "message": "{name} ei ole enää täällä, joten päivitettävää ei ole. Mitään ei kirjoitettu."
         },
-        "blueprint_url_not_supported": {
-            "message": "Tätä URL-osoitetta ei tueta."
-        },
         "blueprint_write_failed": {
             "message": "Tiedoston kirjoittaminen epäonnistui."
         },

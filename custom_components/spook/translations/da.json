@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} er her ikke længere, så der er intet at opdatere. Intet er blevet skrevet."
         },
-        "blueprint_url_not_supported": {
-            "message": "Denne URL understøttes ikke."
-        },
         "blueprint_write_failed": {
             "message": "Fejl ved skrivning af fil."
         },

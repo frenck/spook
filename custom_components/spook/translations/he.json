@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} כבר לא כאן, כך שאין מה לעדכן. שום דבר לא נכתב."
         },
-        "blueprint_url_not_supported": {
-            "message": "כתובת URL זו אינה נתמכת."
-        },
         "blueprint_write_failed": {
             "message": "שגיאה בכתיבת הקובץ."
         },

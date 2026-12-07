@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "{name} sudah tidak ada di sini, jadi tidak ada yang perlu diperbarui. Tidak ada yang ditulis."
         },
-        "blueprint_url_not_supported": {
-            "message": "URL ini tidak didukung."
-        },
         "blueprint_write_failed": {
             "message": "Kesalahan saat menulis file."
         },

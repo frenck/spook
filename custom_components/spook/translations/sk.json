@@ -265,9 +265,6 @@
         "blueprint_gone": {
             "message": "{name} tu už nie je, takže nie je čo aktualizovať. Nič sa nezapísalo."
         },
-        "blueprint_url_not_supported": {
-            "message": "Táto URL nie je podporovaná."
-        },
         "blueprint_write_failed": {
             "message": "Chyba pri zápise súboru."
         },

@@ -695,9 +695,6 @@
         "blueprint_gone": {
             "message": "Το {name} δεν υπάρχει πια, οπότε δεν υπάρχει τίποτα για ενημέρωση. Δεν γράφτηκε τίποτα."
         },
-        "blueprint_url_not_supported": {
-            "message": "Αυτό το URL δεν υποστηρίζεται."
-        },
         "blueprint_write_failed": {
             "message": "Σφάλμα κατά την εγγραφή του αρχείου."
         },
