@@ -325,6 +325,17 @@ const behindLabel = (stop: FocusStop) =>
       <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
         <XrayFromRepair :repair="fromRepair" />
       </div>
+      <div
+        v-else-if="fromKey !== null && look.problem.value === 'failed'"
+        class="px-4 pt-4 sm:px-6"
+      >
+        <XrayReadFailed
+          :text="t('xray.from_repair.failed')"
+          :retrying="look.retrying.value"
+          data-xray-from-repair-problem
+          @retry="look.retry"
+        />
+      </div>
       <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
     </template>
 

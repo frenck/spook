@@ -3236,6 +3236,29 @@ describe("the page of a device under Problems", () => {
     ).toContain(`/repairs/findings?repair=${REPAIR}`);
   });
 
+  it("says the repair read failed too, with its own Try again, when both reads fail", async () => {
+    const fake = withLook();
+    fake.state.refuseXray = { code: "unknown_error", message: "Nope" };
+    fake.state.refuseXrayProblems = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=problems&repair=${REPAIR}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(true);
+    const failed = wrapper.find("[data-xray-from-repair-problem]");
+    expect(failed.exists()).toBe(true);
+
+    fake.state.refuseXrayProblems = undefined;
+    await failed.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${REPAIR}`);
+  });
+
   it("puts no empty side beside a failed Who uses without a repair", async () => {
     const fake = withLook();
     fake.state.refuseXrayImpact = { code: "unknown_error", message: "Nope" };

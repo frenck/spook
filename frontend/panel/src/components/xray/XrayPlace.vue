@@ -91,10 +91,12 @@ const goneBy = computed(() => {
     if (!gone.includes(named.id)) {
       continue;
     }
-    // The kind the repair says, when it says one: `shed` gone as an area
-    // is not the label `shed` gone as well.
-    const kind = kinds[named.id];
-    if (kind && kind !== named.kind) {
+    // The kind the repair says: `shed` gone as an area is not the label
+    // `shed` gone as well. One that says none, like a gone trigger ID,
+    // counts only an entity: its ID can be nothing else, like the script
+    // an unknown action calls.
+    const kind = kinds[named.id] ?? "entity";
+    if (kind !== named.kind) {
       continue;
     }
     for (const role of named.roles) {
