@@ -49,8 +49,10 @@ export const xrayPathFor = (
     return `/xray/place/${encodeURIComponent(owner)}?${from}`;
   }
 
+  // A part with no room is not a second room: one device still opens it.
   const [device] = repair.devices;
-  if (device && repair.devices.length === 1 && repair.areas.length <= 1) {
+  const rooms = repair.areas.filter((area) => area !== null);
+  if (device && repair.devices.length === 1 && rooms.length <= 1) {
     return `/xray/device/${encodeURIComponent(device)}?lens=problems&${from}`;
   }
 

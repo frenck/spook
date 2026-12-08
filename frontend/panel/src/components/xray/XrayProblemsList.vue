@@ -191,7 +191,12 @@ const outside = computed(() =>
           group.domain,
         rows: group.repairs
           .map(repairRow)
-          .filter((row): row is Row => row !== undefined),
+          .filter((row): row is Row => row !== undefined)
+          .sort(
+            (one, other) =>
+              Number(other.key === props.cameFrom) -
+              Number(one.key === props.cameFrom),
+          ),
       }))
     : [],
 );
@@ -370,15 +375,26 @@ const openRepairs = (event: MouseEvent) => {
             <a
               :href="REPAIRS_PATH"
               class="xray-look-row"
+              :data-came-from="row.key === cameFrom || undefined"
               data-xray-look-repair
               @click="openRepairs"
             >
               <span class="xray-look-row-icon" data-kind="repair">
                 <UIcon :name="lookIcon(row)" />
               </span>
-              <b class="min-w-0 flex-1 text-sm font-semibold text-highlighted">
-                {{ row.name }}
-              </b>
+              <span class="min-w-0 flex-1">
+                <b class="block text-sm font-semibold text-highlighted">
+                  {{ row.name }}
+                </b>
+                <span
+                  v-if="row.key === cameFrom"
+                  class="xray-came-from-note"
+                  data-xray-came-from-note
+                >
+                  <UIcon name="i-mdi-map-marker" class="size-3.5" />
+                  {{ t("xray.from_repair.this_one") }}
+                </span>
+              </span>
               <UIcon name="i-mdi-open-in-new" class="size-4 shrink-0" />
             </a>
           </li>

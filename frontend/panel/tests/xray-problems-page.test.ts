@@ -850,6 +850,37 @@ describe("the repair a page was opened from, among the others", () => {
     expect(long).toBeGreaterThan(short);
   });
 
+  it("marks it outside the house too, in the side and in the List", async () => {
+    const OUTSIDE = problemsAnswer({
+      ...WANTS_A_LOOK,
+      places: WANTS_A_LOOK.places.map((place) => ({ ...place, repairs: [] })),
+      repairs: {
+        "spook.other": {
+          ...WANTS_A_LOOK.repairs[FROM_HALL]!,
+          issue_id: "other",
+        },
+        [FROM_HALL]: WANTS_A_LOOK.repairs[FROM_HALL]!,
+      },
+      not_in_house: [{ domain: "spook", repairs: ["spook.other", FROM_HALL] }],
+    });
+    for (const view of ["picture", "list"]) {
+      const { hass } = home(OUTSIDE);
+      const { wrapper } = await mountPanel(
+        hass,
+        `/xray?lens=problems&view=${view}&repair=${FROM_HALL}`,
+      );
+
+      const rows = wrapper
+        .find("[data-xray-look-section=not_in_house]")
+        .findAll("[data-xray-look-repair]");
+      expect(rows).toHaveLength(2);
+      expect(rows[0]!.attributes("data-came-from")).toBeDefined();
+      expect(rows[0]!.find("[data-xray-came-from-note]").exists()).toBe(true);
+      expect(rows[1]!.attributes("data-came-from")).toBeUndefined();
+      wrapper.unmount();
+    }
+  });
+
   it("comes first among the repairs of its floor in the List", async () => {
     const floorRepair = (id: string) => ({
       ...EMPTY_FLOOR.repairs["spook.empty_floors"]!,
@@ -923,6 +954,22 @@ describe("the frame of a room", () => {
     await button.trigger("keydown", { key: "ArrowLeft" });
 
     expect(world()).not.toBe(before);
+  });
+
+  it("keeps the legend and the controls on one row on a desktop", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    // Wrapped, the controls would climb over the cards of the room: the
+    // legend wraps its own items instead.
+    const frame = wrapper.find("[data-xray-room-frame]");
+    expect(frame.classes()).toContain("lg:flex-nowrap");
+    expect(frame.find("[data-xray-room-controls]").classes()).toContain(
+      "lg:shrink-0",
+    );
   });
 
   it("grows the picture with its frame on a short phone, instead of spilling over the side", async () => {

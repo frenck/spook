@@ -49,6 +49,16 @@ describe("where Show in X-ray leads", () => {
     ).toBe(`/xray/device/lamp?lens=problems&${FROM}`);
   });
 
+  it("opens one device even when a part of it has no room", () => {
+    expect(
+      xrayPathFor(KEY, repair({ devices: ["lamp"], areas: [null, "kitchen"] })),
+    ).toBe(`/xray/device/lamp?lens=problems&${FROM}`);
+    // Without a device, the room cannot show the part with no room.
+    expect(xrayPathFor(KEY, repair({ areas: [null, "kitchen"] }))).toBe(
+      `/xray?lens=problems&view=picture&filter=repairs&${FROM}`,
+    );
+  });
+
   it("opens one room under Problems", () => {
     expect(xrayPathFor(KEY, repair({ areas: ["hallway"] }))).toBe(
       `/xray/area/hallway?lens=problems&${FROM}`,

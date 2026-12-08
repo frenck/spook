@@ -144,7 +144,12 @@ const outside = computed(() =>
         key: `${repair.domain}.${repair.issue_id}`,
         title: repairTitle(hass.value, repair),
         spook: repair.spook,
-      })),
+      }))
+      .sort(
+        (one, other) =>
+          Number(other.key === cameFrom.value) -
+          Number(one.key === cameFrom.value),
+      ),
   })),
 );
 
@@ -322,6 +327,7 @@ const openRepairs = (event: MouseEvent) => {
             <a
               :href="REPAIRS_PATH"
               class="xray-look-row"
+              :data-came-from="repair.key === cameFrom || undefined"
               data-xray-look-repair
               @click="openRepairs"
             >
@@ -330,9 +336,19 @@ const openRepairs = (event: MouseEvent) => {
                   :name="lookIcon({ kind: 'repair', spook: repair.spook })"
                 />
               </span>
-              <b class="min-w-0 flex-1 text-sm font-semibold text-highlighted">
-                {{ repair.title }}
-              </b>
+              <span class="min-w-0 flex-1">
+                <b class="block text-sm font-semibold text-highlighted">
+                  {{ repair.title }}
+                </b>
+                <span
+                  v-if="repair.key === cameFrom"
+                  class="xray-came-from-note"
+                  data-xray-came-from-note
+                >
+                  <UIcon name="i-mdi-map-marker" class="size-3.5" />
+                  {{ t("xray.from_repair.this_one") }}
+                </span>
+              </span>
               <UIcon name="i-mdi-open-in-new" class="size-4 shrink-0" />
             </a>
           </li>
