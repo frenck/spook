@@ -1030,6 +1030,8 @@ async def test_an_api_that_is_gone_or_on_its_way(
     assert waiting["from_integration"] == "mcp"
     assert waiting["state"] == "setup_retry"
     assert result.data["admin_api_on_voice"] == []
+    assert "spook__update_conversation_agent" in result.data["next"]
+    assert "spook__update_pipeline" not in result.data["next"]
 
 
 @pytest.mark.usefixtures("assist")
@@ -1118,6 +1120,7 @@ async def test_a_voice_pipeline_on_the_administrator_api(
     assert found["fails_on_devices"] == []
     assert "not signed in as an administrator" in found["fails"]
     assert result.data["missing_apis"] == []
+    assert "spook__update_pipeline" in result.data["next"]
 
     # A satellite with its second wake word on that pipeline.
     _voice_device(hass, "preferred", "Voice 0")
@@ -1235,6 +1238,7 @@ async def test_nothing_wrong_with_the_assistants(
 
     assert result.data["checked"] is True
     assert "can work" in result.data["hint"]
+    assert "next" not in result.data
 
 
 @pytest.mark.usefixtures("assist")

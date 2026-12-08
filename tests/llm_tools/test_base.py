@@ -2131,6 +2131,7 @@ async def test_overview(
     assert [ghost["issue_id"] for ghost in result.data["oldest_open"]] == [
         _AUTOMATION_ISSUE
     ]
+    assert "spook__next_steps" in result.data["what_else"]
 
 
 async def test_list_features(hass: HomeAssistant, hass_admin_user: MockUser) -> None:

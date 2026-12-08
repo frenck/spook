@@ -24,7 +24,9 @@ if TYPE_CHECKING:
 
 _NEXT = (
     "Use spook__list_devices_and_entities with an area to see what is in it, "
-    "and spook__search to find one thing by name."
+    "and spook__search to find one thing by name. For what is wrong in an "
+    "area with unavailable devices, since when and why, use "
+    "spook__xray_problems with that area."
 )
 
 

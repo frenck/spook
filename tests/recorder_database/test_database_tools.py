@@ -281,10 +281,16 @@ async def test_statistics_problems_are_grouped_with_the_fix(
     assert units["fix"].startswith("If the historic statistic values")
     assert units["where"] == "/config/tools/statistics"
 
-    assert result.data["kinds"]["no_state"]["items"] == [
+    # The page is for a person. An agent is told which tool does the same.
+    assert "spook__change_statistics_unit" in units["next"]
+
+    no_state = result.data["kinds"]["no_state"]
+    assert no_state["items"] == [
         {"statistic_id": "sensor.gone"},
         {"statistic_id": "sensor.resting", "known_to_home_assistant": True},
     ]
+    assert "spook__clear_statistics" in no_state["next"]
+    assert "not known_to_home_assistant" in no_state["next"]
 
     with patch.object(house_recorder, "validate_statistics", _validation):
         result = await _call(
@@ -297,3 +303,4 @@ async def test_statistics_problems_are_grouped_with_the_fix(
 
     assert set(result.data["kinds"]) == {"no_state"}
     assert "1 more" in result.data["kinds"]["no_state"]["next"]
+    assert "spook__clear_statistics" in result.data["kinds"]["no_state"]["next"]

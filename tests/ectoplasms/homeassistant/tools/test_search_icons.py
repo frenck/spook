@@ -128,6 +128,10 @@ async def test_nothing_found(call: CallTool, hass_admin_user: MockUser) -> None:
     assert result.data["results"] == []
     assert result.data["hint"].startswith("Nothing matched")
 
+    # No set here has it: say where else an icon comes from.
+    assert "spook__search_iconify" in result.data["next"]
+    assert "spook__compose_icon" in result.data["next"]
+
 
 @pytest.mark.usefixtures("frontend")
 async def test_all_but_a_word_is_found_partly(

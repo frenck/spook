@@ -110,6 +110,13 @@ _DISCOVERY_NEXT: Final = (
     "spook__ignore_discovery to stop Home Assistant offering it"
 )
 
+# A device that never set off a discovery is still on the network. Asked
+# what is new, or what could be added, that is where the rest is.
+_ON_THE_NETWORK: Final = (
+    "For every device on the network that is not in Home Assistant yet, call "
+    "spook__network_devices with unknown_only."
+)
+
 # What places can use a device in a way the person set up on purpose.
 # Dashboards, groups and helpers only show or bundle it.
 _USING_KINDS: Final = ("automation", "script", "scene")
@@ -398,6 +405,7 @@ class SpookTool(AbstractSpookTool):
         }
         if discovered:
             data["discovered_next"] = _DISCOVERY_NEXT
+        data["what_else"] = _ON_THE_NETWORK
         if left_out:
             data["left_out"] = dict(left_out)
 

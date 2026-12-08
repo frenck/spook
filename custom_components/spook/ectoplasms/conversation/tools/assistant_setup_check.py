@@ -16,6 +16,19 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
+# The fix of each finding, with the IDs its row carries. The pipeline is only
+# checked while the Assist pipelines are loaded, so its tool is there then.
+_FIX_MISSING_APIS = (
+    "For an agent under missing_apis: spook__update_conversation_agent with "
+    "its entry_id and subentry_id selects APIs that are there."
+)
+_FIX_ADMIN_API_ON_VOICE = (
+    "For a pipeline under admin_api_on_voice: spook__update_pipeline with its "
+    "pipeline_id as pipeline gives it another agent, or "
+    "spook__update_conversation_agent with its entry_id and subentry_id takes "
+    "the administrator API away from this one."
+)
+
 
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
@@ -76,4 +89,12 @@ class SpookTool(AbstractSpookTool):
             and not data["admin_api_on_voice"]
         ):
             data["hint"] = "Every assistant is set up in a way that can work."
+
+        fixes = []
+        if setup.missing_apis:
+            fixes.append(_FIX_MISSING_APIS)
+        if data["admin_api_on_voice"]:
+            fixes.append(_FIX_ADMIN_API_ON_VOICE)
+        if fixes:
+            data["next"] = " ".join(fixes)
         return ToolResult(data=data)

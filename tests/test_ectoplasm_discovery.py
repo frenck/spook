@@ -184,6 +184,28 @@ def test_a_prompt_hint_is_about_its_own_tool(module_file: Path) -> None:
     assert named == {tool.name}
 
 
+def test_every_tool_named_is_a_tool() -> None:
+    """A tool named in a description or an answer is one Spook has.
+
+    Tools send a model on to each other by name, and a renamed or removed
+    tool leaves those pointers behind: a model sent there looks for nothing.
+    Read from the source, so the answers a test never asks for count too.
+    """
+    tools = {f"{DOMAIN}__{module_file.stem}" for module_file in TOOL_MODULES}
+
+    named_nowhere = {
+        f"{name} in {path.relative_to(SPOOK_ROOT)}"
+        for path in SPOOK_ROOT.rglob("*")
+        if path.suffix in {".py", ".json", ".yaml"}
+        # The built frontend, which git ignores, is not Spook's to name.
+        and "static" not in path.relative_to(SPOOK_ROOT).parts
+        for name in re.findall(r"\bspook__[a-z0-9_]+", path.read_text())
+        if name not in tools
+    }
+
+    assert not named_nowhere, sorted(named_nowhere)
+
+
 def test_tool_names_are_unique() -> None:
     """No two tools share a name, as a model picks them by it."""
     names = [_import_module(module_file).SpookTool.name for module_file in TOOL_MODULES]

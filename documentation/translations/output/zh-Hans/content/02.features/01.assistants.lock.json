@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "97088b5185618a7c",
-      "source": "9d2db2c121473434",
+      "hash": "f1572ef0248438da",
+      "source": "5cd551bcb360740b",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -88,7 +88,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",
@@ -265,8 +265,8 @@
     },
     {
       "id": "voice",
-      "hash": "8980bae846f5299b",
-      "source": "79d6976763470bb2",
+      "hash": "cd91690e229a90d4",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "卷帘",
         "device": "设备",
@@ -275,7 +275,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "to-do-lists",
@@ -299,8 +299,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "b66dc3d5f899e5b0",
-      "source": "791be0005f2a50c2",
+      "hash": "0803ca214ab8bd48",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "统计列表",
         "Settings": "设置",
@@ -317,7 +317,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "radios",

@@ -324,6 +324,31 @@ async def test_no_more_ideas_without_its_tool(
     assert "more_ideas" not in result.data
 
 
+async def test_what_no_source_reads_is_pointed_to(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test maintain and grow say which tools look where they do not.
+
+    Only for the groups answered, and only for a tool on offer.
+    """
+    result = await call(_NAME, hass_admin_user)
+
+    assert "spook__organizing_audit" in result.data["what_else"]
+    assert "spook__network_devices" in result.data["what_else"]
+
+    result = await call(_NAME, hass_admin_user, group="fix")
+
+    assert "what_else" not in result.data
+
+    hass.data[DATA_TOOLS] = [
+        tool for tool in hass.data[DATA_TOOLS] if tool.name != "spook__network_devices"
+    ]
+
+    result = await call(_NAME, hass_admin_user, group="grow")
+
+    assert "what_else" not in result.data
+
+
 async def test_a_failing_source_is_said_and_the_rest_answers(
     hass: HomeAssistant,
     call: CallTool,

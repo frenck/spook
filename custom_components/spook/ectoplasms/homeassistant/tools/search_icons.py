@@ -55,6 +55,14 @@ _PARTIAL = (
     "or leave it out."
 )
 
+# Where an icon comes from when no set here has it. Both end up as one of
+# the user's 'my:' icons, which only Spook's dashboard bundle draws.
+_NOT_FOUND_NEXT = (
+    "No icon here fits? spook__search_iconify searches some 200 more sets "
+    "online, to add one with spook__add_icon, and spook__compose_icon makes "
+    "one from an icon that is almost there."
+)
+
 _NO_SPOOK = (
     "Spook's own icons and the user's 'my:' icons are left out: Spook's "
     "dashboard bundle is not built in this Home Assistant, so nothing draws "
@@ -189,21 +197,22 @@ class SpookTool(AbstractSpookTool):
             if missing
         ]
         if not hits:
-            return ToolResult(
-                data={
-                    "total": 0,
-                    "results": [],
-                    "hint": " ".join(
+            nothing: JsonObjectType = {
+                "total": 0,
+                "results": [],
+                "hint": " ".join(
+                    (
                         (
-                            (
-                                "Nothing matched. Try other words, the English "
-                                "term, or fewer words."
-                            ),
-                            *notes,
-                        )
-                    ),
-                }
-            )
+                            "Nothing matched. Try other words, the English "
+                            "term, or fewer words."
+                        ),
+                        *notes,
+                    )
+                ),
+            }
+            if with_spook:
+                nothing["next"] = _NOT_FOUND_NEXT
+            return ToolResult(data=nothing)
 
         data: JsonObjectType = {
             "total": len(hits),

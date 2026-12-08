@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "89c51491a418dd73",
-      "source": "9d2db2c121473434",
+      "hash": "ab45f625a7da2c72",
+      "source": "5cd551bcb360740b",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -89,7 +89,7 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",
@@ -267,8 +267,8 @@
     },
     {
       "id": "voice",
-      "hash": "40d0c92fbb8ee260",
-      "source": "79d6976763470bb2",
+      "hash": "2b47cc780e0b0182",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "persiana",
         "device": "dispositivo",
@@ -277,7 +277,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "to-do-lists",
@@ -301,8 +301,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "6a92650dc9c9f9ce",
-      "source": "791be0005f2a50c2",
+      "hash": "dc9358762476647b",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "Estadísticas",
         "Settings": "Configuración",
@@ -319,7 +319,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "radios",

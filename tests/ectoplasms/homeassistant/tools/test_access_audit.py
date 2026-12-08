@@ -113,6 +113,7 @@ async def test_a_house_on_the_home_network_only(
     assert "note" in result.data
     assert _risks(result) == {"admin_without_mfa": 1}
     assert result.data["risks"][0]["why"]
+    assert "spook__next_steps" in result.data["what_else"]
 
 
 async def test_an_external_address_over_plain_http(

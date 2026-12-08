@@ -150,6 +150,13 @@ class SpookTool(AbstractSpookMarketplaceTool):
                         "Nothing matched. Try fewer words, other words, or "
                         "the English term, or leave out the category."
                     ),
+                    # Not in the catalog is not the end: a repository the
+                    # user knows of can still be added, when they ask.
+                    "next": (
+                        "Not in the catalog at all? Ask the user for its "
+                        "GitHub repository: spook__marketplace_add_repository "
+                        "adds one they name."
+                    ),
                 }
             )
 

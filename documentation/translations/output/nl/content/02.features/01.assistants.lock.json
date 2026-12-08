@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "fc2fbb320b081d50",
-      "source": "9d2db2c121473434",
+      "hash": "c7b9b944d3d7d85a",
+      "source": "5cd551bcb360740b",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -82,7 +82,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",
@@ -248,8 +248,8 @@
     },
     {
       "id": "voice",
-      "hash": "3c1aec11e588fc41",
-      "source": "79d6976763470bb2",
+      "hash": "72c5e8284ce691fc",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "bedekking",
         "device": "apparaat",
@@ -257,7 +257,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "to-do-lists",
@@ -279,8 +279,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "b6e13bcafa1e08cf",
-      "source": "791be0005f2a50c2",
+      "hash": "59052a83ff86ff6d",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "Statistieken",
         "Settings": "Instellingen",
@@ -295,7 +295,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "radios",

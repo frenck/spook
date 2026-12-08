@@ -96,6 +96,12 @@ FINDINGS_PAGING: dict[Any, Any] = {
     ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
 }
 
+# What a check of the whole house says once its own findings are read. Any
+# answer that covers part of a question says where the rest is under this
+# same key, what_else. Kept apart from next, which says how to read on: an
+# agent that has seen one check of many otherwise takes it for all there is.
+WHAT_ELSE = "For the rest of what this house needs, ranked, call spook__next_steps."
+
 READ_ONLY = ToolAnnotations(
     read_only=True, destructive=False, idempotent=True, open_world=False
 )

@@ -232,6 +232,7 @@ async def test_what_is_left_to_do_per_new_device(
     assert result.data["assist_exposes_new_entities"] is True
     assert result.data["not_read"]
     assert result.data["discovered"] == []
+    assert "spook__network_devices" in result.data["what_else"]
     assert "next" not in result.data
 
 

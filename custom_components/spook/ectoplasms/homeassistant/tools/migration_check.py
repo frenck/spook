@@ -10,7 +10,12 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import FINDINGS_PAGING, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    FINDINGS_PAGING,
+    READ_ONLY,
+    WHAT_ELSE,
+    AbstractSpookTool,
+)
 from ....writing.lint_rules import FAMILIES, RULES, RULES_BY_ID, Family, Rule
 from ....writing.migration_checking import MIGRATION_KINDS, async_migration_check
 
@@ -130,4 +135,5 @@ class SpookTool(AbstractSpookTool):
                 "and the same filters, or narrow it down with a kind, family "
                 "or rule."
             )
+        data["what_else"] = WHAT_ELSE
         return ToolResult(data=data)
