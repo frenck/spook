@@ -11,8 +11,8 @@ Also called: apexcharts, apex charts, apexcharts card, apex chart card.
 - Repository: https://github.com/RomRider/apexcharts-card
 - Card types: `custom:apexcharts-card`
 - Install: HACS default list, a dashboard card.
-- Status: Maintained, slow releases, steady commits. The most downloaded dashboard repository in HACS.
-- Checked: v2.2.3 (2025-08-21) and master, read 2026-12-08.
+- Status: Maintained. Archived for four days in December 2026 over the ApexCharts.js licence, back since 2026-12-08: free at home, an organization above 2 million USD a year needs a licence from ApexCharts. The most downloaded dashboard repository in HACS.
+- Checked: v2.2.3 (2025-08-21, the latest release; the v2.2.4 tag of the archival has none), master and dev, read 2026-12-08.
 
 ## What it is for
 
@@ -37,7 +37,7 @@ JavaScript, run in the browser: data_generator and transform (both return a valu
 
 ## Examples
 
-Energy per day this week, from long-term statistics.
+Energy per day over the last seven days, from long-term statistics.
 
 ```yaml
 type: custom:apexcharts-card
@@ -47,7 +47,7 @@ grid_options:
   rows: 5
 header:
   show: true
-  title: Grid import this week
+  title: Grid import, last seven days
 graph_span: 7d
 span:
   end: day

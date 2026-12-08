@@ -10,7 +10,7 @@ Also called: browser mod, browser_mod, popup card, browser_mod popup.
 
 - Repository: https://github.com/thomasloven/hass-browser_mod
 - Card types: `custom:popup-card`, `custom:browser-player`
-- Install: HACS default list, an integration, not a dashboard card. Installed, then added in Devices & services, a restart, and every browser reloaded.
+- Install: HACS default list, an integration, not a dashboard card. Downloaded, a restart, added in Devices & services, a second restart, and every browser reloaded.
 - Status: Active, the v3 line. Its v1 configs are dead and all over the forum.
 - Checked: v3.5.0 (2026-12-04), read 2026-12-08.
 

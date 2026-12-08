@@ -149,8 +149,8 @@ gotchas:
     from weather.get_forecasts. A template reading state_attr('weather.x',
     'forecast') gets nothing; feed a template sensor from that action.
   - >-
-    Some providers leave today out of the daily forecast. Open-Meteo, the
-    default weather integration, has it.
+    Some providers leave today out of the daily forecast. Open-Meteo has
+    it.
   - >-
     In a sections view clock-weather-card sizes itself since v3: 12 columns
     on a wall panel, 6 on a phone.

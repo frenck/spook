@@ -118,7 +118,7 @@ entity: binary_sensor.back_door
 name: Back door
 icon: "{{ 'mdi:door-open' if is_state(config.entity, 'on') else 'mdi:door-closed' }}"
 state: "{{ 'Open' if is_state(config.entity, 'on') else 'Closed' }}"
-secondary: "since {{ relative_time(states[config.entity].last_changed) }}"
+secondary: "since {{ time_since(states[config.entity].last_changed) }}"
 active: "{{ is_state(config.entity, 'on') }}"
 ```
 

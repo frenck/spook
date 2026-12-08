@@ -40,8 +40,11 @@ stock_first: >-
   for the nicer status card with stats, the map card to pick zones or
   rooms on the map itself.
 templates: >-
-  Only vacuum-card's stats: a value_template that works on value, written
-  the way the example writes it. The map card has none.
+  vacuum-card's stats: a value_template that works on value, written the
+  way the example writes it. The map card: its own placeholders like
+  [[entity_id]] and [[selection]] in service_call_schema.service_data,
+  and Jinja there only with evaluate_data_as_template: true, rendered by
+  Home Assistant. No template anywhere else in the map card.
 options:
   - >-
     vacuum-card: entity (required), battery_entity (a sensor: newer

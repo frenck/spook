@@ -64,7 +64,7 @@ kiosk_mode:
 - kiosk_mode goes at the root of the dashboard, not in a view or card. The person adds it in the raw configuration editor: Spook's tools save cards and views, not the root. It does nothing on the generated default dashboard.
 - Per dashboard: every dashboard to lock needs its own, or ?...&cache on the device.
 - Versions are tied tight to Home Assistant: since 2026.10.1 the minimum is v15.0.0. "kiosk mode stopped working after an update" first means: update kiosk-mode. Then: its README's compatibility table.
-- Without HACS registering it, or in YAML mode, the README asks for frontend extra_module_url in configuration.yaml: a frontend module, not a dashboard resource. Leave that to the person.
+- Without HACS registering it, or in YAML mode, the README asks for frontend extra_module_url in configuration.yaml: a frontend module, not a dashboard resource. Leave that to the person. Loaded that way, neither spook__marketplace_installed nor spook__list_resources sees it: ask the person about extra_module_url before calling it missing.
 - user_settings matches the display name, not the username. Blocks with conditions win over the options at the top, and mobile_settings over the user and admin blocks unless ignore_mobile_settings.
 - A template returns a boolean. Text that is no valid template is an error, another result is ignored. The address cache and Jinja templates do not go together.
 - Hiding the header takes away the only way to open the sidebar in a browser. Plan the way back: ?disable_km, a button, or an exception for admins.

@@ -34,14 +34,19 @@ Its own keyword strings in { }, with pipe functions: {state}, {last_changed}, {a
 
 ## Examples
 
-Every battery below 40 %, with its type from Battery Notes.
+Every battery below 40 %, with its type from Battery Notes. An own filter replaces the whole default one, so it repeats the default include and exclude.
 
 ```yaml
 type: custom:battery-state-card
 title: Batteries
 secondary_info: "{attributes.battery_type_and_quantity}"
 filter:
+  include:
+    - name: attributes.device_class
+      value: battery
   exclude:
+    - name: entity_id
+      value: binary_sensor.*
     - name: computed.state
       operator: ">"
       value: 40
@@ -79,7 +84,7 @@ secondary_info: "{charging.text}"
 
 - v4: the display. prefix became entity., between() includes its ends, {charging} is an object (write {charging.text}), and the defaults merge with the config. default_config_base: false starts from nothing.
 - v3 (in old forum posts): sort_by_level became sort, color_thresholds and color_gradient became colors, secondary_info: last_updated became "{last_updated}", quoted.
-- colors.gradient only works with hex colors, not var(--red-color). The defaults merge per key: an own colors replaces the whole default colors, gradient and all.
+- colors.gradient only works with hex colors, not var(--red-color). The defaults merge per key: an own colors replaces the whole default colors, gradient and all, and an own filter the default include and exclude, so the card finds no battery until the include is back.
 - An include filter runs once, as the page loads. Filter on state in exclude, or on computed.state (the value after state_map and multiplier).
 - The README's option table says the card's type must be custom:battery-state-entity. A slip: the card is custom:battery-state-card, the -entity type is the row.
 - Battery Notes makes a second battery entity per device. The card drops the double by default (battery_notes_dedup).

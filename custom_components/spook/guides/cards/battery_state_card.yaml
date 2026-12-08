@@ -55,14 +55,21 @@ options:
     yellow to green gradient.
 examples:
   - about: >-
-      Every battery below 40 %, with its type from Battery Notes.
+      Every battery below 40 %, with its type from Battery Notes. An own
+      filter replaces the whole default one, so it repeats the default
+      include and exclude.
     kind: card
     yaml: |
       type: custom:battery-state-card
       title: Batteries
       secondary_info: "{attributes.battery_type_and_quantity}"
       filter:
+        include:
+          - name: attributes.device_class
+            value: battery
         exclude:
+          - name: entity_id
+            value: binary_sensor.*
           - name: computed.state
             operator: ">"
             value: 40
@@ -102,7 +109,8 @@ gotchas:
   - >-
     colors.gradient only works with hex colors, not var(--red-color). The
     defaults merge per key: an own colors replaces the whole default
-    colors, gradient and all.
+    colors, gradient and all, and an own filter the default include and
+    exclude, so the card finds no battery until the include is back.
   - >-
     An include filter runs once, as the page loads. Filter on state in
     exclude, or on computed.state (the value after state_map and

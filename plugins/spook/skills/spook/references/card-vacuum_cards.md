@@ -32,7 +32,7 @@ A tile with the vacuum-commands feature (start, pause, stop, return home, locate
 
 ## Templates
 
-Only vacuum-card's stats: a value_template that works on value, written the way the example writes it. The map card has none.
+vacuum-card's stats: a value_template that works on value, written the way the example writes it. The map card: its own placeholders like [[entity_id]] and [[selection]] in service_call_schema.service_data, and Jinja there only with evaluate_data_as_template: true, rendered by Home Assistant. No template anywhere else in the map card.
 
 ## Options that matter
 

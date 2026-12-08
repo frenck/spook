@@ -17,9 +17,13 @@ repositories:
       - custom:apexcharts-card
     install: HACS default list, a dashboard card.
     status: >-
-      Maintained, slow releases, steady commits. The most downloaded
-      dashboard repository in HACS.
-    checked: v2.2.3 (2025-08-21) and master, read 2026-12-08.
+      Maintained. Archived for four days in December 2026 over the
+      ApexCharts.js licence, back since 2026-12-08: free at home, an
+      organization above 2 million USD a year needs a licence from
+      ApexCharts. The most downloaded dashboard repository in HACS.
+    checked: >-
+      v2.2.3 (2025-08-21, the latest release; the v2.2.4 tag of the
+      archival has none), master and dev, read 2026-12-08.
 what_it_is_for: >-
   A full charting card on ApexCharts.js: line, area and column series on a
   time axis, scatter, pie, donut and radial bars, several Y axes, grouping
@@ -64,7 +68,7 @@ options:
     Experimental: experimental.color_threshold, experimental.brush,
     experimental.hidden_by_default.
 examples:
-  - about: Energy per day this week, from long-term statistics.
+  - about: Energy per day over the last seven days, from long-term statistics.
     kind: card
     yaml: |
       type: custom:apexcharts-card
@@ -74,7 +78,7 @@ examples:
         rows: 5
       header:
         show: true
-        title: Grid import this week
+        title: Grid import, last seven days
       graph_span: 7d
       span:
         end: day

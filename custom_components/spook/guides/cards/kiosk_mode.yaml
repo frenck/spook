@@ -107,7 +107,9 @@ gotchas:
   - >-
     Without HACS registering it, or in YAML mode, the README asks for
     frontend extra_module_url in configuration.yaml: a frontend module, not
-    a dashboard resource. Leave that to the person.
+    a dashboard resource. Leave that to the person. Loaded that way,
+    neither spook__marketplace_installed nor spook__list_resources sees it:
+    ask the person about extra_module_url before calling it missing.
   - >-
     user_settings matches the display name, not the username. Blocks with
     conditions win over the options at the top, and mobile_settings over

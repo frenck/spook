@@ -17,9 +17,9 @@ repositories:
       - custom:popup-card
       - custom:browser-player
     install: >-
-      HACS default list, an integration, not a dashboard card. Installed,
-      then added in Devices & services, a restart, and every browser
-      reloaded.
+      HACS default list, an integration, not a dashboard card. Downloaded,
+      a restart, added in Devices & services, a second restart, and every
+      browser reloaded.
     status: Active, the v3 line. Its v1 configs are dead and all over the forum.
     checked: v3.5.0 (2026-12-04), read 2026-12-08.
 what_it_is_for: >-

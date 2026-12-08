@@ -105,7 +105,7 @@ features:
 - v3 shows an hourly strip by default. sections.forecast_strip.hide: true gives the v2 look back.
 - v3 names a wrong option in a card error, instead of drawing a wrong card.
 - Weather entities have no forecast attribute anymore: forecasts come from weather.get_forecasts. A template reading state_attr('weather.x', 'forecast') gets nothing; feed a template sensor from that action.
-- Some providers leave today out of the daily forecast. Open-Meteo, the default weather integration, has it.
+- Some providers leave today out of the daily forecast. Open-Meteo has it.
 - In a sections view clock-weather-card sizes itself since v3: 12 columns on a wall panel, 6 on a phone.
 
 ## Combined with

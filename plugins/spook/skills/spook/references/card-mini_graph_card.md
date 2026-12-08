@@ -76,16 +76,16 @@ show:
   labels_secondary: true
 ```
 
-Energy per day as bars over a week, from a meter that counts up.
+Energy per day as bars over a week, from a utility meter helper that resets every day.
 
 ```yaml
 type: custom:mini-graph-card
 name: Grid import per day
 entities:
-  - sensor.grid_import_energy
+  - sensor.grid_import_energy_daily
 hours_to_show: 168
 group_by: date
-aggregate_func: delta
+aggregate_func: max
 show:
   graph: bar
   state: false
@@ -94,7 +94,7 @@ show:
 ## Gotchas
 
 - It reads the recorder's state history, not long-term statistics. Past purge_keep_days (10 days by default) the graph is empty. For a month or a year: the stock statistics graph, or apexcharts-card with statistics.
-- aggregate_func: delta with group_by: date gives a daily total from a meter that counts up. sum on a meter gives nonsense.
+- aggregate_func: delta is the highest minus the lowest reading inside each bucket. On a meter that counts up it misses what came between the last reading of one day and the first of the next, so it is no daily total. A daily utility meter with max is, or the stock statistics graph. sum on a meter gives nonsense.
 - color_thresholds want six-digit hex colors. Names like red do not blend.
 - A high points_per_hour times a long hours_to_show is slow on a tablet.
 - show_state: true on an entity of a graph with several shows its value next to the first. Without it, only the first entity's state shows.
