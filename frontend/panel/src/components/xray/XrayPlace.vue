@@ -79,27 +79,42 @@ const reading = computed(() =>
 // Per part of the strip, how many of what the repair says is gone. By the
 // ID as written, from what the place names that is gone, every kind: a
 // gone entity can still have a state with a name of its own, and a gone
-// device, area, floor or label has no row in the reading at all.
+// device, area, floor or label has no row in the reading at all. An entity
+// the repair lists that has a state again counts by its row until the
+// repair looks again, as the side still lists it.
 const goneBy = computed(() => {
   const gone = fromRepair.value?.gone;
   const kinds = fromRepair.value?.gone_kinds ?? {};
   if (!reach.value || !gone) {
     return undefined;
   }
+  // By kind and ID, so an entity in both is counted once.
+  const named = new Map<
+    string,
+    { kind: string; id: string; roles: XrayReachRole[] }
+  >();
+  for (const row of reach.value.gone_named) {
+    named.set(`${row.kind} ${row.id}`, row);
+  }
+  for (const row of reach.value.entities) {
+    const id = row.entity_id;
+    named.set(`entity ${id}`, { kind: "entity", id, roles: row.roles });
+  }
   const counts: Partial<Record<XrayReachRole, number>> = {};
-  for (const named of reach.value.gone_named) {
-    if (!gone.includes(named.id)) {
+  for (const row of named.values()) {
+    const id = row.id;
+    if (!gone.includes(id)) {
       continue;
     }
     // The kind the repair says: `shed` gone as an area is not the label
     // `shed` gone as well. One that says none, like a gone trigger ID,
     // counts only an entity: its ID can be nothing else, like the script
     // an unknown action calls.
-    const kind = kinds[named.id] ?? "entity";
-    if (kind !== named.kind) {
+    const kind = kinds[id] ?? "entity";
+    if (kind !== row.kind) {
       continue;
     }
-    for (const role of named.roles) {
+    for (const role of row.roles) {
       counts[role] = (counts[role] ?? 0) + 1;
     }
   }

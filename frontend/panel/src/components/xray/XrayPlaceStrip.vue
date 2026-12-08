@@ -4,7 +4,7 @@
  * and how much it changes. By names only: the answer has no trigger or
  * action of its own. A part with nothing to name is left out, a time
  * trigger or a template among them: what could not be read is said in
- * What I am not sure of.
+ * What I am not sure of. One that names only what is gone stays, to say so.
  */
 import type { XrayReachRole } from "@spook/shared/websocket/xray-reach";
 import { computed } from "vue";
@@ -49,7 +49,7 @@ const parts = computed(() =>
         props.reading.changes > 0 ? changesLine(props.reading, t) : undefined,
       gone: goneIn("does"),
     },
-  ].filter((part) => part.text !== undefined),
+  ].filter((part) => part.text !== undefined || part.gone > 0),
 );
 </script>
 
@@ -70,7 +70,10 @@ const parts = computed(() =>
       >
         {{ part.title }}
       </dt>
-      <dd class="text-[14px] font-medium text-(--xray-highlighted)">
+      <dd
+        v-if="part.text !== undefined"
+        class="text-[14px] font-medium text-(--xray-highlighted)"
+      >
         {{ part.text }}
       </dd>
       <dd

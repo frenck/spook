@@ -490,6 +490,8 @@ describe("one automation or script opened from a repair", () => {
   const withGone = ({
     onlyGone = false,
     alsoGone = [] as XrayReach["gone_named"],
+    // The light has a state again, before the repair looked again.
+    back = false,
   } = {}) => {
     const reach = answer();
     if (onlyGone) {
@@ -513,6 +515,12 @@ describe("one automation or script opened from a repair", () => {
       { kind: "area", id: "shed", roles: ["does"] },
       ...alsoGone,
     ];
+    if (back) {
+      reach.entities[0]!.known = true;
+      reach.gone_named = reach.gone_named.filter(
+        (row) => row.id !== "light.gone",
+      );
+    }
     const fake = home(reach);
     fake.state.xrayProblems = problemsAnswer({
       repairs: {
@@ -739,6 +747,34 @@ describe("one automation or script opened from a repair", () => {
 
     const when = wrapper.find('[data-xray-place-part="when"]');
     expect(when.find("[data-xray-place-part-gone]").exists()).toBe(true);
+  });
+
+  it("counts what the repair lists that has a state again, once", async () => {
+    const { hass } = withGone({ back: true });
+    const { wrapper } = await mountPanel(hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    const when = wrapper.find(
+      '[data-xray-place-part="when"] [data-xray-place-part-gone]',
+    );
+    expect(when.attributes("data-xray-place-part-gone")).toBe("1");
+  });
+
+  it("keeps a part that names only what is gone, to say so", async () => {
+    const fake = withGone({ onlyGone: true });
+    const repair = fake.state.xrayProblems.repairs[KEY]!;
+    repair.gone = ["light.gone", "shed"];
+    repair.gone_kinds = { "light.gone": "entity", shed: "area" };
+    const { wrapper } = await mountPanel(fake.hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    const then = wrapper.find('[data-xray-place-part="then"]');
+    expect(then.exists()).toBe(true);
+    expect(
+      then
+        .find("[data-xray-place-part-gone]")
+        .attributes("data-xray-place-part-gone"),
+    ).toBe("1");
   });
 
   it("keeps a drag or a wheel on the repair bar off the picture", async () => {
