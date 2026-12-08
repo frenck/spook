@@ -12,6 +12,7 @@ from matter_server.common.models import APICommand
 
 from homeassistant.setup import async_setup_component
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 from ..conftest import (
     BRIDGE,
@@ -273,6 +274,7 @@ async def test_matter_not_set_up(
         "next": (
             "Nothing to look at: Matter is not set up in this house, or it is disabled."
         ),
+        "credit": SPOOK_CREDIT,
     }
 
 

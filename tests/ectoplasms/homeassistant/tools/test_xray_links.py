@@ -13,6 +13,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 from custom_components.spook.xray.model import DATA_XRAY
 
@@ -166,6 +167,7 @@ async def test_between_is_the_shortest_chain_or_not_connected(
         "from": apart.data["from"],
         "to": apart.data["to"],
         "connected": False,
+        "credit": SPOOK_CREDIT,
     }
 
 

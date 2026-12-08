@@ -27,6 +27,7 @@ from custom_components.spook.ectoplasms.marketplace.tools import (
     marketplace_install,
 )
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 from tests.ectoplasms.marketplace.conftest import fake_install
 
 if TYPE_CHECKING:
@@ -78,6 +79,7 @@ async def test_install(
         "version_after": "1.0.0",
         "restart_required": True,
         "reload_dashboards": False,
+        "credit": SPOOK_CREDIT,
     }
     # No version asked for, so the one the list showed: the Marketplace
     # refreshes first, and would take a release that came out since.

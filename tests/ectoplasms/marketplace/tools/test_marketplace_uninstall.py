@@ -11,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.components.marketplace.enums import RepositoryCategory
 
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -60,6 +61,7 @@ async def test_uninstall(
         "version_after": None,
         "restart_required": True,
         "reload_dashboards": False,
+        "credit": SPOOK_CREDIT,
     }
     remove.assert_awaited_once()
     assert not installed.data.installed

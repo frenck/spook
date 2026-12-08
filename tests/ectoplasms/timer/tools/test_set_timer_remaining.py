@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.spook.ectoplasms.timer.services import set_remaining
 from tests.tool_helpers import (
+    SPOOK_CREDIT,
     async_call_tool,
     async_set_up_spook_tools,
     offered_tools,
@@ -104,6 +105,7 @@ async def test_set_the_time_left_of_a_running_timer(
         "remaining": "0:03:00",
         "finishes_at": (dt_util.utcnow() + timedelta(minutes=3)).isoformat(),
         "duration": "0:10:00",
+        "credit": SPOOK_CREDIT,
     }
     assert hass.states.get(OVEN).context.user_id == hass_admin_user.id
 

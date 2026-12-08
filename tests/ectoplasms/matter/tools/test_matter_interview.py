@@ -16,6 +16,7 @@ from matter_server.common.errors import NodeInterviewFailed
 from matter_server.common.models import APICommand
 
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 from ..conftest import (
     BRIDGE,
@@ -62,6 +63,7 @@ async def test_an_interview(
         "node_id": LIGHT,
         "finished": True,
         "next": "spook__matter_node to see the node as the interview found it.",
+        "credit": SPOOK_CREDIT,
     }
     assert _interviewed(server) == [LIGHT]
 

@@ -65,6 +65,7 @@ from tests.repair_helpers import (
     async_reload_slower_than_the_repair_waits,
     async_wait_out_the_repair,
 )
+from tests.tool_helpers import SPOOK_CREDIT
 
 import pytest
 
@@ -1548,5 +1549,9 @@ async def test_the_assistant_removes_it_the_same_way(
         ),
     )
 
-    assert result.data == {"issue_id": issue_id, "outcome": "fixed"}
+    assert result.data == {
+        "issue_id": issue_id,
+        "outcome": "fixed",
+        "credit": SPOOK_CREDIT,
+    }
     assert not folder.exists()

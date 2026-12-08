@@ -15,7 +15,7 @@ from homeassistant.const import UnitOfPower, UnitOfTemperature
 from homeassistant.helpers import entity_registry as er
 
 from tests.controls.entity_settings_helpers import async_set_up_entities, options
-from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
+from tests.tool_helpers import SPOOK_CREDIT, async_call_tool, async_set_up_spook_tools
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -108,7 +108,8 @@ async def test_each_entity_gets_the_settings_of_its_domain(
             {"entity_id": POWER, "settings": ["unit_of_measurement"]},
             {"entity_id": FRONT_DOOR, "settings": ["default_code"]},
             {"entity_id": PLUG, "settings": ["device_class"]},
-        ]
+        ],
+        "credit": SPOOK_CREDIT,
     }
     assert KEYPAD not in str(result.data)
     assert options(hass, POWER, "sensor")["unit_of_measurement"] == "kW"

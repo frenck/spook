@@ -10,6 +10,7 @@ from homeassistant.components.marketplace.exceptions import (
 )
 
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 from tests.ectoplasms.marketplace.conftest import fake_install
 
 if TYPE_CHECKING:
@@ -50,6 +51,7 @@ async def test_update_to_the_newest(
         "version_after": "1.0.0",
         "restart_required": True,
         "reload_dashboards": False,
+        "credit": SPOOK_CREDIT,
     }
     # The version the update entity and the panel hand on: the newest.
     assert installs == ["1.0.0"]

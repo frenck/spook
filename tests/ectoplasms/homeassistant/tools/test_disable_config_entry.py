@@ -23,6 +23,7 @@ from custom_components.spook.usage.registry_removing import (
     not_what_was_shown,
 )
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.ectoplasms.homeassistant.tools.garden_hub import (
     AUTOMATION,
@@ -167,6 +168,7 @@ async def test_confirm_disables_it_and_enable_brings_it_back(
             "state": "loaded",
             "source": "user",
         },
+        "credit": SPOOK_CREDIT,
     }
     assert hub.disabled_by is None
     assert er.async_get(hass).async_get(SPRINKLER).disabled_by is None

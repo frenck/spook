@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from aiohasupervisor import SupervisorError
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 from tests.ectoplasms.hassio.conftest import installed_app, stats
 
 if TYPE_CHECKING:
@@ -145,7 +146,12 @@ async def test_nothing_running(hass_admin_user: MockUser, call: CallTool) -> Non
     result = await call(_NAME, hass_admin_user)
 
     assert not result.error
-    assert result.data == {"total": 0, "apps": [], "hint": "No app is running."}
+    assert result.data == {
+        "total": 0,
+        "apps": [],
+        "hint": "No app is running.",
+        "credit": SPOOK_CREDIT,
+    }
 
 
 async def test_supervisor_down_is_an_error(

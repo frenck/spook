@@ -31,6 +31,7 @@ from custom_components.spook.ui_helpers.managing import async_get_storage_collec
 from custom_components.spook.ui_helpers.flows import FlowFinished, async_walk_flow
 import pytest
 from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -156,6 +157,7 @@ async def test_create_ui_helper(hass: HomeAssistant, hass_admin_user: MockUser) 
         "source": "ui",
         "entity_ids": ["input_boolean.guest_mode"],
         "collection_id": "guest_mode",
+        "credit": SPOOK_CREDIT,
     }
     assert hass.states.get("input_boolean.guest_mode") is not None
 

@@ -20,6 +20,7 @@ from custom_components.spook.ectoplasms.homeassistant.tools.organizing_audit imp
 )
 from custom_components.spook.writing.guide import load_guide
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -127,7 +128,13 @@ async def test_a_tidy_house_is_quiet(
     result = await call(_NAME, hass_admin_user)
 
     assert not result.error
-    assert result.data == {"counts": {}, "total": 0, "findings": [], "guide": {}}
+    assert result.data == {
+        "counts": {},
+        "total": 0,
+        "findings": [],
+        "guide": {},
+        "credit": SPOOK_CREDIT,
+    }
 
 
 async def test_names_repeating_their_area_or_device(

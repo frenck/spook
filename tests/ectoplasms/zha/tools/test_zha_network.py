@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 from ..conftest import CEILING, COORDINATOR, DEVICES, LAMP, SENSOR, device_id
 from .conftest import OLD_STICK
@@ -220,6 +221,7 @@ async def test_zha_not_set_up(
         "next": (
             "Nothing to look at: ZHA is not set up in this house, or it is disabled."
         ),
+        "credit": SPOOK_CREDIT,
     }
 
 

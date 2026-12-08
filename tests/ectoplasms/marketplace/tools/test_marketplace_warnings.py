@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.marketplace.const import STORAGE_VERSION
 
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -98,6 +99,7 @@ async def test_warnings(hass_admin_user: MockUser, call: CallTool) -> None:
                 "removal_type": "remove",
             }
         ],
+        "credit": SPOOK_CREDIT,
     }
 
 
@@ -228,6 +230,7 @@ async def test_no_warnings(hass_admin_user: MockUser, call: CallTool) -> None:
         "critical": [],
         "removed_total": 0,
         "removed": [],
+        "credit": SPOOK_CREDIT,
     }
 
 

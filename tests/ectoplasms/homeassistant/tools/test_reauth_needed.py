@@ -23,6 +23,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError
 from homeassistant.helpers import issue_registry as ir
 
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -250,6 +251,7 @@ async def test_nothing_waits(call: CallTool, hass_admin_user: MockUser) -> None:
         "total": 0,
         "entries": [],
         "hint": result.data["hint"],
+        "credit": SPOOK_CREDIT,
     }
 
 

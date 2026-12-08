@@ -17,6 +17,7 @@ from tests.ectoplasms.media_player.services.helpers import (
     async_setup_media_players,
 )
 from tests.tool_helpers import (
+    SPOOK_CREDIT,
     async_call_tool,
     async_set_up_spook_tools,
     offered_tools,
@@ -111,7 +112,8 @@ async def test_the_tool_answers_what_was_done_when_it_is_done_at_once(
                 "finished": None,
                 "volume_restored": None,
             }
-        }
+        },
+        "credit": SPOOK_CREDIT,
     }
 
 

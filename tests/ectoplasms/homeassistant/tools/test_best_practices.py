@@ -73,7 +73,7 @@ async def test_without_a_topic_where_to_start(
     result = await call(_NAME, hass_admin_user)
 
     assert not result.error
-    assert set(result.data) == {"start", "topics", "next"}
+    assert set(result.data) == {"start", "topics", "next", "credit"}
     assert [row["topic"] for row in result.data["topics"]] == list(TOPICS)
     assert all(row["covers"] for row in result.data["topics"])
 

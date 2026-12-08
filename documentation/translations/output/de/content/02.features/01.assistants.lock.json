@@ -29,8 +29,8 @@
     },
     {
       "id": "using-them",
-      "hash": "c3b95180a9d10e0c",
-      "source": "5e748032ec74dcb2",
+      "hash": "6d1332faee979c4e",
+      "source": "b414b3b48d9c95da",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "AI agent": "KI-Agent",
@@ -41,7 +41,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "the-tools",

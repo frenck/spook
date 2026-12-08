@@ -17,6 +17,7 @@ from tests.ectoplasms.todo.todo_helpers import (
     make_item,
 )
 from tests.tool_helpers import (
+    SPOOK_CREDIT,
     async_call_tool,
     async_set_up_spook_tools,
     offered_tools,
@@ -95,6 +96,7 @@ async def test_add_items(
             {"uid": "shopping-1", "summary": "Flour"},
             {"uid": "shopping-2", "summary": "Sugar"},
         ],
+        "credit": SPOOK_CREDIT,
     }
     assert lists["shopping"].titles == ["Milk", "Flour", "Sugar"]
     assert hass.states.get("todo.shopping").context.user_id == hass_admin_user.id
@@ -134,6 +136,7 @@ async def test_set_items_status(hass: HomeAssistant, hass_admin_user: MockUser) 
         "entity_id": "todo.weekly",
         "status": "completed",
         "changed": [{"uid": "bread", "summary": "Bread"}],
+        "credit": SPOOK_CREDIT,
     }
 
 
@@ -183,6 +186,7 @@ async def test_copy_or_move(
         "to": "todo.shopping",
         "action": action,
         "items": [{"uid": "shopping-1", "summary": "Bread"}],
+        "credit": SPOOK_CREDIT,
     }
     assert lists["shopping"].titles == ["Milk", "Bread"]
     assert lists["weekly"].titles == left

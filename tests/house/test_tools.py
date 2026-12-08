@@ -254,7 +254,7 @@ async def test_health_says_recent_changes_hide_how_long(
     assert "changed within that window" in unavailable["note"]
     assert "started" not in unavailable["note"]
     assert "hint" in unavailable
-    assert set(result.data) == {"unavailable"}
+    assert set(result.data) == {"unavailable", "credit"}
 
     # Asked for less than the time since the start, it can tell.
     result = await _call(
