@@ -7582,6 +7582,40 @@
         }
       }
     },
+    "template_badge": {
+      "error": "Template error",
+      "not_a_mapping": "The templates did not render together. Does a field end a block it did not start, like with endset?",
+      "editor": {
+        "content": {
+          "name": "Text",
+          "description": "The text in the badge. Without it, the badge is only its icon. Read the entity above as entity, like in states(entity)."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Small, above the text. Only with a text."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "An icon, like mdi:thermometer, or a template that renders one."
+        },
+        "color": {
+          "name": "Color",
+          "description": "Of the icon: a color of the theme, like red or amber, or any color CSS takes, like #ff9800."
+        },
+        "picture": {
+          "name": "Picture",
+          "description": "The address of an image, shown in place of the icon."
+        },
+        "visible": {
+          "name": "Visible",
+          "description": "The badge is gone while this renders empty, or false, off, no or 0. Left empty, it always shows."
+        },
+        "area": {
+          "name": "Area",
+          "description": "Read it in the templates as area, like in area_name(area)."
+        }
+      }
+    },
     "count_badge": {
       "details": "Details",
       "nothing_counts": "Nothing counts right now.",

@@ -40,18 +40,28 @@ export const setShown = (
 };
 
 /**
- * Asks Home Assistant to do what a tap does, the way a card asks: with a
- * `hass-action`, so Home Assistant navigates or opens a dialog itself.
+ * Asks Home Assistant to do what a tap or a hold does, the way a card asks:
+ * with a `hass-action`, so Home Assistant navigates or opens a dialog
+ * itself. It reads `tap_action` or `hold_action` of the config for that.
  */
-export const fireTapAction = (
+export const fireAction = (
   element: HTMLElement,
   config: Record<string, unknown>,
+  action: "tap" | "hold",
 ): void => {
   element.dispatchEvent(
     new CustomEvent("hass-action", {
       bubbles: true,
       composed: true,
-      detail: { config, action: "tap" },
+      detail: { config, action },
     }),
   );
+};
+
+/** Asks Home Assistant to do what a tap does. See `fireAction`. */
+export const fireTapAction = (
+  element: HTMLElement,
+  config: Record<string, unknown>,
+): void => {
+  fireAction(element, config, "tap");
 };
