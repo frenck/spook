@@ -388,8 +388,8 @@ const behindLabel = (stop: FocusStop) =>
           @retry="look.retry"
         />
       </template>
-      <template #side>
-        <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
+      <template v-if="fromRepair" #side>
+        <XrayFromRepairSide :repair="fromRepair" />
       </template>
     </XrayImpact>
 

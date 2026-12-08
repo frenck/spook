@@ -65,6 +65,20 @@ const intoView = () => {
 };
 onMounted(intoView);
 watch(() => props.cameBack, intoView, { flush: "post" });
+// The ways into X-ray arrive after the rows, and can push this one down
+// where a browser does not hold it in place. Once more when its own
+// arrives, then never again: by then the row is where it stays.
+const stopOnLink = watch(
+  () => props.xray !== undefined,
+  (arrived) => {
+    if (!arrived) {
+      return;
+    }
+    stopOnLink();
+    intoView();
+  },
+  { flush: "post" },
+);
 
 const openRepairs = (event: MouseEvent) => {
   // A click with a modifier is somebody opening a new tab: leave it be.

@@ -284,5 +284,14 @@ const wayHome = computed(() => {
         <slot name="side" />
       </template>
     </XrayImpactSide>
+    <!-- Without a reading, what the page brings beside it still has a
+         place: the repair it was opened from. -->
+    <aside
+      v-else-if="$slots.side"
+      class="flex flex-col gap-6 border-t border-default bg-default p-5 sm:p-6 lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+      data-xray-impact-repair-side
+    >
+      <slot name="side" />
+    </aside>
   </div>
 </template>

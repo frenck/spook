@@ -617,6 +617,25 @@ describe("Show in X-ray", () => {
     expect(marked[0]!.find("[data-show-in-xray]").exists()).toBe(true);
   });
 
+  it("brings the row into view once more when its way into X-ray arrives", async () => {
+    // Without scroll anchoring, as in Safari on iOS 26, the links that
+    // arrive above it would push the row out of view.
+    const seen: boolean[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this.querySelector("[data-show-in-xray]") !== null);
+    };
+    onTestFinished(() => {
+      Element.prototype.scrollIntoView = original;
+    });
+    const fake = placed();
+    await mountPanel(fake.hass, `/repairs/findings?repair=${KEY}`);
+    await flushPromises();
+
+    expect(seen[seen.length - 1]).toBe(true);
+    expect(seen.filter(Boolean)).toHaveLength(1);
+  });
+
   it("brings the row into view again when the address comes back to it", async () => {
     const scrolled = vi.fn();
     const original = Element.prototype.scrollIntoView;

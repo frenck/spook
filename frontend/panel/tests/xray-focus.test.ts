@@ -3201,6 +3201,34 @@ describe("the page of a device under Problems", () => {
     ).toBe(true);
   });
 
+  it("keeps What is gone beside Who uses when its own read fails", async () => {
+    const fake = withLook();
+    fake.state.xrayProblems.repairs[REPAIR]!.gone = ["light.gone"];
+    fake.state.refuseXrayImpact = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=who_uses&repair=${REPAIR}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-impact-side]").exists()).toBe(false);
+    expect(
+      wrapper.find('[data-xray-from-repair-gone="light.gone"]').exists(),
+    ).toBe(true);
+  });
+
+  it("puts no empty side beside a failed Who uses without a repair", async () => {
+    const fake = withLook();
+    fake.state.refuseXrayImpact = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/device/climate?lens=who_uses",
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-impact-repair-side]").exists()).toBe(false);
+  });
+
   it("keeps the repair when Its way home opens the same device under Rooms", async () => {
     const fake = withLook();
     const { wrapper } = await mountPanel(
