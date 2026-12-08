@@ -121,7 +121,7 @@ tap_action:
 - v7.0.0 (2025-11): spin became rotate. triggers_update is gone (the card finds its entities, update_timer is for clocks). Variables are only worked out when used: side effects need force_eval.
 - v6.0.0 (2025-10): tooltips are Home Assistant's own, need Home Assistant 2025.10, and only show on a card with an action.
 - v5.0.0 (2025-10): actions are checked strictly, and running JavaScript from one needs action: javascript. --mdc-ripple-* became --button-card-ripple-*.
-- styles take lists of one-key maps (- color: red), never a map. A map silently does nothing.
+- Each part of styles (card, name, icon, custom_fields.x) is a list of one-key maps (- color: red), never a map. A map throws in the browser and the card does not draw.
 - Without section_mode the card keeps its own height in a sections view and ignores the grid rows. With it, aspect_ratio and a CSS height or width break the layout.
 - call-service with service still works. Write perform-action with perform_action, which its documentation lists too.
 - A tap toggles a toggleable entity by default. On a sensor it does nothing unless an action is set.

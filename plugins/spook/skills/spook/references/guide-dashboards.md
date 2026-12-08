@@ -115,7 +115,7 @@ See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
 
   **Not:** A template in a name, an icon, an entity or an action of a built-in card.
 
-  **Why:** Of the built-in cards only the markdown card renders templates. Anywhere else the template is shown as the text it is.
+  **Why:** Of the built-in cards only the markdown card renders templates, in its content. Anywhere else the template is shown as the text it is.
 
   Documentation: https://www.home-assistant.io/dashboards/actions/#limitations
 
@@ -135,9 +135,9 @@ See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
 
   Documentation: https://www.home-assistant.io/integrations/marketplace/#dashboards
 
-- **Write:** Write a template in the language of the card that reads it. Jinja ({{ }}, rendered by Home Assistant): Mushroom's template card and badge, card-mod, Bubble Card's fields, auto-entities' filter.template, template-entity-row, multiple-entity-row. JavaScript (in the browser): button-card's [[[ ]]] and so UI Lovelace Minimalist, Bubble Card's ${ } in styles, apexcharts-card's data_generator and transform, streamline-card's _javascript keys. Their own syntax: battery-state-card's {state}, decluttering-card and streamline-card's [[variables]].
+- **Write:** Write a template in the language of the card that reads it. Jinja ({{ }}, rendered by Home Assistant): the built-in markdown card's content, Mushroom's template card and badge, card-mod, Bubble Card's fields, auto-entities' filter.template, template-entity-row, multiple-entity-row. JavaScript (in the browser): button-card's [[[ ]]] and so UI Lovelace Minimalist, Bubble Card's ${ } in styles, apexcharts-card's data_generator and transform, streamline-card's _javascript keys. Their own syntax: battery-state-card's {state}, decluttering-card and streamline-card's [[variables]].
 
-  **Not:** Jinja in button-card, JavaScript in a Mushroom template, or a template of any kind in a built-in card.
+  **Not:** Jinja in button-card, JavaScript in a Mushroom template, or a template in a built-in card anywhere but the markdown card's content, the one place a built-in card renders Jinja.
 
   **Why:** A template in the wrong language is no template to that card: it shows as the text it is, without an error.
 

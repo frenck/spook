@@ -166,8 +166,9 @@ gotchas:
     from one needs action: javascript. --mdc-ripple-* became
     --button-card-ripple-*.
   - >-
-    styles take lists of one-key maps (- color: red), never a map. A map
-    silently does nothing.
+    Each part of styles (card, name, icon, custom_fields.x) is a list of
+    one-key maps (- color: red), never a map. A map throws in the browser
+    and the card does not draw.
   - >-
     Without section_mode the card keeps its own height in a sections view
     and ignores the grid rows. With it, aspect_ratio and a CSS height or

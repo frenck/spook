@@ -32,12 +32,12 @@ Home Assistant has no card templates. A YAML dashboard can use anchors and !incl
 
 ## Templates
 
-Their own placeholders, [[name]], pasted in as text. streamline-card also takes any key ending in _javascript as JavaScript, with states, user, variables and areas. No Jinja.
+Their own placeholders, [[name]], filled in from the variables. streamline-card also takes any key ending in _javascript as JavaScript, with states, user, variables and areas. No Jinja.
 
 ## Options that matter
 
 - At the root of the dashboard, next to views: decluttering_templates or streamline_templates. Each template has default (a list of one-key maps) and card (or element, for picture-elements). streamline-card adds badge, for view badges.
-- The card: type, template (its name), variables (a list of one-key maps; decluttering-card also takes a single value).
+- The card: type, template (its name), variables. decluttering-card takes a list of one-key maps only. streamline-card takes that list or a plain map, and so does its default.
 - streamline-card also reads templates from a file streamline_templates.yaml in its HACS folder or in www/streamline-card/, or from !include_dir_named in a YAML dashboard. Variables can use other variables, and its editor shows a field per variable.
 
 ## Examples
@@ -78,9 +78,9 @@ views:
 ## Gotchas
 
 - The templates live at the root of the dashboard, outside any card. Spook's tools save cards and views, not the root: the person adds a template in the raw configuration editor. A card whose template is missing draws an error.
-- variables is a list of one-key maps (- name: Kitchen), not a map. A plain map is the usual mistake.
+- decluttering-card needs variables as a list of one-key maps (- name: Kitchen): a plain map breaks it. Its README also shows a single value, which v1.0.0 does not handle. streamline-card takes the list or a map, so do not rewrite a working map there.
 - Quote a placeholder that is a whole value: entity: "[[entity]]". Unquoted, YAML reads it as a list in a list.
-- The placeholder is pasted in as text, also where a number or a list was meant.
+- A placeholder inside text is replaced as text. A quoted placeholder that is the whole value takes the variable's type: a number, true or false, a list or a map comes through as one, not as text.
 - decluttering_templates is ignored by streamline-card, and the other way round. Moving from one to the other: rename the root key and the card type, the templates stay the same.
 - In a sections view, grid_options go on the outer card, unless every use should share one size.
 

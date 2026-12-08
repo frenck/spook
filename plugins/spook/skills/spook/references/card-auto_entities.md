@@ -16,11 +16,11 @@ Also called: auto entities, auto-entities card, dynamic entity list.
 
 ## What it is for
 
-A wrapper that fills another card's list of entities from filters (domain, state, area, floor, label, device, integration, attributes, time since the last change) or from a Jinja template. "Every light that is on" or "every battery under 20 %" becomes one card that stays right as devices come and go.
+A wrapper that fills another card's list of entities from filters (domain, state, area, floor, label, device, integration, attributes, time since the last change) or from a Jinja template. "Every light in the house that is on" or "every battery under 20 %" becomes one card that stays right as devices come and go.
 
 ## Home Assistant first
 
-Nothing in Home Assistant filters live. The closest: the area card and the area dashboards (everything in an area), the generated Overview, and visibility per card. A fixed list is better written out. Only a list that has to follow state or labels needs auto-entities.
+The stock entity-filter card filters a list you give it, live, by state: conditions with state, numeric_state (above, below), screen and user, or the older state_filter. "Which of these lights are on" or "which of these batteries are under 20 %" needs no custom card. auto-entities is for finding the entities: by area, floor, label, device, integration, domain or a pattern, so a new device shows up without editing the card. Also stock: the area card and area dashboards, and visibility per card.
 
 ## Templates
 
@@ -79,7 +79,7 @@ filter:
           - type: light-brightness
 ```
 
-Everything labeled Holiday, with a card for when nothing is.
+Everything with the label holiday (its ID), with a card for when nothing has it.
 
 ```yaml
 type: custom:auto-entities
@@ -88,7 +88,7 @@ card:
   title: Holiday lights
 filter:
   include:
-    - label: Holiday
+    - label: holiday
 else:
   type: markdown
   content: Nothing labeled Holiday yet.
@@ -109,7 +109,7 @@ filter:
 
 ## Gotchas
 
-- area, floor, device and label match the name shown in the UI (Living Room), not the ID. Wildcards ("Bedroom *") and regular expressions ("/ light$/") are quoted.
+- area, floor, device and label match the ID as well as the name shown in the UI (living_room or Living Room). Prefer the ID: names are not unique, devices least of all, and change on a rename. Wildcards ("Bedroom *") and regular expressions ("/ light$/") are quoted.
 - Quote states and comparisons: state: "on", "< 25", "> 2 d ago". Unquoted, YAML eats the on and the >.
 - Two rules in one filter mean and, two filters in the list mean or. The same rule twice in one filter takes a suffix: state 1: "> 10", state 2: "< 20".
 - card_param: cards with options type: tile makes each entity a card. Without the type, the cards have none and show an error.

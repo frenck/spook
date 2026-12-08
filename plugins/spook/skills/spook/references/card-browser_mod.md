@@ -24,7 +24,7 @@ A pop-up on a tap: Bubble Card's pop-ups, or the stock more-info dialog. Navigat
 
 ## Templates
 
-Its own templates in a title and in scripts called with THIS, with browser_entities and browser_id. Not in the template editor of the Developer tools. Popup actions take no templates.
+Its own templates in a title and in scripts called with THIS, with browser_entities and browser_id. Not in the template editor under Settings > Tools. Popup actions take no templates.
 
 ## Options that matter
 
