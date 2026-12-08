@@ -478,10 +478,23 @@ class SpookTemplateBadge extends LitElement {
     }
 
     event.preventDefault();
+
+    // A key cannot be held. On a badge that only has a hold action, the
+    // key does that, or the keyboard could never reach it.
+    if (!this._tapAction() && this._holdAction()) {
+      this._fire("hold");
+      return;
+    }
+
     this._press();
   };
 
-  private _startHold = (): void => {
+  private _startHold = (event: PointerEvent): void => {
+    // The right button opens a menu, the middle one scrolls: neither holds.
+    if (event.button !== 0) {
+      return;
+    }
+
     this._cancelHold();
     this._held = false;
     this._holdTimer = window.setTimeout(() => {

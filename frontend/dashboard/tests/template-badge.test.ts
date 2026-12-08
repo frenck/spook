@@ -405,13 +405,13 @@ describe("the template badge", () => {
       });
 
       const badge = badgeOf(element)!;
-      badge.dispatchEvent(new Event("pointerdown"));
+      badge.dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
       vi.advanceTimersByTime(600);
       badge.dispatchEvent(new Event("pointerup"));
       badge.click();
 
       // A short press is a tap again.
-      badge.dispatchEvent(new Event("pointerdown"));
+      badge.dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
       vi.advanceTimersByTime(100);
       badge.dispatchEvent(new Event("pointerup"));
       badge.click();
@@ -420,6 +420,58 @@ describe("the template badge", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("holds with the main button only", async () => {
+    vi.useFakeTimers();
+    try {
+      const element = document.createElement(TAG) as BadgeElement;
+      element.setConfig({
+        type: `custom:${TAG}`,
+        content: "Sofa",
+        hold_action: { action: "toggle" },
+      });
+      element.hass = fakeHass({ states: { [TEMPERATURE]: sensor } });
+      document.body.append(element);
+      await element.updateComplete;
+
+      const actions: string[] = [];
+      element.addEventListener("hass-action", (event) => {
+        actions.push((event as CustomEvent).detail.action);
+      });
+
+      const badge = badgeOf(element)!;
+      for (const button of [1, 2]) {
+        badge.dispatchEvent(new PointerEvent("pointerdown", { button }));
+        vi.advanceTimersByTime(600);
+        badge.dispatchEvent(new PointerEvent("pointerup", { button }));
+      }
+      expect(actions).toEqual([]);
+
+      badge.dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+      vi.advanceTimersByTime(600);
+      expect(actions).toEqual(["hold"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds by keyboard on a badge with only a hold action", async () => {
+    const { element } = await show({
+      content: "Sofa",
+      hold_action: { action: "toggle" },
+    });
+    const actions: string[] = [];
+    element.addEventListener("hass-action", (event) => {
+      actions.push((event as CustomEvent).detail.action);
+    });
+
+    badgeOf(element)!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter" }),
+    );
+
+    expect(badgeOf(element)!.type).toBe("button");
+    expect(actions).toEqual(["hold"]);
   });
 
   it("does nothing when pressed in a preview", async () => {
