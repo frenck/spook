@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "f600f89933e9874b",
-      "source": "626b80a50ceb91c1",
+      "hash": "6d8628873d4c605a",
+      "source": "f2b22598e56c2395",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -265,8 +265,8 @@
     },
     {
       "id": "voice",
-      "hash": "8980bae846f5299b",
-      "source": "79d6976763470bb2",
+      "hash": "cd91690e229a90d4",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "卷帘",
         "device": "设备",
@@ -299,8 +299,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "b66dc3d5f899e5b0",
-      "source": "791be0005f2a50c2",
+      "hash": "0803ca214ab8bd48",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "统计列表",
         "Settings": "设置",

@@ -19,10 +19,33 @@ from ....llm_tools.base import (
 )
 from ....recorder_database.database import async_statistics_problems, problem_words
 from ....recorder_database.questions import RecorderDidNotAnswer, recorder_can_answer
+from ....recorder_database.statistics_fixing import CLEARABLE, UNITS_CHANGED
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+
+
+def _fix_with(kind: str) -> str | None:
+    """Return which of Spook's tools fixes this kind of problem, if one does.
+
+    The words of Home Assistant send a person to the Statistics page. An
+    agent can do the same fix from here, and has to be told with what.
+    """
+    if kind == UNITS_CHANGED:
+        return (
+            "Fix with spook__change_statistics_unit, one statistic_id at a "
+            "time, or start over with spook__clear_statistics and the "
+            "statistic_ids."
+        )
+    if kind == "no_state":
+        return (
+            "Fix with spook__clear_statistics, with the statistic_ids of those "
+            "not known_to_home_assistant."
+        )
+    if kind in CLEARABLE:
+        return "Fix with spook__clear_statistics, with the statistic_ids."
+    return None
 
 
 # A tool does one thing, so it has one method to show.
@@ -112,11 +135,17 @@ class SpookTool(AbstractSpookTool):
         kinds: dict[str, Any] = {}
         for name, rows in sorted(problems.items()):
             group = {**problem_words(name), "total": len(rows), "items": rows[:limit]}
+
+            steps = []
+            if (fix_with := _fix_with(name)) is not None:
+                steps.append(fix_with)
             if len(rows) > limit:
-                group["next"] = (
+                steps.append(
                     f"{len(rows) - limit} more. Ask again with kind '{name}' "
                     f"and a higher limit (max {MAX_LIMIT})."
                 )
+            if steps:
+                group["next"] = " ".join(steps)
             kinds[name] = group
 
         return ToolResult(

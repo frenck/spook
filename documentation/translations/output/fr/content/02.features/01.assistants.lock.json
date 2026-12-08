@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "ef01b4c7e345d7e2",
-      "source": "626b80a50ceb91c1",
+      "hash": "43ee87e5cc703d11",
+      "source": "f2b22598e56c2395",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -265,8 +265,8 @@
     },
     {
       "id": "voice",
-      "hash": "d5d95fd5efa91099",
-      "source": "79d6976763470bb2",
+      "hash": "84db67bca5b9729b",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "ouverture",
         "device": "appareil",
@@ -299,8 +299,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "71d8b4f4026afb4d",
-      "source": "791be0005f2a50c2",
+      "hash": "0fad8f0bdf58c283",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "Statistiques",
         "Settings": "Paramètres",

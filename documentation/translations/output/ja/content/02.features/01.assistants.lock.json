@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "f7a1d11e0534ed5d",
-      "source": "626b80a50ceb91c1",
+      "hash": "104aefb27fbb2173",
+      "source": "f2b22598e56c2395",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -267,8 +267,8 @@
     },
     {
       "id": "voice",
-      "hash": "ca315d4f80b8cde2",
-      "source": "79d6976763470bb2",
+      "hash": "ada7ddd9fd3e5920",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "カバー",
         "device": "デバイス",
@@ -301,8 +301,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "27ba3f10ef3b791e",
-      "source": "791be0005f2a50c2",
+      "hash": "46f0c702d270c055",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "統計",
         "Settings": "設定",

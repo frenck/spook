@@ -251,6 +251,16 @@ async def test_a_classic_trigger_and_a_building_block(
 
 
 @pytest.mark.usefixtures("catalog")
+async def test_a_device_trigger_points_to_what_the_device_offers(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a device trigger is not written from its keys, but copied."""
+    answer = _data(await call(_TOOL, hass_admin_user, id="device", kind="trigger"))
+
+    assert "spook__device_automations" in answer["next"]
+
+
+@pytest.mark.usefixtures("catalog")
 async def test_spook_own_action_trigger_and_condition(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:

@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "1c2b8c9f3564aa19",
-      "source": "626b80a50ceb91c1",
+      "hash": "68d8fa95fcec0c23",
+      "source": "f2b22598e56c2395",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -248,8 +248,8 @@
     },
     {
       "id": "voice",
-      "hash": "3c1aec11e588fc41",
-      "source": "79d6976763470bb2",
+      "hash": "72c5e8284ce691fc",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "bedekking",
         "device": "apparaat",
@@ -279,8 +279,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "b6e13bcafa1e08cf",
-      "source": "791be0005f2a50c2",
+      "hash": "59052a83ff86ff6d",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "Statistieken",
         "Settings": "Instellingen",

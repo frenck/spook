@@ -18,6 +18,7 @@ from homeassistant.helpers import (
 from custom_components.spook.ectoplasms.homeassistant.tools.organizing_audit import (
     GUIDE_LINES,
 )
+from custom_components.spook.llm_tools.base import WHAT_ELSE
 from custom_components.spook.writing.guide import load_guide
 import pytest
 from tests.tool_helpers import SPOOK_CREDIT
@@ -128,11 +129,13 @@ async def test_a_tidy_house_is_quiet(
     result = await call(_NAME, hass_admin_user)
 
     assert not result.error
+    # A tidy house is not a house with nothing to do.
     assert result.data == {
         "counts": {},
         "total": 0,
         "findings": [],
         "guide": {},
+        "what_else": WHAT_ELSE,
         "credit": SPOOK_CREDIT,
     }
 

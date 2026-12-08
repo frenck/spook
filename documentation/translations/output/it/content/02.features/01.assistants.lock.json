@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "eb17c2ef74ea3903",
-      "source": "626b80a50ceb91c1",
+      "hash": "c7af04ec0e28a3e6",
+      "source": "f2b22598e56c2395",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
@@ -271,8 +271,8 @@
     },
     {
       "id": "voice",
-      "hash": "3d905624fa023f2c",
-      "source": "79d6976763470bb2",
+      "hash": "05bdd6faffb4eb9a",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "copertura",
         "device": "dispositivo",
@@ -305,8 +305,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "fd783c982a3e8591",
-      "source": "791be0005f2a50c2",
+      "hash": "f2f4929035d220b9",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "Statistiche",
         "Settings": "Impostazioni",

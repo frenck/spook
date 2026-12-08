@@ -221,6 +221,7 @@ async def test_health_reports_a_failed_integration_once(
     result = await _call(hass, "spook__health", hass_admin_user)
 
     assert not result.error
+    assert "spook__next_steps" in result.data["what_else"]
     assert result.data["integrations"]["items"] == [
         {
             "entry_id": broken.entry_id,
@@ -254,7 +255,7 @@ async def test_health_says_recent_changes_hide_how_long(
     assert "changed within that window" in unavailable["note"]
     assert "started" not in unavailable["note"]
     assert "hint" in unavailable
-    assert set(result.data) == {"unavailable", "credit"}
+    assert set(result.data) == {"unavailable", "what_else", "credit"}
 
     # Asked for less than the time since the start, it can tell.
     result = await _call(

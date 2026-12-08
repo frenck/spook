@@ -75,6 +75,7 @@ async def test_it_says_what_wants_a_look(
     assert house.devices["Lamp"] not in {
         device["id"] for device in result.data["devices"]
     }
+    assert "spook__next_steps" in result.data["what_else"]
 
 
 async def test_a_repair_without_a_key_is_titled_by_its_id(

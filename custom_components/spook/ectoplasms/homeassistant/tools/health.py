@@ -18,7 +18,13 @@ from ....house.tools import (
     async_unavailable,
     async_unavailable_note,
 )
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    WHAT_ELSE,
+    AbstractSpookTool,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -180,4 +186,5 @@ class SpookTool(AbstractSpookTool):
                 )
             data[_BATTERIES] = section
 
+        data["what_else"] = WHAT_ELSE
         return ToolResult(data=data)

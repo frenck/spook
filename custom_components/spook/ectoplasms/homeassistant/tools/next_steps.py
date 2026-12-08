@@ -9,9 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....house.next_steps import GROUPS, GROW, async_next_steps
+from ....house.next_steps import GROUPS, GROW, MAINTAIN, async_next_steps
 from ....ideas.finding import CREDIT
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import DATA_TOOLS, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -21,6 +21,44 @@ if TYPE_CHECKING:
 # once. The rest is a next page away.
 _DEFAULT_LIMIT: Final = 3
 _MAX_LIMIT: Final = 20
+
+# What no source here reads, per group, with the tool that does. Said, so a
+# short maintain or grow is not taken for a house with nothing left to do.
+_WHAT_ELSE: Final = {
+    MAINTAIN: (
+        "spook__organizing_audit",
+        (
+            "For how areas, floors, labels and names are sorted, call "
+            "spook__organizing_audit."
+        ),
+    ),
+    GROW: (
+        "spook__network_devices",
+        (
+            "For devices on the network that are not in Home Assistant yet, "
+            "call spook__network_devices."
+        ),
+    ),
+}
+
+
+def _add_what_else(
+    hass: HomeAssistant, groups: tuple[str, ...], data: dict[str, Any]
+) -> None:
+    """Say where the rest is, for what these groups do not rank."""
+    # A tool about an integration that is not loaded is not on offer.
+    offered = {
+        tool.name
+        for tool in hass.data.get(DATA_TOOLS, ())
+        if tool.domain in hass.config.components
+    }
+
+    if what_else := [
+        says
+        for group, (tool, says) in _WHAT_ELSE.items()
+        if group in groups and tool in offered
+    ]:
+        data["what_else"] = " ".join(what_else)
 
 
 # A tool does one thing, so it has one method to show.
@@ -128,6 +166,8 @@ class SpookTool(AbstractSpookTool):
             data["more_ideas"] = (
                 "For more ideas that fit this house, call spook__list_ideas."
             )
+
+        _add_what_else(hass, groups, data)
 
         if not shown:
             data["hint"] = (

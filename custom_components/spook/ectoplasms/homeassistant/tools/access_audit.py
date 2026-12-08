@@ -15,7 +15,13 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
 from ....assist.tools import IN_USE, STATUS_NOTES, YAML_FILTER, assistant_status
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    WHAT_ELSE,
+    AbstractSpookTool,
+)
 from ....llm_tools.cloud import (
     ALEXA,
     CLOUD_INTERNALS,
@@ -565,4 +571,6 @@ class SpookTool(AbstractSpookTool):
             for rows in (webhooks, users, _without_mfa(found), tokens, credentials)
         ):
             data["cut_short"] = True
+
+        data["what_else"] = WHAT_ELSE
         return ToolResult(data=data)

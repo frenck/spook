@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "c42f6fed04111c56",
-      "source": "626b80a50ceb91c1",
+      "hash": "ed8fa2aa6b096aa4",
+      "source": "f2b22598e56c2395",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -267,8 +267,8 @@
     },
     {
       "id": "voice",
-      "hash": "40d0c92fbb8ee260",
-      "source": "79d6976763470bb2",
+      "hash": "2b47cc780e0b0182",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "persiana",
         "device": "dispositivo",
@@ -301,8 +301,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "6a92650dc9c9f9ce",
-      "source": "791be0005f2a50c2",
+      "hash": "dc9358762476647b",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "Estadísticas",
         "Settings": "Configuración",
