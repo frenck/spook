@@ -244,9 +244,8 @@ robot_vacuum_map_room_selection:
     switches to a highlighted version when an input_text holds that room. Tapping
     runs a script that sets the input_text and sends the room segment clean command.
   cards:
-  - '{''type'': ''picture-elements'', ''purpose'': ''rooms as tap targets on the
-    vacuum map''}'
-  - '{''type'': ''tile'', ''purpose'': ''vacuum status and dock button''}'
+  - picture-elements
+  - tile
   custom: []
   aliases:
   - Robot vacuum page with room buttons

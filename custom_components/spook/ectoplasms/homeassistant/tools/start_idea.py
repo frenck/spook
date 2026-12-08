@@ -254,9 +254,9 @@ def _next(
             else ""
         )
         + (
-            "It is built with cards from HACS, see hacs_note: tell the person, "
-            "and ask before installing anything with spook__marketplace_install. "
-            if data.get("stock") is False
+            "It names cards from HACS, see hacs_note: tell the person, and ask "
+            "before installing anything with spook__marketplace_install. "
+            if data.get("hacs_note")
             else ""
         )
         + (
@@ -397,7 +397,8 @@ class SpookTool(AbstractSpookTool):
         "already_covered_by lists what in the house may do it already, with "
         "how sure: ask before making a second one. A dashboard idea names "
         "its cards; stock false means it needs what from_hacs lists: say so, "
-        "and ask before installing anything. card_guides names those cards "
+        "and ask before installing anything. hacs_cards are cards from HACS "
+        "it names next to Home Assistant's own, see hacs_note. card_guides names those cards "
         "that spook__best_practices has a guide of: read it before writing "
         "them. With area, only what is in that "
         "area counts. build_with lists the tools to build it with. Tell the "

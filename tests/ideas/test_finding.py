@@ -30,6 +30,7 @@ from custom_components.spook.ideas.finding import (
     CatalogueFileError,
     CatalogueIdea,
     Narrow,
+    hacs_cards,
     how_to_build,
     load_catalogue,
     read_category,
@@ -916,10 +917,45 @@ def test_an_idea_that_needs_hacs_says_so() -> None:
     stock = how_to_build(catalogue.ideas["home_overview_on_a_wall_tablet"])
     assert stock["stock"] is True
     assert "from_hacs" not in stock
+    assert "hacs_cards" not in stock
+    assert "hacs_note" not in stock
 
     # Nothing said about HACS, nothing claimed: an idea of the first round.
     first_round = how_to_build(catalogue.ideas["air_freshener_with_use"])
     assert set(first_round) == {"how_to_build"}
+
+
+def test_a_stock_idea_says_the_hacs_cards_it_names() -> None:
+    """Test a stock way that names a custom card as the other way says so.
+
+    The research gives a way with Home Assistant's own cards, and names
+    ApexCharts next to it. Without the note, an agent reads stock for every
+    card listed, and writes one that is not there.
+    """
+    rain = how_to_build(load_catalogue().ideas["rain_in_the_next_two_hours_graph"])
+
+    assert rain["stock"] is True
+    assert rain["hacs_cards"] == ["neerslag-card", "apexcharts-card"]
+    assert rain["hacs_note"].startswith(
+        "neerslag-card, apexcharts-card are from HACS, not Home Assistant's own."
+    )
+    assert "from_hacs" not in rain
+
+
+@pytest.mark.parametrize(
+    ("cards", "expected"),
+    [
+        (["tile", "entity-filter", "history graph card"], []),
+        (["auto-entities", "tile", "card-mod"], ["auto-entities", "card-mod"]),
+        (
+            ["mushroom-template-card", "state-switch"],
+            ["mushroom-template-card", "state-switch"],
+        ),
+    ],
+)
+def test_hacs_cards(cards: list[str], expected: list[str]) -> None:
+    """Test custom cards are told from Home Assistant's own by their type."""
+    assert hacs_cards(cards) == expected
 
 
 def test_the_build_refuses_what_it_does_not_know() -> None:

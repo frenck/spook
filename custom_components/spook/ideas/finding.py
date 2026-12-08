@@ -1032,25 +1032,52 @@ class HouseLook:
         return match
 
 
+# Custom cards without -card in their name. Home Assistant's own card types
+# never end in -card, so that suffix tells the rest apart.
+_HACS_CARDS_UNSUFFIXED: Final = frozenset({"auto-entities", "card-mod", "state-switch"})
+
+
+def hacs_cards(cards: Iterable[str]) -> list[str]:
+    """Return the cards of a list that come from HACS, by their type name."""
+    return [
+        card
+        for card in cards
+        if card.endswith("-card") or card in _HACS_CARDS_UNSUFFIXED
+    ]
+
+
 def how_to_build(idea: CatalogueIdea) -> dict[str, Any]:
     """Return how to build an idea today, for an answer.
 
     Honest about HACS: what needs a custom card says so, and that nobody
     showed it with Home Assistant's own. `stock` is only there when the
-    research said either way.
+    research said either way. A way with Home Assistant's own cards can
+    still name a custom card as the other way: those are said too, or an
+    agent takes stock for every card listed.
     """
     built: dict[str, Any] = {"how_to_build": idea.how_to_build}
     if idea.cards:
         built["cards"] = list(idea.cards)
-    if idea.custom is None:
-        return built
 
-    built["stock"] = not idea.custom
     if idea.custom:
+        built["stock"] = False
         built["from_hacs"] = list(idea.custom)
         built["hacs_note"] = (
             f"Built with {', '.join(idea.custom)} from HACS. Nobody in the "
             "research showed it with Home Assistant alone: say so, and ask the "
             "person before installing anything."
+        )
+        return built
+
+    if idea.custom is not None:
+        built["stock"] = True
+    if custom_cards := hacs_cards(idea.cards):
+        built["hacs_cards"] = custom_cards
+        built["hacs_note"] = (
+            f"{', '.join(custom_cards)} {'is' if len(custom_cards) == 1 else 'are'} "
+            "from HACS, not Home Assistant's own. Build it with Home "
+            "Assistant's own cards where how_to_build gives that way; if the "
+            "person wants the HACS card, say so, and ask before installing "
+            "anything."
         )
     return built

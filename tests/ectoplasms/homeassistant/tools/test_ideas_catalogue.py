@@ -538,3 +538,9 @@ async def test_a_dashboard_idea_in_full(
     hacs = await call(_START, hass_admin_user, idea="wall_tablet_without_sidebar")
     assert hacs.data["from_hacs"] == ["NemesisRE/kiosk-mode"]
     assert "ask before installing" in hacs.data["next"]
+
+    # Stock, with a custom card named as the other way: said, and asked.
+    rain = await call(_START, hass_admin_user, idea="rain_in_the_next_two_hours_graph")
+    assert rain.data["stock"] is True
+    assert rain.data["hacs_cards"] == ["neerslag-card", "apexcharts-card"]
+    assert "ask before installing" in rain.data["next"]

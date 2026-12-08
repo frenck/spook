@@ -1767,7 +1767,7 @@ one_sentence_everything:
     and a final 'and'. Show it in a heading card or as the first markdown card of
     the view. Labels can define which devices count.
   cards:
-  - '{''type'': ''markdown'', ''purpose'': ''the summary sentence''}'
+  - markdown
   custom: []
   aliases:
   - House summary in one sentence card
@@ -2816,8 +2816,7 @@ wall_tablet_health_popup:
     A subview or popup with tiles for battery, plugged in, storage, memory, a brightness
     slider tile feature and the screen switch.
   cards:
-  - '{''type'': ''tile'', ''purpose'': ''battery, plugged in, storage, memory''}'
-  - '{''type'': ''tile'', ''purpose'': ''screen brightness with a slider feature''}'
+  - tile
   custom: []
   aliases:
   - Control the wall tablet itself
@@ -2906,14 +2905,10 @@ wall_tablet_status_sidebar:
     with features. The footer is a section of small tiles with tap actions that
     open more-info or a subview.'
   cards:
-  - '{''type'': ''markdown'', ''purpose'': ''time, date and the what-is-on sentence''}'
-  - '{''type'': ''weather-forecast'', ''purpose'': ''feels like temperature and
-    rain''}'
-  - '{''type'': ''tile'', ''purpose'': ''room lights and devices with features''}'
-  - '{''type'': ''conditional'', ''purpose'': ''mailbox, vacuum and laundry only
-    when relevant''}'
-  - '{''type'': ''tile'', ''purpose'': ''footer buttons for NAS, router, updates,
-    vacuum, tablet, history''}'
+  - markdown
+  - weather-forecast
+  - tile
+  - conditional
   custom:
   - custom-cards/button-card
   - thomasloven/lovelace-layout-card

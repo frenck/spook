@@ -335,9 +335,9 @@ now_playing_card_lists_only:
     player, or 'recently added' after a pause timeout. Each player gets a media-control
     or tile card wrapped in a visibility condition on that select.
   cards:
-  - '{''type'': ''media-control'', ''purpose'': ''active player''}'
-  - '{''type'': ''entities'', ''purpose'': ''recently added fallback''}'
-  - '{''type'': ''tile'', ''purpose'': ''the select to pick a player by hand''}'
+  - media-control
+  - entities
+  - tile
   custom: []
   aliases:
   - Media card follows whatever is playing

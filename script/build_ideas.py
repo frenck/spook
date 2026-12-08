@@ -623,7 +623,12 @@ def read_line(data: dict[str, Any], where: str) -> dict[str, Any]:
         message = f"{where}: no room {', '.join(unknown)}; the rooms are {ROOMS}"
         raise ResearchError(message)
 
-    data["cards"] = [str(card).strip() for card in data.get("cards") or []]
+    # A card can come as a mapping with its type and what it is for: the
+    # type is the card, the rest is for the sketch.
+    data["cards"] = [
+        str(card["type"] if isinstance(card, dict) else card).strip()
+        for card in data.get("cards") or []
+    ]
     if (custom := data.get("custom")) is not None:
         data["custom"] = [_repository(str(given), where) for given in custom]
 
