@@ -15,7 +15,6 @@ import importlib.util
 import inspect
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
 from types import FunctionType, ModuleType
@@ -129,48 +128,82 @@ def _mirror(source: Path, version: Path, copies: dict[Path, str | None]) -> None
             (target / entry.name).symlink_to(entry)
 
 
-# Where the readers go once Spook's modules sit in packages.
-PACKAGED = {
-    "template_reading": "templates.reading",
-    "template_doubt": "templates.doubt",
-    "dashboard_extraction": "dashboards.extraction",
-    "usage_finding": "usage.finding",
+# Each reader's module, flat and in its package.
+FLAT_AND_PACKAGED = {
+    "custom_components.spook.template_reading": "custom_components.spook.templates.reading",
+    "custom_components.spook.template_doubt": "custom_components.spook.templates.doubt",
+    "custom_components.spook.dashboard_extraction": (
+        "custom_components.spook.dashboards.extraction"
+    ),
+    "custom_components.spook.usage_finding": "custom_components.spook.usage.finding",
 }
-IMPORT_OF_A_READER = re.compile(rf"\b(from \.+)({'|'.join(PACKAGED)})\b")
 
 
-def _packaged(folder: Path) -> Path:
-    """Return a version of Spook with the readers in the packages they move to.
+def _other_layout(folder: Path) -> Path:
+    """Return a version of Spook with the readers laid out the other way.
 
-    With the imports `script/move_modules.py` makes: the readers one level
-    deeper, and everything that imports one by its new name.
+    In their packages while this checkout has them flat, flat once it has
+    them in packages. Moved by `script/move_modules.py`, the way the pull
+    requests that move them do. Every module is a copy, so every folder
+    that holds one is made, not linked: nothing is written in this
+    checkout.
     """
+    other_name = FLAT_AND_PACKAGED | {
+        packaged: flat for flat, packaged in FLAT_AND_PACKAGED.items()
+    }
+    moves = {module.__name__: other_name[module.__name__] for module in COMPARED}
+
     spook = ROOT / "custom_components" / "spook"
     copies: dict[Path, str | None] = {
-        Path(module.__file__ or ""): None for module in COMPARED
+        path: path.read_text(encoding="utf-8")
+        for path in spook.rglob("*.py")
+        if "__pycache__" not in path.parts
     }
-    for path in spook.rglob("*.py"):
-        text = path.read_text(encoding="utf-8")
-        if path not in copies and IMPORT_OF_A_READER.search(text):
-            copies[path] = IMPORT_OF_A_READER.sub(_new_name, text)
+    for old, new in moves.items():
+        # Left out where it was, not linked from this checkout.
+        source = ROOT.joinpath(*old.split(".")).with_suffix(".py")
+        destination = ROOT.joinpath(*new.split(".")).with_suffix(".py")
+        copies[destination], copies[source] = copies[source], None
+        copies.setdefault(destination.parent / "__init__.py", '"""A package."""\n')
     _mirror(spook, folder, copies)
 
-    for module in COMPARED:
-        text = Path(module.__file__ or "").read_text(encoding="utf-8")
-        text = re.sub(r"\bfrom \.(?=\w)", "from ..", text)
-        text = IMPORT_OF_A_READER.sub(_new_name, text)
+    for path, text in copies.items():
+        written = folder / path.relative_to(ROOT)
+        if written.exists() or text is None:
+            continue
+        written.parent.mkdir(parents=True, exist_ok=True)
+        assert written.parent.resolve().is_relative_to(folder.resolve())
+        written.write_text(text, encoding="utf-8")
 
-        package, _, name = PACKAGED[module.__name__.rpartition(".")[2]].partition(".")
-        moved = folder / "custom_components" / "spook" / package
-        moved.mkdir(exist_ok=True)
-        (moved / "__init__.py").write_text('"""A package."""\n', encoding="utf-8")
-        (moved / f"{name}.py").write_text(text, encoding="utf-8")
+    mover = _move_modules()
+    mover.ROOT = folder
+    mover.MOVES = moves
+    mover.FOLDERS = {}
+    # Its own copies, not what git knows of this checkout.
+    # pylint: disable-next=protected-access
+    mover._tracked_files = lambda: [  # noqa: SLF001
+        folder / path.relative_to(ROOT)
+        for path, text in copies.items()
+        if text is not None
+    ]
+    _, problems = mover.rewrite()
+    assert problems == []
     return folder
 
 
-def _new_name(match: re.Match[str]) -> str:
-    """Return an import of a reader by its name in a package."""
-    return match.group(1) + PACKAGED[match.group(2)]
+def _move_modules() -> ModuleType:
+    """Return a copy of `script/move_modules.py` of its own, to point elsewhere."""
+    name = "move_modules_for_a_version"
+    spec = importlib.util.spec_from_file_location(
+        name, ROOT / "script" / "move_modules.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    # Its dataclasses look themselves up there while they are made.
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def _script() -> ModuleType:
@@ -605,10 +638,11 @@ def test_readers_in_packages_compare_with_flat_ones(
     Spook's modules move from one flat folder into packages, and the base
     and the head of a pull request can sit on either side of that move.
     """
-    packaged = _packaged(tmp_path / "packaged")
-    assert not (packaged / "custom_components/spook/template_reading.py").exists()
+    other = _other_layout(tmp_path / "other")
+    for module in COMPARED:
+        assert not (other / Path(module.__file__ or "").relative_to(ROOT)).exists()
 
-    for base, head in ((ROOT, packaged), (packaged, ROOT)):
+    for base, head in ((ROOT, other), (other, ROOT)):
         ended, said = compare(base, head, "--corpus", corpus)
 
         assert ended == 0, said

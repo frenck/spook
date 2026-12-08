@@ -168,8 +168,24 @@ def _baseline(kind: str) -> set[str]:
 
 
 def _root_entries() -> set[str]:
-    """Return the names in Spook's root, without what Python leaves there."""
-    return {path.name for path in SPOOK.iterdir() if path.name != "__pycache__"}
+    """Return the names in Spook's root, without what Python leaves there.
+
+    Git leaves a folder that moved behind when Python's ignored
+    `__pycache__` is in it. With nothing else in it, it is not there.
+    """
+    return {
+        path.name
+        for path in SPOOK.iterdir()
+        if path.name != "__pycache__" and not (path.is_dir() and _only_caches_in(path))
+    }
+
+
+def _only_caches_in(folder: Path) -> bool:
+    """Return if a folder holds nothing but what Python leaves behind."""
+    return all(
+        "__pycache__" in path.relative_to(folder).parts or path.is_dir()
+        for path in folder.rglob("*")
+    )
 
 
 def _misplaced_root_entries() -> set[str]:
