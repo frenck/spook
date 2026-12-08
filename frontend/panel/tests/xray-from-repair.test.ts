@@ -77,6 +77,13 @@ describe("where Show in X-ray leads", () => {
       ),
     ).toBe(home);
     expect(xrayPathFor(KEY, repair({ areas: [null] }))).toBe(home);
+    // A device and a floor: the device page would drop the floor.
+    expect(
+      xrayPathFor(
+        KEY,
+        repair({ devices: ["lamp"], areas: ["hallway"], floors: ["attic"] }),
+      ),
+    ).toBe(home);
     // Two devices are not one device page.
     expect(
       xrayPathFor(KEY, repair({ devices: ["a", "b"], areas: ["hallway"] })),

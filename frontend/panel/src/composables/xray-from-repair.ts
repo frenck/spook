@@ -34,7 +34,7 @@ const PLACE_OWNER = /^(automation|script)\.[a-z0-9_]+$/u;
  *
  * - An automation or a script: its own page, even when Problems placed the
  *   repair nowhere. What it names that is gone is said there.
- * - One device: that device, under Problems.
+ * - One device, and no floor: that device, under Problems.
  * - One room: that room, under Problems.
  * - More rooms, or a floor: the whole home under Problems, repairs only.
  */
@@ -52,7 +52,12 @@ export const xrayPathFor = (
   // A part with no room is not a second room: one device still opens it.
   const [device] = repair.devices;
   const rooms = repair.areas.filter((area) => area !== null);
-  if (device && repair.devices.length === 1 && rooms.length <= 1) {
+  if (
+    device &&
+    repair.devices.length === 1 &&
+    rooms.length <= 1 &&
+    repair.floors.length === 0
+  ) {
     return `/xray/device/${encodeURIComponent(device)}?lens=problems&${from}`;
   }
 
