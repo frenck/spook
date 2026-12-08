@@ -59,6 +59,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..const import LOGGER
 from ..llm_tools.base import async_on_put_away
+from ..references.entity_filtering import async_filter_known_device_ids
 from ..repairs import INSPECTION_YIELD_INTERVAL
 from ..usage.finding import (
     UNSURE_CALLS_WORKED_OUT,
@@ -1450,10 +1451,11 @@ def async_gone_named(
 
     By the value as the configuration writes it, the way a repair lists it.
     An entity Home Assistant has no entry and no state for, the same as
-    `known` of the place's entities. A device not in the device registry.
-    An area, floor or label that no ID, name or alias finds. A script it
-    calls that is gone, as the entity it was, the same as `known` of its
-    calls. One value gone as more than one kind is in here once per kind.
+    `known` of the place's entities. A device the way the repairs about
+    unknown devices judge one. An area, floor or label that no ID, name or
+    alias finds. A script it calls that is gone, as the entity it was, the
+    same as `known` of its calls. One value gone as more than one kind is
+    in here once per kind.
     """
     gone: set[tuple[str, str]] = {
         ("entity", entity_id)
@@ -1466,11 +1468,14 @@ def async_gone_named(
     }
     gone.update(("entity", script_id) for script_id in calls_gone)
 
-    device_registry = dr.async_get(hass)
+    # The way the repairs about unknown devices judge one: the ID a device
+    # was split from still works, and a value not shaped like a device ID,
+    # like an RFLink address, is no device of Home Assistant at all.
     gone.update(
         ("device", device_id)
-        for device_id in place.named.get("device", ())
-        if device_registry.async_get(device_id) is None
+        for device_id in async_filter_known_device_ids(
+            hass, device_ids=set(place.named.get("device", ()))
+        )
     )
 
     for kind, entries in _async_way_registries(hass).items():

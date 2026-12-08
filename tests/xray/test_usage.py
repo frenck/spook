@@ -68,6 +68,7 @@ from custom_components.spook.xray.usage import (
     async_ways_in,
     async_single_points,
 )
+from tests.device_registry_helpers import OLD_DEVICE_ID, split_device
 from tests.xray.xray_usage_home import async_set_up_home
 
 if TYPE_CHECKING:
@@ -2633,3 +2634,31 @@ async def test_reach_matches_an_area_id_exactly_and_a_name_normalized(
     )
 
     assert reach["gone_named"] == [{"kind": "area", "id": "KITCHEN", "roles": ["does"]}]
+
+
+async def test_reach_judges_a_gone_device_the_way_the_repair_does(
+    hass: HomeAssistant,
+) -> None:
+    """Test a split device ID and a value that is no device ID are not gone.
+
+    The ID a device was split from still works, so it is there. An RFLink
+    address in `device_id` is no device of Home Assistant at all. Only an ID
+    shaped like a device's that nothing knows is gone.
+    """
+    split_device(hass, dr.async_get(hass))
+    hass.states.async_set("sensor.gone_trigger", "1")
+    gone = "fedcba9876543210fedcba9876543210"
+
+    reach = await _reach_of(
+        hass,
+        [
+            {"action": "light.turn_on", "target": {"device_id": OLD_DEVICE_ID}},
+            {
+                "action": "rflink.send_command",
+                "data": {"device_id": "newkaku_0000c6c2_1", "command": "on"},
+            },
+            {"action": "light.turn_on", "target": {"device_id": gone}},
+        ],
+    )
+
+    assert reach["gone_named"] == [{"kind": "device", "id": gone, "roles": ["does"]}]
