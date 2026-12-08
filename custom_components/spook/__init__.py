@@ -36,6 +36,7 @@ from .ectoplasms.lovelace.dashboards import (
 )
 from .ectoplasms.media_player.fading import async_setup_volume_fades
 from .ectoplasms.scene.snapshots import async_setup_scene_snapshots
+from .energy_dashboard.home_batteries import async_setup_home_batteries
 from .frontend.browser_tab import (
     async_remove_browser_tab_icons,
     async_setup_browser_tab,
@@ -265,6 +266,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # long as Spook is loaded. Before the repairs: the one about assistants
     # without Spook's tools only speaks once it finds the API registered.
     await async_setup_llm_api(hass, entry)
+
+    # The home batteries of the energy dashboard, never a low battery.
+    # Before happiness and X-ray, which judge batteries from their first look.
+    entry.async_on_unload(await async_setup_home_batteries(hass))
 
     # Who you gonna call? SpookRepairManager!
     repairs = SpookRepairManager(hass)

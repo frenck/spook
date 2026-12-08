@@ -48,6 +48,7 @@ from custom_components.spook.xray.problems import (
     read_things,
 )
 from custom_components.spook.xray.unreachable import UNKNOWN, Unreachable
+from tests.home_battery_helpers import async_make_home_battery
 from tests.xray.xray_problems_house import EXPECTED, ProblemsHouse, by_name
 
 if TYPE_CHECKING:
@@ -837,6 +838,40 @@ async def test_a_rechargeable_device_runs_on_a_battery(
     assert found["devices"][phone.id]["on_battery"] is True
     assert found["devices"][phone.id]["low"] is None
     assert found["devices"][house.devices["Door"]]["on_battery"] is False
+
+
+async def test_a_home_battery_is_no_problem(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test the battery of the energy dashboard at 5 percent wants no look.
+
+    It is run down on purpose. The remote at 5 percent still does.
+    """
+    entry = MockConfigEntry(domain="inverter")
+    entry.add_to_hass(hass)
+    home_battery = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("inverter", "home_battery")},
+        name="Home battery",
+    )
+    dr.async_get(hass).async_update_device(home_battery.id, area_id="hall")
+    level = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "inverter",
+        "home_battery_level",
+        config_entry=entry,
+        device_id=home_battery.id,
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    hass.states.async_set(level.entity_id, "5")
+    await async_make_home_battery(hass, home_battery.id)
+    await hass.async_block_till_done()
+
+    found = await _problems(hass)
+
+    assert home_battery.id not in found["devices"]
+    assert found["devices"][house.devices["Remote"]]["mark"] == MARK_LOW
 
 
 async def test_a_mark_and_its_reason_are_read_at_once(

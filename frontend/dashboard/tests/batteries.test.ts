@@ -122,6 +122,51 @@ describe("which batteries need attention", () => {
   });
 });
 
+describe("home batteries", () => {
+  it("leaves out a home battery of the energy dashboard, by its device", () => {
+    expect(
+      keys(
+        {
+          states: [
+            level("sensor.home_battery", "5"),
+            level("sensor.door", "5"),
+          ],
+          entities: [
+            { entity_id: "sensor.home_battery", device_id: "inverter" },
+            { entity_id: "sensor.door", device_id: "door" },
+          ],
+          devices: [{ id: "inverter" }, { id: "door" }],
+        },
+        { homeBatteries: new Set(["inverter", "sensor.inverter_energy"]) },
+      ),
+    ).toEqual(["door"]);
+  });
+
+  it("still shows one that went silent: that is no low battery", () => {
+    const silentSince = new Date(NOW - SILENT_AFTER).toISOString();
+    expect(
+      rows(
+        { states: [level("sensor.home_battery", "unavailable", silentSince)] },
+        { homeBatteries: new Set(["sensor.home_battery"]) },
+      ).map((row) => row.silentSince),
+    ).toEqual([silentSince]);
+  });
+
+  it("leaves out one without a device, by its entity", () => {
+    expect(
+      keys(
+        {
+          states: [
+            level("sensor.home_battery", "5"),
+            level("sensor.door", "5"),
+          ],
+        },
+        { homeBatteries: new Set(["sensor.home_battery"]) },
+      ),
+    ).toEqual(["sensor.door"]);
+  });
+});
+
 describe("one row per device", () => {
   const device = { id: "lock", name: "Lock", name_by_user: "Front door" };
 

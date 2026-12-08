@@ -21,6 +21,7 @@ import {
   batteryColour,
   batteryIcon,
   type BatteryRow,
+  type HomeBatteries,
 } from "./batteries/batteries";
 import { batteryLevel, checkThreshold } from "./batteries/format";
 import { watchSpookLowBatteryLevel } from "./batteries/level";
@@ -61,6 +62,8 @@ class SpookBatteriesBadge extends LitElement {
   @state() private _labelStatus: LabelStatus = "waiting";
 
   @state() private _lowBatteryLevel = DEFAULT_THRESHOLD;
+
+  @state() private _homeBatteries?: HomeBatteries;
 
   @state() private _levelStatus: LabelStatus = "waiting";
 
@@ -271,9 +274,10 @@ class SpookBatteriesBadge extends LitElement {
     });
     this._stopWatchingLevel = watchSpookLowBatteryLevel(
       this.hass,
-      (level, status) => {
+      (level, status, homeBatteries) => {
         this._lowBatteryLevel = level;
         this._levelStatus = status;
+        this._homeBatteries = homeBatteries;
       },
     );
   }
@@ -323,6 +327,7 @@ class SpookBatteriesBadge extends LitElement {
     return this._reader.rows(this.hass, {
       labelId: this._labelId,
       threshold: this._config?.threshold ?? this._lowBatteryLevel,
+      homeBatteries: this._homeBatteries,
       now: Date.now(),
     });
   }

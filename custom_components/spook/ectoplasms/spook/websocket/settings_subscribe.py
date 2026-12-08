@@ -18,6 +18,10 @@ from ....base.settings import (
 )
 from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 from ....const import DOMAIN
+from ....energy_dashboard.home_batteries import (
+    SIGNAL_HOME_BATTERIES_CHANGED,
+    async_home_batteries,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -64,6 +68,19 @@ def async_describe_settings(hass: HomeAssistant) -> dict[str, Any]:
     }
 
 
+@callback
+def async_settings_event(hass: HomeAssistant) -> dict[str, Any]:
+    """Return every setting, so one event on its own is the full picture.
+
+    With the home batteries of the energy dashboard: no setting, but what
+    the level a battery is low at never applies to.
+    """
+    return {
+        "settings": async_describe_settings(hass),
+        "home_batteries": async_home_batteries(hass),
+    }
+
+
 class _SettingsSubscription:
     """One frontend following Spook's settings, over one connection."""
 
@@ -85,6 +102,9 @@ class _SettingsSubscription:
         self._stops = [
             async_dispatcher_connect(
                 self._hass, SIGNAL_SETTINGS_CHANGED, self._async_send
+            ),
+            async_dispatcher_connect(
+                self._hass, SIGNAL_HOME_BATTERIES_CHANGED, self._async_send
             ),
             _async_end_with_spook(self._hass, entry, self._async_spook_went),
         ]
@@ -109,11 +129,9 @@ class _SettingsSubscription:
 
     @callback
     def _async_send(self) -> None:
-        """Send every setting, so one event on its own is the full picture."""
+        """Send every setting, and the home batteries."""
         self._connection.send_message(
-            websocket_api.event_message(
-                self._msg_id, {"settings": async_describe_settings(self._hass)}
-            )
+            websocket_api.event_message(self._msg_id, async_settings_event(self._hass))
         )
 
 
@@ -138,9 +156,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     ) -> None:
         """Send the settings, and again whenever one changes.
 
-        An event holds `settings`, all of them. When Spook unloads, a last
-        event holds `not_loaded` and the subscription ends: subscribe again
-        once it is back.
+        An event holds `settings`, all of them, and `home_batteries`: the
+        devices and entities of the energy dashboard's batteries, never low.
+        When Spook unloads, a last event holds `not_loaded` and the
+        subscription ends: subscribe again once it is back.
         """
         if not (entries := hass.config_entries.async_loaded_entries(DOMAIN)):
             # Called in the moment Spook sets up or goes.

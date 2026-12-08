@@ -7981,7 +7981,7 @@
         },
         "low_batteries": {
           "name": "Low batteries",
-          "description": "A device that says its battery is low. A device that does not say so itself is low at 20 percent or lower. A share of all battery devices. Phones, vacuums, lawn mowers and what charges itself are left out."
+          "description": "A device that says its battery is low. A device that does not say so itself is low at 20 percent or lower. A share of all battery devices. Phones, vacuums, lawn mowers, what charges itself and the home batteries of the energy dashboard are left out."
         },
         "home_assistant_age": {
           "name": "Home Assistant's age",
@@ -8188,7 +8188,7 @@
         "title": "Batteries",
         "level": {
           "name": "Low at",
-          "description": "A battery at or under this percentage is low. My happiness goes by it, and so do my batteries card and badge, unless one says its own."
+          "description": "A battery at or under this percentage is low. My happiness goes by it, and so do my batteries card and badge, unless one says its own. A home battery of the energy dashboard is never low: it runs down on purpose."
         }
       },
       "happiness": {

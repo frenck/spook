@@ -2,8 +2,9 @@
  * `spook/settings/subscribe`: follows Spook's own settings. Open to
  * everybody: a card on a dashboard reads them for whoever looks at it.
  *
- * Every event holds every setting. When Spook unloads, a last event says
- * so, and the subscription ends: subscribe again once it is back.
+ * Every event holds every setting, and the home batteries of the energy
+ * dashboard. When Spook unloads, a last event says so, and the
+ * subscription ends: subscribe again once it is back.
  */
 import type { HomeAssistant } from "../hass";
 
@@ -79,9 +80,22 @@ export interface SpookSettings
 /** Spook's own settings that are text. */
 export type SpookTextSetting = keyof SpookTextSettings;
 
+/**
+ * The home batteries of the energy dashboard. Run down on purpose, so never
+ * low, whatever the level a battery is low at.
+ */
+export interface SpookHomeBatteries {
+  /** The devices of what the energy dashboard's batteries name. */
+  devices: string[];
+  /** What they name, for a battery entity without a device. */
+  entities: string[];
+}
+
 /** An event with every setting. */
 export interface SpookSettingsEvent {
   settings: SpookSettings;
+  /** Missing from a Spook from before it sent them. */
+  home_batteries?: SpookHomeBatteries;
 }
 
 /** The last event, when Spook unloads. */

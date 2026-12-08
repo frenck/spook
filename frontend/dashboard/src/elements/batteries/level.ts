@@ -1,10 +1,13 @@
 /**
  * The level a battery counts as low at, as Spook has it set, followed once
- * per page.
+ * per page. With the home batteries of the energy dashboard, which are
+ * never low.
  *
  * Set on the Settings page of Spook's panel, and read by Spook's happiness
  * too, so the card and Spook agree on what is low. A card with its own
- * `threshold` goes by that instead.
+ * `threshold` goes by that instead. A home battery is never low, threshold
+ * or not: Spook says which those are, so the card does not work it out
+ * again.
  *
  * Followed with `spook/settings/subscribe`. Asked again when Spook comes
  * back after a reload, and after a reconnect. Every card and badge on the
@@ -15,13 +18,30 @@ import { isNotLoaded } from "@spook/shared/websocket/command";
 import {
   isSettingsNotLoaded,
   subscribeSpookSettings,
+  type SpookHomeBatteries,
 } from "@spook/shared/websocket/settings-subscribe";
-import { DEFAULT_THRESHOLD } from "./batteries";
+import { DEFAULT_THRESHOLD, type HomeBatteries } from "./batteries";
 import { LINGER, RETRY_AFTER, type LabelStatus } from "./label";
 
 type Connection = HomeAssistant["connection"];
 
-type Listener = (level: number, status: LabelStatus) => void;
+type Listener = (
+  level: number,
+  status: LabelStatus,
+  homeBatteries: HomeBatteries,
+) => void;
+
+const NO_HOME_BATTERIES: HomeBatteries = new Set();
+
+const homeBatteriesOf = (
+  homeBatteries: SpookHomeBatteries | undefined,
+): HomeBatteries =>
+  homeBatteries
+    ? new Set([...homeBatteries.devices, ...homeBatteries.entities])
+    : NO_HOME_BATTERIES;
+
+const sameSet = (first: HomeBatteries, second: HomeBatteries): boolean =>
+  first.size === second.size && [...first].every((key) => second.has(key));
 
 // What Home Assistant answers while Spook has not registered its commands
 // yet, like right after Home Assistant started.
@@ -34,6 +54,8 @@ class SharedLevel {
   private _level = DEFAULT_THRESHOLD;
 
   private _status: LabelStatus = "waiting";
+
+  private _homeBatteries = NO_HOME_BATTERIES;
 
   private readonly _listeners = new Set<Listener>();
 
@@ -64,7 +86,7 @@ class SharedLevel {
     this._lingerTimer = undefined;
 
     this._listeners.add(listener);
-    listener(this._level, this._status);
+    listener(this._level, this._status, this._homeBatteries);
   }
 
   public remove(listener: Listener): void {
@@ -94,7 +116,11 @@ class SharedLevel {
         return;
       }
 
-      this._publish(event.settings.low_battery_level, "known");
+      this._publish(
+        event.settings.low_battery_level,
+        "known",
+        homeBatteriesOf(event.home_batteries),
+      );
     }).catch((error: unknown) => {
       if (generation !== this._generation) {
         return undefined;
@@ -109,7 +135,7 @@ class SharedLevel {
       // Asking does not work at all. Shown with Home Assistant's own 20,
       // then: a card that says something beats an empty one hidden.
       console.error("Spook could not tell its low battery level", error);
-      this._publish(DEFAULT_THRESHOLD, "known");
+      this._publish(DEFAULT_THRESHOLD, "known", NO_HOME_BATTERIES);
       return undefined;
     });
   };
@@ -129,15 +155,24 @@ class SharedLevel {
       });
   }
 
-  private _publish(level: number, status: LabelStatus): void {
-    if (level === this._level && status === this._status) {
+  private _publish(
+    level: number,
+    status: LabelStatus,
+    homeBatteries: HomeBatteries,
+  ): void {
+    if (
+      level === this._level &&
+      status === this._status &&
+      sameSet(homeBatteries, this._homeBatteries)
+    ) {
       return;
     }
 
     this._level = level;
     this._status = status;
+    this._homeBatteries = homeBatteries;
     for (const listener of this._listeners) {
-      listener(level, status);
+      listener(level, status, homeBatteries);
     }
   }
 
@@ -154,8 +189,8 @@ class SharedLevel {
 const shared = new WeakMap<Connection, SharedLevel>();
 
 /**
- * Calls back with the level a battery counts as low at, right away and
- * whenever it changes. Returns what stops it.
+ * Calls back with the level a battery counts as low at, and the home
+ * batteries, right away and whenever either changes. Returns what stops it.
  */
 export const watchSpookLowBatteryLevel = (
   hass: HomeAssistant,

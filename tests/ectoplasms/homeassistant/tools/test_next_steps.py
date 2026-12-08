@@ -20,7 +20,13 @@ import voluptuous as vol
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import entity_registry as er, issue_registry as ir, llm
+from homeassistant.const import PERCENTAGE
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+    llm,
+)
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ui_helpers import tools as helper_tools
@@ -35,6 +41,7 @@ from custom_components.spook.writing.migration_checking import MigrationCheck
 from custom_components.spook.llm_tools.base import DATA_TOOLS, async_get_spook_tools
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import offered
+from tests.home_battery_helpers import async_make_home_battery
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -895,6 +902,40 @@ async def test_batteries_count_devices_not_names(
         "Devices with a battery at or below 20%: Door sensor, Door sensor, "
         "sensor.remote_battery_1"
     )
+
+
+async def test_a_home_battery_is_no_step(
+    call: CallTool, hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the battery of the energy dashboard at 5 percent asks for nothing.
+
+    It is run down on purpose. A remote at 5 percent next to it does.
+    """
+    entry = MockConfigEntry(domain="inverter")
+    entry.add_to_hass(hass)
+
+    def battery(name: str) -> str:
+        device = dr.async_get(hass).async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("inverter", name)}, name=name
+        )
+        level = er.async_get(hass).async_get_or_create(
+            "sensor",
+            "inverter",
+            name,
+            device_id=device.id,
+            original_device_class="battery",
+            unit_of_measurement=PERCENTAGE,
+        )
+        hass.states.async_set(level.entity_id, "5")
+        return device.id
+
+    battery("Remote")
+    await async_make_home_battery(hass, battery("Home battery"))
+
+    result = await call(_NAME, hass_admin_user, group="maintain")
+
+    (step,) = _steps(result)
+    assert step["fact"] == "Devices with a battery at or below 20%: Remote"
 
 
 async def test_batteries_without_a_reading_are_said(

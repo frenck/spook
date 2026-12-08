@@ -36,6 +36,7 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.house.integration_diagnostics import MAX_CHARACTERS
 from custom_components.spook.base.settings import DEFAULT_LOW_BATTERY_LEVEL
 import pytest
+from tests.home_battery_helpers import async_make_home_battery
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -327,6 +328,27 @@ async def test_health_lists_low_batteries_lowest_first(
         says_low,
         nearly_empty,
     ]
+
+
+async def test_health_never_calls_a_home_battery_low(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the battery of the energy dashboard at 5 percent is no low battery.
+
+    It is run down on purpose. A remote at 5 percent next to it is low.
+    """
+    entry = _entry(hass, "inverter")
+    remote = _battery(hass, entry, "remote", "sensor", "5")
+    home_battery = er.async_get(hass).async_get(
+        _battery(hass, entry, "home_battery", "sensor", "5")
+    )
+    assert home_battery is not None
+    assert home_battery.device_id is not None
+    await async_make_home_battery(hass, home_battery.device_id)
+
+    result = await _call(hass, "spook__health", hass_admin_user, section="batteries")
+
+    assert [row["entity_id"] for row in result.data["batteries"]["items"]] == [remote]
 
 
 async def test_health_of_a_healthy_house_says_why_it_is_empty(

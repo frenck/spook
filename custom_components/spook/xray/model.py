@@ -50,6 +50,7 @@ from homeassistant.util.hass_dict import HassKey
 from ..base.core_compat import async_get_child_devices, async_get_device_entries
 from ..base.settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from ..const import LOGGER
+from ..energy_dashboard.home_batteries import SIGNAL_HOME_BATTERIES_CHANGED
 from ..happiness.sources.batteries import async_battery_devices, async_battery_is_low
 from ..llm_tools.base import async_on_put_away
 from ..search.word_search import KeptIndex
@@ -271,7 +272,8 @@ class Model:  # pylint: disable=too-many-instance-attributes
     #: The entities in an area while their device is not, or that have none.
     loose_in: dict[str, tuple[str, ...]] = field(default_factory=dict)
     #: The battery entities of each device with a battery that does not
-    #: charge itself, the way Spook's happiness reads them.
+    #: charge itself and is no home battery, the way Spook's happiness reads
+    #: them.
     batteries: dict[str, BatteryDevice] = field(default_factory=dict)
     #: The entities of all of those, to hear a battery change by.
     battery_entities: frozenset[str] = frozenset()
@@ -664,8 +666,10 @@ def async_device_battery_low(
     """Return whether a device's battery is low right now, at Spook's level.
 
     Read the way Spook's happiness and its batteries card read it: one that
-    charges itself, like a phone, is never low, and a device that says low
-    on its own is. One that cannot say right now is not low.
+    charges itself, like a phone, is never low, nor is a home battery of the
+    energy dashboard, and a device that says low on its own is. One that
+    cannot say right now is not low. Its level still shows, see
+    `async_device_battery`.
     """
     if (battery := model.batteries.get(device.id)) is None:
         return False
@@ -1481,7 +1485,8 @@ class Xray(KeptIndex[Model]):
         """Follow what matters to the model, and to the states it shows.
 
         The registries, for the model. The states and Spook's battery level,
-        for a device becoming reachable or not and a battery running low.
+        for a device becoming reachable or not and a battery running low. The
+        home batteries of the energy dashboard, which are never low.
         The repairs, for what wants a look.
         And since when a device is not reachable, once that is known, and
         the real links of a device, once they changed.
@@ -1492,6 +1497,11 @@ class Xray(KeptIndex[Model]):
             bus.async_listen(EVENT_STATE_CHANGED, self._async_state_changed),
             async_dispatcher_connect(
                 self.hass, SIGNAL_SETTINGS_CHANGED, self._async_settings_changed
+            ),
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_HOME_BATTERIES_CHANGED,
+                self._async_home_batteries_changed,
             ),
             async_dispatcher_connect(
                 self.hass,
@@ -1610,6 +1620,15 @@ class Xray(KeptIndex[Model]):
         self._low_at = low_at
         if (model := self._index) is not None:
             self._async_tick_about(CHANGED_STATES, model.devices_in)
+
+    @callback
+    def _async_home_batteries_changed(self) -> None:
+        """Read again, and tick for every area: a home battery is never low.
+
+        The model holds which batteries are judged, so it goes out of date.
+        """
+        areas = () if (model := self._index) is None else model.devices_in
+        self._async_note(CHANGED_STATES, areas)
 
     @callback
     def _async_unreachable_noted(self, device_ids: list[str]) -> None:
