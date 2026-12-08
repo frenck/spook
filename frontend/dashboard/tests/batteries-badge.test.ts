@@ -196,6 +196,29 @@ describe("the count", () => {
 
     expect(element.hidden).toBe(false);
   });
+
+  it("leaves out a home battery, also with a threshold of its own", async () => {
+    const { hass } = batteriesHass({
+      states: [level("sensor.home_battery", "5")],
+      entities: [{ entity_id: "sensor.home_battery", device_id: "inverter" }],
+      devices: [{ id: "inverter", name: "Home battery" }],
+      homeBatteries: { devices: ["inverter"], entities: [] },
+    });
+    const element = await show(hass, { threshold: 50 });
+
+    expect(element.hidden).toBe(true);
+  });
+
+  it("waits for Spook with a threshold of its own too", async () => {
+    const { hass } = batteriesHass({ states: [level("sensor.door", "5")] });
+    hass.connection.subscribeMessage = vi.fn(
+      () => new Promise(() => {}),
+    ) as HomeAssistant["connection"]["subscribeMessage"];
+    const element = await show(hass, { threshold: 50 });
+
+    expect(element.hidden).toBe(true);
+  });
+
   it("goes by the level set in Spook's panel, and follows it", async () => {
     const { hass, setLowBatteryLevel } = batteriesHass({
       states: [level("sensor.door", "25")],

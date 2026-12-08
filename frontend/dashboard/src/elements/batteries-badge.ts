@@ -318,8 +318,7 @@ class SpookBatteriesBadge extends LitElement {
    */
   private _rows(): BatteryRow[] {
     const known =
-      this._labelStatus === "known" &&
-      (this._config?.threshold !== undefined || this._levelStatus === "known");
+      this._labelStatus === "known" && this._levelStatus === "known";
     if (!this.hass || !known) {
       return [];
     }

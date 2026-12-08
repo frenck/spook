@@ -340,13 +340,14 @@ describe("Spook's low battery level", () => {
     expect(element.hidden).toBe(true);
   });
 
-  it("does not wait for the level with a threshold of its own", async () => {
+  it("waits with a threshold of its own too: the home batteries come along", async () => {
     const { hass } = batteriesHass(home);
     hass.connection.subscribeMessage = vi.fn(
       () => new Promise(() => {}),
     ) as HomeAssistant["connection"]["subscribeMessage"];
+    const element = await show(hass, { threshold: 30 });
 
-    expect(names(await show(hass, { threshold: 30 }))).toEqual(["sensor.door"]);
+    expect(element.hidden).toBe(true);
   });
 
   it("goes by 20 when Spook cannot tell at all", async () => {

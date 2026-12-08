@@ -362,13 +362,11 @@ class SpookBatteriesCard extends LitElement {
   /**
    * Whether Spook said which label is its own, and where a battery is low.
    * Before that, a row could be left out, or come in, a moment later. A
-   * card with its own threshold does not wait for the level.
+   * card with its own threshold waits too: the home batteries, never low,
+   * come with the level.
    */
   private _known(): boolean {
-    return (
-      this._labelStatus === "known" &&
-      (this._config?.threshold !== undefined || this._levelStatus === "known")
-    );
+    return this._labelStatus === "known" && this._levelStatus === "known";
   }
 
   /**
