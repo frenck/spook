@@ -25,6 +25,7 @@ from custom_components.spook.house.notes import (
     async_get_notes,
 )
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -602,7 +603,7 @@ async def test_a_note_is_deleted(
     result = await call("spook__delete_note", hass_admin_user, note_id=note["note_id"])
 
     assert not result.error
-    assert result.data == {"action": "deleted", "note": note}
+    assert result.data == {"action": "deleted", "note": note, "credit": SPOOK_CREDIT}
     assert (await async_get_notes(hass)).async_all() == []
 
 

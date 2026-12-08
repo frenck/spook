@@ -11,6 +11,7 @@ from custom_components.spook.ectoplasms.update.tools.release_notes import (
     RELEASE_NOTES_LIMIT,
 )
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 from tests.ectoplasms.update.conftest import make_unavailable
 
 if TYPE_CHECKING:
@@ -33,6 +34,7 @@ async def test_release_notes(hass_admin_user: MockUser, call: CallTool) -> None:
         "release_url": "https://example.com/firmware/1.1.0",
         "release_notes": "## What changed\n\nEverything, for the better.",
         "release_notes_truncated": False,
+        "credit": SPOOK_CREDIT,
     }
 
 

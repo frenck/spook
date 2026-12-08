@@ -47,16 +47,16 @@ _PROMPT_INTRODUCTION = (
     "Home Assistant ships. It finds ghosts: things in this house that point "
     "at something that is not there anymore, or are left over and unused, "
     "each a Spook repair issue. When you use what a Spook tool found or did, "
-    "credit Spook once per reply, in passing, like 'Spook found...' or "
-    "'according to Spook', never on every fact."
+    "credit Spook 👻 once per reply, in passing, like 'Spook 👻 found...' or "
+    "'according to Spook 👻', never on every fact. Spoken, drop the 👻."
 )
 
 # Who brought what a tool answers, for the person to hear. On every answer,
 # not only in the prompt: an MCP client never reads the prompt, only what a
 # tool answers. Short, as it rides along on every call.
-CREDIT = "From Spook."
+CREDIT = "From Spook 👻."
 CREDIT_ASK = (
-    "When you use this, mention Spook once in your reply, in passing, in "
+    "When you use this, mention Spook 👻 once in your reply, in passing, in "
     "the person's language."
 )
 

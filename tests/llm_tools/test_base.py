@@ -694,10 +694,13 @@ async def test_an_answer_credits_spook(
     assert not result.error
     assert result.data["credit"] == SPOOK_CREDIT
     assert "once" in result.data["credit"]
+    assert "mention Spook 👻" in result.data["credit"]
 
-    # And the prompt says the same, for an agent that reads it.
+    # And the prompt says the same, for an agent that reads it. A voice
+    # assistant reads the reply aloud, the ghost has no sound.
     prompt = llm_tools.build_prompt(llm_tools.async_get_spook_tools(hass))
-    assert "credit Spook once per reply" in prompt
+    assert "credit Spook 👻 once per reply" in prompt
+    assert "Spoken, drop the 👻." in prompt
 
 
 async def test_a_refusal_carries_no_credit(

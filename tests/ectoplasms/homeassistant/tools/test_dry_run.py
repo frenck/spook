@@ -10,6 +10,7 @@ from pytest_homeassistant.common import async_mock_service
 from homeassistant.setup import async_setup_component
 
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -86,6 +87,7 @@ async def test_dry_run_a_saved_automation(
         ],
         "ends": "finished",
         "changes_nothing": False,
+        "credit": SPOOK_CREDIT,
     }
     assert not evening
 
@@ -112,6 +114,7 @@ async def test_dry_run_a_script_and_a_draft(
         "at": "sequence/0",
         "stop": "Nothing to do",
         "changes_nothing": True,
+        "credit": SPOOK_CREDIT,
     }
     assert not evening
 

@@ -266,7 +266,7 @@ async def test_kinds_entity_and_limit_narrow_it_down(
     )
 
     assert not result.error
-    assert set(result.data) == {"device", "triggers", "hint"}
+    assert set(result.data) == {"device", "triggers", "hint", "credit"}
     triggers = result.data["triggers"]
     assert len(triggers["items"]) == 1
     assert triggers["items"][0]["entity"] == _SWITCH

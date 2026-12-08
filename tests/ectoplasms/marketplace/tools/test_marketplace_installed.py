@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from homeassistant.components.marketplace.enums import RepositoryCategory
 
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -64,6 +65,7 @@ async def test_installed(hass_admin_user: MockUser, call: CallTool) -> None:
                 "restart_required": False,
             },
         ],
+        "credit": SPOOK_CREDIT,
     }
 
 

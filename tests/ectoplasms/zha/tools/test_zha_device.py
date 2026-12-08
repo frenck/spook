@@ -10,6 +10,7 @@ import zigpy.zdo.types as zdo_t
 
 from homeassistant.helpers import device_registry as dr
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 from custom_components.spook.ectoplasms.zha.devices import resolved_from
 
@@ -105,6 +106,7 @@ async def test_a_router_with_its_neighbours_and_routes(
                 "status": "active",
             },
         ],
+        "credit": SPOOK_CREDIT,
     }
     # A router has no parent to work out.
     assert "parent" not in data

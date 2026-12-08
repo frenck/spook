@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 from custom_components.spook.ectoplasms.esphome import builder
 
@@ -163,6 +164,7 @@ async def test_one_device_in_depth(
             "deployed_version": "2026.11.2",
             "components": ["api", "sensor", "wifi"],
         },
+        "credit": SPOOK_CREDIT,
     }
 
     assert configuration["path"] == str((esphome_folder / "kitchen.yaml").resolve())
@@ -200,7 +202,8 @@ async def test_the_list_of_every_device(
                 "esphome_version": "2026.11.2",
                 "update_available": False,
             }
-        ]
+        ],
+        "credit": SPOOK_CREDIT,
     }
 
 

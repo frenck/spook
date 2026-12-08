@@ -13,6 +13,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.helpers import device_registry as dr
 import pytest
+from tests.tool_helpers import SPOOK_CREDIT
 
 from ..conftest import (
     BRIDGE,
@@ -130,6 +131,7 @@ async def test_a_node_in_depth(
             "spook__matter_interview when its entities or values look wrong, "
             "or after a firmware update."
         ),
+        "credit": SPOOK_CREDIT,
     }
     assert server.commands(APICommand.GET_ICD_STATE) == [{"node_id": LIGHT}]
 
