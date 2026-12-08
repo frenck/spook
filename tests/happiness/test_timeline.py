@@ -451,7 +451,8 @@ def test_every_model_version_has_its_line() -> None:
     documentation = (
         root / "documentation/content/02.features/03.happiness.md"
     ).read_text(encoding="utf-8")
-    table = documentation.split("### Model versions", 1)[1].split("\n## ", 1)[0]
+    table = re.split(r"(?m)^#{2,3} Model versions$", documentation, maxsplit=1)[1]
+    table = table.split("\n## ", 1)[0]
     rows = re.findall(r"^\|\s*(\d+)\s*\|\s*(.+?)\s*\|$", table, re.MULTILINE)
 
     versions = [str(version) for version in range(1, MODEL_VERSION + 1)]
