@@ -82,12 +82,19 @@ const reading = computed(() =>
 // device, area, floor or label has no row in the reading at all.
 const goneBy = computed(() => {
   const gone = fromRepair.value?.gone;
+  const kinds = fromRepair.value?.gone_kinds ?? {};
   if (!reach.value || !gone) {
     return undefined;
   }
   const counts: Partial<Record<XrayReachRole, number>> = {};
   for (const named of reach.value.gone_named) {
     if (!gone.includes(named.id)) {
+      continue;
+    }
+    // The kind the repair says, when it says one: `shed` gone as an area
+    // is not the label `shed` gone as well.
+    const kind = kinds[named.id];
+    if (kind && kind !== named.kind) {
       continue;
     }
     for (const role of named.roles) {
@@ -214,6 +221,14 @@ watch(
     <template v-if="problem">
       <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
         <XrayFromRepair :repair="fromRepair" />
+      </div>
+      <div v-else-if="fromRepairUnread" class="px-4 pt-4 sm:px-6">
+        <XrayReadFailed
+          :text="t('xray.from_repair.failed')"
+          :retrying="fromRepairRetrying"
+          data-xray-from-repair-problem
+          @retry="fromRepairRetry"
+        />
       </div>
       <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
     </template>

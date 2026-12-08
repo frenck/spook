@@ -32,6 +32,7 @@ import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayProblemsLegend from "./XrayProblemsLegend.vue";
 import XrayProblemsRoomSide from "./XrayProblemsRoomSide.vue";
+import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoomPicture from "./XrayRoomPicture.vue";
 import XrayRoomSide from "./XrayRoomSide.vue";
 
@@ -72,7 +73,12 @@ const problems = computed(() => look?.problems.value ?? undefined);
 // Opened from a repair: which one, read from the room's own answer. A room
 // gone since, or one whose answer failed, cannot say it: then the whole
 // home does, so the way back stays.
-const { repair: fromRepair } = useFromRepair(
+const {
+  repair: fromRepair,
+  failed: fromRepairUnread,
+  retrying: fromRepairRetrying,
+  retry: fromRepairRetry,
+} = useFromRepair(
   problems,
   () =>
     look !== undefined &&
@@ -216,6 +222,14 @@ const openDevices = (event: MouseEvent) => {
       <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
         <XrayFromRepair :repair="fromRepair" />
       </div>
+      <div v-else-if="fromRepairUnread" class="px-4 pt-4 sm:px-6">
+        <XrayReadFailed
+          :text="t('xray.from_repair.failed')"
+          :retrying="fromRepairRetrying"
+          data-xray-from-repair-problem
+          @retry="fromRepairRetry"
+        />
+      </div>
       <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
     </template>
 
@@ -236,6 +250,14 @@ const openDevices = (event: MouseEvent) => {
     >
       <!-- Gone since the repair led here: the way back to it stays. -->
       <XrayFromRepair v-if="fromRepair" :repair="fromRepair" class="mb-4" />
+      <XrayReadFailed
+        v-else-if="fromRepairUnread"
+        class="mb-4 text-left"
+        :text="t('xray.from_repair.failed')"
+        :retrying="fromRepairRetrying"
+        data-xray-from-repair-problem
+        @retry="fromRepairRetry"
+      />
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
       <h2 class="font-display text-lg font-bold text-highlighted">
         {{ t("xray.room.missing.title") }}

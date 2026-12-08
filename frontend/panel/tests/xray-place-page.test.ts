@@ -691,6 +691,24 @@ describe("one automation or script opened from a repair", () => {
     expect(count("then")).toBe("2");
   });
 
+  it("counts a gone area only as the area, not the label of the same ID", async () => {
+    const fake = withGone({
+      alsoGone: [{ kind: "label", id: "shed", roles: ["checks"] }],
+    });
+    const repair = fake.state.xrayProblems.repairs[KEY]!;
+    repair.gone = ["light.gone", "shed"];
+    repair.gone_kinds = { "light.gone": "entity", shed: "area" };
+    const { wrapper } = await mountPanel(fake.hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    const part = (name: string) =>
+      wrapper.find(
+        `[data-xray-place-part="${name}"] [data-xray-place-part-gone]`,
+      );
+    expect(part("then").attributes("data-xray-place-part-gone")).toBe("1");
+    expect(part("and_if").exists()).toBe(false);
+  });
+
   it("counts what is gone by its ID, not by the name it shows", async () => {
     const fake = withGone();
     // Home Assistant still holds a state for it, with a name of its own.

@@ -1474,15 +1474,15 @@ def async_gone_named(
     )
 
     for kind, entries in _async_way_registries(hass).items():
-        there = {
-            name
-            for entry in entries
-            for name in (_way_id(kind, entry), *normalized_names_of(entry))
-        }
+        # The ID exactly, a name or alias normalized: the way the ways find
+        # one. A normalized value never matches an ID, or `KITCHEN` would
+        # find the kitchen renamed to Cuisine, while no way does.
+        ids = {_way_id(kind, entry) for entry in entries}
+        names = {name for entry in entries for name in normalized_names_of(entry)}
         gone.update(
             (kind, value)
             for value in place.named.get(kind, ())
-            if value not in there and normalize_name(value) not in there
+            if value not in ids and normalize_name(value) not in names
         )
 
     return [

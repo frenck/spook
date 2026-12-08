@@ -2608,3 +2608,28 @@ async def test_reach_with_nothing_gone_has_an_empty_list(hass: HomeAssistant) ->
     reach = await _reach_of(hass, [{"action": "light.turn_on", "target": {}}])
 
     assert reach["gone_named"] == []
+
+
+async def test_reach_matches_an_area_id_exactly_and_a_name_normalized(
+    hass: HomeAssistant,
+) -> None:
+    """Test a value that only normalizes to an ID is gone.
+
+    The kitchen renamed to Cuisine keeps its ID `kitchen`: `KITCHEN` is no
+    ID and no name of it, so no way finds it and it is gone. `CUISINE` is
+    its name, normalized, so it is there.
+    """
+    area_registry = ar.async_get(hass)
+    kitchen = area_registry.async_create("Kitchen")
+    area_registry.async_update(kitchen.id, name="Cuisine")
+    hass.states.async_set("sensor.gone_trigger", "1")
+
+    reach = await _reach_of(
+        hass,
+        [
+            {"action": "light.turn_on", "target": {"area_id": "KITCHEN"}},
+            {"action": "light.turn_on", "target": {"area_id": "CUISINE"}},
+        ],
+    )
+
+    assert reach["gone_named"] == [{"kind": "area", "id": "KITCHEN", "roles": ["does"]}]

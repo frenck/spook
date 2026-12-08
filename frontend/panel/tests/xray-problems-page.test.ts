@@ -737,6 +737,46 @@ describe("a page opened from a repair", () => {
     ).toContain(`/repairs/findings?repair=${FROM_HALL}`);
   });
 
+  it("offers to try again when a room is gone since and the whole home cannot be read", async () => {
+    const fake = home(WITH_GONE);
+    const faked = fake.callWS.getMockImplementation()!;
+    let homeRefused = true;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      if (
+        message.type === "spook/xray/area" ||
+        (message.type === "spook/xray/problems" && "area_id" in message)
+      ) {
+        throw { code: "not_found", message: "There is no area." };
+      }
+      if (message.type === "spook/xray/problems" && homeRefused) {
+        throw { code: "unknown_error", message: "Nope" };
+      }
+      return faked(message);
+    }) as typeof faked);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/area/torn_down?lens=problems&repair=${FROM_HALL}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(true);
+    const failed = wrapper.find("[data-xray-from-repair-problem]");
+    expect(failed.exists()).toBe(true);
+
+    homeRefused = false;
+    await failed.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-from-repair-problem]").exists()).toBe(
+      false,
+    );
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${FROM_HALL}`);
+  });
+
   it("lets the bar go once the repair is closed, and keeps the page", async () => {
     const fake = home(WITH_GONE);
     const { wrapper } = await mountPanel(
