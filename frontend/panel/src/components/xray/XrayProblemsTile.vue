@@ -63,7 +63,12 @@ const label = computed(() =>
       : []),
     ...(allFine.value
       ? [t("xray.look.tile.all_fine")]
-      : items.value.map((item) => `${item.name}: ${item.reason}.`)),
+      : items.value.map((item) =>
+          // The pin on the repair it came from, said in words.
+          item.key === props.cameFrom
+            ? `${item.name}: ${item.reason}. ${t("xray.from_repair.this_one")}.`
+            : `${item.name}: ${item.reason}.`,
+        )),
   ].join(" "),
 );
 </script>

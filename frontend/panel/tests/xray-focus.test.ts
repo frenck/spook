@@ -3138,6 +3138,25 @@ describe("the page of a device under Problems", () => {
     expect(problemAsks(fake)).toHaveLength(1);
   });
 
+  it("says a failed repair read under Problems when the device has no row of its own", async () => {
+    const fake = withLook();
+    fake.state.xray = {
+      ...fake.state.xray,
+      devices: fake.state.xray.devices.filter(
+        (device) => device.id !== "climate",
+      ),
+    };
+    fake.state.refuseXrayProblems = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/device/climate?lens=problems&repair=${REPAIR}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-focus-look-problem]").exists()).toBe(false);
+    expect(wrapper.findAll("[data-xray-from-repair-problem]")).toHaveLength(1);
+  });
+
   it("keeps the repair and the way back to it when the device is not there", async () => {
     const fake = withLook();
     const faked = fake.callWS.getMockImplementation()!;

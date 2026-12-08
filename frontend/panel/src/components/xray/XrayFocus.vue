@@ -111,14 +111,6 @@ const look = useXrayProblemsWhile(
     typeof route.query[FROM_REPAIR] === "string",
 );
 const { key: fromKey, repair: fromRepair } = useFromRepair(look.problems);
-// Outside Problems the device's own look is not shown, so a failed read
-// would only take the repair bar away without a word: say it there.
-const fromRepairUnread = computed(
-  () =>
-    fromKey.value !== null &&
-    deviceLens.value !== "problems" &&
-    look.problem.value === "failed",
-);
 const usesHere = computed(
   () => asked.value === "device" && deviceLens.value === "who_uses",
 );
@@ -140,6 +132,16 @@ const lookAt = computed(() => {
   }
   return { leader: row.twin_of ?? row.id };
 });
+
+// Where the device's own look is not shown, outside Problems or without a
+// row of its own, a failed read would only take the repair bar away without
+// a word: say it there.
+const fromRepairUnread = computed(
+  () =>
+    fromKey.value !== null &&
+    (deviceLens.value !== "problems" || !lookAt.value) &&
+    look.problem.value === "failed",
+);
 
 // What measures power and energy, in every lens: its power has a block of
 // its own. Without an answer that block is not there; the rest of the page

@@ -566,6 +566,17 @@ describe("a page opened from a repair", () => {
     ).toEqual(["repair"]);
   });
 
+  it("says which repair it came from to a screen reader too", async () => {
+    const { hass } = home(WITH_GONE);
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray?lens=problems&view=picture&repair=${FROM_HALL}`,
+    );
+
+    const label = tile(wrapper, "hallway").attributes("aria-label")!;
+    expect(label.match(/xray\.from_repair\.this_one/gu)).toHaveLength(1);
+  });
+
   it("keeps a drag or a wheel on the repair bar off the picture", async () => {
     const { hass } = home(WITH_GONE);
     const { wrapper } = await mountPanel(
