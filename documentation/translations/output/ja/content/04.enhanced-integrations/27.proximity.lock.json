@@ -32,8 +32,8 @@
     },
     {
       "id": "repairs",
-      "hash": "b477facb1295d231",
-      "source": "05c90f868ca864e8",
+      "hash": "060c3aa370421e79",
+      "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -41,18 +41,19 @@
         "Configure": "設定",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "integration": "統合",
         "person": "人",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
         "zone": "ゾーン"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-zone",
-      "hash": "4b7fc09ac8eedb74",
-      "source": "f2b9fbecf351bbd6",
+      "hash": "431bdbd61a762ba9",
+      "source": "80a0d4e0d2e48b9d",
       "glossary": {
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
@@ -64,12 +65,12 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "2c8d763bfc4206b6",
-      "source": "95b9a33733722561",
+      "hash": "fb3d2da31a484b20",
+      "source": "cc48870815918541",
       "glossary": {
         "Configure": "設定",
         "device": "デバイス",
@@ -82,12 +83,12 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "df3a0d7b12020ddb",
-      "source": "7119b5998e893afa",
+      "hash": "26a6d21555edd7c4",
+      "source": "2940c021c6035d3d",
       "glossary": {
         "Configure": "設定",
         "entity": "エンティティ",
@@ -99,7 +100,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     }
   ]
 }

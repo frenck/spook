@@ -41,9 +41,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "b08f345aee9a6e13",
-      "source": "467415d9f19d6eaa",
+      "hash": "82261ff587134080",
+      "source": "cdc2943e40a8c1dc",
       "glossary": {
+        "Remove this helper": "このヘルパーを削除する",
+        "Let me fix it myself": "自分で直す",
+        "Keep it, stop telling me": "残しておく、もう知らせないで",
         "Helpers": "ヘルパー",
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -57,7 +60,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-08"
     }
   ]
 }
