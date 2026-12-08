@@ -15,6 +15,7 @@ import {
   isSettingsNotLoaded,
   subscribeSpookSettings,
 } from "@spook/shared/websocket/settings-subscribe";
+import { watchCodeEditors } from "./code-editor";
 import { openBrowserDashboard } from "./browser-dashboard";
 import { registerIconSets, type IconSetDefinition } from "./icon-loader";
 import { registerAll, type SpookElementDefinition } from "./registration";
@@ -65,3 +66,6 @@ import("./browser-tab")
   .catch(() => {
     // Not loaded, nothing followed: the tab stays Home Assistant's own.
   });
+
+// SPIKE: Spook in Home Assistant's code editor. See `code-editor.ts`.
+watchCodeEditors();
