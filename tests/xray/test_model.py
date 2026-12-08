@@ -1575,6 +1575,36 @@ async def test_a_battery_changing_ticks_where_its_device_is(
     assert ticks == [(["states"], {kitchen.id})]
 
 
+async def test_a_home_battery_level_still_ticks(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a home battery's level changing ticks: it is never low, and shows."""
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    inverter = _device(hass, "zha", "inverter")
+    dr.async_get(hass).async_update_device(inverter.id, area_id=kitchen.id)
+    battery = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "zha",
+        "battery",
+        device_id=inverter.id,
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    hass.states.async_set(battery.entity_id, "40")
+    await async_make_home_battery(hass, inverter.id)
+    xray = async_get_xray(hass)
+    await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    hass.states.async_set(battery.entity_id, "15")
+    await _pass(hass, freezer)
+
+    assert ticks == [(["states"], {kitchen.id})]
+
+
 async def test_a_new_battery_level_ticks_everywhere(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

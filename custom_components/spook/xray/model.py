@@ -50,7 +50,10 @@ from homeassistant.util.hass_dict import HassKey
 from ..base.core_compat import async_get_child_devices, async_get_device_entries
 from ..base.settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from ..const import LOGGER
-from ..energy_dashboard.home_batteries import SIGNAL_HOME_BATTERIES_CHANGED
+from ..energy_dashboard.home_batteries import (
+    SIGNAL_HOME_BATTERIES_CHANGED,
+    async_home_battery_devices,
+)
 from ..happiness.sources.batteries import async_battery_devices, async_battery_is_low
 from ..llm_tools.base import async_on_put_away
 from ..search.word_search import KeptIndex
@@ -275,7 +278,8 @@ class Model:  # pylint: disable=too-many-instance-attributes
     #: charge itself and is no home battery, the way Spook's happiness reads
     #: them.
     batteries: dict[str, BatteryDevice] = field(default_factory=dict)
-    #: The entities of all of those, to hear a battery change by.
+    #: The entities of all of those, and the levels of the home batteries, to
+    #: hear a battery change by.
     battery_entities: frozenset[str] = frozenset()
 
 
@@ -595,6 +599,7 @@ def async_read_model(  # pylint: disable=too-many-locals
         in_area[device.area_id].append(device)
 
     batteries = async_battery_devices(hass)
+    home_batteries = async_home_battery_devices(hass)
     return Model(
         floors=floors,
         areas=areas,
@@ -610,7 +615,13 @@ def async_read_model(  # pylint: disable=too-many-locals
             entity_id
             for battery in batteries.values()
             for entity_id in (*battery.low_sensors, *battery.level_sensors)
-        ),
+        )
+        # A home battery is never low, and its level still shows.
+        | {
+            entity.entity_id
+            for entity in entities.values()
+            if entity.battery and entity.device_id in home_batteries
+        },
     )
 
 

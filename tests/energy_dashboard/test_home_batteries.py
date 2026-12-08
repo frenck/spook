@@ -13,6 +13,7 @@ from homeassistant.components.energy.data import (
     ENERGY_SOURCE_SCHEMA,
     async_get_manager,
 )
+from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant.common import MockConfigEntry
@@ -194,3 +195,73 @@ async def test_stopping_forgets_them(hass: HomeAssistant) -> None:
     )
     await hass.async_block_till_done()
     assert async_home_battery_devices(hass) == frozenset()
+
+
+async def test_a_meter_that_moves_or_comes_later_is_followed(
+    hass: HomeAssistant,
+) -> None:
+    """Test the devices follow the entity registry, not only the energy settings.
+
+    A meter named before it is registered counts once it is, and one moved to
+    another device takes the home battery along.
+    """
+    first = _device(hass, "first")
+    second = _device(hass, "second")
+    meter = "sensor.inverter_first_meter"
+    hass.config.components.add("energy")
+    await (await async_get_manager(hass)).async_update(
+        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
+    )
+    stop = await async_setup_home_batteries(hass)
+    assert async_home_battery_devices(hass) == frozenset()
+
+    heard: list[frozenset[str]] = []
+    async_dispatcher_connect(
+        hass,
+        SIGNAL_HOME_BATTERIES_CHANGED,
+        lambda: heard.append(async_home_battery_devices(hass)),
+    )
+
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "sensor",
+        "inverter",
+        "first-meter",
+        device_id=first,
+        suggested_object_id="inverter_first_meter",
+    )
+    await hass.async_block_till_done()
+
+    registry.async_update_entity(meter, device_id=second)
+    await hass.async_block_till_done()
+
+    # Somebody else's entity changing is not heard.
+    _meter(hass, first)
+    await hass.async_block_till_done()
+
+    assert heard == [{first}, {second}]
+    stop()
+
+
+async def test_energy_loading_after_spook_is_read(hass: HomeAssistant) -> None:
+    """Test home batteries are read once the energy integration loads later."""
+    device_id = _device(hass, "inverter")
+    meter = _meter(hass, device_id)
+    stop = await async_setup_home_batteries(hass)
+    assert async_home_battery_devices(hass) == frozenset()
+
+    manager = await async_get_manager(hass)
+    await manager.async_update(
+        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
+    )
+    hass.config.components.add("energy")
+    hass.bus.async_fire(EVENT_COMPONENT_LOADED, {"component": "energy"})
+    await hass.async_block_till_done()
+
+    assert async_home_battery_devices(hass) == {device_id}
+
+    # And followed from then on.
+    await manager.async_update({"energy_sources": []})
+    await hass.async_block_till_done()
+    assert async_home_battery_devices(hass) == frozenset()
+    stop()
