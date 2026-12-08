@@ -128,14 +128,14 @@ def _mirror(source: Path, version: Path, copies: dict[Path, str | None]) -> None
             (target / entry.name).symlink_to(entry)
 
 
-# Each reader's module, flat and in its package.
+# Each reader's module, flat and in its package. Named within Spook only:
+# `script/move_modules.py rewrite` turns a whole old name into the new one,
+# and this map has to keep both.
 FLAT_AND_PACKAGED = {
-    "custom_components.spook.template_reading": "custom_components.spook.templates.reading",
-    "custom_components.spook.template_doubt": "custom_components.spook.templates.doubt",
-    "custom_components.spook.dashboard_extraction": (
-        "custom_components.spook.dashboards.extraction"
-    ),
-    "custom_components.spook.usage_finding": "custom_components.spook.usage.finding",
+    "template_reading": "templates.reading",
+    "template_doubt": "templates.doubt",
+    "dashboard_extraction": "dashboards.extraction",
+    "usage_finding": "usage.finding",
 }
 
 
@@ -148,8 +148,11 @@ def _other_layout(folder: Path) -> Path:
     that holds one is made, not linked: nothing is written in this
     checkout.
     """
-    other_name = FLAT_AND_PACKAGED | {
-        packaged: flat for flat, packaged in FLAT_AND_PACKAGED.items()
+    spook_name = "custom_components.spook"
+    other_name = {
+        f"{spook_name}.{one}": f"{spook_name}.{other}"
+        for flat, packaged in FLAT_AND_PACKAGED.items()
+        for one, other in ((flat, packaged), (packaged, flat))
     }
     moves = {module.__name__: other_name[module.__name__] for module in COMPARED}
 
