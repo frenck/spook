@@ -7595,6 +7595,7 @@
     "badges_card": {
       "empty": "No badge shows right now. Outside the editor, the card is gone until one does.",
       "no_helpers": "This version of Home Assistant cannot make badges for a card. Update Home Assistant to use the badges card.",
+      "load_failed": "Spook could not load what makes the badges. Reload the page to try again.",
       "editor": {
         "badges": {
           "name": "Badges",

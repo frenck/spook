@@ -833,6 +833,11 @@ async def test_no_entity_id_in_a_core_card_entity_field_is_reported(
             "image": "/local/x.png",
             "elements": [{"type": "state-label", "entity": "light.Kitchen-Lamp"}],
         },
+        {"type": "custom:spook-badges-card", "badges": ["sensor.outside.temperature"]},
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [{"type": "entity", "entity": "sensor.inside temperature"}],
+        },
         {
             "type": "vertical-stack",
             "cards": [
@@ -851,6 +856,8 @@ async def test_no_entity_id_in_a_core_card_entity_field_is_reported(
         "logbook target",
         "heading badge",
         "picture element",
+        "badges card, an entity ID on its own",
+        "badges card, an entity badge",
         "nested card",
     ],
 )

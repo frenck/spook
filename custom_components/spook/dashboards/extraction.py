@@ -366,6 +366,10 @@ _BADGES_WITH_ENTITIES = frozenset({"entity-filter"})
 _ENTITY_BADGE = "entity"
 
 # The view types. Anything else handed over on its own is a card.
+# Spook's own badges card holds badges written the way a view writes them,
+# and hands them to the frontend as they are.
+_SPOOK_BADGES_CARD = "custom:spook-badges-card"
+
 _VIEW_TYPES = frozenset({"masonry", "panel", "sections", "sidebar"})
 
 
@@ -469,6 +473,10 @@ def _check_elements(elements: Any, found: set[str]) -> None:
 def _check_card(card: Any, found: set[str]) -> None:
     """Collect what a core card, and the cards in it, name that is no entity ID."""
     if not isinstance(card, dict) or not isinstance(card_type := card.get("type"), str):
+        return
+
+    if card_type == _SPOOK_BADGES_CARD:
+        _check_badges(card.get("badges"), found)
         return
 
     # Nor what a custom card holds: a stack of its own may hand its cards to

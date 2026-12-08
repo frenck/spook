@@ -56,7 +56,12 @@ interface Slot {
   /** What its visibility conditions say. `visible` without any. */
   conditions: ConditionEvaluation;
   subscription?: VisibilitySubscription;
+  /** Stops listening to the element, once it is dropped or replaced. */
+  listening: AbortController;
 }
+
+/** Why the card cannot make badges, and says so instead. */
+type Problem = "no_helpers" | "load_failed";
 
 /** One field of the editor form, as much of it as Spook reads. */
 interface FormField {
@@ -70,11 +75,26 @@ let latestHass: HomeAssistant | undefined;
 // Said once a page, not once a badge.
 let warnedAboutConditions = false;
 
+// An entity ID on its own shows its name too, the way the frontend fills it
+// in for a view: `ensureBadgeConfig` in `src/data/lovelace/config/badge.ts`.
 const asBadgeConfig = (badge: BadgeConfig | string): BadgeConfig =>
-  typeof badge === "string" ? { type: "entity", entity: badge } : badge;
+  typeof badge === "string"
+    ? { type: "entity", entity: badge, show_name: true }
+    : badge;
+
+// One condition written on its own counts, like the frontend's own badges
+// take it: `dropInvalidConditions` wraps it in a list.
+const conditionsOf = (config: BadgeConfig): unknown[] => {
+  const { visibility } = config;
+  if (Array.isArray(visibility)) {
+    return visibility;
+  }
+
+  return visibility && typeof visibility === "object" ? [visibility] : [];
+};
 
 const hasConditions = (config: BadgeConfig): boolean =>
-  Array.isArray(config.visibility) && config.visibility.length > 0;
+  conditionsOf(config).length > 0;
 
 class SpookBadgesCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
@@ -89,8 +109,8 @@ class SpookBadgesCard extends LitElement {
 
   @state() private _slots?: Slot[];
 
-  /** The frontend has no card helpers that make badges. */
-  @state() private _noHelpers = false;
+  /** Why no badges can be made, if they cannot. */
+  @state() private _problem?: Problem;
 
   private _helpers?: CardHelpers;
 
@@ -207,6 +227,11 @@ class SpookBadgesCard extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
 
+    // Back on the page, a card that could not load the helpers tries again.
+    if (this._problem === "load_failed") {
+      this._problem = undefined;
+    }
+
     for (const slot of this._slots ?? []) {
       this._subscribe(slot);
     }
@@ -227,7 +252,7 @@ class SpookBadgesCard extends LitElement {
       this._loadTranslations();
     }
 
-    if (this.hass && this._config && !this._slots && !this._noHelpers) {
+    if (this.hass && this._config && !this._slots && !this._problem) {
       this._build();
     }
 
@@ -250,9 +275,9 @@ class SpookBadgesCard extends LitElement {
       return nothing;
     }
 
-    if (this._noHelpers) {
+    if (this._problem) {
       return html`<ha-card class="error">
-        <p>${localize(this.hass, "badges_card.no_helpers")}</p>
+        <p>${localize(this.hass, `badges_card.${this._problem}`)}</p>
       </ha-card>`;
     }
 
@@ -314,7 +339,7 @@ class SpookBadgesCard extends LitElement {
    * moment is a gap in the section that closes again.
    */
   private _cardShown(): boolean {
-    if (this.preview || this._noHelpers) {
+    if (this.preview || this._problem) {
       return true;
     }
 
@@ -328,7 +353,14 @@ class SpookBadgesCard extends LitElement {
 
     this._building = true;
     const generation = this._generation;
-    const helpers = this._helpers ?? (await loadHelpers());
+    let helpers: CardHelpers | undefined;
+    let failed = false;
+    try {
+      helpers = this._helpers ?? (await loadHelpers());
+    } catch (error) {
+      console.error("Spook could not load the card helpers", error);
+      failed = true;
+    }
     this._building = false;
 
     // The badges changed while the helpers loaded: that list is built next.
@@ -338,7 +370,7 @@ class SpookBadgesCard extends LitElement {
     }
 
     if (!helpers) {
-      this._noHelpers = true;
+      this._problem = failed ? "load_failed" : "no_helpers";
       return;
     }
 
@@ -353,6 +385,7 @@ class SpookBadgesCard extends LitElement {
       config,
       element: this._makeElement(config),
       conditions: "visible",
+      listening: new AbortController(),
     };
 
     if (hasConditions(config)) {
@@ -377,12 +410,20 @@ class SpookBadgesCard extends LitElement {
   private _listen(slot: Slot): void {
     const element = slot.element;
 
+    // The frontend holds on to an element of a custom badge that is not
+    // defined yet, until it is. Dropped, the card stops listening to it.
+    const signal = slot.listening.signal;
+
     // A badge that hides itself, or shows again, says so. The card draws
     // the row again, and goes when no badge is left.
-    element.addEventListener("badge-visibility-changed", (event) => {
-      event.stopPropagation();
-      this.requestUpdate();
-    });
+    element.addEventListener(
+      "badge-visibility-changed",
+      (event) => {
+        event.stopPropagation();
+        this.requestUpdate();
+      },
+      { signal },
+    );
 
     // A badge of a type that loads later, like the alert badge, becomes
     // itself once its code is in. It missed what it was handed before.
@@ -393,7 +434,7 @@ class SpookBadgesCard extends LitElement {
         this._feed(slot);
         this.requestUpdate();
       },
-      { once: true },
+      { once: true, signal },
     );
 
     // A custom badge defined after it was asked for, like one of another
@@ -402,21 +443,39 @@ class SpookBadgesCard extends LitElement {
       "ll-rebuild",
       (event) => {
         event.stopPropagation();
-        slot.element = this._makeElement(slot.config);
-        this._listen(slot);
-        this._feed(slot);
-        this.requestUpdate();
+        this._replace(slot, slot.config);
       },
-      { once: true },
+      { once: true, signal },
     );
   }
 
-  /** Hands a badge what the view would hand it. */
+  /** Puts a new element in the place of a badge, made from this config. */
+  private _replace(slot: Slot, config: BadgeConfig): void {
+    slot.listening.abort();
+    slot.listening = new AbortController();
+    slot.element = this._makeElement(config);
+    this._listen(slot);
+    this._feed(slot);
+    this.requestUpdate();
+  }
+
+  /**
+   * Hands a badge what the view would hand it. A badge that throws on it
+   * becomes an error badge, like in a view, and the others carry on.
+   */
   private _feed(slot: Slot): void {
-    if (this.hass) {
-      slot.element.hass = this.hass;
+    try {
+      if (this.hass) {
+        slot.element.hass = this.hass;
+      }
+      slot.element.preview = this.preview;
+    } catch (error) {
+      this._replace(slot, {
+        type: "error",
+        error: error instanceof Error ? error.message : String(error),
+        origConfig: slot.config,
+      });
     }
-    slot.element.preview = this.preview;
   }
 
   /**
@@ -443,13 +502,16 @@ class SpookBadgesCard extends LitElement {
           "Spook's badges card cannot read visibility conditions on this Home Assistant, so it shows those badges",
         );
       }
-      slot.conditions = "visible";
+      if (slot.conditions !== "visible") {
+        slot.conditions = "visible";
+        this.requestUpdate();
+      }
       return;
     }
 
     slot.subscription = subscribeVisibility(
       this.hass,
-      slot.config.visibility!,
+      conditionsOf(slot.config),
       (result) => {
         slot.conditions = result;
         this.requestUpdate();
@@ -473,10 +535,11 @@ class SpookBadgesCard extends LitElement {
   private _dropSlots(): void {
     for (const slot of this._slots ?? []) {
       this._unsubscribe(slot);
+      slot.listening.abort();
     }
 
     this._slots = undefined;
-    this._noHelpers = false;
+    this._problem = undefined;
     this._generation++;
   }
 

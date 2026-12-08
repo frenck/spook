@@ -264,6 +264,7 @@ describe("its badges", () => {
     expect(onPage(element)[0].config).toEqual({
       type: "entity",
       entity: "sensor.temperature",
+      show_name: true,
     });
   });
 
@@ -310,7 +311,7 @@ describe("its badges", () => {
 
     expect(made).toHaveLength(3);
     expect(onPage(element).map((badge) => badge.config)).toEqual([
-      { type: "entity", entity: "sun.sun" },
+      { type: "entity", entity: "sun.sun", show_name: true },
     ]);
   });
 
@@ -324,6 +325,39 @@ describe("its badges", () => {
     expect(made).toHaveLength(3);
     expect(onPage(element)[1]).not.toBe(late);
     expect(onPage(element)[1].config).toEqual(TWO_BADGES.badges[1]);
+  });
+
+  it("turns a badge that throws on hass into an error badge, and feeds the rest", async () => {
+    const element = await show(TWO_BADGES);
+    const [light, count] = onPage(element);
+    Object.defineProperty(light, "hass", {
+      set() {
+        throw new Error("broken badge");
+      },
+    });
+
+    const newer = fakeHass();
+    element.hass = newer;
+    await settle(element);
+
+    expect(onPage(element)[0].config).toEqual({
+      type: "error",
+      error: "broken badge",
+      origConfig: TWO_BADGES.badges[0],
+    });
+    expect(count.hass).toBe(newer);
+  });
+
+  it("stops listening to the badges it dropped", async () => {
+    const element = await show(TWO_BADGES);
+    const late = onPage(element)[1];
+
+    element.setConfig({ type: TAG, badges: ["sun.sun"] });
+    await settle(element);
+    late.dispatchEvent(new CustomEvent("ll-rebuild"));
+    await settle(element);
+
+    expect(made).toHaveLength(3);
   });
 
   it("asks the frontend for its helpers once for every card on the page", async () => {
@@ -413,6 +447,22 @@ describe("visibility conditions", () => {
       },
     ],
   };
+
+  it("takes one condition written on its own, like the view does", async () => {
+    await show({
+      badges: [
+        {
+          type: "entity",
+          entity: "light.ceiling",
+          visibility: { condition: "state", state: "on" },
+        },
+      ],
+    });
+
+    expect(subscriptions[0].conditions).toEqual([
+      { condition: "state", state: "on" },
+    ]);
+  });
 
   it("has the frontend read them, with the badge's entity", async () => {
     await show(conditional);
@@ -523,7 +573,26 @@ describe("without the card helpers", () => {
 
     const element = await show(TWO_BADGES);
 
-    expect(element.shadowRoot!.querySelector(".error")).not.toBeNull();
+    expect(element.shadowRoot!.querySelector(".error")?.textContent).toContain(
+      "badges_card.load_failed",
+    );
+    error.mockRestore();
+  });
+
+  it("tries again back on the page, after loading them failed", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    window.loadCardHelpers = vi
+      .fn<() => Promise<CardHelpers>>()
+      .mockRejectedValueOnce(new Error("chunk did not load"))
+      .mockResolvedValue(helpers());
+
+    const element = await show(TWO_BADGES);
+    element.remove();
+    document.body.append(element);
+    await settle(element);
+
+    expect(element.shadowRoot!.querySelector(".error")).toBeNull();
+    expect(onPage(element)).toHaveLength(2);
     error.mockRestore();
   });
 });

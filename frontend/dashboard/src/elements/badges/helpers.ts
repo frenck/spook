@@ -16,7 +16,8 @@ import type { HomeAssistant } from "@spook/shared/hass";
 export interface BadgeConfig {
   type?: string;
   entity?: string;
-  visibility?: unknown[];
+  /** A list of conditions, or one written on its own. */
+  visibility?: unknown;
   disabled?: boolean;
   [key: string]: unknown;
 }
@@ -58,6 +59,9 @@ let helpers: Promise<CardHelpers | undefined> | undefined;
 /**
  * The card helpers, or nothing when this frontend has none that make
  * badges. Asked once: every badges card on the page shares the answer.
+ *
+ * Rejects when loading them failed, like a chunk that did not come in.
+ * That is not kept: the next card that asks tries again.
  */
 export const loadHelpers = (): Promise<CardHelpers | undefined> => {
   // Before Home Assistant 2027.1, the dashboard panel defines it when it
@@ -66,17 +70,14 @@ export const loadHelpers = (): Promise<CardHelpers | undefined> => {
     return Promise.resolve(undefined);
   }
 
-  helpers ??= (async () => {
-    try {
-      const loaded = await window.loadCardHelpers!();
-      return typeof loaded?.createBadgeElement === "function"
-        ? loaded
-        : undefined;
-    } catch (error) {
-      console.error("Spook could not load the card helpers", error);
-      return undefined;
-    }
-  })();
+  helpers ??= window.loadCardHelpers().then(
+    (loaded) =>
+      typeof loaded?.createBadgeElement === "function" ? loaded : undefined,
+    (error: unknown) => {
+      helpers = undefined;
+      throw error;
+    },
+  );
 
   return helpers;
 };
