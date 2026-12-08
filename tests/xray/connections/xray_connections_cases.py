@@ -1,4 +1,4 @@
-"""Answer a case of `tests/xray_connections_cases.json` with the backend.
+"""Answer a case of `tests/xray/connections/xray_connections_cases.json` with the backend.
 
 Shared by `test_xray_connections.py` and `script/xray_connections_cases.py`.
 """

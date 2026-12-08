@@ -6,7 +6,7 @@
  * where; the states say how much. The same sums as the backend's, ported
  * from `custom_components/spook/xray/energy.py` (`power_in_watts`,
  * `place`, `home_flows`, `home_use`). Both read their cases from one table,
- * `tests/xray_energy_cases.json`, so the two cannot drift apart.
+ * `tests/xray/xray_energy_cases.json`, so the two cannot drift apart.
  *
  * So the page says what the energy dashboard says: each meter once, a home
  * meter as the answer, a source without a number as 0. Only where nothing

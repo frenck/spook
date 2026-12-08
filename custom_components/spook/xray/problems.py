@@ -15,7 +15,7 @@ A device is a problem exactly when Rooms marks it: the marks are read from
 the overview's own rows, the way the panel reads them (`readHome` and
 `withTwins` in `frontend/panel/src/xray.ts`). A thing seen by several
 integrations is one thing, where its leader is. So a count here is a count
-there. `tests/xray_problems_cases.json` holds both to that.
+there. `tests/xray/xray_problems_cases.json` holds both to that.
 
 A device with only some of its entities down is no problem here: Rooms does
 not mark it either. And nobody can tell a battery device that sleeps from

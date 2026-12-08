@@ -1,7 +1,7 @@
 /**
  * Rooms and Problems count the same home the same: the panel's half.
  *
- * `tests/xray_problems_cases.json` is the overview of the home in
+ * `tests/xray/xray_problems_cases.json` is the overview of the home in
  * `tests/xray/xray_problems_house.py`, the way the backend gives it. The
  * backend's Problems counts it in `tests/xray/test_problems.py`; here the
  * whole home (`readHome`) and each room (`readRoom`) count it. Both halves
@@ -29,7 +29,7 @@ interface Cases {
 
 const CASES = JSON.parse(
   readFileSync(
-    join(import.meta.dirname, "../../../tests/xray_problems_cases.json"),
+    join(import.meta.dirname, "../../../tests/xray/xray_problems_cases.json"),
     "utf8",
   ),
 ) as Cases;

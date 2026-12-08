@@ -1,6 +1,6 @@
 /**
  * What `spook/xray/connections` answers for the homes the tests build:
- * looked up in the backend's own cases, `tests/xray_connections_cases.json`.
+ * looked up in the backend's own cases, `tests/xray/connections/xray_connections_cases.json`.
  * The backend's tests answer every one of them, so a page test draws what
  * the backend says of that home.
  *
@@ -53,7 +53,10 @@ let cases: Cases | undefined;
 export const loadCases = (): Cases =>
   (cases ??= JSON.parse(
     readFileSync(
-      join(import.meta.dirname, "../../../tests/xray_connections_cases.json"),
+      join(
+        import.meta.dirname,
+        "../../../tests/xray/connections/xray_connections_cases.json",
+      ),
       "utf8",
     ),
   ));
@@ -117,7 +120,7 @@ export const recordedAnswer = (
     return structuredClone(answer);
   }
   const miss =
-    "No case of tests/xray_connections_cases.json has this home: run the " +
+    "No case of tests/xray/connections/xray_connections_cases.json has this home: run the " +
     "tests with XRAY_RECORD=<dir>, then " +
     "`uv run python script/xray_connections_cases.py fold <dir>`.";
   misses.push(miss);

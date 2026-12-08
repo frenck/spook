@@ -14,7 +14,7 @@ Only what the networks say. A device nothing is known of is not fine, and
 a way worked out from who hears whom is never one a routing table names.
 
 Ported from what the panel read itself before it asked the backend: the
-recorded cases in `tests/xray_connections_cases.json` hold it to that.
+recorded cases in `tests/xray/connections/xray_connections_cases.json` hold it to that.
 Plain functions of what they get.
 """
 

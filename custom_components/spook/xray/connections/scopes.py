@@ -9,7 +9,7 @@ floor; a room says which device, in which room. The rule of the lines is
 one: `read_lines`.
 
 Ported from what the panel cut itself before it asked the backend: the
-recorded cases in `tests/xray_connections_cases.json` hold it to that.
+recorded cases in `tests/xray/connections/xray_connections_cases.json` hold it to that.
 """
 
 from __future__ import annotations

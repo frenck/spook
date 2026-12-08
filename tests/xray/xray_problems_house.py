@@ -1,7 +1,7 @@
 """A home with every kind of problem Rooms marks, for X-ray's Problems.
 
 Shared by the tests of the backend and, through
-`tests/xray_problems_cases.json`, by the panel's: both read this very home,
+`tests/xray/xray_problems_cases.json`, by the panel's: both read this very home,
 so Rooms and Problems cannot count it apart.
 
 The ground floor has the kitchen and the hall, the first floor the attic:
