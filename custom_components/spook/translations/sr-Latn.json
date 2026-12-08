@@ -1182,7 +1182,7 @@
             "message": "URL putanja kontrolne table mora sadržati crticu između dva slova ili cifre, kao dashboard-furt_path, tako da nikada ne zauzme mesto stranice samog Home Assistanta."
         },
         "lovelace_url_path_taken": {
-            "message": "URL putanja {url_path} je već zauzeta od strane neke kontrolne table ili stranice sistema Home Assistant. Navedite drugu."
+            "message": "URL putanja {url_path} je već zauzeta od strane kontrolne table ili stranice u Home Assistant-u. Unesite drugu."
         },
         "default_code_wrong_format": {
             "message": "Šifra ne odgovara entitetu {entity_id}, koji prihvata šifru u formatu {code_format}."
@@ -1243,7 +1243,7 @@
             "title": "{automation} koristi oznake koje više ne postoje"
         },
         "automation_unknown_service_references": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u sistemu Home Assistant:\n\n{services}\n\nKorak koji poziva neku od ovih akcija ne može da je izvrši.\n\n[Uredite automatizaciju]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u Home Assistant-u:\n\n{services}\n\nKorak koji poziva neku od ovih akcija ne može da je izvrši.\n\n[Uredite automatizaciju]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{automation} poziva akcije koje više ne postoje"
         },
         "group_unknown_members": {
@@ -1311,7 +1311,7 @@
             "title": "{script} koristi oznake koje više ne postoje"
         },
         "script_unknown_service_references": {
-            "description": "[{script}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u sistemu Home Assistant:\n\n{services}\n\nKorak koji poziva neku od ovih akција ne može da je izvrši.\n\n[Uredite skriptu]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "[{script}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u Home Assistant-u:\n\n{services}\n\nKorak koji poziva neku od ovih akција ne može da je izvrši.\n\n[Uredite skriptu]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{script} poziva akcije koje više ne postoje"
         },
         "user_issue": {
@@ -1543,7 +1543,7 @@
             "title": "{script} koristi pokretače koje nisam mogao da pronađem"
         },
         "template_unknown_service_references": {
-            "description": "[{helper}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u sistemu Home Assistant:\n\n{services}\n\nŠablon ne može da pokrene ove akcije.\n\nUredite pomoćnika šablona i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "[{helper}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u Home Assistant-u:\n\n{services}\n\nŠablon ne može da pokrene ove akcije.\n\nUredite pomoćnika šablona i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{helper} poziva akcije koje više ne postoje"
         },
         "template_unknown_entity_references": {
@@ -1615,7 +1615,7 @@
             "title": "{bridge} navodi entitete koji više ne postoje"
         },
         "lovelace_unknown_service_references": {
-            "description": "[{dashboard}]({edit}) poziva akcije koje nisam mogao da pronađem u sistemu Home Assistant:\n\n{services}\n\nDugme koje poziva neku od ovih akcija ne radi ništa kada ga izaberete.\n\n[Uredite kontrolnu tablu]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "[{dashboard}]({edit}) poziva akcije koje nisam mogao da pronađem u Home Assistant-u:\n\n{services}\n\nDugme koje poziva neku od ovih akcija ne radi ništa kada ga izaberete.\n\n[Uredite kontrolnu tablu]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{dashboard} poziva akcije koje više ne postoje"
         },
         "unknown_area_sensors_temperature": {
@@ -1861,14 +1861,14 @@
             "fix_flow": {
                 "abort": {
                     "manage": "Izmenite ili zamenite datoteku u fascikli `spook/icons` vaše konfiguracije. Spook to primećuje u roku od jednog minuta i ovaj zahtev za popravku sam nestaje.",
-                    "clean_up": "Otvorite čišćenje datoteke {file} na panelu integracije Spook. Prvo ćete videti šta Spook napravi od nje. Čuvanjem se očišćena ikona postavlja na svoje mesto, a vaša datoteka se čuva pored nje kao `{file}.original`.",
+                    "clean_up": "Otvorite čišćenje datoteke {file} na Spook-ovom panelu. Prvo ćete videti šta Spook napravi od nje. Čuvanjem se očišćena ikona postavlja na njeno mesto, a vaša datoteka se čuva pored nje kao `{file}.original`.",
                     "issue_ignored": "Spook se od sada neće oglašavati povodom ove datoteke.",
                     "changed": "Ova datoteka se promenila otkako je Spook poslednji put proverio. Spook će ponovo proveriti sam i ažurirati ovaj zahtev za popravku."
                 },
                 "step": {
                     "init": {
                         "menu_options": {
-                            "clean_up": "Očistite to na panelu integracije Spook",
+                            "clean_up": "Očistite to na Spook-ovom panelu",
                             "ignore": "Zadrži, prestani da me obaveštavaš",
                             "manage": "Dozvoli mi da sam izmenim datoteku"
                         },
@@ -2324,7 +2324,7 @@
                     "name": "Trajno"
                 },
                 "domain": {
-                    "description": "Integracija čiji logo zahtev za popravku prikazuje. Izostavite za logo integracije Spook. Koristite \"homeassistant\" za logo sistema Home Assistant, ili domen integracije, kao što su \"hue\", \"zwave_js\" ili \"mqtt\", za njen logo.",
+                    "description": "Integracija čiji logo popravka prikazuje. Izostavite za Spook. Koristite „homeassistant“ za logo Home Assistant-a ili domen integracije, kao što su „hue“, „zwave_js“ ili „mqtt“, za njen logo.",
                     "name": "Domen"
                 },
                 "title": {
@@ -2337,11 +2337,11 @@
         },
         "input_select_shuffle": {
             "name": "Izmešaj opcije",
-            "description": "Nasumično meša listu opcija za izbor kod entiteta padajuće liste. Ova izmena nije trajna i biće poništena nakon ponovnog učitavanja ili ponovnog pokretanja sistema Home Assistant."
+            "description": "Nasumično meša listu opcija za izbor kod entiteta padajuće liste. Ova izmena nije trajna i biće poništena nakon ponovnog učitavanja ili ponovnog pokretanja Home Assistant-а."
         },
         "input_select_sort": {
             "name": "Sortiraj opcije",
-            "description": "Sortira listu opcija za izbor kod entiteta padajuće liste. Ova izmena nije trajna i biće poništena nakon ponovnog učitavanja ili ponovnog pokretanja sistema Home Assistant."
+            "description": "Sortira listu opcija za izbor kod entiteta padajuće liste. Ova izmena nije trajna i biće poništena nakon ponovnog učitavanja ili ponovnog pokretanja Home Assistant-a."
         },
         "recorder_import_statistics": {
             "fields": {
@@ -2900,7 +2900,7 @@
             "description": "Briše svaki entitet koji više nijedna integracija ne pruža. Oprez: integracija koja se nije pokrenula ostavlja svoje entitete da izgledaju isto, pa ovo briše i njih. Upravo ste uklonili integraciju? Prvo ponovo pokrenite Home Assistant."
         },
         "input_number_delete": {
-            "description": "Briše pomoćnike za numerički unos napravljene u korisničkom interfejsu ili pomoću radnje za kreiranje numeričkog unosa. Numerički unosi podešeni u YAML-u ne mogu se obrisati pomoću integracije Spook.",
+            "description": "Briše pomoćnike za numerički unos napravljene u korisničkom interfejsu ili pomoću akcije za kreiranje numeričkog unosa. Numeričke unose podešene u YAML-u Spook ne može da obriše.",
             "name": "Obriši numerički unos",
             "fields": {
                 "entity_id": {
@@ -2921,7 +2921,7 @@
         },
         "homeassistant_list_orphaned_database_entities": {
             "name": "Prikaži sve napuštene entitete baze podataka",
-            "description": "Prikazuje ID-jeve entiteta za koje baza podataka čuva istoriju, a koji više ne postoje u sistemu Home Assistant."
+            "description": "Prikazuje spisak ID-jeva entiteta za koje baza podataka čuva istoriju, a koji više ne postoje u Home Assistant-u."
         },
         "select_random": {
             "name": "Izaberi slučajnu opciju",
@@ -3155,7 +3155,7 @@
                 }
             },
             "name": "Prikaži probleme",
-            "description": "Prikazuje probleme koji su trenutno prijavljeni u odeljku Popravke sistema Home Assistant, sa njihovim naslovima, kako bi automatizacija mogla da reaguje na njih ili da se prikažu na kontrolnoj tabli."
+            "description": "Prikazuje probleme koji su trenutno prijavljeni u odeljku Popravke Home Assistant-a, sa njihovim naslovima, kako bi automatizacija mogla da reaguje na njih ili da se prikažu na kontrolnoj tabli."
         },
         "input_text_create": {
             "fields": {
@@ -3169,7 +3169,7 @@
                 },
                 "initial": {
                     "name": "Početna vrednost",
-                    "description": "Tekst sa kojim počinje. Ako se izostavi, zadržava tekst koji je imao pre ponovnog pokretanja sistema Home Assistant."
+                    "description": "Tekst sa kojim počinje. Ako se izostavi, zadržava tekst koji je imao pre ponovnog pokretanja Home Assistant-a."
                 },
                 "input_text_id": {
                     "name": "ID entiteta tekstualnog unosa",
@@ -3439,7 +3439,7 @@
         },
         "input_boolean_delete": {
             "name": "Obriši logički prekidač",
-            "description": "Briše pomoćnike za logički prekidač napravljene u korisničkom interfejsu ili pomoću radnje za kreiranje logičkog prekidača. Logički prekidači podešeni u YAML-u ne mogu se obrisati pomoću integracije Spook.",
+            "description": "Briše pomoćnike za logički prekidač napravljene u korisničkom interfejsu ili pomoću akcije za kreiranje logičkog prekidača. Logičke prekidače podešene u YAML-u Spook ne može da obriše.",
             "fields": {
                 "entity_id": {
                     "name": "ID entiteta",
@@ -3449,7 +3449,7 @@
         },
         "input_button_delete": {
             "name": "Obriši ulazno dugme",
-            "description": "Briše pomoćnike za ulazno dugme napravljene u korisničkom interfejsu ili pomoću radnje za kreiranje ulaznog dugmeta. Ulazna dugmad podešena u YAML-u ne mogu se obrisati pomoću integracije Spook.",
+            "description": "Briše pomoćnike za ulazno dugme napravljene u korisničkom interfejsu ili pomoću akcije za kreiranje ulaznog dugmeta. Ulaznu dugmad podešenu u YAML-u Spook ne može da obriše.",
             "fields": {
                 "entity_id": {
                     "name": "ID entiteta",
@@ -3469,7 +3469,7 @@
         },
         "input_select_delete": {
             "name": "Obriši padajuću listu",
-            "description": "Briše pomoćnike za padajuću listu napravljene u korisničkom interfejsu ili pomoću radnje za pravljenje padajuće liste. Padajuće liste podešene u YAML-u ne mogu se obrisati pomoću integracije Spook.",
+            "description": "Briše pomoćnike za padajuću listu napravljene u korisničkom interfejsu ili pomoću akcije za kreiranje padajuće liste. Padajuće liste podešene u YAML-u Spook ne može da obriše.",
             "fields": {
                 "entity_id": {
                     "name": "ID entiteta",
@@ -3479,7 +3479,7 @@
         },
         "input_text_delete": {
             "name": "Obriši tekstualni unos",
-            "description": "Briše pomoćnike za tekstualni unos napravljene u korisničkom interfejsu ili pomoću radnje za kreiranje tekstualnog unosa. Tekstualni unosi podešeni u YAML-u ne mogu se obrisati pomoću integracije Spook.",
+            "description": "Briše pomoćnike za tekstualni unos napravljene u korisničkom interfejsu ili pomoću akcije za kreiranje tekstualnog unosa. Tekstualne unose podešene u YAML-u Spook ne može da obriše.",
             "fields": {
                 "entity_id": {
                     "name": "ID entiteta",
@@ -4473,7 +4473,7 @@
                 },
                 "include_database": {
                     "name": "Uključi bazu podataka",
-                    "description": "Istorija sistema Home Assistant, njegova baza podataka."
+                    "description": "Istorija Home Assistant, njegova baza podataka."
                 },
                 "include_all_apps": {
                     "name": "Uključi sve aplikacije",
@@ -4495,7 +4495,7 @@
         },
         "update_install_all": {
             "name": "Instaliraj sva ažuriranja",
-            "description": "Instalira svako dostupno ažuriranje za izabranu ciljnu stavku, jedno po jedno. Ono što je već ažurno, preskočeno, zauzeto ili ne može da se instalira ostavlja se po strani, a jedno neuspelo ažuriranje ne zaustavlja ostala. Ažuriranja samog sistema Home Assistant, njegovog operativnog sistema i komponente Supervisor su izostavljena: oni se ponovo pokreću na pola procesa.",
+            "description": "Instalira svako dostupno ažuriranje za izabranu ciljnu stavku, jedno po jedno. Ono što je već ažurno, preskočeno, zauzeto ili ne može da se instalira ostavlja se po strani, a jedno neuspelo ažuriranje ne zaustavlja ostala. Ažuriranja samog Home Assistant-a, njegovog operativnog sistema i komponente Supervisor su izostavljena: oni se ponovo pokreću na pola procesa.",
             "fields": {
                 "backup": {
                     "name": "Rezervna kopija",
@@ -4509,7 +4509,7 @@
         },
         "media_source_list_media": {
             "name": "Prikaži medije",
-            "description": "Prikazuje medijske datoteke u fascikli iz odeljka Moji mediji, lokalnih medija sistema Home Assistant, počev od najstarijih: sa njihovom veličinom, vremenom poslednje izmene i vrstom medija.",
+            "description": "Prikazuje medijske datoteke u fascikli iz odeljka Moji mediji, lokalnih medija Home Assistant-a, počev od najstarijih: sa njihovom veličinom, vremenom poslednje izmene i vrstom medija.",
             "fields": {
                 "media_content_id": {
                     "name": "Fascikla",
@@ -4527,7 +4527,7 @@
         },
         "media_source_delete_media": {
             "name": "Obriši medije",
-            "description": "Briše datoteke iz sekcije „Moji mediji”, lokalnih medija sistema Home Assistant, kao i brisanje u pregledaču medija. Datoteka koja ne postoji se preskače.",
+            "description": "Briše datoteke iz fascikle Moji mediji, lokalnih medija Home Assistant-a, kao brisanje u pregledaču medija. Datoteka koja ne postoji se preskače.",
             "fields": {
                 "media_content_id": {
                     "name": "Datoteka",
@@ -5956,7 +5956,7 @@
                     "description": "Kada se problem ponovo pojavljuje. Navedite ovo ili Trajanje, ne oba."
                 }
             },
-            "description": "Ignoriše problem na određeno vreme i ponovo ga vraća kada vreme istekne. Navedite koliko dugo ili do kada — jedno od ta dva. Preživljava ponovno pokretanje sistema Home Assistant, tako da odlaganje ne postane tiho trajno ignorisanje.",
+            "description": "Ignoriše problem na određeno vreme i ponovo ga vraća kada vreme istekne. Navedite koliko dugo ili do kada — jedno od ta dva. Preživljava ponovno pokretanje Home Assistant-а, tako da odlaganje ne postane tiho trajno ignorisanje.",
             "name": "Odloži problem"
         },
         "todo_shift_due": {
@@ -6551,7 +6551,7 @@
         },
         "all_of": {
             "name": "Sve ovo se dogodilo",
-            "description": "Aktivira se kada se svaki od nekoliko pokretača aktivira unutar istog vremenskog okvira, bilo kojim redosledom. Sopstveni pokretači sistema Home Assistant su lista u kojoj je dovoljan bilo koji od njih; ovo je suprotno od toga.",
+            "description": "Aktivira se kada se svaki od nekoliko pokretača aktivira unutar istog vremenskog okvira, bilo kojim redosledom. Sopstveni pokretači Home Assistant-а su lista u kojoj je dovoljan bilo koji od njih; ovo je suprotno od toga.",
             "fields": {
                 "within": {
                     "description": "Koliko blizu jedan drugom moraju da budu. Vremenski okvir je klizni, tako da se pokretač koji se aktivirao ranije od ovog perioda zaboravlja dok ostali nastavljaju da se računaju.",
@@ -6593,7 +6593,7 @@
         },
         "user_added": {
             "name": "Korisnik je dodat",
-            "description": "Aktivira se kada se nekom odobri pristup sistemu Home Assistant. Korisnici koje Home Assistant kreira za sopstvene integracije su izuzeti."
+            "description": "Aktivira se kada se nekom odobri pristup Home Assistant-u. Korisnici koje Home Assistant kreira za sopstvene integracije su izuzeti."
         },
         "device_added": {
             "name": "Uređaj je dodat",
@@ -7617,7 +7617,7 @@
                 },
                 "threshold": {
                     "name": "Slaba na",
-                    "description": "Bateriji na ovom procentu ili ispod njega je potrebna pažnja. Ako ostane prazno, koristi se nivo podešen na stranici Podešavanja panela integracije Spook, prema kome se i moje zadovoljstvo ravna: 20, osim ako ga niste promenili."
+                    "description": "Baterija na ovom procentu ili ispod njega zahteva pažnju. Ako ostavite prazno, koristi se nivo podešen na stranici Podešavanja na Spook-ovom panelu, kojim se i moja sreća vodi: 20, osim ako ga niste promenili."
                 },
                 "max_batteries": {
                     "name": "Najviše",
@@ -8182,7 +8182,7 @@
             "period": "AM ili PM",
             "hours": "Sati",
             "minutes": "Minuta",
-            "seconds": "Sekundi",
+            "seconds": "Sekunde",
             "set": "Podesi vreme",
             "time": "Vreme"
         },
@@ -8258,12 +8258,12 @@
                 "preview": "Kako izgledaju u bočnoj traci",
                 "title": "Moje stavke",
                 "panel": {
-                    "description": "Moj panel dobija sopstvenu stavku u bočnoj traci sistema Home Assistant za svakog administratora. Ako je isključite, moj panel je i dalje tu: otvorite ga sa moje kartice pod Podešavanja, Uređaji i servisi.",
+                    "description": "Moj panel dobija sopstvenu stavku u bočnoj traci Home Assistant-a za svakog administratora. Ako je isključite, moj panel je i dalje tu: otvorite ga sa moje kartice pod Podešavanja, Uređaji i servisi.",
                     "name": "Prikaži me u bočnoj traci"
                 },
                 "xray": {
                     "name": "Prikaži X-ray u bočnoj traci",
-                    "description": "X-ray dobija sopstvenu stavku u bočnoj traci sistema Home Assistant za svakog administratora. Ako je isključite, X-ray je i dalje tu, kao kartica na mom panelu."
+                    "description": "X-ray dobija sopstvenu stavku u bočnoj traci Home Assistant-а za svakog administratora. Ako je isključite, X-ray je i dalje tu, kao kartica na mom panelu."
                 }
             }
         },
@@ -8410,8 +8410,8 @@
                     "seen_by": "Vide ga",
                     "show_in_room": "Prikaži u prostoriji {area}",
                     "way_home": "Put do doma",
-                    "alone_network": "U sistemu Home Assistant ništa se ne povezuje preko njega. Na njegovoj mreži, uređaji na njemu ili iza njega: {count}.",
-                    "alone_passes_on": "U sistemu Home Assistant ništa se ne povezuje preko njega. Na njegovoj mreži, prosleđuje druge."
+                    "alone_network": "U Home Assistant-u, ništa se ne povezuje preko njega. Na njegovoj mreži, uređaji na njemu ili iza njega: {count}.",
+                    "alone_passes_on": "U Home Assistant-u, ništa se ne povezuje preko njega. Na njegovoj mreži, on prosleđuje druge dalje."
                 },
                 "link": {
                     "through": "Povezuje se preko",
@@ -8433,7 +8433,7 @@
                     "no_device": "Ne pripada nijednom uređaju, tako da nema putanje kojom bi se moglo ići do doma.",
                     "cut_off": "Nisu dostupni zajedno sa njim: {count}.",
                     "steps": "Koraka do doma: {count}.",
-                    "itself_measured": "{device} komunicira direktno sa sistemom Home Assistant, bez čvorišta između. Na njegovoj sopstvenoj mreži ima još uređaja na putu."
+                    "itself_measured": "{device} direktno komunicira sa samim Home Assistant-om, bez čvorišta između. Na njegovoj sopstvenoj mreži ima još uređaja na putu do njega."
                 },
                 "walk": {
                     "picked": "{device}, u prostoriji {area}.",
@@ -8479,9 +8479,9 @@
                         "both": "Oboje je tačno. Home Assistant beleži kom čvorištu uređaj pripada. Integracija {integration} zna put kojim njegove poruke idu da bi stigle tamo. Prikazujem oba i navodim koliko je taj put star.",
                         "title": "Šta kaže Home Assistant"
                     },
-                    "home": "Uređaj {device} to prosleđuje sistemu Home Assistant.",
-                    "intro_one": "Uređaj {device} komunicira sa uređajem {next}, a {next} to prosleđuje sistemu Home Assistant.",
-                    "intro": "Uređaj {device} komunicira sa uređajem {next}, i tako redom, sve do sistema Home Assistant.",
+                    "home": "Uređaj {device} ga prosleđuje Home Assistant-u.",
+                    "intro_one": "Uređaj {device} komunicira sa {next}, a {next} ga prosleđuje Home Assistant-u.",
+                    "intro": "Uređaj {device} komunicira sa uređajem {next}, i tako redom, sve do Home Assistant-а.",
                     "strength": {
                         "none": "Nije stiglo tamo",
                         "unknown": "Nema očitavanja",
@@ -8708,7 +8708,7 @@
                     "via": "Povezuje se preko: {hub}.",
                     "via_elsewhere": "Povezuje se preko {hub}, u prostoriji {area}.",
                     "room_from_twin": "Home Assistant ga drži bez prostorije. Smestio sam ga ovde, gde mu je i blizanac.",
-                    "twin_without_room": "U sistemu Home Assistant njegova {integration} strana nema prostoriju. Vodim se ovom.",
+                    "twin_without_room": "U Home Assistant-u, njegova {integration} strana nema prostoriju. Ja se vodim ovom.",
                     "unreachable": "Trenutno nije dostupan.",
                     "twin": "Jedna stvar koju vide integracije: {integrations}.",
                     "off": "Isključeno.",
@@ -8818,7 +8818,7 @@
             },
             "links": {
                 "problems": {
-                    "could_not_read": "Integracija {integration} je učitana, ali nisam mogao da pročitam njene veze. Ažuriranje sistema Home Assistant ih je možda premestilo. Ažuriranje integracije Spook bi moglo pomoći.",
+                    "could_not_read": "Integracija {integration} je učitana, ali nisam mogao da pročitam njene veze. Ažuriranje Home Assistant-a ih je možda premestilo. Ažuriranje Spook-a bi moglo da pomogne.",
                     "not_loaded": "Integracija {integration} je podešena, ali trenutno nije učitana. Prikazaću njene veze kada bude učitana.",
                     "not_listening": "Integracija {integration} je učitana, ali trenutno ne mogu da osluškujem preko ovog skenera, poput Bluetooth proksija koji je van mreže. Prikazaću njene veze čim ponovo počne da osluškuje.",
                     "server_too_old": "Integracija {integration} je učitana, ali je njen server suviše star da bi poznavao njene veze. Ažuriranje servera će pomoći.",
@@ -8957,12 +8957,12 @@
                 "room": {
                     "legend_other": "Druga prostorija",
                     "say_reach_only": "{by} navodi samo da li dopire do svojih uređaja ovde, a ne kojom putanjom. Uređaja: {count}.",
-                    "comes_in": "Ulazi",
+                    "comes_in": "Dolazi spolja",
                     "say": "{device} prenosi najviše saobraćaja u ovoj prostoriji. Uređaji koji se oslanjaju na njegovu vezu ka {to}: {count}.",
                     "say_in": "{device} prenosi najviše saobraćaja u ovoj prostoriji. Uređaji koji se oslanjaju na vezu koja u njega dolazi iz {from}: {count}.",
                     "in_room": "{device} u prostoriji {room}",
                     "lead": "Uređaji: {devices}. Mreža: {networks}",
-                    "label": "{floor}, i kako njegovi uređaji dopiru do sistema Home Assistant",
+                    "label": "{floor} i kako njegovi uređaji dopiru do Home Assistant-a",
                     "lead_on_floor": "{floor}. Uređaji: {devices}. Mreže: {networks}.",
                     "way": "Od {from} do {to}",
                     "missing": {
@@ -8978,7 +8978,7 @@
                     "say_none_known": "Od onoga što navodi putanju, ništa u ovoj prostoriji ne prenosi saobraćaj drugih do doma.",
                     "no_trunks": "Mreže u ovoj prostoriji navode koliko se dobro svaki uređaj čuje, a ne kojom putanjom idu njegove poruke. Zato ne mogu da utvrdim ko se na koga oslanja.",
                     "weak": "Slab signal u ovoj prostoriji",
-                    "said": "Šta мост prijavljuje",
+                    "said": "Šta most prijavljuje",
                     "legend_other_text": "gde se linija završava, izaberite je da biste otišli tamo",
                     "say_unknown": "Ko se na koga oslanja u ovoj prostoriji, ne mogu da utvrdim. Ne navodi svaka mreža ovde kojom putanjom idu njene poruke."
                 },
@@ -8994,8 +8994,8 @@
                     "lean": "Uređaji koji se oslanjaju na ovu vezu: {count}",
                     "crossing": "Uređaji čiji put do doma prelazi preko ovog sprata: {count}.",
                     "downstairs": "dole",
-                    "label": "{floor}, i kako njegovi uređaji dopiru do sistema Home Assistant",
-                    "open": "{floor}: kako njegovi uređaji dopiru do sistema Home Assistant",
+                    "label": "{floor} i kako njegovi uređaji dopiru do Home Assistant-a",
+                    "open": "{floor}: kako njegovi uređaji dopiru do Home Assistant-а",
                     "lean_link": "Od {from} do {to}, uređaji koji se oslanjaju na ovu vezu: {count}",
                     "home": "Home Assistant",
                     "home_here": "Home Assistant živi ovde.",
@@ -9017,14 +9017,14 @@
                     "through": "Preko uređaja {device}: {count}.",
                     "upstairs": "gore",
                     "goes_on": "Putevi do doma sa ovog sprata nastavljaju se tamo.",
-                    "node_home": "Gde mreža {network} dopire do sistema Home Assistant. Nema uređaj u sistemu Home Assistant, tako da ne mogu da joj dodelim prostoriju.",
+                    "node_home": "Mesto gde mreža {network} dopire do Home Assistant-a. Nema svoj uređaj u Home Assistant-u, pa ne mogu da joj dodelim prostoriju.",
                     "say_unknown": "Ko se na koga oslanja na ovom spratu, ne mogu da utvrdim. Ne navodi svaka mreža ovde kojom putanjom idu njene poruke."
                 },
                 "nodes": {
                     "text": "Home Assistant nema uređaj za njih, tako da ne mogu da im dodelim prostoriju.",
                     "title": "Samo na mreži",
                     "on": "Na mreži {network}",
-                    "home": "Dopire do sistema Home Assistant"
+                    "home": "Dopire do Home Assistant-a"
                 },
                 "network": {
                     "on_network_text": "Nešto navodi da ima adresu na vašoj mreži.",
@@ -9033,10 +9033,10 @@
                     "failed": "Nisam mogao da proverim šta vaša mreža kaže o tome.",
                     "local": "Njegova integracija radi lokalno",
                     "cloud": "Njegova integracija radi preko oblaka",
-                    "others_text": "Na njoj, bez uređaja u sistemu Home Assistant. Samo ih brojim.",
+                    "others_text": "Na njoj, bez uređaja u Home Assistant-u. Samo ih brojim.",
                     "on_network": "Na vašoj mreži",
                     "others": "Ostali uređaji: {count}",
-                    "others_label": "Ostali uređaji na njoj, bez uređaja u sistemu Home Assistant: {count}",
+                    "others_label": "Ostali uređaji na njemu, bez uređaja u Home Assistant-u: {count}",
                     "integration_text": "To je način na koji Home Assistant komunicira sa njim, a ne gde se on nalazi."
                 }
             },
@@ -9257,7 +9257,7 @@
                     "nowhere": "Nigde nije pronađeno",
                     "lots": "Mnogo se koristi",
                     "used": "Nešto ga koristi",
-                    "label": "Šta prikazuje objektiv „Ko ga koristi“"
+                    "label": "Šta prikazuje pregled „Ko to koristi“"
                 },
                 "list": {
                     "thing": "{device}: {said}",
@@ -9621,7 +9621,7 @@
                     "placed": "Smešteno {value}",
                     "title_now": "Trenutna snaga",
                     "not_counted_now": "Senzori snage: {count}. Prostorije: {rooms}.",
-                    "set_up": "Podesite energiju u sistemu Home Assistant",
+                    "set_up": "Podesite energiju u Home Assistant-u",
                     "today_lead_nothing": "Od ponoći. Danas još ništa nije obračunato.",
                     "today_lead": "Od ponoći, do {time}.",
                     "from_solar": "Solarni paneli.",
@@ -9661,7 +9661,7 @@
                     "all": "Sve: {count}",
                     "unreachable": "Nedostupno: {count}",
                     "repairs": "Popravke: {count}",
-                    "low": "Слаба батерија: {count}"
+                    "low": "Slaba baterija: {count}"
                 },
                 "legend": {
                     "label": "Šta znače linije",
@@ -9670,15 +9670,15 @@
                     "fine_device": "Izbledelo: u redu",
                     "unreachable": "Nedostupno",
                     "low": "Slaba baterija",
-                    "spook_repair": "Spook-ova poravka"
+                    "spook_repair": "Spook-ova popravka"
                 },
                 "side": {
-                    "not_in_house_text": "Ne odnosi se ni na šta u prostoriji, poput kontrolne table.",
-                    "only_show_text": "Popravka se rešava ili ignoriše na stranici „Popravke“ u sistemu Home Assistant.",
+                    "not_in_house_text": "Nije vezano ni za jednu prostoriju, kao što je kontrolna tabla.",
+                    "only_show_text": "Popravka se rešava ili ignoriše na stranici za popravke u Home Assistant-u.",
                     "in_area": "{device}, {area}",
-                    "nothing_text": "Svaki uređaj je dostupan, nijedna baterija nije slaba, nijedna popravka nije otvorena.",
+                    "nothing_text": "Svi uređaji su dostupni, nijedna baterija nije slaba i nema otvorenih popravki.",
                     "only_show": "Ovde samo prikazujem stanje.",
-                    "nothing": "Ništa ne zahteva pregled.",
+                    "nothing": "Ništa ne treba pogledati.",
                     "not_in_house": "Nije u kući",
                     "unreachable": "Nedostupno",
                     "on_floor": "Na spratu {floor}",
@@ -9698,7 +9698,7 @@
                 },
                 "list": {
                     "fine": "Sve je u redu: {rooms}.",
-                    "on_floor": "Na spratu {floor}"
+                    "on_floor": "Na spratu {floor}."
                 },
                 "low_level": "Baterija na {level}%, prema entitetu {entity}.",
                 "low_sensor": "Baterija je slaba, prema entitetu {entity}.",
@@ -9709,7 +9709,7 @@
                     "gone": "Navodi ono što više ne postoji: {names}.",
                     "owner": "Nalazi se ovde: odnosi se na nešto u ovoj prostoriji.",
                     "named": "Nalazi se ovde: navodi {names}.",
-                    "nothing": "Ništa ne zahteva pregled u prostoriji {area}."
+                    "nothing": "Ništa ne treba pogledati u prostoriji {area}."
                 },
                 "asleep": "Radi na bateriju: možda je u stanju spavanja ili više nije dostupan.",
                 "more_below": "Još ispod: {count}",
@@ -9721,8 +9721,8 @@
                     "exact": "Nedostupno od {when}."
                 },
                 "floor_repairs": "Popravke: {count}",
-                "spook_repair": "Spook-ova poravka",
-                "corner": "Zahteva pregled: {count}"
+                "spook_repair": "Spook-ova popravka",
+                "corner": "Treba pogledati: {count}"
             }
         },
         "icons_page": {
@@ -9878,12 +9878,12 @@
                 "dark": "Na tamnoj pozadini",
                 "light": "Na svetloj pozadini",
                 "copy_failed": "Ovaj pregledač mi nije dozvolio kopiranje. Izaberite naziv i sami ga kopirajte.",
-                "use": "Koristite je u bilo kom polju za ikonu u sistemu Home Assistant, na primer na entitetu, prostoriji ili kartici.",
+                "use": "Koristite je u bilo kom polju za ikonu u Home Assistant-u, kao što je kod entiteta, prostorije ili kartice.",
                 "recompose": "Izmeni u alatu „Sastavi“",
                 "composed_from": "Sastavljeno od ikone {icon}.",
                 "compose_from": "Sastavi od ove",
                 "composed": "Kako je napravljena",
-                "license": "Licenca",
+                "license": "Autorska prava",
                 "author": "Autor",
                 "make_mine": "Neka postane moja",
                 "composed_steps": "Koraci: {steps}.",
@@ -9898,15 +9898,15 @@
             },
             "count": "Ikone: {count}",
             "set_names": {
-                "mdi": "Material Design Icons, sopstvene ikone sistema Home Assistant",
-                "spook": "Ikone integracije Spook",
+                "mdi": "Material Design Icons, sopstvene ikone Home Assistant-a",
+                "spook": "Ikone Spook-a",
                 "my": "Vaše ikone, iz vaših SVG datoteka"
             },
             "no_match": "Nijedna ikona se ne poklapa. Pokušajte sa drugom rečju ili sa manje reči.",
             "search_placeholder": "Pretražujte po nazivu ili reči, na primer toplotna pumpa",
             "search": "Pretraži ikone",
             "sets": "Skupovi",
-            "not_drawn": "Vaše i moje ikone se prikazuju ovde, ali ne i na vašim kontrolnim tablama: paket za kontrolne table integracije Spook nije učitan u ovom pregledaču.",
+            "not_drawn": "Vaše i moje ikone se prikazuju ovde, ali ne i na vašim kontrolnim tablama: Spook-ov paket za kontrolnu tablu nije učitan u ovom pregledaču.",
             "no_folder": "Vaše sopstvene ikone su SVG datoteke u fascikli {folder} vaše konfiguracije. Još uvek nema nijedne.",
             "compose": {
                 "add_step": "Dodaj korak",
@@ -9984,8 +9984,8 @@
             },
             "iconify": {
                 "all_sets": "Svi skupovi",
-                "any_license": "Bilo koja licenca",
-                "neighbours": "U veličini pločice, pored sopstvenih ikona sistema Home Assistant",
+                "any_license": "Sva autorska prava",
+                "neighbours": "U veličini pločice, pored Home Assistant-ovih",
                 "cannot": "Ne može biti ikona",
                 "from": "Iz skupa {set}, autor: {author}.",
                 "errors": {
@@ -9995,16 +9995,16 @@
                     "unknown": "Nisam mogao da pitam Iconify. Ponovo učitajte stranicu i pokušajte ponovo."
                 },
                 "results": "Ikone na servisu Iconify",
-                "license_filter": "Licenca",
-                "license": "Licenca: {license}.",
+                "license_filter": "Autorska prava",
+                "license": "Autorska prava: {license}.",
                 "more": "Još",
                 "no_match": "Ništa na servisu Iconify se ne poklapa. Pokušajte sa drugom rečju ili na engleskom.",
                 "close": "Vrati na mesto",
                 "search_button": "Pretraži",
                 "search": "Pretraži Iconify",
                 "search_placeholder": "Pretražujte na engleskom, na primer heater",
-                "intro": "Pretražite oko 200 otvorenih skupova ikona, poput Lucide, Tabler i Phosphor. Izaberite jednu, a ja ću je očistiti i pretvoriti u vašu ikonu, sačuvanu u vašem sistemu Home Assistant. Ostaje takva kakva jeste, čak i van mreže.",
-                "see_license": "Pogledaj licencu",
+                "intro": "Pretražite oko 200 otvorenih skupova ikona, kao što su Lucide, Tabler i Phosphor. Izaberite jednu, a ja ću je očistiti i pretvoriti u vašu ikonu, sačuvanu na vašem Home Assistant-u. Ostaje takva kakva jeste, čak i kada ste van mreže.",
+                "see_license": "Prikaži prava",
                 "set": "Skup",
                 "title": "Preuzmi sa servisa Iconify",
                 "taken": "Već postoji ikona pod nazivom {icon}. Izaberite drugi naziv.",
