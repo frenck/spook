@@ -7,6 +7,7 @@ import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TODAY_EVERY } from "../src/composables/xray-energy";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import { expectCompactLegend } from "./xray-frame-checks";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -266,6 +267,23 @@ describe("the Energy lens", () => {
     tickXray({ changed: ["energy"], areas: ["kitchen"] });
     await flushPromises();
     expect(asks(callWS, "spook/xray/energy")).toBe(2);
+  });
+});
+
+describe("the legend of the whole home", () => {
+  it("keeps small on a phone, with every word: none of it only explains", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    // "Measures and not" and "At least: a meter is not reachable" say
+    // what a mark is only whole: nothing goes on a phone.
+    const legend = wrapper.find('ul[aria-label*="energy.legend.label"]');
+    expectCompactLegend(legend);
+    expect(legend.findAll("[data-xray-legend-text]")).toHaveLength(0);
+    expect(legend.text()).toContain("xray.energy.legend.measures_text");
   });
 });
 

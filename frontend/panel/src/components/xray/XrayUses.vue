@@ -148,7 +148,7 @@ const cornerLabel = computed(() =>
 
         <template #legend>
           <ul
-            class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-medium text-(--xray-muted)"
+            class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs font-medium text-(--xray-muted)"
             :aria-label="t('xray.uses.legend.label')"
             @pointerdown.stop
             @wheel.stop
@@ -164,7 +164,9 @@ const cornerLabel = computed(() =>
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.uses.legend.lots") }}
                 </b>
-                {{ t("xray.uses.legend.lots_text", { count: LOTS }) }}
+                <span class="max-sm:hidden" data-xray-legend-text>{{
+                  ` ${t("xray.uses.legend.lots_text", { count: LOTS })}`
+                }}</span>
               </span>
             </li>
             <li class="flex items-center gap-2">
@@ -189,7 +191,9 @@ const cornerLabel = computed(() =>
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.uses.legend.nowhere") }}
                 </b>
-                {{ t("xray.uses.legend.nowhere_text") }}
+                <span class="max-sm:hidden" data-xray-legend-text>{{
+                  ` ${t("xray.uses.legend.nowhere_text")}`
+                }}</span>
               </span>
             </li>
           </ul>

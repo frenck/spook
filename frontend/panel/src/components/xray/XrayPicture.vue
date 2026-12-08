@@ -409,6 +409,9 @@ defineExpose({
   fit,
   canZoomIn,
   canZoomOut,
+  // For the frame under the picture: it passes the keyboard and a
+  // pointer that comes up over it on to the picture.
+  handlers,
 });
 
 // The floor names beside the house are for the eye. A screen reader hears

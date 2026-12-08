@@ -5,6 +5,10 @@ import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RETRY_AFTER } from "../src/composables/rules";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import {
+  expectKeysFromTheFrame,
+  expectPanEndsOverTheFrame,
+} from "./xray-frame-checks";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -1307,6 +1311,17 @@ describe("the whole home of Connections, readable", () => {
     expect(frame.element.closest(".xray-canvas")).toBeNull();
     expect(frame.find("ul").exists()).toBe(true);
     expect(wrapper.find(".xray-canvas[data-readable]").exists()).toBe(true);
+  });
+
+  it("passes the keyboard and a pan let go of over the frame on to the house", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    await expectKeysFromTheFrame(wrapper, "[data-xray-connections-frame]");
+    await expectPanEndsOverTheFrame(wrapper, "[data-xray-connections-frame]");
   });
 
   it("steps the other lines back while a room is pointed at or has the focus", async () => {

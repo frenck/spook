@@ -52,6 +52,7 @@ import XrayConnectionsList from "./XrayConnectionsList.vue";
 import XrayConnectionsSide from "./XrayConnectionsSide.vue";
 import XrayConnectionsTile from "./XrayConnectionsTile.vue";
 import XrayPicture from "./XrayPicture.vue";
+import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayProblem from "./XrayProblem.vue";
 
 const props = defineProps<{
@@ -87,7 +88,11 @@ const SMALLEST_TEXT = 12;
 const FIRST_WIDTH = 1000;
 
 const pane = useTemplateRef<HTMLElement>("pane");
-const frame = useTemplateRef<HTMLElement>("frame");
+const framed = useTemplateRef<InstanceType<typeof XrayPictureFrame>>("frame");
+// The frame's own element: the picture gets the room above it.
+const frame = computed(
+  () => (framed.value?.$el as HTMLElement | undefined) ?? null,
+);
 const drawn = useTemplateRef<InstanceType<typeof XrayPicture>>("drawn");
 const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
 
@@ -529,10 +534,13 @@ const dashOf = (strength: string | null, probably: boolean) =>
       </XrayPicture>
 
       <!-- Under the picture, never on it: at the cut, nothing on a room. -->
-      <div
+      <XrayPictureFrame
         ref="frame"
         class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
         data-xray-connections-frame
+        :picture="drawn"
+        :handlers="drawn?.handlers"
+        zoom="shrink-0"
       >
         <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
           <UButton
@@ -618,32 +626,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
             </li>
           </ul>
         </div>
-        <div class="xray-float flex shrink-0 p-1">
-          <UButton
-            icon="i-mdi-plus"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.zoom_in')"
-            :disabled="!drawn?.canZoomIn"
-            @click="drawn?.zoomIn()"
-          />
-          <UButton
-            icon="i-mdi-minus"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.zoom_out')"
-            :disabled="!drawn?.canZoomOut"
-            @click="drawn?.zoomOut()"
-          />
-          <UButton
-            icon="i-mdi-fit-to-screen-outline"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.fit')"
-            @click="drawn?.fit()"
-          />
-        </div>
-      </div>
+      </XrayPictureFrame>
     </div>
 
     <XrayConnectionsSide

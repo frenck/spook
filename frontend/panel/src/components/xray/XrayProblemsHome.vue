@@ -46,6 +46,7 @@ import XrayBar from "./XrayBar.vue";
 import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayFromRepairSide from "./XrayFromRepairSide.vue";
 import XrayPicture from "./XrayPicture.vue";
+import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayProblemsFilter from "./XrayProblemsFilter.vue";
 import XrayProblemsLegend from "./XrayProblemsLegend.vue";
 import XrayProblemsList from "./XrayProblemsList.vue";
@@ -172,7 +173,11 @@ const noRoomLabel = computed(() =>
 const SMALLEST_TEXT = 12;
 
 const pane = useTemplateRef<HTMLElement>("pane");
-const frame = useTemplateRef<HTMLElement>("frame");
+const framed = useTemplateRef<InstanceType<typeof XrayPictureFrame>>("frame");
+// The frame's own element: the picture gets the room above it.
+const frame = computed(
+  () => (framed.value?.$el as HTMLElement | undefined) ?? null,
+);
 const picture = useTemplateRef<InstanceType<typeof XrayPicture>>("picture");
 const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
 const layout = computed(() =>
@@ -321,10 +326,13 @@ const nothing = computed(
       </XrayPicture>
 
       <!-- Under the picture, never on it: at the cut, nothing on a room. -->
-      <div
+      <XrayPictureFrame
         ref="frame"
         class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
         data-xray-look-frame
+        :picture="picture"
+        :handlers="picture?.handlers"
+        zoom="shrink-0"
       >
         <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
           <UButton
@@ -352,32 +360,7 @@ const nothing = computed(
           <!-- On a phone the side under the picture shows it: the house keeps the room. -->
           <XrayProblemsLegend class="min-w-0 max-md:hidden" />
         </div>
-        <div class="xray-float flex shrink-0 p-1">
-          <UButton
-            icon="i-mdi-plus"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.zoom_in')"
-            :disabled="!picture?.canZoomIn"
-            @click="picture?.zoomIn()"
-          />
-          <UButton
-            icon="i-mdi-minus"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.zoom_out')"
-            :disabled="!picture?.canZoomOut"
-            @click="picture?.zoomOut()"
-          />
-          <UButton
-            icon="i-mdi-fit-to-screen-outline"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.fit')"
-            @click="picture?.fit()"
-          />
-        </div>
-      </div>
+      </XrayPictureFrame>
     </div>
 
     <XrayProblemsSide

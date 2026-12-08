@@ -88,7 +88,7 @@ const query = computed(() => ({
 
     <section v-if="reading.most.length > 0">
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.uses.side.most_title") }}
       </h3>
@@ -128,7 +128,7 @@ const query = computed(() => ({
     <!-- Neutral, and no way to remove anything: found nowhere is not unused. -->
     <section v-if="reading.nowhere.length > 0" data-xray-uses-nowhere>
       <h3
-        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
         {{ t("xray.uses.side.nowhere_title") }}
       </h3>
