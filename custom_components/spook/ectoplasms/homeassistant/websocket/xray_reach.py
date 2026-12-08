@@ -60,7 +60,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         each with its `id`, `name` and whether it is `known`: a script that
         is gone has no name. What a called script touches is its own reach,
         not in here. A script a template picks is not in `calls`: it is in
-        `unsure`. `hubs` are the devices what it touches connects through,
+        `unsure`. `gone_named` is what it names that is gone, each with its
+        `kind`, its `id` as written and its `roles`, see `async_gone_named`;
+        a gone entity keeps its row in `entities` too, a gone script in
+        `calls`. `hubs` are the devices what it touches connects through,
         with how many lean on each: the devices with that hub in theirs. `not_read` says what was not read.
 
         It has no subscription of its own: ask again on a tick of

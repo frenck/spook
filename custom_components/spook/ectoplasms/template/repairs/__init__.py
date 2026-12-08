@@ -5,12 +5,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 import asyncio
 from functools import partial
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, override
 
 from homeassistant.components.template.const import CONF_ATTRIBUTES
 
 from ....base.configuration_cache import read_once
 from ....const import LOGGER
+from ....issues.exclusions import FINDINGS_KIND_BY_REFERENCE_LABEL
 from ....references.entity_filtering import async_name_helper_in_the_registry
 from ....references.extraction import (
     async_raw_config_references,
@@ -23,6 +24,8 @@ from ..configuration import async_get_yaml_template_entities, async_is_current
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
+
+    from ....issues.exclusions import FindingsKind
 
 
 def _readable(config: Mapping[str, Any]) -> list[Any]:
@@ -146,6 +149,11 @@ class AbstractSpookTemplateRegistryReferencesRepair(AbstractSpookTemplateRepair,
 
     #: What is looked for, and what the list in the issue is called.
     kind: Literal["areas", "floors", "labels", "devices"]
+
+    @override
+    def _references_kind(self) -> FindingsKind | None:
+        """Return the kind it looks for, the way its list is called."""
+        return FINDINGS_KIND_BY_REFERENCE_LABEL.get(self.kind)
 
     @abstractmethod
     def _async_known_ids(self) -> set[str]:

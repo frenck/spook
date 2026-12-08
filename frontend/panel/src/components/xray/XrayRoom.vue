@@ -32,6 +32,7 @@ import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayProblemsLegend from "./XrayProblemsLegend.vue";
 import XrayProblemsRoomSide from "./XrayProblemsRoomSide.vue";
+import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoomPicture from "./XrayRoomPicture.vue";
 import XrayRoomSide from "./XrayRoomSide.vue";
 
@@ -69,8 +70,20 @@ const retry = () => {
 };
 
 const problems = computed(() => look?.problems.value ?? undefined);
-// Opened from a repair: which one, read from the room's own answer.
-const { repair: fromRepair } = useFromRepair(problems);
+// Opened from a repair: which one, read from the room's own answer. A room
+// gone since, or one whose answer failed, cannot say it: then the whole
+// home does, so the way back stays.
+const {
+  repair: fromRepair,
+  failed: fromRepairUnread,
+  retrying: fromRepairRetrying,
+  retry: fromRepairRetry,
+} = useFromRepair(
+  problems,
+  () =>
+    look !== undefined &&
+    (look.problems.value === null || look.problem.value !== undefined),
+);
 // In a room where nothing wants a look, nothing steps back either. With
 // only a repair in it, every device is fine and steps back.
 const lookAt = computed(() => {
@@ -204,12 +217,21 @@ const openDevices = (event: MouseEvent) => {
 
 <template>
   <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
-    <XrayProblem
-      v-if="problem"
-      :problem="problem"
-      :retrying="retrying"
-      @retry="retry"
-    />
+    <!-- The page's own read failed: the way back to the repair stays. -->
+    <template v-if="problem">
+      <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
+        <XrayFromRepair :repair="fromRepair" />
+      </div>
+      <div v-else-if="fromRepairUnread" class="px-4 pt-4 sm:px-6">
+        <XrayReadFailed
+          :text="t('xray.from_repair.failed')"
+          :retrying="fromRepairRetrying"
+          data-xray-from-repair-problem
+          @retry="fromRepairRetry"
+        />
+      </div>
+      <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
+    </template>
 
     <div
       v-else-if="!view || (look && look.problems.value === undefined)"
@@ -226,6 +248,16 @@ const openDevices = (event: MouseEvent) => {
       class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center"
       data-xray-missing
     >
+      <!-- Gone since the repair led here: the way back to it stays. -->
+      <XrayFromRepair v-if="fromRepair" :repair="fromRepair" class="mb-4" />
+      <XrayReadFailed
+        v-else-if="fromRepairUnread"
+        class="mb-4 text-left"
+        :text="t('xray.from_repair.failed')"
+        :retrying="fromRepairRetrying"
+        data-xray-from-repair-problem
+        @retry="fromRepairRetry"
+      />
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
       <h2 class="font-display text-lg font-bold text-highlighted">
         {{ t("xray.room.missing.title") }}

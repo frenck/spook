@@ -35,7 +35,7 @@ list goes by ID, registry entry or not.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 from homeassistant.core import callback
 from homeassistant.helpers import (
@@ -81,6 +81,21 @@ type ExcludedKind = Literal[
     "dashboard_resource",
     "www_folder",
 ]
+
+#: What a repair's findings are, when they are things in the house: what X-ray
+#: says a gone one was. A repair whose findings are no thing, like actions,
+#: users or templates, says none.
+type FindingsKind = Literal["entity", "device", "area", "floor", "label"]
+
+#: The kind of what a references repair lists, by the placeholder it lists
+#: them under. A label not in here lists no thing in the house: no kind.
+FINDINGS_KIND_BY_REFERENCE_LABEL: Final[Mapping[str, FindingsKind]] = {
+    "entities": "entity",
+    "devices": "device",
+    "areas": "area",
+    "floors": "floor",
+    "labels": "label",
+}
 
 # Only ever on the list, and covering nothing but themselves. A floor is
 # among them for itself; what it covers besides is in `_async_listed`.
@@ -147,6 +162,9 @@ class IssueOwner:
     kind: ExcludedKind
     thing_id: str
     findings: tuple[str, ...] = ()
+    #: What every finding is, said by the repair that found them. None when
+    #: it lists no thing in the house, or did not say.
+    findings_kind: FindingsKind | None = None
 
 
 @dataclass(frozen=True, slots=True)

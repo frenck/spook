@@ -153,6 +153,7 @@ const WANTS_A_LOOK = problemsAnswer({
       owner: { kind: "automation", id: "automation.hall" },
       names: [],
       gone: [],
+      gone_kinds: {},
       devices: [],
       areas: ["hallway"],
       floors: [],
@@ -534,7 +535,26 @@ const WITH_GONE = problemsAnswer({
   repairs: {
     [FROM_HALL]: {
       ...WANTS_A_LOOK.repairs[FROM_HALL]!,
-      gone: ["light.hall_ceiling", "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a", "attic"],
+      gone: [
+        "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a",
+        "attic",
+        "back_yard",
+        "basement",
+        "light.hall_ceiling",
+        "night_lights",
+        "user_hex_0d4b5c1e9a7f4e2b8c3d6a1f",
+      ],
+      gone_kinds: {
+        "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a": "device",
+        // A slug the backend cannot tell: the panel says nothing of it.
+        attic: null,
+        back_yard: "area",
+        basement: "floor",
+        "light.hall_ceiling": "entity",
+        night_lights: "label",
+        // Looks like nothing in particular, and it is not guessed.
+        user_hex_0d4b5c1e9a7f4e2b8c3d6a1f: null,
+      },
     },
   },
 });
@@ -662,11 +682,99 @@ describe("a page opened from a repair", () => {
     expect(kind("0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a")).toContain(
       "xray.from_repair.gone_device",
     );
-    expect(kind("attic")).toContain("xray.from_repair.gone_other");
+    expect(kind("back_yard")).toContain("xray.from_repair.gone_area");
+    expect(kind("basement")).toContain("xray.from_repair.gone_floor");
+    expect(kind("night_lights")).toContain("xray.from_repair.gone_label");
+    // What the backend cannot tell is the ID alone, no sentence.
+    for (const id of ["attic", "user_hex_0d4b5c1e9a7f4e2b8c3d6a1f"]) {
+      expect(kind(id)).toBe(id);
+    }
     expect(side.text()).toContain("xray.from_repair.only_here");
     // One note that it only shows, not two.
     expect(wrapper.text()).not.toContain("xray.look.side.only_show_text");
     expect(wrapper.text()).not.toMatch(/resolve|repairs\.ignore/u);
+  });
+
+  it("keeps the bar above a room whose own read fails", async () => {
+    const fake = home(WITH_GONE);
+    fake.state.refuseXray = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/area/hallway?lens=problems&repair=${FROM_HALL}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(true);
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${FROM_HALL}`);
+  });
+
+  it("keeps the bar over a room that is gone since", async () => {
+    const fake = home(WITH_GONE);
+    // Gone since the repair led here: the room and its own Problems say so.
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      if (
+        message.type === "spook/xray/area" ||
+        (message.type === "spook/xray/problems" && "area_id" in message)
+      ) {
+        throw { code: "not_found", message: "There is no area." };
+      }
+      return faked(message);
+    }) as typeof faked);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/area/torn_down?lens=problems&repair=${FROM_HALL}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(true);
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${FROM_HALL}`);
+  });
+
+  it("offers to try again when a room is gone since and the whole home cannot be read", async () => {
+    const fake = home(WITH_GONE);
+    const faked = fake.callWS.getMockImplementation()!;
+    let homeRefused = true;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      if (
+        message.type === "spook/xray/area" ||
+        (message.type === "spook/xray/problems" && "area_id" in message)
+      ) {
+        throw { code: "not_found", message: "There is no area." };
+      }
+      if (message.type === "spook/xray/problems" && homeRefused) {
+        throw { code: "unknown_error", message: "Nope" };
+      }
+      return faked(message);
+    }) as typeof faked);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/area/torn_down?lens=problems&repair=${FROM_HALL}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(true);
+    const failed = wrapper.find("[data-xray-from-repair-problem]");
+    expect(failed.exists()).toBe(true);
+
+    homeRefused = false;
+    await failed.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-from-repair-problem]").exists()).toBe(
+      false,
+    );
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${FROM_HALL}`);
   });
 
   it("lets the bar go once the repair is closed, and keeps the page", async () => {
@@ -724,6 +832,7 @@ describe("the repair a page was opened from, among the others", () => {
         ...WITH_GONE.repairs[FROM_HALL]!,
         issue_id: "other",
         gone: [],
+        gone_kinds: {},
       },
       [FROM_HALL]: WITH_GONE.repairs[FROM_HALL]!,
     },
@@ -789,6 +898,7 @@ describe("the repair a page was opened from, among the others", () => {
       ...WITH_GONE.repairs[FROM_HALL]!,
       issue_id: id,
       gone: [],
+      gone_kinds: {},
     });
     const FIFTH = problemsAnswer({
       ...WITH_GONE,

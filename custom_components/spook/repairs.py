@@ -17,7 +17,7 @@ import os
 from pathlib import Path
 import time
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, final
+from typing import TYPE_CHECKING, Any, final, override
 from urllib.parse import quote
 
 from homeassistant import loader
@@ -85,7 +85,12 @@ from .energy_dashboard.preferences import (
 )
 from .issues.dismissals import async_get_dismissals
 from .issues.documentation import repair_documentation_url
-from .issues.exclusions import IssueOwner, async_get_exclusions, async_get_issue_owners
+from .issues.exclusions import (
+    FINDINGS_KIND_BY_REFERENCE_LABEL,
+    IssueOwner,
+    async_get_exclusions,
+    async_get_issue_owners,
+)
 from .issues.state_change_wakes import async_listen_entity_added_or_removed
 from .recorder_database.questions import RecorderDidNotAnswer
 from .recorder_database.statistics_sources import async_settled_orphaned_statistic_ids
@@ -152,7 +157,7 @@ if TYPE_CHECKING:
     from homeassistant.util.event_type import EventType
 
     from .base.settings import ExclusionKind
-    from .issues.exclusions import ExcludedKind
+    from .issues.exclusions import ExcludedKind, FindingsKind
 
 
 # Yield to the event loop after every batch of this many inspected
@@ -357,6 +362,12 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
     #: its entity.
     excluded_as_well: frozenset[ExcludedKind] = frozenset()
 
+    #: What the `references` of its issues are, when they are things in the
+    #: house: an entity ID, a device ID, or the ID of an area, floor or
+    #: label. X-ray says it of one that is gone. `None` when they are no
+    #: thing, like actions or templates.
+    references_kind: FindingsKind | None = None
+
     hass: HomeAssistant
     issue_registry: ir.IssueRegistry
     area_registry: ar.AreaRegistry
@@ -381,6 +392,10 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
         self.issue_ids = set()
         self._left_out: set[str] = set()
         self._deactivated = False
+
+    def _references_kind(self) -> FindingsKind | None:
+        """Return what the references of its issues are, see `references_kind`."""
+        return self.references_kind
 
     @final
     @callback
@@ -452,7 +467,10 @@ class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attribu
         self.issue_ids.add(issue_id)
         if kind is not None:
             async_get_issue_owners(self.hass)[f"{self.repair}_{issue_id}"] = IssueOwner(
-                kind, owner, () if references is None else tuple(findings)
+                kind,
+                owner,
+                () if references is None else tuple(findings),
+                None if references is None else self._references_kind(),
             )
 
         ir.async_create_issue(
@@ -1428,6 +1446,11 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
         reference than its ID, and that depends on where it was found.
         """
         return self._format_references(references)
+
+    @override
+    def _references_kind(self) -> FindingsKind | None:
+        """Return the kind its placeholder says it lists, none for no thing."""
+        return FINDINGS_KIND_BY_REFERENCE_LABEL.get(self.reference_label)
 
     async def _async_setup_inspection(self) -> None:
         """Prepare per-inspection state (called once per inspection cycle).

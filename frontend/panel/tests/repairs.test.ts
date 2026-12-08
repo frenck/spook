@@ -543,6 +543,7 @@ describe("Show in X-ray", () => {
           owner: { kind: "entity", id: "group.hall" },
           names: [],
           gone: [],
+          gone_kinds: {},
           devices: [],
           areas: ["hallway"],
           floors: [],

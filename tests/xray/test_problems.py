@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 from unittest.mock import patch
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -23,10 +23,17 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 import pytest
 
+from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_area_sensors import (
+    SpookRepair as UnknownAreaSensorsRepair,
+)
 from custom_components.spook.xray import problems as xray_problems
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.base.core_compat import async_is_issue_hidden
-from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.issues.exclusions import (
+    FindingsKind,
+    IssueOwner,
+    async_get_issue_owners,
+)
 from custom_components.spook.xray.model import (
     CHANGED_PROBLEMS,
     CHANGED_USAGES,
@@ -48,6 +55,7 @@ from custom_components.spook.xray.problems import (
     read_things,
 )
 from custom_components.spook.xray.unreachable import UNKNOWN, Unreachable
+from custom_components.spook.xray.usage import async_get_xray_usage, async_reach
 from tests.home_battery_helpers import async_make_home_battery
 from tests.xray.xray_problems_house import EXPECTED, ProblemsHouse, by_name
 
@@ -355,6 +363,102 @@ async def test_a_repair_in_several_rooms_counts_once(
     assert rooms["hall"] == [key]
     # The door is a problem itself, so it says the repair names it.
     assert found["devices"][house.devices["Door"]]["repairs"] == [key]
+
+
+_GONE_DEVICE: Final = "0123456789abcdef0123456789abcdef"
+
+# What a real automation names that is gone, one of each kind, written
+# the way Home Assistant stores each: an entity ID, a device registry ID,
+# and the ID of an area, floor and label. And an action that is no thing.
+_GONE_OF_EACH_KIND: Final = {
+    "id": "evening",
+    "alias": "Evening",
+    "triggers": [{"trigger": "state", "entity_id": "binary_sensor.door"}],
+    "actions": [
+        {
+            "action": "light.turn_on",
+            "target": {
+                "entity_id": "light.gone",
+                "device_id": _GONE_DEVICE,
+                "area_id": "gone_area",
+                "floor_id": "gone_floor",
+                "label_id": "gone_label",
+            },
+        },
+        # Gone as an area and as a label both.
+        {"action": "light.turn_off", "target": {"area_id": "shed", "label_id": "shed"}},
+        {"action": "light.turn_onn"},
+    ],
+}
+
+
+async def test_a_repair_says_the_kind_of_what_is_gone(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test each gone thing has the kind the repair that found it says.
+
+    One repair per kind, the way Spook files them for an automation, and
+    one about actions, which are no thing: None. `shed` is gone as an area
+    and as a label, and each repair says which it found. The IDs are the
+    ones the automation's reach lists as gone, the same strings.
+    """
+    _ = house
+    assert await async_setup_component(
+        hass, "automation", {"automation": _GONE_OF_EACH_KIND}
+    )
+    found_by: dict[str, tuple[FindingsKind | None, tuple[str, ...]]] = {
+        "entity": ("entity", ("light.gone",)),
+        "device": ("device", (_GONE_DEVICE,)),
+        "area": ("area", ("gone_area", "shed")),
+        "floor": ("floor", ("gone_floor",)),
+        "label": ("label", ("gone_label", "shed")),
+        "service": (None, ("light.turn_onn",)),
+    }
+    for name, (kind, findings) in found_by.items():
+        _issue(
+            hass,
+            DOMAIN,
+            f"automation_unknown_{name}_references_evening",
+            owner=IssueOwner("entity", "automation.evening", findings, kind),
+        )
+
+    found = await _problems(hass)
+
+    said: set[tuple[str, str]] = set()
+    for name, (kind, findings) in found_by.items():
+        repair = found["repairs"][
+            f"{DOMAIN}.automation_unknown_{name}_references_evening"
+        ]
+        assert repair["gone"] == sorted(findings)
+        assert repair["gone_kinds"] == dict.fromkeys(sorted(findings), kind)
+        said |= {(value, kind) for value in findings if kind is not None}
+
+    # The same IDs as the reach of the automation: the strip counts by them.
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    reach = async_reach(hass, model, usages, ("automation", "automation.evening"))
+    assert {(row["id"], row["kind"]) for row in reach["gone_named"]} == said
+
+
+async def test_a_repair_that_says_no_kind_has_none_for_each_gone_thing(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a repair that said no kind has a key for every gone ID: None.
+
+    Like an owner noted before repairs said the kind of what they found.
+    """
+    _ = house
+    _issue(
+        hass,
+        DOMAIN,
+        "automation_unknown_references_nowhere",
+        owner=IssueOwner("entity", "automation.nowhere", ("light.gone", "shed")),
+    )
+
+    found = await _problems(hass)
+    repair = found["repairs"][f"{DOMAIN}.automation_unknown_references_nowhere"]
+
+    assert repair["gone_kinds"] == {"light.gone": None, "shed": None}
 
 
 async def test_a_repair_sits_in_a_room_its_automation_names(
@@ -977,3 +1081,32 @@ async def test_a_hidden_repair_is_skipped(
 
     assert found["repairs"] == {}
     assert found["counts"]["repairs"] == 0
+
+
+async def test_the_area_sensors_repair_says_its_gone_sensor_is_an_entity(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a repair about a room, not an automation, says what is gone.
+
+    The real repair: the kitchen points at a temperature sensor that is not
+    there anymore. It finds `temperature_entity_id:sensor.kitchen_temp`,
+    and the ID in that is what is gone, an entity, as the repair says.
+    """
+    _ = house
+    area_registry = ar.async_get(hass)
+    kitchen = area_registry.async_get_area_by_name("Kitchen")
+    assert kitchen is not None
+    hass.states.async_set("sensor.kitchen_temp", "20", {"device_class": "temperature"})
+    area_registry.async_update(kitchen.id, temperature_entity_id="sensor.kitchen_temp")
+    hass.states.async_remove("sensor.kitchen_temp")
+
+    await UnknownAreaSensorsRepair(hass).async_inspect()
+
+    found = await _problems(hass)
+    (repair,) = (
+        repair
+        for key, repair in found["repairs"].items()
+        if key.startswith(f"{DOMAIN}.unknown_area_sensors_{kitchen.id}")
+    )
+    assert repair["gone"] == ["sensor.kitchen_temp"]
+    assert repair["gone_kinds"] == {"sensor.kitchen_temp": "entity"}

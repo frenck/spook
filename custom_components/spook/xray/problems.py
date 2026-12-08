@@ -36,7 +36,10 @@ Where a repair sits, it says in `placed_by`:
   drops them. A floor or a room leaves them out: they sit in neither.
 
 What a repair names that is gone places nothing: there is nothing left to
-put it next to.
+put it next to. What it was, an entity, device, area, floor or label, is
+what the repair that found it says its findings are (`references_kind`).
+None when it says none, like for actions: never a guess from what the ID
+looks like.
 """
 
 from __future__ import annotations
@@ -523,6 +526,11 @@ def _repair_row(
         ),
         "names": sorted(placed.names),
         "gone": sorted(placed.gone),
+        # What a gone thing was, as the repair that found it says: never a
+        # guess from what the ID looks like. Every one has a key.
+        "gone_kinds": dict.fromkeys(
+            sorted(placed.gone), owner.findings_kind if owner is not None else None
+        ),
         "devices": sorted(placed.devices),
         "areas": _by_room(placed.areas),
         "floors": sorted(placed.floors),

@@ -76,21 +76,51 @@ const reading = computed(() =>
     ? readPlace(reach.value, view.value.overview, entityName)
     : undefined,
 );
-// Per part of the strip, how many of what it names are gone. By ID: a gone
-// entity can still have a state with a name of its own. Only entities: a
-// device, area, floor or label that is gone has no row in the reading, and
-// What is gone beside the page lists it.
+// Per part of the strip, how many of what the repair says is gone. By the
+// ID as written, from what the place names that is gone, every kind: a
+// gone entity can still have a state with a name of its own, and a gone
+// device, area, floor or label has no row in the reading at all. An entity
+// the repair lists that has a state again counts by its row until the
+// repair looks again, as the side still lists it.
 const goneBy = computed(() => {
   const gone = fromRepair.value?.gone;
-  if (!reading.value || !gone) {
+  const kinds = fromRepair.value?.gone_kinds ?? {};
+  if (!reach.value || !gone) {
     return undefined;
   }
+  // By kind and ID, so an entity in both is counted once, in every role
+  // either gives it: a gone script it watches and calls also does.
+  const named = new Map<
+    string,
+    { kind: string; id: string; roles: Set<XrayReachRole> }
+  >();
+  const add = (kind: string, id: string, roles: XrayReachRole[]) => {
+    const key = `${kind} ${id}`;
+    const row = named.get(key) ?? { kind, id, roles: new Set() };
+    roles.forEach((role) => row.roles.add(role));
+    named.set(key, row);
+  };
+  for (const row of reach.value.gone_named) {
+    add(row.kind, row.id, row.roles);
+  }
+  for (const row of reach.value.entities) {
+    add("entity", row.entity_id, row.roles);
+  }
   const counts: Partial<Record<XrayReachRole, number>> = {};
-  for (const entity of reading.value.loose) {
-    if (!gone.includes(entity.entityId)) {
+  for (const row of named.values()) {
+    const id = row.id;
+    if (!gone.includes(id)) {
       continue;
     }
-    for (const role of entity.roles) {
+    // The kind the repair says: `shed` gone as an area is not the label
+    // `shed` gone as well. One that says none, like a gone trigger ID,
+    // counts only an entity: its ID can be nothing else, like the script
+    // an unknown action calls.
+    const kind = kinds[id] ?? "entity";
+    if (kind !== row.kind) {
+      continue;
+    }
+    for (const role of row.roles) {
       counts[role] = (counts[role] ?? 0) + 1;
     }
   }
@@ -210,12 +240,21 @@ watch(
     data-xray-place
     :data-off="reach?.place.off || undefined"
   >
-    <XrayProblem
-      v-if="problem"
-      :problem="problem"
-      :retrying="retrying"
-      @retry="retry"
-    />
+    <!-- The page's own read failed: the way back to the repair stays. -->
+    <template v-if="problem">
+      <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
+        <XrayFromRepair :repair="fromRepair" />
+      </div>
+      <div v-else-if="fromRepairUnread" class="px-4 pt-4 sm:px-6">
+        <XrayReadFailed
+          :text="t('xray.from_repair.failed')"
+          :retrying="fromRepairRetrying"
+          data-xray-from-repair-problem
+          @retry="fromRepairRetry"
+        />
+      </div>
+      <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
+    </template>
 
     <div
       v-else-if="!view"

@@ -118,7 +118,12 @@ class SpookTool(AbstractSpookTool):
         "what it names, or null when it sits nowhere in the house, like a "
         "dashboard; for the whole home those are in `not_in_house` by "
         "integration, a floor or room leaves them out. `gone` "
-        "names what a repair points at that no longer exists. A repair "
+        "names what a repair points at that no longer exists: deleted, "
+        "removed or missing. `gone_kinds` says what each of those was, as "
+        "the repair that found it says: an `entity`, `device`, `area`, "
+        "`floor` or `label`, or null when it is no such thing, like an "
+        "action, or nobody said: then say nothing about what it was, never "
+        "guess it from the ID. A repair "
         "about a floor says it in `floors`, not in `rooms`. X-ray only "
         "shows: it fixes nothing."
     )
@@ -214,6 +219,7 @@ class SpookTool(AbstractSpookTool):
                     "floors": [model.floors[floor].name for floor in repair["floors"]],
                     "names": repair["names"],
                     "gone": repair["gone"],
+                    "gone_kinds": repair["gone_kinds"],
                 }
                 for key, repair in list(found["repairs"].items())[:limit]
             ],

@@ -8,23 +8,14 @@
 import type { XrayProblemRepair } from "@spook/shared/websocket/xray-problems";
 import { useStrings } from "../../composables/strings";
 
-defineProps<{ repair: XrayProblemRepair }>();
+const props = defineProps<{ repair: XrayProblemRepair }>();
 const t = useStrings();
 
-/** An entity ID has a domain in front: `light.tv_backlight`. */
-const isEntity = (id: string) => /^[a-z0-9_]+\.[a-z0-9_]+$/u.test(id);
-/** A device ID is 32 hex characters. Anything else is an area, floor or label. */
-const isDevice = (id: string) => /^[0-9a-f]{32}$/u.test(id);
-
-// The kind is all a gone ID can say: its name went with it.
-const kind = (id: string) => {
-  if (isEntity(id)) {
-    return t("xray.from_repair.gone_entity");
-  }
-  if (isDevice(id)) {
-    return t("xray.from_repair.gone_device");
-  }
-  return t("xray.from_repair.gone_other");
+// What a gone thing was, as Spook says it: its name went with it. Nothing
+// when Spook cannot tell: an ID's shape is no proof of its kind.
+const kind = (id: string): string | undefined => {
+  const gone = props.repair.gone_kinds[id];
+  return gone ? t(`xray.from_repair.gone_${gone}`) : undefined;
 };
 </script>
 
@@ -51,7 +42,9 @@ const kind = (id: string) => {
               class="block text-sm font-semibold break-all text-(--xray-bad)"
               >{{ id }}</code
             >
-            <span class="block text-sm text-muted">{{ kind(id) }}</span>
+            <span v-if="kind(id)" class="block text-sm text-muted">{{
+              kind(id)
+            }}</span>
           </span>
         </li>
       </ul>

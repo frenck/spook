@@ -85,6 +85,12 @@ class SpookTool(AbstractSpookTool):
         "as written, each with `known` false when that script is gone: ask "
         "this tool about one for what it touches, which is not counted here. "
         "A script picked by a template is not in `calls`: that is `unsure`. "
+        "`gone_named` lists, in one place, what it names that is gone: "
+        "deleted, removed or missing. Each has its `kind` (`entity`, "
+        "`device`, `area`, `floor` or `label`; a gone script is an "
+        "`entity`), its `id` as the configuration writes it, and its "
+        "`roles`. A gone entity also stays in `entities` with `known` "
+        "false, and a gone script in `calls`. "
         "`unsure` says when part of it cannot be "
         "read, like a template that works out its target when it runs: it "
         "may touch more than listed."
@@ -163,6 +169,7 @@ class SpookTool(AbstractSpookTool):
             "devices": {"total": len(devices), "devices": devices[:limit]},
             "ways": reach["ways"],
             "calls": reach["calls"],
+            "gone_named": reach["gone_named"],
             "hubs": [
                 {**device_row(model, hub), "devices": count}
                 for hub, count in reach["hubs"].items()

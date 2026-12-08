@@ -43,6 +43,7 @@ class SpookRepair(AbstractSpookRepair):
     # registry entry to carry one. For the same reason no device, area or
     # floor reaches it.
     excluded_by_label = "entity"
+    references_kind = "entity"
     excluded_by = ("entity",)
 
     # A configuration that could not be read is read again on the next look,

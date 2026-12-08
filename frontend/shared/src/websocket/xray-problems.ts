@@ -54,6 +54,9 @@ export interface XrayProblemDevice {
   repairs: string[];
 }
 
+/** What a gone thing was. */
+export type XrayGoneKind = "entity" | "device" | "area" | "floor" | "label";
+
 export interface XrayProblemRepair {
   domain: string;
   issue_id: string;
@@ -71,6 +74,11 @@ export interface XrayProblemRepair {
   names: string[];
   /** What it names that is gone. Places nothing. */
   gone: string[];
+  /**
+   * What each of `gone` was, by the way its owner names it. Null when that
+   * cannot be told: say nothing about what it was then.
+   */
+  gone_kinds: Record<string, XrayGoneKind | null>;
   /** The things it names, by the ID of their leader. */
   devices: string[];
   /** Where it sits, null for no room yet. */

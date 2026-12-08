@@ -10,6 +10,7 @@
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
 import type { XrayPlaceOff } from "./xray-impact";
+import type { XrayGoneKind } from "./xray-problems";
 import type { XrayNotRead } from "./xray-usage-counts";
 
 /** What a place does with what it touches. None when that is not told. */
@@ -67,6 +68,16 @@ export interface XrayReachCall {
   known: boolean;
 }
 
+/**
+ * Something it names that is gone, by the value as its configuration
+ * writes it. A gone script it calls is an entity.
+ */
+export interface XrayReachGone {
+  kind: XrayGoneKind;
+  id: string;
+  roles: XrayReachRole[];
+}
+
 export interface XrayReach {
   place: XrayReachPlace;
   entities: XrayReachEntity[];
@@ -74,6 +85,8 @@ export interface XrayReach {
   devices: Record<string, XrayReachDevice>;
   ways: XrayReachWay[];
   calls: XrayReachCall[];
+  /** What it names that is gone, every kind in one place. */
+  gone_named: XrayReachGone[];
   /** The hubs what it touches connects through, with how many lean on each. */
   hubs: Record<string, number>;
   not_read: XrayNotRead;
