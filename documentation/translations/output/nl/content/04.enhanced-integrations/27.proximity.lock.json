@@ -28,8 +28,8 @@
     },
     {
       "id": "repairs",
-      "hash": "aa10487c3442f25a",
-      "source": "05c90f868ca864e8",
+      "hash": "0585fb9503907fcf",
+      "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -37,16 +37,17 @@
         "Configure": "Configureren",
         "dashboard": "dashboard",
         "device": "apparaat",
+        "integration": "integratie",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-zone",
-      "hash": "6d3323fa22f9d8b5",
-      "source": "f2b9fbecf351bbd6",
+      "hash": "3a2509db85b81829",
+      "source": "80a0d4e0d2e48b9d",
       "glossary": {
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
@@ -55,12 +56,12 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "f84d07c161e57493",
-      "source": "95b9a33733722561",
+      "hash": "04c0449da1f15b78",
+      "source": "cc48870815918541",
       "glossary": {
         "Configure": "Configureren",
         "device": "apparaat",
@@ -70,12 +71,12 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "5c8bb9171e835b3d",
-      "source": "7119b5998e893afa",
+      "hash": "3c52f69f463f3451",
+      "source": "2940c021c6035d3d",
       "glossary": {
         "Configure": "Configureren",
         "entity": "entiteit",
@@ -84,7 +85,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     }
   ]
 }

@@ -28,8 +28,8 @@
     },
     {
       "id": "repairs",
-      "hash": "cdfa7779a1da056e",
-      "source": "05c90f868ca864e8",
+      "hash": "22b675ed61256e4f",
+      "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
@@ -37,16 +37,17 @@
         "Configure": "Konfigurieren",
         "dashboard": "Dashboard",
         "device": "Gerät",
+        "integration": "Integration",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-zone",
-      "hash": "20550e9c63fe4c62",
-      "source": "f2b9fbecf351bbd6",
+      "hash": "569c97f692cd3862",
+      "source": "80a0d4e0d2e48b9d",
       "glossary": {
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
@@ -55,12 +56,12 @@
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "6ed349c278afd9df",
-      "source": "95b9a33733722561",
+      "hash": "caab331be956da64",
+      "source": "cc48870815918541",
       "glossary": {
         "Configure": "Konfigurieren",
         "device": "Gerät",
@@ -70,12 +71,12 @@
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "f32ef1ba1788f8cf",
-      "source": "7119b5998e893afa",
+      "hash": "f27902fcd78696ae",
+      "source": "2940c021c6035d3d",
       "glossary": {
         "Configure": "Konfigurieren",
         "entity": "Entität",
@@ -84,7 +85,7 @@
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     }
   ]
 }

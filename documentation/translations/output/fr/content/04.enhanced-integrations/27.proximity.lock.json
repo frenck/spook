@@ -28,8 +28,8 @@
     },
     {
       "id": "repairs",
-      "hash": "0b443d6d40f242ed",
-      "source": "05c90f868ca864e8",
+      "hash": "58e6fc35e7088f49",
+      "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -37,16 +37,17 @@
         "Configure": "Configurer",
         "dashboard": "tableau de bord",
         "device": "appareil",
+        "integration": "intégration",
         "repair": "correction",
         "repairs dashboard": "page des corrections"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-zone",
-      "hash": "a0f7a85ca836c199",
-      "source": "f2b9fbecf351bbd6",
+      "hash": "b57f6df283f93f54",
+      "source": "80a0d4e0d2e48b9d",
       "glossary": {
         "entity": "entité",
         "entity ID": "ID d'entité",
@@ -57,12 +58,12 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "ede03ab9c2df49d0",
-      "source": "95b9a33733722561",
+      "hash": "926c350fd5c7f73f",
+      "source": "cc48870815918541",
       "glossary": {
         "Configure": "Configurer",
         "device": "appareil",
@@ -74,12 +75,12 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "1dc4d08f9a8685ed",
-      "source": "7119b5998e893afa",
+      "hash": "4d27afc0ffaafe4a",
+      "source": "2940c021c6035d3d",
       "glossary": {
         "Configure": "Configurer",
         "entity": "entité",
@@ -90,7 +91,7 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     }
   ]
 }

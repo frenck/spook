@@ -41,9 +41,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "fd9a971775311f03",
-      "source": "467415d9f19d6eaa",
+      "hash": "c602b27551a0380b",
+      "source": "cdc2943e40a8c1dc",
       "glossary": {
+        "Remove this helper": "Remover este auxiliar",
+        "Let me fix it myself": "Eu mesmo resolvo",
+        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
         "Helpers": "Helpers",
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -55,7 +58,7 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-08"
     }
   ]
 }

@@ -41,9 +41,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "a169118b1359552a",
-      "source": "467415d9f19d6eaa",
+      "hash": "1dd10b2a3020266f",
+      "source": "cdc2943e40a8c1dc",
       "glossary": {
+        "Remove this helper": "Supprimer l'entrée",
+        "Let me fix it myself": "Laissez-moi le corriger",
+        "Keep it, stop telling me": "Gardez-le et arrêtez de me le demander",
         "Helpers": "Entrées",
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -57,7 +60,7 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-27"
+      "date": "2026-12-08"
     }
   ]
 }

@@ -28,8 +28,8 @@
     },
     {
       "id": "repairs",
-      "hash": "d136ba5571404089",
-      "source": "05c90f868ca864e8",
+      "hash": "d65a8f7190e26650",
+      "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -37,16 +37,17 @@
         "Configure": "配置",
         "dashboard": "仪表盘",
         "device": "设备",
+        "integration": "集成",
         "repair": "修复",
         "repairs dashboard": "修复页面"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-zone",
-      "hash": "8dd6068d169e0844",
-      "source": "f2b9fbecf351bbd6",
+      "hash": "debf643164009cb4",
+      "source": "80a0d4e0d2e48b9d",
       "glossary": {
         "entity": "实体",
         "entity ID": "实体标识符",
@@ -57,12 +58,12 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "31e8ba96bd2129ee",
-      "source": "95b9a33733722561",
+      "hash": "eb85112cff68830c",
+      "source": "cc48870815918541",
       "glossary": {
         "Configure": "配置",
         "device": "设备",
@@ -74,12 +75,12 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "11e16fec82f2d9a8",
-      "source": "7119b5998e893afa",
+      "hash": "554332074145a40b",
+      "source": "2940c021c6035d3d",
       "glossary": {
         "Configure": "配置",
         "entity": "实体",
@@ -90,7 +91,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-08"
     }
   ]
 }
