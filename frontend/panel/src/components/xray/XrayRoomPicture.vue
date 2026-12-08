@@ -249,7 +249,7 @@ const place = (box: {
     get a row of their own: on a narrow screen a room is taller than the
     picture at 12 pixels, and the frame would lie on its cards. Outside the
     canvas, the frame passes the keyboard on itself: after Zoom in, the
-    arrows still move the room. Floating, it keeps one row: the legend
+    arrows still move the room, and a drag let go over it ends. Floating, it keeps one row: the legend
     wraps its own items, so the controls never climb over the cards.
   -->
   <div class="relative flex flex-col">
@@ -453,6 +453,8 @@ const place = (box: {
       class="xray-room-frame pointer-events-none flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:absolute lg:right-4 lg:bottom-4 lg:left-4 lg:flex-nowrap"
       data-xray-room-frame
       @keydown="handlers.keydown"
+      @pointerup="handlers.pointerup"
+      @pointercancel="handlers.pointercancel"
     >
       <!-- A lens with marks of its own brings its own legend. -->
       <slot name="legend">

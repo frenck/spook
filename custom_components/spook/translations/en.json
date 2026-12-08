@@ -9163,7 +9163,7 @@
         "gone_title": "What is gone",
         "gone_entity": "Nothing in your home has this name now.",
         "gone_device": "A device. Nothing in your home has this ID now.",
-        "gone_other": "An area, floor or label. Nothing in your home has this ID now.",
+        "gone_other": "Nothing in your home has this name or ID now.",
         "strip_gone": "Gone: {count}",
         "legend_gone": "Names something that is gone",
         "this_one": "You came from this repair",
