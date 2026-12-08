@@ -486,6 +486,9 @@ class SpookTemplateBadge extends LitElement {
       return;
     }
 
+    // A hold that ended off the badge sent no click to swallow, and must
+    // not swallow this key instead.
+    this._held = false;
     this._press();
   };
 
