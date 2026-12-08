@@ -719,27 +719,24 @@ def _battery_step(devices: dict[str, str], says_low: set[str], level: int) -> St
 async def _async_ideas(hass: HomeAssistant, _llm_context: LLMContext) -> list[Step]:
     """Return the ideas that fit this house fully, as one step.
 
-    In the order spook__list_ideas shows them without a query: what Spook
-    drafts for this house first, then the most popular.
+    In the order spook__list_ideas shows them without a query: best score
+    first, so one the house seems to have already comes after the fresh
+    ones. Not the ones the person said they do not want.
     """
     # pylint: disable-next=import-outside-toplevel
     from ..ideas.tools import async_idea_candidates  # noqa: PLC0415
 
-    fitting = [
-        candidate
-        for candidate in await async_idea_candidates(hass, [])
-        if candidate.fit == "full"
-    ]
+    fitting = (await async_idea_candidates(hass, [], fits=("full",))).ideas
     if not fitting:
         return []
 
-    drafted = sum(candidate.idea.drafted for candidate in fitting)
+    fact = "Ideas that fit this house fully"
+    if there := sum(bool(candidate.covered) for candidate in fitting):
+        fact += f", {there} of them maybe there already"
     return [
         Step(
             group=GROW,
-            fact=(
-                f"Ideas that fit this house fully, {drafted} of them drafted by Spook"
-            ),
+            fact=fact,
             count=len(fitting),
             unit="ideas",
             tool="spook__list_ideas",
@@ -749,8 +746,9 @@ async def _async_ideas(hass: HomeAssistant, _llm_context: LLMContext) -> list[St
                     {
                         "id": candidate.idea.id,
                         "title": candidate.idea.title,
-                        "draft": candidate.idea.drafted,
+                        "score": candidate.score.value,
                     }
+                    | ({"maybe_there_already": True} if candidate.covered else {})
                     for candidate in fitting[:_EXAMPLES]
                 ]
             },

@@ -20,6 +20,7 @@ from custom_components.spook.base.settings import (
     DATA_SETTINGS,
     DEFAULT_LOW_BATTERY_LEVEL,
     DISCOVERY,
+    IDEAS_NOT_WANTED,
     LOW_BATTERY_LEVEL,
     SIGNAL_EXCLUSIONS_CHANGED,
     SIGNAL_RULES_CHANGED,
@@ -1183,3 +1184,49 @@ async def test_uploaded_icons_are_written_down_and_read_back(
     await _write_it_down(hass, freezer)
 
     assert "browser_tab_icon_uploads" not in hass_storage[STORAGE_KEY]["data"]
+
+
+async def test_every_idea_is_wanted_by_default(hass: HomeAssistant) -> None:
+    """Test a Spook that was never told anything leaves no idea out."""
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).ideas_not_wanted == frozenset()
+
+
+async def test_ideas_not_wanted_are_one_signal_per_change(hass: HomeAssistant) -> None:
+    """Test saying it twice is no change, and taking it back is one."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.async_set_ideas_wanted(["leak_alert"], wanted=False)
+    assert not settings.async_set_ideas_wanted(["leak_alert"], wanted=False)
+    assert settings.async_set_ideas_wanted(["leak_alert", "other"], wanted=True)
+    assert not settings.async_set_ideas_wanted(["leak_alert"], wanted=True)
+
+
+@pytest.mark.parametrize(
+    ("stored", "read"),
+    [
+        (["leak_alert", "", 7, None], {"leak_alert"}),
+        ("leak_alert", set()),
+        ({"leak_alert": True}, set()),
+        # An idea the catalogue no longer knows is kept: a later Spook may.
+        (["an_idea_of_tomorrow"], {"an_idea_of_tomorrow"}),
+    ],
+)
+async def test_ideas_not_wanted_that_make_no_sense_are_dropped(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    stored: object,
+    read: set[str],
+) -> None:
+    """Test a damaged list keeps what it can read, and sets up anyway."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, IDEAS_NOT_WANTED: stored},
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).ideas_not_wanted == read

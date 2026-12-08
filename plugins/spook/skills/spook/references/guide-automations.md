@@ -40,7 +40,7 @@ See also: [Idempotent automations](guide-idempotent.md), [Triggers](guide-trigge
 
   Documentation: https://www.home-assistant.io/docs/automation/trigger/#trigger-id
 
-- **Write:** Give every automation a category and an icon. Use a category the house has, from spook__list_categories, before making a new one, and find the icon with spook__search_icons. spook__start_idea suggests both for an idea; spook__set_category sets the category afterwards.
+- **Write:** Give every automation a category and an icon. Use a category the house has, from spook__list_categories, before making a new one, and find the icon with spook__search_icons. spook__start_idea suggests the category for an idea; spook__set_category sets it afterwards.
 
   **Not:** An automation saved without either: one more robot in a long table.
 

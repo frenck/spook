@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "6d8628873d4c605a",
-      "source": "f2b22598e56c2395",
+      "hash": "6cd5905282b89fa7",
+      "source": "84f37e70e56d620c",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -78,6 +78,7 @@
         "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面",
+        "restart": "重启",
         "scene": "场景",
         "script": "脚本",
         "sidebar": "侧边栏",

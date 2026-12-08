@@ -1,15 +1,20 @@
 """Spook - Your homie. Ideas for a home, found by the words people use.
 
-The drafted ideas in `ideas/` are a handful Spook turns into a draft for
-this house. Hundreds more were seen in the Home Assistant community: in
-blog posts, forum topics and the configurations people share. Those are in
-`ideas/catalogue/`, one file per category, built by `script/build_ideas.py`
-from the research behind them. They are inspiration, not drafts: each says
-what it does, why, what it needs, which building blocks of Home Assistant
-and Spook it uses, and where it was seen.
+Over a thousand ideas were seen in the Home Assistant community: in blog
+posts, forum topics and the configurations people share. They are in
+`ideas/catalogue/`, built by `script/build_ideas.py` from the research
+behind them: a folder per kind of thing to make, like `automations/` and
+`dashboards/`, and in it a file per category. They are inspiration, not
+drafts: each says what it does, why, what it needs, which building blocks
+of Home Assistant and Spook it uses, and where it was seen. Each also says
+how to build it today, and a dashboard which cards it uses and what of them
+comes from HACS. An AI agent writes the automation itself, better than a
+template filled in would.
 
-Both are searched with the engine of Spook's other searches, `word_search`,
-with words of its own for what people ask about their homes. What a house
+They are searched with the engine of Spook's other searches, `word_search`,
+with words of its own for what people ask about their homes, and the other
+words people use for each idea. Nothing is kept on disk for it: the ideas
+are read once, and looked through in memory on every search. What a house
 has decides how well an idea fits: everything it needs, some of it, or none.
 An idea that needs nothing in particular fits any house.
 
@@ -17,22 +22,26 @@ Home Assistant knows what an entity is by its domain and device class, and
 for most needs that is enough. Not for all: a sensor of a glucose monitor is
 a sensor like any other. Such a need is unverified: the house may have one,
 but only the person can tell. An idea that leans on one never fits in full,
-it is one to check with the person.
+it is one to check with the person. Unless the entity's name says it, in
+the words the idea lists: a power plug called washing machine is one.
 
 Read once, off the event loop, the first time an assistant asks.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 import probatio
 
+from homeassistant.const import EntityCategory
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
+from ..const import SPOOK_ROOT
 from ..house.matching import Wanted, area_id_of, wanted_states
 from ..search.catalog_search_words import CATALOG_FILLER
 from ..search.word_matching import words
@@ -45,21 +54,20 @@ from ..search.word_search import (
     Vocabulary,
     WordIndex,
 )
-from .house_ideas import IDEAS_PATH, async_ideas
+from .device_kinds import is_not_of_the_building
+from .naming import named_as, named_as_not
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
     from pathlib import Path
 
     from homeassistant.core import HomeAssistant, State
 
-    from .house_ideas import Idea
+CATALOGUE_PATH: Final = SPOOK_ROOT / "ideas" / "catalogue"
 
-CATALOGUE_PATH: Final = IDEAS_PATH / "catalogue"
-
-# The file with where the drafted ideas were seen; every other file is a
-# category of its own.
-DRAFTED_FILE: Final = "drafted.yaml"
+# The file that says where the ID of an idea that is no more went: the
+# idea it is part of now. Every other file is a category of a kind.
+MOVED_FILE: Final = "moved.yaml"
 
 CATEGORIES: Final = (
     "lighting",
@@ -81,36 +89,43 @@ CATEGORIES: Final = (
     "other",
 )
 
+# What an idea makes. The catalogue has a folder for each, by its plural:
+# `automations/`, `dashboards/`.
+KINDS: Final = ("automation", "dashboard", "script", "helper")
+KIND_FOLDERS: Final = {f"{kind}s": kind for kind in KINDS}
+
+# The rooms an idea can be about. A tag of the research, not an area of the
+# house: areas are named by the person, these are the same in every home.
+ROOMS: Final = (
+    "kitchen",
+    "dining_room",
+    "living_room",
+    "bedroom",
+    "nursery",
+    "bathroom",
+    "office",
+    "hallway",
+    "laundry",
+    "utility",
+    "basement",
+    "attic",
+    "garage",
+    "driveway",
+    "garden",
+    "shed",
+    "pool",
+    "whole_house",
+)
+
 type Fit = Literal["full", "check", "partial", "nothing_needed", "none"]
 
 # How well each fit ranks, the best first. `check` has something for every
 # need, but for some of them only the person can tell if it is the right one.
 FITS: Final[tuple[Fit, ...]] = ("full", "check", "partial", "nothing_needed", "none")
 
-# What a search hit counts for, by how well the idea fits this house. A
-# tilt, not a filter: what was asked for comes first, and among what
-# matches it about as well, what this house can do comes first.
-_FIT_WEIGHT: Final[dict[Fit, float]] = {
-    "full": 1.0,
-    "check": 0.9,
-    "partial": 0.85,
-    "nothing_needed": 0.8,
-    "none": 0.7,
-}
-
-# And popularity, a smaller tilt still: up to this much more, for the most
-# popular ideas.
-_POPULARITY_WEIGHT: Final = 0.2
-
-# Popularity, in words, from the score the build gives: how many places an
-# idea was seen in, and how popular it was there.
-_HIGH: Final = 20
-_MEDIUM: Final = 8
-_MOST_POPULAR: Final = 40
-
 CREDIT: Final = (
     "Ideas brought up by Spook: from its idea catalogue, gathered from the "
-    "Home Assistant community, or drafted by Spook itself."
+    "Home Assistant community."
 )
 
 _DATA_CATALOGUE: HassKey[Catalogue] = HassKey("spook_idea_catalogue")
@@ -118,7 +133,15 @@ _DATA_CATALOGUE: HassKey[Catalogue] = HassKey("spook_idea_catalogue")
 # Integrations an idea can need that make no entities of their own: one of
 # these is there when it is set up.
 SET_UP_ONLY: Final = frozenset(
-    {"mqtt", "proximity", "rest_command", "shell_command", "telegram_bot"}
+    {
+        "keyboard_remote",
+        "matter",
+        "mqtt",
+        "proximity",
+        "rest_command",
+        "shell_command",
+        "telegram_bot",
+    }
 )
 
 # What belongs to the house, not to a room: a person, the weather, a
@@ -133,16 +156,22 @@ HOUSE_WIDE: Final = SET_UP_ONLY | {
     "weather",
 }
 
-# How well a word matched, by where: the title, the words people search an
-# idea by, what it does and why, its category, what it needs, and the
-# building blocks it is made of.
+# How well a word matched, by where: the title, the other words people
+# call it, the words people search an idea by, what it does and why, its
+# category, kind and rooms, what it needs, and the building blocks and
+# cards it is made of.
 _TITLE: Final = 1.0
+_ALIAS: Final = 0.95
 _KEYWORD: Final = 0.9
 _WHAT: Final = 0.6
 _WHY: Final = 0.5
 _CATEGORY: Final = 0.5
 _NEED: Final = 0.4
 _BLOCK: Final = 0.3
+
+# How much more an idea matches for each other phrasing of the question
+# that finds it too.
+_AGREEING: Final = 0.1
 
 # Words that mean the very same in a question about a home, in English,
 # Dutch and German. A wish is said in many ways: the laundry is the washing
@@ -339,11 +368,23 @@ IDEA_EQUIVALENTS: Final[tuple[tuple[str, ...], ...]] = (
         "jalousie",
     ),
     ("sun", "sunny", "sunshine", "zon", "sonne"),
+    (
+        "dashboard",
+        "dashboards",
+        "view",
+        "views",
+        "lovelace",
+        "tablet",
+        "wall tablet",
+        "wall panel",
+        "kiosk",
+    ),
+    ("card", "cards", "kaart", "kaarten", "karte", "karten"),
 )
 
 # Words that say little in a question about ideas for a home, on top of
 # those of the catalog search.
-_FILLER: Final = CATALOG_FILLER | {
+IDEA_FILLER: Final = CATALOG_FILLER | {
     "automate",
     "automatic",
     "automatically",
@@ -394,7 +435,7 @@ _VOCABULARY: Final = Vocabulary.from_tables(
     synonyms={},
     generic=(),
     equivalents=IDEA_EQUIVALENTS,
-    filler=_FILLER,
+    filler=IDEA_FILLER,
 )
 
 _KIND: Final = {
@@ -405,21 +446,25 @@ _KIND: Final = {
 
 # A need is one kind of entity, or any of a few: a garage door is a cover,
 # or a door sensor on it.
+# What a need can say about which entities of a house count for it, on top
+# of their domain and device class: see CatalogueNeed.
+_COUNTING: Final = {
+    probatio.Optional("optional", default=False): bool,
+    probatio.Optional("named", default=[]): [str],
+    probatio.Optional("not_named", default=[]): [str],
+    probatio.Optional("of_the_building", default=False): bool,
+    probatio.Optional("diagnostic", default=False): bool,
+}
+
 _NEED_SCHEMA: Final = probatio.Any(
-    probatio.Schema(
-        {
-            probatio.Required("what"): str,
-            **_KIND,
-            probatio.Optional("optional", default=False): bool,
-        }
-    ),
+    probatio.Schema({probatio.Required("what"): str, **_KIND, **_COUNTING}),
     probatio.Schema(
         {
             probatio.Required("what"): str,
             probatio.Required("any_of"): probatio.All(
                 [probatio.Schema(_KIND)], probatio.Length(min=2)
             ),
-            probatio.Optional("optional", default=False): bool,
+            **_COUNTING,
         }
     ),
 )
@@ -428,7 +473,7 @@ _SOURCE_SCHEMA: Final = probatio.Schema(
     {
         probatio.Required("url"): probatio.All(str, probatio.Match(r"^https?://")),
         probatio.Required("kind"): probatio.In(
-            ("blog", "docs", "forum", "github", "video")
+            ("blog", "blueprint", "docs", "forum", "github", "video")
         ),
     }
 )
@@ -442,22 +487,30 @@ IDEA_SCHEMA: Final = probatio.Schema(
         probatio.Required("needs"): [_NEED_SCHEMA],
         probatio.Required("building_blocks"): [str],
         probatio.Required("spook"): [str],
+        probatio.Optional("why_spook"): probatio.All(str, probatio.Length(min=1)),
+        probatio.Optional("covered_when_watching", default=[]): [str],
+        probatio.Optional("aliases", default=[]): [str],
         probatio.Required("keywords"): [str],
         probatio.Required("sources"): probatio.All(
             [_SOURCE_SCHEMA], probatio.Length(min=1)
         ),
-        probatio.Required("popularity"): probatio.All(int, probatio.Range(min=1)),
+        # How it ranks among all ideas, by how often and how strongly it was
+        # seen: 50 is one in the middle. To one decimal.
+        probatio.Required("popularity"): probatio.All(
+            probatio.Coerce(float), probatio.Range(min=0, max=100)
+        ),
+        probatio.Optional("rooms", default=[]): [probatio.In(ROOMS)],
+        probatio.Required("how_to_build"): probatio.All(str, probatio.Length(min=1)),
+        probatio.Optional("cards", default=[]): [str],
+        # Repositories on HACS, like piitaya/lovelace-mushroom. Empty says
+        # it works with Home Assistant alone; left out, nobody said.
+        probatio.Optional("custom"): [
+            probatio.All(str, probatio.Match(r"^[\w.-]+/[\w.-]+$"))
+        ],
     }
 )
 
-DRAFTED_SCHEMA: Final = probatio.Schema(
-    {
-        probatio.Required("category"): probatio.In(CATEGORIES),
-        probatio.Required("keywords"): [str],
-        probatio.Required("sources"): [_SOURCE_SCHEMA],
-        probatio.Required("popularity"): probatio.All(int, probatio.Range(min=1)),
-    }
-)
+MOVED_SCHEMA: Final = probatio.Schema({str: str})
 
 
 class CatalogueFileError(Exception):
@@ -475,6 +528,8 @@ class Kind:
 
 
 @dataclass(frozen=True, slots=True)
+# All a need says about which entities count, in one place.
+# pylint: disable-next=too-many-instance-attributes
 class CatalogueNeed:
     """One thing an idea of the catalogue needs the house to have."""
 
@@ -482,6 +537,19 @@ class CatalogueNeed:
     #: What serves the need: any one of these does.
     kinds: tuple[Kind, ...]
     optional: bool
+    #: Whole words an entity's name, device, ID, icon or name on the energy
+    #: dashboard shows it is the one by. One named so counts as found, also
+    #: for an unverified kind, and comes first.
+    named: tuple[str, ...] = ()
+    #: Whole words in its name, device, ID, area or floor that say it is no
+    #: such thing, like a moisture sensor in the garden: that one tells rain.
+    not_named: tuple[str, ...] = ()
+    #: Whether one on an appliance or a car does not count: the door of a
+    #: dishwasher is no door of the house.
+    of_the_building: bool = False
+    #: Whether a diagnostic entity counts, like a battery level. Any other
+    #: entity about the device itself never does.
+    diagnostic: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -496,7 +564,7 @@ class Source:
 # All the catalogue says about an idea, in one place.
 # pylint: disable-next=too-many-instance-attributes
 class CatalogueIdea:
-    """One idea: from the catalogue, or one Spook drafts itself."""
+    """One idea of the catalogue."""
 
     id: str
     title: str
@@ -509,18 +577,23 @@ class CatalogueIdea:
     spook: tuple[str, ...]
     keywords: tuple[str, ...]
     sources: tuple[Source, ...]
-    popularity: int
-    #: Whether spook__start_idea turns it into a draft for this house.
-    drafted: bool = False
-
-    @property
-    def popularity_level(self) -> str:
-        """Return how popular the idea is, in a word."""
-        if self.popularity >= _HIGH:
-            return "high"
-        if self.popularity >= _MEDIUM:
-            return "medium"
-        return "low"
+    #: How it ranks among all ideas, from 0 to 100, to one decimal.
+    popularity: float
+    #: How to build it today, in a few sentences.
+    how_to_build: str
+    kind: str = "automation"
+    rooms: tuple[str, ...] = ()
+    #: The cards a dashboard idea is built with.
+    cards: tuple[str, ...] = ()
+    #: What it needs from HACS, by repository. None when nobody said.
+    custom: tuple[str, ...] | None = None
+    #: Why the names of Spook it uses make it better than Home Assistant's own.
+    why_spook: str | None = None
+    #: Other words people use for it.
+    aliases: tuple[str, ...] = ()
+    #: Whole words in what another automation triggers on that say it does
+    #: this already, by another way: the operation state of a washing machine.
+    covered_when_watching: tuple[str, ...] = ()
 
 
 def _read_kind(kind: dict[str, Any]) -> Kind:
@@ -537,6 +610,10 @@ def _read_need(need: dict[str, Any]) -> CatalogueNeed:
         what=need["what"],
         kinds=tuple(map(_read_kind, kinds)),
         optional=need["optional"],
+        named=tuple(word.casefold() for word in need["named"]),
+        not_named=tuple(word.casefold() for word in need["not_named"]),
+        of_the_building=need["of_the_building"],
+        diagnostic=need["diagnostic"],
     )
 
 
@@ -545,7 +622,7 @@ def _sources(sources: Iterable[dict[str, str]]) -> tuple[Source, ...]:
     return tuple(Source(source["url"], source["kind"]) for source in sources)
 
 
-def read_category(path: Path) -> list[CatalogueIdea]:
+def read_category(path: Path, kind: str = "automation") -> list[CatalogueIdea]:
     """Return the ideas of one category file, or raise why it cannot be used."""
     category = path.stem
     if category not in CATEGORIES:
@@ -574,54 +651,30 @@ def read_category(path: Path) -> list[CatalogueIdea]:
                 keywords=tuple(config["keywords"]),
                 sources=_sources(config["sources"]),
                 popularity=config["popularity"],
+                kind=kind,
+                rooms=tuple(config["rooms"]),
+                how_to_build=config["how_to_build"],
+                cards=tuple(config["cards"]),
+                custom=None
+                if config.get("custom") is None
+                else tuple(config["custom"]),
+                why_spook=config.get("why_spook"),
+                aliases=tuple(config["aliases"]),
+                covered_when_watching=tuple(
+                    word.casefold() for word in config["covered_when_watching"]
+                ),
             )
         )
     return ideas
 
 
-def read_drafted(path: Path) -> dict[str, dict[str, Any]]:
-    """Return where each drafted idea was seen, and what it is searched by."""
-    found = {}
-    for idea_id, entry in (load_yaml_dict(path) or {}).items():
-        try:
-            found[str(idea_id)] = DRAFTED_SCHEMA(entry)
-        except probatio.Invalid as err:
-            message = f"{path.name}: {idea_id}: {err}"
-            raise CatalogueFileError(message) from err
-    return found
-
-
-def _drafted_idea(idea: Idea, seen: dict[str, Any] | None) -> CatalogueIdea:
-    """Return a drafted idea the way the catalogue holds one.
-
-    Its needs are its roles: what fits goes by the drafted idea's own
-    matching, this only says what it is about. One the research never saw
-    is in no category, and searched by its own words only.
-    """
-    seen = seen or {
-        "category": "other",
-        "keywords": [],
-        "sources": [],
-        "popularity": 1,
-    }
-    return CatalogueIdea(
-        id=idea.id,
-        title=idea.title,
-        category=seen["category"],
-        what=idea.summary,
-        why=idea.why_spook,
-        caution=None,
-        needs=tuple(
-            CatalogueNeed(need.what, (Kind(need.wanted),), optional=False)
-            for need in idea.needs
-        ),
-        building_blocks=(),
-        spook=idea.spook,
-        keywords=tuple(seen["keywords"]),
-        sources=_sources(seen["sources"]),
-        popularity=seen["popularity"],
-        drafted=True,
-    )
+def read_moved(path: Path) -> dict[str, str]:
+    """Return where each ID of an idea that is no more went."""
+    try:
+        return MOVED_SCHEMA(load_yaml_dict(path) or {})
+    except (probatio.Invalid, ValueError) as err:
+        message = f"{path.name}: {err}"
+        raise CatalogueFileError(message) from err
 
 
 def _entry(idea: CatalogueIdea) -> Entry[CatalogueIdea]:
@@ -629,46 +682,113 @@ def _entry(idea: CatalogueIdea) -> Entry[CatalogueIdea]:
     places = [
         Place(_TITLE, [idea.title], "title", NAMED),
         *(
+            Place(_ALIAS, [alias], f"also called '{alias}'", NAMED)
+            for alias in idea.aliases
+        ),
+        *(
             Place(_KEYWORD, [keyword], f"keyword '{keyword}'", NAMED)
             for keyword in idea.keywords
         ),
         Place(_WHAT, [idea.what], "what it does", NEAR),
         Place(_WHY, [idea.why], "why", NEAR),
         Place(_CATEGORY, [idea.category.replace("_", " ")], "category", NEAR),
+        Place(_CATEGORY, [idea.kind], "kind", NEAR),
     ]
+    if idea.rooms:
+        places.append(
+            Place(
+                _CATEGORY,
+                [room.replace("_", " ") for room in idea.rooms],
+                "room",
+                NEAR,
+            )
+        )
     if idea.needs:
         places.append(
             Place(_NEED, [need.what for need in idea.needs], "what it needs", DETAILS)
         )
-    if blocks := [*idea.building_blocks, *idea.spook]:
+    if blocks := [*idea.building_blocks, *idea.spook, *idea.cards]:
         places.append(Place(_BLOCK, blocks, "building blocks", DETAILS))
-    return Entry(idea, places, {}, exact=(idea.title, idea.id))
+    return Entry(
+        idea, places, {}, exact=(idea.title, idea.id), exact_aliases=idea.aliases
+    )
 
 
-# The ideas, and one way to ask for them.
-# pylint: disable-next=too-few-public-methods
+@dataclass(frozen=True, slots=True)
+class Narrow:
+    """Which ideas to look at: of one category, kind or room, or all."""
+
+    category: str | None = None
+    kind: str | None = None
+    room: str | None = None
+
+    def takes(self, idea: CatalogueIdea) -> bool:
+        """Return whether an idea is one to look at."""
+        return (
+            (self.category is None or idea.category == self.category)
+            and (self.kind is None or idea.kind == self.kind)
+            and (self.room is None or self.room in idea.rooms)
+        )
+
+
 class Catalogue:
-    """Every idea there is, ready to be searched."""
+    """Every idea there is, ready to be searched.
 
-    def __init__(self, ideas: Iterable[CatalogueIdea]) -> None:
-        """Index the ideas. Done once, off the event loop."""
+    The words of every idea are split up once, in memory. A search looks
+    through all of them every time: a thousand ideas take no index.
+    """
+
+    def __init__(
+        self, ideas: Iterable[CatalogueIdea], moved: Mapping[str, str] | None = None
+    ) -> None:
+        """Get the ideas ready. Done once, off the event loop."""
         self.ideas = {idea.id: idea for idea in ideas}
+        self.moved = dict(moved or {})
         self._index = WordIndex(map(_entry, self.ideas.values()), _VOCABULARY)
 
+    def find(self, idea_id: str) -> CatalogueIdea | None:
+        """Return an idea by its ID, or by an ID it had before it was merged."""
+        idea_id = idea_id.strip().lower()
+        # A merged idea can be merged again: follow it, but never in circles.
+        for _ in range(len(self.moved) + 1):
+            if (idea := self.ideas.get(idea_id)) is not None:
+                return idea
+            if (idea_id := self.moved.get(idea_id)) is None:
+                return None
+        return None
+
+    def current_id(self, idea_id: str) -> str | None:
+        """Return the ID an idea has now, or None when there is no such idea."""
+        idea = self.find(idea_id)
+        return idea.id if idea else None
+
     def search(
-        self, queries: Sequence[str], category: str | None = None
+        self, queries: Sequence[str], narrow: Narrow | None = None
     ) -> list[tuple[CatalogueIdea, float]]:
         """Return the ideas any of the phrasings fits, with how well.
 
         Plain work over plain data, for the executor.
         """
-        entries = [
-            entry
-            for entry in self._index.entries
-            if category is None or entry.thing.category == category
-        ]
+        narrow = narrow or Narrow()
+        entries = [entry for entry in self._index.entries if narrow.takes(entry.thing)]
         hits, _partly = self._index.query(_with_meaningful(queries)).hits(entries)
-        return [(hit.thing, hit.score) for hit in hits]
+        if len(queries) < 2:  # noqa: PLR2004
+            return [(hit.thing, hit.score) for hit in hits]
+
+        # Every phrasing says the same wish: an idea more of them find is
+        # more likely the one meant, over one a single phrasing names well.
+        agreeing: Counter[str] = Counter()
+        for query in queries:
+            found, partly = self._index.query(_with_meaningful([query])).hits(entries)
+            if not partly:
+                agreeing.update(hit.thing.id for hit in found)
+        return [
+            (
+                hit.thing,
+                hit.score * (1 + _AGREEING * max(agreeing[hit.thing.id] - 1, 0)),
+            )
+            for hit in hits
+        ]
 
 
 def _with_meaningful(queries: Sequence[str]) -> list[str]:
@@ -683,35 +803,43 @@ def _with_meaningful(queries: Sequence[str]) -> list[str]:
     """
     phrasings = list(queries)
     for query in queries:
-        meaningful = " ".join(word for word in words(query) if word not in _FILLER)
+        meaningful = " ".join(word for word in words(query) if word not in IDEA_FILLER)
         if meaningful and meaningful not in phrasings:
             phrasings.append(meaningful)
     return phrasings
 
 
-def load_catalogue(drafted: Iterable[Idea], path: Path = CATALOGUE_PATH) -> Catalogue:
-    """Return the catalogue with the drafted ideas. Reads files, so not on the loop."""
-    ideas: list[CatalogueIdea] = []
-    seen: dict[str, dict[str, Any]] = {}
-    for file in sorted(path.glob("*.yaml")):
-        if file.name == DRAFTED_FILE:
-            seen = read_drafted(file)
-            continue
-        ideas.extend(read_category(file))
+def load_catalogue(path: Path = CATALOGUE_PATH) -> Catalogue:
+    """Return the catalogue. Reads files, so not on the event loop."""
+    moved: dict[str, str] = {}
+    if (file := path / MOVED_FILE).is_file():
+        moved = read_moved(file)
 
-    drafted_ideas = [_drafted_idea(idea, seen.get(idea.id)) for idea in drafted]
-    if twice := {idea.id for idea in drafted_ideas} & {idea.id for idea in ideas}:
-        message = f"Drafted and in the catalogue: {', '.join(sorted(twice))}"
+    ideas: list[CatalogueIdea] = []
+    for folder in sorted(path.iterdir()):
+        if not folder.is_dir():
+            continue
+        if (kind := KIND_FOLDERS.get(folder.name)) is None:
+            message = f"{folder.name}: no kind of idea goes in a folder of that name"
+            raise CatalogueFileError(message)
+        for file in sorted(folder.glob("*.yaml")):
+            ideas.extend(read_category(file, kind))
+
+    if twice := sorted(
+        idea_id
+        for idea_id, count in Counter(idea.id for idea in ideas).items()
+        if count > 1
+    ):
+        message = f"In the catalogue twice: {', '.join(twice)}"
         raise CatalogueFileError(message)
 
-    return Catalogue([*drafted_ideas, *ideas])
+    return Catalogue(ideas, moved)
 
 
 async def async_catalogue(hass: HomeAssistant) -> Catalogue:
-    """Return the catalogue, read and indexed once."""
+    """Return the catalogue, read once."""
     if (catalogue := hass.data.get(_DATA_CATALOGUE)) is None:
-        drafted = await async_ideas(hass)
-        catalogue = await hass.async_add_executor_job(load_catalogue, drafted)
+        catalogue = await hass.async_add_executor_job(load_catalogue)
         hass.data[_DATA_CATALOGUE] = catalogue
     return catalogue
 
@@ -735,6 +863,22 @@ class CatalogueMatch:
     #: them is the right thing.
     check: dict[str, list[State]]
     missing: list[str]
+    #: The entities whose name says they are what a need asks for, by need.
+    named: dict[str, list[str]] = field(default_factory=dict)
+
+    @property
+    def needed(self) -> int:
+        """Return how many needs the idea has that are not optional."""
+        return sum(not need.optional for need in self.idea.needs)
+
+    @property
+    def entities(self) -> set[str]:
+        """Return every entity of this house that plays a part in the idea."""
+        return {
+            state.entity_id
+            for states in (*self.found.values(), *self.check.values())
+            for state in states
+        }
 
 
 def fits_an_area(idea: CatalogueIdea) -> bool:
@@ -757,29 +901,37 @@ class HouseLook:
     motion sensor. Each kind is looked up once.
     """
 
-    def __init__(self, hass: HomeAssistant, area_id: str | None = None) -> None:
-        """Get ready to look, in the whole house or in one area."""
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        area_id: str | None = None,
+        also_called: Mapping[str, list[str]] | None = None,
+    ) -> None:
+        """Get ready to look, in the whole house or in one area.
+
+        `also_called` holds other names of entities, from the energy
+        dashboard: a plug called anything can be "Washing machine" there.
+        """
         self._hass = hass
         self._area_id = area_id
+        self._also_called = also_called or {}
         self._registry = er.async_get(hass)
-        self._found: dict[Wanted, list[State]] = {}
+        self._found: dict[tuple[Wanted, bool], list[State]] = {}
 
-    def states(self, wanted: Wanted) -> list[State]:
+    def states(self, wanted: Wanted, *, diagnostic: bool = False) -> list[State]:
         """Return the entities that are what is wanted, by entity ID.
 
         Not the ones about the device itself, like its signal strength, nor
-        a setting of it: an idea is about what a device does. Looking in an
+        a setting of it: an idea is about what a device does. Unless a
+        diagnostic one is asked for, like a battery level. Looking in an
         area, only those in it, unless they belong to the whole house.
         """
-        if (found := self._found.get(wanted)) is None:
-            found = self._found[wanted] = sorted(
+        if (found := self._found.get((wanted, diagnostic))) is None:
+            found = self._found[(wanted, diagnostic)] = sorted(
                 (
                     state
                     for state in wanted_states(self._hass, wanted)
-                    if (
-                        (entry := self._registry.async_get(state.entity_id)) is None
-                        or entry.entity_category is None
-                    )
+                    if self._about_what_it_does(state.entity_id, diagnostic=diagnostic)
                     and (
                         self._area_id is None
                         or wanted.domain in HOUSE_WIDE
@@ -789,6 +941,31 @@ class HouseLook:
                 key=lambda state: state.entity_id,
             )
         return found
+
+    def _about_what_it_does(self, entity_id: str, *, diagnostic: bool) -> bool:
+        """Return whether an entity is about what its device does, not the device."""
+        entry = self._registry.async_get(entity_id)
+        if entry is None or entry.entity_category is None:
+            return True
+        return diagnostic and entry.entity_category == EntityCategory.DIAGNOSTIC
+
+    def _counts(self, need: CatalogueNeed, state: State) -> bool:
+        """Return whether an entity of the right kind counts for a need.
+
+        Not one its name or place says is no such thing, nor one on an
+        appliance or a car when the need is about the building.
+        """
+        if need.not_named and named_as_not(self._hass, state, need.not_named):
+            return False
+        return not (
+            need.of_the_building and is_not_of_the_building(self._hass, state.entity_id)
+        )
+
+    def is_named(self, need: CatalogueNeed, state: State) -> bool:
+        """Return whether what the person calls an entity says it is what a need is."""
+        return bool(need.named) and named_as(
+            self._hass, state, need.named, self._also_called
+        )
 
     def _set_up(self, need: CatalogueNeed) -> bool:
         """Return whether an integration the need asks for is set up."""
@@ -803,21 +980,43 @@ class HouseLook:
         found: dict[str, State] = {}
         for kind in need.kinds:
             if kind.unverified == unverified:
-                found |= {state.entity_id: state for state in self.states(kind.wanted)}
+                found |= {
+                    state.entity_id: state
+                    for state in self.states(kind.wanted, diagnostic=need.diagnostic)
+                    if self._counts(need, state)
+                }
         return list(found.values())
 
+    def _place(self, match: CatalogueMatch, need: CatalogueNeed) -> None:
+        """Put a need of an idea where it belongs: found, set up, check or missing."""
+        verified = self._states(need, unverified=False)
+        unverified = self._states(need, unverified=True)
+        named = [
+            state for state in (*verified, *unverified) if self.is_named(need, state)
+        ]
+        if named:
+            match.named[need.what] = [state.entity_id for state in named]
+
+        if verified or named:
+            match.found[need.what] = list(
+                {state.entity_id: state for state in (*named, *verified)}.values()
+            )
+        elif self._set_up(need):
+            match.set_up.append(need.what)
+        elif unverified:
+            match.check[need.what] = unverified
+        elif not need.optional:
+            match.missing.append(need.what)
+
     def match(self, idea: CatalogueIdea) -> CatalogueMatch:
-        """Return how well an idea of the catalogue fits this house."""
+        """Return how well an idea of the catalogue fits this house.
+
+        An entity named as what an unverified need is counts as found: the
+        person said so, by its name. Those named come first.
+        """
         match = CatalogueMatch(idea, "none", {}, [], {}, [])
         for need in idea.needs:
-            if states := self._states(need, unverified=False):
-                match.found[need.what] = states
-            elif self._set_up(need):
-                match.set_up.append(need.what)
-            elif states := self._states(need, unverified=True):
-                match.check[need.what] = states
-            elif not need.optional:
-                match.missing.append(need.what)
+            self._place(match, need)
 
         needed = [need for need in idea.needs if not need.optional]
         if not needed:
@@ -833,7 +1032,25 @@ class HouseLook:
         return match
 
 
-def ranked(score: float, fit: Fit, idea: CatalogueIdea) -> float:
-    """Return what a search hit counts for, with its fit and popularity."""
-    popular = min(idea.popularity, _MOST_POPULAR) / _MOST_POPULAR
-    return score * _FIT_WEIGHT[fit] * (1 + _POPULARITY_WEIGHT * popular)
+def how_to_build(idea: CatalogueIdea) -> dict[str, Any]:
+    """Return how to build an idea today, for an answer.
+
+    Honest about HACS: what needs a custom card says so, and that nobody
+    showed it with Home Assistant's own. `stock` is only there when the
+    research said either way.
+    """
+    built: dict[str, Any] = {"how_to_build": idea.how_to_build}
+    if idea.cards:
+        built["cards"] = list(idea.cards)
+    if idea.custom is None:
+        return built
+
+    built["stock"] = not idea.custom
+    if idea.custom:
+        built["from_hacs"] = list(idea.custom)
+        built["hacs_note"] = (
+            f"Built with {', '.join(idea.custom)} from HACS. Nobody in the "
+            "research showed it with Home Assistant alone: say so, and ask the "
+            "person before installing anything."
+        )
+    return built

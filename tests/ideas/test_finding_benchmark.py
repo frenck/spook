@@ -19,8 +19,8 @@ from functools import cache
 
 import pytest
 
-from custom_components.spook.ideas.house_ideas import load_ideas
-from custom_components.spook.ideas.finding import Catalogue, load_catalogue, ranked
+from custom_components.spook.ideas.finding import Catalogue, load_catalogue
+from custom_components.spook.ideas.scoring import score
 
 _WITHIN = 5
 
@@ -168,16 +168,29 @@ CASES = (
 @cache
 def _catalogue() -> Catalogue:
     """Return the catalogue, read once for every question."""
-    return load_catalogue(load_ideas())
+    return load_catalogue()
 
 
 def _top(queries: tuple[str, ...]) -> list[str]:
-    """Return the IDs of the best ideas for the phrasings, as the tool ranks them."""
-    hits = sorted(
-        _catalogue().search(queries),
-        key=lambda hit: (-ranked(hit[1], "none", hit[0]), hit[0].title),
+    """Return the IDs of the best ideas for the phrasings, as the tool ranks them.
+
+    By the score the tool gives, in a house that has nothing they need.
+    """
+    hits = _catalogue().search(queries)
+    best = max((hit for _, hit in hits), default=0.0) or 1.0
+    ranked = sorted(
+        hits,
+        key=lambda hit: (
+            -score(
+                popularity=hit[0].popularity,
+                fit="none",
+                fit_worth=0,
+                strength=round(100 * hit[1] / best),
+            ).value,
+            hit[0].title,
+        ),
     )
-    return [idea.id for idea, _score in hits[:_WITHIN]]
+    return [idea.id for idea, _score in ranked[:_WITHIN]]
 
 
 def test_there_are_enough_questions() -> None:

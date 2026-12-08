@@ -9,10 +9,15 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....house.matching import describe
-from ....ideas.finding import CATEGORIES, CREDIT, FITS, async_catalogue
-from ....ideas.house_ideas import notify_fallback
-from ....ideas.overlap import already_covered_by
+from ....ideas.finding import (
+    CATEGORIES,
+    CREDIT,
+    FITS,
+    KINDS,
+    ROOMS,
+    Narrow,
+    async_catalogue,
+)
 from ....ideas.tools import IdeaCandidate, async_idea_candidates
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
 from ....search.word_matching import words
@@ -21,16 +26,13 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
     from homeassistant.helpers.llm import LLMContext
 
-    from ....ideas.finding import CatalogueMatch
-    from ....ideas.house_ideas import Match
+    from ....ideas.tools import Candidates
 
 _DEFAULT_LIMIT = 10
 _MAX_LIMIT = 50
 
 # Enough to say what it is about. spook__start_idea has the rest.
-_EXAMPLES = 3
-_AREAS = 5
-_CATALOGUE_EXAMPLES = 2
+_EXAMPLES = 2
 
 # Which fits each choice of `fit` shows. `all` is every idea this house has
 # something for; `any` is every idea, for inspiration.
@@ -48,74 +50,32 @@ _CHECK = (
 )
 
 
-def _drafted_row(
-    hass: HomeAssistant, match: Match, fallback: dict[str, str] | None
-) -> dict[str, Any]:
-    """Return one drafted idea, with what in this house it fits on."""
-    idea = match.idea
+def _counted(found: dict[str, list[State]]) -> dict[str, Any]:
+    """Return what a house has per need: a count and a few entity IDs."""
+    return {
+        what: {
+            "count": len(states),
+            "examples": [state.entity_id for state in states[:_EXAMPLES]],
+        }
+        for what, states in found.items()
+    }
+
+
+def _row(candidate: IdeaCandidate) -> dict[str, Any]:
+    """Return one idea, compact: what it is, how good, and what the house has.
+
+    A count and a couple of entity IDs per need. How to build it, and where
+    it was seen, is in spook__start_idea.
+    """
+    idea, match = candidate.idea, candidate.match
     row: dict[str, Any] = {
         "id": idea.id,
         "title": idea.title,
         "kind": idea.kind,
+        "category": idea.category,
+        "score": candidate.score.value,
+        "score_why": candidate.score.made_of,
         "fit": match.fit,
-        "draft": True,
-        "spook": list(idea.spook),
-    }
-
-    if match.found:
-        row["found"] = {
-            role: {
-                "count": len(states),
-                "examples": [describe(hass, state) for state in states[:_EXAMPLES]],
-            }
-            for role, states in match.found.items()
-        }
-
-    if match.areas:
-        row["areas_total"] = len(match.areas)
-        row["areas"] = [
-            {"area_id": area.area_id, "area": area.name}
-            | ({"missing": area.missing} if area.missing else {})
-            for area in match.areas[:_AREAS]
-        ]
-
-    if match.missing:
-        row["missing"] = match.missing
-
-    # A guess stays a guess, also when a name agrees with it.
-    if guesses := {
-        need.role: need.guess_as
-        for need in idea.needs
-        if need.guess_as and need.role in match.found
-    }:
-        row["assumes"] = guesses
-        row["named"] = {role: match.named.get(role, []) for role in guesses}
-
-    if fallback and idea.notifies:
-        row["notify"] = fallback
-
-    # Always there, also when empty: none found is an answer too, and one
-    # that is left out reads as never looked for.
-    about = {state.entity_id for states in match.found.values() for state in states}
-    row["already_covered_by"] = already_covered_by(
-        hass, idea.template, about, idea.covered_when_watching
-    )
-
-    return row
-
-
-def _catalogue_row(match: CatalogueMatch) -> dict[str, Any]:
-    """Return one idea of the catalogue, with what in this house it fits on.
-
-    Compact: a count and a couple of entity IDs per need. The rest, and
-    where it was seen, is in spook__start_idea.
-    """
-    idea = match.idea
-    row: dict[str, Any] = {
-        "id": idea.id,
-        "title": idea.title,
-        "fit": match.fit,
-        "draft": False,
     }
     if match.found:
         row["found"] = _counted(match.found)
@@ -126,46 +86,21 @@ def _catalogue_row(match: CatalogueMatch) -> dict[str, Any]:
         row["check_note"] = _CHECK
     if match.missing:
         row["missing"] = match.missing
-    if idea.spook:
-        row["spook"] = list(idea.spook)
+    if candidate.covered:
+        row["already_covered_by"] = [covered.as_dict() for covered in candidate.covered]
+    if idea.custom:
+        row["from_hacs"] = list(idea.custom)
+    if candidate.not_wanted:
+        row["not_wanted"] = True
+
+    # One place to name when sharing it; the rest are in spook__start_idea.
+    row["source"] = idea.sources[0].url
+    row["seen_in"] = len(idea.sources)
+    row["popularity"] = idea.popularity
     return row
 
 
-def _counted(found: dict[str, list[State]]) -> dict[str, Any]:
-    """Return what a house has per need: a count and a few entity IDs."""
-    return {
-        what: {
-            "count": len(states),
-            "examples": [state.entity_id for state in states[:_CATALOGUE_EXAMPLES]],
-        }
-        for what, states in found.items()
-    }
-
-
-def _row(
-    hass: HomeAssistant, candidate: IdeaCandidate, fallback: dict[str, str] | None
-) -> dict[str, Any]:
-    """Return one idea, with its category and how often it was seen."""
-    idea = candidate.idea
-    if candidate.drafted:
-        row = _drafted_row(hass, candidate.drafted, fallback)
-    elif candidate.catalogue:
-        row = _catalogue_row(candidate.catalogue)
-    else:
-        # A drafted idea this house has nothing for: found by a search.
-        row = {"id": idea.id, "title": idea.title, "fit": "none", "draft": True}
-
-    row["category"] = idea.category
-    if idea.sources:
-        # One place to name when sharing it; the rest are in
-        # spook__start_idea.
-        row["source"] = idea.sources[0].url
-        row["seen_in"] = len(idea.sources)
-        row["popularity"] = idea.popularity_level
-    return row
-
-
-def _partial_note(fit: str | None, candidates: list[IdeaCandidate]) -> str:
+def _partial_note(fit: str | None, found: Candidates) -> str:
     """Return how many ideas fit in part or need a check, when left out.
 
     Those are only listed on request, so they are counted instead: a model
@@ -175,30 +110,39 @@ def _partial_note(fit: str | None, candidates: list[IdeaCandidate]) -> str:
         return ""
 
     note = ""
-    if check := sum(candidate.fit == "check" for candidate in candidates):
+    if check := sum(candidate.fit == "check" for candidate in found.ideas):
         note += (
             f" {check} more might fit, but only the person can tell: ask with "
             "fit check."
         )
-    if partial := sum(candidate.fit == "partial" for candidate in candidates):
+    if partial := sum(candidate.fit == "partial" for candidate in found.ideas):
         note += (
             f" {partial} more fit in part: ask with fit partial to see what they miss."
         )
     return note
 
 
-def _nothing_found(
-    queries: list[str], candidates: list[IdeaCandidate], also: str
-) -> str:
+def _not_wanted_note(found: Candidates) -> str:
+    """Return how many ideas were left out because the person does not want them."""
+    if not found.not_wanted:
+        return ""
+    ideas = "idea" if found.not_wanted == 1 else "ideas"
+    return (
+        f" {found.not_wanted} {ideas} left out: the person said they do not want "
+        "them. Ask with not_wanted true to see them too."
+    )
+
+
+def _nothing_found(queries: list[str], found: Candidates, also: str) -> str:
     """Return why an answer holds no ideas, and what to ask instead."""
     if queries:
-        return "No idea matches that. Ask again with other words, or fewer."
+        return f"No idea matches that. Ask again with other words, or fewer.{also}"
     if not any(
-        candidate.fit in ("full", "check", "partial") for candidate in candidates
+        candidate.fit in ("full", "check", "partial") for candidate in found.ideas
     ):
         return (
             "None of Spook's ideas fits anything this house has yet. Ask with "
-            "a query to find ideas for inspiration."
+            f"a query to find ideas for inspiration.{also}"
         )
     return f"No idea fits this way.{also}"
 
@@ -207,7 +151,8 @@ def _next(offset: int, total: int, shown: int, also: str) -> str:
     """Return what to do with an answer that holds ideas."""
     then = (
         "Show the person the ones that speak to them, and get one in full "
-        "with spook__start_idea: a draft, for those with draft true."
+        "with spook__start_idea. When they say one is not for them, "
+        "spook__ignore_idea stops Spook suggesting it."
     )
     if (left := total - offset - shown) > 0:
         return f"{left} more. Ask again with offset {offset + shown}, or: {then}{also}"
@@ -233,31 +178,31 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Use it when someone asks what they could automate, what to do next "
         "with their house, for ideas, suggestions or inspiration, how to make "
-        "their home smarter, or what their sensors and devices could do. Find "
-        "ideas for automating this house: hundreds gathered from the Home "
-        "Assistant community (blogs, forum, shared configurations) in Spook's "
-        "idea catalogue, and a few Spook drafts itself. Search with query, in "
-        "a few phrasings at once, like ['save on electricity', 'stroom "
-        "besparen'], and narrow by category. Each idea says how well it fits "
-        "this house: full, partial with what is missing, nothing_needed, or "
-        "none, or check: the house has something for every need, but for "
-        "those in check only the person can tell if it is the right thing, "
-        "like a sensor that may or may not be a glucose monitor. Ask before "
-        "counting on those. found has a count and a few examples per need, "
-        "set_up the integrations it needs that are set up. draft true means "
-        "spook__start_idea drafts it for this house; the others are "
-        "inspiration, with their details and all source links in "
-        "spook__start_idea. source is one place it was seen. A drafted idea "
-        "has assumes when it depends on what a plug powers, like 'your "
-        "washing machine', and named lists the entities whose name says so. "
-        "already_covered_by, on every drafted idea, lists the automations of "
-        "the house that already do it: they trigger on the same entities, "
-        "directly or through an area, floor, label or device target, or on "
-        "what does the same job (like the operation state of a washing "
-        "machine), and call the same kind of action. Empty means none was "
-        "found; ask the person before suggesting one that is listed. Without a query, the full fits: the drafted ones first, then "
-        "the most popular. When you share an idea, tell the person Spook "
-        "brought it up, and name its source when it has one."
+        "their home smarter, what their sensors and devices could do, or what "
+        "to put on a dashboard, a view, a card or the tablet on the wall. Find "
+        "ideas for this house in Spook's idea catalogue: over a thousand "
+        "gathered from the Home Assistant community (blogs, forum, shared "
+        "configurations, blueprints). Search with query, in a few phrasings "
+        "at once, like ['save on electricity', 'stroom besparen'], and "
+        "narrow by category, by kind (automation, dashboard, script or "
+        "helper) and by room. Best first, by score: 0 to 100, from how "
+        "popular the idea is in the community, how well it fits this house, "
+        "how well it matches the query, and a small cut when the house seems "
+        "to have it already; score_why says what made it. fit is full, "
+        "partial with what is missing, nothing_needed, none, or check: the "
+        "house has something for every need, but for those in check only "
+        "the person can tell if it is the right thing, like a sensor that "
+        "may or may not be a glucose monitor. Ask before counting on those. "
+        "found has a count and a few examples per need, set_up the "
+        "integrations it needs that are set up. already_covered_by lists "
+        "automations, scripts, helpers or dashboard views of the house that "
+        "may do it already, with how sure (low, medium, high) and why: a "
+        "judgement, so ask the person before suggesting one that is listed. "
+        "from_hacs lists what it needs from HACS: say so, and ask before "
+        "installing anything. Ideas the person said they do not want are "
+        "left out and counted, unless not_wanted is true. Without a query, "
+        "the ideas that fit fully. When you share an idea, tell the person "
+        "Spook brought it up, and name its source."
     )
     annotations = READ_ONLY
     # What fits names the people of the house.
@@ -280,6 +225,20 @@ class SpookTool(AbstractSpookTool):
                 "category", description="Only ideas of this category."
             ): probatio.In(CATEGORIES),
             probatio.Optional(
+                "kind",
+                description=(
+                    "Only ideas that make this: an automation, a dashboard "
+                    "(or a view or card on one), a script or a helper."
+                ),
+            ): probatio.In(KINDS),
+            probatio.Optional(
+                "room",
+                description=(
+                    "Only ideas the research tagged for this room. Not every "
+                    "idea has rooms, so leave it out to see them all."
+                ),
+            ): probatio.In(ROOMS),
+            probatio.Optional(
                 "fit",
                 description=(
                     "Which ideas: those that fit fully, those to check with "
@@ -289,8 +248,11 @@ class SpookTool(AbstractSpookTool):
                 ),
             ): probatio.In(tuple(_SHOWN)),
             probatio.Optional(
-                "draft",
-                description=("Only the ideas spook__start_idea drafts for this house."),
+                "not_wanted",
+                description=(
+                    "Also the ideas the person said they do not want, marked "
+                    "not_wanted. Default: left out."
+                ),
                 default=False,
                 # Pylint reads the validator factory as the validator itself.
                 # pylint: disable-next=no-value-for-parameter
@@ -320,7 +282,7 @@ class SpookTool(AbstractSpookTool):
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
-        """Find the ideas asked for, and match them against the house."""
+        """Find the ideas asked for, and score them for the house."""
         queries = _queries(args.get("query"))
         if args.get("query") is not None and not queries:
             return error(
@@ -329,26 +291,31 @@ class SpookTool(AbstractSpookTool):
             )
 
         fit = args.get("fit") or ("any" if queries else "full")
-        candidates = await async_idea_candidates(
-            hass, queries, args.get("category"), drafted_only=args["draft"]
+        narrow = Narrow(args.get("category"), args.get("kind"), args.get("room"))
+        # Without a query, the ones that fit in part are counted too, to say
+        # how many there are.
+        counted = _SHOWN["any"] if queries else _SHOWN[fit] | _SHOWN["all"]
+        found = await async_idea_candidates(
+            hass, queries, narrow, fits=counted, with_not_wanted=args["not_wanted"]
         )
         matches = [
-            candidate for candidate in candidates if candidate.fit in _SHOWN[fit]
+            candidate for candidate in found.ideas if candidate.fit in _SHOWN[fit]
         ]
 
         offset, limit = args["offset"], args["limit"]
         shown = matches[offset : offset + limit]
-        fallback = notify_fallback(hass)
         data: dict[str, Any] = {
             "total": len(matches),
             "ideas_known": len((await async_catalogue(hass)).ideas),
-            "ideas": [_row(hass, candidate, fallback) for candidate in shown],
-            "credit": CREDIT,
+            "ideas": [_row(candidate) for candidate in shown],
         }
+        if found.not_wanted:
+            data["not_wanted_left_out"] = found.not_wanted
+        data["credit"] = CREDIT
 
-        also = _partial_note(None if queries else fit, candidates)
+        also = _partial_note(None if queries else fit, found) + _not_wanted_note(found)
         if not matches:
-            data["hint"] = _nothing_found(queries, candidates, also)
+            data["hint"] = _nothing_found(queries, found, also)
         elif not shown:
             data["hint"] = (
                 f"Offset {offset} is past the end: there are {len(matches)}. "
