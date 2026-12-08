@@ -85,6 +85,8 @@ DATA_FOLDERS: Final = frozenset(
 # The packages, by what they are about.
 PACKAGES: Final = frozenset(
     {
+        "ai",
+        "assist",
         "base",
         "controls",
         "dashboards",
@@ -103,7 +105,6 @@ PACKAGES: Final = frozenset(
         "templates",
         "ui_helpers",
         "usage",
-        "voice",
         "writing",
         "xray",
     }

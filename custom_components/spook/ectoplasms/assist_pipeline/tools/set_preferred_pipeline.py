@@ -9,13 +9,13 @@ import probatio
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
-from ....voice_tools import (
+from ....assist.tools import (
     find_pipeline,
     pipeline_devices,
     preferred_pipeline_id,
     set_preferred_pipeline,
 )
+from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

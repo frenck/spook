@@ -11,6 +11,7 @@ from homeassistant.components.homeassistant.exposed_entities import (
 )
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....assist.tools import exposed_entities
 from ....cloud_tools import (
     CLOUD_DOMAIN,
     DISABLE_2FA,
@@ -22,7 +23,6 @@ from ....cloud_tools import (
 )
 from ....dashboard_tools import fingerprint
 from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
-from ....voice_tools import exposed_entities
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

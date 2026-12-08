@@ -8,13 +8,13 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....voice_tools import (
+from ....assist.tools import (
     pipeline_devices,
     pipeline_row,
     pipelines,
     preferred_pipeline_id,
 )
+from ....llm_tools import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

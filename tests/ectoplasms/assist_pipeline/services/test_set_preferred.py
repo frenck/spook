@@ -17,7 +17,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.ectoplasms.assist_pipeline.services import (
     set_preferred,
 )
-from custom_components.spook.voice_tools import pipeline_data, preferred_pipeline_id
+from custom_components.spook.assist.tools import pipeline_data, preferred_pipeline_id
 import pytest
 from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
 

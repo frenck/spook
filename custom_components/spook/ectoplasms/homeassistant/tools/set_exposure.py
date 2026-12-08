@@ -14,9 +14,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_tools import fingerprint
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
-from ....voice_tools import (
+from ....assist.tools import (
     ASSIST,
     ASSISTANT_DESCRIPTION,
     ASSISTANT_NAMES,
@@ -28,6 +26,8 @@ from ....voice_tools import (
     assistant_status,
     is_exposed,
 )
+from ....dashboard_tools import fingerprint
+from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

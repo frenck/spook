@@ -10,6 +10,7 @@ import probatio
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....assist.tools import STATUS_NOTES, assistant_status
 from ....cloud_tools import (
     ALEXA,
     CLOUD_DOMAIN,
@@ -20,7 +21,6 @@ from ....cloud_tools import (
     subscription,
 )
 from ....llm_tools import AbstractSpookTool, error
-from ....voice_tools import STATUS_NOTES, assistant_status
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

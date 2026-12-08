@@ -18,6 +18,7 @@ from homeassistant.helpers.llm import ToolResult, format_short_ids
 from homeassistant.loader import Integration, async_get_integrations
 from homeassistant.util import dt as dt_util
 
+from ....assist.tools import ASSIST, exposed_entities, is_exposed
 from ....config_entry_tools import async_flow_title, is_discovery
 from ....core_compat import async_is_child_device
 from ....llm_tools import (
@@ -28,7 +29,6 @@ from ....llm_tools import (
     conversation_language,
     error,
 )
-from ....voice_tools import ASSIST, exposed_entities, is_exposed
 from ....xray import async_get_xray
 from ....xray_tools import not_read_says
 from ....xray_usage import async_get_xray_usage, async_impact, async_not_read
