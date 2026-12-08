@@ -7592,6 +7592,23 @@
         }
       }
     },
+    "badges_card": {
+      "empty": "No badge shows right now. Outside the editor, the card is gone until one does.",
+      "no_helpers": "This version of Home Assistant cannot make badges for a card. Update Home Assistant to use the badges card.",
+      "editor": {
+        "badges": {
+          "name": "Badges",
+          "description": "The badges, in YAML, written the way a view writes its badges. Make one with Add badge at the top of a view, copy its YAML from the code editor, and paste it here as an item of the list."
+        },
+        "alignment": {
+          "name": "Alignment",
+          "description": "Where the row of badges sits in the card.",
+          "start": "Start",
+          "center": "Center",
+          "end": "End"
+        }
+      }
+    },
     "rule_health": {
       "filter": "Need attention",
       "look": {
