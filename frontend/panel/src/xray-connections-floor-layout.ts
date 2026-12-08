@@ -874,6 +874,41 @@ export const layoutFloor = (
   };
 };
 
+/** The least air between a card and the edge of the box. */
+const EDGE = 5;
+
+/**
+ * The view at rest, moved left just enough for the first card in view to
+ * show whole, when only the margin of the fit cut it: on a phone 390 wide,
+ * a room of three columns is 380 and lost its count past the edge. A card
+ * wider than the box, or a first card cut at the left, like the room of
+ * Home Assistant on a floor opened on it, is left as it is.
+ */
+export const wholeAtRest = <View extends { x: number; scale: number }>(
+  view: View,
+  cards: readonly { x: number; width: number }[],
+  width: number,
+): View => {
+  const spans = cards
+    .map((card) => ({
+      left: view.x + card.x * view.scale,
+      right: view.x + (card.x + card.width) * view.scale,
+    }))
+    // A card cut at the left is the first in view too: the view stays.
+    .filter((card) => card.right > 0)
+    .sort((one, other) => one.left - other.left);
+  const first = spans[0];
+  if (first === undefined) {
+    return view;
+  }
+
+  const over = first.right - (width - EDGE);
+  if (over <= 0 || over > first.left - EDGE) {
+    return view;
+  }
+  return { ...view, x: view.x - over };
+};
+
 /**
  * The cards not whole in view, past either edge of a box this wide: what
  * a picture says it has more of at rest. Nearest the edge first, so the

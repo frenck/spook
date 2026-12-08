@@ -7,6 +7,7 @@ import { readHome } from "../src/xray";
 import {
   FLOOR_ICON,
   cardsPast,
+  wholeAtRest,
   layoutFloor,
 } from "../src/xray-connections-floor-layout";
 import { recordedFloor } from "./connections-cases";
@@ -432,5 +433,39 @@ describe("what is not in view at rest", () => {
       left: [],
       right: [],
     });
+  });
+});
+
+describe("a card whole at rest", () => {
+  // A room of three columns is 380 wide: on a phone 390 wide, 24 from the
+  // edge, its count is cut a few pixels.
+  const room = { x: 0, width: 380 };
+  const other = { x: 420, width: 200 };
+
+  it("moves the view left just enough for the first card to show whole", () => {
+    const view = wholeAtRest({ x: 24, y: 100, scale: 1 }, [room, other], 390);
+
+    expect(view.x + room.width).toBeLessThanOrEqual(390 - 4);
+    expect(view.x).toBeGreaterThanOrEqual(4);
+    expect(view.y).toBe(100);
+  });
+
+  it("leaves a view alone when the card fits, or could never fit", () => {
+    const roomy = { x: 24, y: 100, scale: 1 };
+    expect(wholeAtRest(roomy, [room, other], 720)).toEqual(roomy);
+    // Wider than the box: no nudge makes it whole, the picture pans.
+    expect(wholeAtRest(roomy, [{ x: 0, width: 500 }], 390)).toEqual(roomy);
+  });
+
+  it("leaves a view alone when a card is cut at the left edge", () => {
+    // Opened on Home Assistant at 414, in the first room, cut at the left:
+    // making the next room whole would push Home Assistant out of view.
+    const view = { x: -200, y: 100, scale: 1 };
+    const cards = [
+      { x: 0, width: 492 },
+      { x: 506, width: 380 },
+    ];
+
+    expect(wholeAtRest(view, cards, 390)).toEqual(view);
   });
 });

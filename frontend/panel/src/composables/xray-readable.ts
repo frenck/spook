@@ -22,6 +22,13 @@ const UNDER_THE_TOP = 14;
 /** What floats over the top of the picture. */
 const OVER = "[data-xray-over]";
 
+/**
+ * The least room a picture gets, like the canvas of the room picture
+ * (`min-h-90`). On a short phone, like one on its side, the pane grows
+ * past 85% of the screen to keep it: its height is a minimum, not fixed.
+ */
+const LEAST_ROOM = 360;
+
 export const useReadablePane = (
   pane: Readonly<Ref<HTMLElement | null>>,
   frame: Readonly<Ref<HTMLElement | null>>,
@@ -43,10 +50,17 @@ export const useReadablePane = (
       return;
     }
 
+    // Below lg the pane is at least 85% of the screen and as tall as what
+    // is in it: its own picture would hold it at the height of a taller
+    // screen. That least height is the room there, the pane's own height
+    // from lg, where the page sets it.
+    const least = Number.parseFloat(getComputedStyle(box).minHeight);
+    const height = least > 0 ? least : box.clientHeight;
+
     width.value = box.clientWidth;
     room.value = Math.max(
-      0,
-      box.clientHeight - (frame.value?.offsetHeight ?? 0),
+      LEAST_ROOM,
+      height - (frame.value?.offsetHeight ?? 0),
     );
 
     const paneTop = box.getBoundingClientRect().top;
@@ -60,6 +74,9 @@ export const useReadablePane = (
       top.value = Math.round(lowest + UNDER_THE_TOP);
     }
   };
+
+  // A smaller screen does not resize a pane its picture holds up.
+  window.addEventListener("resize", measure);
 
   let sizing: ResizeObserver | undefined;
   watch(
@@ -82,7 +99,10 @@ export const useReadablePane = (
     },
     { flush: "post" },
   );
-  onBeforeUnmount(() => sizing?.disconnect());
+  onBeforeUnmount(() => {
+    sizing?.disconnect();
+    window.removeEventListener("resize", measure);
+  });
 
   return computed(() => ({
     top: top.value,

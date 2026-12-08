@@ -285,7 +285,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
   >
     <div
       ref="pane"
-      class="relative flex h-[85dvh] shrink-0 flex-col lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+      class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
     >
       <XrayPicture
         ref="drawn"
