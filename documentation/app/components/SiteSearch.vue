@@ -20,6 +20,9 @@ const searchable = computed(() => [
     { title: t("search.tourRepairs"), path: "/tour/repairs" },
     { title: t("search.tourAutomations"), path: "/tour/automations" },
     { title: t("search.tourManage"), path: "/tour/manage" },
+    { title: t("search.tourDashboards"), path: "/tour/dashboards" },
+    { title: t("search.tourHealth"), path: "/tour/health" },
+    { title: t("search.tourAssistants"), path: "/tour/assistants" },
     { title: t("search.straightAnswers"), path: "/straight-answers" },
   ].map((page) => ({
     ...page,

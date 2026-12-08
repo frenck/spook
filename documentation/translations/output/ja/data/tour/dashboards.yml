@@ -1,0 +1,89 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/dashboards.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 4
+title: ダッシュボードの上のSpookと、その見た目
+description: Spookは、Home Assistantのダッシュボードにカード、バッジ、テーマ、アイコンを持ち込みます。対応が必要なものをまとめたダッシュボードも丸ごとひとつ。設定することはなく、YAMLも要りません。
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: ダッシュボードと見た目
+  description: カード、テーマ、アイコン。YAMLは要りません。
+
+hero:
+  headline: ダッシュボードのすぐそこに 👻
+  title: 対応が必要なものを、すべて1ページに。
+  description: 残量の少ないバッテリー、接続が切れたデバイス、失敗した統合、スヌーズ中のオートメーション。Spookダッシュボードはそれらをまとめ、中身を自分で埋めます。追加するだけで、設定することはありません。何も伝えることのないカードは表示されません。
+  screenshot: spook-dashboard
+  alt: Spookダッシュボード。上には対応が必要なものを数えるバッジと、88パーセントのうれしそうなゴースト。その下に修復、失敗した統合、利用できないデバイス、残量の少ないバッテリー、スヌーズ中のオートメーションが、それぞれ自分のカードに並んでいます。
+
+sections:
+  - headline: 必要な場所にボタンを
+    title: 紅茶まで、あと3分。
+    description: Spookは、すでにあるカードの下にボタンとスライダーを追加します。タイマーに1分足す、オートメーションをスヌーズする、エリア全体を1本のスライダーで調光する。Home Assistantに最初からあるものと同じように、カードエディタで選びます。
+    screenshot: timer-adjust-feature
+    alt: Spookのタイマーボタンが下に付いた2つのタイマータイル。Teaは動いていて、1分減らす、1分足す、5分足すボタンがあります。Pastaは一時停止中で、ボタンはグレーアウトしています。
+    features:
+      - title: タイルからスヌーズ
+        description: オートメーションを実行する、スヌーズする、しばらくオンにする。どれもタイルのすぐ下でできます。
+        icon: i-mdi-sleep
+      - title: エリアごとに1本のスライダー
+        description: オンの照明を調光し、オフの照明はそのままにします。
+        icon: i-mdi-brightness-6
+      - title: 見張りをするカード
+        description: バッテリー、利用できないデバイス、失敗した統合、修復。問題がなくなれば、それぞれ消えます。
+        icon: i-mdi-view-dashboard-outline
+
+  - headline: 見た目を選ぶ
+    title: 家を、ゴーストの色で。
+    description: Spookは自分のテーマを、ライトとダークで持ち込みます。YAMLも、コピーするファイルもありません。プロフィールで1つ選べば、ログインするどのデバイスでもそのテーマになります。家族はそれぞれ自分のテーマを選べます。
+    screenshot: theme-spook-dashboard
+    alt: Spookテーマを適用したHome Assistantのダッシュボード。リビング、キッチン、2階の照明がタイルで並んでいます。
+    features:
+      - title: すぐ見つかる
+        description: どれも名前が👻で終わるので、テーマの選択肢ですぐに見つかります。
+        icon: i-mdi-palette-outline
+      - title: 目のために
+        description: ハイコントラスト、色覚多様性向け、控えめ、真夜中の各バージョン。目と画面に合わせて選べます。
+        icon: i-mdi-eye-outline
+      - title: 季節に合わせて
+        description: クラシック、ネオン、レトロ、落ち着いたもの。そして祝日や特別な日のためのテーマもいくつか。
+        icon: i-mdi-pine-tree
+
+  - headline: ゴーストの入ったアイコン
+    title: spook:ghostと入力します。ほら、出てきました。
+    description: いろいろな気分のゴーストと、Material Design Iconsにないアイコン。たとえばオフのヒートポンプや、半分まで下りたシャッター。mdi:lightbulbと入力するのと同じように、どのアイコン欄にも名前を入力できます。アイコンピッカーで探すこともできます。
+    screenshot: icons-dashboard
+    alt: Spookのアイコンを使ったダッシュボード。バッジ2つ、タイルカード4つ、ボタンカード2つ。大喜び、寝ている、見ている、困っている、手を振っているゴースト。
+    features:
+      - title: アイコンが使えるところならどこでも
+        description: エンティティ、カード、バッジ、サイドバーのダッシュボード、オートメーション。
+        icon: i-mdi-shape-outline
+      - title: 自分のアイコンも
+        description: SVGファイルを入れるか、画像からトレースします。Spookがきれいに整えます。
+        icon: i-mdi-draw
+      - title: どこで使われているか
+        description: どのアイコンにも、それを使っている家の中の場所の一覧があり、それぞれへ移動できます。
+        icon: i-mdi-magnify
+
+more:
+  title: 自分好みに
+  links:
+    - title: ダッシュボードのためのすべて
+      description: Spookが追加するすべてのカード、バッジ、ボタンと、その読み込み方。
+      icon: i-mdi-view-dashboard-outline
+      to: /dashboards
+    - title: Spookダッシュボード
+      description: 何が載っているか、誰に何が見えるか。そして各部分を、自分のダッシュボードで使えるセクションとして。
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /spook-dashboard
+    - title: テーマ
+      description: Spookのすべてのテーマを、ライトとダークで並べて。
+      icon: i-mdi-palette-outline
+      to: /themes
+    - title: アイコン
+      description: すべてのアイコンを1か所に。検索して、コピーして、使えます。
+      icon: i-mdi-emoticon-outline
+      to: /icons

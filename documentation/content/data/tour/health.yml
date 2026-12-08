@@ -1,0 +1,68 @@
+order: 5
+title: How is your Home Assistant doing? Ask the ghost
+description: Spook gives your whole Home Assistant a number from 0 to 100, says why it moved and what to fix first, and draws your home in X-ray to show where.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Health
+  description: One number for how your home is doing.
+
+hero:
+  headline: How is the house doing? 👻
+  title: One number for your whole home.
+  description: Over 90 checks look at what you built, what runs, updates, backups, safety and the machine under it. Only what is wrong costs points. Spook turns that into a number from 0 to 100, with his mood on top, and tells you what would cheer him up most.
+  screenshot: panel-guide-home
+  alt: Home in Spook's panel. The ghost is 88 percent happy with the home, and what would cheer him up most is a backup schedule and an automation that uses things that are gone.
+
+sections:
+  - headline: Why it moved
+    title: Every move, with a reason.
+    description: Spook notes each time the number moves, and why. A check started to fail, passes again, or you switched one off. Fixed something? Watch the number climb, and see which fix did it.
+    screenshot: panel-guide-timeline
+    alt: The timeline in Spook's panel. The number over time, and under it what moved it, like the check for unknown entities in automations going from failing to passing.
+    features:
+      - title: Six lenses
+        description: Configuration, reliable, up to date, recoverable, secure and system. Each with a number of its own.
+        icon: i-mdi-glasses
+      - title: On your dashboard
+        description: The happiness card puts the ghost and his number next to your lights.
+        icon: i-mdi-view-dashboard-outline
+      - title: In an automation
+        description: The number is a sensor. Get a message when Spook gets spooked.
+        icon: i-mdi-robot-outline
+
+  - headline: X-ray
+    title: Look through the walls.
+    description: X-ray draws your home the way Home Assistant knows it. Floors, rooms, and a square for every device. Which room is full, which device has no room, what is not reachable or running low. It reads your setup and changes nothing.
+    screenshot: panel-xray
+    alt: X-ray. A house with a first floor and a ground floor, a square for every device in each room, and the garden outside. Next to it, the counts of the home and what is worth a look, like a device that is not reachable and two low batteries.
+    features:
+      - title: Who uses it
+        description: Open a device, and see every automation, script, scene and dashboard that uses it.
+        icon: i-mdi-transit-connection-variant
+      - title: From a repair
+        description: Show in X-ray opens what a repair is about. The automation, the device, or the room it is in.
+        icon: i-mdi-map-marker-question-outline
+      - title: A list too
+        description: The same home as a list, for a phone or a screen reader.
+        icon: i-mdi-format-list-bulleted
+
+more:
+  title: How the ghost sees your home
+  links:
+    - title: Spook's happiness
+      description: The six lenses, every check behind them, and what each weighs.
+      icon: i-mdi-emoticon-happy-outline
+      to: /happiness
+    - title: Spook's panel
+      description: Home, repairs, X-ray, tools and settings, page by page.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /panel
+    - title: X-ray
+      description: What the squares and marks mean, the rooms, and the lenses.
+      icon: i-mdi-floor-plan
+      to: /xray
+    - title: The happiness card
+      description: The ghost in his mood on your dashboard, as a card or a badge.
+      icon: i-mdi-card-outline
+      to: /happiness-card

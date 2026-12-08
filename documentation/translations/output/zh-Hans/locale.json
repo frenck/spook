@@ -45,13 +45,18 @@
     "copyLink": "复制 Markdown 链接",
     "copied": "已复制到剪贴板",
     "viewMarkdown": "以 Markdown 查看",
-    "moreCopy": "复制此页面的更多方式"
+    "moreCopy": "复制此页面的更多方式",
+    "inShort": "In short",
+    "entryIndex": "Everything on this page"
   },
   "search": {
     "placeholder": "搜索 Spook：动作、修复、疑问",
     "tourRepairs": "导览：修复",
     "tourAutomations": "导览：自动化",
     "tourManage": "导览：工具箱",
+    "tourDashboards": "导览：仪表盘与外观",
+    "tourHealth": "导览：健康",
+    "tourAssistants": "导览：AI 智能体",
     "straightAnswers": "直白的回答",
     "install": "安装 Spook",
     "tour": "开始导览",
@@ -134,6 +139,9 @@
     "noWord": "我们还不认识这个词。暂时。👻"
   },
   "hub": {
+    "panel": "Spook's panel",
+    "panelText": "See what Spook found, run a check again or tell Spook which things to skip.",
+    "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "集成",
     "integrationsCount": "{count} 个集成 | {count} 个集成",
     "integrationsText": "Spook 为每个集成添加的内容：自动化、脚本、灯光、辅助元素等等。发现失效之处的修复、新动作、新实体。",
@@ -205,10 +213,27 @@
     "logo": "{title}的标志",
     "none": "没有匹配的集成。Spook 可能还没为它做什么。"
   },
+  "discovery": {
+    "placeholder": "Find a device or an integration",
+    "label": "Devices Spook discovers",
+    "builtIn": "built into Home Assistant",
+    "none": "No device matches that. Know one that should? Add it to the list.",
+    "protocol": {
+      "all": "All",
+      "zeroconf": "Zeroconf",
+      "ssdp": "SSDP",
+      "bluetooth": "Bluetooth",
+      "dhcp": "DHCP",
+      "apps": "Apps",
+      "infrared": "Infrared"
+    }
+  },
   "icons": {
-    "label": "Spook's icons",
+    "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Find an icon, like heat pump, shutter or lamp",
+    "placeholder": "Search Spook and Material Design Icons",
+    "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
+    "showMore": "Show more icons",
     "groupsLabel": "Show a group",
     "all": "All",
     "groups": {
@@ -289,7 +314,7 @@
       "installations": "活跃安装",
       "stars": "GitHub 星标",
       "repairs": "能发现的问题",
-      "actions": "新增的动作",
+      "actions": "动作",
       "triggersConditions": "触发条件和条件",
       "integrations": "增强的集成"
     },
@@ -364,7 +389,7 @@
     "headline": "导览 🕯️",
     "titleStart": "安装之前",
     "titleEnd": "先看一看。",
-    "intro": "这里的每张截图都是装了 Spook 的真实 Home Assistant。能发现 {repairs} 种问题，新增 {actions} 个动作，就是这个样子。",
+    "intro": "这里的每张截图都是装了 Spook 的真实 Home Assistant。能发现 {repairs} 种问题，有 {actions} 个动作可用，就是这个样子。",
     "pick": "选择你的导览！",
     "pickLabel": "选择你的导览",
     "share": {

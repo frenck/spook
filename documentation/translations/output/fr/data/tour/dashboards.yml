@@ -1,0 +1,89 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/dashboards.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 4
+title: Spook sur vos tableaux de bord, et leur apparence
+description: Spook apporte des cartes, des badges, des thèmes et des icônes aux tableaux de bord de Home Assistant, et tout un tableau de bord de ce qui a besoin de vous. Rien à configurer, pas de YAML.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Tableaux de bord et apparence
+  description: Cartes, thèmes et icônes. Pas de YAML.
+
+hero:
+  headline: Juste là, sur votre tableau de bord 👻
+  title: Tout ce qui a besoin de vous, sur une seule page.
+  description: Des batteries faibles, des appareils qui ont décroché, une intégration en échec, une automatisation en veille. Le tableau de bord Spook les rassemble et se remplit tout seul. Ajoutez-le, et il n'y a rien à configurer. Une carte qui n'a rien à dire n'est pas là.
+  screenshot: spook-dashboard
+  alt: Le tableau de bord Spook. En haut, des badges qui comptent ce qui a besoin de vous, le fantôme content à 88 pour cent, puis des corrections, une intégration en échec, un appareil indisponible, des batteries faibles et une automatisation en veille, chacun dans sa propre carte.
+
+sections:
+  - headline: Des boutons là où il en faut
+    title: Trois minutes de plus pour le thé.
+    description: Spook ajoute des boutons et des curseurs sous les cartes que vous avez déjà. Ajoutez une minute à un minuteur, mettez une automatisation en veille, baissez la lumière de toute une pièce avec un seul curseur. À choisir dans l'éditeur de carte, comme ceux que Home Assistant fournit.
+    screenshot: timer-adjust-feature
+    alt: Deux tuiles de minuteur avec les boutons de minuteur de Spook en dessous. Le minuteur Thé tourne, avec des boutons pour enlever une minute, en ajouter une, ou en ajouter cinq. Le minuteur Pâtes est en pause, et ses boutons sont grisés.
+    features:
+      - title: Mettre en veille depuis la tuile
+        description: Lancez une automatisation, mettez-la en veille, ou activez-la pour un moment, juste sous sa tuile.
+        icon: i-mdi-sleep
+      - title: Un curseur par pièce
+        description: Baisse les lumières allumées, et laisse tranquilles celles qui sont éteintes.
+        icon: i-mdi-brightness-6
+      - title: Des cartes qui montent la garde
+        description: Batteries, appareils indisponibles, intégrations en échec et corrections. Chacune disparaît quand tout va bien.
+        icon: i-mdi-view-dashboard-outline
+
+  - headline: Choisissez un look
+    title: Votre maison, aux couleurs du fantôme.
+    description: Spook apporte ses propres thèmes, en clair et en sombre. Pas de YAML, pas de fichiers à copier. Choisissez-en un dans votre profil, et il vous suit sur chaque appareil où vous vous connectez. Chaque personne de la maison choisit le sien.
+    screenshot: theme-spook-dashboard
+    alt: Un tableau de bord de Home Assistant avec le thème Spook, et les lumières du salon, de la cuisine et de l'étage en tuiles.
+    features:
+      - title: Faciles à repérer
+        description: Chacun se termine par 👻, pour que vous les trouviez tout de suite dans le choix des thèmes.
+        icon: i-mdi-palette-outline
+      - title: Pour vos yeux
+        description: Des versions à contraste élevé, pour le daltonisme, atténuées et de minuit, pour vos yeux et votre écran.
+        icon: i-mdi-eye-outline
+      - title: Pour la saison
+        description: Des classiques, du néon, du rétro, du calme, et quelques-uns pour les fêtes et les jours spéciaux.
+        icon: i-mdi-pine-tree
+
+  - headline: Des icônes avec un fantôme dedans
+    title: Tapez spook:ghost. Le voilà.
+    description: Le fantôme dans tous ses états, et les icônes qui manquent à Material Design Icons, comme une pompe à chaleur éteinte ou un volet à mi-hauteur. Tapez le nom dans n'importe quel champ d'icône, comme vous tapez mdi:lightbulb, ou trouvez-les dans le sélecteur d'icônes.
+    screenshot: icons-dashboard
+    alt: Un tableau de bord avec les icônes de Spook sur deux badges, quatre cartes tuile et deux cartes bouton. Le fantôme, aux anges, endormi, qui regarde, perplexe et qui fait coucou.
+    features:
+      - title: Partout où va une icône
+        description: Une entité, une carte, un badge, un tableau de bord dans la barre latérale, une automatisation.
+        icon: i-mdi-shape-outline
+      - title: Les vôtres aussi
+        description: Déposez un fichier SVG, ou tracez-en un à partir d'une image. Spook le nettoie.
+        icon: i-mdi-draw
+      - title: Voir où elle sert
+        description: Chaque icône liste les endroits de votre maison qui l'utilisent, avec un chemin vers chacun.
+        icon: i-mdi-magnify
+
+more:
+  title: À votre façon
+  links:
+    - title: Tout pour vos tableaux de bord
+      description: Chaque carte, badge et bouton que Spook ajoute, et comment ils se chargent.
+      icon: i-mdi-view-dashboard-outline
+      to: /dashboards
+    - title: Le tableau de bord Spook
+      description: Ce qu'il contient, qui voit quoi, et chaque partie sous forme de section pour vos propres tableaux de bord.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /spook-dashboard
+    - title: Thèmes
+      description: Chaque thème que Spook apporte, en clair et en sombre, côte à côte.
+      icon: i-mdi-palette-outline
+      to: /themes
+    - title: Icônes
+      description: Toutes les icônes au même endroit, pour chercher, copier et utiliser.
+      icon: i-mdi-emoticon-outline
+      to: /icons

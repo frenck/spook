@@ -218,6 +218,21 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "search.tourDashboards": {
+      "hash": "e8e62eb94b5180c1",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "search.tourHealth": {
+      "hash": "59e0f72b8ec1ab8e",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "search.tourAssistants": {
+      "hash": "4aa659c6e8d44c57",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
     "search.straightAnswers": {
       "hash": "b86260e780769963",
       "model": "manual-pilot",
@@ -894,9 +909,9 @@
       "date": "2026-11-25"
     },
     "home.stats.actions": {
-      "hash": "219aedafdf445046",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "1319d0bbcde51910",
+      "model": "manual",
+      "date": "2026-12-08"
     },
     "home.stats.triggersConditions": {
       "hash": "b63a21c8e86c59e9",
@@ -1164,9 +1179,9 @@
       "date": "2026-11-25"
     },
     "tour.intro": {
-      "hash": "42802577fc07e2e6",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "09b65540a4baf268",
+      "model": "manual",
+      "date": "2026-12-08"
     },
     "tour.pick": {
       "hash": "1f1283f378c4757f",

@@ -1,0 +1,57 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/assistants.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 6
+title: 家のどこが問題なのか、AIエージェントに聞きましょう
+description: AIエージェントをSpookにつなげば、何が壊れているか、何がどこで使われているか、下書きのオートメーションが存在しないものを指していないかを答えられます。管理者だけが使えます。
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: AIエージェント
+  description: 何が問題で、どこなのかを聞く。
+
+hero:
+  headline: ゴーストハント、相棒付きで 🤖
+  title: 聞けば、調べてくれます。
+  description: '「家の調子はどう？」「キッチンの照明はどこで使われている？」「保存する前にこのオートメーションをチェックして。」Home Assistant APIの隣でSpookを選択すれば、AIエージェントは答えるためのツールを手に入れます。Home Assistantの中では会話エージェントで、AIアプリからはMCPサーバー経由で使えます。'
+  screenshot: assistants-mcp-server
+  alt: Home AssistantのMCPサーバーのオプション。AI toolsでHome AssistantとSpookが選択され、管理者アカウントが必須になっています。
+
+sections:
+  - headline: 管理者だけ
+    title: キッチンのスピーカーに話しかけて修復を片付ける人はいません。
+    description: Spookは毎回、誰が尋ねているかを確認します。ツールは管理者向けなので、ユーザーのいない音声アシスタントには何も渡りません。以前は選択されていた場所で、Spookの選択を忘れましたか？Spookが修復を作成し、その場所を伝えます。
+    screenshot: repair-spook-tools-not-selected
+    alt: Spookからの修復。MCPサーバーでHome Assistant APIは選択されているのにSpook APIは選択されていないことと、どこで選択するかを示しています。
+    features:
+      - title: 名前を変える前に
+        description: エンティティ、エリア、ラベルがどこで使われているか。オフになっているステップの中まで。
+        icon: i-mdi-magnify
+      - title: 保存する前に
+        description: 下書きのオートメーションを、存在しないものと、決して動かないステップについてチェックします。
+        icon: i-mdi-file-check-outline
+      - title: 頼んだときだけ
+        description: 修復を説明します。直したり無視したりするのは、頼んだときだけです。
+        icon: i-mdi-hand-back-right-outline
+
+more:
+  title: エージェントと話し始める
+  links:
+    - title: 設定する
+      description: 会話エージェントまたはMCPサーバーを、順を追って。
+      icon: i-mdi-robot-outline
+      to: /assistants#using-them
+    - title: ツール
+      description: Spookがエージェントに渡すすべてのツールと、その働き。
+      icon: i-mdi-toolbox-outline
+      to: /assistants#the-tools
+    - title: エージェントスキルもあります
+      description: Spookのすべてのアクション、トリガー、条件、修復を、外から作業するエージェントのために。
+      icon: i-mdi-school-outline
+      to: /assistants#an-agent-skill-too
+    - title: Spookのツールが選択されていない
+      description: この修復の意味と、直し方。
+      icon: i-mdi-wrench-outline
+      to: /assistants#spooks-tools-not-selected

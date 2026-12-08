@@ -1,0 +1,73 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/health.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 5
+title: Come sta il tuo Home Assistant? Chiedilo al fantasma
+description: Spook dà a tutto il tuo Home Assistant un numero da 0 a 100, dice perché si è mosso e cosa sistemare prima, e disegna la tua casa in X-ray per mostrarti dove.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Salute
+  description: Un numero per come sta la tua casa.
+
+hero:
+  headline: Come sta la casa? 👻
+  title: Un numero per tutta la tua casa.
+  description: Più di 90 controlli guardano quello che hai costruito, quello che gira, aggiornamenti, backup, sicurezza e la macchina sotto. Costa punti solo quello che non va. Spook lo trasforma in un numero da 0 a 100, con il suo umore in cima, e ti dice cosa lo tirerebbe su di più.
+  screenshot: panel-guide-home
+  alt: La home del pannello di Spook. Il fantasma è felice all'88 percento della casa, e quello che lo tirerebbe su di più è una pianificazione dei backup e un'automazione che usa cose che non ci sono più.
+
+sections:
+  - headline: Perché si è mosso
+    title: Ogni movimento, con un motivo.
+    description: Spook annota ogni volta che il numero si muove, e perché. Un controllo ha iniziato a fallire, passa di nuovo, oppure ne hai disattivato uno. Hai sistemato qualcosa? Guarda il numero salire, e vedi cosa l'ha fatto salire.
+    screenshot: panel-guide-timeline
+    alt: La cronologia nel pannello di Spook. Il numero nel tempo, e sotto cosa l'ha mosso, come il controllo delle entità sconosciute nelle automazioni che passa da fallito a superato.
+    features:
+      - title: Sei lenti
+        description: Configurazione, Affidabile, Aggiornato, Recuperabile, Sicuro e Sistema. Ognuna con un numero suo.
+        icon: i-mdi-glasses
+      - title: Sulla tua plancia
+        description: La scheda della felicità mette il fantasma e il suo numero accanto alle tue luci.
+        icon: i-mdi-view-dashboard-outline
+      - title: In un'automazione
+        description: Il numero è un sensore. Ricevi un messaggio quando Spook si spaventa.
+        icon: i-mdi-robot-outline
+
+  - headline: X-ray
+    title: Guarda attraverso i muri.
+    description: X-ray disegna la tua casa come la conosce Home Assistant. Piani, aree, e un quadrato per ogni dispositivo. Quale area è piena, quale dispositivo non ha un'area, cosa non è raggiungibile o è quasi scarico. Legge la tua configurazione e non cambia niente.
+    screenshot: panel-xray
+    alt: X-ray. Una casa con un primo piano e un piano terra, un quadrato per ogni dispositivo in ogni area, e il giardino fuori. Accanto, i conteggi della casa e quello che vale un'occhiata, come un dispositivo non raggiungibile e due batterie scariche.
+    features:
+      - title: Chi lo usa
+        description: Apri un dispositivo, e vedi ogni automazione, script, scena e plancia che lo usa.
+        icon: i-mdi-transit-connection-variant
+      - title: Da una riparazione
+        description: Show in X-ray apre ciò di cui parla una riparazione. L'automazione, il dispositivo, o l'area in cui si trova.
+        icon: i-mdi-map-marker-question-outline
+      - title: Anche come elenco
+        description: La stessa casa come elenco, per un telefono o un lettore di schermo.
+        icon: i-mdi-format-list-bulleted
+
+more:
+  title: Come vede la tua casa il fantasma
+  links:
+    - title: La felicità di Spook
+      description: Le sei lenti, ogni controllo dietro di loro, e quanto pesa ognuno.
+      icon: i-mdi-emoticon-happy-outline
+      to: /happiness
+    - title: Il pannello di Spook
+      description: Home, riparazioni, X-ray, strumenti e impostazioni, pagina per pagina.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /panel
+    - title: X-ray
+      description: Cosa vogliono dire i quadrati e i segni, le aree, e le lenti.
+      icon: i-mdi-floor-plan
+      to: /xray
+    - title: La scheda della felicità
+      description: Il fantasma con il suo umore sulla tua plancia, come scheda o come badge.
+      icon: i-mdi-card-outline
+      to: /happiness-card

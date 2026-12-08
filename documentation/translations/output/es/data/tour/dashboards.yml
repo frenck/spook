@@ -1,0 +1,89 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/dashboards.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 4
+title: Spook en tus paneles de control, y cómo se ven
+description: Spook trae tarjetas, insignias, temas e iconos a los paneles de control de Home Assistant, y un panel de control entero con lo que te necesita. Nada que configurar, sin YAML.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Paneles de control y aspecto
+  description: Tarjetas, temas e iconos. Sin YAML.
+
+hero:
+  headline: Ahí mismo, en tu panel de control 👻
+  title: Todo lo que te necesita, en una página.
+  description: Baterías bajas, dispositivos que se han desconectado, una integración que ha fallado, una automatización pospuesta. El panel de control de Spook lo junta todo y se rellena solo. Añádelo, y no hay nada que configurar. Una tarjeta que no tiene nada que decir no aparece.
+  screenshot: spook-dashboard
+  alt: El panel de control de Spook. Arriba, insignias que cuentan lo que te necesita, el fantasma contento al 88 por ciento, y debajo reparaciones, una integración que ha fallado, un dispositivo no disponible, baterías bajas y una automatización pospuesta, cada una en su propia tarjeta.
+
+sections:
+  - headline: Botones donde los necesitas
+    title: Tres minutos más para el té.
+    description: Spook añade botones y controles deslizantes debajo de las tarjetas que ya tienes. Añade un minuto a un temporizador, pospón una automatización, atenúa una habitación entera con un solo control deslizante. Se eligen en el editor de tarjetas, como los que trae Home Assistant.
+    screenshot: timer-adjust-feature
+    alt: Dos tarjetas de mosaico de temporizador con los botones de temporizador de Spook debajo. Tea está en marcha, con botones para quitar un minuto, añadir uno o añadir cinco. Pasta está en pausa, y sus botones están en gris.
+    features:
+      - title: Pospón desde el mosaico
+        description: Ejecuta una automatización, posponla o actívala un rato, justo debajo de su mosaico.
+        icon: i-mdi-sleep
+      - title: Un control deslizante por habitación
+        description: Atenúa las luces que están encendidas, y deja en paz las que están apagadas.
+        icon: i-mdi-brightness-6
+      - title: Tarjetas que vigilan
+        description: Baterías, dispositivos no disponibles, integraciones que han fallado y reparaciones. Cada una desaparece cuando todo va bien.
+        icon: i-mdi-view-dashboard-outline
+
+  - headline: Elige un estilo
+    title: Tu casa, con los colores del fantasma.
+    description: Spook trae sus propios temas, en claro y oscuro. Sin YAML, sin archivos que copiar. Elige uno en tu perfil, y te sigue a cada dispositivo en el que inicias sesión. Cada persona de la casa elige el suyo.
+    screenshot: theme-spook-dashboard
+    alt: Un panel de control de Home Assistant con el tema Spook, con las luces del salón, la cocina y la planta de arriba en mosaicos.
+    features:
+      - title: Fáciles de encontrar
+        description: Todos terminan en 👻, así que los encuentras en el selector de temas enseguida.
+        icon: i-mdi-palette-outline
+      - title: Para tus ojos
+        description: Versiones de alto contraste, para el daltonismo, atenuadas y de medianoche, para tus ojos y tu pantalla.
+        icon: i-mdi-eye-outline
+      - title: Para cada temporada
+        description: Clásicos, neón, retro, tranquilos, y unos cuantos para las fiestas y los días especiales.
+        icon: i-mdi-pine-tree
+
+  - headline: Iconos con un fantasma dentro
+    title: Escribe spook:ghost. Ahí está.
+    description: El fantasma en todos sus estados de ánimo, y los iconos que le faltan a Material Design Icons, como una bomba de calor apagada o una persiana a media altura. Escribe el nombre en cualquier campo de icono, igual que escribes mdi:lightbulb, o búscalos en el selector de iconos.
+    screenshot: icons-dashboard
+    alt: Un panel de control con los iconos de Spook en dos insignias, cuatro tarjetas de mosaico y dos tarjetas de botón. El fantasma encantado de la vida, dormido, mirando, confundido y saludando.
+    features:
+      - title: Donde vaya un icono
+        description: Una entidad, una tarjeta, una insignia, un panel de control en el panel lateral, una automatización.
+        icon: i-mdi-shape-outline
+      - title: También los tuyos
+        description: Suelta un archivo SVG, o calca uno a partir de una imagen. Spook lo limpia.
+        icon: i-mdi-draw
+      - title: Mira dónde se usa
+        description: Cada icono lista los sitios de tu casa que lo usan, con un camino a cada uno.
+        icon: i-mdi-magnify
+
+more:
+  title: Hazlo tuyo
+  links:
+    - title: Todo para tus paneles de control
+      description: Cada tarjeta, insignia y botón que añade Spook, y cómo se cargan.
+      icon: i-mdi-view-dashboard-outline
+      to: /dashboards
+    - title: El panel de control de Spook
+      description: Qué hay en él, quién ve qué, y cada parte como sección para tus propios paneles de control.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /spook-dashboard
+    - title: Temas
+      description: Cada tema que trae Spook, en claro y oscuro, uno al lado del otro.
+      icon: i-mdi-palette-outline
+      to: /themes
+    - title: Iconos
+      description: Todos los iconos en un sitio, para buscar, copiar y usar.
+      icon: i-mdi-emoticon-outline
+      to: /icons

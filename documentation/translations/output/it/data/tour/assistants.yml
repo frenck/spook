@@ -1,0 +1,57 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/assistants.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 6
+title: Chiedi al tuo agente IA cosa non va in casa tua
+description: Collega un agente IA a Spook, e sa dirti cosa è rotto, dove si usa qualcosa, e se una bozza di automazione nomina cose che non esistono. Solo per gli amministratori.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Agenti IA
+  description: Chiedi cosa non va, e dove.
+
+hero:
+  headline: A caccia di fantasmi, con una spalla 🤖
+  title: Chiedi. Lui cerca.
+  description: '"Come sta la mia casa?" "Dove si usa la luce della cucina?" "Controlla questa automazione prima che la salvi." Seleziona Spook accanto all''API Home Assistant, e il tuo agente IA riceve gli strumenti per rispondere. In Home Assistant con un agente di conversazione, o da un''app IA tramite il server MCP.'
+  screenshot: assistants-mcp-server
+  alt: Le opzioni del server MCP di Home Assistant, con le API Home Assistant e Spook selezionate sotto AI tools, e un account amministratore richiesto.
+
+sections:
+  - headline: Solo amministratori
+    title: Nessuno sistema una riparazione parlando con l'altoparlante della cucina.
+    description: Spook controlla ogni volta chi sta chiedendo. I suoi strumenti sono per gli amministratori, quindi un assistente vocale senza utente non riceve niente. Hai dimenticato di selezionare Spook dove prima c'era? Spook crea una riparazione, e dice dove.
+    screenshot: repair-spook-tools-not-selected
+    alt: Una riparazione di Spook. Il server MCP ha selezionata l'API Home Assistant ma non l'API Spook, con dove selezionarla.
+    features:
+      - title: Prima di rinominare
+        description: Dove si usa un'entità, un'area o un'etichetta. Anche in un passaggio disattivato.
+        icon: i-mdi-magnify
+      - title: Prima di salvare
+        description: Una bozza di automazione, controllata per cose che non esistono e passaggi che non possono mai funzionare.
+        icon: i-mdi-file-check-outline
+      - title: Solo quando lo chiedi
+        description: Spiega una riparazione. La applica o la ignora solo quando glielo chiedi.
+        icon: i-mdi-hand-back-right-outline
+
+more:
+  title: Fai parlare il tuo agente
+  links:
+    - title: Configuralo
+      description: L'agente di conversazione o il server MCP, passo per passo.
+      icon: i-mdi-robot-outline
+      to: /assistants#using-them
+    - title: Gli strumenti
+      description: Ogni strumento che Spook dà al tuo agente, e cosa fa.
+      icon: i-mdi-toolbox-outline
+      to: /assistants#the-tools
+    - title: Anche una skill per agenti
+      description: Ogni azione, attivazione, condizione e riparazione di Spook, per un agente che lavora da fuori.
+      icon: i-mdi-school-outline
+      to: /assistants#an-agent-skill-too
+    - title: Strumenti di Spook non selezionati
+      description: Cosa vuol dire la riparazione, e come sistemarla.
+      icon: i-mdi-wrench-outline
+      to: /assistants#spooks-tools-not-selected

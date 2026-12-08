@@ -1,0 +1,89 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/dashboards.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 4
+title: Spook auf deinen Dashboards, und wie sie aussehen
+description: Spook bringt Karten, Badges, Themes und Symbole auf die Dashboards von Home Assistant, und ein ganzes Dashboard mit allem, was dich braucht. Nichts einzurichten, kein YAML.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Dashboards und Aussehen
+  description: Karten, Themes und Symbole. Kein YAML.
+
+hero:
+  headline: Direkt auf deinem Dashboard 👻
+  title: Alles, was dich braucht, auf einer Seite.
+  description: Schwache Batterien, Geräte, die weg sind, eine Integration, die fehlgeschlagen ist, eine Automation, die schlummert. Das Spook-Dashboard bringt sie zusammen und füllt sich von selbst. Füge es hinzu, und es gibt nichts einzurichten. Eine Karte, die nichts zu sagen hat, ist nicht da.
+  screenshot: spook-dashboard
+  alt: Das Spook-Dashboard. Oben Badges, die zählen, was dich braucht, der fröhliche Geist bei 88 Prozent, darunter Reparaturen, eine fehlgeschlagene Integration, ein nicht verfügbares Gerät, schwache Batterien und eine schlummernde Automation, jede in einer eigenen Karte.
+
+sections:
+  - headline: Buttons, wo du sie brauchst
+    title: Noch drei Minuten für den Tee.
+    description: Spook fügt Buttons und Schieberegler unter den Karten hinzu, die du schon hast. Gib einem Timer eine Minute mehr, lass eine Automation schlummern, dimme einen ganzen Raum mit einem Schieberegler. Ausgewählt im Karteneditor, wie die, die Home Assistant mitbringt.
+    screenshot: timer-adjust-feature
+    alt: Zwei Timer-Kacheln mit den Timer-Buttons von Spook darunter. Tea läuft, mit Buttons, um eine Minute abzuziehen, eine hinzuzufügen oder fünf hinzuzufügen. Pasta ist pausiert, und ihre Buttons sind ausgegraut.
+    features:
+      - title: Schlummern direkt an der Kachel
+        description: Starte eine Automation, lass sie schlummern oder schalte sie für eine Weile ein, direkt unter ihrer Kachel.
+        icon: i-mdi-sleep
+      - title: Ein Schieberegler pro Raum
+        description: Dimmt die Lichter, die an sind, und lässt die, die aus sind, in Ruhe.
+        icon: i-mdi-brightness-6
+      - title: Karten, die Wache halten
+        description: Batterien, nicht verfügbare Geräte, fehlgeschlagene Integrationen und Reparaturen. Jede verschwindet, wenn alles in Ordnung ist.
+        icon: i-mdi-view-dashboard-outline
+
+  - headline: Such dir einen Look aus
+    title: Dein Zuhause, in den Farben des Geists.
+    description: Spook bringt eigene Themes mit, hell und dunkel. Kein YAML, keine Dateien zum Kopieren. Wähle eins in deinem Profil aus, und es folgt dir auf jedes Gerät, auf dem du dich anmeldest. Jeder im Haus wählt sein eigenes.
+    screenshot: theme-spook-dashboard
+    alt: Ein Dashboard in Home Assistant im Spook-Theme, mit den Lichtern von Wohnzimmer, Küche und Obergeschoss in Kacheln.
+    features:
+      - title: Leicht zu finden
+        description: Jedes endet auf 👻, so findest du sie in der Theme-Auswahl sofort.
+        icon: i-mdi-palette-outline
+      - title: Für deine Augen
+        description: Versionen mit hohem Kontrast, für Farbenblindheit, gedimmt und für Mitternacht, für deine Augen und deinen Bildschirm.
+        icon: i-mdi-eye-outline
+      - title: Für die Jahreszeit
+        description: Klassiker, Neon, Retro, ruhig, und ein paar für die Feiertage und besondere Tage.
+        icon: i-mdi-pine-tree
+
+  - headline: Symbole mit einem Geist darin
+    title: Tippe spook:ghost. Da ist er.
+    description: Der Geist in all seinen Launen, und die Symbole, die Material Design Icons fehlen, wie eine Wärmepumpe, die aus ist, oder ein Rollladen auf halber Höhe. Tippe den Namen in ein beliebiges Symbolfeld, so wie du mdi:lightbulb tippst, oder finde sie in der Symbolauswahl.
+    screenshot: icons-dashboard
+    alt: Ein Dashboard mit den Symbolen von Spook auf zwei Badges, vier Kachelkarten und zwei Button-Karten. Der Geist, überglücklich, schlafend, schauend, verwirrt und winkend.
+    features:
+      - title: Überall, wo ein Symbol hingehört
+        description: Eine Entität, eine Karte, ein Badge, ein Dashboard in der Seitenleiste, eine Automation.
+        icon: i-mdi-shape-outline
+      - title: Auch deine eigenen
+        description: Zieh eine SVG-Datei hinein, oder zeichne eine aus einem Bild nach. Spook räumt sie auf.
+        icon: i-mdi-draw
+      - title: Sieh, wo es genutzt wird
+        description: Jedes Symbol listet die Stellen in deinem Zuhause auf, die es nutzen, mit einem Weg zu jeder.
+        icon: i-mdi-magnify
+
+more:
+  title: Mach es zu deinem
+  links:
+    - title: Alles für deine Dashboards
+      description: Jede Karte, jedes Badge und jeder Button, die Spook hinzufügt, und wie sie geladen werden.
+      icon: i-mdi-view-dashboard-outline
+      to: /dashboards
+    - title: Das Spook-Dashboard
+      description: Was darauf ist, wer was sieht, und jeder Teil als Abschnitt für deine eigenen Dashboards.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /spook-dashboard
+    - title: Themes
+      description: Jedes Theme, das Spook mitbringt, hell und dunkel, nebeneinander.
+      icon: i-mdi-palette-outline
+      to: /themes
+    - title: Symbole
+      description: Jedes Symbol an einem Ort, zum Suchen, Kopieren und Verwenden.
+      icon: i-mdi-emoticon-outline
+      to: /icons

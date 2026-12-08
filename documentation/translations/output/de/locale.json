@@ -45,13 +45,18 @@
     "copyLink": "Markdown-Link kopieren",
     "copied": "In die Zwischenablage kopiert",
     "viewMarkdown": "Als Markdown ansehen",
-    "moreCopy": "Weitere Wege, diese Seite zu kopieren"
+    "moreCopy": "Weitere Wege, diese Seite zu kopieren",
+    "inShort": "In short",
+    "entryIndex": "Everything on this page"
   },
   "search": {
     "placeholder": "Spook durchsuchen: eine Aktion, eine Reparatur, eine Frage",
     "tourRepairs": "Rundgang: Reparaturen",
     "tourAutomations": "Rundgang: Automationen",
     "tourManage": "Rundgang: der Werkzeugkasten",
+    "tourDashboards": "Rundgang: Dashboards und Aussehen",
+    "tourHealth": "Rundgang: Gesundheit",
+    "tourAssistants": "Rundgang: KI-Agenten",
     "straightAnswers": "Klare Antworten",
     "install": "Spook installieren",
     "tour": "Zum Rundgang",
@@ -134,6 +139,9 @@
     "noWord": "Das Wort kennen wir nicht. Noch nicht. 👻"
   },
   "hub": {
+    "panel": "Spook's panel",
+    "panelText": "See what Spook found, run a check again or tell Spook which things to skip.",
+    "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "Integrationen",
     "integrationsCount": "{count} Integration | {count} Integrationen",
     "integrationsText": "Was Spook pro Integration hinzufügt: Automationen, Skripte, Lichter, Helfer und der Rest. Reparaturen, die merken, was nicht mehr funktioniert, neue Aktionen, neue Entitäten.",
@@ -205,10 +213,27 @@
     "logo": "Logo von {title}",
     "none": "Keine Integration passt dazu. Vielleicht macht Spook noch nichts damit."
   },
+  "discovery": {
+    "placeholder": "Find a device or an integration",
+    "label": "Devices Spook discovers",
+    "builtIn": "built into Home Assistant",
+    "none": "No device matches that. Know one that should? Add it to the list.",
+    "protocol": {
+      "all": "All",
+      "zeroconf": "Zeroconf",
+      "ssdp": "SSDP",
+      "bluetooth": "Bluetooth",
+      "dhcp": "DHCP",
+      "apps": "Apps",
+      "infrared": "Infrared"
+    }
+  },
   "icons": {
-    "label": "Spook's icons",
+    "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Find an icon, like heat pump, shutter or lamp",
+    "placeholder": "Search Spook and Material Design Icons",
+    "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
+    "showMore": "Show more icons",
     "groupsLabel": "Show a group",
     "all": "All",
     "groups": {
@@ -289,7 +314,7 @@
       "installations": "Aktive Installationen",
       "stars": "Sterne auf GitHub",
       "repairs": "Probleme, die es findet",
-      "actions": "Neue Aktionen",
+      "actions": "Aktionen",
       "triggersConditions": "Auslöser und Bedingungen",
       "integrations": "Erweiterte Integrationen"
     },
@@ -364,7 +389,7 @@
     "headline": "Der Rundgang 🕯️",
     "titleStart": "Sieh es dir an,",
     "titleEnd": "bevor du installierst.",
-    "intro": "Jeder Screenshot hier ist ein echtes Home Assistant mit Spook darin. {repairs} Arten von Problemen gefunden, {actions} Aktionen hinzugefügt, und so sieht das aus.",
+    "intro": "Jeder Screenshot hier ist ein echtes Home Assistant mit Spook darin. {repairs} Arten von Problemen gefunden, {actions} Aktionen zum Nutzen, und so sieht das aus.",
     "pick": "Wähle deinen Rundgang!",
     "pickLabel": "Wähle deinen Rundgang",
     "share": {

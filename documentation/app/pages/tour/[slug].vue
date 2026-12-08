@@ -50,6 +50,38 @@ useSeoMeta({
   ogDescription: tour.value!.description,
 });
 
+// What the page is and where it sits, for search engines and AI assistants:
+// a part of the tour, under the tour.
+const here = siteUrl(inLanguage(pagePath.value, language.value));
+const website = websiteNode(language.value);
+
+useStructuredData(() => [
+  website,
+  {
+    "@type": "WebPage",
+    "@id": `${here}#page`,
+    name: tour.value?.title,
+    description: tour.value?.description,
+    url: here,
+    inLanguage: language.value,
+    isPartOf: { "@id": website["@id"] },
+    about: { "@id": SPOOK_ID },
+  },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { name: "Spook", url: siteUrl(localTo("/")) },
+      { name: t("tour.title"), url: siteUrl(localTo("/tour")) },
+      { name: tour.value?.menu.title, url: here },
+    ].map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: crumb.url,
+    })),
+  },
+]);
+
 // The share card shows the same screenshot as the hero of the page.
 defineOgImage("Spook", {
   kind: "tour",

@@ -25,6 +25,42 @@ useSeoMeta({
   ogDescription: t("tour.description"),
 });
 
+// What the page is, for search engines and AI assistants: the start of the
+// tour, with every part of it.
+const here = siteUrl(inLanguage(pagePath.value, language.value));
+const website = websiteNode(language.value);
+
+useStructuredData(() => [
+  website,
+  {
+    "@type": "CollectionPage",
+    "@id": `${here}#page`,
+    name: t("tour.title"),
+    description: t("tour.description"),
+    url: here,
+    inLanguage: language.value,
+    isPartOf: { "@id": website["@id"] },
+    about: { "@id": SPOOK_ID },
+    hasPart: (tours.value ?? []).map((tour) => ({
+      "@type": "WebPage",
+      name: tour.title,
+      url: siteUrl(localTo(tourPath(tour.stem))),
+    })),
+  },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { name: "Spook", url: siteUrl(localTo("/")) },
+      { name: t("tour.title"), url: here },
+    ].map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: crumb.url,
+    })),
+  },
+]);
+
 defineOgImage("Spook", {
   kind: "tour",
   eyebrow: t("tour.headline"),
@@ -57,7 +93,7 @@ defineOgImage("Spook", {
     </UPageHero>
 
     <UContainer class="pb-20 lg:pb-28">
-      <!-- Says out loud that the three below are a choice, not a gallery. -->
+      <!-- Says out loud that the parts below are a choice, not a gallery. -->
       <div
         class="reveal mb-6 flex items-end justify-center gap-3 text-primary"
         aria-hidden="true"
