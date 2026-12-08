@@ -9,6 +9,10 @@
  */
 
 import icons from "../../public/data/icons.json" with { type: "json" };
+import type {
+  DiscoveryDevice,
+  DiscoveryProtocol,
+} from "../../app/utils/discovery.ts";
 
 export type MinimarkNode = string | MinimarkElement;
 export type MinimarkElement = [
@@ -117,6 +121,61 @@ function callout(label: string, children: MinimarkNode[]): MinimarkElement {
   }
 
   return ["blockquote", {}, ["p", {}, ...lead], ...children];
+}
+
+// How Spook hears a device, by the anchor of its heading on `/discovery`.
+const DISCOVERY_PROTOCOLS: Record<DiscoveryProtocol, string> = {
+  zeroconf: "Zeroconf",
+  ssdp: "SSDP",
+  bluetooth: "Bluetooth",
+  dhcp: "DHCP",
+  apps: "Apps",
+  infrared: "Infrared",
+};
+
+/** Every device Spook discovers, one row each, as a Markdown table. */
+function discoveryTable(devices: DiscoveryDevice[]): MinimarkElement {
+  const cell = (tag: string, ...content: MinimarkNode[]): MinimarkNode => [
+    tag,
+    {},
+    ...content,
+  ];
+
+  return [
+    "table",
+    {},
+    [
+      "thead",
+      {},
+      [
+        "tr",
+        {},
+        cell("th", "Device"),
+        cell("th", "Integration"),
+        cell("th", "Found over"),
+      ],
+    ],
+    [
+      "tbody",
+      {},
+      ...devices.map((row): MinimarkNode => [
+        "tr",
+        {},
+        cell("td", row.device),
+        cell(
+          "td",
+          ["a", { href: row.url }, row.integration],
+          ...(row.builtIn ? [" (built into Home Assistant)"] : []),
+        ),
+        cell(
+          "td",
+          row.protocols
+            .map((protocol) => DISCOVERY_PROTOCOLS[protocol])
+            .join(", "),
+        ),
+      ]),
+    ],
+  ];
 }
 
 type Convert = (nodes: MinimarkNode[]) => MinimarkNode[];
@@ -233,6 +292,14 @@ export function plainMarkdown(
           ]),
         ],
       ];
+    }
+
+    // The devices Spook discovers came along from its catalog, see
+    // `modules/discovery-catalog.ts`. A copy prints them as a table: a
+    // model asked whether Spook finds a device needs every row.
+    if (tag === "discovery-catalog") {
+      const { devices = [] } = props as { devices?: DiscoveryDevice[] };
+      return [discoveryTable(devices)];
     }
 
     if (DATA_COMPONENTS.has(tag)) {

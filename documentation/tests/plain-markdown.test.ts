@@ -188,3 +188,75 @@ test("the icon browser is a list of the icons, with their keywords", () => {
 test("a link to a group of icons has nothing to say in a copy", () => {
   assert.equal(markdown([["icon-group-link", { group: "cleaning" }]]), "");
 });
+
+test("the devices Spook discovers are a table, every row of them", () => {
+  const devices = [
+    {
+      device: "LG TV",
+      integration: "LG Infrared",
+      url: "https://www.home-assistant.io/integrations/lg_infrared",
+      builtIn: true,
+      protocols: ["infrared"],
+    },
+    {
+      device: "Meshtastic radio",
+      integration: "Meshtastic",
+      url: "https://github.com/meshtastic/home-assistant",
+      builtIn: false,
+      protocols: ["zeroconf", "bluetooth"],
+    },
+  ];
+
+  const [table] = plainMarkdown([["discovery-catalog", { devices }]], page);
+
+  assert.deepEqual(table, [
+    "table",
+    {},
+    [
+      "thead",
+      {},
+      [
+        "tr",
+        {},
+        ["th", {}, "Device"],
+        ["th", {}, "Integration"],
+        ["th", {}, "Found over"],
+      ],
+    ],
+    [
+      "tbody",
+      {},
+      [
+        "tr",
+        {},
+        ["td", {}, "LG TV"],
+        [
+          "td",
+          {},
+          [
+            "a",
+            { href: "https://www.home-assistant.io/integrations/lg_infrared" },
+            "LG Infrared",
+          ],
+          " (built into Home Assistant)",
+        ],
+        ["td", {}, "Infrared"],
+      ],
+      [
+        "tr",
+        {},
+        ["td", {}, "Meshtastic radio"],
+        [
+          "td",
+          {},
+          [
+            "a",
+            { href: "https://github.com/meshtastic/home-assistant" },
+            "Meshtastic",
+          ],
+        ],
+        ["td", {}, "Zeroconf, Bluetooth"],
+      ],
+    ],
+  ]);
+});
