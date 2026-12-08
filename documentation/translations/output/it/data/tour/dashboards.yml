@@ -1,0 +1,89 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/dashboards.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 4
+title: Spook sulle tue plance, e il loro aspetto
+description: Spook porta schede, badge, temi e icone nelle plance di Home Assistant, e un'intera plancia di quello che ha bisogno di te. Niente da configurare, niente YAML.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Plance e aspetto
+  description: Schede, temi e icone. Niente YAML.
+
+hero:
+  headline: Proprio lì, sulla tua plancia 👻
+  title: Tutto quello che ha bisogno di te, in una pagina.
+  description: Batterie scariche, dispositivi che sono spariti, un'integrazione che non è partita, un'automazione rimandata. La plancia Spook li mette insieme e si riempie da sola. Aggiungila, e non c'è niente da configurare. Una scheda che non ha niente da dire non c'è.
+  screenshot: spook-dashboard
+  alt: La plancia Spook. In cima, badge che contano quello che ha bisogno di te, il fantasma felice all'88 percento, poi riparazioni, un'integrazione che non è partita, un dispositivo non disponibile, batterie scariche e un'automazione rimandata, ognuna in una scheda tutta sua.
+
+sections:
+  - headline: Pulsanti dove servono
+    title: Altri tre minuti per il tè.
+    description: Spook aggiunge pulsanti e cursori sotto le schede che hai già. Aggiungi un minuto a un timer, rimanda un'automazione, abbassa le luci di un'intera area con un solo cursore. Si scelgono nell'editor della scheda, come quelli che dà Home Assistant.
+    screenshot: timer-adjust-feature
+    alt: Due riquadri timer con sotto i pulsanti timer di Spook. Il timer Tè sta andando, con pulsanti per togliere un minuto, aggiungerne uno o aggiungerne cinque. Il timer Pasta è in pausa, e i suoi pulsanti sono grigi.
+    features:
+      - title: Rimanda dal riquadro
+        description: Avvia un'automazione, rimandala o attivala per un po', proprio sotto il suo riquadro.
+        icon: i-mdi-sleep
+      - title: Un cursore per area
+        description: Abbassa le luci accese, e lascia stare quelle spente.
+        icon: i-mdi-brightness-6
+      - title: Schede che fanno la guardia
+        description: Batterie, dispositivi non disponibili, integrazioni che non sono partite e riparazioni. Ognuna sparisce quando va tutto bene.
+        icon: i-mdi-view-dashboard-outline
+
+  - headline: Scegli un look
+    title: La tua casa, nei colori del fantasma.
+    description: Spook porta i suoi temi, chiari e scuri. Niente YAML, nessun file da copiare. Scegline uno nel tuo profilo, e ti segue su ogni dispositivo da cui accedi. In casa ognuno sceglie il suo.
+    screenshot: theme-spook-dashboard
+    alt: Una plancia di Home Assistant con il tema Spook, e le luci del soggiorno, della cucina e del piano di sopra in riquadri.
+    features:
+      - title: Facili da trovare
+        description: Ognuno finisce con 👻, così li trovi subito nella scelta del tema.
+        icon: i-mdi-palette-outline
+      - title: Per i tuoi occhi
+        description: Versioni ad alto contrasto, per il daltonismo, attenuate e di mezzanotte, per i tuoi occhi e il tuo schermo.
+        icon: i-mdi-eye-outline
+      - title: Per la stagione
+        description: Classici, neon, retrò, tranquilli, e qualcuno per le feste e i giorni speciali.
+        icon: i-mdi-pine-tree
+
+  - headline: Icone con dentro un fantasma
+    title: Scrivi spook:ghost. Eccolo.
+    description: Il fantasma in tutti i suoi umori, e le icone che mancano a Material Design Icons, come una pompa di calore spenta o una tapparella a metà. Scrivi il nome in qualsiasi campo icona, come scrivi mdi:lightbulb, o trovale nel selettore delle icone.
+    screenshot: icons-dashboard
+    alt: Una plancia con le icone di Spook su due badge, quattro schede riquadro e due schede pulsante. Il fantasma, al settimo cielo, addormentato, che guarda, perplesso e che saluta.
+    features:
+      - title: Ovunque vada un'icona
+        description: Un'entità, una scheda, un badge, una plancia nella barra laterale, un'automazione.
+        icon: i-mdi-shape-outline
+      - title: Anche le tue
+        description: Trascina un file SVG, o ricavane uno da un'immagine. Spook lo ripulisce.
+        icon: i-mdi-draw
+      - title: Guarda dove si usa
+        description: Ogni icona elenca i posti della tua casa che la usano, con una strada per ognuno.
+        icon: i-mdi-magnify
+
+more:
+  title: Fallo tuo
+  links:
+    - title: Tutto per le tue plance
+      description: Ogni scheda, badge e pulsante che aggiunge Spook, e come si caricano.
+      icon: i-mdi-view-dashboard-outline
+      to: /dashboards
+    - title: La plancia Spook
+      description: Cosa c'è, chi vede cosa, e ogni parte come sezione per le tue plance.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /spook-dashboard
+    - title: Temi
+      description: Ogni tema che porta Spook, chiaro e scuro, uno accanto all'altro.
+      icon: i-mdi-palette-outline
+      to: /themes
+    - title: Icone
+      description: Tutte le icone in un posto solo, da cercare, copiare e usare.
+      icon: i-mdi-emoticon-outline
+      to: /icons

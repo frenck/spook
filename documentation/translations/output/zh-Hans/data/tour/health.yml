@@ -1,0 +1,73 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/health.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 5
+title: 你的 Home Assistant 状况如何？问问幽灵
+description: Spook 给你的整个 Home Assistant 打一个 0 到 100 的分数，告诉你分数为什么变了、先修什么，并用 X-ray 画出你的家，指给你看在哪里。
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: 健康
+  description: 一个数字，看你的家状况如何。
+
+hero:
+  headline: 家里怎么样？👻
+  title: 整个家，一个数字。
+  description: 超过 90 项检查会查看你搭建的东西、正在运行的东西、更新、备份、安全，以及底下的那台机器。只有出错的地方才扣分。Spook 把这些变成一个 0 到 100 的数字，上面加上它的心情，并告诉你什么最能让它开心。
+  screenshot: panel-guide-home
+  alt: Spook 面板里的 Home 页面。幽灵对这个家的开心程度是 88%，最能让它开心的是一个备份计划，以及一个用到了已不存在的东西的自动化。
+
+sections:
+  - headline: 为什么变了
+    title: 每次变化，都有原因。
+    description: 每次数字变化，Spook 都会记下来，以及原因。某项检查开始失败、重新通过，或者你关掉了一项。修好了什么？看着数字上涨，并看到是哪次修复带来的。
+    screenshot: panel-guide-timeline
+    alt: Spook 面板里的时间线。数字随时间的变化，下面是让它变化的原因，比如自动化中未知实体的检查从失败变成通过。
+    features:
+      - title: 六个视角
+        description: 配置、可靠、最新、可恢复、安全和系统。每个都有自己的数字。
+        icon: i-mdi-glasses
+      - title: 在你的仪表盘上
+        description: 幸福度卡片把幽灵和它的数字放在你的灯旁边。
+        icon: i-mdi-view-dashboard-outline
+      - title: 在自动化里
+        description: 这个数字是一个传感器。Spook 被吓到时，给你发条消息。
+        icon: i-mdi-robot-outline
+
+  - headline: X-ray
+    title: 透过墙看。
+    description: X-ray 按照 Home Assistant 所知道的样子画出你的家。楼层、房间，每个设备一个方块。哪个房间满了，哪个设备没有房间，哪些连不上或电量低。它只读取你的配置，什么都不改。
+    screenshot: panel-xray
+    alt: X-ray。一栋有二楼和一楼的房子，每个房间里每个设备一个方块，还有外面的花园。旁边是家里的各项数量，以及值得看一眼的东西，比如一个连不上的设备和两块电量低的电池。
+    features:
+      - title: 谁在用它
+        description: 打开一个设备，就能看到用到它的每个自动化、脚本、场景和仪表盘。
+        icon: i-mdi-transit-connection-variant
+      - title: 从修复进入
+        description: Show in X-ray 会打开修复涉及的东西。那个自动化、那个设备，或者它所在的房间。
+        icon: i-mdi-map-marker-question-outline
+      - title: 也有列表
+        description: 同一个家，以列表的形式，适合手机或屏幕阅读器。
+        icon: i-mdi-format-list-bulleted
+
+more:
+  title: 幽灵眼中的你的家
+  links:
+    - title: Spook 的幸福度
+      description: 六个视角、背后的每项检查，以及每项的权重。
+      icon: i-mdi-emoticon-happy-outline
+      to: /happiness
+    - title: Spook 面板
+      description: Home、修复、X-ray、工具和设置，一页一页讲。
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /panel
+    - title: X-ray
+      description: 方块和标记是什么意思，房间，以及视角。
+      icon: i-mdi-floor-plan
+      to: /xray
+    - title: 幸福度卡片
+      description: 带着心情的幽灵出现在你的仪表盘上，作为卡片或徽章。
+      icon: i-mdi-card-outline
+      to: /happiness-card

@@ -45,13 +45,18 @@
     "copyLink": "Kopieer Markdown-link",
     "copied": "Gekopieerd naar het klembord",
     "viewMarkdown": "Bekijk als Markdown",
-    "moreCopy": "Meer manieren om deze pagina te kopiëren"
+    "moreCopy": "Meer manieren om deze pagina te kopiëren",
+    "inShort": "In short",
+    "entryIndex": "Everything on this page"
   },
   "search": {
     "placeholder": "Doorzoek Spook: een actie, een reparatie, een vraag",
     "tourRepairs": "Rondleiding: reparaties",
     "tourAutomations": "Rondleiding: automatiseringen",
     "tourManage": "Rondleiding: de gereedschapskist",
+    "tourDashboards": "Rondleiding: dashboards en uiterlijk",
+    "tourHealth": "Rondleiding: gezondheid",
+    "tourAssistants": "Rondleiding: AI-agents",
     "straightAnswers": "Eerlijke antwoorden",
     "install": "Installeer Spook",
     "tour": "Volg de rondleiding",
@@ -134,6 +139,9 @@
     "noWord": "Dat woord kennen we niet. Nog niet. 👻"
   },
   "hub": {
+    "panel": "Spook's panel",
+    "panelText": "See what Spook found, run a check again or tell Spook which things to skip.",
+    "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "Integraties",
     "integrationsCount": "{count} integratie | {count} integraties",
     "integrationsText": "Wat Spook per integratie toevoegt: automatiseringen, scripts, lampen, helpers en de rest. Reparaties die zien wat niet meer werkt, nieuwe acties, nieuwe entiteiten.",
@@ -205,10 +213,27 @@
     "logo": "Logo van {title}",
     "none": "Geen integratie die daarop past. Misschien doet Spook er nog niets mee."
   },
+  "discovery": {
+    "placeholder": "Find a device or an integration",
+    "label": "Devices Spook discovers",
+    "builtIn": "built into Home Assistant",
+    "none": "No device matches that. Know one that should? Add it to the list.",
+    "protocol": {
+      "all": "All",
+      "zeroconf": "Zeroconf",
+      "ssdp": "SSDP",
+      "bluetooth": "Bluetooth",
+      "dhcp": "DHCP",
+      "apps": "Apps",
+      "infrared": "Infrared"
+    }
+  },
   "icons": {
-    "label": "Spook's icons",
+    "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Find an icon, like heat pump, shutter or lamp",
+    "placeholder": "Search Spook and Material Design Icons",
+    "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
+    "showMore": "Show more icons",
     "groupsLabel": "Show a group",
     "all": "All",
     "groups": {
@@ -289,7 +314,7 @@
       "installations": "Actieve installaties",
       "stars": "Sterren op GitHub",
       "repairs": "Problemen die hij vindt",
-      "actions": "Acties erbij",
+      "actions": "Acties",
       "triggersConditions": "Triggers en voorwaarden",
       "integrations": "Integraties uitgebreid"
     },
@@ -364,7 +389,7 @@
     "headline": "De rondleiding 🕯️",
     "titleStart": "Zie het",
     "titleEnd": "voordat je installeert.",
-    "intro": "Elke screenshot hier is een echte Home Assistant met Spook erin. {repairs} soorten problemen gevonden, {actions} acties erbij, en zo ziet dat eruit.",
+    "intro": "Elke screenshot hier is een echte Home Assistant met Spook erin. {repairs} soorten problemen gevonden, {actions} acties om te gebruiken, en zo ziet dat eruit.",
     "pick": "Kies je rondleiding!",
     "pickLabel": "Kies je rondleiding",
     "share": {

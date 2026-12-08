@@ -1,0 +1,73 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/health.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 5
+title: Wie geht es deinem Home Assistant? Frag den Geist
+description: Spook gibt deinem ganzen Home Assistant eine Zahl von 0 bis 100, sagt, warum sie sich bewegt hat und was du zuerst beheben solltest, und zeichnet dein Zuhause in X-ray, um zu zeigen, wo.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Gesundheit
+  description: Eine Zahl dafür, wie es deinem Zuhause geht.
+
+hero:
+  headline: Wie geht es dem Haus? 👻
+  title: Eine Zahl für dein ganzes Zuhause.
+  description: Über 90 Prüfungen sehen sich an, was du gebaut hast, was läuft, Updates, Backups, Sicherheit und die Maschine darunter. Nur was falsch ist, kostet Punkte. Spook macht daraus eine Zahl von 0 bis 100, mit seiner Stimmung obendrauf, und sagt dir, was ihn am meisten aufheitern würde.
+  screenshot: panel-guide-home
+  alt: Home im Panel von Spook. Der Geist ist zu 88 Prozent glücklich mit dem Zuhause, und am meisten aufheitern würden ihn ein Backup-Zeitplan und eine Automation, die Dinge nutzt, die weg sind.
+
+sections:
+  - headline: Warum sie sich bewegt hat
+    title: Jede Bewegung, mit einem Grund.
+    description: Spook notiert jedes Mal, wenn sich die Zahl bewegt, und warum. Eine Prüfung fängt an fehlzuschlagen, besteht wieder, oder du hast eine ausgeschaltet. Etwas behoben? Sieh zu, wie die Zahl steigt, und sieh, welche Lösung es war.
+    screenshot: panel-guide-timeline
+    alt: Die Zeitleiste im Panel von Spook. Die Zahl im Lauf der Zeit, und darunter, was sie bewegt hat, wie die Prüfung auf unbekannte Entitäten in Automationen, die von fehlgeschlagen zu bestanden wechselt.
+    features:
+      - title: Sechs Blickwinkel
+        description: Konfiguration, Zuverlässig, Aktuell, Wiederherstellbar, Sicher und System. Jeder mit einer eigenen Zahl.
+        icon: i-mdi-glasses
+      - title: Auf deinem Dashboard
+        description: Die Glückskarte stellt den Geist und seine Zahl neben deine Lichter.
+        icon: i-mdi-view-dashboard-outline
+      - title: In einer Automation
+        description: Die Zahl ist ein Sensor. Bekomm eine Nachricht, wenn Spook sich erschreckt.
+        icon: i-mdi-robot-outline
+
+  - headline: X-ray
+    title: Schau durch die Wände.
+    description: X-ray zeichnet dein Zuhause so, wie Home Assistant es kennt. Etagen, Räume und ein Quadrat für jedes Gerät. Welcher Raum voll ist, welches Gerät keinen Raum hat, was nicht erreichbar ist oder schwächelt. Es liest deine Installation und ändert nichts.
+    screenshot: panel-xray
+    alt: X-ray. Ein Haus mit Obergeschoss und Erdgeschoss, ein Quadrat für jedes Gerät in jedem Raum, und draußen der Garten. Daneben die Zahlen des Zuhauses und was einen Blick wert ist, wie ein Gerät, das nicht erreichbar ist, und zwei schwache Batterien.
+    features:
+      - title: Wer es nutzt
+        description: Öffne ein Gerät, und sieh jede Automation, jedes Skript, jede Szene und jedes Dashboard, die es nutzen.
+        icon: i-mdi-transit-connection-variant
+      - title: Aus einer Reparatur
+        description: Show in X-ray öffnet, worum es in einer Reparatur geht. Die Automation, das Gerät oder den Raum, in dem es ist.
+        icon: i-mdi-map-marker-question-outline
+      - title: Auch als Liste
+        description: Dasselbe Zuhause als Liste, für ein Handy oder einen Screenreader.
+        icon: i-mdi-format-list-bulleted
+
+more:
+  title: Wie der Geist dein Zuhause sieht
+  links:
+    - title: Das Glück von Spook
+      description: Die sechs Blickwinkel, jede Prüfung dahinter, und was jede wiegt.
+      icon: i-mdi-emoticon-happy-outline
+      to: /happiness
+    - title: Das Panel von Spook
+      description: Home, Reparaturen, X-ray, Werkzeuge und Einstellungen, Seite für Seite.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /panel
+    - title: X-ray
+      description: Was die Quadrate und Markierungen bedeuten, die Räume und die Linsen.
+      icon: i-mdi-floor-plan
+      to: /xray
+    - title: Die Glückskarte
+      description: Der Geist in seiner Stimmung auf deinem Dashboard, als Karte oder als Badge.
+      icon: i-mdi-card-outline
+      to: /happiness-card

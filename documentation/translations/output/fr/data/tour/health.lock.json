@@ -1,0 +1,192 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/data/tour/health.yml. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/data/tour/health.yml",
+  "language": "fr",
+  "strings": {
+    "title": {
+      "hash": "3146a92938a2c819",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "description": {
+      "hash": "7e0fcb0a2f82ff0d",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "menu.title": {
+      "hash": "a7bba7c457928be2",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "menu.description": {
+      "hash": "f2c181e9bccaa4c6",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "hero.headline": {
+      "hash": "7a058ee6be38c8ec",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "hero.title": {
+      "hash": "22d7cdcfec900b07",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "hero.description": {
+      "hash": "d7005207fee3c3c2",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "hero.alt": {
+      "hash": "e420c1112f9445ca",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.headline": {
+      "hash": "00decea2061bf054",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.title": {
+      "hash": "36802421dcbbf8da",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.description": {
+      "hash": "9dc11f886a8ac97c",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.alt": {
+      "hash": "7eb78cf6f288418a",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.features.0.title": {
+      "hash": "b898178333abd46c",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.features.0.description": {
+      "hash": "2288481c84ab4b19",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.features.1.title": {
+      "hash": "3b0001c33de67510",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.features.1.description": {
+      "hash": "24fdf2fa216fccb6",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.features.2.title": {
+      "hash": "28388ee8547462ac",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.0.features.2.description": {
+      "hash": "cfdf2e84a688389d",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.headline": {
+      "hash": "683f5fdfd8495787",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.title": {
+      "hash": "dba978691d879272",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.description": {
+      "hash": "08645e4465329bf6",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.alt": {
+      "hash": "8d34c2b47844081c",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.features.0.title": {
+      "hash": "aae181f539c31500",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.features.0.description": {
+      "hash": "e4d7afeffd885c09",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.features.1.title": {
+      "hash": "469ba5b19fc3a482",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.features.1.description": {
+      "hash": "1905ad2323799bbf",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.features.2.title": {
+      "hash": "5fc8547c577b80d4",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "sections.1.features.2.description": {
+      "hash": "466dc40adf9d6cc8",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.title": {
+      "hash": "5b52f64880edd639",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.links.0.title": {
+      "hash": "69097ec3d3f26209",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.links.0.description": {
+      "hash": "16a38e494a384e14",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.links.1.title": {
+      "hash": "7b01e5d356934592",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.links.1.description": {
+      "hash": "40e5a04145d623a6",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.links.2.title": {
+      "hash": "683f5fdfd8495787",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.links.2.description": {
+      "hash": "ae7a190de1d207bf",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.links.3.title": {
+      "hash": "7db1cd5140ea56f2",
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    "more.links.3.description": {
+      "hash": "ca7534a044ff6495",
+      "model": "manual",
+      "date": "2026-12-08"
+    }
+  }
+}

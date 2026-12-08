@@ -1,0 +1,73 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/health.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 5
+title: Hoe gaat het met je Home Assistant? Vraag het aan het spookje
+description: Spook geeft je hele Home Assistant een getal van 0 tot 100, zegt waarom het veranderde en wat je eerst moet oplossen, en tekent je huis in X-ray om te laten zien waar.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Gezondheid
+  description: Eén getal voor hoe het met je huis gaat.
+
+hero:
+  headline: Hoe gaat het met het huis? 👻
+  title: Eén getal voor je hele huis.
+  description: Meer dan 90 controles kijken naar wat je bouwde, wat draait, updates, back-ups, veiligheid en de machine eronder. Alleen wat mis is, kost punten. Spook maakt daar een getal van 0 tot 100 van, met zijn humeur erbovenop, en vertelt je waar hij het blijst van zou worden.
+  screenshot: panel-guide-home
+  alt: Home in het paneel van Spook. Het spookje is voor 88 procent blij met het huis, en het blijst zou hij worden van een back-upschema en een automatisering die dingen gebruikt die weg zijn.
+
+sections:
+  - headline: Waarom het veranderde
+    title: Elke verandering, met een reden.
+    description: Spook houdt bij wanneer het getal verandert, en waarom. Een controle begon te falen, slaagt weer, of je zette er een uit. Iets opgelost? Zie het getal stijgen, en zie welke oplossing het deed.
+    screenshot: panel-guide-timeline
+    alt: De tijdlijn in het paneel van Spook. Het getal door de tijd, en eronder wat het veranderde, zoals de controle op onbekende entiteiten in automatiseringen die van falen naar slagen ging.
+    features:
+      - title: Zes lenzen
+        description: Configuratie, betrouwbaar, up-to-date, herstelbaar, veilig en systeem. Elk met een eigen getal.
+        icon: i-mdi-glasses
+      - title: Op je dashboard
+        description: De happiness-kaart zet het spookje en zijn getal naast je lampen.
+        icon: i-mdi-view-dashboard-outline
+      - title: In een automatisering
+        description: Het getal is een sensor. Krijg een bericht als Spook zelf schrikt.
+        icon: i-mdi-robot-outline
+
+  - headline: X-ray
+    title: Kijk door de muren.
+    description: X-ray tekent je huis zoals Home Assistant het kent. Verdiepingen, ruimtes, en een vakje voor elk apparaat. Welke ruimte vol zit, welk apparaat geen ruimte heeft, wat niet bereikbaar is of bijna leeg. Het leest je installatie en verandert niets.
+    screenshot: panel-xray
+    alt: X-ray. Een huis met een eerste verdieping en een begane grond, een vakje voor elk apparaat in elke ruimte, en de tuin buiten. Ernaast de aantallen van het huis en wat een blik waard is, zoals een apparaat dat niet bereikbaar is en twee bijna lege batterijen.
+    features:
+      - title: Wie het gebruikt
+        description: Open een apparaat, en zie elke automatisering, elk script, elke scène en elk dashboard dat het gebruikt.
+        icon: i-mdi-transit-connection-variant
+      - title: Vanuit een reparatie
+        description: Show in X-ray opent waar een reparatie over gaat. De automatisering, het apparaat, of de ruimte waar het in staat.
+        icon: i-mdi-map-marker-question-outline
+      - title: Ook als lijst
+        description: Hetzelfde huis als lijst, voor een telefoon of een schermlezer.
+        icon: i-mdi-format-list-bulleted
+
+more:
+  title: Hoe het spookje je huis ziet
+  links:
+    - title: Hoe blij Spook is
+      description: De zes lenzen, elke controle erachter, en hoe zwaar elk weegt.
+      icon: i-mdi-emoticon-happy-outline
+      to: /happiness
+    - title: Het paneel van Spook
+      description: Home, reparaties, X-ray, tools en instellingen, pagina voor pagina.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /panel
+    - title: X-ray
+      description: Wat de vakjes en markeringen betekenen, de ruimtes, en de lenzen.
+      icon: i-mdi-floor-plan
+      to: /xray
+    - title: De happiness-kaart
+      description: Het spookje in zijn humeur op je dashboard, als kaart of als badge.
+      icon: i-mdi-card-outline
+      to: /happiness-card

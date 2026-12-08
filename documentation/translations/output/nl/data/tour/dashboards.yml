@@ -1,0 +1,89 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/dashboards.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 4
+title: Spook op je dashboards, en hoe ze eruitzien
+description: Spook brengt kaarten, badges, thema's en iconen naar de dashboards van Home Assistant, en een heel dashboard met wat jou nodig heeft. Niets in te stellen, geen YAML.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Dashboards en uiterlijk
+  description: Kaarten, thema's en iconen. Geen YAML.
+
+hero:
+  headline: Gewoon op je dashboard 👻
+  title: Alles wat jou nodig heeft, op één pagina.
+  description: Bijna lege batterijen, apparaten die wegvielen, een integratie die niet wilde starten, een gesnoozede automatisering. Het Spook-dashboard zet ze bij elkaar en vult zichzelf. Voeg het toe, en er is niets in te stellen. Een kaart die niets te melden heeft, staat er niet.
+  screenshot: spook-dashboard
+  alt: Het Spook-dashboard. Bovenaan badges die tellen wat jou nodig heeft, het blije spookje op 88 procent, en dan reparaties, een integratie die niet startte, een onbeschikbaar apparaat, bijna lege batterijen en een gesnoozede automatisering, elk in een eigen kaart.
+
+sections:
+  - headline: Knoppen waar je ze nodig hebt
+    title: Nog drie minuten voor de thee.
+    description: Spook zet knoppen en schuifregelaars onder de kaarten die je al hebt. Een minuut erbij op een timer, een automatisering snoozen, een hele ruimte dimmen met één schuifregelaar. Gekozen in de kaarteditor, net als die van Home Assistant zelf.
+    screenshot: timer-adjust-feature
+    alt: Twee timertegels met de timerknoppen van Spook eronder. Tea loopt, met knoppen om er een minuut af te halen, er een bij te doen, of er vijf bij te doen. Pasta staat op pauze, en de knoppen zijn grijs.
+    features:
+      - title: Snoozen vanaf de tegel
+        description: Start een automatisering, snooze hem, of zet hem een tijdje aan, direct onder zijn tegel.
+        icon: i-mdi-sleep
+      - title: Eén schuifregelaar per ruimte
+        description: Dimt de lampen die aan zijn, en laat de lampen die uit zijn met rust.
+        icon: i-mdi-brightness-6
+      - title: Kaarten die de wacht houden
+        description: Batterijen, onbeschikbare apparaten, integraties die niet startten en reparaties. Elke kaart verdwijnt als alles goed is.
+        icon: i-mdi-view-dashboard-outline
+
+  - headline: Kies een uiterlijk
+    title: Je huis, in de kleuren van het spook.
+    description: Spook brengt eigen thema's mee, licht en donker. Geen YAML, geen bestanden kopiëren. Kies er een in je profiel, en hij volgt je naar elk apparaat waarop je inlogt. Iedereen in huis kiest er zelf een.
+    screenshot: theme-spook-dashboard
+    alt: Een dashboard in Home Assistant met het Spook-thema, met de lampen van de woonkamer, de keuken en boven in tegels.
+    features:
+      - title: Snel gevonden
+        description: Ze eindigen allemaal op 👻, dus je vindt ze meteen in de themakiezer.
+        icon: i-mdi-palette-outline
+      - title: Voor je ogen
+        description: Versies met hoog contrast, voor kleurenblindheid, gedimd en voor middernacht, voor je ogen en je scherm.
+        icon: i-mdi-eye-outline
+      - title: Voor het seizoen
+        description: Klassiekers, neon, retro, rustig, en een paar voor de feestdagen en bijzondere dagen.
+        icon: i-mdi-pine-tree
+
+  - headline: Iconen met een spook erin
+    title: Typ spook:ghost. Daar is hij.
+    description: Het spookje in al zijn buien, en de iconen die Material Design Icons mist, zoals een warmtepomp die uit staat of een rolluik dat half dicht is. Typ de naam in elk icoonveld, zoals je mdi:lightbulb typt, of zoek ze in de icoonkiezer.
+    screenshot: icons-dashboard
+    alt: Een dashboard met de iconen van Spook op twee badges, vier tegelkaarten en twee knopkaarten. Het spookje, in de wolken, slapend, kijkend, verbaasd en zwaaiend.
+    features:
+      - title: Overal waar een icoon kan
+        description: Een entiteit, een kaart, een badge, een dashboard in de zijbalk, een automatisering.
+        icon: i-mdi-shape-outline
+      - title: Ook je eigen
+        description: Zet er een SVG-bestand in, of trek er een over van een afbeelding. Spook ruimt het op.
+        icon: i-mdi-draw
+      - title: Zie waar het gebruikt wordt
+        description: Bij elk icoon staan de plekken in je huis die het gebruiken, met een weg naar elk ervan.
+        icon: i-mdi-magnify
+
+more:
+  title: Maak het van jou
+  links:
+    - title: Alles voor je dashboards
+      description: Elke kaart, badge en knop die Spook toevoegt, en hoe ze laden.
+      icon: i-mdi-view-dashboard-outline
+      to: /dashboards
+    - title: Het Spook-dashboard
+      description: Wat erop staat, wie wat ziet, en elk deel als sectie voor je eigen dashboards.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /spook-dashboard
+    - title: Thema's
+      description: Elk thema van Spook, licht en donker, naast elkaar.
+      icon: i-mdi-palette-outline
+      to: /themes
+    - title: Iconen
+      description: Elk icoon op één plek, om te zoeken, te kopiëren en te gebruiken.
+      icon: i-mdi-emoticon-outline
+      to: /icons

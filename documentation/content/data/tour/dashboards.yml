@@ -1,0 +1,84 @@
+order: 4
+title: Spook on your dashboards, and how they look
+description: Spook brings cards, badges, themes and icons to the dashboards of Home Assistant, and a whole dashboard of what needs you. Nothing to set up, no YAML.
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Dashboards and looks
+  description: Cards, themes and icons. No YAML.
+
+hero:
+  headline: Right there, on your dashboard 👻
+  title: Everything that needs you, on one page.
+  description: Low batteries, devices that dropped off, an integration that failed, an automation on snooze. The Spook dashboard puts them together and fills itself. Add it, and there is nothing to set up. A card with nothing to say is not there.
+  screenshot: spook-dashboard
+  alt: The Spook dashboard. Badges counting what needs you on top, the happy ghost at 88 percent, then repairs, a failed integration, an unavailable device, low batteries and a snoozed automation, each in a card of its own.
+
+sections:
+  - headline: Buttons where you need them
+    title: Three more minutes for the tea.
+    description: Spook adds buttons and sliders under the cards you already have. Add a minute to a timer, snooze an automation, dim a whole room with one slider. Picked in the card editor, like the ones Home Assistant ships.
+    screenshot: timer-adjust-feature
+    alt: Two timer tiles with Spook's timer buttons under them. Tea runs, with buttons to take a minute off, add one, or add five. Pasta is paused, and its buttons are greyed out.
+    features:
+      - title: Snooze from the tile
+        description: Run an automation, snooze it, or turn it on for a while, right under its tile.
+        icon: i-mdi-sleep
+      - title: One slider per room
+        description: Dims the lights that are on, and leaves the ones that are off alone.
+        icon: i-mdi-brightness-6
+      - title: Cards that keep watch
+        description: Batteries, unavailable devices, failed integrations and repairs. Each one gone when all is well.
+        icon: i-mdi-view-dashboard-outline
+
+  - headline: Pick a look
+    title: Your home, in the ghost's colours.
+    description: Spook brings its own themes, in light and dark. No YAML, no files to copy. Pick one in your profile, and it follows you to every device you log in on. Everybody in the house picks their own.
+    screenshot: theme-spook-dashboard
+    alt: A dashboard in Home Assistant wearing the Spook theme, with the lights of the living room, the kitchen and upstairs in tiles.
+    features:
+      - title: Easy to spot
+        description: Every one of them ends in 👻, so you find them in the theme picker straight away.
+        icon: i-mdi-palette-outline
+      - title: For your eyes
+        description: High contrast, colour blind, dimmed and midnight versions, for your eyes and your screen.
+        icon: i-mdi-eye-outline
+      - title: For the season
+        description: Classics, neon, retro, calm, and a few for the holidays and special days.
+        icon: i-mdi-pine-tree
+
+  - headline: Icons with a ghost in them
+    title: Type spook:ghost. There he is.
+    description: The ghost in his moods, and the icons Material Design Icons misses, like a heat pump that is off or a shutter halfway down. Type the name in any icon field, the way you type mdi:lightbulb, or find them in the icon picker.
+    screenshot: icons-dashboard
+    alt: A dashboard with Spook's icons on two badges, four tile cards and two button cards. The ghost, over the moon, asleep, looking, puzzled and waving.
+    features:
+      - title: Everywhere an icon goes
+        description: An entity, a card, a badge, a dashboard in the sidebar, an automation.
+        icon: i-mdi-shape-outline
+      - title: Your own, too
+        description: Drop in an SVG file, or trace one from a picture. Spook cleans it up.
+        icon: i-mdi-draw
+      - title: See where it is used
+        description: Every icon lists the places in your home that use it, with a way to each.
+        icon: i-mdi-magnify
+
+more:
+  title: Make it yours
+  links:
+    - title: Everything for your dashboards
+      description: Every card, badge and button Spook adds, and how they load.
+      icon: i-mdi-view-dashboard-outline
+      to: /dashboards
+    - title: The Spook dashboard
+      description: What is on it, who sees what, and each part as a section for your own dashboards.
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /spook-dashboard
+    - title: Themes
+      description: Every theme Spook brings, in light and dark, side by side.
+      icon: i-mdi-palette-outline
+      to: /themes
+    - title: Icons
+      description: Every icon in one place, to search, copy and use.
+      icon: i-mdi-emoticon-outline
+      to: /icons

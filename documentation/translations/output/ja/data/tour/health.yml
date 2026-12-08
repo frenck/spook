@@ -1,0 +1,73 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/health.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 5
+title: Home Assistantの調子はどうですか？ゴーストに聞いてみましょう
+description: SpookはHome Assistant全体に0から100の数字を付けます。なぜ動いたのか、まず何を直すべきかを伝え、X-rayで家を描いてその場所を示します。
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: 健康状態
+  description: 家の調子を1つの数字で。
+
+hero:
+  headline: 家の調子はどうですか？ 👻
+  title: 家全体を1つの数字で。
+  description: 90を超えるチェックが、作ったもの、動いているもの、アップデート、バックアップ、安全性、その下のマシンを見ます。点数が減るのは、問題があるところだけです。Spookはそれを0から100の数字にし、その上に自分の気分を載せて、何があれば一番元気になれるかを伝えます。
+  screenshot: panel-guide-home
+  alt: SpookのパネルのHome。ゴーストは家に88パーセント満足しています。一番元気になれるのは、バックアップのスケジュールと、なくなったものを使っているオートメーションです。
+
+sections:
+  - headline: なぜ動いたのか
+    title: すべての変化に、理由があります。
+    description: Spookは数字が動くたびに、その理由を記録します。チェックが失敗し始めた、また通るようになった、あるいは自分でオフにした。何か直しましたか？数字が上がるのを眺めて、どの修正が効いたのかを確認できます。
+    screenshot: panel-guide-timeline
+    alt: SpookのパネルのTimeline。時間に沿った数字と、その下には何が動かしたのか。たとえば、オートメーション内の不明なエンティティのチェックが、失敗から合格に変わったこと。
+    features:
+      - title: 6つのレンズ
+        description: 構成、信頼性、最新性、復元性、安全性、システム。それぞれに自分の数字があります。
+        icon: i-mdi-glasses
+      - title: ダッシュボードに
+        description: ハピネスカードは、ゴーストとその数字を照明の隣に置きます。
+        icon: i-mdi-view-dashboard-outline
+      - title: オートメーションで
+        description: 数字はセンサーです。Spook自身がおびえたら、メッセージを受け取れます。
+        icon: i-mdi-robot-outline
+
+  - headline: X-ray
+    title: 壁の向こうを見る。
+    description: X-rayは、Home Assistantが知っているとおりに家を描きます。フロア、エリア、そしてデバイスごとの四角。どのエリアがいっぱいか、どのデバイスにエリアがないか、何に接続できないか、何の電池が少ないか。設定を読むだけで、何も変更しません。
+    screenshot: panel-xray
+    alt: X-ray。2階と1階のある家。各エリアにデバイスごとの四角があり、外には庭。隣には家の数と、見ておく価値のあるもの。たとえば接続できないデバイスと、残量の少ない2つのバッテリー。
+    features:
+      - title: 誰が使っているか
+        description: デバイスを開くと、それを使っているすべてのオートメーション、スクリプト、シーン、ダッシュボードが見えます。
+        icon: i-mdi-transit-connection-variant
+      - title: 修復から
+        description: Show in X-rayは、修復が指しているものを開きます。オートメーション、デバイス、またはそれがあるエリアです。
+        icon: i-mdi-map-marker-question-outline
+      - title: リストでも
+        description: 同じ家をリストで。スマートフォンやスクリーンリーダーのために。
+        icon: i-mdi-format-list-bulleted
+
+more:
+  title: ゴーストから見た家
+  links:
+    - title: Spookのハピネス
+      description: 6つのレンズ、その裏にあるすべてのチェック、そしてそれぞれの重み。
+      icon: i-mdi-emoticon-happy-outline
+      to: /happiness
+    - title: Spookのパネル
+      description: Home、修復、X-ray、ツール、設定を1ページずつ。
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /panel
+    - title: X-ray
+      description: 四角と印の意味、エリア、そしてレンズ。
+      icon: i-mdi-floor-plan
+      to: /xray
+    - title: ハピネスカード
+      description: 気分を表すゴーストを、カードかバッジでダッシュボードに。
+      icon: i-mdi-card-outline
+      to: /happiness-card

@@ -1,0 +1,57 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/assistants.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 6
+title: 问问你的 AI 智能体，家里哪里出了问题
+description: 把 AI 智能体连接到 Spook，它就能告诉你哪里坏了、某样东西在哪里被用到，以及草稿自动化里有没有引用不存在的东西。仅限管理员。
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: AI 智能体
+  description: 问哪里出了问题，在哪里。
+
+hero:
+  headline: 抓幽灵，有了个帮手 🤖
+  title: 你问。它去查。
+  description: '“家里情况怎么样？”“厨房的灯用在哪里？”“保存之前帮我检查一下这个自动化。”在 Home Assistant API 旁边选择 Spook，你的 AI 智能体就有了回答问题的工具。可以在 Home Assistant 里用对话代理，也可以从 AI 应用通过 MCP 服务器使用。'
+  screenshot: assistants-mcp-server
+  alt: Home Assistant 的 MCP 服务器选项，选择了 Home Assistant 和 Spook 这两个 AI tools，并且要求管理员账户。
+
+sections:
+  - headline: 仅限管理员
+    title: 没人会靠对着厨房音箱说话来解决一条修复。
+    description: Spook 每次都会检查是谁在提问。它的工具只给管理员用，所以没有用户的语音助手什么也拿不到。在以前选过 Spook 的地方忘了选择它？Spook 会创建一条修复，并告诉你在哪里。
+    screenshot: repair-spook-tools-not-selected
+    alt: Spook 的一条修复。MCP 服务器选择了 Home Assistant API，但没有选择 Spook API，并写明了在哪里选择它。
+    features:
+      - title: 改名之前
+        description: 一个实体、区域或标签在哪里被用到。就连已禁用的步骤里也算。
+        icon: i-mdi-magnify
+      - title: 保存之前
+        description: 检查草稿自动化里有没有不存在的东西，以及永远不可能生效的步骤。
+        icon: i-mdi-file-check-outline
+      - title: 只在你要求时
+        description: 它会解释一个修复。只有在你要求时，它才会修复或忽略它。
+        icon: i-mdi-hand-back-right-outline
+
+more:
+  title: 让你的智能体开口
+  links:
+    - title: 设置
+      description: 对话代理或 MCP 服务器，一步一步来。
+      icon: i-mdi-robot-outline
+      to: /assistants#using-them
+    - title: 工具
+      description: Spook 交给你的智能体的每个工具，以及它的作用。
+      icon: i-mdi-toolbox-outline
+      to: /assistants#the-tools
+    - title: 还有一个代理技能
+      description: Spook 的每个动作、触发条件、条件和修复，供从外部工作的智能体使用。
+      icon: i-mdi-school-outline
+      to: /assistants#an-agent-skill-too
+    - title: 未选择 Spook 的工具
+      description: 这条修复是什么意思，以及怎么解决。
+      icon: i-mdi-wrench-outline
+      to: /assistants#spooks-tools-not-selected

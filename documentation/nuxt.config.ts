@@ -142,6 +142,11 @@ export default defineNuxtConfig({
     "/features": { redirect: "/docs" },
     // The FAQ and the straight answers were two lists of the same questions.
     "/faq": { redirect: "/straight-answers" },
+    // Addresses people guess. Themes and icons are galleries, not parts of
+    // the tour, but somebody in the tour will try them there.
+    "/ai": { redirect: "/tour/assistants" },
+    "/tour/themes": { redirect: "/themes" },
+    "/tour/icons": { redirect: "/icons" },
   },
 
   // Listed per area, the same way as the site. Naming the sections also keeps
@@ -321,6 +326,9 @@ export default defineNuxtConfig({
         "/api/releases",
         "/features",
         "/faq",
+        "/ai",
+        "/tour/themes",
+        "/tour/icons",
         "/blog/feed.xml",
         "/blog/atom.xml",
       ],

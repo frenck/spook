@@ -1,0 +1,89 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/tour/dashboards.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+order: 4
+title: 仪表盘上的 Spook，以及它们的外观
+description: Spook 为 Home Assistant 的仪表盘带来卡片、徽章、主题和图标，还有一整个仪表盘，放着需要你处理的东西。什么都不用设置，也不用写 YAML。
+
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: 仪表盘与外观
+  description: 卡片、主题和图标。不用写 YAML。
+
+hero:
+  headline: 就在你的仪表盘上 👻
+  title: 需要你处理的一切，都在一页上。
+  description: 电量低的电池、掉线的设备、失败的集成、正在打盹的自动化。Spook 仪表盘把它们放在一起，并自己填满内容。添加它，然后什么都不用设置。没话可说的卡片不会出现。
+  screenshot: spook-dashboard
+  alt: Spook 仪表盘。顶部是统计需要你处理的东西的徽章，开心的幽灵是 88%，下面是修复、一个失败的集成、一个不可用的设备、电量低的电池和一个正在打盹的自动化，每个都有自己的卡片。
+
+sections:
+  - headline: 按钮就在你需要的地方
+    title: 茶再泡三分钟。
+    description: Spook 在你已有的卡片下面添加按钮和滑块。给计时器加一分钟，让自动化打个盹，用一个滑块调暗整个房间。在卡片编辑器里选择，和 Home Assistant 自带的那些一样。
+    screenshot: timer-adjust-feature
+    alt: 两张计时器磁贴卡片，下面是 Spook 的计时器按钮。“茶”正在计时，有减一分钟、加一分钟、加五分钟的按钮。“意面”已暂停，它的按钮变成了灰色。
+    features:
+      - title: 在磁贴上打盹
+        description: 就在自动化的磁贴下面，运行它、让它打盹，或者开启一段时间。
+        icon: i-mdi-sleep
+      - title: 每个房间一个滑块
+        description: 调暗开着的灯，关着的灯不去动。
+        icon: i-mdi-brightness-6
+      - title: 帮你盯着的卡片
+        description: 电池、不可用的设备、失败的集成和修复。一切正常时，每张都会消失。
+        icon: i-mdi-view-dashboard-outline
+
+  - headline: 选个外观
+    title: 你的家，换上幽灵的颜色。
+    description: Spook 带来自己的主题，有浅色也有深色。不用写 YAML，也不用复制文件。在你的个人资料里选一个，它会跟着你到每台你登录的设备上。家里每个人都可以选自己的。
+    screenshot: theme-spook-dashboard
+    alt: Home Assistant 里一个使用 Spook 主题的仪表盘，用磁贴卡片显示客厅、厨房和楼上的灯。
+    features:
+      - title: 一眼就能找到
+        description: 每个主题都以 👻 结尾，所以在主题选择器里一下就能找到。
+        icon: i-mdi-palette-outline
+      - title: 为你的眼睛
+        description: 高对比度、色盲友好、调暗和午夜版本，照顾你的眼睛和你的屏幕。
+        icon: i-mdi-eye-outline
+      - title: 应季
+        description: 经典、霓虹、复古、平静，还有几款节日和特别日子的主题。
+        icon: i-mdi-pine-tree
+
+  - headline: 带着幽灵的图标
+    title: 输入 spook:ghost。它就在那儿。
+    description: 各种心情的幽灵，以及 Material Design Icons 缺少的图标，比如关着的热泵，或者降到一半的卷帘。在任何图标字段里输入名称，就像输入 mdi:lightbulb 那样，或者在图标选择器里找到它们。
+    screenshot: icons-dashboard
+    alt: 一个仪表盘，两个徽章、四张磁贴卡片和两张按钮卡片上用着 Spook 的图标。幽灵在乐翻天、睡觉、张望、困惑和挥手。
+    features:
+      - title: 能放图标的地方都能用
+        description: 实体、卡片、徽章、侧边栏里的仪表盘、自动化。
+        icon: i-mdi-shape-outline
+      - title: 你自己的也行
+        description: 拖进一个 SVG 文件，或者从一张图片描出一个。Spook 会把它整理干净。
+        icon: i-mdi-draw
+      - title: 看看用在哪里
+        description: 每个图标都列出你家里用到它的地方，每个都能直接跳过去。
+        icon: i-mdi-magnify
+
+more:
+  title: 打造成你自己的
+  links:
+    - title: 仪表盘的一切
+      description: Spook 添加的每张卡片、每个徽章和按钮，以及它们怎么加载。
+      icon: i-mdi-view-dashboard-outline
+      to: /dashboards
+    - title: Spook 仪表盘
+      description: 上面有什么，谁能看到什么，以及每个部分如何作为分区用在你自己的仪表盘上。
+      icon: i-mdi-view-dashboard-variant-outline
+      to: /spook-dashboard
+    - title: 主题
+      description: Spook 带来的每个主题，浅色和深色并排展示。
+      icon: i-mdi-palette-outline
+      to: /themes
+    - title: 图标
+      description: 所有图标都在一个地方，可以搜索、复制和使用。
+      icon: i-mdi-emoticon-outline
+      to: /icons
