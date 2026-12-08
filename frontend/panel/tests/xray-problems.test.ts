@@ -78,6 +78,7 @@ const repair = (
   owner: null,
   names: [],
   gone: [],
+  gone_kinds: {},
   devices: [],
   areas: ["hallway"],
   floors: [],

@@ -74,6 +74,12 @@ export const xrayPathFor = (
 
 export const useFromRepair = (
   answer?: Ref<XrayProblems | null | undefined>,
+  /**
+   * When the answer handed in cannot say the repair, like the answer of a
+   * room that is gone since or could not be read: then it asks the whole
+   * home itself, so the way back to the repair stays.
+   */
+  answerCannotSay?: () => boolean,
 ) => {
   const route = useRoute();
   const key = computed(() => {
@@ -83,16 +89,20 @@ export const useFromRepair = (
 
   // Its own ask can fail, and then says so: a page that hands in its
   // answer says that answer's failure itself.
-  const own = answer
-    ? undefined
-    : useXrayProblemsWhile(() => key.value !== null);
-  const problems = answer ?? own!.problems;
+  const ownAsk = () => !answer || (answerCannotSay?.() ?? false);
+  const own =
+    answer && !answerCannotSay
+      ? undefined
+      : useXrayProblemsWhile(() => key.value !== null && ownAsk());
+  const problems = computed(() =>
+    ownAsk() ? own?.problems.value : answer?.value,
+  );
 
   const repair = computed((): XrayProblemRepair | undefined =>
     key.value === null ? undefined : problems.value?.repairs[key.value],
   );
   const failed = computed(
-    () => key.value !== null && own?.problem.value === "failed",
+    () => key.value !== null && ownAsk() && own?.problem.value === "failed",
   );
   const retrying = computed(() => own?.retrying.value ?? false);
   const retry = () => own?.retry();

@@ -48,6 +48,7 @@ class SpookRepair(AbstractSpookRepair):
     inspect_on_entity_added_or_removed = "sensor"
     automatically_clean_up_issues = True
     excluded_by_label = "area"
+    references_kind = "entity"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""

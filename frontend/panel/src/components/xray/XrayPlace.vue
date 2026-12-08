@@ -76,21 +76,21 @@ const reading = computed(() =>
     ? readPlace(reach.value, view.value.overview, entityName)
     : undefined,
 );
-// Per part of the strip, how many of what it names are gone. By ID: a gone
-// entity can still have a state with a name of its own. Only entities: a
-// device, area, floor or label that is gone has no row in the reading, and
-// What is gone beside the page lists it.
+// Per part of the strip, how many of what the repair says is gone. By the
+// ID as written, from what the place names that is gone, every kind: a
+// gone entity can still have a state with a name of its own, and a gone
+// device, area, floor or label has no row in the reading at all.
 const goneBy = computed(() => {
   const gone = fromRepair.value?.gone;
-  if (!reading.value || !gone) {
+  if (!reach.value || !gone) {
     return undefined;
   }
   const counts: Partial<Record<XrayReachRole, number>> = {};
-  for (const entity of reading.value.loose) {
-    if (!gone.includes(entity.entityId)) {
+  for (const named of reach.value.gone_named) {
+    if (!gone.includes(named.id)) {
       continue;
     }
-    for (const role of entity.roles) {
+    for (const role of named.roles) {
       counts[role] = (counts[role] ?? 0) + 1;
     }
   }
@@ -210,12 +210,13 @@ watch(
     data-xray-place
     :data-off="reach?.place.off || undefined"
   >
-    <XrayProblem
-      v-if="problem"
-      :problem="problem"
-      :retrying="retrying"
-      @retry="retry"
-    />
+    <!-- The page's own read failed: the way back to the repair stays. -->
+    <template v-if="problem">
+      <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
+        <XrayFromRepair :repair="fromRepair" />
+      </div>
+      <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
+    </template>
 
     <div
       v-else-if="!view"

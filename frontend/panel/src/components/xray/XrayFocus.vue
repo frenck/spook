@@ -320,12 +320,13 @@ const behindLabel = (stop: FocusStop) =>
 
 <template>
   <div ref="page" class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
-    <XrayProblem
-      v-if="problem"
-      :problem="problem"
-      :retrying="retrying"
-      @retry="retry"
-    />
+    <!-- The page's own read failed: the way back to the repair stays. -->
+    <template v-if="problem">
+      <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
+        <XrayFromRepair :repair="fromRepair" />
+      </div>
+      <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
+    </template>
 
     <div
       v-else-if="!view"

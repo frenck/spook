@@ -1419,22 +1419,84 @@ def _async_resolve_ways(hass: HomeAssistant, place: Place) -> list[tuple[str, st
     value that is none of them names nothing that is there.
     """
     resolved: list[tuple[str, str]] = []
-    registries: dict[str, Iterable[Any]] = {
-        "area": ar.async_get(hass).async_list_areas(),
-        "floor": fr.async_get(hass).async_list_floors(),
-        "label": lr.async_get(hass).async_list_labels(),
-    }
-    for kind in _WAY_KINDS:
+    for kind, entries in _async_way_registries(hass).items():
         if not (values := place.named.get(kind)):
             continue
         normalized = {normalize_name(value) for value in values}
-        for entry in registries[kind]:
+        for entry in entries:
             entry_id = _way_id(kind, entry)
             if entry_id in values or not normalized.isdisjoint(
                 normalized_names_of(entry)
             ):
                 resolved.append((kind, entry_id))
     return resolved
+
+
+@callback
+def _async_way_registries(hass: HomeAssistant) -> dict[str, list[Any]]:
+    """Return the areas, floors and labels there are, by kind."""
+    return {
+        "area": list(ar.async_get(hass).async_list_areas()),
+        "floor": list(fr.async_get(hass).async_list_floors()),
+        "label": list(lr.async_get(hass).async_list_labels()),
+    }
+
+
+@callback
+def async_gone_named(
+    hass: HomeAssistant, model: Model, usages: Usages, place: Place
+) -> list[dict[str, Any]]:
+    """Return what a place names that is not there, each with its kind and roles.
+
+    By the value as the configuration writes it, the way a repair lists it.
+    An entity Home Assistant has no entry and no state for, the same as
+    `known` of the place's entities. A device not in the device registry.
+    An area, floor or label that no ID, name or alias finds. A script it
+    calls that is gone, as the entity it was, the same as `known` of its
+    calls. One value gone as more than one kind is in here once per kind.
+    """
+    gone: set[tuple[str, str]] = {
+        ("entity", entity_id)
+        for entity_id in place.named.get("entity", ())
+        if entity_id not in model.entities and hass.states.get(entity_id) is None
+    }
+    # A call is an action step, whatever else names the script: it does.
+    calls_gone = {
+        call["id"] for call in _async_calls(hass, usages, place) if not call["known"]
+    }
+    gone.update(("entity", script_id) for script_id in calls_gone)
+
+    device_registry = dr.async_get(hass)
+    gone.update(
+        ("device", device_id)
+        for device_id in place.named.get("device", ())
+        if device_registry.async_get(device_id) is None
+    )
+
+    for kind, entries in _async_way_registries(hass).items():
+        there = {
+            name
+            for entry in entries
+            for name in (_way_id(kind, entry), *normalized_names_of(entry))
+        }
+        gone.update(
+            (kind, value)
+            for value in place.named.get(kind, ())
+            if value not in there and normalize_name(value) not in there
+        )
+
+    return [
+        {
+            "kind": kind,
+            "id": value,
+            "roles": _in_order(
+                place.roles_of(kind, value) | {"does"}
+                if kind == "entity" and value in calls_gone
+                else place.roles_of(kind, value)
+            ),
+        }
+        for kind, value in sorted(gone, key=lambda row: (row[1], row[0]))
+    ]
 
 
 @callback
@@ -1668,6 +1730,7 @@ def async_reach(
         },
         "ways": way_rows,
         "calls": _async_calls(hass, usages, place),
+        "gone_named": async_gone_named(hass, model, usages, place),
         "hubs": _hubs_under(model, how.ways_in),
     }
 

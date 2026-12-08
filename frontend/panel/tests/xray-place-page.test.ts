@@ -58,6 +58,7 @@ const answer = (overrides: Partial<XrayReach["place"]> = {}): XrayReach => ({
     { id: "script.lights_off", name: "Lights off", known: true },
     { id: "script.gone", name: null, known: false },
   ],
+  gone_named: [{ kind: "entity", id: "script.gone", roles: ["does"] }],
   hubs: { stick: 2, bridge: 1 },
   not_read: {
     unsure: [],
@@ -486,7 +487,10 @@ describe("one automation or script opened from a repair", () => {
   const KEY = "spook.automation_unknown_entity_references_automation.goodnight";
 
   /** Goodnight starts on a light that is gone, and Spook said so. */
-  const withGone = ({ onlyGone = false } = {}) => {
+  const withGone = ({
+    onlyGone = false,
+    alsoGone = [] as XrayReach["gone_named"],
+  } = {}) => {
     const reach = answer();
     if (onlyGone) {
       reach.devices = {};
@@ -502,6 +506,12 @@ describe("one automation or script opened from a repair", () => {
         known: false,
         roles: ["starts"],
       },
+    ];
+    reach.gone_named = [
+      { kind: "entity", id: "light.gone", roles: ["starts"] },
+      // Gone too, but not what the repair says: not counted for it.
+      { kind: "area", id: "shed", roles: ["does"] },
+      ...alsoGone,
     ];
     const fake = home(reach);
     fake.state.xrayProblems = problemsAnswer({
@@ -519,6 +529,7 @@ describe("one automation or script opened from a repair", () => {
           owner: { kind: "entity", id: "automation.goodnight" },
           names: [],
           gone: ["light.gone"],
+          gone_kinds: { "light.gone": "entity" },
           devices: [],
           areas: [],
           floors: [],
@@ -557,6 +568,18 @@ describe("one automation or script opened from a repair", () => {
       expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(true);
       wrapper.unmount();
     }
+  });
+
+  it("keeps the bar above the page when the page's own read fails", async () => {
+    const fake = withGone();
+    fake.state.refuseXray = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(fake.hass, `${PAGE}&repair=${KEY}`);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(true);
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?repair=${KEY}`);
   });
 
   it("keeps the repair and the way back to it when the automation is not there", async () => {
@@ -638,6 +661,34 @@ describe("one automation or script opened from a repair", () => {
     await router.back();
     await flushPromises();
     expect(wrapper.find("[data-xray-from-repair]").exists()).toBe(false);
+  });
+
+  it("counts a gone device, area, floor or label in its part of the strip too", async () => {
+    const gone = "0123456789abcdef0123456789abcdef";
+    const fake = withGone({
+      alsoGone: [
+        { kind: "device", id: gone, roles: ["does"] },
+        { kind: "floor", id: "loft", roles: ["checks", "does"] },
+      ],
+    });
+    const repair = fake.state.xrayProblems.repairs[KEY]!;
+    repair.gone = [gone, "light.gone", "loft"];
+    repair.gone_kinds = {
+      [gone]: "device",
+      "light.gone": "entity",
+      loft: "floor",
+    };
+    const { wrapper } = await mountPanel(fake.hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    const count = (part: string) =>
+      wrapper
+        .find(`[data-xray-place-part="${part}"] [data-xray-place-part-gone]`)
+        .attributes("data-xray-place-part-gone");
+    expect(count("when")).toBe("1");
+    expect(count("and_if")).toBe("1");
+    // The device and the floor; not the shed, which the repair does not say.
+    expect(count("then")).toBe("2");
   });
 
   it("counts what is gone by its ID, not by the name it shows", async () => {

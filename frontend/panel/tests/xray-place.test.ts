@@ -145,6 +145,7 @@ const reach = (overrides: Partial<XrayReach> = {}): XrayReach => ({
   },
   ways: [{ kind: "area", id: "bedroom", roles: ["does"] }],
   calls: [{ id: "script.lights_off", name: "Lights off", known: true }],
+  gone_named: [],
   hubs: { stick: 4, router: 1 },
   not_read: {
     unsure: [],

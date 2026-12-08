@@ -2529,3 +2529,82 @@ def test_an_area_also_named_for_anything_reaches_everything() -> None:
     assert touched_through(config, step_touches) == {
         ("area", "hall"): frozenset({("binary_sensor", "moisture"), ("light", None)})
     }
+
+
+async def _reach_of(
+    hass: HomeAssistant, actions: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Return the reach of an automation with these actions."""
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "naming",
+                "alias": "Naming",
+                "triggers": [{"trigger": "state", "entity_id": "sensor.gone_trigger"}],
+                "actions": actions,
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    return async_reach(hass, model, usages, ("automation", "automation.naming"))
+
+
+async def test_reach_says_what_it_names_that_is_gone(hass: HomeAssistant) -> None:
+    """Test every kind of thing that is gone is in `gone_named`, in one order.
+
+    By the value as written, with its kind and roles. A gone entity keeps
+    its row in `entities` with `known` false, and the two always agree. A
+    gone script it calls by its action is a gone entity too.
+    """
+    area_registry = ar.async_get(hass)
+    area_registry.async_create("Kitchen")
+    floor_registry = fr.async_get(hass)
+    floor_registry.async_create("Upstairs")
+    hass.states.async_set("light.there", "on")
+
+    reach = await _reach_of(
+        hass,
+        [
+            {
+                "action": "light.turn_on",
+                "target": {
+                    "entity_id": ["light.gone", "light.there"],
+                    "device_id": "0123456789abcdef0123456789abcdef",
+                    "area_id": ["gone_area", "kitchen"],
+                    "floor_id": ["gone_floor", "Upstairs"],
+                    "label_id": "gone_label",
+                },
+            },
+            {"action": "script.gone_script"},
+        ],
+    )
+
+    assert reach["gone_named"] == [
+        {"kind": "device", "id": "0123456789abcdef0123456789abcdef", "roles": ["does"]},
+        {"kind": "area", "id": "gone_area", "roles": ["does"]},
+        {"kind": "floor", "id": "gone_floor", "roles": ["does"]},
+        {"kind": "label", "id": "gone_label", "roles": ["does"]},
+        {"kind": "entity", "id": "light.gone", "roles": ["does"]},
+        {"kind": "entity", "id": "script.gone_script", "roles": ["does"]},
+        {"kind": "entity", "id": "sensor.gone_trigger", "roles": ["starts"]},
+    ]
+    # Twins: what `entities` says is not there, and the gone entities.
+    unknown = {row["entity_id"] for row in reach["entities"] if not row["known"]}
+    gone_calls = {call["id"] for call in reach["calls"] if not call["known"]}
+    assert {
+        row["id"] for row in reach["gone_named"] if row["kind"] == "entity"
+    } == unknown | gone_calls
+    assert gone_calls == {"script.gone_script"}
+
+
+async def test_reach_with_nothing_gone_has_an_empty_list(hass: HomeAssistant) -> None:
+    """Test `gone_named` is always there, empty when nothing is gone."""
+    hass.states.async_set("sensor.gone_trigger", "1")
+
+    reach = await _reach_of(hass, [{"action": "light.turn_on", "target": {}}])
+
+    assert reach["gone_named"] == []

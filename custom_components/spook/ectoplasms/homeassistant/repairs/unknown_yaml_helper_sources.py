@@ -53,6 +53,7 @@ class SpookRepair(AbstractSpookRepair):
 
     automatically_clean_up_issues = True
     excluded_by_label = "entity"
+    references_kind = "entity"
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the repair."""

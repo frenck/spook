@@ -77,6 +77,7 @@ class SpookRepair(AbstractSpookRepair):
     # under its entity, and each issue says which. Kept out by either.
     excluded_by_label = "config_entry"
     excluded_as_well = frozenset({"entity"})
+    references_kind = "entity"
 
     async def async_activate(self) -> None:
         """Activate the repair."""
