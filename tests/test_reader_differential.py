@@ -94,12 +94,15 @@ def _version(folder: Path, changed: dict[str, str | None] | None = None) -> Path
 
     Everything but the compared modules is a link to this checkout. Those
     are copies at the path they have here, or the text `changed` hands for
-    one, or left out where it hands `None`.
+    one, or left out where it hands `None`. `changed` names them flat, like
+    `template_reading`, wherever they live.
     """
     changed = changed or {}
+    unknown = set(changed) - set(FLAT_AND_PACKAGED)
+    assert not unknown, f"{sorted(unknown)} name no compared module"
     copies = {
         Path(module.__file__ or ""): changed.get(
-            module.__name__.rpartition(".")[2],
+            _flat_name(module),
             Path(module.__file__ or "").read_text(encoding="utf-8"),
         )
         for module in COMPARED
@@ -137,6 +140,16 @@ FLAT_AND_PACKAGED = {
     "dashboard_extraction": "dashboards.extraction",
     "usage_finding": "usage.finding",
 }
+
+
+def _flat_name(module: ModuleType) -> str:
+    """Return the name a compared module has in Spook's flat layout."""
+    name = module.__name__.removeprefix("custom_components.spook.")
+    if name in FLAT_AND_PACKAGED:
+        return name
+    return next(
+        flat for flat, packaged in FLAT_AND_PACKAGED.items() if packaged == name
+    )
 
 
 def _other_layout(folder: Path) -> Path:

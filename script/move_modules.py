@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import ast
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from functools import cache
 from pathlib import Path
 import re
@@ -392,21 +393,25 @@ def _edit(
     line_start = offsets[node.lineno - 1]
     start = line_start + node.col_offset
     end = offsets[node.end_lineno - 1] + node.end_col_offset  # type: ignore[operator]
-    indent = len(encoded[line_start:start].decode())
+    before = encoded[line_start:start].decode()
     replaced = encoded[start:end].decode()
-    return start, end, _joined(rendered, replaced, indent).encode()
+    return start, end, _joined(rendered, replaced, before).encode()
 
 
-def _joined(rendered: list[str], replaced: str, indent: int) -> str:
-    """Return the lines an import becomes, at the indent of the old one.
+def _joined(rendered: list[str], replaced: str, before: str) -> str:
+    """Return the statements an import becomes, where the old one was.
 
-    Comments inside the parentheses of the old import, like the ones that
-    quiet the linters on an import inside a function, go along on every
-    line it becomes.
+    Each on a line of its own at the indent of the old one. After something
+    else on the line, like `if enabled: from ...`, on that same line: a new
+    line would leave the suite. Comments inside the parentheses of the old
+    import, like the ones that quiet the linters on an import inside a
+    function, go along.
     """
     comments = " ".join(re.findall(r"#[^\n]*", replaced))
     suffix = f"  {comments}" if comments else ""
-    return f"\n{' ' * indent}".join(line + suffix for line in rendered)
+    if before.strip():
+        return "; ".join(rendered) + suffix
+    return f"\n{before}".join(line + suffix for line in rendered)
 
 
 # Names and paths in text.
@@ -460,7 +465,7 @@ def _is_new_name(text: str, match: re.Match[str], old: str, new: str) -> bool:
     if text.startswith(new, match.start()):
         return True
     rest = text[match.end() :]
-    if new.startswith(f"{old}.") and re.match(r"[ \t]+import\b", rest):
+    if new.startswith(f"{old}.") and re.match(r"(?:[ \t]|\\\n)+import\b", rest):
         return True
     following = re.match(r"\.([A-Za-z_][A-Za-z0-9_]*)", rest)
     return following is not None and _is_module(f"{old}.{following.group(1)}")
@@ -541,11 +546,16 @@ def check() -> list[str]:
             rewritten = _rewrite_names(text)
         if rewritten == text:
             continue
-        for number, (old, new) in enumerate(
-            zip(text.splitlines(), rewritten.splitlines(), strict=False), start=1
-        ):
-            if old != new:
-                found.append(f"{path.relative_to(ROOT)}:{number}: {old.strip()}")
+        # An import may become more lines, or fewer: line up what changed,
+        # not the lines at the same number.
+        lines = text.splitlines()
+        changes = SequenceMatcher(None, lines, rewritten.splitlines(), autojunk=False)
+        found.extend(
+            f"{path.relative_to(ROOT)}:{number + 1}: {lines[number].strip()}"
+            for kind, first, last, _, _ in changes.get_opcodes()
+            if kind in {"replace", "delete"}
+            for number in range(first, last)
+        )
     return found
 
 
