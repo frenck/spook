@@ -128,6 +128,7 @@ async def test_it_tells_how_the_home_hangs_together(
     assert result.data["no_area"]["items"][0]["integration_name"] == (
         "Zigbee Home Automation"
     )
+    assert "spook__xray_problems" in result.data["hint"]
 
 
 async def test_it_names_as_many_as_asked(

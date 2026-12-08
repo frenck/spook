@@ -188,6 +188,7 @@ async def test_search_without_results(
     assert result.data["total"] == 0
     assert result.data["repositories"] == []
     assert "fewer words" in result.data["hint"]
+    assert "spook__marketplace_add_repository" in result.data["next"]
 
 
 @pytest.mark.usefixtures("marketplace")

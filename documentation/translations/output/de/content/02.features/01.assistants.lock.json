@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "5cc87627feab2676",
-      "source": "9d2db2c121473434",
+      "hash": "0f4e08b95f3c4845",
+      "source": "5cd551bcb360740b",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -81,7 +81,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",
@@ -247,15 +247,15 @@
     },
     {
       "id": "voice",
-      "hash": "da1e5f5f73afdca8",
-      "source": "79d6976763470bb2",
+      "hash": "17be960dc77a57d6",
+      "source": "c223adc193119652",
       "glossary": {
         "device": "Gerät",
         "entity": "Entität",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "to-do-lists",
@@ -277,8 +277,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "ea8a8162306948e6",
-      "source": "791be0005f2a50c2",
+      "hash": "f5fc05a53ed693b0",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "Statistik",
         "Settings": "Einstellungen",
@@ -293,7 +293,7 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "radios",

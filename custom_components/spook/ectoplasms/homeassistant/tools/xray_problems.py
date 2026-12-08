@@ -13,6 +13,7 @@ from homeassistant.helpers.translation import async_get_translations
 from ....house.things import ThingNotFoundError, async_find_thing
 from ....llm_tools.base import (
     READ_ONLY,
+    WHAT_ELSE,
     AbstractSpookTool,
     conversation_language,
     error,
@@ -218,5 +219,6 @@ class SpookTool(AbstractSpookTool):
             ],
             "not_in_house": found["not_in_house"],
             "hint": _HINT,
+            "what_else": WHAT_ELSE,
         }
         return ToolResult(data=data)

@@ -245,6 +245,7 @@ async def test_a_house_with_nothing_saved(
     assert result.data["checked"] == {}
     assert result.data["findings"] == []
     assert result.data["total"] == 0
+    assert "spook__next_steps" in result.data["what_else"]
 
 
 def test_offered_while_home_assistant_is(hass: HomeAssistant) -> None:

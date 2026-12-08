@@ -8,7 +8,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....const import DOMAIN
 from ....issues.tools import IssueStrings, async_ghosts, kind
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, WHAT_ELSE, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -71,5 +71,6 @@ class SpookTool(AbstractSpookTool):
                     }
                     for issue in still_open[::-1][:_OLDEST_IN_OVERVIEW]
                 ],
+                "what_else": WHAT_ELSE,
             }
         )

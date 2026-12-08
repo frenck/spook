@@ -26,6 +26,17 @@ if TYPE_CHECKING:
 # Enough to see the right one among them, not a second search.
 _CLOSEST = 5
 
+# A classic one that is not written from its keys. What a device offers is
+# up to its integration, and only Home Assistant knows the config: a guessed
+# one fails when it loads.
+_CLASSIC_NEXT = {
+    "device": (
+        "Never guess a device trigger, condition or action: "
+        "spook__device_automations with the device gives each one it offers, "
+        "ready to paste."
+    ),
+}
+
 
 def _next(item: CatalogItem) -> str:
     """Return how the item is used, in a sentence."""
@@ -46,7 +57,9 @@ def _next(item: CatalogItem) -> str:
     if item.described:
         # Without a target, the validator refuses a 'target:' key.
         return f"Write it as '{item.kind}: {item.id}', its options under 'options:'."
-    return f"Write it as '{item.kind}: {item.id}', its options next to it."
+    return _CLASSIC_NEXT.get(
+        item.id, f"Write it as '{item.kind}: {item.id}', its options next to it."
+    )
 
 
 async def _async_unknown(

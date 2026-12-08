@@ -24,7 +24,12 @@ from ....base.core_compat import (
     async_get_device_entries,
     async_is_child_device,
 )
-from ....llm_tools.base import FINDINGS_PAGING, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    FINDINGS_PAGING,
+    READ_ONLY,
+    WHAT_ELSE,
+    AbstractSpookTool,
+)
 from ....writing.guide import async_guide
 
 if TYPE_CHECKING:
@@ -568,4 +573,5 @@ class SpookTool(AbstractSpookTool):
                 f"{left} more. Ask again with offset {offset + len(shown)}, "
                 "or narrow it down with a kind."
             )
+        data["what_else"] = WHAT_ELSE
         return ToolResult(data=data)

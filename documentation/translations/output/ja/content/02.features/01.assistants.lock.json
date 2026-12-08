@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "d2f8f8aad7382389",
-      "source": "9d2db2c121473434",
+      "hash": "2b1b2c9af016af34",
+      "source": "5cd551bcb360740b",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -88,7 +88,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",
@@ -267,8 +267,8 @@
     },
     {
       "id": "voice",
-      "hash": "ca315d4f80b8cde2",
-      "source": "79d6976763470bb2",
+      "hash": "ada7ddd9fd3e5920",
+      "source": "c223adc193119652",
       "glossary": {
         "cover": "カバー",
         "device": "デバイス",
@@ -277,7 +277,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "to-do-lists",
@@ -301,8 +301,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "27ba3f10ef3b791e",
-      "source": "791be0005f2a50c2",
+      "hash": "46f0c702d270c055",
+      "source": "d16deaf73897d2b4",
       "glossary": {
         "Statistics": "統計",
         "Settings": "設定",
@@ -319,7 +319,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "radios",
