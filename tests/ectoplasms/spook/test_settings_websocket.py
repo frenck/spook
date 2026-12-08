@@ -11,10 +11,13 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
 
+from pytest_homeassistant.common import MockConfigEntry
 import pytest
 
 from homeassistant.components import websocket_api
+from homeassistant.components.energy.data import async_get_manager
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.spook.frontend.browser_tab import ICON_SIZES, ICON_UPLOAD_URL
 from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe import (
@@ -51,14 +54,18 @@ SET_LEVEL = 30
 
 
 def _settings(**changes: int | bool | str | None) -> dict[str, Any]:
-    """Return an event with every setting at its default, but these."""
+    """Return an event with every setting at its default, but these.
+
+    Without an energy dashboard, so without a home battery.
+    """
     return {
         "settings": {
             **{key: setting.default for key, setting in NUMBER_SETTINGS.items()},
             **SWITCH_SETTINGS,
             **dict.fromkeys(TEXT_SETTINGS),
         }
-        | changes
+        | changes,
+        "home_batteries": {"devices": [], "entities": []},
     }
 
 
@@ -93,6 +100,49 @@ async def test_every_user_follows_the_settings(
     await hass.async_block_till_done()
 
     assert await next_event(client, msg_id) == _settings(low_battery_level=35)
+
+
+async def test_the_home_batteries_come_along(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    set_up_spook: Any,
+) -> None:
+    """Test the energy dashboard's batteries are sent, and again when changed.
+
+    The batteries card leaves them out: they are run down on purpose.
+    """
+    entry = MockConfigEntry(domain="inverter")
+    entry.add_to_hass(hass)
+    device_id = (
+        dr.async_get(hass)
+        .async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("inverter", "battery")}
+        )
+        .id
+    )
+    hass.config.components.add("energy")
+    energy = await async_get_manager(hass)
+    meter = (
+        er.async_get(hass)
+        .async_get_or_create("sensor", "inverter", "meter", device_id=device_id)
+        .entity_id
+    )
+    await energy.async_update(
+        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
+    )
+    await set_up_spook()
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+
+    assert await next_event(client, msg_id) == _settings() | {
+        "home_batteries": {"devices": [device_id], "entities": [meter]}
+    }
+
+    await energy.async_update({"energy_sources": []})
+    await hass.async_block_till_done()
+
+    assert await next_event(client, msg_id) == _settings()
 
 
 async def test_an_administrator_sets_the_low_battery_level(

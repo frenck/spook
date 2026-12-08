@@ -22,6 +22,9 @@
  *   Spook's repairs, see `custom_components/spook/issues/exclusions.py`.
  * - Phones and tablets are left out: the batteries of the companion app,
  *   `mobile_app`. Somebody carries those around and charges them.
+ * - Home batteries are never low: the ones of the energy dashboard, which
+ *   store solar or grid energy and run down on purpose. Spook says which
+ *   those are, see `level.ts`. One that went silent still shows.
  * - A battery that went silent: unavailable for a day. A home that starts,
  *   or an integration that reloads, makes it unavailable for a moment, and
  *   so does a device out of reach for an hour. Neither is a row.
@@ -46,6 +49,9 @@ const MOBILE_APP = "mobile_app";
 
 const HOUR = 60 * 60 * 1000;
 
+/** The device IDs and entity IDs of the home batteries, together. */
+export type HomeBatteries = ReadonlySet<string>;
+
 /** One device, or one entity without a device, whose battery needs attention. */
 export interface BatteryRow {
   /** The device ID, or the entity ID of a battery without a device. */
@@ -68,6 +74,8 @@ export interface BatteryOptions {
   labelId: string | null;
   /** Low at or under this percentage. */
   threshold: number;
+  /** Never low, whatever the threshold. None while Spook did not say. */
+  homeBatteries?: HomeBatteries;
   /** The time it is now, in milliseconds. */
   now: number;
 }
@@ -211,13 +219,15 @@ const byDevice = (hass: HomeAssistant) => {
 
 /**
  * The row of one device, from its battery entities, or none when its
- * battery is fine. Every entity that is excluded is left out first.
+ * battery is fine. Every entity that is excluded is left out first. A home
+ * battery is never low, so only going silent gives it a row.
  */
 const rowOf = (
   hass: HomeAssistant,
   key: string,
   entities: HassEntity[],
   { threshold, now }: BatteryOptions,
+  homeBattery: boolean,
 ): BatteryRow | undefined => {
   const levels = entities.filter((stateObj) => levelOf(stateObj) !== undefined);
   const lowest = levels.sort(
@@ -237,14 +247,14 @@ const rowOf = (
     area: areaOf(hass, stateObj.entity_id),
   });
 
-  if (lowest && level! <= threshold) {
+  if (!homeBattery && lowest && level! <= threshold) {
     return { ...base(lowest), level };
   }
 
   // A device that says its battery is low, with no level or one above the
   // threshold. The device knows its battery better than a percentage does,
   // so the row says low, not the level.
-  if (binaryLow) {
+  if (!homeBattery && binaryLow) {
     return base(binaryLow);
   }
 
@@ -292,7 +302,8 @@ export const batteryRows = (
       continue;
     }
 
-    const row = rowOf(hass, key, kept, options);
+    const homeBattery = Boolean(options.homeBatteries?.has(key));
+    const row = rowOf(hass, key, kept, options, homeBattery);
     if (row) {
       rows.push(row);
     }
@@ -346,6 +357,9 @@ export class BatteryReader {
 
   private _options?: string;
 
+  // A new set when they changed, the same one when not: see `level.ts`.
+  private _homeBatteries?: HomeBatteries;
+
   // The battery and charging entities of the last read. A change to one of
   // these, or a new one, is what makes the rows change.
   private _watched = new Set<string>();
@@ -364,7 +378,8 @@ export class BatteryReader {
 
   /**
    * The rows, worked out again only when a battery, a charging entity, a
-   * registry, the label, the threshold or the time of silence changed.
+   * registry, the label, the threshold, the home batteries or the time of
+   * silence changed.
    */
   public rows(hass: HomeAssistant, options: BatteryOptions): BatteryRow[] {
     const registries = [hass.entities, hass.devices, hass.areas];
@@ -373,6 +388,7 @@ export class BatteryReader {
     if (
       this._states !== undefined &&
       optionsKey === this._options &&
+      options.homeBatteries === this._homeBatteries &&
       registries.every(
         (registry, index) => registry === this._registries![index],
       ) &&
@@ -385,6 +401,7 @@ export class BatteryReader {
     this._states = hass.states;
     this._registries = registries;
     this._options = optionsKey;
+    this._homeBatteries = options.homeBatteries;
     this._rows = batteryRows(hass, options);
     this._watched = new Set(
       Object.values(hass.states)

@@ -129,6 +129,29 @@ describe("with low batteries", () => {
     expect(text(element, ".details")).toEqual(["Hall"]);
   });
 
+  it("leaves out a home battery, until the energy dashboard lets go of it", async () => {
+    const { hass, setHomeBatteries } = batteriesHass({
+      states: [level("sensor.home_battery", "5"), level("sensor.remote", "5")],
+      entities: [
+        { entity_id: "sensor.home_battery", device_id: "inverter" },
+        { entity_id: "sensor.remote", device_id: "remote" },
+      ],
+      devices: [
+        { id: "inverter", name: "Home battery" },
+        { id: "remote", name: "Remote" },
+      ],
+      homeBatteries: { devices: ["inverter"], entities: [] },
+    });
+    const element = await show(hass);
+
+    expect(names(element)).toEqual(["Remote"]);
+
+    setHomeBatteries({ devices: [], entities: [] });
+    await settle(element);
+
+    expect(names(element)).toEqual(["Home battery", "Remote"]);
+  });
+
   it("says when a silent battery was last heard, under its name", async () => {
     vi.useFakeTimers({
       now: new Date("2026-11-29T12:00:00+00:00"),
@@ -317,13 +340,14 @@ describe("Spook's low battery level", () => {
     expect(element.hidden).toBe(true);
   });
 
-  it("does not wait for the level with a threshold of its own", async () => {
+  it("waits with a threshold of its own too: the home batteries come along", async () => {
     const { hass } = batteriesHass(home);
     hass.connection.subscribeMessage = vi.fn(
       () => new Promise(() => {}),
     ) as HomeAssistant["connection"]["subscribeMessage"];
+    const element = await show(hass, { threshold: 30 });
 
-    expect(names(await show(hass, { threshold: 30 }))).toEqual(["sensor.door"]);
+    expect(element.hidden).toBe(true);
   });
 
   it("goes by 20 when Spook cannot tell at all", async () => {

@@ -17,7 +17,7 @@ from ....base.settings import (
 )
 from ....base.websocket import AbstractSpookWebSocketCommand
 from ....frontend.browser_tab import async_icon_image
-from .settings_subscribe import async_describe_settings
+from .settings_subscribe import async_settings_event
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -104,7 +104,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     ) -> None:
         """Change what was asked, and answer with every setting as it is now.
 
-        A setting left out stays as it is.
+        A setting left out stays as it is. The answer is an event of
+        `spook/settings/subscribe`, home batteries and all.
         """
         # Only an image the panel uploaded as an icon. One that is not there
         # would be a broken image in every tab. And one of somebody else, like
@@ -126,4 +127,4 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             texts={key: msg[key] for key in TEXT_SETTINGS if key in msg},
         )
 
-        connection.send_result(msg["id"], {"settings": async_describe_settings(hass)})
+        connection.send_result(msg["id"], async_settings_event(hass))

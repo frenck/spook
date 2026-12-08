@@ -56,6 +56,14 @@ export interface Home {
   label?: string | null | { fail: unknown };
   /** What `spook/settings/subscribe` sends first, or fails with. */
   lowBatteryLevel?: number | { fail: unknown };
+  /** The home batteries of the energy dashboard that Spook sends along. */
+  homeBatteries?: HomeBatteriesSent;
+}
+
+/** The home batteries, the way `spook/settings/subscribe` sends them. */
+export interface HomeBatteriesSent {
+  devices: string[];
+  entities: string[];
 }
 
 export const batteriesHass = ({
@@ -65,6 +73,7 @@ export const batteriesHass = ({
   areas = [],
   label = LABEL,
   lowBatteryLevel = 20,
+  homeBatteries = { devices: [], entities: [] },
 }: Home = {}) => {
   let labelEvent: ((event: unknown) => void) | undefined;
   let settingsEvent: ((event: unknown) => void) | undefined;
@@ -97,7 +106,10 @@ export const batteriesHass = ({
             throw lowBatteryLevel.fail;
           }
           settingsEvent = callback;
-          callback({ settings: { low_battery_level: lowBatteryLevel } });
+          callback({
+            settings: { low_battery_level: lowBatteryLevel },
+            home_batteries: homeBatteries,
+          });
           return async () => {
             if (settingsEvent === callback) {
               settingsEvent = undefined;
@@ -128,7 +140,18 @@ export const batteriesHass = ({
     /** Somebody set another low battery level in Spook's panel. */
     setLowBatteryLevel: (next: number) => {
       lowBatteryLevel = next;
-      settingsEvent?.({ settings: { low_battery_level: next } });
+      settingsEvent?.({
+        settings: { low_battery_level: next },
+        home_batteries: homeBatteries,
+      });
+    },
+    /** Somebody changed the batteries of the energy dashboard. */
+    setHomeBatteries: (next: HomeBatteriesSent) => {
+      homeBatteries = next;
+      settingsEvent?.({
+        settings: { low_battery_level: lowBatteryLevel },
+        home_batteries: next,
+      });
     },
     /** Spook unloads: the last event of the settings subscription. */
     settingsUnloaded: () => {

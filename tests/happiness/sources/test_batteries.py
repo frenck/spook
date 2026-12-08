@@ -71,6 +71,8 @@ from custom_components.spook.base.settings import (
     async_get_settings,
 )
 
+from tests.home_battery_helpers import async_make_home_battery
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
@@ -403,6 +405,36 @@ async def test_only_a_rechargeable_is_nothing_to_look_at(
 ) -> None:
     """Test a home whose only battery is a phone has no battery to judge."""
     _level(hass, _device(hass, entry, "phone"), "5", platform="mobile_app")
+
+    assert _read(hass, Lasts(hass)) == NOTHING_TO_LOOK_AT
+
+
+async def test_a_home_battery_is_never_low(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
+) -> None:
+    """Test the battery of the energy dashboard is left out, at 5 percent too.
+
+    It is run down on purpose. A battery at 5 percent next to it is still
+    low: one of five fails, where one of six would have been counted.
+    """
+    _batteries_at(hass, entry, "5", "90", "90", "90", "90")
+    home_battery = _device(hass, entry, "home-battery")
+    _level(hass, home_battery, "5")
+    await async_make_home_battery(hass, home_battery)
+    lasts = Lasts(hass)
+    _read(hass, lasts)
+    freezer.tick(A_DAY)
+
+    assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(4, 5))
+
+
+async def test_only_a_home_battery_is_nothing_to_look_at(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """Test a home whose only battery is the energy dashboard's has none to judge."""
+    home_battery = _device(hass, entry, "home-battery")
+    _level(hass, home_battery, "5")
+    await async_make_home_battery(hass, home_battery)
 
     assert _read(hass, Lasts(hass)) == NOTHING_TO_LOOK_AT
 

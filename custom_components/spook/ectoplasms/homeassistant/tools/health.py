@@ -75,8 +75,9 @@ class SpookTool(AbstractSpookTool):
         "set the entity up in this run. 'batteries': devices with a battery "
         "at or below a level, or that say their battery is low; a device "
         "that says whether it is low decides that over its level. Phones and "
-        "robots that charge themselves are left out. For Spook's repair "
-        "issues, use spook__overview."
+        "robots that charge themselves are left out, and so are the home "
+        "batteries of the energy dashboard, run down on purpose. For Spook's "
+        "repair issues, use spook__overview."
     )
     prompt_hint = "Use spook__health for what is broken or offline in a house."
     annotations = READ_ONLY

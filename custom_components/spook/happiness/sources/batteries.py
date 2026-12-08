@@ -16,6 +16,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from ...base.settings import async_get_settings
+from ...energy_dashboard.home_batteries import async_home_battery_devices
 from ..readings import share_reading
 
 if TYPE_CHECKING:
@@ -84,6 +85,10 @@ def async_battery_devices(hass: HomeAssistant) -> dict[str, BatteryDevice]:
 
     From the registries, not the states: a reload has every entity
     unavailable for a moment, and the device is still the same device.
+
+    A home battery of the energy dashboard is not one of them either: it is
+    run down on purpose, and never low. Every judge of a low battery starts
+    here, so none of them calls it low.
     """
     devices: dict[str, BatteryDevice] = {}
     for entry in er.async_get(hass).entities.values():
@@ -112,10 +117,12 @@ def async_battery_devices(hass: HomeAssistant) -> dict[str, BatteryDevice]:
             device.level_sensors.append(entry.entity_id)
 
     device_registry = dr.async_get(hass)
+    home_batteries = async_home_battery_devices(hass)
     return {
         device_id: device
         for device_id, device in devices.items()
         if not device.rechargeable
+        and device_id not in home_batteries
         and (device.low_sensors or device.level_sensors)
         and (registered := device_registry.async_get(device_id)) is not None
         and not registered.disabled

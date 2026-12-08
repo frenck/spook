@@ -16,6 +16,7 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.components.energy.data import async_get_manager
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from custom_components.spook.llm_tools import base as llm_tools
@@ -48,6 +49,7 @@ from custom_components.spook.xray.model import _ENTITY_FIELDS  # pylint: disable
 import pytest
 from tests import registry_reads
 from tests.device_registry_helpers import simulate_composite_split
+from tests.home_battery_helpers import async_make_home_battery
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -1047,6 +1049,54 @@ async def test_a_battery_is_low_at_spook_s_level(  # pylint: disable=too-many-lo
     }
 
 
+async def test_a_home_battery_shows_its_level_and_is_never_low(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test the battery of the energy dashboard is never low, at 5 percent too.
+
+    Its level still shows. A battery at 5 percent next to it is low. Taken
+    out of the energy dashboard, it is a battery like any other again: the
+    model is read again, and every area ticks.
+    """
+
+    def battery(key: str) -> str:
+        device = _device(hass, "zha", key)
+        entity = er.async_get(hass).async_get_or_create(
+            "sensor",
+            "zha",
+            key,
+            device_id=device.id,
+            original_device_class="battery",
+            unit_of_measurement=PERCENTAGE,
+        )
+        hass.states.async_set(entity.entity_id, "5")
+        return device.id
+
+    remote = battery("remote")
+    home_battery = battery("home_battery")
+    await async_make_home_battery(hass, home_battery)
+    xray = async_get_xray(hass)
+    model = await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
+    assert rows[home_battery]["battery"] == 5  # noqa: PLR2004
+    assert not rows[home_battery]["battery_low"]
+    assert rows[remote]["battery_low"]
+
+    energy = await async_get_manager(hass)
+    await energy.async_update({"energy_sources": []})
+    await _pass(hass, freezer)
+
+    assert ticks == [(["states"], {None})]
+    model = await xray.async_index()
+    rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
+    assert rows[home_battery]["battery_low"]
+
+
 async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:
     """Test a device in its twin's room says it is there, and why.
 
@@ -1522,6 +1572,36 @@ async def test_a_battery_changing_ticks_where_its_device_is(
 
     hass.states.async_set(battery.entity_id, "15")
     await _pass(hass, freezer)
+    assert ticks == [(["states"], {kitchen.id})]
+
+
+async def test_a_home_battery_level_still_ticks(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a home battery's level changing ticks: it is never low, and shows."""
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    inverter = _device(hass, "zha", "inverter")
+    dr.async_get(hass).async_update_device(inverter.id, area_id=kitchen.id)
+    battery = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "zha",
+        "battery",
+        device_id=inverter.id,
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    hass.states.async_set(battery.entity_id, "40")
+    await async_make_home_battery(hass, inverter.id)
+    xray = async_get_xray(hass)
+    await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    hass.states.async_set(battery.entity_id, "15")
+    await _pass(hass, freezer)
+
     assert ticks == [(["states"], {kitchen.id})]
 
 

@@ -30,6 +30,7 @@ import {
   batteryColour,
   batteryIcon,
   type BatteryRow,
+  type HomeBatteries,
 } from "./batteries/batteries";
 import { batteryLevel, checkThreshold } from "./batteries/format";
 import { watchSpookLabel, type LabelStatus } from "./batteries/label";
@@ -79,6 +80,8 @@ class SpookBatteriesCard extends LitElement {
   @state() private _labelStatus: LabelStatus = "waiting";
 
   @state() private _lowBatteryLevel = DEFAULT_THRESHOLD;
+
+  @state() private _homeBatteries?: HomeBatteries;
 
   @state() private _levelStatus: LabelStatus = "waiting";
 
@@ -348,9 +351,10 @@ class SpookBatteriesCard extends LitElement {
     });
     this._stopWatchingLevel = watchSpookLowBatteryLevel(
       this.hass,
-      (level, status) => {
+      (level, status, homeBatteries) => {
         this._lowBatteryLevel = level;
         this._levelStatus = status;
+        this._homeBatteries = homeBatteries;
       },
     );
   }
@@ -358,13 +362,11 @@ class SpookBatteriesCard extends LitElement {
   /**
    * Whether Spook said which label is its own, and where a battery is low.
    * Before that, a row could be left out, or come in, a moment later. A
-   * card with its own threshold does not wait for the level.
+   * card with its own threshold waits too: the home batteries, never low,
+   * come with the level.
    */
   private _known(): boolean {
-    return (
-      this._labelStatus === "known" &&
-      (this._config?.threshold !== undefined || this._levelStatus === "known")
-    );
+    return this._labelStatus === "known" && this._levelStatus === "known";
   }
 
   /**
@@ -444,6 +446,7 @@ class SpookBatteriesCard extends LitElement {
     return this._reader.rows(this.hass, {
       labelId: this._labelId,
       threshold: this._config?.threshold ?? this._lowBatteryLevel,
+      homeBatteries: this._homeBatteries,
       now: Date.now(),
     });
   }
