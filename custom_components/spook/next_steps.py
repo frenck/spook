@@ -548,7 +548,7 @@ async def _async_assistants(
     load yet, is left out: it may come back by itself.
     """
     # pylint: disable-next=import-outside-toplevel
-    from .assistant_setup import async_check_assistant_setup  # noqa: PLC0415
+    from .assist.assistant_setup import async_check_assistant_setup  # noqa: PLC0415
 
     if (setup := async_check_assistant_setup(hass)) is None:
         msg = "Home Assistant has not fully started, so APIs can still be on their way"

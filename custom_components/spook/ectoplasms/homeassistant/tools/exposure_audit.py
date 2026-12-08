@@ -11,8 +11,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.const import ATTR_DEVICE_CLASS, ATTR_ENTITY_ID
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....voice_tools import (
+from ....assist.tools import (
     ASSISTANT_DESCRIPTION,
     ASSISTANT_NAMES,
     CLOUD_NOT_SET_UP,
@@ -23,6 +22,7 @@ from ....voice_tools import (
     exposed_entities,
     is_exposed,
 )
+from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State

@@ -23,7 +23,7 @@ import probatio
 
 from homeassistant.const import MATCH_ALL
 
-from .voice_tools import pipelines
+from .tools import pipelines
 
 if TYPE_CHECKING:
     from collections.abc import Callable

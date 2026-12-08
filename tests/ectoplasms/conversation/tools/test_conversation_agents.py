@@ -16,7 +16,7 @@ from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import llm_tools
-from custom_components.spook.voice_tools import pipeline_data
+from custom_components.spook.assist.tools import pipeline_data
 import pytest
 from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
 

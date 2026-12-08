@@ -267,7 +267,7 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
         "    or name == 'custom_components.spook.helper_candidates'\n"
         "    or name == 'custom_components.spook.timeline_tools'\n"
         "    or name == 'custom_components.spook.automation_run_tools'\n"
-        "    or name == 'custom_components.spook.voice_tools'\n"
+        "    or name == 'custom_components.spook.assist.tools'\n"
         "    or name == 'custom_components.spook.sidebar_tools'\n"
         "    or name == 'custom_components.spook.note_tools'\n"
         "    or name == 'custom_components.spook.notes'\n"

@@ -46,7 +46,13 @@ SPOOK = "custom_components.spook"
 # What moved where, old dotted name to new dotted name. A module is matched
 # by its exact name only: `xray` became `xray.model`, and `xray.links` is
 # not something that was in `xray.py`.
-MOVES: dict[str, str] = {}
+MOVES: dict[str, str] = {
+    # Assist pipelines.
+    "custom_components.spook.assistant_setup": "custom_components.spook.assist.assistant_setup",
+    "custom_components.spook.pipeline_writing": "custom_components.spook.assist.pipeline_writing",
+    "custom_components.spook.voice_tools": "custom_components.spook.assist.tools",
+    "tests.test_voice_tools": "tests.assist.test_tools",
+}
 
 # Folders that moved as a whole, with everything in them.
 FOLDERS: dict[str, str] = {}

@@ -10,9 +10,9 @@ from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
+from ....assist.tools import find_pipeline, set_preferred_pipeline
 from ....const import DOMAIN
 from ....services import AbstractSpookAdminService
-from ....voice_tools import find_pipeline, set_preferred_pipeline
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall, ServiceResponse

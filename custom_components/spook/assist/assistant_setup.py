@@ -14,14 +14,14 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import CoreState, callback
 from homeassistant.helpers import entity_registry as er, llm
 
-from .const import LLM_API_ID
-from .llm_api_selection import (
+from ..const import LLM_API_ID
+from ..llm_api_selection import (
     LLM_API_HOME_ASSISTANT,
     ApiSelection,
     api_selections,
     integration_name,
 )
-from .voice_tools import pipeline_devices, pipelines
+from .tools import pipeline_devices, pipelines
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

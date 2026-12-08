@@ -23,7 +23,7 @@ from homeassistant.helpers.entityfilter import FILTER_SCHEMA
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.conversation.tools import test_sentence
-from custom_components.spook.voice_tools import (
+from custom_components.spook.assist.tools import (
     STATUS_NOTES,
     is_exposed,
     pipeline_data,

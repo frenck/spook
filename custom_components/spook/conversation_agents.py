@@ -22,9 +22,9 @@ from homeassistant.const import CONF_LLM_HASS_API, CONF_PROMPT
 from homeassistant.helpers import entity_registry as er, llm
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
+from .assist.tools import pipelines, preferred_pipeline_id
 from .house_diagnostics import is_secret_key, text_without_secrets, without_secrets
 from .llm_api_selection import integration_name, selected_api_ids
-from .voice_tools import pipelines, preferred_pipeline_id
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
