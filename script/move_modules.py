@@ -271,7 +271,35 @@ def _resolves(node: ast.ImportFrom, package: list[str]) -> bool:
     target = _absolute(node, package)
     if node.module:
         return _is_module(target)
-    return all(_is_module(f"{target}.{alias.name}") for alias in node.names)
+    return all(
+        _is_module(f"{target}.{alias.name}") or alias.name in _defined_in(target)
+        for alias in node.names
+    )
+
+
+@cache
+def _defined_in(package: str) -> frozenset[str]:
+    """Return the names a package's `__init__.py` defines or imports.
+
+    `from .. import LOGGER` finds Spook's `LOGGER`, which is no module.
+    """
+    init = _path_of(package) / "__init__.py"
+    if not init.is_file():
+        return frozenset()
+    names: set[str] = set()
+    for node in ast.parse(init.read_text(encoding="utf-8")).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            names.update(
+                alias.asname or alias.name.partition(".")[0] for alias in node.names
+            )
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names.update(
+                target.id for target in targets if isinstance(target, ast.Name)
+            )
+    return frozenset(names)
 
 
 def _already_moved(target: str, names: list[ast.alias]) -> bool:
@@ -298,11 +326,12 @@ def _rewrite_imports(path: Path, source: str, problems: list[str]) -> str:
     if path.name != "__init__.py":
         old_package, new_package = old_package[:-1], new_package[:-1]
 
-    offsets = [0]
-    for line in source.splitlines(keepends=True):
-        offsets.append(offsets[-1] + len(line))
+    # The AST counts columns in bytes of UTF-8, so the edits are made on
+    # those: a `"👻"` before an import on its line shifts characters only.
+    encoded = source.encode()
+    offsets = _line_starts(encoded)
 
-    edits: list[tuple[int, int, str]] = []
+    edits: list[tuple[int, int, bytes]] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.ImportFrom):
             continue
@@ -314,16 +343,34 @@ def _rewrite_imports(path: Path, source: str, problems: list[str]) -> str:
         if rendered is None:
             continue
 
-        start = offsets[node.lineno - 1] + node.col_offset
-        end = offsets[node.end_lineno - 1] + node.end_col_offset  # type: ignore[operator]
-        edits.append((start, end, _joined(rendered, source[start:end], node)))
+        edits.append(_edit(encoded, offsets, node, rendered))
 
     for start, end, replacement in sorted(edits, reverse=True):
-        source = source[:start] + replacement + source[end:]
-    return source
+        encoded = encoded[:start] + replacement + encoded[end:]
+    return encoded.decode()
 
 
-def _joined(rendered: list[str], replaced: str, node: ast.ImportFrom) -> str:
+def _line_starts(encoded: bytes) -> list[int]:
+    """Return where each line of encoded source starts."""
+    starts = [0]
+    for line in encoded.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+    return starts
+
+
+def _edit(
+    encoded: bytes, offsets: list[int], node: ast.ImportFrom, rendered: list[str]
+) -> tuple[int, int, bytes]:
+    """Return where an import sits in the encoded source, and what replaces it."""
+    line_start = offsets[node.lineno - 1]
+    start = line_start + node.col_offset
+    end = offsets[node.end_lineno - 1] + node.end_col_offset  # type: ignore[operator]
+    indent = len(encoded[line_start:start].decode())
+    replaced = encoded[start:end].decode()
+    return start, end, _joined(rendered, replaced, indent).encode()
+
+
+def _joined(rendered: list[str], replaced: str, indent: int) -> str:
     """Return the lines an import becomes, at the indent of the old one.
 
     Comments inside the parentheses of the old import, like the ones that
@@ -332,7 +379,7 @@ def _joined(rendered: list[str], replaced: str, node: ast.ImportFrom) -> str:
     """
     comments = " ".join(re.findall(r"#[^\n]*", replaced))
     suffix = f"  {comments}" if comments else ""
-    return f"\n{' ' * node.col_offset}".join(line + suffix for line in rendered)
+    return f"\n{' ' * indent}".join(line + suffix for line in rendered)
 
 
 # Names and paths in text.
