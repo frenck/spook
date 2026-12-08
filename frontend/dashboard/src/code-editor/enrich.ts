@@ -48,7 +48,8 @@ interface Reference {
   entityId: string;
 }
 
-const SOURCE = "spook";
+// Printed under every message of ours: people see where it came from.
+const SOURCE = "👻 Spook";
 const TOOLBAR_ID = "spook-ai";
 const LINT_DELAY_IN_MS = 300;
 
@@ -94,6 +95,69 @@ function enrichEditor(editor: CodeEditorElement): void {
   }
 
   installLinter(editor, view, codemirror);
+  addCompletionSource(view, codemirror);
+}
+
+// Completions ---------------------------------------------------------------
+
+/**
+ * Home Assistant hands CodeMirror its completion sources with `override`,
+ * and a second `autocompletion({ override })` throws: "Config merge
+ * conflict for field override". But the merged config holds Home
+ * Assistant's array itself, and CodeMirror reads it again on every
+ * request. So one more source goes into that array.
+ *
+ * The facet that holds the config is not exported either. Home
+ * Assistant's own `autocompletion()` hands it over: it returns the
+ * extensions it is made of, one of them `completionConfig.of(config)`,
+ * which knows its facet.
+ */
+function addCompletionSource(view: any, codemirror: any): void {
+  if (typeof codemirror.autocompletion !== "function") {
+    return;
+  }
+
+  const providers: any[] = [codemirror.autocompletion({})].flat(Infinity);
+  for (const provider of providers) {
+    if (!provider?.facet) {
+      continue;
+    }
+    const sources = view.state.facet(provider.facet)?.override;
+    if (Array.isArray(sources) && !sources.includes(spookSnippets)) {
+      sources.push(spookSnippets);
+      return;
+    }
+  }
+}
+
+const SNIPPETS = [
+  {
+    label: "spook lights on in area",
+    insert:
+      "area_entities('kitchen') | select('match', 'light\\.') | select('is_state', 'on') | list",
+  },
+  {
+    label: "spook unavailable entities",
+    insert:
+      "states | selectattr('state', 'in', ['unavailable', 'unknown']) | map(attribute='entity_id') | list",
+  },
+];
+
+/** A proof only: two snippets, offered while typing `spook`. */
+function spookSnippets(context: any) {
+  const word = context.matchBefore(/spook[\w ]*/);
+  if (!word) {
+    return null;
+  }
+  return {
+    from: word.from,
+    options: SNIPPETS.map(({ label, insert }) => ({
+      label,
+      detail: SOURCE,
+      type: "text",
+      apply: insert,
+    })),
+  };
 }
 
 // The toolbar --------------------------------------------------------------
