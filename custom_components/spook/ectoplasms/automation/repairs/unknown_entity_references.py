@@ -13,14 +13,17 @@ from homeassistant.const import (
 )
 from homeassistant.helpers import entity_registry as er
 
-from ....action_extraction import (
+from ....references.action_extraction import (
     RememberedNames,
     async_extract_entities_from_action_config,
     async_extract_entities_from_value,
     async_unknown_entities_named,
 )
-from ....entity_filtering import async_get_all_entity_ids, async_get_all_services
-from ....reference_extraction import (
+from ....references.entity_filtering import (
+    async_get_all_entity_ids,
+    async_get_all_services,
+)
+from ....references.extraction import (
     VALUE_KEYS,
     core_references,
     event_payload_keys_to_leave_alone,
@@ -30,7 +33,7 @@ from ....reference_extraction import (
     without_never_rendered,
 )
 from ....repairs import LOOK_AT_LEAST_DAILY
-from ....template_reading import async_entity_ids_in_configuration
+from ....templates.reading import async_entity_ids_in_configuration
 from . import AbstractSpookAutomationReferencesRepair
 
 if TYPE_CHECKING:

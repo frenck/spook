@@ -6,7 +6,7 @@
  * Floors and areas come in the order the user put them in. Home Assistant
  * keeps floors highest level first, so the first floor is the top of the
  * house. The states are read when asked: ask again on every tick of
- * `spook/xray/subscribe`. See `custom_components/spook/xray.py`.
+ * `spook/xray/subscribe`. See `custom_components/spook/xray/model.py`.
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";

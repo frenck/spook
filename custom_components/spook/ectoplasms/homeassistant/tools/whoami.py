@@ -10,9 +10,9 @@ from homeassistant.const import MATCH_ALL
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....people_tools import person_of_user, person_row, user_row
-from ....user_settings import FRONTEND_LOCALE_KEY
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.people import person_of_user, person_row, user_row
+from ....system.user_settings import FRONTEND_LOCALE_KEY
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import User

@@ -8,7 +8,7 @@ from homeassistant.components.media_player import (
     MediaPlayerEntityFeature,
 )
 
-from ...cycling import AbstractCycleService, Setting
+from ...controls.cycling import AbstractCycleService, Setting
 
 # Home Assistant's own `media_player.select_source` and `select_sound_mode`
 # hand the value straight to the player, without a look at its list. The

@@ -10,9 +10,9 @@ from homeassistant.components.marketplace.const import DOMAIN
 from homeassistant.components.marketplace.utils.validate import is_valid_ref
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_tools import fingerprint
-from ....llm_tools import error
-from ....marketplace_tools import (
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import error
+from ....llm_tools.marketplace import (
     AbstractSpookMarketplaceTool,
     async_install,
     core_message,

@@ -8,7 +8,7 @@ from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
 
 from ....const import LOGGER
-from ....entity_filtering import async_get_all_entity_ids
+from ....references.entity_filtering import async_get_all_entity_ids
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:

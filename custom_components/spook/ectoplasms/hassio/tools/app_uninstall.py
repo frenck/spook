@@ -32,9 +32,9 @@ from homeassistant.config_entries import SOURCE_HASSIO
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....app_tools import DOMAIN, AbstractSpookAppTool, async_resolve_installed_app
-from ....llm_tools import error
-from ....registry_removing import CONFIRM_FIELDS, async_usages_removal
+from ....llm_tools.base import error
+from ....system.apps import DOMAIN, AbstractSpookAppTool, async_resolve_installed_app
+from ....usage.registry_removing import CONFIRM_FIELDS, async_usages_removal
 
 if TYPE_CHECKING:
     from aiohasupervisor import SupervisorClient
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....registry_removing import Removal
+    from ....usage.registry_removing import Removal
 
 #: Where a person uninstalls an app whose list is too long to show.
 _ELSEWHERE: Final = "Uninstall it on its page under Settings > Apps instead."

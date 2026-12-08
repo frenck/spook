@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
 
-from ...exclusions import async_carriers, async_label_id
-from ...settings import async_get_settings
+from ...base.settings import async_get_settings
+from ...issues.exclusions import async_carriers, async_label_id
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

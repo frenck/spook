@@ -18,17 +18,17 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
+from ....base.customize_reloads import async_follow_customize_reloads
 from ....const import LOGGER
-from ....customize_reloads import async_follow_customize_reloads
-from ....icon_checking import async_require_mdi_icons, async_suggest
-from ....icon_usage import (
+from ....icons.checking import async_require_mdi_icons, async_suggest
+from ....icons.local_icons import async_follow_local_icons
+from ....icons.usage import (
     HELPER_DOMAINS,
     ZONE_DOMAIN,
     IconSetting,
     helpers_and_zones,
     icons_in_settings,
 )
-from ....local_icons import async_follow_local_icons
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import Event
 
-    from ....icon_checking import MdiIcons
+    from ....icons.checking import MdiIcons
 
 # Said of a zone's or helper's own icon when its entity settings hold one too.
 _COVERED = " itself, covered by the icon in its entity settings"

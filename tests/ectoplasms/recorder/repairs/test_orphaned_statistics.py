@@ -16,9 +16,10 @@ from pytest_homeassistant.common import async_fire_time_changed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
-from custom_components.spook import recorder_questions, statistics_sources
+from custom_components.spook.recorder_database import questions as recorder_questions
+from custom_components.spook.recorder_database import statistics_sources
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.dismissals import async_setup_dismissals
+from custom_components.spook.issues.dismissals import async_setup_dismissals
 from custom_components.spook.ectoplasms.recorder.repairs.orphaned_statistics import (
     SpookRepair,
 )

@@ -8,8 +8,11 @@ from typing import TYPE_CHECKING
 from homeassistant.components import automation
 from homeassistant.helpers import label_registry as lr
 
-from ....entity_filtering import async_filter_known_label_ids, async_get_all_label_ids
-from ....reference_extraction import (
+from ....references.entity_filtering import (
+    async_filter_known_label_ids,
+    async_get_all_label_ids,
+)
+from ....references.extraction import (
     async_raw_config_references,
     core_references,
     only_in_disabled_steps,

@@ -16,8 +16,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from ...base.settings import async_get_settings
 from ...const import DOMAIN
-from ...settings import async_get_settings
 from ..readings import CheckState, Reading
 from .claims import CLAIMS
 

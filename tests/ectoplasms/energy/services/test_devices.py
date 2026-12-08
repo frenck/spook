@@ -24,7 +24,8 @@ from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import energy_devices, energy_tools
+from custom_components.spook.energy_dashboard import devices as energy_devices
+from custom_components.spook.energy_dashboard import tools as energy_tools
 from custom_components.spook.ectoplasms.energy.services import (
     add_device,
     remove_device,

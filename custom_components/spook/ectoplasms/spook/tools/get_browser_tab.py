@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....browser_tab import async_describe_browser_tab
 from ....const import DOMAIN
-from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....frontend.browser_tab import async_describe_browser_tab
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

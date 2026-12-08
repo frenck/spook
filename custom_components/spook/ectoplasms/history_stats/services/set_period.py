@@ -15,7 +15,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.selector import TemplateSelector
 
 from ....const import DOMAIN
-from ....helper_options import (
+from ....ui_helpers.options import (
     DURATION_WITH_DAYS,
     AbstractSpookHelperOptionsService,
     HelperOption,

@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers import config_validation as cv
 
 from ....services import AbstractSpookAdminService
-from ....user_settings import (
+from ....system.user_settings import (
     async_set_language,
     async_users_to_change,
     check_language,

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from custom_components.spook.app_tools import MASK
+from custom_components.spook.system.apps import MASK
 import pytest
 from tests.ectoplasms.hassio.conftest import installed_app, store_app
 

@@ -9,9 +9,15 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....rename_tools import async_rename_impact, impact_data
-from ....thing_tools import THING_KINDS, ThingNotFoundError, async_find_thing
+from ....house.things import THING_KINDS, ThingNotFoundError, async_find_thing
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
+from ....usage.rename_tools import async_rename_impact, impact_data
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

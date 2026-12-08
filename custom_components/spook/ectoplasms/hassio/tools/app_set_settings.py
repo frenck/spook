@@ -15,12 +15,12 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....app_tools import (
+from ....llm_tools.base import error
+from ....system.apps import (
     AbstractSpookAppTool,
     async_resolve_installed_app,
     supervisor_message,
 )
-from ....llm_tools import error
 
 if TYPE_CHECKING:
     from aiohasupervisor import SupervisorClient

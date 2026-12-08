@@ -9,13 +9,13 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
 from ....const import LOGGER
-from ....dismissals import async_get_dismissals
-from ....recorder_questions import RecorderDidNotAnswer, recorder_can_answer
-from ....repairs import AbstractSpookRepair, CouldNotLook
-from ....statistics_sources import (
+from ....issues.dismissals import async_get_dismissals
+from ....recorder_database.questions import RecorderDidNotAnswer, recorder_can_answer
+from ....recorder_database.statistics_sources import (
     async_settled_orphaned_statistic_ids,
     async_statistics_still_settling,
 )
+from ....repairs import AbstractSpookRepair, CouldNotLook
 
 
 class SpookRepair(AbstractSpookRepair):

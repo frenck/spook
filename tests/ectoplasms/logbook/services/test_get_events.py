@@ -18,7 +18,7 @@ import pytest
 from sqlalchemy.exc import OperationalError
 import voluptuous as vol
 
-from custom_components.spook import timeline_tools
+from custom_components.spook.runs import timeline as timeline_tools
 from custom_components.spook.ectoplasms.logbook.services.get_events import (
     SpookService,
 )

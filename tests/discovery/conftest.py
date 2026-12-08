@@ -38,7 +38,7 @@ from custom_components.spook.discovery.listeners.dhcp import DhcpListener
 from custom_components.spook.discovery.listeners.apps import AppsListener
 from custom_components.spook.discovery.listeners.ssdp import SsdpListener
 from custom_components.spook.discovery.listeners.zeroconf import ZeroconfListener
-from custom_components.spook.settings import DISCOVERY, async_get_settings
+from custom_components.spook.base.settings import DISCOVERY, async_get_settings
 
 # The Marketplace, as the tests of Spook's Marketplace tools set it up.
 from tests.ectoplasms.marketplace.conftest import (  # noqa: F401  pylint: disable=unused-import

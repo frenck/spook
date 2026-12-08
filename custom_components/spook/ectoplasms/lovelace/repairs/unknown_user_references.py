@@ -9,10 +9,10 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 
-from ....configuration_cache import reading_dashboard
+from ....base.configuration_cache import reading_dashboard
 from ....const import LOGGER
+from ....references.users import async_get_user_ids, extract_user_ids_from_view
 from ....repairs import AbstractSpookRepair
-from ....user_references import async_get_user_ids, extract_user_ids_from_view
 from ..dashboards import async_dashboard_configs, has_views_shown
 
 if TYPE_CHECKING:

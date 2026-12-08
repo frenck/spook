@@ -14,9 +14,9 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EntityCategory
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
-from ...core_compat import async_is_issue_hidden
+from ...base.core_compat import async_is_issue_hidden
+from ...base.listeners import async_listen_once_tracked
 from ...entity import SpookEntityDescription
-from ...listeners import async_listen_once_tracked
 from .entity import RepairsSpookEntity
 
 if TYPE_CHECKING:

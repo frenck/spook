@@ -13,11 +13,11 @@ from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import draft_checking
+from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.automation.repairs.unknown_template_functions import (
     SpookRepair,
 )
-from custom_components.spook.unknown_template_functions import TEMPLATE_ENVIRONMENT
+from custom_components.spook.templates.unknown_functions import TEMPLATE_ENVIRONMENT
 from tests.repair_helpers import async_issue_about
 
 from tests.ectoplasms.automation.repairs.haunted import (

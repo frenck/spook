@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
 import pytest
 
-from custom_components.spook.xray_connections import answer, async_read_connections
+from custom_components.spook.xray.connections import answer, async_read_connections
 from tests.bare_spook_helpers import bare_spook
 from tests.ectoplasms.homeassistant.tools.test_xray_connections_tool import (
     placed_house,

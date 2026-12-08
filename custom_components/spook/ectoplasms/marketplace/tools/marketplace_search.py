@@ -10,10 +10,10 @@ from homeassistant.components.marketplace.const import DOMAIN
 from homeassistant.components.marketplace.enums import RepositoryCategory
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, error
-from ....marketplace_search import Candidate, search, short_description
-from ....marketplace_tools import CATEGORIES, AbstractSpookMarketplaceTool, row
-from ....word_matching import has_words
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, error
+from ....llm_tools.marketplace import CATEGORIES, AbstractSpookMarketplaceTool, row
+from ....search.marketplace_search import Candidate, search, short_description
+from ....search.word_matching import has_words
 
 if TYPE_CHECKING:
     from homeassistant.components.marketplace.base import MarketplaceManager

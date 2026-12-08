@@ -10,17 +10,17 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_writing import async_as_read
-from ....llm_tools import AbstractSpookTool, error
-from ....resource_changes import changing_resources
-from ....resource_usage import (
+from ....dashboards.resource_changes import changing_resources
+from ....dashboards.resource_usage import (
     CUSTOM_PREFIX,
     async_custom_types_in_use,
     async_stored_resources,
     file_name_of,
     named_alike,
 )
-from ....usage_finding import dashboards_not_read
+from ....dashboards.writing import async_as_read
+from ....llm_tools.base import AbstractSpookTool, error
+from ....usage.finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.resources import (

@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....backup_tools import AbstractSpookBackupTool, busy, status
-from ....backups import BACKUP_DOMAIN
-from ....llm_tools import error
+from ....llm_tools.base import error
+from ....system.backup_tools import AbstractSpookBackupTool, busy, status
+from ....system.backups import BACKUP_DOMAIN
 
 if TYPE_CHECKING:
     from homeassistant.components.backup.manager import BackupManager

@@ -1,6 +1,6 @@
 /**
  * What `spook/xray/connections` answers, read back into what the lens
- * draws: on every case of `tests/xray_connections_cases.json`, the
+ * draws: on every case of `tests/xray/connections/xray_connections_cases.json`, the
  * backend's cases, a floor or room that is there reads back, and one that
  * is gone reads as nothing to draw.
  *

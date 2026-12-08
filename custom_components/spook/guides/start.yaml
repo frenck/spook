@@ -1,5 +1,5 @@
 # Where an assistant starts: what spook__best_practices hands out when it is asked
-# for no topic. guide.py says what each key means. Short on purpose: this is
+# for no topic. writing/guide.py says what each key means. Short on purpose: this is
 # the frame, the topics carry the detail.
 first: >-
   Decide first what kind of automation this is. An idempotent automation

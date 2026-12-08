@@ -5,7 +5,10 @@ from __future__ import annotations
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import label_registry as lr
 
-from ....entity_filtering import async_filter_known_label_ids, async_get_all_label_ids
+from ....references.entity_filtering import (
+    async_filter_known_label_ids,
+    async_get_all_label_ids,
+)
 from ..configuration import EVENT_TEMPLATE_RELOADED
 from . import AbstractSpookTemplateRegistryReferencesRepair
 

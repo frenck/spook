@@ -1,4 +1,4 @@
-source: tests/test_attribute_references.py (wait for trigger, #1880)
+source: tests/references/test_extraction_attributes.py (wait for trigger, #1880)
 note: >-
   A script waiting on a state trigger with a list of entities and an
   attribute, then on a template. Trigger keys inside a wait count as well.

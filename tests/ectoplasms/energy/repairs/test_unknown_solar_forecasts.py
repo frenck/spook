@@ -23,7 +23,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.ectoplasms.energy.repairs.unknown_solar_forecasts import (
     SpookRepair,
 )
-from custom_components.spook.energy_preferences import (
+from custom_components.spook.energy_dashboard.preferences import (
     energy_preferences_without_solar_forecasts,
 )
 from custom_components.spook.repairs import (

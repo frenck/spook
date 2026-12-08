@@ -10,10 +10,10 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.helpers.translation import async_get_translations
 
-from ....energy_checks import energy_findings
-from ....energy_findings import PARTS, async_validate_in_time, with_issues
-from ....energy_tools import ENERGY_DOMAIN, PASSING_ISSUES
-from ....llm_tools import (
+from ....energy_dashboard.checks import energy_findings
+from ....energy_dashboard.findings import PARTS, async_validate_in_time, with_issues
+from ....energy_dashboard.tools import ENERGY_DOMAIN, PASSING_ISSUES
+from ....llm_tools.base import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     READ_ONLY,

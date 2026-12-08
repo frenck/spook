@@ -28,7 +28,7 @@ from custom_components.spook.ectoplasms.automation.services import (
     turn_on_for,
 )
 from custom_components.spook.repairs import RepairSetupState
-from custom_components.spook.timed_states import (
+from custom_components.spook.controls.timed_states import (
     DATA_TIMED_STATES,
     STORAGE_KEY,
     STORAGE_VERSION,

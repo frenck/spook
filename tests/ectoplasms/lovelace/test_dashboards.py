@@ -15,9 +15,9 @@ from homeassistant.const import EVENT_LOVELACE_UPDATED
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import configuration_cache
+from custom_components.spook.base import configuration_cache
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.usage_finding import async_find_usages
+from custom_components.spook.usage.finding import async_find_usages
 from custom_components.spook.ectoplasms.lovelace import dashboards as dashboards_module
 from custom_components.spook.ectoplasms.lovelace.dashboards import (
     async_dashboard_configs,

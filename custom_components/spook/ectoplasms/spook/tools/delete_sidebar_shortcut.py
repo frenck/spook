@@ -9,9 +9,12 @@ import probatio
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import DOMAIN
-from ....llm_tools import AbstractSpookTool, error
-from ....sidebar_shortcuts import SidebarShortcutError, async_get_sidebar_shortcuts
-from ....sidebar_tools import SHORTCUT_ID_DESCRIPTION, SHORTCUT_PROBLEM_HINTS
+from ....frontend.sidebar_shortcuts import (
+    SidebarShortcutError,
+    async_get_sidebar_shortcuts,
+)
+from ....frontend.sidebar_tools import SHORTCUT_ID_DESCRIPTION, SHORTCUT_PROBLEM_HINTS
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

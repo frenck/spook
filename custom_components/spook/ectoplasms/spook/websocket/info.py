@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.loader import async_get_loaded_integration
 
+from ....base.websocket import AbstractSpookWebSocketCommand
 from ....const import DOMAIN
-from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

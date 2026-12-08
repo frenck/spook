@@ -4,7 +4,7 @@
  * Spook decides which devices are gone and since when, in the backend: only
  * it can remember that over a restart of Home Assistant, and only it knows
  * which entities are a device's own. See
- * `custom_components/spook/device_availability.py`. What is left here is
+ * `custom_components/spook/xray/device_availability.py`. What is left here is
  * what the card asks for itself: how long a device has to be gone before it
  * is a row, and how a row reads.
  */

@@ -12,7 +12,7 @@ from homeassistant.helpers.service import async_set_service_schema
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.spook.draft_checking import async_check_draft
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.automation.repairs.unknown_config_entry_references import (
     SpookRepair as AutomationSpookRepair,
 )
@@ -412,7 +412,7 @@ async def test_an_issue_stays_when_the_actions_cannot_be_read(
         raise ModuleNotFoundError(message)
 
     monkeypatch.setattr(
-        "custom_components.spook.action_extraction.async_get_all_descriptions",
+        "custom_components.spook.references.action_extraction.async_get_all_descriptions",
         _broken,
     )
     # The round aborts, and the repair logs it rather than raising.
@@ -461,7 +461,7 @@ async def test_actions_that_cannot_describe_themselves_cost_this_check_only(
         raise ModuleNotFoundError(message)
 
     monkeypatch.setattr(
-        "custom_components.spook.action_extraction.async_get_all_descriptions",
+        "custom_components.spook.references.action_extraction.async_get_all_descriptions",
         _broken,
     )
     draft = {"sequence": [_set_txt(_GHOST), {"action": "light.xboo"}]}

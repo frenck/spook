@@ -14,7 +14,7 @@ from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.spook.ectoplasms.lock.services import set_default_code
-from tests.entity_settings_helpers import (
+from tests.controls.entity_settings_helpers import (
     async_call,
     async_set_up_entities,
     options,

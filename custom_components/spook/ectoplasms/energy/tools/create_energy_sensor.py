@@ -9,7 +9,7 @@ import probatio
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....energy_tools import (
+from ....energy_dashboard.tools import (
     ENERGY_DOMAIN,
     POWER_ENTITY_ID_DESCRIPTION,
     async_make_integral,
@@ -28,7 +28,7 @@ from ....energy_tools import (
     powercalc_not_taken,
     powercalc_pick,
 )
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State

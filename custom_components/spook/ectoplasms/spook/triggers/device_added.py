@@ -11,7 +11,7 @@ from homeassistant.core import CoreState, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.trigger import Trigger
 
-from ....core_compat import async_is_child_device
+from ....base.core_compat import async_is_child_device
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant

@@ -18,8 +18,8 @@ from homeassistant.setup import (
     async_get_setup_timings,
 )
 
-from ....house_tools import FAILED_STATES, async_failed_entry_row
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....house.tools import FAILED_STATES, async_failed_entry_row
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

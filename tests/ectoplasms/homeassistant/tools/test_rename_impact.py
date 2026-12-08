@@ -26,9 +26,12 @@ from homeassistant.helpers import (
 from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.rename_tools import _async_helper_verdict, _mention_of
-from custom_components.spook import usage_finding
-from custom_components.spook.usage_finding import (
+from custom_components.spook.usage.rename_tools import (
+    _async_helper_verdict,
+    _mention_of,
+)
+from custom_components.spook.usage import finding as usage_finding
+from custom_components.spook.usage.finding import (
     LookedUpAgain,
     ReadAgain,
     Usage,

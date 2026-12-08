@@ -19,7 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import LOGGER
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 from ..services.announce import CONF_TIMEOUT, CONF_VOLUME, DEFAULT_TIMEOUT, MAX_TIMEOUT
 
 # How long the answer waits for the action: long enough for it to refuse,

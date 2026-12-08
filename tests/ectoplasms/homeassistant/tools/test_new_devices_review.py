@@ -27,9 +27,9 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.config_entry_tools import find_flow
-from custom_components.spook.xray import DATA_XRAY, async_get_xray
-from custom_components.spook.xray_usage import DATA_XRAY_USAGE
+from custom_components.spook.llm_tools.config_entries import find_flow
+from custom_components.spook.xray.model import DATA_XRAY, async_get_xray
+from custom_components.spook.xray.usage import DATA_XRAY_USAGE
 import pytest
 
 if TYPE_CHECKING:

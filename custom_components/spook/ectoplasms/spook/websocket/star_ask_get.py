@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
+from ....base.websocket import AbstractSpookWebSocketCommand
 from ....const import DOMAIN
-from ....star_ask import async_get_star_ask
-from ....websocket import AbstractSpookWebSocketCommand
+from ....frontend.star_ask import async_get_star_ask
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

@@ -13,8 +13,8 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 
+from ...base.settings import async_get_settings
 from ...const import LOGGER
-from ...settings import async_get_settings
 from ..readings import CheckState, Reading, share_reading
 
 if TYPE_CHECKING:

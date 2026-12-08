@@ -20,12 +20,12 @@ from homeassistant.helpers.llm import LLMContext
 from homeassistant.util import dt as dt_util
 import pytest
 
-from custom_components.spook.device_availability import SETTLE_AFTER_START
+from custom_components.spook.xray.device_availability import SETTLE_AFTER_START
 from custom_components.spook.ectoplasms.homeassistant.tools.automation_reach import (
     SpookTool as AutomationReachTool,
 )
 
-from custom_components.spook.xray import (
+from custom_components.spook.xray.model import (
     async_area,
     async_get_xray,
     async_focus,
@@ -33,8 +33,8 @@ from custom_components.spook.xray import (
     async_overview,
     async_read_model,
 )
-from custom_components.spook.xray_unreachable import BACK_AFTER
-from custom_components.spook.xray_usage import async_get_xray_usage, async_reach
+from custom_components.spook.xray.unreachable import BACK_AFTER
+from custom_components.spook.xray.usage import async_get_xray_usage, async_reach
 from tests.bare_spook_helpers import bare_spook
 
 if TYPE_CHECKING:

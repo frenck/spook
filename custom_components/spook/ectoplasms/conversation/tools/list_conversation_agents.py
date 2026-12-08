@@ -8,8 +8,8 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....conversation_agents import agent_row, find_agents, pipeline_use
-from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....ai.conversation_agents import agent_row, find_agents, pipeline_use
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

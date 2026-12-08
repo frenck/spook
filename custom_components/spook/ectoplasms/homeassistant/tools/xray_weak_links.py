@@ -9,17 +9,16 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....xray import async_get_xray
-from ....xray_links import async_get_links, async_read_links
-from ....xray_links.behind import (
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....xray.links import async_get_links, async_read_links
+from ....xray.links.behind import (
     carries,
     crossing,
     pair,
     routes_ending_at,
     things_behind,
 )
-from ....xray_links.link import (
+from ....xray.links.link import (
     KNOWN_TRIED,
     NONE,
     PROTOCOLS,
@@ -27,7 +26,8 @@ from ....xray_links.link import (
     STATUS_UNREACHABLE,
     WEAK,
 )
-from ....xray_tools import (
+from ....xray.model import async_get_xray
+from ....xray.tools import (
     KNOWN_DESCRIPTION,
     LINK_PROBLEMS,
     MEASURED_DESCRIPTION,
@@ -45,8 +45,8 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray import Model
-    from ....xray_links.link import Link, Signal
+    from ....xray.links.link import Link, Signal
+    from ....xray.model import Model
 
 _DEFAULT_LIMIT: Final = 10
 _MAX_LIMIT: Final = 50

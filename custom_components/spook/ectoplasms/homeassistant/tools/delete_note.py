@@ -9,9 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
-from ....note_tools import async_note_row, async_user_names
-from ....notes import async_get_notes
+from ....house.note_tools import async_note_row, async_user_names
+from ....house.notes import async_get_notes
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

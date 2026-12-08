@@ -15,9 +15,13 @@ from homeassistant.components.update import (
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
-from ....update_tools import ENTITY_ID_DESCRIPTION, lookup, unavailable
-from ....updates import async_fetch_release_notes, async_get_update_entity, features
+from ....llm_tools.base import AbstractSpookTool, error
+from ....system.update_tools import ENTITY_ID_DESCRIPTION, lookup, unavailable
+from ....system.updates import (
+    async_fetch_release_notes,
+    async_get_update_entity,
+    features,
+)
 
 if TYPE_CHECKING:
     from homeassistant.components.update import UpdateEntity

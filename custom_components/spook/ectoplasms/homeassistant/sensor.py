@@ -42,8 +42,8 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.event import async_call_later
 
+from ...base.listeners import async_listen_once_tracked
 from ...entity import SpookEntityDescription
-from ...listeners import async_listen_once_tracked
 from .entity import HomeAssistantSpookEntity
 
 if TYPE_CHECKING:

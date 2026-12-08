@@ -13,9 +13,9 @@ from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....entity_settings import CONF_DEFAULT_CODE
-from ....errors import entity_not_found
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....base.errors import entity_not_found
+from ....controls.entity_settings import CONF_DEFAULT_CODE
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, error
 from ...alarm_control_panel.services import (
     set_default_code as alarm_control_panel_default_code,
 )
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....entity_settings import AbstractSpookEntitySettingService, Plan
+    from ....controls.entity_settings import AbstractSpookEntitySettingService, Plan
 
 _MAX_ENTITIES: Final = DEFAULT_LIMIT
 _DEVICE_CLASS: Final = "device_class"

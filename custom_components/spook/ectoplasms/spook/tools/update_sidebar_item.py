@@ -9,8 +9,12 @@ import probatio
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import DOMAIN
-from ....llm_tools import AbstractSpookTool, error
-from ....sidebar_items import FIELDS, SidebarItemError, async_update_sidebar_item
+from ....frontend.sidebar_items import (
+    FIELDS,
+    SidebarItemError,
+    async_update_sidebar_item,
+)
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

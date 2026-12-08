@@ -9,9 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....network_devices import Known, device_row, matches, network_devices
-from ....network_sources import SOURCES, read_network
+from ....house.network_devices import Known, device_row, matches, network_devices
+from ....house.network_sources import SOURCES, read_network
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

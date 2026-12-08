@@ -8,7 +8,7 @@ import voluptuous as vol
 
 from homeassistant.components.energy import DOMAIN
 
-from ....energy_devices import STATISTIC_IDS, async_remove_devices
+from ....energy_dashboard.devices import STATISTIC_IDS, async_remove_devices
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

@@ -55,7 +55,7 @@ def _load_repair_documentation() -> tuple[str, dict[str, str]]:
     The module is loaded straight from its file. Importing it the normal way
     drags in the whole integration, and with it Home Assistant, for one dict.
     """
-    path = ROOT / "custom_components/spook/repair_documentation.py"
+    path = ROOT / "custom_components/spook/issues/documentation.py"
     spec = importlib.util.spec_from_file_location("repair_documentation", path)
     if spec is None or spec.loader is None:
         msg = f"Cannot load {path}"
@@ -548,7 +548,7 @@ def _guide() -> Any:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
 
-    return importlib.import_module("custom_components.spook.guide").load_guide()
+    return importlib.import_module("custom_components.spook.writing.guide").load_guide()
 
 
 def guide_file(topic: str) -> str:

@@ -30,7 +30,7 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_template_areas_not_found,
     async_template_floors_not_found,
     async_template_floors_or_areas_not_found,

@@ -7,12 +7,12 @@ from typing import Any, override
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.helpers import area_registry as ar
 
-from ....dashboard_extraction import (
+from ....dashboards.extraction import (
     extract_areas_from_dashboard_node,
     extract_markdown_areas_from_dashboard_node,
     views_and_strategy,
 )
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_filter_known_area_ids,
     async_get_all_area_ids,
     async_template_areas_not_found,

@@ -20,8 +20,8 @@ from homeassistant.helpers import translation
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import static_files
-from custom_components.spook.browser_tab import ICON_UPLOAD_URL
+from custom_components.spook.frontend import static_files
+from custom_components.spook.frontend.browser_tab import ICON_UPLOAD_URL
 from custom_components.spook.const import DOMAIN
 
 from . import registry_reads

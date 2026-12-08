@@ -12,7 +12,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 
-from ...settings import Settings, async_get_settings
+from ...base.settings import Settings, async_get_settings
 from ..readings import CheckState, Reading
 
 if TYPE_CHECKING:

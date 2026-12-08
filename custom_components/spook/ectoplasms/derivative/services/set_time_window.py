@@ -15,7 +15,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN
-from ....helper_options import (
+from ....ui_helpers.options import (
     DURATION,
     AbstractSpookHelperOptionsService,
     HelperOption,

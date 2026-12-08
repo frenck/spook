@@ -43,7 +43,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from ...const import LOGGER
-from ...fading import AWAY, within
+from ...controls.fading import AWAY, within
 from .fading import volume_of
 
 if TYPE_CHECKING:

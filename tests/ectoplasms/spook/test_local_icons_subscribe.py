@@ -18,14 +18,14 @@ from homeassistant.util import dt as dt_util
 from custom_components.spook.ectoplasms.spook.websocket.local_icons_subscribe import (
     SEND_AFTER,
 )
-from custom_components.spook.local_icon_writing import (
+from custom_components.spook.icons.local_icon_writing import (
     LocalIconChange,
     async_change_local_icon,
     async_delete_local_icon,
 )
 
 from tests.bare_spook_helpers import bare_spook
-from tests.websocket_helpers import next_event, nothing_sent, subscribe_to_events
+from tests.base.websocket_helpers import next_event, nothing_sent, subscribe_to_events
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....why_tools import (
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....runs.why import (
     MAX_DEPTH,
     WhyError,
     async_why,

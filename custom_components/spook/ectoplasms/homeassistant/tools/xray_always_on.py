@@ -9,10 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....thing_tools import ThingNotFoundError, async_find_thing
-from ....xray import async_get_xray
-from ....xray_always_on import (
+from ....house.things import ThingNotFoundError, async_find_thing
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....xray.always_on import (
     REASON_COARSE,
     REASON_GAPS,
     REASON_GOES_DOWN,
@@ -25,15 +24,16 @@ from ....xray_always_on import (
     async_always_on,
     async_meant_on,
 )
-from ....xray_energy import async_get_xray_energy
-from ....xray_tools import async_find_device, device_row
+from ....xray.energy import async_get_xray_energy
+from ....xray.model import async_get_xray
+from ....xray.tools import async_find_device, device_row
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray import Model
+    from ....xray.model import Model
 
 _DEFAULT_LIMIT: Final = 10
 _MAX_LIMIT: Final = 50

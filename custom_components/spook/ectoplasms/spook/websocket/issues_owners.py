@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.helpers import issue_registry as ir
 
+from ....base.websocket import AbstractSpookWebSocketCommand
 from ....const import DOMAIN
-from ....exclusions import async_get_issue_owners
-from ....websocket import AbstractSpookWebSocketCommand
+from ....issues.exclusions import async_get_issue_owners
 from ..rules import async_set_up_rules
 
 if TYPE_CHECKING:

@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
 
-from ....dashboard_extraction import (
+from ....dashboards.extraction import (
     extract_markdown_floors_from_dashboard_node,
     extract_markdown_floors_or_areas_from_dashboard_node,
     extract_targeted_floors_from_dashboard_node,
     views_and_strategy,
 )
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_filter_known_floor_ids,
     async_get_all_floor_ids,
     async_template_floors_not_found,

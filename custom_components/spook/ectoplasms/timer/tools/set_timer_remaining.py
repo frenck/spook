@@ -20,7 +20,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import dt as dt_util
 
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 from ..services.set_remaining import (
     CONF_REMAINING,
     MODE_AT_LEAST,

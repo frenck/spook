@@ -27,7 +27,7 @@ from jinja2 import nodes
 
 from homeassistant.core import State
 
-from ..template_reading import template_tree
+from ..templates.reading import template_tree
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping

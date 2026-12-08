@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
+from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 from ....happiness.timeline import DATA_HAPPINESS_TIMELINE
-from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

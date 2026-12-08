@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....icon_composing import (
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....icons.composing import (
     DRAWINGS_SCHEMA,
     RECIPE_SCHEMA,
     IconComposingError,
@@ -14,7 +15,6 @@ from ....icon_composing import (
     describe_composed,
     describe_refusal,
 )
-from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

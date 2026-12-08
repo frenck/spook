@@ -11,10 +11,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_links import async_setup_xray_links
-from tests.test_xray_links_bluetooth import KITCHEN_PROXY, THERMOMETER, Home
-from tests.xray_bluetooth import Bluetooth
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.links import async_setup_xray_links
+from tests.xray.links.test_bluetooth import KITCHEN_PROXY, THERMOMETER, Home
+from tests.xray.links.xray_bluetooth import Bluetooth
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

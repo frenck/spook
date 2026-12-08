@@ -22,8 +22,8 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
+from ....controls.timed_states import a_stretch_of_time
 from ....services import AbstractSpookService
-from ....timed_states import a_stretch_of_time
 from ..fading import Levels, async_get_light_fades, async_lights_aimed_at
 
 if TYPE_CHECKING:

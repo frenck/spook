@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from homeassistant.components import script
 from homeassistant.helpers import device_registry as dr
 
-from ....device_references import (
+from ....references.devices import (
     SPLIT_DEVICE_IDS_STOP_WORKING_IN,
     SplitDeviceReferencesRepairMixin,
     device_ids_named_in,

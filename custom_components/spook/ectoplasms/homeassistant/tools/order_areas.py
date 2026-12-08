@@ -12,9 +12,9 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
-from ....place_names import PlaceMatchError, async_match_area
-from ....place_ordering import named_first, resolve_named
+from ....house.place_ordering import named_first, resolve_named
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....search.place_names import PlaceMatchError, async_match_area
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

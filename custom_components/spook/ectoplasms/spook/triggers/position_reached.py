@@ -23,8 +23,8 @@ from homeassistant.core import callback, split_entity_id
 from homeassistant.helpers.target import TargetSelection
 from homeassistant.helpers.trigger import Trigger
 
-from ....setpoints import whole_position
-from ....target_watching import StateChangeWatcher, watchable_target
+from ....controls.setpoints import whole_position
+from ....controls.target_watching import StateChangeWatcher, watchable_target
 
 if TYPE_CHECKING:
     from collections.abc import Callable

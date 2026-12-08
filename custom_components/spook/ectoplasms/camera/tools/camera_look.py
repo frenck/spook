@@ -20,8 +20,8 @@ from homeassistant.helpers import (
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import dt as dt_util
 
-from ....house_diagnostics import without_secrets
-from ....llm_tools import AbstractSpookTool, error
+from ....house.integration_diagnostics import without_secrets
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.components.ai_task import AITaskEntity

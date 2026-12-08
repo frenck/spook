@@ -14,15 +14,15 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import draft_checking
+from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.automation.repairs.unknown_template_variables import (
     SpookRepair,
 )
-from custom_components.spook.unknown_template_functions import (
+from custom_components.spook.templates.unknown_functions import (
     TEMPLATE_ENVIRONMENT,
     template_globals,
 )
-from custom_components.spook.unknown_template_variables import (
+from custom_components.spook.templates.unknown_variables import (
     unknown_template_variables,
 )
 from tests.repair_helpers import async_issue_about

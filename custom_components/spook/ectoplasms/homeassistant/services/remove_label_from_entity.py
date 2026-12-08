@@ -12,7 +12,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from ....errors import entity_not_found
+from ....base.errors import entity_not_found
 from ....services import AbstractSpookAdminService
 from ..labels import async_check_labels_exist
 

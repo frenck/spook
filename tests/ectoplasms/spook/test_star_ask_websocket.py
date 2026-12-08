@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.star_ask import (
+from custom_components.spook.frontend.star_ask import (
     DATA_STAR_ASK,
     STORAGE_KEY,
     STORAGE_VERSION,

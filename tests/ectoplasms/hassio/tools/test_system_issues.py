@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from custom_components.spook.resolution_tools import FIXES, ISSUES
+from custom_components.spook.system.resolution import FIXES, ISSUES
 import pytest
 from tests.ectoplasms.hassio.conftest import issue, suggestion
 

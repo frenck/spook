@@ -45,7 +45,7 @@ from custom_components.spook.happiness.readings import (
     age_reading,
 )
 from custom_components.spook.repairs import RepairSetupState
-from tests.happiness_helpers import pass_time
+from tests.happiness.happiness_helpers import pass_time
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory

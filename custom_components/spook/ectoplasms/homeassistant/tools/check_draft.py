@@ -9,13 +9,13 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....draft_checking import (
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....writing.draft_checking import (
     DRAFT_KINDS,
     DraftError,
     async_review_draft,
     draft_config,
 )
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

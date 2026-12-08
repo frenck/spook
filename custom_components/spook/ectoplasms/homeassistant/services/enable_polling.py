@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers import config_validation as cv
 
-from ....errors import config_entry_not_found
+from ....base.errors import config_entry_not_found
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

@@ -9,10 +9,10 @@ import voluptuous as vol
 from homeassistant.components.websocket_api import ERR_NOT_FOUND
 from homeassistant.helpers import device_registry as dr
 
-from ....settings import async_get_settings
-from ....websocket import AbstractSpookWebSocketCommand
-from ....xray import async_get_xray
-from ....xray_energy import async_get_xray_energy
+from ....base.settings import async_get_settings
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....xray.energy import async_get_xray_energy
+from ....xray.model import async_get_xray
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

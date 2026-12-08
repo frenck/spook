@@ -10,7 +10,7 @@ from homeassistant.core import callback, split_entity_id
 from homeassistant.exceptions import ServiceValidationError
 
 from ...const import DOMAIN
-from ...targets import async_excluded, async_targets
+from ...controls.targets import async_excluded, async_targets
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, ServiceCall

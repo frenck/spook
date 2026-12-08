@@ -1,4 +1,4 @@
-source: tests/template_configs.py::shadowing_configs (#1880)
+source: tests/references/template_configs.py::shadowing_configs (#1880)
 note: >-
   Templates that give `states` or `state_attr` a meaning of their own, through
   a variable, a set statement or a macro. What looks like a lookup there is

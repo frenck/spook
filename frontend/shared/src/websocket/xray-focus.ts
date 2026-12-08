@@ -7,7 +7,7 @@
  * A device or an entity that does not exist fails with `not_found`. There
  * is no subscription of its own: ask again on a tick of
  * `spook/xray/subscribe`. See `async_focus` in
- * `custom_components/spook/xray.py`.
+ * `custom_components/spook/xray/model.py`.
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
@@ -112,7 +112,7 @@ export type XrayLinkStrength = "strong" | "medium" | "weak" | "none" | null;
 /**
  * A real link between two nodes of a network, the way the network knows it.
  * `to` is the end nearer Home Assistant. See `Link` in
- * `custom_components/spook/xray_links/link.py`.
+ * `custom_components/spook/xray/links/link.py`.
  */
 export interface XrayRealLink {
   /** The device of each node, null when Home Assistant has none for it. */

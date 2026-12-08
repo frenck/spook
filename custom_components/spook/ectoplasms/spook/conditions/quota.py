@@ -12,7 +12,7 @@ from homeassistant.const import CONF_OPTIONS
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.condition import Condition
 
-from ....run_history import MAX_RUNS_REMEMBERED, async_get_run_history
+from ....runs.history import MAX_RUNS_REMEMBERED, async_get_run_history
 from ..context import own_entity_id
 
 if TYPE_CHECKING:
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.condition import ConditionCheckParams, ConditionConfig
     from homeassistant.helpers.typing import ConfigType
 
-    from ....run_history import RunHistory
+    from ....runs.history import RunHistory
 
 CONF_LIMIT = "limit"
 CONF_PERIOD = "period"
@@ -127,7 +127,7 @@ class SpookCondition(Condition):
     from what actually ran, so a run some other condition turned down does
     not cost anything.
 
-    Automations only. See ``run_history`` for why scripts are left out.
+    Automations only. See ``runs/history.py`` for why scripts are left out.
     """
 
     condition = "quota"

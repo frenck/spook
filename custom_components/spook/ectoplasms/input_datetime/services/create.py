@@ -8,7 +8,7 @@ from homeassistant.components.input_datetime import (
     valid_initial,
 )
 
-from ....helper_collections import AbstractSpookCreateHelperService
+from ....ui_helpers.managing import AbstractSpookCreateHelperService
 
 
 class SpookService(AbstractSpookCreateHelperService):

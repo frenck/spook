@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.spook.ectoplasms.lovelace.tools import delete_resource
-from custom_components.spook.resource_usage import file_name_of, named_alike
+from custom_components.spook.dashboards.resource_usage import file_name_of, named_alike
 import pytest
 
 from tests.tool_helpers import async_call_tool

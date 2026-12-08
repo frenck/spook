@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.input_boolean import DOMAIN, STORAGE_FIELDS
 
-from ....helper_collections import AbstractSpookCreateHelperService
+from ....ui_helpers.managing import AbstractSpookCreateHelperService
 
 
 class SpookService(AbstractSpookCreateHelperService):

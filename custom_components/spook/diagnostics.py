@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import issue_registry as ir
 
+from .base.integration_linking import sub_integration_links
 from .const import DOMAIN
 from .ectoplasms.spook.repair_issues import is_ignored
-from .integration_linking import sub_integration_links
 from .repairs import LookOutcome, SpookRepairManager
 
 if TYPE_CHECKING:

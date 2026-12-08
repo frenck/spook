@@ -9,13 +9,13 @@ import probatio
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import DOMAIN
-from ....llm_tools import AbstractSpookTool, error
-from ....local_icon_writing import (
+from ....icons.local_icon_writing import (
     LocalIconChange,
     LocalIconWriteError,
     async_change_local_icon,
 )
-from ....local_icons import LOCAL_PREFIX, MAX_KEYWORDS
+from ....icons.local_icons import LOCAL_PREFIX, MAX_KEYWORDS
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

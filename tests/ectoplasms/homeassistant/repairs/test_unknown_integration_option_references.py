@@ -11,7 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_integration_option_references import (
     SpookRepair,
 )
-from custom_components.spook.entity_renames import async_setup_entity_renames
+from custom_components.spook.references.entity_renames import async_setup_entity_renames
 from custom_components.spook.repairs import LookOutcome
 from tests.repair_helpers import async_delete_entity, async_issue_about
 

@@ -20,7 +20,7 @@ from homeassistant.config_entries import ConfigEntryDisabler, ConfigFlow
 from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.spook.repairs.tools_not_selected import (
     SpookRepair,

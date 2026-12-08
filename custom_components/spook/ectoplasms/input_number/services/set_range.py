@@ -17,8 +17,8 @@ from homeassistant.const import CONF_ID
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....helper_collections import async_get_storage_collection
 from ....services import AbstractSpookEntityComponentService
+from ....ui_helpers.managing import async_get_storage_collection
 from . import finite
 
 if TYPE_CHECKING:

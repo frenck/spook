@@ -13,8 +13,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import category_registry as cr, entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
-from ....sidebar_tools import check_icon
+from ....frontend.sidebar_tools import check_icon
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
 from ..categories import (
     SCOPES,
     async_on_helpers_page,

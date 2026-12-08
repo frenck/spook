@@ -16,7 +16,9 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import slugify, yaml as yaml_util
 
-from ....blueprint_writing import (
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import AbstractSpookTool, error
+from ....writing.blueprint_writing import (
     KINDS,
     BlueprintPathError,
     as_it_was,
@@ -26,9 +28,7 @@ from ....blueprint_writing import (
     read_text,
     users,
 )
-from ....config_writing import writing
-from ....dashboard_tools import fingerprint
-from ....llm_tools import AbstractSpookTool, error
+from ....writing.config_writing import writing
 
 if TYPE_CHECKING:
     from pathlib import Path

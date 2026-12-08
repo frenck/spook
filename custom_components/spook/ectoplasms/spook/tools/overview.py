@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.helpers.llm import ToolResult
 
 from ....const import DOMAIN
-from ....issue_tools import IssueStrings, async_ghosts, kind
-from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....issues.tools import IssueStrings, async_ghosts, kind
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

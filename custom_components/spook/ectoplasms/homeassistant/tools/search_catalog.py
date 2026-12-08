@@ -13,25 +13,25 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import slugify
 
-from ....catalog_search import (
+from ....const import LOGGER
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, async_on_put_away, error
+from ....llm_tools.people import person_of_user
+from ....search.catalog_search import (
     DATA_CATALOG_SEARCH,
     KINDS,
     CatalogSearch,
     short,
     target_summary,
 )
-from ....const import LOGGER
-from ....llm_tools import READ_ONLY, AbstractSpookTool, async_on_put_away, error
-from ....people_tools import person_of_user
-from ....word_matching import has_words
+from ....search.word_matching import has_words
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....catalog_search import CatalogItem
-    from ....word_search import Hit
+    from ....search.catalog_search import CatalogItem
+    from ....search.word_search import Hit
 
 # A model reads a handful, and each row carries its fields.
 _DEFAULT_LIMIT = 10

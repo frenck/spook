@@ -23,8 +23,11 @@ from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.ectoplasms.energy.tools import energy_report
-from custom_components.spook.energy_report import period_bounds, read_statistics
-from custom_components.spook.recorder_questions import RecorderDidNotAnswer
+from custom_components.spook.energy_dashboard.report import (
+    period_bounds,
+    read_statistics,
+)
+from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
 import pytest
 from tests.ectoplasms.energy.tools.conftest import ENERGY, set_sensor
 

@@ -8,9 +8,12 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers import condition, config_validation as cv, trigger
 from homeassistant.util.yaml import parse_yaml
 
-from custom_components.spook import llm_tools
-from custom_components.spook.catalog_detail import _field as field_row, async_example
-from custom_components.spook.catalog_search import (
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.search.catalog_detail import (
+    _field as field_row,
+    async_example,
+)
+from custom_components.spook.search.catalog_search import (
     DATA_CATALOG_SEARCH,
     CatalogItem,
     Field,
@@ -18,7 +21,7 @@ from custom_components.spook.catalog_search import (
 from custom_components.spook.const import DOMAIN
 import pytest
 
-from ....catalog_search_catalog import async_load_catalog
+from ....search.catalog_search_catalog import async_load_catalog
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

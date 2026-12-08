@@ -11,7 +11,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....assist.tools import STATUS_NOTES, assistant_status
-from ....cloud_tools import (
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.cloud import (
     ALEXA,
     CLOUD_DOMAIN,
     CLOUD_INTERNALS,
@@ -20,7 +21,6 @@ from ....cloud_tools import (
     get_cloud,
     subscription,
 )
-from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

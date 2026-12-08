@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.config_entries import ConfigEntryState
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_links import async_setup_xray_links
-from custom_components.spook.xray_usage import DATA_XRAY_USAGE
-from tests.xray_hue import BRIDGE, CEILING, FLOOR_LAMP, SOCKET, STRIP, Hue
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.links import async_setup_xray_links
+from custom_components.spook.xray.usage import DATA_XRAY_USAGE
+from tests.xray.links.xray_hue import BRIDGE, CEILING, FLOOR_LAMP, SOCKET, STRIP, Hue
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

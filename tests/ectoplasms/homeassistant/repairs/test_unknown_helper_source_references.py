@@ -9,7 +9,7 @@ from pytest_homeassistant.common import MockConfigEntry
 import pytest
 
 from custom_components.spook import repairs
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_setup_all_entity_ids_cache_invalidation,
 )
 from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_helper_source_references import (

@@ -15,11 +15,11 @@ import yaml
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import draft_checking
+from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.automation.repairs.never_true_templates import (
     SpookRepair,
 )
-from custom_components.spook.never_true_templates import never_true_templates
+from custom_components.spook.templates.never_true import never_true_templates
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:

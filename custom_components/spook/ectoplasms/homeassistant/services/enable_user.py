@@ -10,8 +10,8 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
+from ....base.errors import user_not_found
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....errors import user_not_found
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

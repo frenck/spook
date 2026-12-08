@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from ....const import LOGGER
-from ....entity_suggestions import async_describe_unknown_entities
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:

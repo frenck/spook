@@ -26,8 +26,8 @@ from ....assist.tools import (
     assistant_status,
     is_exposed,
 )
-from ....dashboard_tools import fingerprint
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

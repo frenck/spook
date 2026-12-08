@@ -12,8 +12,15 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.llm import ToolResult
 
-from ....draft_checking import async_review_draft
-from ....house_ideas import (
+from ....house.maintenance_counters import (
+    about_maintenance,
+    counters_draft,
+    counters_in_house,
+    counters_of_device,
+)
+from ....house.matching import area_id_of, describe, plain_name
+from ....ideas.finding import HouseLook, async_catalogue, fits_an_area
+from ....ideas.house_ideas import (
     LEFT_OUT,
     Filling,
     async_energy_names,
@@ -27,25 +34,18 @@ from ....house_ideas import (
     notify_fallback,
     placeholders,
 )
-from ....house_matching import area_id_of, describe, plain_name
-from ....idea_catalogue import HouseLook, async_catalogue, fits_an_area
-from ....idea_looks import looks
-from ....idea_overlap import already_covered_by
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....maintenance_counters import (
-    about_maintenance,
-    counters_draft,
-    counters_in_house,
-    counters_of_device,
-)
-from ....notification_scripts import notification_script
+from ....ideas.looks import looks
+from ....ideas.notification_scripts import notification_script
+from ....ideas.overlap import already_covered_by
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....writing.draft_checking import async_review_draft
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
     from homeassistant.helpers.llm import LLMContext
 
-    from ....house_ideas import AreaMatch, Idea, Match, Need
-    from ....idea_catalogue import CatalogueIdea, CatalogueMatch
+    from ....ideas.finding import CatalogueIdea, CatalogueMatch
+    from ....ideas.house_ideas import AreaMatch, Idea, Match, Need
 
 # Enough to offer another one, not the whole house.
 _OTHERS = 10

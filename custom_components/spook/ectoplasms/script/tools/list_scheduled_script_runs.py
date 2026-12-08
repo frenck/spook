@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.components.script import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....scheduled_runs import async_get_scheduled_runs
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....runs.scheduled_runs import async_get_scheduled_runs
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

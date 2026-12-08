@@ -11,9 +11,9 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.hassio import is_hassio
 
-from ....backups import BACKUP_DOMAIN
 from ....const import DOMAIN
 from ....services import AbstractSpookAdminService
+from ....system.backups import BACKUP_DOMAIN
 from ..managing import get_manager, known_backup_ids, new_backup_id, raise_if_busy
 
 if TYPE_CHECKING:

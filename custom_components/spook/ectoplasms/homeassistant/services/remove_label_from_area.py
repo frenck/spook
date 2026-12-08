@@ -12,7 +12,7 @@ from homeassistant.helpers import (
     config_validation as cv,
 )
 
-from ....errors import area_not_found
+from ....base.errors import area_not_found
 from ....services import AbstractSpookAdminService
 from ..labels import async_check_labels_exist
 

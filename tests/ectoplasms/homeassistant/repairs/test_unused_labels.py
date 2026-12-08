@@ -16,7 +16,7 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
-from custom_components.spook import registry_usage
+from custom_components.spook.references import registry_usage
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
     SpookRepair,

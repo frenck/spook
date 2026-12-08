@@ -9,15 +9,15 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....dashboard_tools import (
+from ....dashboards.tools import (
     DASHBOARD_DESCRIPTION,
     file_values_shown,
     lookup,
     url_path_of,
 )
-from ....exclusions import async_get_issue_owners
-from ....issue_tools import IssueStrings, async_ghosts, summary
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....issues.exclusions import async_get_issue_owners
+from ....issues.tools import IssueStrings, async_ghosts, summary
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -8,15 +8,15 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....energy_devices import async_remove_devices
-from ....energy_tools import (
+from ....energy_dashboard.devices import async_remove_devices
+from ....energy_dashboard.tools import (
     DEVICE_PLACES,
     ENERGY_DOMAIN,
     async_preferences,
     on_dashboard,
     place_words,
 )
-from ....llm_tools import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

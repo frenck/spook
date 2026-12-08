@@ -8,7 +8,7 @@ const SPOOK = new URL("../../custom_components/spook/", import.meta.url);
 
 test("every repair Spook has is one check", () => {
   const checks = documentedChecks(
-    readFileSync(new URL("repair_documentation.py", SPOOK), "utf-8"),
+    readFileSync(new URL("issues/documentation.py", SPOOK), "utf-8"),
   );
 
   // A repair is a module in a `repairs` folder, the way Spook finds them.

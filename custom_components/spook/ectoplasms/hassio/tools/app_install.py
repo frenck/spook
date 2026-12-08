@@ -10,7 +10,8 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....app_tools import (
+from ....llm_tools.base import conversation_language, error
+from ....system.apps import (
     AbstractSpookAppTool,
     UnknownAppError,
     async_store,
@@ -21,7 +22,6 @@ from ....app_tools import (
     supervisor_message,
     unknown_app,
 )
-from ....llm_tools import conversation_language, error
 
 if TYPE_CHECKING:
     from aiohasupervisor import SupervisorClient

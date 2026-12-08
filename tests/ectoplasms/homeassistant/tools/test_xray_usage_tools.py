@@ -1,6 +1,6 @@
 """Tests for Spook's X-ray tools about who uses what: impact, reach and single points.
 
-The home of `tests.xray_usage_home`: the model behind these is tested
+The home of `tests.xray.xray_usage_home`: the model behind these is tested
 there, so these hold what a model reads.
 """
 
@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers import entity_registry as er
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_usage import DATA_XRAY_USAGE
-from tests.xray_usage_home import async_set_up_home
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.usage import DATA_XRAY_USAGE
+from tests.xray.xray_usage_home import async_set_up_home
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -12,7 +12,7 @@ from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookAdminService
-from ....user_settings import (
+from ....system.user_settings import (
     UserSettings,
     async_apply_settings,
     async_check_settings,

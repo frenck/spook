@@ -8,7 +8,7 @@ from homeassistant.components.input_select import DOMAIN, STORAGE_FIELDS
 from homeassistant.components.input_select.const import CONF_INITIAL
 from homeassistant.const import CONF_OPTIONS
 
-from ....helper_collections import AbstractSpookUpdateHelperService
+from ....ui_helpers.managing import AbstractSpookUpdateHelperService
 from . import OntoAnOption
 
 if TYPE_CHECKING:

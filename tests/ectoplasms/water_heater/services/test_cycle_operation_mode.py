@@ -14,7 +14,7 @@ from homeassistant.components.water_heater import (
 )
 from homeassistant.const import STATE_OFF, Platform, UnitOfTemperature
 
-from tests.cycling_helpers import (
+from tests.controls.cycling_helpers import (
     CycleContract,
     Kind,
     Remembering,

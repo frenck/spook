@@ -16,8 +16,7 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import ATTR_TEMPERATURE
 
-from ...services import AbstractSpookEntityComponentService
-from ...setpoints import (
+from ...controls.setpoints import (
     CONF_STEP,
     STEP_SCHEMA,
     moved_band,
@@ -26,6 +25,7 @@ from ...setpoints import (
     temperature_step,
     whole_percent,
 )
+from ...services import AbstractSpookEntityComponentService
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

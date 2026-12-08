@@ -9,14 +9,14 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from ....const import LOGGER
-from ....energy_preferences import (
+from ....energy_dashboard.preferences import (
     SIGNAL_ENERGY_SETTINGS_SAVED,
     async_follow_energy_settings,
     async_has_energy_settings,
     async_unknown_energy_entities,
 )
-from ....entity_suggestions import async_describe_unknown_entities
-from ....recorder_questions import RecorderDidNotAnswer
+from ....recorder_database.questions import RecorderDidNotAnswer
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import AbstractSpookRepair, CouldNotLook
 
 

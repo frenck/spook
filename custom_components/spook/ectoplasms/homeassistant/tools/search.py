@@ -12,8 +12,7 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.core import callback
 from homeassistant.helpers.llm import ToolResult
 
-from ....home_search import DATA_HOME_SEARCH, KINDS, HomeSearch
-from ....llm_tools import (
+from ....llm_tools.base import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     READ_ONLY,
@@ -21,15 +20,16 @@ from ....llm_tools import (
     async_on_put_away,
     error,
 )
-from ....place_names import async_find_area_id, async_find_floor_id
-from ....word_matching import has_words
+from ....search.home_search import DATA_HOME_SEARCH, KINDS, HomeSearch
+from ....search.place_names import async_find_area_id, async_find_floor_id
+from ....search.word_matching import has_words
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....home_search import Hit
+    from ....search.home_search import Hit
 
 # A state can be a whole text. A glance is enough here.
 _STATE_LIMIT = 50

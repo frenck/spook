@@ -165,7 +165,10 @@ describe("the groups", () => {
     // first. Each of them is something people recognise, so none should end
     // up in Other.
     const python = readFileSync(
-      resolve(import.meta.dirname, "../../../custom_components/spook/xray.py"),
+      resolve(
+        import.meta.dirname,
+        "../../../custom_components/spook/xray/model.py",
+      ),
       "utf8",
     );
     const block = /_DOMAIN_PREFERENCE: Final = \(([^)]*)\)/.exec(python)?.[1];

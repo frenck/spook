@@ -18,11 +18,9 @@ from homeassistant.components.energy.validate import (
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
-from custom_components.spook import (
-    energy_preferences,
-    recorder_questions,
-    statistics_sources,
-)
+from custom_components.spook.energy_dashboard import preferences as energy_preferences
+from custom_components.spook.recorder_database import questions as recorder_questions
+from custom_components.spook.recorder_database import statistics_sources
 from custom_components.spook.ectoplasms.energy.repairs.unknown_references import (
     SpookRepair,
 )

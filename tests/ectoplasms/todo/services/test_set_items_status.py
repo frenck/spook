@@ -11,7 +11,12 @@ from homeassistant.exceptions import ServiceNotSupported, ServiceValidationError
 import pytest
 import voluptuous as vol
 
-from tests.todo_helpers import FakeList, async_call, async_set_up_lists, make_item
+from tests.ectoplasms.todo.todo_helpers import (
+    FakeList,
+    async_call,
+    async_set_up_lists,
+    make_item,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

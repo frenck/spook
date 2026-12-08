@@ -1,8 +1,8 @@
-"""Spook's Z-Wave JS actions and tools, on the network of `tests/zwave_network.py`."""
+"""Spook's Z-Wave JS actions and tools, on the network of `tests/xray/links/zwave_network.py`."""
 
 # The fixtures are found by pytest where they are imported.
 # pylint: disable=unused-import
-from tests.zwave_network import (  # noqa: F401
+from tests.xray.links.zwave_network import (  # noqa: F401
     HOME_ID,
     NODES,
     ZWAVE_JS,

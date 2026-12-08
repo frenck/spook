@@ -8,8 +8,8 @@ from homeassistant.components import automation
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import trigger as trigger_helper
 
-from ....platform_validation import async_filter_unknown_trigger_keys
-from ....reference_extraction import extract_platform_keys_from_config
+from ....references.extraction import extract_platform_keys_from_config
+from ....references.platform_validation import async_filter_unknown_trigger_keys
 from . import AbstractSpookAutomationReferencesRepair
 
 if TYPE_CHECKING:

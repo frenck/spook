@@ -1,4 +1,4 @@
-source: tests/test_state_references.py (script condition step, #1881)
+source: tests/references/test_extraction_states.py (script condition step, #1881)
 note: >-
   Condition steps in a script: a state condition with several entities and
   several states, which makes a pair each, and a template comparing a state.

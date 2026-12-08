@@ -16,8 +16,10 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
-from custom_components.spook import recorder_questions, repairs, statistics_sources
-from custom_components.spook.statistics_sources import (
+from custom_components.spook.recorder_database import questions as recorder_questions
+from custom_components.spook import repairs
+from custom_components.spook.recorder_database import statistics_sources
+from custom_components.spook.recorder_database.statistics_sources import (
     DATA_ABANDONED_SINCE,
     async_settled_orphaned_statistic_ids,
     async_setup_abandoned_statistics_watching,

@@ -10,9 +10,9 @@ from homeassistant.components.automation import DOMAIN
 from homeassistant.components.trace.const import DEFAULT_STORED_TRACES
 from homeassistant.helpers.llm import ToolResult
 
-from ....automation_run_tools import AutomationRunsError, async_automation_runs
-from ....llm_tools import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....why_tools import entity_id_argument
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....runs.automation_run_tools import AutomationRunsError, async_automation_runs
+from ....runs.why import entity_id_argument
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

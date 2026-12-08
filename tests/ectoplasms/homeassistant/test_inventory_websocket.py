@@ -8,8 +8,8 @@ from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.spook.inventory import async_get_inventory
-from custom_components.spook.websocket import async_setup_websocket_commands
+from custom_components.spook.house.inventory import async_get_inventory
+from custom_components.spook.base.websocket import async_setup_websocket_commands
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import WebSocketGenerator

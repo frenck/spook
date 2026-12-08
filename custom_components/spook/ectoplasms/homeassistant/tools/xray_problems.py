@@ -10,24 +10,24 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.translation import async_get_translations
 
-from ....llm_tools import (
+from ....house.things import ThingNotFoundError, async_find_thing
+from ....llm_tools.base import (
     READ_ONLY,
     AbstractSpookTool,
     conversation_language,
     error,
     render,
 )
-from ....thing_tools import ThingNotFoundError, async_find_thing
-from ....xray import async_get_xray
-from ....xray_problems import MARK_UNREACHABLE, NotFoundError, async_problems
-from ....xray_tools import PLACE_FILTER
+from ....xray.model import async_get_xray
+from ....xray.problems import MARK_UNREACHABLE, NotFoundError, async_problems
+from ....xray.tools import PLACE_FILTER
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray import Model
+    from ....xray.model import Model
 
 _DEFAULT_LIMIT: Final = 20
 _MAX_LIMIT: Final = 100

@@ -14,7 +14,11 @@ from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.spook.ectoplasms.number.services import set_unit_of_measurement
-from tests.entity_settings_helpers import async_call, async_set_up_entities, options
+from tests.controls.entity_settings_helpers import (
+    async_call,
+    async_set_up_entities,
+    options,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

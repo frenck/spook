@@ -74,7 +74,7 @@ export const nameOf = (hass: HomeAssistant, panel: HassPanel): string => {
  * here would hide what that form says.
  *
  * The backend picks the same for Spook's tools for assistants
- * (`custom_components/spook/sidebar_items.py`). Keep the two in step.
+ * (`custom_components/spook/frontend/sidebar_items.py`). Keep the two in step.
  */
 export const isEditable = (panel: HassPanel): boolean =>
   !FIXED_PANELS.has(panel.url_path) &&

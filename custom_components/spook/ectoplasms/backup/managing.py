@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import HomeAssistantError
 
-from ...backups import BLOCKED, IDLE, async_get_backup_manager
 from ...const import DOMAIN
+from ...system.backups import BLOCKED, IDLE, async_get_backup_manager
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

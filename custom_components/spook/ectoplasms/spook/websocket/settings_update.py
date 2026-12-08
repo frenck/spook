@@ -8,15 +8,15 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 
-from ....browser_tab import async_icon_image
-from ....settings import (
+from ....base.settings import (
     BROWSER_TAB_ICON,
     NUMBER_SETTINGS,
     SWITCH_SETTINGS,
     TEXT_SETTINGS,
     async_get_settings,
 )
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....frontend.browser_tab import async_icon_image
 from .settings_subscribe import async_describe_settings
 
 if TYPE_CHECKING:

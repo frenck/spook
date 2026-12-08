@@ -18,8 +18,8 @@ from homeassistant.helpers.target import (
     async_extract_referenced_entity_ids,
 )
 
-from ....target_watching import watchable_target
-from ....temperature_targets import (
+from ....controls.target_watching import watchable_target
+from ....controls.temperature_targets import (
     CONF_TOLERANCE,
     only_climate_and_water_heaters,
     reading,

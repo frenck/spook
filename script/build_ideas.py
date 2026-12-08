@@ -68,7 +68,7 @@ def _categories() -> tuple[str, ...]:
     whole integration, and with it Home Assistant, for one tuple.
     """
     tree = ast.parse(
-        (ROOT / "custom_components/spook/idea_catalogue.py").read_text(encoding="utf-8")
+        (ROOT / "custom_components/spook/ideas/finding.py").read_text(encoding="utf-8")
     )
     for node in tree.body:
         if (
@@ -78,7 +78,7 @@ def _categories() -> tuple[str, ...]:
             and node.value is not None
         ):
             return tuple(ast.literal_eval(node.value))
-    message = "idea_catalogue.py has no CATEGORIES"
+    message = "ideas/finding.py has no CATEGORIES"
     raise LookupError(message)
 
 

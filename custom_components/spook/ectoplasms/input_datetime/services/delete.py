@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.input_datetime import DOMAIN
 
-from ....helper_collections import AbstractSpookDeleteHelperService
+from ....ui_helpers.managing import AbstractSpookDeleteHelperService
 
 
 class SpookService(AbstractSpookDeleteHelperService):

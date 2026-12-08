@@ -9,7 +9,7 @@ import pytest
 
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import draft_checking
+from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.automation.repairs.unknown_trigger_id_references import (
     SpookRepair,
 )

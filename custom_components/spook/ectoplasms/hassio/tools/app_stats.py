@@ -11,14 +11,14 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....app_tools import (
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
+from ....system.apps import (
     AbstractSpookAppTool,
     async_installed_apps,
     async_resolve_installed_app,
     human_bytes,
     supervisor_message,
 )
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
 
 if TYPE_CHECKING:
     from aiohasupervisor import SupervisorClient

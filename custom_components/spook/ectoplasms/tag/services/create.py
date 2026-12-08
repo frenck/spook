@@ -10,7 +10,7 @@ from homeassistant.const import CONF_ENTITY_ID, CONF_ID
 from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....helper_collections import (
+from ....ui_helpers.managing import (
     AbstractSpookCreateHelperService,
     async_get_storage_collection,
 )

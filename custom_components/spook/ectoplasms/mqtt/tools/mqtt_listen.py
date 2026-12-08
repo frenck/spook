@@ -13,13 +13,18 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 from homeassistant.util.json import json_loads
 
-from ....listen_tools import DEFAULT_SECONDS, MAX_SECONDS, SECONDS_ARGUMENT, compact
-from ....llm_tools import (
+from ....llm_tools.base import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
     error,
+)
+from ....llm_tools.listening import (
+    DEFAULT_SECONDS,
+    MAX_SECONDS,
+    SECONDS_ARGUMENT,
+    compact,
 )
 from ..retained import (
     MQTT_DOMAIN,

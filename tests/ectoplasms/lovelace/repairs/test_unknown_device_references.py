@@ -7,10 +7,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
-from custom_components.spook.dashboard_extraction import (
+from custom_components.spook.dashboards.extraction import (
     extract_devices_from_dashboard_node,
 )
-from custom_components.spook.draft_checking import async_check_draft
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
     SpookRepair,
 )

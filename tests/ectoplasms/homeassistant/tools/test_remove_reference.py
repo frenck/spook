@@ -20,8 +20,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml
 
-from custom_components.spook import reference_fixing, reference_removing
-from custom_components.spook.entity_renames import async_setup_entity_renames
+from custom_components.spook.usage import reference_fixing
+from custom_components.spook.usage import reference_removing
+from custom_components.spook.references.entity_renames import async_setup_entity_renames
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.repair_helpers import async_delete_entity

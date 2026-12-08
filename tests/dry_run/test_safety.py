@@ -100,8 +100,8 @@ _ALLOWED_IMPORTS: Final = {
     "homeassistant.helpers.template",
     "homeassistant.helpers.trace",
     "homeassistant.util",
-    "..template_reading",
-    "..trace_errors",
+    "..templates.reading",
+    "..runs.trace_errors",
 }
 # From these, only these names: the rest of them acts.
 _ONLY_THESE: Final = {

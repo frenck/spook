@@ -8,8 +8,8 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
+from ...base.errors import entity_not_found
 from ...const import DOMAIN
-from ...errors import entity_not_found
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

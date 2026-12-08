@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from custom_components.spook.llm_tools import MAX_LIMIT
+from custom_components.spook.llm_tools.base import MAX_LIMIT
 import probatio
 import pytest
 from tests.ectoplasms.update.conftest import UPDATE_TOOLS, make_unavailable, offered

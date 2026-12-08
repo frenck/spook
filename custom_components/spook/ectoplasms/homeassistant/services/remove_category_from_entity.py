@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 
-from ....errors import entity_not_found
+from ....base.errors import entity_not_found
 from ....services import AbstractSpookAdminService
 from ..categories import async_resolve_category, async_scope_for_entity
 

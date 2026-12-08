@@ -13,8 +13,8 @@ from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
-from ....why_tools import time_argument
+from ....llm_tools.base import AbstractSpookTool, error
+from ....runs.why import time_argument
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

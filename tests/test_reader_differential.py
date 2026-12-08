@@ -24,12 +24,10 @@ from typing import TYPE_CHECKING, Protocol
 import pytest
 import yaml
 
-from custom_components.spook import (
-    dashboard_extraction,
-    template_doubt,
-    template_reading,
-    usage_finding,
-)
+from custom_components.spook.dashboards import extraction as dashboard_extraction
+from custom_components.spook.templates import doubt as template_doubt
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.usage import finding as usage_finding
 
 if TYPE_CHECKING:
     from types import SimpleNamespace
@@ -714,14 +712,20 @@ def test_a_module_from_another_version_is_refused(
     A doubt linked from here into another version would answer for that
     version too, and differ from nothing.
     """
-    package = tmp_path / "linked" / "custom_components" / "spook"
-    package.mkdir(parents=True)
-    for entry in (ROOT / "custom_components" / "spook").iterdir():
-        if entry.name not in {"template_reading.py", "__pycache__"}:
-            (package / entry.name).symlink_to(entry)
-    (package / "template_reading.py").write_text(
-        Path(template_reading.__file__).read_text(encoding="utf-8"), encoding="utf-8"
-    )
+    spook = ROOT / "custom_components" / "spook"
+    reader = Path(template_reading.__file__)
+    linked = tmp_path / "linked" / "custom_components" / "spook"
+
+    # Linked all the way, but for the folders down to the reader: those are
+    # real, so the reader in them is a copy of its own.
+    source, folder = spook, linked
+    for part in reader.relative_to(spook).parts:
+        folder.mkdir(parents=True, exist_ok=True)
+        for entry in source.iterdir():
+            if entry.name not in {part, "__pycache__"}:
+                (folder / entry.name).symlink_to(entry)
+        source, folder = source / part, folder / part
+    folder.write_text(reader.read_text(encoding="utf-8"), encoding="utf-8")
     corpus = tmp_path / "corpus"
     corpus.mkdir()
     (corpus / "sample.py").write_text(
@@ -784,7 +788,9 @@ def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:
     """
     package = ROOT / "custom_components" / "spook"
     leaned_on: set[Path] = set()
-    to_read = [module.__name__.rpartition(".")[2] for module in COMPARED]
+    to_read = [
+        module.__name__.removeprefix("custom_components.spook.") for module in COMPARED
+    ]
     while to_read:
         dotted = to_read.pop()
         if (path := _file_of(package, dotted)) is None or path in leaned_on:

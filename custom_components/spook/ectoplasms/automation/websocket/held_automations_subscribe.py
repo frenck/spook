@@ -9,13 +9,13 @@ from homeassistant.components import websocket_api
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.core import callback, split_entity_id
 
-from ....timed_states import async_get_timed_states
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....controls.timed_states import async_get_timed_states
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
-    from ....timed_states import TimedStates
+    from ....controls.timed_states import TimedStates
 
 
 class _HeldAutomationsSubscription:

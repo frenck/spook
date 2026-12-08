@@ -11,17 +11,17 @@ from homeassistant.components.template.const import CONF_ATTRIBUTES
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
 
-from ....attribute_checking import (
+from ....base.configuration_cache import read_once
+from ....const import LOGGER
+from ....references.attribute_checking import (
     NAMES_THE_STATE_HINT,
     UnknownAttribute,
     async_unknown_attributes,
     did_you_mean,
     names_the_state,
 )
-from ....configuration_cache import read_once
-from ....const import LOGGER
-from ....entity_filtering import async_name_helper_in_the_registry
-from ....reference_extraction import (
+from ....references.entity_filtering import async_name_helper_in_the_registry
+from ....references.extraction import (
     NamedReferences,
     extract_attribute_references_from_config,
 )

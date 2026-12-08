@@ -15,7 +15,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.spook.ectoplasms.derivative.services import set_time_window
-from tests.helper_options_helpers import Watched, reloads_that_wait, watching
+from tests.ui_helpers.helper_options_helpers import Watched, reloads_that_wait, watching
 
 from .conftest import (
     DERIVATIVE,

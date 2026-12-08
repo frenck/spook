@@ -6,7 +6,7 @@
  * An `area_id` of null is the devices in no room yet. An area that does not
  * exist fails with `not_found`. The states are read when asked: ask again
  * when a tick of `spook/xray/subscribe` names the area. See `async_area` in
- * `custom_components/spook/xray.py`.
+ * `custom_components/spook/xray/model.py`.
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";

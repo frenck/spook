@@ -20,7 +20,7 @@ from homeassistant.exceptions import Unauthorized
 from custom_components.spook.ectoplasms.alarm_control_panel.services import (
     set_default_code,
 )
-from tests.entity_settings_helpers import (
+from tests.controls.entity_settings_helpers import (
     async_call,
     async_set_up_entities,
     options,

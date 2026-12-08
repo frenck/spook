@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.spook.ectoplasms.homeassistant.services import (
     set_entity_device_class,
 )
-from tests.entity_settings_helpers import async_call, async_set_up_entities
+from tests.controls.entity_settings_helpers import async_call, async_set_up_entities
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -22,9 +22,9 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.tools.describe import _next
-from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
-from custom_components.spook.llm_tools import MAX_LIMIT
-from custom_components.spook.thing_tools import Thing
+from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.llm_tools.base import MAX_LIMIT
+from custom_components.spook.house.things import Thing
 import pytest
 
 if TYPE_CHECKING:

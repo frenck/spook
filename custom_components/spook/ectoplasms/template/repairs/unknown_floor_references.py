@@ -5,7 +5,10 @@ from __future__ import annotations
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
 
-from ....entity_filtering import async_filter_known_floor_ids, async_get_all_floor_ids
+from ....references.entity_filtering import (
+    async_filter_known_floor_ids,
+    async_get_all_floor_ids,
+)
 from ..configuration import EVENT_TEMPLATE_RELOADED
 from . import AbstractSpookTemplateRegistryReferencesRepair
 

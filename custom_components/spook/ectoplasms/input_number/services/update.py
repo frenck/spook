@@ -16,7 +16,7 @@ from homeassistant.components.input_number import (
     InputNumber,
 )
 
-from ....helper_collections import AbstractSpookUpdateHelperService
+from ....ui_helpers.managing import AbstractSpookUpdateHelperService
 from . import finite
 
 if TYPE_CHECKING:

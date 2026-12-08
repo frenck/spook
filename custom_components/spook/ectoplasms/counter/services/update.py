@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.counter import DOMAIN, STORAGE_FIELDS, Counter
 
-from ....helper_collections import AbstractSpookUpdateHelperService
+from ....ui_helpers.managing import AbstractSpookUpdateHelperService
 
 if TYPE_CHECKING:
     from homeassistant.helpers.entity import Entity

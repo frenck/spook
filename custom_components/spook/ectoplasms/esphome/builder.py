@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import callback
 
-from ...house_diagnostics import is_secret_key, text_without_secrets
+from ...house.integration_diagnostics import is_secret_key, text_without_secrets
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

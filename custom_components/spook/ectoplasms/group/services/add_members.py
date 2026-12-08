@@ -9,14 +9,14 @@ import voluptuous as vol
 from homeassistant.components.group import DOMAIN
 from homeassistant.helpers import config_validation as cv
 
-from ....group_members import (
+from ....services import AbstractSpookAdminService
+from ....usage.group_members import (
     async_check_joining,
     async_entry_of,
     async_write_members,
     identity_of,
     members_of,
 )
-from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

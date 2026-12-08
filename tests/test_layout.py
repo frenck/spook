@@ -5,10 +5,10 @@ Everything else of Spook lives in a package named after what it is about,
 and its tests mirror that: `custom_components/spook/<package>/<module>.py`
 is tested in `tests/<package>/test_<module>.py`.
 
-Spook used to keep everything flat in its root, and moves into packages one
-package at a time. `tests/layout_baseline.txt` lists what has not moved yet.
-That list only shrinks: a line for something that moved, or that is fine
-now, fails too.
+Spook used to keep everything flat in its root. That moved into packages;
+`tests/layout_baseline.txt` lists the older tests under `ectoplasms/` and the
+other folders that do not mirror a module yet. That list only shrinks: a
+line for something that is fine now fails too.
 """
 
 from __future__ import annotations

@@ -34,7 +34,7 @@ from homeassistant.helpers.trace import (
     trace_path_stack_cv,
 )
 
-from ..trace_errors import safe_error_message
+from ..runs.trace_errors import safe_error_message
 from .assume import pretending
 from .plain import plain
 from .reading import NotKnown, check_reads, entity_ids_in, render, uses_random

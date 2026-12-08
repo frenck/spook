@@ -19,9 +19,9 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.signal_type import SignalType
 
+from ..base.settings import SIGNAL_RULES_CHANGED, SIGNAL_SETTINGS_CHANGED
 from ..const import DOMAIN, LOGGER
 from ..repairs import RepairSetupState
-from ..settings import SIGNAL_RULES_CHANGED, SIGNAL_SETTINGS_CHANGED
 from .lasts import async_load_lasts
 from .model import measure_happiness
 from .sources.backups import async_read_backups

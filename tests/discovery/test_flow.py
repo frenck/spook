@@ -44,7 +44,7 @@ from homeassistant.util import dt as dt_util
 import custom_components
 from custom_components.spook.const import DOMAIN
 from custom_components.spook import discovery as spook_discovery
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     DISCOVERY,
     LOW_BATTERY_LEVEL,
     async_get_settings,

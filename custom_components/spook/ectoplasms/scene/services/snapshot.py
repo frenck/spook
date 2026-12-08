@@ -19,8 +19,8 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from ....const import DOMAIN as SPOOK_DOMAIN
+from ....controls.targets import async_ensure_may_control, async_targets
 from ....services import AbstractSpookService
-from ....targets import async_ensure_may_control, async_targets
 from ..snapshots import (
     ATTR_SNAPSHOT_ID,
     SNAPSHOT_ID,

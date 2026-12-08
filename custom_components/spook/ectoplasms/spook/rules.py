@@ -11,13 +11,13 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 
+from ...base.core_compat import async_is_issue_hidden
+from ...base.settings import EXCLUSION_KINDS, async_get_settings
+from ...base.websocket import ERR_NOT_LOADED
 from ...const import DOMAIN
-from ...core_compat import async_is_issue_hidden
-from ...exclusions import EXCLUDED_BY
-from ...repair_documentation import repair_documentation_url
+from ...issues.documentation import repair_documentation_url
+from ...issues.exclusions import EXCLUDED_BY
 from ...repairs import LastLook, RepairSetupState, SpookRepairManager
-from ...settings import EXCLUSION_KINDS, async_get_settings
-from ...websocket import ERR_NOT_LOADED
 from .repair_issues import is_ignored
 
 if TYPE_CHECKING:
@@ -27,8 +27,8 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
+    from ...base.settings import ExclusionKind
     from ...repairs import AbstractSpookRepair
-    from ...settings import ExclusionKind
 
 # The error code of a command about the rules, called before they are there.
 # The repairs set up once Home Assistant has started, so until then Spook is

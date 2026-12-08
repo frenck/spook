@@ -13,7 +13,7 @@ from homeassistant.const import (
 )
 
 from ....const import LOGGER
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_filter_known_services,
     async_get_all_services,
     async_name_helper_in_the_registry,

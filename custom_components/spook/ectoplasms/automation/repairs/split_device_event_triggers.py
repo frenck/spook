@@ -7,11 +7,11 @@ from typing import Any
 from homeassistant.components import automation
 from homeassistant.helpers import device_registry as dr
 
-from ....device_references import (
+from ....references.devices import (
     SplitDeviceReferencesRepairMixin,
     event_trigger_device_ids,
 )
-from ....reference_extraction import only_in_disabled_steps
+from ....references.extraction import only_in_disabled_steps
 from ....repairs import DeviceReferencesRepairMixin
 from . import AbstractSpookAutomationReferencesRepair
 

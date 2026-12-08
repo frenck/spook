@@ -10,7 +10,7 @@ from homeassistant.helpers import category_registry as cr
 from homeassistant.loader import Integration, async_get_integrations
 
 from ...const import DOMAIN
-from ...helper_needs import HELPERS, UI_HELPER
+from ...ui_helpers.needs import HELPERS, UI_HELPER
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

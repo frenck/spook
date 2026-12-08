@@ -8,7 +8,7 @@ from homeassistant.components.vacuum import (
     VacuumEntityFeature,
 )
 
-from ...cycling import AbstractCycleService, Setting
+from ...controls.cycling import AbstractCycleService, Setting
 
 # Home Assistant's own `vacuum.set_fan_speed` hands the speed straight to the
 # vacuum, without a look at its list. The check on the options is the only

@@ -19,11 +19,11 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from ....base.settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
+from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 from ....const import DOMAIN
 from ....happiness.lasts import DATA_HAPPINESS_LASTS
 from ....happiness.sources.config_entries import ENTRY_CHECKS
-from ....settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
-from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
     from collections.abc import Collection

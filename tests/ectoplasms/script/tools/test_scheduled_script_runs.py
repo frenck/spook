@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from homeassistant.util import dt as dt_util
 import pytest
 
-from tests.scheduled_run_helpers import (
+from tests.runs.scheduled_run_helpers import (
     DRYER,
     WARM_UP,
     async_pass,

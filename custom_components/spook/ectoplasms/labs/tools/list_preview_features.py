@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.translation import async_get_translations
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, conversation_language
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, conversation_language
 from ..preview_features import LABS_DOMAIN, is_enabled, is_shown, preview_features
 
 if TYPE_CHECKING:

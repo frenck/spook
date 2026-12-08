@@ -22,7 +22,7 @@ from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.statistics_explaining import (
+from custom_components.spook.recorder_database.statistics_explaining import (
     EXPLAINED,
     LOOKS_LIKE_A_GLITCH,
     UNCLEAR,

@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 from homeassistant.components import script
 from homeassistant.const import EVENT_COMPONENT_LOADED
 
-from ....reference_extraction import config_to_judge
+from ....references.extraction import config_to_judge
 from ....repairs import AbstractSpookEntityComponentUnknownReferencesRepair
-from ....states_compared_with_numbers import states_compared_with_numbers
+from ....templates.states_compared_with_numbers import states_compared_with_numbers
 
 if TYPE_CHECKING:
     from typing import Any

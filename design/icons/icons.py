@@ -103,7 +103,7 @@ GHOST = ROOT / "design" / "spook" / "icons.py"
 
 # The slash of an off icon, its gap and the fit to the grid: in the
 # integration, where the panel's Compose cuts with the same code.
-DRAWING = ROOT / "custom_components" / "spook" / "icon_drawing.py"
+DRAWING = ROOT / "custom_components" / "spook" / "icons" / "drawing.py"
 
 # The family of the ghost's icons, which are drawn in code, not in a folder.
 GHOST_FAMILY = "ghost"
@@ -128,7 +128,7 @@ MDI_NAMES = MDI / "names.txt"
 MDI_PACKAGE = f"https://cdn.jsdelivr.net/npm/@mdi/svg@{MDI_VERSION}"
 
 # Logos the frontend draws under `mdi:` from its own code, not from the set.
-# The same as `_FRONTEND_OWN_ICONS` in Spook's `icon_checking.py`.
+# The same as `_FRONTEND_OWN_ICONS` in Spook's `icons/checking.py`.
 FRONTEND_OWN_ICONS = frozenset(
     {"esphome", "home-assistant", "matter", "mqtt", "music-assistant"}
 )
@@ -152,7 +152,7 @@ def _load_drawing() -> ModuleType:
 # whoever cuts hands that in.
 drawing_module = _load_drawing()
 
-# The grid, and the live area in it. See `icon_drawing.py`.
+# The grid, and the live area in it. See `icons/drawing.py`.
 BOX = drawing_module.GRID
 LIVE = drawing_module.LIVE
 TOLERANCE = drawing_module.TOLERANCE

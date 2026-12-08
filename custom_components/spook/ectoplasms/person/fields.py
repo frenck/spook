@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components.person import CREATE_FIELDS
 from homeassistant.const import CONF_NAME
 
-from ...helper_collections import trimmed
+from ...ui_helpers.managing import trimmed
 
 if TYPE_CHECKING:
     from homeassistant.helpers.typing import VolDictType

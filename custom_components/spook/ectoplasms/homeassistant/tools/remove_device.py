@@ -9,8 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
-from ....registry_removing import (
+from ....house.things import ThingNotFoundError, async_find_thing
+from ....llm_tools.base import AbstractSpookTool, error
+from ....usage.registry_removing import (
     CONFIRM_FIELDS,
     after_removal,
     async_device_removal,
@@ -19,13 +20,12 @@ from ....registry_removing import (
     device_removable,
     entry_row,
 )
-from ....thing_tools import ThingNotFoundError, async_find_thing
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
-    from ....registry_removing import Removable, Removal
+    from ....usage.registry_removing import Removable, Removal
 
 
 def _find(hass: HomeAssistant, reference: str) -> Removable | str:

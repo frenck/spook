@@ -10,7 +10,7 @@ from homeassistant.components.generic_hygrostat.const import (
     DOMAIN as GENERIC_HYGROSTAT_DOMAIN,
 )
 
-from ....helper_options import AbstractSpookHelperOptionsService, HelperOption
+from ....ui_helpers.options import AbstractSpookHelperOptionsService, HelperOption
 
 # A percentage, as the options dialog takes it.
 _TOLERANCE = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))

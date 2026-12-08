@@ -10,7 +10,7 @@ from homeassistant.components.tag import CREATE_FIELDS
 from homeassistant.components.tag.const import TAG_ID
 from homeassistant.const import CONF_NAME
 
-from ...helper_collections import trimmed
+from ...ui_helpers.managing import trimmed
 
 if TYPE_CHECKING:
     from homeassistant.helpers.typing import VolDictType

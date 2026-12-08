@@ -9,10 +9,16 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....xray import async_get_xray
-from ....xray_tools import device_row, not_read_says, unsure_says
-from ....xray_usage import (
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
+from ....xray.model import async_get_xray
+from ....xray.tools import device_row, not_read_says, unsure_says
+from ....xray.usage import (
     async_find_place,
     async_get_xray_usage,
     async_not_read,
@@ -23,7 +29,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
-    from ....xray import Model
+    from ....xray.model import Model
 
 _NEXT = (
     "Use spook__xray_impact for who else uses one of these devices, and "

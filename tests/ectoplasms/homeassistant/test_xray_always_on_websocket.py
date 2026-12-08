@@ -1,7 +1,7 @@
 """Tests for X-ray's always on commands: the week, and what is meant to be on.
 
-What they answer is tested in `tests/test_xray_always_on.py` and
-`tests/test_xray_always_on_recorder.py`: these hold what the commands add.
+What they answer is tested in `tests/xray/test_always_on.py` and
+`tests/xray/test_always_on_recorder.py`: these hold what the commands add.
 """
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ from homeassistant.components import websocket_api
 from homeassistant.helpers import device_registry as dr
 import pytest
 
-from custom_components.spook.settings import async_get_settings
-from custom_components.spook.xray_energy import async_get_xray_energy
+from custom_components.spook.base.settings import async_get_settings
+from custom_components.spook.xray.energy import async_get_xray_energy
 from tests.bare_spook_helpers import bare_spook
-from tests.xray_energy_home import async_set_energy_settings, async_set_up_home
+from tests.xray.xray_energy_home import async_set_energy_settings, async_set_up_home
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory

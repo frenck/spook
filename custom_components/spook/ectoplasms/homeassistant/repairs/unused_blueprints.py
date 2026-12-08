@@ -10,9 +10,9 @@ from homeassistant.components.automation import automations_with_blueprint
 from homeassistant.components.script import scripts_with_blueprint
 from homeassistant.util import dt as dt_util
 
+from ....base.settings import TIDINESS_GRACE_DAYS, async_get_settings
 from ....const import LOGGER
 from ....repairs import AbstractSpookRepair
-from ....settings import TIDINESS_GRACE_DAYS, async_get_settings
 
 if TYPE_CHECKING:
     from pathlib import Path

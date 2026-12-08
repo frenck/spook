@@ -5,10 +5,10 @@ from __future__ import annotations
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
 
-from ....entity_filtering import async_get_all_entity_ids
-from ....entity_suggestions import async_describe_unknown_entities
-from ....helper_sources import async_unknown_min_max_members
+from ....references.entity_filtering import async_get_all_entity_ids
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
+from ....ui_helpers.sources import async_unknown_min_max_members
 
 
 class SpookRepair(AbstractSpookRepair):

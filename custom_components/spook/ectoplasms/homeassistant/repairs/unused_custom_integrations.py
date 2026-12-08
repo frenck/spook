@@ -12,15 +12,15 @@ from homeassistant.components import automation
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.util import dt as dt_util
 
+from ....base.settings import UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS, async_get_settings
 from ....const import LOGGER
-from ....custom_integration_usage import (
+from ....happiness.lasts import async_load_lasts
+from ....references.custom_integration_usage import (
     SPOOK_FOLDER,
     async_used_custom_integrations,
     marketplace_installs,
 )
-from ....happiness.lasts import async_load_lasts
 from ....repairs import AbstractSpookRepair, CouldNotLook
-from ....settings import UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS, async_get_settings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

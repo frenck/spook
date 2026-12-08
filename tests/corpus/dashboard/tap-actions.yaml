@@ -1,4 +1,4 @@
-source: custom_components/spook/dashboard_extraction.py (_walk_actions, floorplan and button-card notes)
+source: custom_components/spook/dashboards/extraction.py (_walk_actions, floorplan and button-card notes)
 note: >-
   Actions a tap performs: the old `call-service` with `service`, the new
   `perform-action` with a target, a button-card action built from a template

@@ -17,7 +17,7 @@ from tests.ectoplasms.vacuum.segment_helpers import (
     MappingRobot,
     async_set_up_robots,
 )
-from tests.entity_settings_helpers import async_set_up_entities
+from tests.controls.entity_settings_helpers import async_set_up_entities
 from tests.tool_helpers import async_call_tool, async_set_up_spook_tools, offered_tools
 
 # Importing Spook puts it in `sys.modules`, which is what lets Home Assistant's

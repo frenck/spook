@@ -1,4 +1,4 @@
-source: tests/test_unknown_registry_ids.py
+source: tests/references/test_extraction_unknown_registry_ids.py
 note: >-
   An entity registry ID in place of an entity ID in an action's target, the
   way Home Assistant takes it. It is only looked up when the step runs, so the

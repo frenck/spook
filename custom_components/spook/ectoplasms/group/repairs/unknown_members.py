@@ -15,11 +15,14 @@ from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
 from ....const import LOGGER
-from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
-from ....entity_renames import async_get_entity_renames
-from ....entity_suggestions import async_describe_unknown_entities
-from ....helper_sources import async_group_members
+from ....references.entity_filtering import (
+    async_filter_known_entity_ids,
+    async_get_all_entity_ids,
+)
+from ....references.entity_renames import async_get_entity_renames
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
+from ....ui_helpers.sources import async_group_members
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

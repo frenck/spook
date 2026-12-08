@@ -11,9 +11,9 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import slugify
 
-from ....dashboard_lifecycle import SETTINGS, async_create_dashboard
-from ....dashboard_tools import fingerprint
-from ....llm_tools import AbstractSpookTool, error
+from ....dashboards.lifecycle import SETTINGS, async_create_dashboard
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

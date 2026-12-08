@@ -13,7 +13,7 @@ from homeassistant.config_entries import (
 )
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_setup_all_entity_ids_cache_invalidation,
 )
 from custom_components.spook.ectoplasms.homekit.repairs.unknown_entity_references import (

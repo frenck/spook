@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import automation
 
+from ....issues.state_change_wakes import async_listen_automation_turned_on_or_off
 from ....repairs import AbstractSpookEntityComponentUnknownReferencesRepair
-from ....state_change_wakes import async_listen_automation_turned_on_or_off
 
 if TYPE_CHECKING:
     from homeassistant.core import Event

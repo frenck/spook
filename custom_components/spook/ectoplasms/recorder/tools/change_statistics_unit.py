@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.recorder import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
-from ....statistics_fixing import (
+from ....llm_tools.base import AbstractSpookTool, error
+from ....recorder_database.statistics_fixing import (
     NOT_WHAT_WAS_SHOWN,
     UNITS_CHANGED,
     async_look_in_time,

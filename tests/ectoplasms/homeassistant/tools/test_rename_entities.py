@@ -26,12 +26,12 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump, load_yaml
 
 from custom_components.spook.ectoplasms.homeassistant.tools import rename_entities
-from custom_components.spook.entity_renaming import NAMING_GUIDE_WHY
-from custom_components.spook.entity_renames import (
+from custom_components.spook.usage.entity_renaming import NAMING_GUIDE_WHY
+from custom_components.spook.references.entity_renames import (
     async_get_entity_renames,
     async_setup_entity_renames,
 )
-from custom_components.spook.guide import load_guide
+from custom_components.spook.writing.guide import load_guide
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 

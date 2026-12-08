@@ -13,10 +13,10 @@ from custom_components.spook.ectoplasms.homeassistant.tools.xray_problems import
     SpookTool,
 )
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.llm_tools import READ_ONLY
-from tests.xray_problems_house import ProblemsHouse
+from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.llm_tools.base import READ_ONLY
+from tests.xray.xray_problems_house import ProblemsHouse
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

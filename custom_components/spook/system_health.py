@@ -8,9 +8,9 @@ from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.loader import async_get_loaded_integration
 
+from .base.integration_linking import sub_integration_links
 from .const import DOMAIN
 from .ectoplasms.spook.repair_issues import active_issues, is_ignored
-from .integration_linking import sub_integration_links
 
 if TYPE_CHECKING:
     from homeassistant.components import system_health

@@ -1,4 +1,4 @@
-"""Keep `tests/xray_connections_cases.json`: what X-ray's Connections answer.
+"""Keep `tests/xray/connections/xray_connections_cases.json`: what X-ray's Connections answer.
 
 Every case is an overview and a links answer, a scope (the whole home, a
 floor or a room), and what `spook/xray/connections` answers for it. The
@@ -34,7 +34,7 @@ import sys
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-CASES = ROOT / "tests" / "xray_connections_cases.json"
+CASES = ROOT / "tests" / "xray" / "connections" / "xray_connections_cases.json"
 
 
 def _key(value: Any) -> str:
@@ -104,9 +104,7 @@ def _answer(cases: dict[str, Any], *, again: bool = False) -> None:
     """Have the backend answer every case not answered yet, and save them."""
     sys.path.insert(0, str(ROOT))
     # The tests are not a package on the path until the line above.
-    from tests.xray_connections_cases import (  # noqa: PLC0415 # pylint: disable=import-outside-toplevel
-        answer_case,
-    )
+    from tests.xray.connections.xray_connections_cases import answer_case  # noqa: PLC0415 # pylint: disable=import-outside-toplevel
 
     for case in cases["cases"].values():
         if again or "answer" not in case:

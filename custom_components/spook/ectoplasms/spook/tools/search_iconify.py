@@ -9,9 +9,9 @@ import probatio
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import DOMAIN
-from ....iconify import IconifyError, async_get_sets
-from ....iconify_words import async_search_with_words
-from ....llm_tools import AbstractSpookTool, error
+from ....icons.iconify import IconifyError, async_get_sets
+from ....icons.iconify_words import async_search_with_words
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

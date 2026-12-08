@@ -15,7 +15,7 @@ from homeassistant.components import frontend
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.sidebar_shortcuts import (
+from custom_components.spook.frontend.sidebar_shortcuts import (
     COMPONENT_NAME,
     async_get_sidebar_shortcuts,
 )

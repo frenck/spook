@@ -23,7 +23,7 @@ from custom_components.spook.ectoplasms.input_select.services import (
     remove_options,
     update,
 )
-from custom_components.spook.helper_collections import (
+from custom_components.spook.ui_helpers.managing import (
     async_get_storage_collection,
     with_changes,
 )

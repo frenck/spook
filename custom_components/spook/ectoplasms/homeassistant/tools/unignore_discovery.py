@@ -11,10 +11,10 @@ from homeassistant.config_entries import SOURCE_IGNORE, UnknownEntry
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....config_entry_tools import find_entry, unknown_entry
-from ....helper_writing import writing
-from ....llm_tools import AbstractSpookTool, error
-from ....registry_removing import async_remove_entry
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.config_entries import find_entry, unknown_entry
+from ....ui_helpers.writing import writing
+from ....usage.registry_removing import async_remove_entry
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

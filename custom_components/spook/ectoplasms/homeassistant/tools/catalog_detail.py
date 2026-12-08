@@ -10,18 +10,18 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....catalog_detail import async_example, async_selector_labels, detail
-from ....catalog_search import KINDS
-from ....catalog_search_words import ACTION, HELPER
 from ....const import LOGGER
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....search.catalog_detail import async_example, async_selector_labels, detail
+from ....search.catalog_search import KINDS
+from ....search.catalog_search_words import ACTION, HELPER
 from .search_catalog import async_catalog_search
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
-    from ....catalog_search import CatalogIndex, CatalogItem
+    from ....search.catalog_search import CatalogIndex, CatalogItem
 
 # Enough to see the right one among them, not a second search.
 _CLOSEST = 5

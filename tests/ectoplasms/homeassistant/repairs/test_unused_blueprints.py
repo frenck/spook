@@ -25,7 +25,10 @@ from custom_components.spook.repairs import (
     UnusedBlueprintFixFlow,
     async_create_fix_flow,
 )
-from custom_components.spook.settings import TIDINESS_GRACE_DAYS, async_get_settings
+from custom_components.spook.base.settings import (
+    TIDINESS_GRACE_DAYS,
+    async_get_settings,
+)
 from tests.repair_helpers import wire_fix_flow
 
 from tests.repair_helpers import (

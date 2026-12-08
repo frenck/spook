@@ -9,7 +9,7 @@ from homeassistant.components.marketplace.const import DOMAIN as MARKETPLACE_DOM
 from homeassistant.components.marketplace.enums import RepositoryCategory
 from homeassistant.helpers import translation
 
-from custom_components.spook.llm_tools import MAX_LIMIT
+from custom_components.spook.llm_tools.base import MAX_LIMIT
 import probatio
 import pytest
 from tests.ectoplasms.marketplace.conftest import offered

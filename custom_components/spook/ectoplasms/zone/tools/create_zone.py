@@ -12,9 +12,9 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....helper_collections import async_get_storage_collection
-from ....llm_tools import AbstractSpookTool, error
-from ....zone_tools import LATITUDE, LONGITUDE, RADIUS, row, same_name, writing
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.zones import LATITUDE, LONGITUDE, RADIUS, row, same_name, writing
+from ....ui_helpers.managing import async_get_storage_collection
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

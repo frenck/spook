@@ -14,7 +14,7 @@ from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import LLMContext, ToolInput
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.ectoplasms.mqtt.tools import mqtt_listen
 from custom_components.spook.ectoplasms.mqtt.tools.mqtt_listen import SpookTool
 import pytest

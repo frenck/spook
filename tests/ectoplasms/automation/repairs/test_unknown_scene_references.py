@@ -20,7 +20,8 @@ from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import callback
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import configuration_cache, entity_filtering
+from custom_components.spook.base import configuration_cache
+from custom_components.spook.references import entity_filtering
 from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_references import (
     SpookRepair,
 )

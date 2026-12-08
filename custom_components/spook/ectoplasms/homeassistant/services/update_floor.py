@@ -10,8 +10,8 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, floor_registry as fr
 
+from ....base.errors import floor_not_found
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....errors import floor_not_found
 from ....services import AbstractSpookAdminService
 from ..entity_registry_entries import clean_aliases
 

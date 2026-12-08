@@ -20,8 +20,8 @@ from homeassistant.helpers.trigger import (
 )
 
 from ....const import DOMAIN as SPOOK_DOMAIN, LOGGER
-from ....draft_checking import DraftError, draft_config
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....writing.draft_checking import DraftError, draft_config
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant

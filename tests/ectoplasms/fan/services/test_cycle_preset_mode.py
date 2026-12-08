@@ -14,7 +14,7 @@ from homeassistant.const import Platform
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 import pytest
 
-from tests.cycling_helpers import (
+from tests.controls.cycling_helpers import (
     CycleContract,
     Kind,
     Remembering,

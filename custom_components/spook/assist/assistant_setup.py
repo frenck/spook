@@ -15,7 +15,7 @@ from homeassistant.core import CoreState, callback
 from homeassistant.helpers import entity_registry as er, llm
 
 from ..const import LLM_API_ID
-from ..llm_api_selection import (
+from ..llm_tools.api_selection import (
     LLM_API_HOME_ASSISTANT,
     ApiSelection,
     api_selections,

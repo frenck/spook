@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 import probatio
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import offered

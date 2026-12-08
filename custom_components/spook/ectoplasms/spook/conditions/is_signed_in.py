@@ -15,7 +15,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.condition import Condition
 from homeassistant.util import dt as dt_util
 
-from ....sessions import (
+from ....system.sessions import (
     async_keep_users_at_hand,
     is_session,
     last_use,

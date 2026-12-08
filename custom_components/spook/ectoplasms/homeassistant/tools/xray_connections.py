@@ -10,10 +10,10 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....thing_tools import ThingNotFoundError, async_find_thing
-from ....xray_connections import GoneError, answer, async_read_connections
-from ....xray_tools import (
+from ....house.things import ThingNotFoundError, async_find_thing
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....xray.connections import GoneError, answer, async_read_connections
+from ....xray.tools import (
     LINK_PROBLEMS,
     MEASURED_DESCRIPTION,
     NETWORKS_DESCRIPTION,
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray import Model
+    from ....xray.model import Model
 
 BLUETOOTH_DOMAIN: Final = "bluetooth"
 

@@ -19,9 +19,8 @@ from homeassistant.loader import Integration, async_get_integrations
 from homeassistant.util import dt as dt_util
 
 from ....assist.tools import ASSIST, exposed_entities, is_exposed
-from ....config_entry_tools import async_flow_title, is_discovery
-from ....core_compat import async_is_child_device
-from ....llm_tools import (
+from ....base.core_compat import async_is_child_device
+from ....llm_tools.base import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     READ_ONLY,
@@ -29,9 +28,10 @@ from ....llm_tools import (
     conversation_language,
     error,
 )
-from ....xray import async_get_xray
-from ....xray_tools import not_read_says
-from ....xray_usage import async_get_xray_usage, async_impact, async_not_read
+from ....llm_tools.config_entries import async_flow_title, is_discovery
+from ....xray.model import async_get_xray
+from ....xray.tools import not_read_says
+from ....xray.usage import async_get_xray_usage, async_impact, async_not_read
 from .organizing_audit import LEFT_OUT_WHY, House
 
 if TYPE_CHECKING:
@@ -42,8 +42,8 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray import Model
-    from ....xray_usage import Usages
+    from ....xray.model import Model
+    from ....xray.usage import Usages
 
 _DEFAULT_DAYS: Final = 7
 _MAX_DAYS: Final = 365

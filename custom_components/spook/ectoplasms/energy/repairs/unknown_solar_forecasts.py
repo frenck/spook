@@ -7,7 +7,7 @@ from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from ....const import LOGGER
-from ....energy_preferences import (
+from ....energy_dashboard.preferences import (
     SIGNAL_ENERGY_SETTINGS_SAVED,
     async_follow_energy_settings,
     async_unknown_solar_forecasts,

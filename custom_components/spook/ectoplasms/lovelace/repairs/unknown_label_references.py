@@ -7,12 +7,12 @@ from typing import Any, override
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.helpers import label_registry as lr
 
-from ....dashboard_extraction import (
+from ....dashboards.extraction import (
     extract_markdown_labels_from_dashboard_node,
     extract_targeted_labels_from_dashboard_node,
     views_and_strategy,
 )
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_filter_known_label_ids,
     async_get_all_label_ids,
     async_template_labels_not_found,

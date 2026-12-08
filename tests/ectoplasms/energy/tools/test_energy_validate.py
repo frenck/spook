@@ -15,7 +15,7 @@ from homeassistant.components.energy.validate import (
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import energy_findings
+from custom_components.spook.energy_dashboard import findings as energy_findings
 from custom_components.spook.ectoplasms.energy.tools import energy_validate
 import pytest
 from tests.ectoplasms.energy.tools.conftest import (

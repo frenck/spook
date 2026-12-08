@@ -9,8 +9,8 @@ import voluptuous as vol
 from homeassistant.components.automation import DOMAIN, BaseAutomationEntity
 from homeassistant.const import STATE_OFF
 
+from ....controls.timed_states import a_stretch_of_time, async_get_timed_states
 from ....services import AbstractSpookEntityComponentService
-from ....timed_states import a_stretch_of_time, async_get_timed_states
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

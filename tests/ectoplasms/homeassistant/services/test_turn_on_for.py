@@ -19,7 +19,7 @@ from pytest_homeassistant.common import async_mock_service, mock_restore_cache
 import pytest
 import voluptuous as vol
 
-from custom_components.spook.timed_states import STORAGE_KEY
+from custom_components.spook.controls.timed_states import STORAGE_KEY
 
 from .conftest import (
     BULB,

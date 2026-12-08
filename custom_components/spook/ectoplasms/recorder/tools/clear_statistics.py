@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.recorder import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
-from ....statistics_fixing import (
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....recorder_database.statistics_fixing import (
     NOT_WHAT_WAS_SHOWN,
     async_clear,
     async_look_in_time,
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
-    from ....statistics_fixing import StatisticsLook
+    from ....recorder_database.statistics_fixing import StatisticsLook
 
 
 def _after_clearing(look: StatisticsLook) -> str:

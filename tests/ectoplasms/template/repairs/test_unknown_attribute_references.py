@@ -20,7 +20,7 @@ from pytest_homeassistant.components.recorder.common import (
 
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import attribute_checking
+from custom_components.spook.references import attribute_checking
 from custom_components.spook.ectoplasms.template.repairs import (
     unknown_attribute_references,
 )

@@ -11,13 +11,13 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....services import AbstractSpookAdminService
-from ....sidebar_items import (
+from ....frontend.sidebar_items import (
     FIELDS,
     SidebarItemError,
     async_check_sidebar_item_changes,
     async_set_sidebar_item_changes,
 )
+from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

@@ -13,7 +13,7 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 
-from ....errors import floor_not_found
+from ....base.errors import floor_not_found
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

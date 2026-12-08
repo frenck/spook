@@ -12,13 +12,13 @@ from homeassistant.const import (
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
-from ....entity_filtering import async_get_all_entity_ids
-from ....helper_sources import (
+from ....references.entity_filtering import async_get_all_entity_ids
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
+from ....ui_helpers.sources import (
     async_unknown_yaml_helper_sources,
     async_yaml_helpers,
     yaml_helper_sources,
 )
-from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

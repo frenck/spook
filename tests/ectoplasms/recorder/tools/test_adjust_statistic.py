@@ -25,8 +25,8 @@ from homeassistant.components.recorder.tasks import AdjustStatisticsTask, Record
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm_tools
-from custom_components.spook.recorder_questions import RecorderDidNotAnswer
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
 from custom_components.spook.ectoplasms.recorder.tools import adjust_statistic
 from custom_components.spook.ectoplasms.recorder.tools.adjust_statistic import (
     _STILL_LANDING,

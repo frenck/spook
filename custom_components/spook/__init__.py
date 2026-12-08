@@ -17,63 +17,68 @@ from homeassistant.core import (
 )
 from homeassistant.helpers import issue_registry as ir
 
-from .automation_runs import async_setup_automation_runs
-from .browser_tab import async_remove_browser_tab_icons, async_setup_browser_tab
-from .const import DOMAIN, LOGGER, PLATFORMS
-from .core_compat import async_clear_custom_components_cache
-from .dashboard_bundle import async_setup_dashboard_bundle
-from .device_availability import (
-    async_remove_device_availability,
-    async_setup_device_availability,
+from .base.core_compat import async_clear_custom_components_cache
+from .base.integration_linking import link_sub_integrations, unlink_sub_integrations
+from .base.listeners import async_listen_once_tracked
+from .base.settings import (
+    async_remove_settings,
+    async_setup_forgetting_removed_devices,
+    async_setup_settings,
 )
+from .base.setup_helpers import async_forward_setup_entry
+from .base.websocket import async_setup_websocket_commands
+from .const import DOMAIN, LOGGER, PLATFORMS
+from .controls.timed_states import async_setup_timed_states
 from .discovery import async_setup_discovery
-from .dismissals import async_remove_dismissals, async_setup_dismissals
 from .ectoplasms.light.fading import async_setup_light_fades
 from .ectoplasms.lovelace.dashboards import (
     async_setup_forgetting_changed_dashboards,
 )
 from .ectoplasms.media_player.fading import async_setup_volume_fades
 from .ectoplasms.scene.snapshots import async_setup_scene_snapshots
-from .entity_filtering import async_setup_all_entity_ids_cache_invalidation
-from .entity_renames import async_remove_entity_renames, async_setup_entity_renames
-from .exclusions import async_setup_exclusions
+from .frontend.browser_tab import (
+    async_remove_browser_tab_icons,
+    async_setup_browser_tab,
+)
+from .frontend.dashboard_bundle import async_setup_dashboard_bundle
+from .frontend.panel import async_setup_panel
+from .frontend.sidebar_shortcuts import (
+    async_remove_sidebar_shortcuts,
+    async_setup_sidebar_shortcuts,
+)
+from .frontend.star_ask import async_remove_star_ask, async_setup_star_ask
+from .frontend.static_files import async_setup_static_files
 from .happiness.gathering import async_setup_happiness
 from .happiness.lasts import async_remove_lasts
 from .happiness.timeline import async_remove_timeline
-from .integration_linking import link_sub_integrations, unlink_sub_integrations
-from .issue_ignoring import (
-    async_catch_up_repair_snoozes,
-    async_setup_repair_snoozes,
+from .icons.local_icons import async_setup_local_icons
+from .issues.dismissals import async_remove_dismissals, async_setup_dismissals
+from .issues.exclusions import async_setup_exclusions
+from .issues.ignoring import async_catch_up_repair_snoozes, async_setup_repair_snoozes
+from .llm_tools.api import async_setup_llm_api
+from .recorder_database.statistics_sources import (
+    async_setup_abandoned_statistics_watching,
 )
-from .listeners import async_listen_once_tracked
-from .llm_api import async_setup_llm_api
-from .local_icons import async_setup_local_icons
-from .panel import async_setup_panel
+from .references.entity_filtering import async_setup_all_entity_ids_cache_invalidation
+from .references.entity_renames import (
+    async_remove_entity_renames,
+    async_setup_entity_renames,
+)
 from .repairs import SpookRepairManager
-from .run_history import async_setup_run_history
-from .scheduled_runs import (
+from .runs.automation_runs import async_setup_automation_runs
+from .runs.history import async_setup_run_history
+from .runs.scheduled_runs import (
     async_catch_up_scheduled_runs,
     async_setup_scheduled_runs,
 )
 from .services import SpookServiceManager
-from .settings import (
-    async_remove_settings,
-    async_setup_forgetting_removed_devices,
-    async_setup_settings,
-)
-from .setup_helpers import async_forward_setup_entry
-from .sidebar_shortcuts import (
-    async_remove_sidebar_shortcuts,
-    async_setup_sidebar_shortcuts,
-)
-from .star_ask import async_remove_star_ask, async_setup_star_ask
-from .static_files import async_setup_static_files
-from .statistics_sources import async_setup_abandoned_statistics_watching
 from .themes import async_setup_themes
-from .timed_states import async_setup_timed_states
-from .websocket import async_setup_websocket_commands
-from .xray_links import async_setup_xray_links
-from .xray_unreachable import (
+from .xray.device_availability import (
+    async_remove_device_availability,
+    async_setup_device_availability,
+)
+from .xray.links import async_setup_xray_links
+from .xray.unreachable import (
     async_remove_xray_unreachable,
     async_setup_xray_unreachable,
 )

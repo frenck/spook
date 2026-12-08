@@ -14,7 +14,11 @@ from homeassistant.const import UnitOfPressure, UnitOfSpeed, UnitOfTemperature
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 
 from custom_components.spook.ectoplasms.weather.services import set_units
-from tests.entity_settings_helpers import async_call, async_set_up_entities, options
+from tests.controls.entity_settings_helpers import (
+    async_call,
+    async_set_up_entities,
+    options,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State

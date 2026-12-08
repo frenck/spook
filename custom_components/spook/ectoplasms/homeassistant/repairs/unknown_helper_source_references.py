@@ -5,13 +5,13 @@ from __future__ import annotations
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
 
-from ....entity_filtering import async_get_all_entity_ids
-from ....helper_sources import (
+from ....references.entity_filtering import async_get_all_entity_ids
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
+from ....ui_helpers.sources import (
     SOURCE_OPTION_KEYS,
     async_helper_sources,
     async_unknown_helper_sources,
 )
-from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 
 class SpookRepair(AbstractSpookRepair):

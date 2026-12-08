@@ -8,15 +8,15 @@ from homeassistant.core import callback, valid_entity_id
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from ..const import DOMAIN
-from ..entity_renames import async_get_entity_renames
-from ..exclusions import async_get_issue_owners
-from ..removal_evidence import async_deleted_entry, is_registry_id_shaped
+from ..issues.exclusions import async_get_issue_owners
+from ..references.entity_renames import async_get_entity_renames
+from ..references.removal_evidence import async_deleted_entry, is_registry_id_shaped
 from .catalogue import CHECKS
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from ..exclusions import IssueOwner
+    from ..issues.exclusions import IssueOwner
 
 # Spook's own rules that count, in the order of the catalogue. A noticed
 # rule costs nothing, so it has no place in what a thing costs.

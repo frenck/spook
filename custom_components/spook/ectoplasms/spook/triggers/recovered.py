@@ -22,7 +22,7 @@ from homeassistant.helpers.target import TargetEntityChangeTracker, TargetSelect
 from homeassistant.helpers.trigger import Trigger
 from homeassistant.util import dt as dt_util
 
-from ....target_watching import watchable_target
+from ....controls.target_watching import watchable_target
 
 if TYPE_CHECKING:
     from collections.abc import Callable

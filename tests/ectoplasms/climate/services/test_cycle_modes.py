@@ -19,7 +19,7 @@ from homeassistant.setup import async_setup_component
 import pytest
 import voluptuous as vol
 
-from tests.thermostat_helpers import (
+from tests.controls.thermostat_helpers import (
     BEDROOM,
     LIVING_ROOM,
     Thermostat,

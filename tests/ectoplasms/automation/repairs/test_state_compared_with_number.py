@@ -13,7 +13,7 @@ import pytest
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import draft_checking
+from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.automation.repairs.state_compared_with_number import (
     SpookRepair,
 )

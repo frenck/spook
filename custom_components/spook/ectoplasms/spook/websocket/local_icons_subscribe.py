@@ -8,15 +8,15 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.util.hass_dict import HassKey
 
+from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 from ....const import DOMAIN
-from ....local_icons import (
+from ....icons.local_icons import (
     DATA_LOCAL_ICONS,
     LocalIcons,
     async_follow_local_icons,
     async_get_local_icons,
     describe_local_icon,
 )
-from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
     import asyncio

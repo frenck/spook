@@ -9,7 +9,7 @@ from homeassistant.components.remote import (
     RemoteEntityFeature,
 )
 
-from ...cycling import AbstractCycleService, Setting
+from ...controls.cycling import AbstractCycleService, Setting
 
 # Home Assistant has no action of its own to pick an activity: choosing one
 # is `remote.turn_on` with an `activity`, which hands it to the remote's

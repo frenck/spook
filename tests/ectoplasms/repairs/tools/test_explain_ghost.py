@@ -18,10 +18,10 @@ from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.repairs.tools import explain_ghost
-from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
 import pytest
 
 if TYPE_CHECKING:
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
-    from custom_components.spook.exclusions import ExcludedKind
+    from custom_components.spook.issues.exclusions import ExcludedKind
 
 pytestmark = pytest.mark.usefixtures("spook_translations")
 

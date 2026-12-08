@@ -21,7 +21,8 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import configuration_cache, reference_extraction
+from custom_components.spook.base import configuration_cache
+from custom_components.spook.references import extraction as reference_extraction
 from custom_components.spook.ectoplasms.template import repairs
 from custom_components.spook.ectoplasms.template.configuration import (
     EVENT_TEMPLATE_RELOADED,

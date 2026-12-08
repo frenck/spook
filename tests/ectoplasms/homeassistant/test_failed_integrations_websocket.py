@@ -38,12 +38,12 @@ from custom_components.spook.happiness.lasts import (
     STORAGE_VERSION,
 )
 from custom_components.spook.repairs import RepairSetupState
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     FAILED_INTEGRATIONS_AFTER_MINUTES,
     async_get_settings,
 )
 
-from ...happiness_helpers import pass_time
+from ...happiness.happiness_helpers import pass_time
 
 from ...flaky_integration import mock_flaky_integration
 

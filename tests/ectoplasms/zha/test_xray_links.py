@@ -1,6 +1,6 @@
 """Tests for X-ray's Zigbee links, read from Home Assistant's own ZHA.
 
-The stand-in in `tests/xray_zigbee.py` covers the reader in depth. This
+The stand-in in `tests/xray/links/xray_zigbee.py` covers the reader in depth. This
 one checks the boundary itself: ZHA set up for real, over a made-up radio,
 and the reader finding what it needs where ZHA keeps it.
 """
@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from custom_components.spook.xray_links import XrayLinks
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links import XrayLinks
+from custom_components.spook.xray.links.link import (
     KNOWN_CHILD,
     KNOWN_HEARING,
     KNOWN_ROUTE_TABLE,

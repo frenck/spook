@@ -15,15 +15,15 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import Integration, async_get_integrations
 
 from ....const import DOMAIN
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_drop_existing_action_names,
     async_get_all_entity_ids,
     async_is_gone_on_record,
     async_is_ignored_entity_id,
 )
-from ....entity_suggestions import async_describe_unknown_entities
-from ....helper_sources import SOURCE_OPTION_KEYS
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
+from ....ui_helpers.sources import SOURCE_OPTION_KEYS
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

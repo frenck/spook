@@ -10,7 +10,7 @@ from homeassistant.components.weather import DOMAIN, VALID_UNITS
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers import config_validation as cv
 
-from ....entity_settings import (
+from ....controls.entity_settings import (
     AbstractSpookEntitySettingService,
     Changes,
     weather_unit_not_valid,

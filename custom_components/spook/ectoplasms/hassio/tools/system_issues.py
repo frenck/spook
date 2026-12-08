@@ -8,9 +8,9 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....app_tools import AbstractSpookAppTool
-from ....llm_tools import READ_ONLY
-from ....resolution_tools import (
+from ....llm_tools.base import READ_ONLY
+from ....system.apps import AbstractSpookAppTool
+from ....system.resolution import (
     UNHEALTHY,
     UNSUPPORTED,
     async_resolution,

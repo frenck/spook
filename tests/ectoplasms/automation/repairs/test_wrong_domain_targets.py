@@ -17,10 +17,10 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.service import async_set_service_schema
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.action_extraction import (
+from custom_components.spook.references.action_extraction import (
     async_get_entity_action_domains,
 )
-from custom_components.spook.draft_checking import async_check_draft
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.automation.repairs.wrong_domain_targets import (
     SpookRepair as AutomationSpookRepair,
 )
@@ -592,7 +592,7 @@ async def test_an_issue_stays_when_the_actions_cannot_be_read(
         raise ModuleNotFoundError(message)
 
     monkeypatch.setattr(
-        "custom_components.spook.action_extraction.async_get_all_descriptions",
+        "custom_components.spook.references.action_extraction.async_get_all_descriptions",
         _broken,
     )
     await repair._async_inspect_with_cleanup()

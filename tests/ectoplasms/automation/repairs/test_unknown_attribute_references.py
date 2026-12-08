@@ -16,7 +16,7 @@ from homeassistant.const import STATE_OFF
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import attribute_checking
+from custom_components.spook.references import attribute_checking
 from custom_components.spook.ectoplasms.automation.repairs.unknown_attribute_references import (
     SpookRepair,
 )

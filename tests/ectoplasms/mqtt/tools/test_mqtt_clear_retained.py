@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import Context
 from homeassistant.helpers.llm import LLMContext, ToolInput
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.ectoplasms.mqtt.tools.mqtt_clear_retained import (
     SpookTool,
 )

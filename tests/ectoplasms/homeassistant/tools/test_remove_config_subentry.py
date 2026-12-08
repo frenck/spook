@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigSubentryData, UnknownEntry
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.registry_removing import NOT_WHAT_WAS_SHOWN
+from custom_components.spook.usage.registry_removing import NOT_WHAT_WAS_SHOWN
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 

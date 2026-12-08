@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.repairs import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....issue_tools import IssueStrings, async_ghosts, kind, summary
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....issues.tools import IssueStrings, async_ghosts, kind, summary
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

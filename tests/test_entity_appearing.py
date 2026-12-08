@@ -18,7 +18,7 @@ import pytest
 
 from homeassistant.helpers import area_registry as ar, issue_registry as ir
 
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_setup_all_entity_ids_cache_invalidation,
 )
 

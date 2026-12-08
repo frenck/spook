@@ -15,9 +15,8 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....people_tools import person_of_user
-from ....services import AbstractSpookService
-from ....timeline_tools import (
+from ....llm_tools.people import person_of_user
+from ....runs.timeline import (
     LEFT_OUT_BY_RECORDER,
     LEFT_OUT_MEASURED,
     TimelineError,
@@ -26,6 +25,7 @@ from ....timeline_tools import (
     logbook_can_answer,
     logbook_leaves_out,
 )
+from ....services import AbstractSpookService
 
 if TYPE_CHECKING:
     from datetime import datetime

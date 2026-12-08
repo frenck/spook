@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 from ..networks import THREAD_DOMAIN, async_store, network_summary, preferred_entry
 
 if TYPE_CHECKING:

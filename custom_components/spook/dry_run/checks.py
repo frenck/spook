@@ -15,7 +15,7 @@ import probatio
 
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
 
-from ..trace_errors import safe_error_message
+from ..runs.trace_errors import safe_error_message
 from .reading import NotKnown
 from .walk import StepError
 

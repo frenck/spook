@@ -26,8 +26,8 @@ from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from ...house_diagnostics import text_without_secrets
-from ...llm_tools import async_on_put_away
+from ...house.integration_diagnostics import text_without_secrets
+from ...llm_tools.base import async_on_put_away
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant

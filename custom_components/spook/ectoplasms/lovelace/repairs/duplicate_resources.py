@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ....dashboard_resources import describe, find_duplicates, shown_name
+from ....dashboards.resources import describe, find_duplicates, shown_name
 from ..resource_repairs import AbstractSpookDashboardResourcesRepair
 
 

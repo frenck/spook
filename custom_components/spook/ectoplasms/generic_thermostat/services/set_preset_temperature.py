@@ -13,7 +13,7 @@ from homeassistant.components.generic_thermostat.const import (
 from homeassistant.const import ATTR_TEMPERATURE, CONF_ENTITY_ID
 from homeassistant.helpers import config_validation as cv
 
-from ....helper_options import AbstractSpookHelperOptionsService
+from ....ui_helpers.options import AbstractSpookHelperOptionsService
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

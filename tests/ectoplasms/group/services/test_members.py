@@ -19,7 +19,7 @@ from custom_components.spook.ectoplasms.group.services import (
     remove_members,
     set_members,
 )
-from custom_components.spook.group_members import domains_a_group_holds
+from custom_components.spook.usage.group_members import domains_a_group_holds
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

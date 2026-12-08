@@ -6,10 +6,13 @@ from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core_config import DATA_CUSTOMIZE
 from homeassistant.helpers import entity_registry as er
 
+from ....base.customize_reloads import async_follow_customize_reloads
 from ....const import LOGGER
-from ....customize_reloads import async_follow_customize_reloads
-from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
-from ....entity_suggestions import async_describe_unknown_entities
+from ....references.entity_filtering import (
+    async_filter_known_entity_ids,
+    async_get_all_entity_ids,
+)
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 

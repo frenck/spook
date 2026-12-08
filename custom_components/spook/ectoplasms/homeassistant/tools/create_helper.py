@@ -14,8 +14,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
-from ....helper_flows import FlowFinished, async_walk_flow
-from ....helper_writing import (
+from ....llm_tools.base import AbstractSpookTool, error
+from ....ui_helpers.flows import FlowFinished, async_walk_flow
+from ....ui_helpers.writing import (
     CONFIG_ENTRY,
     UI,
     UI_HELPER_DOMAINS,
@@ -23,7 +24,6 @@ from ....helper_writing import (
     caller,
     writing,
 )
-from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

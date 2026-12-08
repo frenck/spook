@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.components.zone import DOMAIN, ENTITY_ID_HOME
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....zone_tools import row
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.zones import row
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

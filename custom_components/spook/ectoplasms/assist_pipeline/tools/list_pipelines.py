@@ -14,7 +14,7 @@ from ....assist.tools import (
     pipelines,
     preferred_pipeline_id,
 )
-from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

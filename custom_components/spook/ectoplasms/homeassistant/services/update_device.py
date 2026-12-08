@@ -14,9 +14,9 @@ from homeassistant.helpers import (
     device_registry as dr,
 )
 
+from ....base.core_compat import async_update_any_device
+from ....base.errors import area_not_found, device_not_found
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....core_compat import async_update_any_device
-from ....errors import area_not_found, device_not_found
 from ....services import AbstractSpookAdminService
 from ..device import (
     async_disable_device_and_parent_if_needed,

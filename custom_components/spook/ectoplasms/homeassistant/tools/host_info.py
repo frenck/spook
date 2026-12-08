@@ -13,19 +13,19 @@ from homeassistant.const import __version__
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
-from ....host_tools import (
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....system.host import (
     WITHOUT_SUPERVISOR,
     async_network_adapters,
     async_serial_ports,
     read_machine,
     uptime,
 )
-from ....llm_tools import READ_ONLY, AbstractSpookTool
 
 # The Supervisor's client library is only there on a system with the
 # Supervisor. Without it, the tool still tells what the kernel knows.
 try:
-    from ....host_supervisor import async_supervisor_sections
+    from ....system.host_supervisor import async_supervisor_sections
 except ImportError:
     async_supervisor_sections = None
 

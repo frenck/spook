@@ -8,7 +8,7 @@ from uuid import UUID
 
 from aiohasupervisor import SupervisorError
 
-from custom_components.spook.resolution_tools import FIXES
+from custom_components.spook.system.resolution import FIXES
 import pytest
 from tests.ectoplasms.hassio.conftest import issue, suggestion
 

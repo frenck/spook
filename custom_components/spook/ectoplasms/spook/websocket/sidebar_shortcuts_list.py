@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
-from ....sidebar_shortcuts import async_describe_sidebar_shortcuts
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....frontend.sidebar_shortcuts import async_describe_sidebar_shortcuts
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

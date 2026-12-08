@@ -10,7 +10,7 @@ import voluptuous as vol
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import DOMAIN
-from ....icon_composing import (
+from ....icons.composing import (
     ANGLES,
     BADGE_NAMES,
     COMBINE_HOW,
@@ -21,10 +21,10 @@ from ....icon_composing import (
     IconComposingError,
     async_save_composed,
 )
-from ....icon_uploads import async_name_taken
-from ....llm_tools import AbstractSpookTool, error
-from ....local_icon_writing import LocalIconWriteError
-from ....local_icons import is_icon_name, tidy_keywords
+from ....icons.local_icon_writing import LocalIconWriteError
+from ....icons.local_icons import is_icon_name, tidy_keywords
+from ....icons.uploads import async_name_taken
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

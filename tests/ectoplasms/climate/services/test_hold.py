@@ -32,7 +32,7 @@ from tests.ectoplasms.homeassistant.services.conftest import (
     async_set_up_lights,
     register,
 )
-from tests.thermostat_helpers import (
+from tests.controls.thermostat_helpers import (
     BEDROOM,
     LIVING_ROOM,
     Thermostat,

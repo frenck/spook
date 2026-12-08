@@ -20,8 +20,8 @@ from homeassistant.helpers.llm import ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm_tools
-from custom_components.spook.home_search import DATA_HOME_SEARCH, HomeIndex
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.search.home_search import DATA_HOME_SEARCH, HomeIndex
 import pytest
 
 from .conftest import llm_context
@@ -793,7 +793,7 @@ async def test_built_again_once_the_changes_stop(
     area_registry = ar.async_get(hass)
 
     with patch(
-        "custom_components.spook.home_search.HomeIndex", wraps=HomeIndex
+        "custom_components.spook.search.home_search.HomeIndex", wraps=HomeIndex
     ) as builds:
         area_registry.async_create("Pantry")
         await hass.async_block_till_done()

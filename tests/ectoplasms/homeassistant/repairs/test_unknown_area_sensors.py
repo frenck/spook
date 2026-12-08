@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_setup_all_entity_ids_cache_invalidation,
 )
 from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_area_sensors import (

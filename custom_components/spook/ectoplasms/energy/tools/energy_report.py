@@ -10,7 +10,7 @@ import probatio
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
-from ....energy_report import (
+from ....energy_dashboard.report import (
     PERIODS,
     Report,
     cost_sensors_of,
@@ -19,14 +19,14 @@ from ....energy_report import (
     period_bounds,
     read_statistics,
 )
-from ....energy_tools import ENERGY_DOMAIN, async_preferences
-from ....llm_tools import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....recorder_questions import (
+from ....energy_dashboard.tools import ENERGY_DOMAIN, async_preferences
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
 )
-from ....why_tools import as_time, time_argument
+from ....runs.why import as_time, time_argument
 
 if TYPE_CHECKING:
     from datetime import datetime

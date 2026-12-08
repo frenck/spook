@@ -9,8 +9,8 @@ import voluptuous as vol
 from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv
 
-from ....backups import BACKUP_DOMAIN
 from ....services import AbstractSpookAdminService
+from ....system.backups import BACKUP_DOMAIN
 from ..managing import async_delete_backups, get_manager
 
 if TYPE_CHECKING:

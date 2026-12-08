@@ -11,11 +11,11 @@ from homeassistant.const import (
     EVENT_LOVELACE_UPDATED,
 )
 
-from ....configuration_cache import reading_dashboard
+from ....base.configuration_cache import reading_dashboard
 from ....const import LOGGER
-from ....icon_checking import async_require_mdi_icons, async_suggest
-from ....icon_usage import icons_in_views, view_path
-from ....local_icons import async_follow_local_icons
+from ....icons.checking import async_require_mdi_icons, async_suggest
+from ....icons.local_icons import async_follow_local_icons
+from ....icons.usage import icons_in_views, view_path
 from ....repairs import AbstractSpookRepair
 from ..dashboards import async_dashboard_configs, has_views
 

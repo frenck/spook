@@ -28,7 +28,7 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 
 from ....const import DOMAIN, LOGGER
 from ....services import AbstractSpookAdminService
-from ....updates import async_get_update_entity, features
+from ....system.updates import async_get_update_entity, features
 from ..targeting import async_update_entity_ids
 
 if TYPE_CHECKING:

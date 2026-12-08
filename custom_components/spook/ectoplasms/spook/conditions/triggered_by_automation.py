@@ -11,7 +11,7 @@ from homeassistant.const import CONF_OPTIONS
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.condition import Condition
 
-from ....automation_runs import async_get_automation_runs
+from ....runs.automation_runs import async_get_automation_runs
 from ..context import own_entity_id, source_contexts
 
 if TYPE_CHECKING:
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.condition import ConditionCheckParams, ConditionConfig
     from homeassistant.helpers.typing import ConfigType
 
-    from ....automation_runs import AutomationRuns
+    from ....runs.automation_runs import AutomationRuns
 
 CONF_AUTOMATION = "automation"
 

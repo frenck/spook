@@ -19,7 +19,7 @@ import type {
 /**
  * How well a device's last message arrived at Home Assistant. Not a route:
  * in a mesh, only the last hop. See `Signal` in
- * `custom_components/spook/xray_links/link.py`.
+ * `custom_components/spook/xray/links/link.py`.
  */
 export interface XraySignal {
   /** Null for a node Home Assistant has no device for. */

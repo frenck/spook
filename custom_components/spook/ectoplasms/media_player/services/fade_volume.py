@@ -17,9 +17,9 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....fading import AWAY
+from ....controls.fading import AWAY
+from ....controls.timed_states import a_stretch_of_time
 from ....services import AbstractSpookService
-from ....timed_states import a_stretch_of_time
 from ..fading import async_get_volume_fades, async_players_aimed_at, volume_of
 
 if TYPE_CHECKING:

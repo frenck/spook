@@ -11,8 +11,8 @@ from homeassistant.core import callback
 from homeassistant.helpers.target import TargetSelection
 from homeassistant.helpers.trigger import Trigger
 
-from ....target_watching import StateChangeWatcher, watchable_target
-from ....temperature_targets import (
+from ....controls.target_watching import StateChangeWatcher, watchable_target
+from ....controls.temperature_targets import (
     CONF_TOLERANCE,
     Reading,
     only_climate_and_water_heaters,

@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.marketplace.const import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
-from ....marketplace_tools import (
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
+from ....llm_tools.marketplace import (
     AbstractSpookMarketplaceTool,
     async_critical_warnings,
     removed_warnings,

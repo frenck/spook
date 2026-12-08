@@ -9,26 +9,26 @@ from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_STATE_CHANGED
 from homeassistant.core import Event, callback
 from homeassistant.helpers import entity_registry as er
 
-from ....action_extraction import (
+from ....base.configuration_cache import read_once
+from ....const import LOGGER
+from ....references.action_extraction import (
     async_extract_entities_from_helper_actions,
     extract_not_entity_ids_from_config,
 )
-from ....configuration_cache import read_once
-from ....const import LOGGER
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_filter_known_entity_ids,
     async_get_all_entity_ids,
     async_get_all_services,
     async_name_helper_in_the_registry,
 )
-from ....entity_suggestions import async_describe_unknown_entities
-from ....reference_extraction import (
+from ....references.entity_suggestions import async_describe_unknown_entities
+from ....references.extraction import (
     names_given_to_templates,
     without_disabled_steps,
     without_never_rendered,
 )
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
-from ....template_reading import async_entity_ids_in_configuration
+from ....templates.reading import async_entity_ids_in_configuration
 from ...automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
 )
@@ -45,7 +45,7 @@ from ..configuration import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from ....exclusions import ExcludedKind
+    from ....issues.exclusions import ExcludedKind
 
 
 class SpookRepair(AbstractSpookRepair):

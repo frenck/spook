@@ -43,8 +43,8 @@ from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.util.hass_dict import HassKey
 
+from ..base.settings import DISCOVERY, SIGNAL_SETTINGS_CHANGED, async_get_settings
 from ..const import DOMAIN, LOGGER
-from ..settings import DISCOVERY, SIGNAL_SETTINGS_CHANGED, async_get_settings
 from .entries import CatalogEntry, load_catalog
 from .guards import (
     async_candidates_to_offer,

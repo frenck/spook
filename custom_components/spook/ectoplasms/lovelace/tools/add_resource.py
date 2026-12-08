@@ -10,14 +10,14 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_resources import find_duplicates, group_key
-from ....llm_tools import AbstractSpookTool, error
-from ....resource_changes import (
+from ....dashboards.resource_changes import (
     RESOURCE_TYPES,
     changing_resources,
     why_not_a_resource_url,
 )
-from ....resource_usage import async_stored_resources
+from ....dashboards.resource_usage import async_stored_resources
+from ....dashboards.resources import find_duplicates, group_key
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -8,9 +8,9 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....backup_tools import AbstractSpookBackupTool, status
-from ....backups import BACKUP_DOMAIN, location_name, newest_first, row
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT
+from ....system.backup_tools import AbstractSpookBackupTool, status
+from ....system.backups import BACKUP_DOMAIN, location_name, newest_first, row
 
 if TYPE_CHECKING:
     from collections.abc import Collection

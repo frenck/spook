@@ -38,9 +38,9 @@ from homeassistant.helpers.translation import (
 from homeassistant.loader import async_get_integration
 from homeassistant.setup import ATTR_COMPONENT
 
+from .base.core_compat import load_service_descriptions
 from .const import DOMAIN, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
-from .core_compat import load_service_descriptions
-from .service_icons import async_inject_service_icons, async_remove_service_icons
+from .icons.service_icons import async_inject_service_icons, async_remove_service_icons
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable

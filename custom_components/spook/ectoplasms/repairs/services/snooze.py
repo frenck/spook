@@ -11,14 +11,14 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....issue_ignoring import (
+from ....controls.timed_states import a_stretch_of_time
+from ....issues.ignoring import (
     DATA_REPAIR_SNOOZES,
     IgnoreError,
     async_issue_to_ignore,
     snooze_end,
 )
 from ....services import AbstractSpookAdminService
-from ....timed_states import a_stretch_of_time
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

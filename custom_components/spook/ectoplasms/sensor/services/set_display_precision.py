@@ -10,7 +10,7 @@ from homeassistant.components.sensor import DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers import config_validation as cv
 
-from ....entity_settings import AbstractSpookEntitySettingService, Changes
+from ....controls.entity_settings import AbstractSpookEntitySettingService, Changes
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

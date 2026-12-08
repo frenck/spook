@@ -24,7 +24,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import registry_removing
+from custom_components.spook.usage import registry_removing
 
 if TYPE_CHECKING:
     import pytest

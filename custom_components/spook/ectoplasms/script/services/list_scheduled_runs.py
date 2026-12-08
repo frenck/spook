@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from homeassistant.components.script import DOMAIN
 from homeassistant.core import SupportsResponse
 
-from ....scheduled_runs import async_get_scheduled_runs
+from ....runs.scheduled_runs import async_get_scheduled_runs
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

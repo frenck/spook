@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Any
 import probatio
 import pytest
 
-from custom_components.spook import llm_tools
-from tests.todo_helpers import (
+from custom_components.spook.llm_tools import base as llm_tools
+from tests.ectoplasms.todo.todo_helpers import (
     TITLES_ONLY,
     FakeList,
     async_set_up_lists,

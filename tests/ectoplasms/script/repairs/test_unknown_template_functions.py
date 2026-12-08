@@ -12,7 +12,7 @@ from pytest_homeassistant.common import async_fire_time_changed
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import draft_checking
+from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.script.repairs.unknown_template_functions import (
     SpookRepair,
 )

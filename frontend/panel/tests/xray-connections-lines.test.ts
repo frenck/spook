@@ -1,7 +1,7 @@
 /**
  * Where the backbone runs on the whole home through the Connections lens:
  * never through the words on the picture. On every whole home of
- * `tests/xray_connections_cases.json`, laid out as wide as a phone's pane
+ * `tests/xray/connections/xray_connections_cases.json`, laid out as wide as a phone's pane
  * and as a desktop's, every line it draws keeps out of every box of words.
  */
 import { describe, expect, it } from "vitest";

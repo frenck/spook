@@ -12,8 +12,8 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.loader import Integration, async_get_integrations
 
-from ....house_tools import FAILED_STATES, async_failed_entry_row
-from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....house.tools import FAILED_STATES, async_failed_entry_row
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

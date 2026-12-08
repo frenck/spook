@@ -9,7 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....entity_renaming import (
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
+from ....ui_helpers.writing import caller
+from ....usage.entity_renaming import (
     PLACEHOLDERS,
     Plan,
     References,
@@ -22,9 +24,7 @@ from ....entity_renaming import (
     plan_from_rule,
     plan_token,
 )
-from ....helper_writing import caller
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
-from ....reference_fixing import more_than_listed
+from ....usage.reference_fixing import more_than_listed
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

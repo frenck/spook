@@ -1,7 +1,7 @@
 """Tests for X-ray's energy commands: what measures, today, and the tick.
 
-What they answer is tested in `tests/test_xray_energy.py` and
-`tests/test_xray_energy_today.py`: these hold what the commands add.
+What they answer is tested in `tests/xray/test_energy.py` and
+`tests/xray/test_energy_today.py`: these hold what the commands add.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from homeassistant.components import websocket_api
 import pytest
 
 from tests.bare_spook_helpers import bare_spook
-from tests.xray_energy_home import async_set_energy_settings, async_set_up_home
+from tests.xray.xray_energy_home import async_set_energy_settings, async_set_up_home
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory

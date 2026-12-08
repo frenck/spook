@@ -12,7 +12,7 @@ from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookAdminService
-from ....sessions import is_shown
+from ....system.sessions import is_shown
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import RefreshToken

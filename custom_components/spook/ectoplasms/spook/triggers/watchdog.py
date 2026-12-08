@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.trigger import Trigger
 
 from ....const import DOMAIN
-from ....trigger_nesting import async_attach_nested
+from ....controls.trigger_nesting import async_attach_nested
 
 if TYPE_CHECKING:
     from collections.abc import Callable

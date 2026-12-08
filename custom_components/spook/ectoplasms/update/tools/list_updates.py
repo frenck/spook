@@ -10,8 +10,8 @@ from homeassistant.components.update import DOMAIN
 from homeassistant.const import STATE_ON
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....update_tools import row
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....system.update_tools import row
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -30,8 +30,8 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from ...const import DOMAIN as SPOOK_DOMAIN
+from ...controls.targets import async_ensure_may_control
 from ...services import AbstractSpookBatchedEntityComponentService
-from ...targets import async_ensure_may_control
 from . import (
     ATTR_ITEMS,
     ATTR_SKIP_EXISTING,

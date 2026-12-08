@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.helpers.llm import ToolResult
 
 from ....const import DOMAIN
-from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....sidebar_items import async_describe_sidebar_items
-from ....sidebar_shortcuts import async_describe_sidebar_shortcuts
+from ....frontend.sidebar_items import async_describe_sidebar_items
+from ....frontend.sidebar_shortcuts import async_describe_sidebar_shortcuts
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
