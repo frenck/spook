@@ -20,7 +20,7 @@ const ITEMS: { kind: LookKind; spook: boolean; key: string }[] = [
 
 <template>
   <ul
-    class="xray-float flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-semibold text-(--xray-text)"
+    class="xray-float flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs font-semibold text-(--xray-text)"
     :aria-label="t('xray.look.legend.label')"
     data-xray-look-legend
   >

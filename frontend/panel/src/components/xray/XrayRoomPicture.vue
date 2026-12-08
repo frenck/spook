@@ -33,6 +33,7 @@ import type { RoomNames } from "../../xray-area-words";
 import XrayDeviceTile from "./XrayDeviceTile.vue";
 import XrayDoor from "./XrayDoor.vue";
 import XrayLenses from "./XrayLenses.vue";
+import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayRoomWhere from "./XrayRoomWhere.vue";
 
 const props = defineProps<{
@@ -146,6 +147,15 @@ const {
   handlers,
   onClickCapture,
 } = usePanZoom(box, size, { top: underTheBar, fit: restingView });
+
+/** What the zoom under the picture works on. */
+const zoomable = computed(() => ({
+  zoomIn,
+  zoomOut,
+  fit,
+  canZoomIn: canZoomIn.value,
+  canZoomOut: canZoomOut.value,
+}));
 
 /** What More to the right leads to: see `pastTheEdge`. */
 const right = computed(() =>
@@ -449,12 +459,13 @@ const place = (box: {
       </div>
     </div>
 
-    <div
+    <XrayPictureFrame
       class="xray-room-frame pointer-events-none flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:absolute lg:right-4 lg:bottom-4 lg:left-4 lg:flex-nowrap"
       data-xray-room-frame
-      @keydown="handlers.keydown"
-      @pointerup="handlers.pointerup"
-      @pointercancel="handlers.pointercancel"
+      :picture="zoomable"
+      :handlers="handlers"
+      controls="pointer-events-auto ms-auto flex items-center gap-2 lg:shrink-0 lg:flex-col lg:items-end"
+      zoom="lg:flex-col"
     >
       <!-- A lens with marks of its own brings its own legend. -->
       <slot name="legend">
@@ -497,12 +508,7 @@ const place = (box: {
         </ul>
       </slot>
 
-      <div
-        class="pointer-events-auto ms-auto flex items-center gap-2 lg:shrink-0 lg:flex-col lg:items-end"
-        data-xray-room-controls
-        @pointerdown.stop
-        @wheel.stop
-      >
+      <template #beside>
         <UButton
           v-if="right.length > 0"
           class="xray-float"
@@ -514,33 +520,7 @@ const place = (box: {
         >
           {{ t("xray.room.more_right", { count: right.length }) }}
         </UButton>
-        <!-- A row beside More to the right under lg, a column from it. -->
-        <div class="xray-float flex p-1 lg:flex-col">
-          <UButton
-            icon="i-mdi-plus"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.zoom_in')"
-            :disabled="!canZoomIn"
-            @click="zoomIn"
-          />
-          <UButton
-            icon="i-mdi-minus"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.zoom_out')"
-            :disabled="!canZoomOut"
-            @click="zoomOut"
-          />
-          <UButton
-            icon="i-mdi-fit-to-screen-outline"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('xray.picture.fit')"
-            @click="fit"
-          />
-        </div>
-      </div>
-    </div>
+      </template>
+    </XrayPictureFrame>
   </div>
 </template>

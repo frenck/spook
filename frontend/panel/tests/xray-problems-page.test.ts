@@ -5,6 +5,11 @@ import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import {
+  expectCompactLegend,
+  expectKeysFromTheFrame,
+  expectPanEndsOverTheFrame,
+} from "./xray-frame-checks";
+import {
   homeAssistant,
   mountPanel,
   problemsAnswer,
@@ -329,6 +334,27 @@ describe("the whole home through Problems", () => {
       "xray.look.tile.all_fine",
     );
     expect(tile(wrapper, "hallway").attributes("data-fine")).toBeDefined();
+  });
+
+  it("passes the keyboard and a pan let go of over the frame on to the house", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=problems",
+    );
+
+    await expectKeysFromTheFrame(wrapper, "[data-xray-look-frame]");
+    await expectPanEndsOverTheFrame(wrapper, "[data-xray-look-frame]");
+  });
+
+  it("keeps its legend small on a phone", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=problems",
+    );
+
+    expectCompactLegend(wrapper.find("[data-xray-look-legend]"));
   });
 
   it("asks again on a tick of the repairs, never on one of the links", async () => {
@@ -1077,6 +1103,16 @@ describe("the frame of a room", () => {
     expect(world()).not.toBe(before);
   });
 
+  it("lets go of a pan when the pointer comes up over the frame", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    await expectPanEndsOverTheFrame(wrapper, "[data-xray-room-frame]");
+  });
+
   it("keeps the legend and the controls on one row on a desktop", async () => {
     const { hass } = home(WANTS_A_LOOK);
     const { wrapper } = await mountPanel(
@@ -1088,7 +1124,7 @@ describe("the frame of a room", () => {
     // legend wraps its own items instead.
     const frame = wrapper.find("[data-xray-room-frame]");
     expect(frame.classes()).toContain("lg:flex-nowrap");
-    expect(frame.find("[data-xray-room-controls]").classes()).toContain(
+    expect(frame.find("[data-xray-frame-controls]").classes()).toContain(
       "lg:shrink-0",
     );
   });

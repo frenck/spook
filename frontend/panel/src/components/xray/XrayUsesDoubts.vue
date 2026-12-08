@@ -107,9 +107,7 @@ const doubts = computed(() => {
 
 <template>
   <section v-if="doubts.length > 0" data-xray-uses-doubts>
-    <h3
-      class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
-    >
+    <h3 class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase">
       {{ title }}
     </h3>
     <p v-if="lead" class="mb-1 text-[12.5px] leading-snug text-muted">

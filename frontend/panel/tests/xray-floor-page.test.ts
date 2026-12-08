@@ -964,7 +964,7 @@ describe("the frame of a floor", () => {
     expect(frame.exists()).toBe(true);
     expect(frame.element.closest("[tabindex]")).toBeNull();
     expect(frame.find("ul").exists()).toBe(true);
-    expect(frame.find("[data-xray-floor-controls]").exists()).toBe(true);
+    expect(frame.find("[data-xray-frame-controls]").exists()).toBe(true);
     // Nothing floats on the cards at rest: the zoom is in the frame too.
     const box = wrapper.find("[data-xray-world]").element.parentElement!;
     expect(box.querySelectorAll(".xray-float")).toHaveLength(0);
@@ -1012,10 +1012,10 @@ describe("the frame of a floor", () => {
     // of the picture, as on the room picture, and More keeps its width.
     const frame = wrapper.find("[data-xray-floor-frame]");
     expect(frame.classes()).toContain("lg:flex-nowrap");
-    expect(frame.find("[data-xray-floor-zoom]").classes()).toContain(
+    expect(frame.find("[data-xray-frame-zoom]").classes()).toContain(
       "lg:absolute",
     );
-    expect(frame.find("[data-xray-floor-controls]").classes()).toContain(
+    expect(frame.find("[data-xray-frame-controls]").classes()).toContain(
       "lg:contents",
     );
   });

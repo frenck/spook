@@ -33,6 +33,7 @@ import XrayCrumb from "./XrayCrumb.vue";
 import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayFromRepairSide from "./XrayFromRepairSide.vue";
 import XrayPicture from "./XrayPicture.vue";
+import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayPlaceChips from "./XrayPlaceChips.vue";
 import XrayPlaceHead from "./XrayPlaceHead.vue";
 import XrayPlaceList from "./XrayPlaceList.vue";
@@ -179,7 +180,11 @@ const SMALLEST_TEXT = 13;
 // The picture gets the height of its pane, less the frame under it: what
 // it leans on, the legend, the zoom and More below. See `useReadablePane`.
 const pane = useTemplateRef<HTMLElement>("pane");
-const frame = useTemplateRef<HTMLElement>("frame");
+const framed = useTemplateRef<InstanceType<typeof XrayPictureFrame>>("frame");
+// The frame's own element: the picture gets the room above it.
+const frame = computed(
+  () => (framed.value?.$el as HTMLElement | undefined) ?? null,
+);
 const picture = useTemplateRef<InstanceType<typeof XrayPicture>>("picture");
 const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
 
@@ -464,18 +469,28 @@ watch(
         </XrayPicture>
 
         <!-- Under the picture, never on it: at the cut, nothing on a room. -->
-        <div
+        <XrayPictureFrame
           ref="frame"
-          class="flex shrink-0 items-end gap-2 overflow-x-auto px-4 pt-2 pb-4"
+          class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4 max-sm:flex-wrap max-sm:gap-y-1 max-sm:pb-3"
           data-xray-place-frame
+          :picture="picture"
+          :handlers="picture?.handlers"
+          zoom="shrink-0 max-sm:order-4"
         >
-          <!-- What wraps, and the zoom beside it: never a line of its own. -->
+          <!--
+            What wraps, and the zoom beside it: never a line of its own. On a
+            phone too: a row to scroll sideways cut a hub at the edge. There
+            the frame lays it all out itself, in rows: both More on the first,
+            the hubs on the second, the legend with the zoom beside it last.
+            The zoom beside More would not fit beside both of them. Close
+            together, so the picture keeps the room for a second floor.
+          -->
           <div
-            class="flex shrink-0 items-start gap-2 sm:min-w-0 sm:flex-1 sm:shrink sm:flex-wrap"
+            class="flex min-w-0 flex-1 flex-wrap items-start gap-2 max-sm:contents"
           >
             <UButton
               v-if="(picture?.belowCount ?? 0) > 0"
-              class="xray-float shrink-0"
+              class="xray-float shrink-0 max-sm:order-1"
               icon="i-mdi-chevron-down"
               color="neutral"
               variant="ghost"
@@ -490,7 +505,7 @@ watch(
             </UButton>
             <UButton
               v-if="(picture?.rightCount ?? 0) > 0"
-              class="xray-float shrink-0"
+              class="xray-float shrink-0 max-sm:order-1"
               icon="i-mdi-chevron-right"
               color="neutral"
               variant="ghost"
@@ -505,7 +520,7 @@ watch(
             </UButton>
             <nav
               v-if="reading.hubs.length > 0"
-              class="xray-float flex shrink-0 items-center sm:min-w-0 sm:shrink gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap sm:flex-wrap"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:order-2 max-sm:basis-full max-sm:py-1"
               :aria-label="t('xray.uses.place.leans_on')"
               data-xray-place-leans
             >
@@ -523,7 +538,7 @@ watch(
               </RouterLink>
             </nav>
             <ul
-              class="xray-float flex shrink-0 items-center sm:min-w-0 sm:shrink gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap text-(--xray-muted) sm:flex-wrap"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap text-(--xray-muted) max-sm:order-3 max-sm:flex-1 max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs"
               :aria-label="t('xray.uses.place.legend_label')"
             >
               <li
@@ -558,36 +573,13 @@ watch(
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.uses.place.faded") }}
                 </b>
-                {{ t("xray.uses.place.faded_text") }}
+                <span class="max-sm:hidden" data-xray-legend-text>{{
+                  ` ${t("xray.uses.place.faded_text")}`
+                }}</span>
               </li>
             </ul>
           </div>
-          <div class="xray-float flex shrink-0 p-1">
-            <UButton
-              icon="i-mdi-plus"
-              color="neutral"
-              variant="ghost"
-              :aria-label="t('xray.picture.zoom_in')"
-              :disabled="!picture?.canZoomIn"
-              @click="picture?.zoomIn()"
-            />
-            <UButton
-              icon="i-mdi-minus"
-              color="neutral"
-              variant="ghost"
-              :aria-label="t('xray.picture.zoom_out')"
-              :disabled="!picture?.canZoomOut"
-              @click="picture?.zoomOut()"
-            />
-            <UButton
-              icon="i-mdi-fit-to-screen-outline"
-              color="neutral"
-              variant="ghost"
-              :aria-label="t('xray.picture.fit')"
-              @click="picture?.fit()"
-            />
-          </div>
-        </div>
+        </XrayPictureFrame>
       </div>
 
       <XrayPlaceSide

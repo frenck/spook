@@ -251,7 +251,7 @@ const legend = computed(() =>
           :data-xray-impact-group="group.key"
         >
           <h3
-            class="mb-2 flex items-center gap-2 text-[10.5px] font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase"
+            class="mb-2 flex items-center gap-2 text-xs font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase"
             aria-hidden="true"
           >
             <UIcon :name="GROUP_ICONS[group.key]" class="size-3.5" />

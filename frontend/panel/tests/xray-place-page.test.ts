@@ -2,13 +2,18 @@
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayReach } from "@spook/shared/websocket/xray-reach";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   homeAssistant,
   mountPanel,
   problemsAnswer,
   xrayOverview,
 } from "./home-assistant";
+import {
+  expectCompactLegend,
+  expectKeysFromTheFrame,
+  expectPanEndsOverTheFrame,
+} from "./xray-frame-checks";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -257,6 +262,72 @@ describe("one automation or script under the Who uses it lens", () => {
     );
     expect(legend.text()).toContain("xray.uses.place.legend_roles.does");
     expect(legend.text()).not.toContain("xray.uses.device.groups");
+  });
+
+  it("passes the keyboard and a pan let go of over the frame on to the picture", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    await expectKeysFromTheFrame(wrapper, "[data-xray-place-frame]");
+    await expectPanEndsOverTheFrame(wrapper, "[data-xray-place-frame]");
+  });
+
+  it("wraps its frame on a phone, instead of a row to scroll sideways", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    // Scrolled sideways, the last hub was cut at the edge of the screen.
+    const frame = wrapper.find("[data-xray-place-frame]");
+    expect(frame.classes()).not.toContain("overflow-x-auto");
+    const leans = frame.find("[data-xray-place-leans]");
+    for (const wraps of [leans.element.parentElement!, leans.element]) {
+      expect(wraps.classList).toContain("flex-wrap");
+      expect(wraps.classList).toContain("min-w-0");
+      expect(wraps.classList).not.toContain("shrink-0");
+    }
+    expect(frame.find("ul").classes()).toContain("flex-wrap");
+    // And as small as the other legends, so the picture keeps its room.
+    expectCompactLegend(frame.find("ul"), "13px");
+    expect(frame.findAll("ul [data-xray-legend-text]")).toHaveLength(1);
+  });
+
+  it("lays its frame out in rows on a phone, the zoom beside the legend", async () => {
+    // A phone's pane: the rooms do not fit across, More to the right shows.
+    // More below is the same button, with the same classes.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(358);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+    vi.restoreAllMocks();
+
+    // Beside a column of its own, the zoom gave every part a row: the
+    // frame took the picture's room. On a phone the frame wraps the parts
+    // itself: both More first, the hubs, then the legend and the zoom.
+    const frame = wrapper.find("[data-xray-place-frame]");
+    expect(frame.classes()).toEqual(
+      expect.arrayContaining(["max-sm:flex-wrap", "max-sm:gap-y-1"]),
+    );
+    const leans = frame.find("[data-xray-place-leans]");
+    expect(leans.element.parentElement!.classList).toContain("max-sm:contents");
+    const orderOf = (element: Element) =>
+      [...element.classList].find((name) => name.startsWith("max-sm:order-"));
+    const more = frame.findAll(
+      "[data-xray-picture-more-below], [data-xray-picture-more-right]",
+    );
+    expect(more.length).toBeGreaterThan(0);
+    for (const button of more) {
+      expect(orderOf(button.element)).toBe("max-sm:order-1");
+    }
+    expect(orderOf(leans.element)).toBe("max-sm:order-2");
+    expect(leans.classes()).toContain("max-sm:basis-full");
+    expect(orderOf(frame.find("ul").element)).toBe("max-sm:order-3");
+    expect(frame.find("ul").classes()).toContain("max-sm:flex-1");
+    expect(orderOf(frame.find("[data-xray-frame-zoom]").element)).toBe(
+      "max-sm:order-4",
+    );
   });
 
   it("names each hub, and opens its own page under Who uses it", async () => {

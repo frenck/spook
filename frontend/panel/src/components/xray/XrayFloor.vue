@@ -56,6 +56,7 @@ import XrayBar from "./XrayBar.vue";
 import XrayConnectionsList from "./XrayConnectionsList.vue";
 import XrayConnectionsSide from "./XrayConnectionsSide.vue";
 import XrayCrumb, { type XrayCrumbStep } from "./XrayCrumb.vue";
+import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayRoomWays from "./XrayRoomWays.vue";
 import type { SideWords } from "./xray-side-words";
@@ -542,6 +543,15 @@ const {
     room.value ? fitRoom(placed, space) : fitFloor(placed, space),
   top: underTheBar,
 });
+
+/** What the zoom under the picture works on. */
+const zoomable = computed(() => ({
+  zoomIn,
+  zoomOut,
+  fit,
+  canZoomIn: canZoomIn.value,
+  canZoomOut: canZoomOut.value,
+}));
 
 const WIDTH = { strong: 2.6, medium: 1.6, weak: 2, none: 2 };
 const widthOf = (strength: string | null) =>
@@ -1078,15 +1088,16 @@ const place = (placed: {
           From lg the legend and More stay under the picture, on one row,
           and only the zoom floats in its corner, as the room picture's
           frame does: in that row it would wrap the legend. Outside the
-          canvas, the frame passes the keyboard on itself: after Zoom in,
-          the arrows still move the floor, and a drag let go over it ends.
+          canvas, the frame passes the keyboard on to the floor: after Zoom
+          in, the arrows still move it, and a drag let go over it ends.
         -->
-        <div
+        <XrayPictureFrame
           class="flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:relative lg:mx-4 lg:mb-4 lg:flex-nowrap"
           data-xray-floor-frame
-          @keydown="handlers.keydown"
-          @pointerup="handlers.pointerup"
-          @pointercancel="handlers.pointercancel"
+          :picture="zoomable"
+          :handlers="handlers"
+          controls="ms-auto flex items-center gap-2 lg:contents"
+          zoom="lg:absolute lg:right-0 lg:bottom-full lg:mb-4 lg:flex-col"
         >
           <UButton
             v-if="past.left.length > 0"
@@ -1170,12 +1181,7 @@ const place = (placed: {
             </li>
           </ul>
 
-          <div
-            class="ms-auto flex items-center gap-2 lg:contents"
-            data-xray-floor-controls
-            @pointerdown.stop
-            @wheel.stop
-          >
+          <template #beside>
             <UButton
               v-if="past.right.length > 0"
               class="xray-float lg:shrink-0"
@@ -1187,37 +1193,8 @@ const place = (placed: {
             >
               {{ t("xray.room.more_right", { count: past.right.length }) }}
             </UButton>
-            <!-- A row beside More to the right on a phone, a column from lg. -->
-            <div
-              class="xray-float flex p-1 lg:absolute lg:right-0 lg:bottom-full lg:mb-4 lg:flex-col"
-              data-xray-floor-zoom
-            >
-              <UButton
-                icon="i-mdi-plus"
-                color="neutral"
-                variant="ghost"
-                :aria-label="t('xray.picture.zoom_in')"
-                :disabled="!canZoomIn"
-                @click="zoomIn"
-              />
-              <UButton
-                icon="i-mdi-minus"
-                color="neutral"
-                variant="ghost"
-                :aria-label="t('xray.picture.zoom_out')"
-                :disabled="!canZoomOut"
-                @click="zoomOut"
-              />
-              <UButton
-                icon="i-mdi-fit-to-screen-outline"
-                color="neutral"
-                variant="ghost"
-                :aria-label="t('xray.picture.fit')"
-                @click="fit"
-              />
-            </div>
-          </div>
-        </div>
+          </template>
+        </XrayPictureFrame>
 
         <!-- What floats on the picture: it does not move along. -->
         <div

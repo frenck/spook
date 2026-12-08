@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALWAYS_ON_EVERY } from "../src/composables/xray-energy";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import { expectCompactLegend } from "./xray-frame-checks";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -219,6 +220,20 @@ const section = (wrapper: Wrapper, key: string) =>
   wrapper.find(
     `[data-xray-always-on-side] [data-xray-always-on-section=${key}]`,
   );
+
+describe("the legend of the whole home", () => {
+  it("keeps small on a phone, with the names of the marks", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, HOME);
+    await flushPromises();
+
+    const legend = wrapper.find(
+      'ul[aria-label*="energy.always_on.legend.label"]',
+    );
+    expectCompactLegend(legend);
+    expect(legend.findAll("[data-xray-legend-text]")).toHaveLength(1);
+  });
+});
 
 describe("the switch", () => {
   it("offers Always on after Now and Today, in the address", async () => {
