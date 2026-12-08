@@ -68,8 +68,8 @@ TEXT_SUFFIXES = frozenset(
 SKIPPED_FOLDERS = ("documentation/translations/output/",)
 
 
-class AmbiguousImportError(Exception):
-    """A relative import that finds a module from the old place and the new."""
+class NeedsAHandError(Exception):
+    """An import that cannot be rewritten for sure, like one that is ambiguous."""
 
 
 @dataclass(frozen=True)
@@ -268,7 +268,7 @@ def _written_from(
             f"where the file was and {_absolute(node, new_package)} from "
             "where it is: write it as an absolute import, then run again"
         )
-        raise AmbiguousImportError(msg)
+        raise NeedsAHandError(msg)
     return new_package
 
 
@@ -365,13 +365,10 @@ def _rewrite_imports(path: Path, source: str, problems: list[str]) -> str:
             continue
         try:
             rendered = _rewrite_import(node, old_package, new_package)
-        except AmbiguousImportError as error:
+            if rendered is not None:
+                edits.append(_edit(encoded, offsets, node, rendered))
+        except NeedsAHandError as error:
             problems.append(f"{path.relative_to(ROOT)}: {error}")
-            continue
-        if rendered is None:
-            continue
-
-        edits.append(_edit(encoded, offsets, node, rendered))
 
     for start, end, replacement in sorted(edits, reverse=True):
         encoded = encoded[:start] + replacement + encoded[end:]
@@ -395,6 +392,15 @@ def _edit(
     end = offsets[node.end_lineno - 1] + node.end_col_offset  # type: ignore[operator]
     before = encoded[line_start:start].decode()
     replaced = encoded[start:end].decode()
+    after = encoded[end:].decode().partition("\n")[0].strip()
+    if "#" in replaced and after and not after.startswith("#"):
+        # Its comments would go after the new statements, and comment out
+        # what follows them on the line.
+        msg = (
+            f"line {node.lineno} has comments inside the import and more code "
+            "after it: put the import on lines of its own, then run again"
+        )
+        raise NeedsAHandError(msg)
     return start, end, _joined(rendered, replaced, before).encode()
 
 
