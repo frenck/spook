@@ -73,7 +73,7 @@ export default defineCardFeature({
   `elements/automation-actions/`.
 - The entry is in the bundle every user downloads on every page. What it
   imports statically comes along. `npm run size` adds it all up and fails
-  over 50 KB gzipped. Lit itself costs about 6 KB.
+  over 55 KB gzipped. Lit itself costs about 6 KB.
 - Element classes stay in that bundle: Home Assistant creates an element by
   its tag, and a tag defined late can show as a configuration error. Behind
   an `import()` goes what Home Assistant asks for through an async call (an

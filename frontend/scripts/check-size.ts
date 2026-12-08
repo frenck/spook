@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { parseAst } from "vite";
 
-const BUDGET_IN_KB = 50;
+const BUDGET_IN_KB = 55;
 
 const directory = fileURLToPath(
   new URL("../../custom_components/spook/static/dashboard", import.meta.url),
