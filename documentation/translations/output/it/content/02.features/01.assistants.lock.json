@@ -30,8 +30,8 @@
     },
     {
       "id": "using-them",
-      "hash": "ef1d4befbf07c0a2",
-      "source": "5e748032ec74dcb2",
+      "hash": "f92f30bd1e374cb5",
+      "source": "f20cd703f60c8ec0",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "AI agent": "agente IA",
@@ -44,7 +44,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "the-tools",

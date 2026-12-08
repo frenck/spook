@@ -17,6 +17,9 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
+# What every answer of a Spook tool carries, unless the tool credits more.
+SPOOK_CREDIT = f"{llm_tools.CREDIT} {llm_tools.CREDIT_ASK}"
+
 
 def tool_context(user: MockUser | None) -> LLMContext:
     """Return the context a conversation agent hands a tool."""

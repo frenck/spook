@@ -24,6 +24,7 @@ from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.tools import test_trigger
 from custom_components.spook.runs.history import async_setup_run_history
+from tests.tool_helpers import SPOOK_CREDIT
 import pytest
 
 if TYPE_CHECKING:
@@ -382,7 +383,7 @@ async def test_a_condition(hass: HomeAssistant, hass_admin_user: MockUser) -> No
     """Test one condition is checked against the house as it is now."""
     result = await _call(hass, _CONDITION, hass_admin_user, condition=_KITCHEN_ON)
 
-    assert result.data == {"condition": "state", "result": True}
+    assert result.data == {"condition": "state", "result": True, "credit": SPOOK_CREDIT}
 
     hass.states.async_set("light.kitchen", "off")
     result = await _call(hass, _CONDITION, hass_admin_user, condition=_KITCHEN_ON)
@@ -507,7 +508,11 @@ async def test_variables_wrapped_as_json_are_read(
         variables={"json": '{"is_hallway": true}'},
     )
 
-    assert result.data == {"condition": "template", "result": True}
+    assert result.data == {
+        "condition": "template",
+        "result": True,
+        "credit": SPOOK_CREDIT,
+    }
 
     result = await _call(
         hass,

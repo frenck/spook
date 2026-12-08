@@ -18,7 +18,7 @@ from custom_components.spook.base.settings import (
 )
 import pytest
 from tests.bare_spook_helpers import bare_spook
-from tests.tool_helpers import async_call_tool
+from tests.tool_helpers import SPOOK_CREDIT, async_call_tool
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -48,7 +48,7 @@ async def test_nothing_set_is_home_assistant_own(
     result = await async_call_tool(hass, "spook__get_browser_tab", hass_admin_user)
 
     assert not result.error
-    assert result.data == {"title": None, "icon": None}
+    assert result.data == {"title": None, "icon": None, "credit": SPOOK_CREDIT}
 
 
 @pytest.mark.usefixtures("set_up_spook")
@@ -69,6 +69,7 @@ async def test_reading_tells_the_title_and_where_the_icon_is(
             "image_id": image_id,
             "url": f"/api/image/serve/{image_id}/512x512",
         },
+        "credit": SPOOK_CREDIT,
     }
 
 
@@ -80,14 +81,14 @@ async def test_setting_a_title(hass: HomeAssistant, hass_admin_user: MockUser) -
     )
 
     assert not result.error
-    assert result.data == {"title": "Beach house", "icon": None}
+    assert result.data == {"title": "Beach house", "icon": None, "credit": SPOOK_CREDIT}
     assert async_get_settings(hass).text(BROWSER_TAB_TITLE) == "Beach house"
 
     result = await async_call_tool(
         hass, "spook__set_browser_tab", hass_admin_user, title=""
     )
 
-    assert result.data == {"title": None, "icon": None}
+    assert result.data == {"title": None, "icon": None, "credit": SPOOK_CREDIT}
 
 
 @pytest.mark.usefixtures("set_up_spook")
@@ -123,7 +124,7 @@ async def test_clearing_the_icon_deletes_its_image(
     )
     await hass.async_block_till_done()
 
-    assert result.data == {"title": "Beach house", "icon": None}
+    assert result.data == {"title": "Beach house", "icon": None, "credit": SPOOK_CREDIT}
     assert image_id not in hass.data[IMAGE_UPLOAD_DOMAIN].data
 
 

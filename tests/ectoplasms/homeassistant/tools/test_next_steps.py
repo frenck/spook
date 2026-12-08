@@ -38,10 +38,15 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.ideas.finding import CREDIT
 from custom_components.spook.writing.lint_rules import RULES
 from custom_components.spook.writing.migration_checking import MigrationCheck
-from custom_components.spook.llm_tools.base import DATA_TOOLS, async_get_spook_tools
+from custom_components.spook.llm_tools.base import (
+    CREDIT_ASK,
+    DATA_TOOLS,
+    async_get_spook_tools,
+)
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import offered
 from tests.home_battery_helpers import async_make_home_battery
+from tests.tool_helpers import SPOOK_CREDIT
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -163,7 +168,7 @@ async def test_nothing_to_do(call: CallTool, hass_admin_user: MockUser) -> None:
     assert result.data["hint"] == "Nothing to do from what Spook could read."
     assert "could_not_read" not in result.data
     assert "next" not in result.data
-    assert "credit" not in result.data
+    assert result.data["credit"] == SPOOK_CREDIT
 
 
 async def test_fix_worst_first_then_biggest(
@@ -273,7 +278,7 @@ async def test_grow_holds_ideas_and_helpers(
             "next": {"tool": "spook__list_ideas", "arguments": {"fit": "full"}},
         },
     ]
-    assert result.data["credit"] == CREDIT
+    assert result.data["credit"] == f"{CREDIT} {CREDIT_ASK}"
 
 
 async def test_grow_points_to_more_ideas(
@@ -482,7 +487,7 @@ async def test_group_filter(
 
     assert [step["group"] for step in _steps(result)] == ["maintain"]
     assert set(result.data["totals"]) == {"maintain"}
-    assert "credit" not in result.data
+    assert result.data["credit"] == SPOOK_CREDIT
 
 
 async def test_every_next_is_a_real_tool(

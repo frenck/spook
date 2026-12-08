@@ -19,6 +19,7 @@ from tests.runs.scheduled_run_helpers import (
     ran,
 )
 from tests.tool_helpers import (
+    SPOOK_CREDIT,
     async_call_tool,
     async_set_up_spook_tools,
     offered_tools,
@@ -173,6 +174,7 @@ async def test_cancel(
         "entity_id": DRYER,
         "action": "cancelled",
         "changed": True,
+        "credit": SPOOK_CREDIT,
     }
 
     result = await async_call_tool(hass, CANCEL, hass_admin_user, entity_id=DRYER)
@@ -240,6 +242,7 @@ async def test_list(
                 "skip_if_missed": False,
             },
         ],
+        "credit": SPOOK_CREDIT,
     }
 
 

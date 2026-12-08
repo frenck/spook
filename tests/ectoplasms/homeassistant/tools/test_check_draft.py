@@ -22,6 +22,7 @@ from custom_components.spook.base.configuration_cache import read_once
 from custom_components.spook.dry_run.verdicts import every_run, not_safe_to_repeat
 from custom_components.spook.writing.lint_rules import RULES, RULES_BY_ID, Family
 from custom_components.spook.templates.reading import templates_in_configuration
+from tests.tool_helpers import SPOOK_CREDIT
 import pytest
 
 if TYPE_CHECKING:
@@ -812,7 +813,13 @@ async def test_a_well_written_draft_is_clean(
         config=_script({"action": "spook.only", "response_variable": "answer"}),
     )
 
-    assert result.data == {"clean": True, "unknown": {}, "lint": [], "rules": {}}
+    assert result.data == {
+        "clean": True,
+        "unknown": {},
+        "lint": [],
+        "rules": {},
+        "credit": SPOOK_CREDIT,
+    }
 
 
 # A battery trigger with its threshold written the wrong way: the number goes

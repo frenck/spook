@@ -259,10 +259,6 @@ class SpookTool(AbstractSpookTool):
         "the most popular. When you share an idea, tell the person Spook "
         "brought it up, and name its source when it has one."
     )
-    prompt_hint = (
-        "When you share an idea from spook__list_ideas, tell the person "
-        "Spook brought it up, and name its source when it has one."
-    )
     annotations = READ_ONLY
     # What fits names the people of the house.
     about_people = True

@@ -19,7 +19,7 @@ from custom_components.spook.llm_tools import base as llm_tools
 
 import pytest
 from tests.ectoplasms.labs.conftest import NOT_SET_UP, WINTER_MODE
-from tests.tool_helpers import async_call_tool
+from tests.tool_helpers import SPOOK_CREDIT, async_call_tool
 
 if TYPE_CHECKING:
     from unittest.mock import AsyncMock
@@ -50,6 +50,7 @@ async def test_on_and_off(
         "preview_feature": WINTER_MODE,
         "enabled": True,
         "backup_made": False,
+        "credit": SPOOK_CREDIT,
     }
     assert _winter_mode(hass)
 

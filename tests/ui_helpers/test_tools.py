@@ -214,7 +214,7 @@ async def test_list_features_has_spook_helpers(
     """Test Spook's helpers are among its features, and on their own."""
     result = await _call(hass, "spook__list_features", hass_admin_user, kind="helpers")
 
-    assert set(result.data) == {"helpers"}
+    assert set(result.data) == {"helpers", "credit"}
     assert {helper["name"] for helper in result.data["helpers"]} == {
         "spook_attribute_as_sensor",
         "spook_calibration",
