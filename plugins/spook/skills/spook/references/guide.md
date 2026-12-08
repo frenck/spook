@@ -2,7 +2,7 @@
 
 # Writing for Home Assistant
 
-How to write an automation, script, scene, template or dashboard well for the Home Assistant of today: what to write, what not to, why, and the page of the documentation that says so. It is the guide `spook__best_practices` serves, word for word. Read this page first, then the topic the work needs. A line that names a rule is one `spook__check_draft` holds a draft to. The `spook__` tools it names are there when Spook's own API is selected. Without them, the advice holds just the same.
+How to write an automation, script, scene, template or dashboard well for the Home Assistant of today: what to write, what not to, why, and the page of the documentation that says so. It is the guide `spook__best_practices` serves, word for word. Read this page first, then the topic the work needs, or the guide of the custom card it uses. A line that names a rule is one `spook__check_draft` holds a draft to. The `spook__` tools it names are there when Spook's own API is selected. Without them, the advice holds just the same.
 
 ## The first decision
 
@@ -78,7 +78,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - [Voice](guide-voice.md): What a voice assistant can reach and what it is exposed to by itself, the names and aliases it hears, sentence triggers, pipelines and the preferred one, and what a sentence test does and does not tell.
 - [Scenes](guide-scenes.md): When a scene, a script or a plain action fits, and how to save the state of things and put it back, with what that loses.
 - [Lights](guide-lights.md): How a light is told what to do today: colour temperature in kelvin, turn_on on a light that is already on, and why toggle is rarely right.
-- [Dashboards](guide-dashboards.md): How a view is built today: sections, heading and tile cards, features, badges, visibility and actions, and what Spook's tools can and cannot do.
+- [Dashboards](guide-dashboards.md): How a view is built today: sections, heading and tile cards, features, badges, visibility and actions, custom cards and their guides, and what Spook's tools can and cannot do.
 - [Template entities](guide-template_entities.md): For advising a person on a template sensor or binary sensor: the format of today, availability before a default, and what was removed. Spook does not write YAML itself.
 - [Blueprints](guide-blueprints.md): When a blueprint fits, and the rules for inputs when helping a person write one. Save one with spook__save_blueprint, delete one nothing uses with spook__delete_blueprint, and turn one made from a blueprint into plain config with spook__take_control.
 - [Setting up a home](guide-setup.md): The order to set up or rebuild a home, and why: a backup, the network and the radios, floors and areas, devices in their areas, names, people, and only then automations. Plus when a device needs pairing again, and when it does not.
@@ -91,3 +91,30 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - [Changing and removing](guide-changing.md): How to change something that already works without breaking what leans on it: find what uses it, save the whole thing, turn off before deleting.
 - [Testing and traces](guide-testing.md): The second half of the work, after the save: read it back, test it, say what a test proved, and read the trace of the first real run.
 - [Outdated habits](guide-outdated.md): What Home Assistant no longer reads the way older examples write it: removed, deprecated and renamed, each with what to write today and since when.
+
+## Custom cards
+
+- [Mushroom](card-mushroom.md): Mushroom's cards, chips, template card (v5, built on the tile card) and template badge. Also called: mushroom, mushroom cards, mushroom chips, mushroom template card, mushroom template badge.
+- [Bubble Card](card-bubble_card.md): Bubble Card: pop-ups, buttons with sliders and sub-buttons, the bottom navigation bar, and its two kinds of templates. Also called: bubble card, bubble, bubble pop-up, bubble popup.
+- [button-card](card-button_card.md): button-card v7: JavaScript templates, state styles, custom fields, and templates shared from the root of the dashboard. Also called: button card, custom button card, button_card_templates.
+- [card-mod](card-card_mod.md): card-mod v4: CSS with Jinja templates in almost any card, row, badge, view or theme. Also called: card mod, card_mod, mod-card, card-mod themes.
+- [auto-entities](card-auto_entities.md): auto-entities: fill another card's entities from filters or a template, sorted, and as tiles for a sections view. Also called: auto entities, auto-entities card, dynamic entity list.
+- [mini-graph-card](card-mini_graph_card.md): mini-graph-card: a small line or bar graph of recent history, with color thresholds, two axes and grouping. Also called: mini graph card, mini graph, sparkline card.
+- [apexcharts-card](card-apexcharts_card.md): apexcharts-card: charts of history and long-term statistics, several axes, offsets, and series built by JavaScript from forecasts. Also called: apexcharts, apex charts, apexcharts card, apex chart card.
+- [layout-card](card-layout_card.md): layout-card: four view layouts and a card that lays out cards, with CSS grid areas and media queries. Fading since sections. Also called: layout card, grid-layout, masonry-layout, view_layout.
+- [vertical-stack-in-card and stack-in-card](card-stack_in_card.md): vertical-stack-in-card and stack-in-card: several cards in one frame, their own borders and backgrounds removed. Also called: vertical stack in card, vertical-stack-in-card, stack in card, stack-in-card.
+- [decluttering-card and streamline-card](card-decluttering_card.md): decluttering-card (unmaintained) and streamline-card, its maintained fork: one card config with [[variables]], used many times. Also called: decluttering card, decluttering_templates, streamline card, streamline_templates, card templates.
+- [Simple Swipe Card and swipe-card](card-swipe_card.md): Simple Swipe Card (active) and swipe-card (fading): several cards, one or a few at a time, with a swipe between them. Also called: swipe card, simple swipe card, carousel card, slideshow card.
+- [power-flow-card-plus](card-power_flow_card_plus.md): power-flow-card-plus: live power as moving dots between grid, solar, battery, home and single devices. Also called: power flow card, power flow card plus, energy flow card, power flow.
+- [sankey-chart](card-sankey_chart.md): sankey-chart v6: how a total splits into parts, as nodes and links, over a period of long-term statistics or live. Also called: sankey, sankey chart, sankey card, ha-sankey-chart.
+- [mini-media-player and the Mediocre media player cards](card-media_player_cards.md): mini-media-player and the Mediocre cards: compact players with artwork, shortcuts, speaker groups and Music Assistant. Also called: mini media player, mini-media-player, mediocre, mediocre media player card, media player card.
+- [vacuum-card and Xiaomi Vacuum Map Card](card-vacuum_cards.md): vacuum-card (status, stats, shortcuts) and the Xiaomi Vacuum Map Card (zones, points and rooms on the live map). Also called: vacuum card, xiaomi vacuum map card, vacuum map card, robot vacuum card.
+- [better-thermostat-ui-card and simple-thermostat](card-thermostat_cards.md): better-thermostat-ui-card (3.x, two card types) for Better Thermostat, and simple-thermostat, abandoned and removed from HACS. Also called: better thermostat card, better-thermostat-ui-card, simple thermostat, simple-thermostat, thermostat card.
+- [slider-, fold-, multiple- and template-entity-row](card-entity_rows.md): Four custom rows for the entities card: a slider, a fold, several values in one row, and a row of templates. Also called: entity rows, slider entity row, fold entity row, multiple entity row, template entity row.
+- [battery-state-card](card-battery_state_card.md): battery-state-card v4: every battery found by itself, lowest first, colored, with its own keyword strings. Also called: battery state card, battery card, battery list.
+- [bar-card](card-bar_card.md): bar-card is removed from HACS. The stock bar-gauge feature replaces it; what to recognize on an old dashboard. Also called: bar card, bar-card, progress bar card.
+- [Calendar Card Pro and Atomic Calendar Revive](card-calendar_cards.md): Calendar Card Pro (v6, the rising one) and Atomic Calendar Revive: an agenda of upcoming events, with colors, filters and weather. Also called: calendar card pro, atomic calendar revive, atomic calendar, agenda card.
+- [clock-weather-card and weather-chart-card](card-weather_cards.md): clock-weather-card v3 (a rewrite), weather-chart-card (removed from HACS), and the stock forecast features that replace it. Also called: clock weather card, clock-weather-card, weather chart card, weather-chart-card, weather card.
+- [kiosk-mode](card-kiosk_mode.md): kiosk-mode v16: hide the header, the sidebar and parts of dialogs, per dashboard, from the root of its config. Not a card. Also called: kiosk mode, kiosk_mode, hide header, hide sidebar, wall tablet mode.
+- [browser_mod](card-browser_mod.md): browser_mod v3, an integration: every browser a device, pop-ups from automations, popup-card, and browser IDs. Also called: browser mod, browser_mod, popup card, browser_mod popup.
+- [UI Lovelace Minimalist](card-ui_lovelace_minimalist.md): UI Lovelace Minimalist, an integration of button-card templates for a YAML dashboard. Looking for maintainers. Also called: ui lovelace minimalist, ULM, minimalist, minimalist dashboard.

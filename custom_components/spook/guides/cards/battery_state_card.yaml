@@ -1,0 +1,140 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: battery-state-card
+also_called:
+  - battery state card
+  - battery card
+  - battery list
+summary: >-
+  battery-state-card v4: every battery found by itself, lowest first,
+  colored, with its own keyword strings.
+repositories:
+  - name: battery-state-card
+    url: https://github.com/maxwroc/battery-state-card
+    types:
+      - custom:battery-state-card
+      - custom:battery-state-entity
+    install: HACS default list, a dashboard card.
+    status: Active. v4 in 2026, with breaking changes and Battery Notes support.
+    checked: v4.3.0 (2026-11-19), read 2026-12-08.
+what_it_is_for: >-
+  A list of battery levels, red to green, found by itself (every sensor
+  with device_class battery), lowest first, the rest folded away. Also one
+  battery as a row of an entities card, and anything that is a percentage
+  per device, like signal strength.
+stock_first: >-
+  Nothing stock gives one sorted list of every battery. The entity-filter
+  card shows batteries below a threshold, and a tile with the bar-gauge
+  feature a colored bar, but neither finds a new battery by itself. This
+  card is the usual answer to "which batteries do I replace", without a
+  list of entities.
+templates: >-
+  Its own keyword strings in { }, with pipe functions: {state},
+  {last_changed}, {attributes.x}, {sensor.other.state}, and round(),
+  replace(), multiply(), greaterthan(), lessthan(), between(),
+  thresholds(), abs(), equals(), reltime(). Not Jinja, not JavaScript.
+options:
+  - >-
+    The card: title, entities (optional with a filter), filter (include
+    and exclude, each a list of name, operator, value; and, or, not), sort
+    (by state or name, desc), collapse (shown before the rest folds, 8 by
+    default), group, bulk_rename, theme, default_config_base,
+    battery_notes_dedup.
+  - >-
+    Per entity or for all: name (a text, a keyword string, or a structured
+    name on Home Assistant 2026.4 and later), icon, attribute, multiplier,
+    colors (steps, a list of colors or value and color; gradient),
+    secondary_info (a keyword string), state_map, charging_state,
+    value_override, round, unit, tap_action, unpack, style,
+    respect_visibility_setting, non_battery_entity.
+  - >-
+    The defaults, merged with what is set since v4: include
+    attributes.device_class battery, exclude binary_sensor.*, sort by
+    state, collapse 8, strip " Battery" and " level" from names, a red to
+    yellow to green gradient.
+examples:
+  - about: >-
+      Every battery below 40 %, with its type from Battery Notes. An own
+      filter replaces the whole default one, so it repeats the default
+      include and exclude.
+    kind: card
+    yaml: |
+      type: custom:battery-state-card
+      title: Batteries
+      secondary_info: "{attributes.battery_type_and_quantity}"
+      filter:
+        include:
+          - name: attributes.device_class
+            value: battery
+        exclude:
+          - name: entity_id
+            value: binary_sensor.*
+          - name: computed.state
+            operator: ">"
+            value: 40
+      collapse: 6
+  - about: Fixed thresholds instead of a gradient.
+    kind: card
+    yaml: |
+      type: custom:battery-state-card
+      title: Sensors
+      colors:
+        steps:
+          - value: 20
+            color: var(--red-color)
+          - value: 50
+            color: var(--amber-color)
+          - value: 100
+            color: var(--green-color)
+  - about: A phone's battery as a row, showing that it charges.
+    kind: row
+    yaml: |
+      type: custom:battery-state-entity
+      entity: sensor.pixel_battery_level
+      charging_state:
+        entity_id: binary_sensor.pixel_is_charging
+        state:
+          - "on"
+      secondary_info: "{charging.text}"
+gotchas:
+  - >-
+    v4: the display. prefix became entity., between() includes its ends,
+    {charging} is an object (write {charging.text}), and the defaults
+    merge with the config. default_config_base: false starts from nothing.
+  - >-
+    v3 (in old forum posts): sort_by_level became sort, color_thresholds
+    and color_gradient became colors, secondary_info: last_updated became
+    "{last_updated}", quoted.
+  - >-
+    colors.gradient only works with hex colors, not var(--red-color). The
+    defaults merge per key: an own colors replaces the whole default
+    colors, gradient and all, and an own filter the default include and
+    exclude, so the card finds no battery until the include is back.
+  - >-
+    An include filter runs once, as the page loads. Filter on state in
+    exclude, or on computed.state (the value after state_map and
+    multiplier).
+  - >-
+    The README's option table says the card's type must be
+    custom:battery-state-entity. A slip: the card is
+    custom:battery-state-card, the -entity type is the row.
+  - >-
+    Battery Notes makes a second battery entity per device. The card drops
+    the double by default (battery_notes_dedup).
+  - >-
+    It skips entities hidden in the UI (respect_visibility_setting is true
+    by default).
+  - >-
+    In a sections view it is a list: the full width, or six columns with
+    rows enough. It grows when opened.
+combines_with:
+  - >-
+    The Battery Notes integration (battery type, last replaced), a home
+    health view next to unavailable devices and updates, fold-entity-row,
+    card-mod.
+docs:
+  - https://www.home-assistant.io/dashboards/features/#bar-gauge
+see_also:
+  - auto_entities
+  - entity_rows

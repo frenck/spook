@@ -1,0 +1,119 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: Simple Swipe Card and swipe-card
+also_called:
+  - swipe card
+  - simple swipe card
+  - carousel card
+  - slideshow card
+summary: >-
+  Simple Swipe Card (active) and swipe-card (fading): several cards, one or
+  a few at a time, with a swipe between them.
+repositories:
+  - name: Simple Swipe Card
+    url: https://github.com/nutteloost/simple-swipe-card
+    types:
+      - custom:simple-swipe-card
+    install: HACS default list, a dashboard card.
+    status: Active, with a visual editor. The one to recommend.
+    checked: v3.1.0 (2026-06-14), read 2026-12-08.
+  - name: swipe-card
+    url: https://github.com/bramkragten/swipe-card
+    types:
+      - custom:swipe-card
+    install: HACS default list, a dashboard card.
+    status: Fading, no commit since 2023-09. Still in HACS.
+    checked: v5.0.0 (2022-11-17), read 2026-12-08.
+what_it_is_for: >-
+  More on a small screen: a row of cameras, a card per person, swiped
+  through on a phone. Simple Swipe Card adds a carousel (several cards in
+  view), auto-swipe, a reset after a while, and a two-way link with an
+  input_select or input_number, so an automation can pick the slide.
+stock_first: >-
+  Home Assistant has no swipe container. Its answers are different: a
+  sections view reflows by screen width, visibility with a screen
+  condition shows other cards on a phone, and picture-glance and tile
+  cards are compact enough for most rows. Use a swipe card when the person
+  wants swiping, or for a slideshow on a wall panel.
+templates: >-
+  Simple Swipe Card takes a template only in reset_target_card,
+  reset_after_timeout and auto_swipe_interval: Jinja ("{{ }}") or
+  JavaScript ([[[ ]]]). swipe-card has none.
+options:
+  - >-
+    Simple Swipe Card: cards (required), view_mode (single, carousel),
+    card_min_width (carousel), carousel_alignment, auto_height,
+    show_pagination, auto_hide_pagination (ms), card_spacing, loop_mode
+    (none, loopback, infinite), swipe_direction (horizontal, vertical),
+    swipe_behavior (single, free), swipe_effect (slide, fade, cube and
+    more), scroll_strategy (js, css).
+  - >-
+    Simple Swipe Card, timing: enable_auto_swipe with auto_swipe_interval
+    (ms), enable_reset_after with reset_after_timeout (ms) and
+    reset_target_card (the first is 1), state_entity (an input_select or
+    input_number). Per card inside: the stock visibility, and
+    pagination_icon for its dot.
+  - >-
+    swipe-card: cards (required), start_card, reset_after (seconds),
+    card_width, parameters (any Swiper.js option, like pagination,
+    slidesPerView, loop, effect).
+examples:
+  - about: Three cameras on a phone, back to the first after a minute.
+    kind: card
+    yaml: |
+      type: custom:simple-swipe-card
+      loop_mode: loopback
+      enable_reset_after: true
+      reset_after_timeout: 60000
+      reset_target_card: 1
+      cards:
+        - type: picture-entity
+          entity: camera.front_door
+        - type: picture-entity
+          entity: camera.driveway
+        - type: picture-entity
+          entity: camera.garden
+  - about: A carousel of people, with a helper an automation can set.
+    kind: card
+    yaml: |
+      type: custom:simple-swipe-card
+      view_mode: carousel
+      card_min_width: 160
+      state_entity: input_number.people_slide
+      cards:
+        - type: tile
+          entity: person.anna
+        - type: tile
+          entity: person.ben
+        - type: tile
+          entity: person.chris
+gotchas:
+  - >-
+    Units differ: swipe-card's reset_after is in seconds, Simple Swipe
+    Card's reset_after_timeout and auto_swipe_interval in milliseconds.
+  - >-
+    reset_target_card and the input_number link count from 1. Swiper's own
+    options in swipe-card's parameters count from 0.
+  - >-
+    visibility goes on the cards inside, not on the swipe card. Hidden
+    cards are skipped, and the state_entity follows the visible ones.
+  - >-
+    The README's automation uses platform and service. Write triggers and
+    actions, with action: input_number.set_value.
+  - >-
+    swipe-card's README offers a jsDelivr URL from a branch as a resource:
+    that loads untested code. Install it from HACS.
+  - >-
+    A card drawn in an iframe (some camera and map cards) swallows the
+    touch, so swiping over it does not work.
+  - >-
+    In a sections view it is one card: size it with grid_options.
+    auto_height stops the jumping when slides differ in height.
+combines_with:
+  - >-
+    Cameras (picture-entity, advanced-camera-card), weather cards, Mushroom
+    and Bubble cards, a slide per speaker.
+see_also:
+  - weather_cards
+  - media_player_cards

@@ -1,0 +1,161 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: Calendar Card Pro and Atomic Calendar Revive
+also_called:
+  - calendar card pro
+  - atomic calendar revive
+  - atomic calendar
+  - agenda card
+summary: >-
+  Calendar Card Pro (v6, the rising one) and Atomic Calendar Revive: an
+  agenda of upcoming events, with colors, filters and weather.
+repositories:
+  - name: Calendar Card Pro
+    url: https://github.com/alexpfau/calendar-card-pro
+    types:
+      - custom:calendar-card-pro
+    install: >-
+      HACS default list, a dashboard card. Since Home Assistant 2026.11 its
+      README points to the Home Assistant Marketplace, with HACS for older
+      versions.
+    status: Very active. Passed Atomic Calendar Revive in stars in 2025.
+    checked: v6.2.0 (2026-12-04), read 2026-12-08.
+  - name: Atomic Calendar Revive
+    url: https://github.com/totaldebug/atomic-calendar-revive
+    types:
+      - custom:atomic-calendar-revive
+    install: HACS default list, a dashboard card.
+    status: Maintained, older and steadier.
+    checked: v10.3.1 (2026-06-25), read 2026-12-08.
+what_it_is_for: >-
+  An agenda from one or more calendars: the next few days as a list, a
+  color per calendar, filters, countdowns and the weather next to the
+  days. Calendar Card Pro also has columns, an hour grid and a month,
+  a toolbar, and adding or editing events. Atomic Calendar Revive has an
+  event mode, a month and a planner.
+stock_first: >-
+  The calendar card (initial_view dayGridMonth, dayGridDay or listWeek,
+  several calendars, an add button) and the to-do list card. For a month
+  grid or a week list the stock card is fine. The custom cards win on a
+  compact "what is next" for a phone or wall panel, a color and label per
+  calendar, filtering by keyword, and weather per day.
+templates: >-
+  Calendar Card Pro's title takes Jinja, rendered by Home Assistant.
+  Nothing else in either card. Their blocklist and allowlist are regular
+  expressions or keywords, not templates.
+options:
+  - >-
+    Calendar Card Pro entities (required): IDs, or entity with name, label
+    (a text, emoji, mdi: icon, or a person. entity for a photo), color,
+    accent_color, blocklist, allowlist, show_time, show_location,
+    show_countdown, hidden_by_default, lane, private, starts_after,
+    starts_before, visibility, replace_pattern and replace_with.
+  - >-
+    Calendar Card Pro range and layout: view (list, column, grid, month),
+    days_to_show (3), start_date, show_empty_days, hide_when_empty,
+    filter_duplicates, split_multiday_events, event_type; per layout a
+    block list, column, time_grid (start_time, end_time, slot_minutes,
+    show_now_line), month.
+  - >-
+    Calendar Card Pro header and actions: title, toolbar (show,
+    navigation, view_switcher, add_event, search, legend, buttons),
+    weather_entity at the top with weather inside a layout block (position:
+    date, event, both), tap_action, hold_action, day_tap_action,
+    event_tap_action (details by default) with its own actions expand,
+    overlay, add-event, refresh, back, reset; allow_event_edit, open_links.
+  - >-
+    Atomic Calendar Revive, in camelCase: entities (entity, name, icon,
+    color, blocklist, allowlist, blocklistLocation, allowlistLocation,
+    startTimeFilter with endTimeFilter, maxDaysToShow, showMultiDay,
+    titleReplace), name, defaultMode, maxDaysToShow (7), maxEventCount,
+    showLocation, showDescription, showRelativeTime, showNoEventsForToday,
+    hideFinishedEvents, hideDuplicates, compactMode, sortBy,
+    refreshInterval (60 seconds), startDaysAhead, enableModeChange (needs
+    name), firstDayOfWeek, plannerDaysToShow, plannerRollingWeek.
+examples:
+  - about: >-
+      A family agenda for three days with the weather, school holidays
+      left out.
+    kind: card
+    yaml: |
+      type: custom:calendar-card-pro
+      title: This week
+      days_to_show: 3
+      weather_entity: weather.home
+      list:
+        weather:
+          position: date
+      entities:
+        - entity: calendar.family
+          label: mdi:home-heart
+          accent_color: "#4caf50"
+        - entity: calendar.anna_work
+          label: person.anna
+          accent_color: "#2196f3"
+        - entity: calendar.school
+          blocklist: holiday
+      tap_action:
+        action: expand
+  - about: A week grid for a wall tablet.
+    kind: card
+    yaml: |
+      type: custom:calendar-card-pro
+      view: grid
+      days_to_show: 7
+      entities:
+        - calendar.family
+        - calendar.anna_work
+      time_grid:
+        start_time: "07:00"
+        end_time: "21:00"
+        show_now_line: true
+      toolbar:
+        show: true
+  - about: Bins and birthdays with Atomic Calendar Revive.
+    kind: card
+    yaml: |
+      type: custom:atomic-calendar-revive
+      name: Bins and birthdays
+      maxDaysToShow: 14
+      showRelativeTime: true
+      hideFinishedEvents: true
+      compactMode: true
+      entities:
+        - entity: calendar.waste_collection
+          icon: mdi:trash-can
+          color: "#8bc34a"
+        - entity: calendar.birthdays
+          icon: mdi:cake-variant
+          titleReplace:
+            - from: "'s birthday$"
+              to: ""
+gotchas:
+  - >-
+    Calendar Card Pro is snake_case (days_to_show), Atomic camelCase
+    (maxDaysToShow). Mixed up, it silently does nothing.
+  - >-
+    Calendar Card Pro v6 moved the weather: weather_entity at the top,
+    weather inside a layout block. The v5 weather with an entity still
+    loads, in the list view only.
+  - >-
+    Calendar Card Pro writes config_version from its editor. Keep it as it
+    is when saving the card.
+  - >-
+    Atomic's startTimeFilter needs endTimeFilter. Its README advises
+    against allowlist and blocklist on one calendar.
+  - >-
+    Adding or editing events only works on a calendar whose integration
+    can (Local Calendar, CalDAV), not on most feeds.
+  - >-
+    In a sections view a list fits six columns on a phone, a grid or month
+    wants the full width. Calendar Card Pro's column and time grid fall
+    back to a list when too narrow.
+combines_with:
+  - >-
+    A wall panel with clock-weather-card or the stock clock card, to-do
+    list cards, waste collection calendars, person photos as labels.
+docs:
+  - https://www.home-assistant.io/dashboards/calendar/
+see_also:
+  - weather_cards

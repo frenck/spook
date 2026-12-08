@@ -81,6 +81,8 @@ Spook ships helpers of its own, each an integration: calibration, inverse, time 
 
 Before writing or changing an automation, script, scene, template or dashboard, read [references/guide.md](references/guide.md). It opens with the first decision for any automation: idempotent, or an event. Then it has a page per topic, from triggers, conditions and waits to templates, dashboards and what is outdated. Each line says what to write, what not to, why, and the page of Home Assistant's documentation that says so.
 
+Using a custom dashboard card, like Mushroom, Bubble Card, button-card, card-mod or apexcharts-card? The guide has a page per popular card, listed under Custom cards: what it is for, what Home Assistant does without it, its card types and the options that matter, examples, and what changed between versions. Each is checked against the card's current version, and says so.
+
 It is the guide `spook__best_practices` serves, word for word. With Spook's tools at hand, ask that instead: it answers for the version of Spook that is installed. Where a line names a rule, `spook__check_draft` holds a draft to it, so the guide and the check never disagree. One exception: a draft made from a blueprint is only the inputs of that blueprint, so there the check looks for ghosts and holds nothing to the rules.
 
 ## Repairs

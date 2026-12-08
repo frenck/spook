@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "154fb776431b4957",
-      "source": "5cd551bcb360740b",
+      "hash": "66743d2ad2dcecdb",
+      "source": "f2b22598e56c2395",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -260,7 +260,7 @@
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-07"
     },
     {
       "id": "to-do-lists",
@@ -298,7 +298,7 @@
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-07"
     },
     {
       "id": "radios",

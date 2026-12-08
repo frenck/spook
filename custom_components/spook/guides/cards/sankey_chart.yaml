@@ -1,0 +1,130 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: sankey-chart
+also_called:
+  - sankey
+  - sankey chart
+  - sankey card
+  - ha-sankey-chart
+summary: >-
+  sankey-chart v6: how a total splits into parts, as nodes and links, over
+  a period of long-term statistics or live.
+repositories:
+  - name: sankey-chart
+    url: https://github.com/MindFreeze/ha-sankey-chart
+    types:
+      - custom:sankey-chart
+    install: >-
+      HACS default list, a dashboard card. Since Home Assistant 2026.11 its
+      README points to the Home Assistant Marketplace, with HACS for older
+      versions.
+    status: Very active, four major versions in 2026.
+    checked: v6.5.0 (2026-11-27), read 2026-12-08.
+what_it_is_for: >-
+  How a total splits into parts, as bands as wide as the amount: energy per
+  room, water per tap, money, carbon. From any sensors, grouped as the
+  person wants.
+stock_first: >-
+  energy-sankey shows energy per floor, area and device for the period, and
+  power-sankey live power from sources to devices, both from the energy
+  configuration and with nothing to set up. Reach for sankey-chart for
+  flows the energy dashboard does not know (water per tap, money, sensors
+  outside the energy configuration), or for an own grouping.
+templates: No templates.
+options:
+  - >-
+    nodes, each with id (unique, the entity ID by default), entity_id (when
+    the id is made up), section (the column, from 0), type (entity,
+    passthrough, remaining_parent_state, remaining_child_state,
+    high_carbon_energy, low_carbon_energy), name, icon, color (a color or
+    ranges), attribute, filters (multiply, divide, offset), add_entities,
+    subtract_entities, children_sum and parents_sum (should_be,
+    reconcile_to), actions (zoom among them).
+  - >-
+    links, each with source, target, and an optional value sensor.
+  - >-
+    sections: per section sort_by, sort_dir, sort_group_by_parent,
+    min_width.
+  - >-
+    autoconfig: true, or with mode (energy, power, water, water_flow),
+    group_by_floor, group_by_area, net_flows, carbon_split, print_yaml.
+  - >-
+    Time: energy_date_selection: true (with a stock energy-date-selection
+    card in the view), or time_period_from and time_period_to like now/d
+    and now-1w.
+  - >-
+    Look: layout (auto, horizontal, vertical), height, show_names,
+    show_icons, show_states, show_units, unit_prefix, round, min_state,
+    sort_by, convert_units_to (MJ, monetary, gCO2),
+    ignore_missing_entities.
+examples:
+  - about: Today's electricity from the grid into three rooms, and the rest.
+    kind: card
+    yaml: |
+      type: custom:sankey-chart
+      show_names: true
+      unit_prefix: k
+      round: 1
+      time_period_from: now/d
+      nodes:
+        - id: sensor.grid_import_energy
+          section: 0
+          name: Grid
+        - id: sensor.kitchen_energy
+          section: 1
+        - id: sensor.office_energy
+          section: 1
+        - id: sensor.living_room_energy
+          section: 1
+        - id: other
+          type: remaining_parent_state
+          section: 1
+          name: Other
+      links:
+        - source: sensor.grid_import_energy
+          target: sensor.kitchen_energy
+        - source: sensor.grid_import_energy
+          target: sensor.office_energy
+        - source: sensor.grid_import_energy
+          target: sensor.living_room_energy
+        - source: sensor.grid_import_energy
+          target: other
+  - about: With nothing to set, following the energy date picker.
+    kind: cards
+    yaml: |
+      - type: energy-date-selection
+      - type: custom:sankey-chart
+        autoconfig: true
+        energy_date_selection: true
+gotchas:
+  - >-
+    v4.0.0 (2026-04) replaced sections with entities and children by flat
+    nodes and links. The old shape still loads but is deprecated, and forum
+    posts before April 2026 show it. The repository has a MIGRATION.md.
+  - >-
+    Every node id is unique. A passthrough cannot reuse the id of its
+    target.
+  - >-
+    v6.0.0 removed wide (now the default) and draws the card as one SVG:
+    older card-mod styles break.
+  - >-
+    energy_date_selection and time_period_* read long-term statistics, so
+    the sensors need a state_class (total or total_increasing). A sensor
+    without one only works without a period.
+  - >-
+    autoconfig reads the energy configuration. mode power and water_flow
+    need Home Assistant 2025.12 or later.
+  - >-
+    The order of the links counts, per source and per target, when the
+    parts do not add up.
+combines_with:
+  - >-
+    The stock energy-date-selection card, energy gauges and the statistics
+    graph, power-flow-card-plus for the live flow, apexcharts-card for
+    prices.
+docs:
+  - https://www.home-assistant.io/dashboards/energy/
+see_also:
+  - power_flow_card_plus
+  - apexcharts_card

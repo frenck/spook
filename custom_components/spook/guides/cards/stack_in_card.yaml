@@ -1,0 +1,105 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: vertical-stack-in-card and stack-in-card
+also_called:
+  - vertical stack in card
+  - vertical-stack-in-card
+  - stack in card
+  - stack-in-card
+summary: >-
+  vertical-stack-in-card and stack-in-card: several cards in one frame,
+  their own borders and backgrounds removed.
+repositories:
+  - name: vertical-stack-in-card
+    url: https://github.com/ofekashery/vertical-stack-in-card
+    types:
+      - custom:vertical-stack-in-card
+    install: HACS default list, a dashboard card.
+    status: >-
+      Maintained again in 2026: a visual editor and grid layout support. The
+      one with releases.
+    checked: v1.1.4 (2026-10-01), read 2026-12-08.
+  - name: stack-in-card
+    url: https://github.com/custom-cards/stack-in-card
+    types:
+      - custom:stack-in-card
+    install: HACS default list, a dashboard card.
+    status: >-
+      Unmaintained since 2020, last commit 2024-04. Still works for many.
+      Its high download count is old installs.
+    checked: 0.2.0 (2020-11-09), read 2026-12-08.
+what_it_is_for: >-
+  Several cards inside one card frame, with the borders, shadows and
+  backgrounds inside removed, so they look like one card.
+stock_first: >-
+  In a sections view the section is the group: a heading card and tiles
+  under it read as one block. A tile with features replaces the classic
+  "row, graph and buttons in one card". The stock vertical-stack and
+  horizontal-stack keep each card's frame, which is often fine. Use these
+  only when the person wants one seamless card made of several.
+templates: No templates, and no actions of their own.
+options:
+  - >-
+    vertical-stack-in-card: cards (required), title, horizontal (true puts
+    them side by side), styles (CSS).
+  - >-
+    stack-in-card: cards (required), title, mode (vertical by default, or
+    horizontal), keep with background, box_shadow, margin, outer_padding,
+    border_radius (all false by default). A card inside keeps its
+    background with the CSS variable --keep-background: 'true'.
+examples:
+  - about: A thermostat with its graph under it, as one card.
+    kind: card
+    yaml: |
+      type: custom:vertical-stack-in-card
+      cards:
+        - type: tile
+          entity: climate.living_room
+          features:
+            - type: target-temperature
+        - type: custom:mini-graph-card
+          entities:
+            - sensor.living_room_temperature
+          show:
+            name: false
+            icon: false
+            state: false
+          height: 80
+  - about: Two buttons side by side in one frame, keeping rounded corners.
+    kind: card
+    yaml: |
+      type: custom:stack-in-card
+      mode: horizontal
+      keep:
+        border_radius: true
+      cards:
+        - type: button
+          entity: script.movie_time
+        - type: button
+          entity: script.good_night
+gotchas:
+  - >-
+    vertical-stack-in-card v1.1.3 could freeze the whole UI at 100 % CPU
+    when a card inside had no getCardSize. v1.1.4 fixed it: check the
+    version that is installed before recommending it.
+  - >-
+    stack-in-card says mode, vertical-stack-in-card says horizontal: true.
+    Mixing them up silently does nothing.
+  - >-
+    Both strip the cards inside by reaching into them. A card that styles
+    itself late (some custom cards, the newer tile) can keep a border or
+    background. card-mod on that card is the usual fix.
+  - >-
+    In a sections view the stack is one card: grid_options go on the
+    stack. The cards inside cannot use them.
+  - >-
+    A stack-in-card inside another one strips twice and can lose padding.
+combines_with:
+  - >-
+    Mushroom (a title, chips and cards), mini-graph-card (a graph under an
+    entity), button-card, and card-mod to tune what was stripped.
+see_also:
+  - mini_graph_card
+  - card_mod
+  - mushroom

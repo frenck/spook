@@ -2,11 +2,11 @@
 
 # Dashboards
 
-How a view is built today: sections, heading and tile cards, features, badges, visibility and actions, and what Spook's tools can and cannot do.
+How a view is built today: sections, heading and tile cards, features, badges, visibility and actions, custom cards and their guides, and what Spook's tools can and cannot do.
 
 Documentation: https://www.home-assistant.io/dashboards/sections/ and https://www.home-assistant.io/dashboards/cards/ and https://www.home-assistant.io/dashboards/features/
 
-Spook's tools for this: `spook__list_dashboards`, `spook__get_dashboard`, `spook__save_view`, `spook__save_card`, `spook__move_card`, `spook__delete_card`, `spook__move_view`, `spook__delete_view`, `spook__create_dashboard`, `spook__delete_dashboard`, `spook__list_resources`, `spook__add_resource`, `spook__list_themes`, `spook__marketplace_search`, `spook__marketplace_install`, `spook__check_draft`.
+Spook's tools for this: `spook__list_dashboards`, `spook__get_dashboard`, `spook__save_view`, `spook__save_card`, `spook__move_card`, `spook__delete_card`, `spook__move_view`, `spook__delete_view`, `spook__create_dashboard`, `spook__delete_dashboard`, `spook__list_resources`, `spook__add_resource`, `spook__list_themes`, `spook__marketplace_installed`, `spook__marketplace_search`, `spook__marketplace_install`, `spook__check_draft`.
 
 See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
 
@@ -111,21 +111,45 @@ See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
       text: Move the garage door?
   ```
 
-- **Write:** Keep templates to the content of a markdown card. For an action that has to decide something, call a script. For a value that has to be worked out, make a helper and show that.
+- **Write:** Keep templates to the content of a markdown card, and to a template condition under visibility. For an action that has to decide something, call a script. For a value that has to be worked out, make a helper and show that.
 
   **Not:** A template in a name, an icon, an entity or an action of a built-in card.
 
-  **Why:** Of the built-in cards only the markdown card renders templates. Anywhere else the template is shown as the text it is.
+  **Why:** Of the built-in cards only the markdown card renders templates, in its content, and visibility takes a template as one of its conditions. Anywhere else the template is shown as the text it is.
 
   Documentation: https://www.home-assistant.io/dashboards/actions/#limitations
 
-- **Write:** Before a custom card, check with spook__list_resources that its resource is loaded. Built-in first.
+- **Write:** Built-in first. A custom card only when it adds something no built-in card or feature does, and say what that is. Before writing one, check it is there: spook__marketplace_installed for what is installed, spook__list_resources for what the dashboards load.
 
-  **Not:** A custom: card because another home has it.
+  **Not:** A custom: card because another home has it. And installing one the person did not ask for.
 
   **Why:** A custom card whose resource is missing draws an error card. A card from the Marketplace comes with its resource: find it with spook__marketplace_search, and install it with spook__marketplace_install only when the person asked for it, because it runs code from GitHub. A file from elsewhere goes in with spook__add_resource.
 
   Documentation: https://www.home-assistant.io/integrations/marketplace/#dashboards
+
+- **Write:** Before writing the config of a popular custom card, read its guide: spook__best_practices with card, like mushroom, bubble_card, button_card, card_mod or apexcharts_card. Asked for no topic, the tool lists every card guide with the names people give it.
+
+  **Not:** Options from a forum post or from memory. Custom cards rename them between versions, and old YAML often loads without an error and does something else.
+
+  **Why:** Each card guide is checked against the card's current version: its card types, the options that matter, what changed, what Home Assistant does without it, and which cards are removed from HACS and what replaces them.
+
+  Documentation: https://www.home-assistant.io/integrations/marketplace/#dashboards
+
+- **Write:** Write a template in the language of the card that reads it. Jinja ({{ }}, rendered by Home Assistant): the built-in markdown card's content, Mushroom's template card and badge, card-mod, Bubble Card's fields, auto-entities' filter.template, template-entity-row, multiple-entity-row. JavaScript (in the browser): button-card's [[[ ]]] and so UI Lovelace Minimalist, Bubble Card's ${ } in styles, apexcharts-card's data_generator and transform, streamline-card's _javascript keys. Their own syntax: battery-state-card's {state}, decluttering-card and streamline-card's [[variables]].
+
+  **Not:** Jinja in button-card, JavaScript in a Mushroom template, or a template in a built-in card anywhere but the markdown card's content and a template condition under visibility.
+
+  **Why:** A template in the wrong language is no template to that card: it shows as the text it is, without an error.
+
+  Documentation: https://www.home-assistant.io/docs/templating/introduction/
+
+- **Write:** Know which config lives at the root of a dashboard, next to views: button_card_templates, apexcharts_card_templates, decluttering_templates, streamline_templates and kiosk_mode. Write the YAML for the person to add in the raw configuration editor, then the cards that use it.
+
+  **Not:** A card that names a template which is not there yet. And a root key put inside a card or a view.
+
+  **Why:** Spook's tools save cards and views, not the root of a dashboard. A card whose template is missing draws an error, and a root key inside a card does nothing.
+
+  Documentation: https://www.home-assistant.io/dashboards/dashboards/#editing-a-new-dashboard
 
 - **Write:** Read before writing. spook__save_card changes exactly one card and replaces all of it, so send the whole card, with the keys you do not know, and the hash you read. spook__save_view adds a view, or changes the settings of one.
 

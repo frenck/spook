@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "f1572ef0248438da",
-      "source": "5cd551bcb360740b",
+      "hash": "6d8628873d4c605a",
+      "source": "f2b22598e56c2395",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -275,7 +275,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-07"
     },
     {
       "id": "to-do-lists",
@@ -317,7 +317,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-07"
     },
     {
       "id": "radios",

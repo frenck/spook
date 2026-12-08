@@ -1,0 +1,132 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: decluttering-card and streamline-card
+also_called:
+  - decluttering card
+  - decluttering_templates
+  - streamline card
+  - streamline_templates
+  - card templates
+summary: >-
+  decluttering-card (unmaintained) and streamline-card, its maintained
+  fork: one card config with [[variables]], used many times.
+repositories:
+  - name: streamline-card
+    url: https://github.com/brunosabot/streamline-card
+    types:
+      - custom:streamline-card
+    install: HACS default list, a dashboard card.
+    status: >-
+      Active, commits up to 2026-12. The one to recommend. Its README on
+      main may describe more than v0.2.2.
+    checked: v0.2.2 (2026-05-24), read 2026-12-08.
+  - name: decluttering-card
+    url: https://github.com/custom-cards/decluttering-card
+    types:
+      - custom:decluttering-card
+    install: HACS default list, a dashboard card.
+    status: >-
+      Unmaintained, last commit 2024-03. streamline-card's README calls it
+      not maintained anymore.
+    checked: v1.0.0 (2023-04-02), read 2026-12-08.
+what_it_is_for: >-
+  Templates for dashboard YAML. A template, a whole card config with
+  placeholders like [[entity]], lives at the root of the dashboard. Each
+  use is a small card that names it and fills in the variables. Change the
+  template, and every use follows.
+stock_first: >-
+  Home Assistant has no card templates. A YAML dashboard can use anchors
+  and !include, a dashboard kept by the UI cannot. The stock way is
+  different: a tile needs so little config that copying it is fine, and
+  the area and home dashboards make cards by themselves. Recommend these
+  only to people who keep a big dashboard by hand. button-card and
+  apexcharts-card have template systems of their own.
+templates: >-
+  Their own placeholders, [[name]], filled in from the variables.
+  streamline-card also takes any key ending in _javascript as JavaScript,
+  with states, user, variables and areas. No Jinja.
+options:
+  - >-
+    At the root of the dashboard, next to views: decluttering_templates or
+    streamline_templates. Each template has default (a list of one-key
+    maps) and card (or element, for picture-elements). streamline-card
+    adds badge, for view badges.
+  - >-
+    The card: type, template (its name), variables. decluttering-card
+    takes a list of one-key maps only. streamline-card takes that list or a
+    plain map, and so does its default.
+  - >-
+    streamline-card also reads templates from a file
+    streamline_templates.yaml in its HACS folder or in
+    www/streamline-card/, or from !include_dir_named in a YAML dashboard.
+    Variables can use other variables, and its editor shows a field per
+    variable.
+examples:
+  - about: >-
+      A template at the root of the dashboard, and two uses of it, with
+      streamline-card. With decluttering-card only the root key and the
+      card type change.
+    kind: dashboard
+    yaml: |
+      streamline_templates:
+        room_light:
+          default:
+            - icon: mdi:lightbulb
+          card:
+            type: tile
+            entity: "[[entity]]"
+            name: "[[name]]"
+            icon: "[[icon]]"
+            features:
+              - type: light-brightness
+      views:
+        - title: Home
+          type: sections
+          sections:
+            - type: grid
+              cards:
+                - type: custom:streamline-card
+                  template: room_light
+                  variables:
+                    - entity: light.kitchen
+                    - name: Kitchen
+                - type: custom:streamline-card
+                  template: room_light
+                  variables:
+                    - entity: light.reading_lamp
+                    - name: Reading lamp
+                    - icon: mdi:floor-lamp
+gotchas:
+  - >-
+    The templates live at the root of the dashboard, outside any card.
+    Spook's tools save cards and views, not the root: the person adds a
+    template in the raw configuration editor. A card whose template is
+    missing draws an error.
+  - >-
+    decluttering-card needs variables as a list of one-key maps (- name:
+    Kitchen): a plain map breaks it. Its README also shows a single value,
+    which v1.0.0 does not handle. streamline-card takes the list or a map,
+    so do not rewrite a working map there.
+  - >-
+    Quote a placeholder that is a whole value: entity: "[[entity]]".
+    Unquoted, YAML reads it as a list in a list.
+  - >-
+    A placeholder inside text is replaced as text. A quoted placeholder that
+    is the whole value takes the variable's type: a number, true or false,
+    a list or a map comes through as one, not as text.
+  - >-
+    decluttering_templates is ignored by streamline-card, and the other way
+    round. Moving from one to the other: rename the root key and the card
+    type, the templates stay the same.
+  - >-
+    In a sections view, grid_options go on the outer card, unless every use
+    should share one size.
+combines_with:
+  - >-
+    Whatever repeats: Bubble Card, button-card, Mushroom, mini-graph-card.
+    On large dashboards made by hand with dozens of the same room or light
+    card.
+see_also:
+  - button_card
+  - apexcharts_card
