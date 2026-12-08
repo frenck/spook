@@ -11,6 +11,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....base.settings import async_get_settings
 from ....ideas.finding import async_catalogue
+from ....ideas.tools import not_wanted_ids
 from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -60,9 +61,12 @@ class SpookTool(AbstractSpookTool):
                 "spook__list_ideas. Nothing was changed."
             )
 
-        changed = async_get_settings(hass).async_set_ideas_wanted(
-            [idea.id], wanted=False
-        )
+        # An idea stored by an ID it had before a merge is ignored already:
+        # adding its ID of now would only store it twice.
+        changed = idea.id not in not_wanted_ids(hass, catalogue)
+        if changed:
+            async_get_settings(hass).async_set_ideas_wanted([idea.id], wanted=False)
+
         return ToolResult(
             data={
                 "action": "ignored" if changed else "already_ignored",

@@ -146,8 +146,11 @@ async def test_an_idea_ignored_by_an_old_id_follows_its_merge(
     assert _VACUUM_IDEA not in _ids(await call(_LIST, hass_admin_user, limit=50))
 
     # Ignoring it again by either ID is no change: it is one idea.
-    result = await call(_IGNORE, hass_admin_user, idea="vacuum_stuck")
-    assert result.data["idea"] == _VACUUM_IDEA
+    for said in ("vacuum_stuck", _VACUUM_IDEA):
+        result = await call(_IGNORE, hass_admin_user, idea=said)
+        assert result.data["idea"] == _VACUUM_IDEA
+        assert result.data["action"] == "already_ignored"
+        assert async_get_settings(hass).ideas_not_wanted == frozenset({"vacuum_stuck"})
 
     result = await call(_UNIGNORE, hass_admin_user, idea=_VACUUM_IDEA)
     assert result.data["action"] == "unignored"
