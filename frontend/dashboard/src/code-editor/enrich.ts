@@ -4,14 +4,16 @@
  * - A Spook button in the toolbar of a template editor. For now it only
  *   says it works; later it starts an AI task.
  * - Entity IDs inside a template that do not exist, underlined.
- * - A hover on `states.light.kitchen` with the state and area. Home
- *   Assistant already hovers an entity ID inside a function, like
- *   `states('light.kitchen')`, so that one stays Home Assistant's.
+ * - `states.light.kitchen.state` and `.attributes.name` flagged, with a
+ *   button that rewrites them to `states('light.kitchen')` and
+ *   `state_attr('light.kitchen', 'name')`. The object form errors while the
+ *   entity is missing; the functions do not. Once replaced, Home
+ *   Assistant's own hover shows the state, device and area of it.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
- * reachable through the public view; `hoverTooltip` and `setDiagnostics`
- * only through the private `_loadedCodeMirror` of the editor.
+ * reachable through the public view; `setDiagnostics` only through the
+ * private `_loadedCodeMirror` of the editor.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 
@@ -24,6 +26,11 @@ interface Diagnostic {
   severity: "error" | "warning" | "info" | "hint";
   message: string;
   source?: string;
+  /** Buttons in the tooltip of the diagnostic, CodeMirror's lint draws them. */
+  actions?: {
+    name: string;
+    apply: (view: any, from: number, to: number) => void;
+  }[];
 }
 
 interface CodeEditorElement extends HTMLElement {
@@ -39,8 +46,6 @@ interface Reference {
   from: number;
   to: number;
   entityId: string;
-  /** `states.light.kitchen`, which Home Assistant does not hover itself. */
-  attributeStyle: boolean;
 }
 
 const SOURCE = "spook";
@@ -54,6 +59,9 @@ const TOOLBAR_ICON =
 const JINJA_BLOCK = /\{\{[\s\S]*?(\}\}|$)|\{%[\s\S]*?(%\}|$)/g;
 const QUOTED_ENTITY_ID = /(["'])([a-z0-9_]+)\.([a-z0-9_]+)\1/g;
 const STATES_ATTRIBUTE = /\bstates\.([a-z0-9_]+)\.([a-z0-9_]+)\b/g;
+// What a function says better: `.state`, or one attribute by its name.
+const STATES_OBJECT_VALUE =
+  /\bstates\.([a-z0-9_]+)\.([a-z0-9_]+)\.(?:(state)|attributes\.([a-z0-9_]+))(?![a-z0-9_])/g;
 
 const enrichedViews = new WeakSet<object>();
 
@@ -81,10 +89,7 @@ function enrichEditor(editor: CodeEditorElement): void {
   enrichedViews.add(view);
 
   const codemirror = editor._loadedCodeMirror;
-  if (
-    typeof codemirror?.setDiagnostics !== "function" ||
-    typeof codemirror?.hoverTooltip !== "function"
-  ) {
+  if (typeof codemirror?.setDiagnostics !== "function") {
     return;
   }
 
@@ -210,7 +215,11 @@ function installLinter(
     if (!hass || (editor.mode !== "jinja2" && editor.mode !== "yaml")) {
       return;
     }
-    const next = unknownEntityDiagnostics(view.state.doc.toString(), hass);
+    const text = view.state.doc.toString();
+    const next = [
+      ...unknownEntityDiagnostics(text, hass),
+      ...statesObjectHints(text, knownDomains(hass)),
+    ];
     if (!next.length && !ours.length) {
       return;
     }
@@ -263,13 +272,7 @@ function installLinter(
   });
 
   view.dispatch({
-    effects: StateEffect.appendConfig.of([
-      listener,
-      codemirror.hoverTooltip(
-        (hoverView: any, position: number) => entityHover(hoverView, position),
-        { hoverTime: 300 },
-      ),
-    ]),
+    effects: StateEffect.appendConfig.of(listener),
   });
   schedule();
 }
@@ -320,7 +323,6 @@ export function findReferences(
         from,
         to: from + entityId.length,
         entityId,
-        attributeStyle: false,
       });
     }
 
@@ -334,7 +336,6 @@ export function findReferences(
         from: to - entityId.length,
         to,
         entityId,
-        attributeStyle: true,
       });
     }
   }
@@ -373,64 +374,56 @@ export function unknownEntityDiagnostics(
     }));
 }
 
-// The hover -----------------------------------------------------------------
+/**
+ * `states.light.kitchen.state` errors while the entity does not exist, at
+ * startup for one; `states('light.kitchen')` says `unknown`. Home
+ * Assistant's documentation asks for the functions. Only the two forms a
+ * function replaces one to one: the rest of the object, like
+ * `.last_changed`, has no function.
+ */
+export function statesObjectHints(
+  text: string,
+  knownDomains: Set<string>,
+): Diagnostic[] {
+  const hints: Diagnostic[] = [];
 
-function entityHover(view: any, position: number) {
-  const hass = getHass();
-  if (!hass) {
-    return null;
+  for (const block of text.matchAll(JINJA_BLOCK)) {
+    const blockStart = block.index ?? 0;
+
+    for (const match of block[0].matchAll(STATES_OBJECT_VALUE)) {
+      const [written, domain, objectId, state, attribute] = match;
+      if (!knownDomains.has(domain)) {
+        continue;
+      }
+
+      const entityId = `${domain}.${objectId}`;
+      const replacement = state
+        ? `states('${entityId}')`
+        : `state_attr('${entityId}', '${attribute}')`;
+      const from = blockStart + (match.index ?? 0);
+
+      hints.push({
+        from,
+        to: from + written.length,
+        severity: "info",
+        source: SOURCE,
+        message: `Use ${replacement}: it does not fail while ${entityId} is missing.`,
+        actions: [
+          {
+            name: "Replace",
+            apply: (view, actionFrom, actionTo) =>
+              view.dispatch({
+                changes: {
+                  from: actionFrom,
+                  to: actionTo,
+                  insert: replacement,
+                },
+              }),
+          },
+        ],
+      });
+    }
   }
 
-  const reference = findReferences(
-    view.state.doc.toString(),
-    knownDomains(hass),
-  ).find(
-    (candidate) =>
-      candidate.attributeStyle &&
-      candidate.from <= position &&
-      position <= candidate.to,
-  );
-  const stateObject = reference && hass.states[reference.entityId];
-  if (!reference || !stateObject) {
-    return null;
-  }
-
-  return {
-    pos: reference.from,
-    end: reference.to,
-    above: true,
-    create: () => ({ dom: hoverContent(hass, reference.entityId) }),
-  };
-}
-
-function hoverContent(hass: HomeAssistant, entityId: string): HTMLElement {
-  const stateObject = hass.states[entityId];
-  const entry = hass.entities?.[entityId];
-  const device = entry?.device_id ? hass.devices?.[entry.device_id] : undefined;
-  const areaId = entry?.area_id || device?.area_id;
-  const area = areaId ? hass.areas?.[areaId]?.name : undefined;
-  const name = (stateObject.attributes.friendly_name as string) || entityId;
-  const unit = stateObject.attributes.unit_of_measurement;
-
-  const dom = document.createElement("div");
-  dom.style.cssText = "padding: 6px 10px; font-size: 13px; line-height: 1.5;";
-
-  const lines: [string, string][] = [
-    ["State", unit ? `${stateObject.state} ${unit}` : stateObject.state],
-    ["Area", area ?? "None"],
-  ];
-  const heading = document.createElement("strong");
-  heading.textContent = name;
-  dom.append(heading);
-  for (const [label, value] of lines) {
-    const line = document.createElement("div");
-    line.textContent = `${label}: ${value}`;
-    dom.append(line);
-  }
-  const footer = document.createElement("div");
-  footer.style.cssText = "opacity: 0.6; font-size: 11px;";
-  footer.textContent = "Spook";
-  dom.append(footer);
-
-  return dom;
+  return hints;
 }
