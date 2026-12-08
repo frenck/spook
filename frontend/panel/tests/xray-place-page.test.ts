@@ -328,6 +328,14 @@ describe("one automation or script under the Who uses it lens", () => {
     expect(orderOf(frame.find("[data-xray-frame-zoom]").element)).toBe(
       "max-sm:order-4",
     );
+    // In rows that narrow, a long hub name or legend item wraps its words,
+    // instead of running into the zoom or past the edge of the screen.
+    expect(leans.classes()).toContain("max-sm:whitespace-normal");
+    expect(frame.find("ul").classes()).toContain("max-sm:whitespace-normal");
+    // A name of one long word too: the chip keeps to the frame's width.
+    expect(leans.find("a").classes()).toEqual(
+      expect.arrayContaining(["max-sm:max-w-full", "max-sm:wrap-anywhere"]),
+    );
   });
 
   it("names each hub, and opens its own page under Who uses it", async () => {

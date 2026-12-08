@@ -520,7 +520,7 @@ watch(
             </UButton>
             <nav
               v-if="reading.hubs.length > 0"
-              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:order-2 max-sm:basis-full max-sm:py-1"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:order-2 max-sm:basis-full max-sm:py-1 max-sm:whitespace-normal"
               :aria-label="t('xray.uses.place.leans_on')"
               data-xray-place-leans
             >
@@ -531,14 +531,14 @@ watch(
                 v-for="hub in reading.hubs"
                 :key="hub.id"
                 :to="toHub(hub)"
-                class="flex items-center gap-1.5 rounded-full border border-(--xray-border-2) px-2.5 py-0.5 font-medium text-(--xray-text) hover:border-(--xray-primary)"
+                class="flex items-center gap-1.5 rounded-full border border-(--xray-border-2) px-2.5 py-0.5 font-medium text-(--xray-text) hover:border-(--xray-primary) max-sm:max-w-full max-sm:wrap-anywhere"
               >
                 {{ hubName(hub) }}
                 <span class="font-semibold">{{ hub.devices }}</span>
               </RouterLink>
             </nav>
             <ul
-              class="xray-float flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap text-(--xray-muted) max-sm:order-3 max-sm:flex-1 max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap text-(--xray-muted) max-sm:order-3 max-sm:flex-1 max-sm:whitespace-normal max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs"
               :aria-label="t('xray.uses.place.legend_label')"
             >
               <li
