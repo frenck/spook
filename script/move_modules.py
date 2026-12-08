@@ -100,10 +100,14 @@ def _moves() -> list[Move]:
 
 
 def _still_there(entry: Move) -> bool:
-    """Return if a listed module or folder is still where it was."""
+    """Return if a listed module or folder is still where it was.
+
+    Git leaves a folder that moved behind when Python's ignored
+    `__pycache__` is in it. Without a module in it, it moved.
+    """
     path = _path_of(entry.old)
     if entry.is_folder:
-        return path.is_dir()
+        return any(path.rglob("*.py"))
     return path.with_suffix(".py").is_file()
 
 
@@ -245,18 +249,19 @@ def _written_from(
     """Return the package a relative import was written from.
 
     From where the file was, unless it already finds what it names from
-    where the file is now. When it finds a module from both, which one it
-    meant is a guess, and a wrong guess imports the wrong module without a
-    sound: that stops the rewrite.
+    where the file is now. When it finds something from both, and those
+    are not the same module, which one it meant is a guess. A wrong guess
+    imports the wrong module without a sound: that stops the rewrite.
     """
-    if not node.level or not _resolves(node, new_package):
+    if not node.level:
         return old_package
 
-    if (
-        old_package != new_package
-        and _resolves(node, old_package)
-        and _absolute(node, old_package) != _absolute(node, new_package)
-    ):
+    meant_now = _meaning(node, new_package, moved_counts=False)
+    if meant_now is None:
+        return old_package
+
+    meant_before = _meaning(node, old_package, moved_counts=True)
+    if old_package != new_package and meant_before not in (None, meant_now):
         msg = (
             f"line {node.lineno} finds {_absolute(node, old_package)} from "
             f"where the file was and {_absolute(node, new_package)} from "
@@ -266,15 +271,37 @@ def _written_from(
     return new_package
 
 
-def _resolves(node: ast.ImportFrom, package: list[str]) -> bool:
-    """Return if a relative import finds what it names, read from a package."""
+def _meaning(
+    node: ast.ImportFrom, package: list[str], *, moved_counts: bool
+) -> tuple[str, ...] | None:
+    """Return what a relative import reads, read from a package, by today's names.
+
+    None when it does not find all it names. Read from where a file was,
+    what it names may have moved since (`moved_counts`): `from .settings`
+    still means `settings.py` after that moved into a package.
+    """
     target = _absolute(node, package)
+
+    def found(dotted: str) -> bool:
+        return _is_module(dotted) or (moved_counts and _renamed(dotted) is not None)
+
     if node.module:
-        return _is_module(target)
-    return all(
-        _is_module(f"{target}.{alias.name}") or alias.name in _defined_in(target)
-        for alias in node.names
-    )
+        return (_current(target),) if found(target) else None
+
+    meant: list[str] = []
+    for alias in node.names:
+        if found(name := f"{target}.{alias.name}"):
+            meant.append(_current(name))
+        elif alias.name in _defined_in(_current(target)):
+            meant.append(f"{_current(target)}:{alias.name}")
+        else:
+            return None
+    return tuple(meant)
+
+
+def _current(dotted: str) -> str:
+    """Return the name a module has today."""
+    return _renamed(dotted) or dotted
 
 
 @cache
@@ -433,7 +460,7 @@ def _is_new_name(text: str, match: re.Match[str], old: str, new: str) -> bool:
     if text.startswith(new, match.start()):
         return True
     rest = text[match.end() :]
-    if re.match(r"\s+import\b", rest):
+    if new.startswith(f"{old}.") and re.match(r"[ \t]+import\b", rest):
         return True
     following = re.match(r"\.([A-Za-z_][A-Za-z0-9_]*)", rest)
     return following is not None and _is_module(f"{old}.{following.group(1)}")
@@ -528,7 +555,7 @@ def move_files() -> None:
         old, new = _path_of(entry.old), _path_of(entry.new)
         if not entry.is_folder:
             old, new = old.with_suffix(".py"), new.with_suffix(".py")
-        if not old.exists():
+        if not _still_there(entry):
             continue
         # `git mv` into a folder that exists puts the folder *inside* it. A
         # left over `__pycache__` is enough to make one.

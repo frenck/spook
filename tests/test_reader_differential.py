@@ -15,6 +15,7 @@ import importlib.util
 import inspect
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from types import FunctionType, ModuleType
@@ -93,27 +94,83 @@ def _version(folder: Path, changed: dict[str, str | None] | None = None) -> Path
     """Return a version of Spook, in a folder of its own.
 
     Everything but the compared modules is a link to this checkout. Those
-    are copies, or the text `changed` hands for one, or left out where it
-    hands `None`.
+    are copies at the path they have here, or the text `changed` hands for
+    one, or left out where it hands `None`.
     """
     changed = changed or {}
-    package = folder / "custom_components" / "spook"
-    package.mkdir(parents=True)
-    compared = {
-        f"{module.__name__.rpartition('.')[2]}.py": module for module in COMPARED
-    }
-    for entry in (ROOT / "custom_components" / "spook").iterdir():
-        if entry.name not in {*compared, "__pycache__"}:
-            (package / entry.name).symlink_to(entry)
-
-    for name, module in compared.items():
-        text = changed.get(
-            name.removesuffix(".py"),
+    copies = {
+        Path(module.__file__ or ""): changed.get(
+            module.__name__.rpartition(".")[2],
             Path(module.__file__ or "").read_text(encoding="utf-8"),
         )
-        if text is not None:
-            (package / name).write_text(text, encoding="utf-8")
+        for module in COMPARED
+    }
+    _mirror(ROOT / "custom_components" / "spook", folder, copies)
     return folder
+
+
+def _mirror(source: Path, version: Path, copies: dict[Path, str | None]) -> None:
+    """Link what is in a folder of Spook into a version, but for the copies.
+
+    A folder that holds a copy is made, not linked: a link would read the
+    module of this checkout.
+    """
+    target = version / source.relative_to(ROOT)
+    target.mkdir(parents=True, exist_ok=True)
+    for entry in source.iterdir():
+        if entry.name == "__pycache__":
+            continue
+        if entry in copies:
+            if (text := copies[entry]) is not None:
+                (target / entry.name).write_text(text, encoding="utf-8")
+        elif any(entry in copy.parents for copy in copies):
+            _mirror(entry, version, copies)
+        else:
+            (target / entry.name).symlink_to(entry)
+
+
+# Where the readers go once Spook's modules sit in packages.
+PACKAGED = {
+    "template_reading": "templates.reading",
+    "template_doubt": "templates.doubt",
+    "dashboard_extraction": "dashboards.extraction",
+    "usage_finding": "usage.finding",
+}
+IMPORT_OF_A_READER = re.compile(rf"\b(from \.+)({'|'.join(PACKAGED)})\b")
+
+
+def _packaged(folder: Path) -> Path:
+    """Return a version of Spook with the readers in the packages they move to.
+
+    With the imports `script/move_modules.py` makes: the readers one level
+    deeper, and everything that imports one by its new name.
+    """
+    spook = ROOT / "custom_components" / "spook"
+    copies: dict[Path, str | None] = {
+        Path(module.__file__ or ""): None for module in COMPARED
+    }
+    for path in spook.rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        if path not in copies and IMPORT_OF_A_READER.search(text):
+            copies[path] = IMPORT_OF_A_READER.sub(_new_name, text)
+    _mirror(spook, folder, copies)
+
+    for module in COMPARED:
+        text = Path(module.__file__ or "").read_text(encoding="utf-8")
+        text = re.sub(r"\bfrom \.(?=\w)", "from ..", text)
+        text = IMPORT_OF_A_READER.sub(_new_name, text)
+
+        package, _, name = PACKAGED[module.__name__.rpartition(".")[2]].partition(".")
+        moved = folder / "custom_components" / "spook" / package
+        moved.mkdir(exist_ok=True)
+        (moved / "__init__.py").write_text('"""A package."""\n', encoding="utf-8")
+        (moved / f"{name}.py").write_text(text, encoding="utf-8")
+    return folder
+
+
+def _new_name(match: re.Match[str]) -> str:
+    """Return an import of a reader by its name in a package."""
+    return match.group(1) + PACKAGED[match.group(2)]
 
 
 def _script() -> ModuleType:
@@ -538,6 +595,25 @@ def test_a_reader_that_moved_is_compared_where_it_lives(
     assert "unsure_in_template answers another way" in said
     assert "unsure_in_configuration answers another way" in said
     assert '"other"' in said
+
+
+def test_readers_in_packages_compare_with_flat_ones(
+    compare: Compare, corpus: Path, tmp_path: Path
+) -> None:
+    """Test a version with the readers in packages compares with a flat one.
+
+    Spook's modules move from one flat folder into packages, and the base
+    and the head of a pull request can sit on either side of that move.
+    """
+    packaged = _packaged(tmp_path / "packaged")
+    assert not (packaged / "custom_components/spook/template_reading.py").exists()
+
+    for base, head in ((ROOT, packaged), (packaged, ROOT)):
+        ended, said = compare(base, head, "--corpus", corpus)
+
+        assert ended == 0, said
+        assert ", 0 differ." in said
+        assert "no such reader" not in said
 
 
 def test_a_reader_gone_from_every_module_is_reported(
