@@ -111,11 +111,11 @@ See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
       text: Move the garage door?
   ```
 
-- **Write:** Keep templates to the content of a markdown card. For an action that has to decide something, call a script. For a value that has to be worked out, make a helper and show that.
+- **Write:** Keep templates to the content of a markdown card, and to a template condition under visibility. For an action that has to decide something, call a script. For a value that has to be worked out, make a helper and show that.
 
   **Not:** A template in a name, an icon, an entity or an action of a built-in card.
 
-  **Why:** Of the built-in cards only the markdown card renders templates, in its content. Anywhere else the template is shown as the text it is.
+  **Why:** Of the built-in cards only the markdown card renders templates, in its content, and visibility takes a template as one of its conditions. Anywhere else the template is shown as the text it is.
 
   Documentation: https://www.home-assistant.io/dashboards/actions/#limitations
 
@@ -137,7 +137,7 @@ See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
 
 - **Write:** Write a template in the language of the card that reads it. Jinja ({{ }}, rendered by Home Assistant): the built-in markdown card's content, Mushroom's template card and badge, card-mod, Bubble Card's fields, auto-entities' filter.template, template-entity-row, multiple-entity-row. JavaScript (in the browser): button-card's [[[ ]]] and so UI Lovelace Minimalist, Bubble Card's ${ } in styles, apexcharts-card's data_generator and transform, streamline-card's _javascript keys. Their own syntax: battery-state-card's {state}, decluttering-card and streamline-card's [[variables]].
 
-  **Not:** Jinja in button-card, JavaScript in a Mushroom template, or a template in a built-in card anywhere but the markdown card's content, the one place a built-in card renders Jinja.
+  **Not:** Jinja in button-card, JavaScript in a Mushroom template, or a template in a built-in card anywhere but the markdown card's content and a template condition under visibility.
 
   **Why:** A template in the wrong language is no template to that card: it shows as the text it is, without an error.
 

@@ -149,15 +149,17 @@ lines:
         confirmation:
           text: Move the garage door?
   - write: >-
-      Keep templates to the content of a markdown card. For an action that
-      has to decide something, call a script. For a value that has to be
-      worked out, make a helper and show that.
+      Keep templates to the content of a markdown card, and to a template
+      condition under visibility. For an action that has to decide
+      something, call a script. For a value that has to be worked out, make
+      a helper and show that.
     not: >-
       A template in a name, an icon, an entity or an action of a built-in
       card.
     why: >-
       Of the built-in cards only the markdown card renders templates, in
-      its content. Anywhere else the template is shown as the text it is.
+      its content, and visibility takes a template as one of its
+      conditions. Anywhere else the template is shown as the text it is.
     docs: https://www.home-assistant.io/dashboards/actions/#limitations
   - write: >-
       Built-in first. A custom card only when it adds something no built-in
@@ -202,8 +204,8 @@ lines:
       [[variables]].
     not: >-
       Jinja in button-card, JavaScript in a Mushroom template, or a
-      template in a built-in card anywhere but the markdown card's content,
-      the one place a built-in card renders Jinja.
+      template in a built-in card anywhere but the markdown card's content
+      and a template condition under visibility.
     why: >-
       A template in the wrong language is no template to that card: it
       shows as the text it is, without an error.
