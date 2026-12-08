@@ -197,6 +197,29 @@ def test_every_topic_of_the_guide_is_in_the_references() -> None:
         assert f"]({generator.guide_file(topic)})" in start
 
 
+def test_every_card_guide_is_in_the_references() -> None:
+    """Every card guide spook__best_practices serves is a page, linked from the start."""
+    generator = _generator()
+    cards = sorted(path.stem for path in (SPOOK / "guides" / "cards").glob("*.yaml"))
+    start = (REFERENCES / "guide.md").read_text(encoding="utf-8")
+
+    assert cards
+    assert {generator.card_guide_file(card) for card in cards} == {
+        path.name for path in REFERENCES.glob("card-*.md")
+    }
+    for card in cards:
+        assert f"]({generator.card_guide_file(card)})" in start
+
+
+def test_a_card_guide_keeps_its_examples_as_yaml() -> None:
+    """A card example stays YAML an agent can copy, quotes and all."""
+    text = (REFERENCES / "card-bubble_card.md").read_text(encoding="utf-8")
+
+    assert "```yaml\ntype: custom:bubble-card\ncard_type: pop-up\n" in text
+    assert 'hash: "#bedroom"' in text
+    assert "spook__marketplace_installed" in text
+
+
 def test_the_guide_starts_with_idempotent_or_an_event() -> None:
     """The first thing the start says is the first decision for an automation."""
     start = (REFERENCES / "guide.md").read_text(encoding="utf-8")

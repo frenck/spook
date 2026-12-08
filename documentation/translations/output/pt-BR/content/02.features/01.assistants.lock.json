@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "367781633403ba3e",
-      "source": "9d2db2c121473434",
+      "hash": "6e1f39bced660a57",
+      "source": "626b80a50ceb91c1",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -83,7 +83,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",

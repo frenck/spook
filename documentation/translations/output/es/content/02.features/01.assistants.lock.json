@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "89c51491a418dd73",
-      "source": "9d2db2c121473434",
+      "hash": "c42f6fed04111c56",
+      "source": "626b80a50ceb91c1",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -89,7 +89,7 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",

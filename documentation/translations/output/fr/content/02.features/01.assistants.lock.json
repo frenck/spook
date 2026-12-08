@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "85e875d640d1a596",
-      "source": "9d2db2c121473434",
+      "hash": "ef01b4c7e345d7e2",
+      "source": "626b80a50ceb91c1",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -88,7 +88,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",

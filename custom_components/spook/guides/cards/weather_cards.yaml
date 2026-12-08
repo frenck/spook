@@ -1,0 +1,166 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: clock-weather-card and weather-chart-card
+also_called:
+  - clock weather card
+  - clock-weather-card
+  - weather chart card
+  - weather-chart-card
+  - weather card
+summary: >-
+  clock-weather-card v3 (a rewrite), weather-chart-card (removed from
+  HACS), and the stock forecast features that replace it.
+repositories:
+  - name: clock-weather-card
+    url: https://github.com/pkissling/clock-weather-card
+    types:
+      - custom:clock-weather-card
+    install: HACS default list, a dashboard card.
+    status: Very active. v3.0.0 (2026-10-25) was a rewrite from the ground up.
+    checked: v3.2.0 (2026-11-29), read 2026-12-08.
+  - name: weather-chart-card
+    url: https://github.com/mlamberts78/weather-chart-card
+    types:
+      - custom:weather-chart-card
+    install: >-
+      Removed from the HACS default list: "Deprecated by the owner". Do not
+      install it.
+    status: Abandoned. Its README says no longer maintained.
+    checked: V2.4.11 (2024-10), read 2026-12-08.
+  - name: weather-card
+    url: https://github.com/bramkragten/weather-card
+    types:
+      - custom:weather-card
+    install: HACS default list, a dashboard card.
+    status: The animated icon card from 2019 and 2020. Fading, write no new config for it.
+    checked: Read 2026-12-08.
+what_it_is_for: >-
+  clock-weather-card: a weather card with a big animated icon, a clock and
+  date, an hourly strip and a daily list with temperature bars, for a wall
+  tablet or a phone's home view. weather-chart-card drew the forecast as a
+  line chart with rain bars and wind under it.
+stock_first: >-
+  The weather-forecast card shows the conditions and a daily, hourly or
+  twice_daily forecast, fine for most dashboards. A tile on a weather
+  entity with the temperature-forecast and precipitation-forecast features
+  replaces weather-chart-card's chart in a sections view. The clock card is
+  a clock. clock-weather-card still wins at clock, date, weather, hourly
+  strip and temperature bars in one card on a wall panel.
+templates: >-
+  clock-weather-card's template segment is Jinja, rendered by Home
+  Assistant. Nothing else in these cards.
+options:
+  - >-
+    clock-weather-card: entity (required, a weather entity), title,
+    sun_entity (sun.sun), weather_icon_type (line by default, fill, flat,
+    monochrome), time_zone, locale, temperature_unit (celsius,
+    fahrenheit), round_temperatures (true), weather_animation, tap_action
+    (more-info), additional_sensors (temperature: sensor.x replaces the
+    weather entity's temperature everywhere), sections.
+  - >-
+    sections.header: hide, animated_icons, weather_icon_type,
+    weather_icon_size, rows. Each row: segments, font_size, alignment
+    (left, center, right).
+  - >-
+    Segment types: time (time_pattern, Luxon tokens), date (date_pattern),
+    weather (attribute, or the state as text), entity (entity_id,
+    attribute, unit), badge (background_color thresholds), icon (icon or
+    entity_id), weather_icon, text, template, spacer.
+  - >-
+    sections.forecast_strip: hide, forecast_type (hourly by default,
+    daily), count (24), attribute (precipitation_probability by default,
+    any numeric forecast attribute), attribute_icon, attribute_unit,
+    attribute_color, hide_attribute, hide_sunrise_sunset, time_pattern,
+    font_size, weather_entity.
+  - >-
+    sections.forecast_list: hide, forecast_type (daily by default, hourly),
+    count (5), row_height, bar_thickness, font_size, attribute
+    (temperature), gradient (value to color; for temperature in °C),
+    hide_current_temp_indicator, weather_entity.
+  - >-
+    weather-chart-card, to recognize it only: entity, sensor overrides
+    (temp, press, humid, uv, winddir, windspeed and more), show_main,
+    show_attributes, the show_ toggles, animated_icons, icon_style,
+    forecast (type, precipitation_type, chart_height,
+    number_of_forecasts), units, locale, autoscroll.
+examples:
+  - about: >-
+      A hallway panel with the garden sensor's temperature, the chance of
+      rain in the header, and no hourly strip.
+    kind: card
+    yaml: |
+      type: custom:clock-weather-card
+      entity: weather.home
+      weather_icon_type: fill
+      additional_sensors:
+        temperature: sensor.garden_temperature
+      sections:
+        header:
+          rows:
+            - font_size: 4.5rem
+              alignment: center
+              segments:
+                - type: time
+            - alignment: center
+              segments:
+                - type: date
+                  date_pattern: EEEE d MMMM
+                - type: spacer
+                - type: icon
+                  icon: mdi:umbrella
+                - type: template
+                  template: "{{ states('sensor.rain_chance_today') }} %"
+        forecast_strip:
+          hide: true
+        forecast_list:
+          count: 4
+  - about: What replaces weather-chart-card.
+    kind: card
+    yaml: |
+      type: tile
+      entity: weather.home
+      features_position: bottom
+      features:
+        - type: temperature-forecast
+          forecast_type: hourly
+          hours_to_show: 24
+        - type: precipitation-forecast
+          forecast_type: hourly
+          hours_to_show: 24
+          precipitation_type: probability
+gotchas:
+  - >-
+    clock-weather-card v3 moved almost every v2 option under sections, and
+    ignores the removed ones: an old forum config loads but looks
+    different. time_format is gone (time_pattern on a time segment, like
+    HH:mm), use_browser_time is gone (it follows the profile's time zone,
+    or time_zone), temperature_sensor became
+    additional_sensors.temperature. Humidity and apparent temperature are
+    weather segments now.
+  - >-
+    v3 shows an hourly strip by default. sections.forecast_strip.hide: true
+    gives the v2 look back.
+  - >-
+    v3 names a wrong option in a card error, instead of drawing a wrong
+    card.
+  - >-
+    Weather entities have no forecast attribute anymore: forecasts come
+    from weather.get_forecasts. A template reading state_attr('weather.x',
+    'forecast') gets nothing; feed a template sensor from that action.
+  - >-
+    Some providers leave today out of the daily forecast. Open-Meteo, the
+    default weather integration, has it.
+  - >-
+    In a sections view clock-weather-card sizes itself since v3: 12 columns
+    on a wall panel, 6 on a phone.
+combines_with:
+  - >-
+    Calendar Card Pro with weather_entity, the stock clock card, Mushroom
+    chips with the outside temperature, kiosk-mode on a wall tablet.
+docs:
+  - https://www.home-assistant.io/dashboards/features/#temperature-forecast
+  - https://www.home-assistant.io/dashboards/features/#precipitation-forecast
+see_also:
+  - calendar_cards
+  - kiosk_mode

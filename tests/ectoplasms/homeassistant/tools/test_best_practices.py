@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 import probatio
 
 from custom_components.spook.llm_tools import base as llm_tools
-from custom_components.spook.writing.guide import TOPICS
+from custom_components.spook.writing.guide import CARDS, TOPICS
 from custom_components.spook.writing.lint_rules import RULES
 import pytest
 
@@ -73,9 +73,11 @@ async def test_without_a_topic_where_to_start(
     result = await call(_NAME, hass_admin_user)
 
     assert not result.error
-    assert set(result.data) == {"start", "topics", "next", "credit"}
+    assert set(result.data) == {"start", "topics", "cards", "next", "credit"}
     assert [row["topic"] for row in result.data["topics"]] == list(TOPICS)
     assert all(row["covers"] for row in result.data["topics"])
+    assert [row["card"] for row in result.data["cards"]] == list(CARDS)
+    assert all(row["also_called"] for row in result.data["cards"])
 
 
 async def test_the_start_opens_with_idempotent_or_an_event(
@@ -182,6 +184,10 @@ async def test_the_guide_only_names_tools_that_exist(
         named |= set(result.data["tools"])
         named |= set(_TOOL_NAME.findall(json.dumps(result.data)))
 
+    for card in CARDS:
+        result = await call(_NAME, hass_admin_user, card=card)
+        named |= set(_TOOL_NAME.findall(json.dumps(result.data)))
+
     assert named
     assert named <= known, sorted(named - known)
 
@@ -192,3 +198,73 @@ async def test_an_unknown_topic_is_refused(
     """Test a topic the guide does not have is refused, not answered empty."""
     with pytest.raises(probatio.Invalid):
         await call(_NAME, hass_admin_user, topic="ghosts")
+
+
+@pytest.mark.parametrize("card", CARDS)
+async def test_a_card_guide_is_served(
+    call: CallTool, hass_admin_user: MockUser, card: str
+) -> None:
+    """Test each card guide comes back whole, and says to check it is there."""
+    result = await call(_NAME, hass_admin_user, card=card)
+
+    assert not result.error
+    assert result.data["card"] == card
+    for key in (
+        "title",
+        "also_called",
+        "summary",
+        "repositories",
+        "what_it_is_for",
+        "stock_first",
+        "templates",
+        "options",
+        "gotchas",
+        "check_first",
+    ):
+        assert result.data[key], key
+
+    # The kind of an example is for the tests: an assistant gets the YAML.
+    for example in result.data.get("examples", []):
+        assert set(example) == {"about", "yaml"}
+        assert example["yaml"].endswith("\n")
+
+    json.dumps(result.data)
+
+
+async def test_an_example_of_a_card_comes_back_as_written(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a card example is the YAML itself, quotes and all."""
+    result = await call(_NAME, hass_admin_user, card="bubble_card")
+
+    (pop_up, *_) = result.data["examples"]
+    assert pop_up["yaml"].startswith("type: custom:bubble-card\ncard_type: pop-up\n")
+    assert 'hash: "#bedroom"\n' in pop_up["yaml"]
+
+
+async def test_a_topic_and_a_card_at_once_is_refused(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test one question at a time: a topic, or a card."""
+    result = await call(_NAME, hass_admin_user, topic="dashboards", card="mushroom")
+
+    assert result.error
+    assert "not both" in str(result.data)
+
+
+async def test_an_unknown_card_is_refused(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a card the guide has no guide for is refused, not answered empty."""
+    with pytest.raises(probatio.Invalid):
+        await call(_NAME, hass_admin_user, card="ghost-card")
+
+
+def test_the_description_names_the_cards(hass: HomeAssistant) -> None:
+    """Test a model sees the card guides in the tool, by the names they go by."""
+    tool = next(tool for tool in hass.data[llm_tools.DATA_TOOLS] if tool.name == _NAME)
+
+    for card in CARDS:
+        assert card in tool.description, card
+    assert "Mushroom" in tool.description
+    assert "Bubble Card" in tool.description

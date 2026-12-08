@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "97088b5185618a7c",
-      "source": "9d2db2c121473434",
+      "hash": "f600f89933e9874b",
+      "source": "626b80a50ceb91c1",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -88,7 +88,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",

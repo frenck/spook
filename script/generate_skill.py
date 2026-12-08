@@ -604,6 +604,82 @@ def _render_guide_topic(topic: Any, titles: dict[str, str]) -> str:
     return _page(topic.title, topic.summary, lines)
 
 
+def card_guide_file(card: str) -> str:
+    """Return the name of the reference file of one card guide."""
+    return f"card-{card}.md"
+
+
+def _render_card_guide(card: Any, titles: dict[str, str]) -> str:
+    """Return the reference of one custom card's guide."""
+    guide = card.as_dict()
+    lines = [f"Also called: {', '.join(guide['also_called'])}.", ""]
+
+    for repository in guide["repositories"]:
+        lines += [f"## {repository['name']}", ""]
+        lines.append(f"- Repository: {repository['url']}")
+        if repository["types"]:
+            types = ", ".join(f"`{card_type}`" for card_type in repository["types"])
+            lines.append(f"- Card types: {types}")
+        lines += [
+            f"- Install: {repository['install']}",
+            f"- Status: {repository['status']}",
+            f"- Checked: {repository['checked']}",
+            "",
+        ]
+
+    lines += [
+        "## What it is for",
+        "",
+        guide["what_it_is_for"],
+        "",
+        "## Home Assistant first",
+        "",
+        guide["stock_first"],
+        "",
+        "## Templates",
+        "",
+        guide["templates"],
+        "",
+        "## Options that matter",
+        "",
+    ]
+    lines += [f"- {option}" for option in guide["options"]]
+    lines.append("")
+
+    if examples := guide.get("examples"):
+        lines += ["## Examples", ""]
+        for example in examples:
+            lines += [
+                example["about"],
+                "",
+                "```yaml",
+                example["yaml"].rstrip(),
+                "```",
+                "",
+            ]
+
+    lines += ["## Gotchas", ""]
+    lines += [f"- {gotcha}" for gotcha in guide["gotchas"]]
+    lines.append("")
+
+    if combines_with := guide.get("combines_with"):
+        lines += ["## Combined with", ""]
+        lines += [f"- {combination}" for combination in combines_with]
+        lines.append("")
+
+    if docs := guide.get("docs"):
+        lines += [f"Documentation: {' and '.join(docs)}", ""]
+    if see_also := guide.get("see_also"):
+        related = ", ".join(
+            f"[{titles[other]}]({card_guide_file(other)})" for other in see_also
+        )
+        lines += [f"See also: {related}.", ""]
+
+    lines += [f"Before using it: {guide['check_first']}", ""]
+
+    return _page(card.title, card.summary, lines)
+
+
 def _render_guide_start(guide: Any) -> str:
     """Return where to start: the card, and what each topic covers."""
     start = dict(guide.start)
@@ -621,13 +697,22 @@ def _render_guide_start(guide: Any) -> str:
     ]
     lines.append("")
 
+    lines += ["## Custom cards", ""]
+    lines += [
+        f"- [{card.title}]({card_guide_file(card.id)}): {card.summary} "
+        f"Also called: {', '.join(card.also_called)}."
+        for card in guide.cards.values()
+    ]
+    lines.append("")
+
     return _page(
         "Writing for Home Assistant",
         "How to write an automation, script, scene, template or dashboard "
         "well for the Home Assistant of today: what to write, what not to, "
         "why, and the page of the documentation that says so. It is the guide "
         "`spook__best_practices` serves, word for word. Read this page first, then "
-        "the topic the work needs. A line that names a rule is one "
+        "the topic the work needs, or the guide of the custom card it uses. "
+        "A line that names a rule is one "
         "`spook__check_draft` holds a draft to. The `spook__` tools it names "
         "are there when Spook's own API is selected. Without them, the "
         "advice holds just the same.",
@@ -636,15 +721,20 @@ def _render_guide_start(guide: Any) -> str:
 
 
 def render_guide() -> dict[str, str]:
-    """Return the reference files of the guide: where to start, and a topic each."""
+    """Return the reference files of the guide: where to start, a topic each, a card each."""
     guide = _guide()
     titles = {topic.id: topic.title for topic in guide.topics.values()}
+    card_titles = {card.id: card.title for card in guide.cards.values()}
 
     return {
         "guide.md": _render_guide_start(guide),
         **{
             guide_file(topic.id): _render_guide_topic(topic, titles)
             for topic in guide.topics.values()
+        },
+        **{
+            card_guide_file(card.id): _render_card_guide(card, card_titles)
+            for card in guide.cards.values()
         },
     }
 

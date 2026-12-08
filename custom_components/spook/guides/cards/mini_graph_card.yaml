@@ -1,0 +1,137 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: mini-graph-card
+also_called:
+  - mini graph card
+  - mini graph
+  - sparkline card
+summary: >-
+  mini-graph-card: a small line or bar graph of recent history, with color
+  thresholds, two axes and grouping.
+repositories:
+  - name: mini-graph-card
+    url: https://github.com/kalkih/mini-graph-card
+    types:
+      - custom:mini-graph-card
+    install: HACS default list, a dashboard card.
+    status: >-
+      Slow: a release a year, small fixes. Still works, still everywhere on
+      the forum, and one of the most downloaded cards.
+    checked: v0.13.0 (2025-05-29), read 2026-12-08.
+what_it_is_for: >-
+  A compact line or bar graph of one or more sensors' recent history, the
+  current value big on top, with color thresholds, min, max and average,
+  and a second Y axis.
+stock_first: >-
+  A tile with the trend-graph feature (hours_to_show, detail) is the stock
+  sparkline. The sensor card has a line graph, the history graph and
+  statistics graph cards plot several sensors, and the statistics graph
+  reads long-term statistics past the recorder's purge. Pick mini-graph-card
+  for color thresholds on the line, two Y axes in a small card, bars per
+  hour or date, or a graph of text states.
+templates: No templates.
+options:
+  - >-
+    entities (required): each an entity ID, or entity with name, attribute,
+    color, y_axis: secondary, show_state, show_fill, show_line,
+    show_points, show_legend, aggregate_func, fixed_value.
+  - >-
+    Range: hours_to_show (24), points_per_hour (0.5), aggregate_func (avg,
+    median, min, max, first, last, sum, delta, diff), group_by (interval,
+    date, hour), update_interval, cache.
+  - >-
+    Look: name, icon, unit, height, line_width, line_color,
+    color_thresholds (value and color), color_thresholds_transition
+    (smooth, hard), decimals, hour24, smoothing, logarithmic, value_factor.
+  - >-
+    Axis: lower_bound and upper_bound (a ~ in front makes them soft),
+    min_bound_range, and the _secondary versions.
+  - >-
+    show: name, icon, state (true, false, last), graph (line, bar, false),
+    fill (true, false, fade), points, legend, average, extrema, labels,
+    labels_secondary.
+  - >-
+    state_map: text states to places on the graph (value, label).
+    tap_action: more-info, navigate, call-service, url, none. group: true
+    drops padding and shadow, for nesting.
+examples:
+  - about: Living room temperature, colored by comfort, with min and max.
+    kind: card
+    yaml: |
+      type: custom:mini-graph-card
+      name: Living room
+      entities:
+        - sensor.living_room_temperature
+      hours_to_show: 24
+      points_per_hour: 2
+      line_width: 3
+      show:
+        extrema: true
+        fill: fade
+      color_thresholds:
+        - value: 18
+          color: "#2196f3"
+        - value: 21
+          color: "#4caf50"
+        - value: 24
+          color: "#ff9800"
+  - about: Temperature and humidity on two axes.
+    kind: card
+    yaml: |
+      type: custom:mini-graph-card
+      name: Bathroom
+      entities:
+        - entity: sensor.bathroom_temperature
+          name: Temperature
+        - entity: sensor.bathroom_humidity
+          name: Humidity
+          y_axis: secondary
+          show_state: true
+      show:
+        labels: true
+        labels_secondary: true
+  - about: Energy per day as bars over a week, from a meter that counts up.
+    kind: card
+    yaml: |
+      type: custom:mini-graph-card
+      name: Grid import per day
+      entities:
+        - sensor.grid_import_energy
+      hours_to_show: 168
+      group_by: date
+      aggregate_func: delta
+      show:
+        graph: bar
+        state: false
+gotchas:
+  - >-
+    It reads the recorder's state history, not long-term statistics. Past
+    purge_keep_days (10 days by default) the graph is empty. For a month or
+    a year: the stock statistics graph, or apexcharts-card with statistics.
+  - >-
+    aggregate_func: delta with group_by: date gives a daily total from a
+    meter that counts up. sum on a meter gives nonsense.
+  - >-
+    color_thresholds want six-digit hex colors. Names like red do not blend.
+  - >-
+    A high points_per_hour times a long hours_to_show is slow on a tablet.
+  - >-
+    show_state: true on an entity of a graph with several shows its value
+    next to the first. Without it, only the first entity's state shows.
+  - >-
+    Its documentation only promises the actions it lists, call-service
+    among them. Prefer more-info or navigate here.
+  - >-
+    It has no grid_options of its own and keeps its own height in a
+    sections view. It fits a full or half width slot, it does not stretch
+    to fill rows.
+combines_with:
+  - >-
+    In vertical-stack-in-card under an entity or Mushroom card, for a card
+    with its graph below. card-mod to remove the background.
+docs:
+  - https://www.home-assistant.io/dashboards/features/#trend-graph
+see_also:
+  - apexcharts_card
+  - stack_in_card

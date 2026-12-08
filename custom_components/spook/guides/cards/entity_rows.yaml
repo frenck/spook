@@ -1,0 +1,174 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: slider-, fold-, multiple- and template-entity-row
+also_called:
+  - entity rows
+  - slider entity row
+  - fold entity row
+  - multiple entity row
+  - template entity row
+summary: >-
+  Four custom rows for the entities card: a slider, a fold, several values
+  in one row, and a row of templates.
+repositories:
+  - name: multiple-entity-row
+    url: https://github.com/benct/lovelace-multiple-entity-row
+    types:
+      - custom:multiple-entity-row
+    install: HACS default list, a dashboard card.
+    status: Active again in 2026, with Jinja templates and formats.
+    checked: v4.13.1 (2026-10-25), read 2026-12-08.
+  - name: slider-entity-row
+    url: https://github.com/thomasloven/lovelace-slider-entity-row
+    types:
+      - custom:slider-entity-row
+    install: HACS default list, a dashboard card.
+    status: Kept working.
+    checked: v17.5.0 (2025-10-02), read 2026-12-08.
+  - name: fold-entity-row
+    url: https://github.com/thomasloven/lovelace-fold-entity-row
+    types:
+      - custom:fold-entity-row
+    install: HACS default list, a dashboard card.
+    status: Kept working.
+    checked: v2.3.1 (2025-06-18), read 2026-12-08.
+  - name: template-entity-row
+    url: https://github.com/thomasloven/lovelace-template-entity-row
+    types:
+      - custom:template-entity-row
+    install: HACS default list, a dashboard card.
+    status: Quiet since 2024, still works.
+    checked: v1.4.1 (2024-02-12), read 2026-12-08.
+what_it_is_for: >-
+  Richer rows for the entities card, for people who keep dense lists on a
+  desktop. Rows, not cards: they only work in the entities list of an
+  entities card, or a card that draws rows, like auto-entities with an
+  entities card.
+stock_first: >-
+  In a sections view, a tile per entity with features is the stock answer.
+  slider-entity-row: a tile with light-brightness, cover-position,
+  media-player-volume-slider, numeric-input or fan-speed (an input_number
+  in slider mode is a slider in an entities card already).
+  multiple-entity-row: the tile's state_content lists attributes, a heading
+  card's badges show readings, the glance card a row of states.
+  template-entity-row: a template sensor in a stock row, or the Mushroom
+  template card. fold-entity-row: nothing stock folds; a section with a
+  heading, or a sub-view.
+templates: >-
+  Jinja, rendered by Home Assistant, in template-entity-row (every option,
+  with config.entity for its entity) and multiple-entity-row's template
+  (with entity). slider-entity-row and fold-entity-row take none.
+options:
+  - >-
+    slider-entity-row works on light, media_player, climate, cover, fan,
+    input_number, input_select, number and timer. Options: entity, min,
+    max, step, toggle, hide_state, hide_when_off, grow, full_row, show_icon
+    (with full_row), colorize, dir, and attribute (light: brightness_pct by
+    default, brightness, color_temp, hue, saturation, red, green, blue,
+    effect, white, cold_white, warm_white; cover: position, tilt).
+  - >-
+    fold-entity-row: head (an entity ID or any row, like type: section),
+    entities (the rows inside), group_config (options for every row
+    inside), open, padding, clickable.
+  - >-
+    multiple-entity-row: entity, attribute, name, unit, icon, icon_color,
+    toggle, show_state, state_header, state_color, color, column, wrap,
+    format, hide_if, hide_unavailable, default, template, vars,
+    secondary_info, and entities (extra values with entity, attribute,
+    name, unit, icon, toggle, format, hide_if, template, actions).
+  - >-
+    multiple-entity-row format: relative, total, date, time, datetime,
+    brightness, percent, duration, duration-m, duration-h, invert, kilo,
+    mega, milli, position, precision0 to precision9,
+    celsius_to_fahrenheit, fahrenheit_to_celsius, upper, lower, capitalize,
+    title. Numeric ones chain: format: kilo, precision1.
+  - >-
+    template-entity-row: entity, name, icon, state, secondary, image,
+    active, color, condition (the row hides unless true), toggle, and the
+    actions. Variables: config, user, browser (with browser_mod), hash.
+examples:
+  - about: A light with a slider, and a blind by its tilt.
+    kind: card
+    yaml: |
+      type: entities
+      title: Living room
+      entities:
+        - type: custom:slider-entity-row
+          entity: light.living_room
+          toggle: true
+          hide_when_off: true
+        - type: custom:slider-entity-row
+          entity: cover.living_room_blinds
+          attribute: tilt
+  - about: Batteries folded under a section header.
+    kind: row
+    yaml: |
+      type: custom:fold-entity-row
+      head:
+        type: section
+        label: Batteries
+      group_config:
+        secondary_info: last-changed
+      entities:
+        - sensor.front_door_battery
+        - sensor.hallway_motion_battery
+  - about: The washing machine's power, time left while running, and today.
+    kind: row
+    yaml: |
+      type: custom:multiple-entity-row
+      entity: sensor.washing_machine_power
+      name: Washing machine
+      format: precision0
+      state_header: Power
+      secondary_info: last-changed
+      entities:
+        - entity: sensor.washing_machine_remaining
+          name: Left
+          unit: min
+          hide_if:
+            entity: binary_sensor.washing_machine_running
+            value: "off"
+        - entity: sensor.washing_machine_energy_today
+          name: Today
+          format: precision2
+  - about: The back door, open or closed, and since when.
+    kind: row
+    yaml: |
+      type: custom:template-entity-row
+      entity: binary_sensor.back_door
+      name: Back door
+      icon: "{{ 'mdi:door-open' if is_state(config.entity, 'on') else 'mdi:door-closed' }}"
+      state: "{{ 'Open' if is_state(config.entity, 'on') else 'Closed' }}"
+      secondary: "since {{ relative_time(states[config.entity].last_changed) }}"
+      active: "{{ is_state(config.entity, 'on') }}"
+gotchas:
+  - >-
+    Rows go in an entities card's entities. As a card they draw wrong or not
+    at all.
+  - >-
+    template-entity-row's actions take no template the plain way: a
+    templated action renders a whole action object as text.
+  - >-
+    multiple-entity-row's format: kilo does not change the unit: set unit:
+    kW too. hide_if on the main row hides its state, not the row.
+    state_color: true is deprecated: use a map, or color.
+  - >-
+    slider-entity-row on a fan takes the first speed as off.
+  - >-
+    fold-entity-row's head is a whole row: head: light.x, or an entity with
+    an icon, or a section with a label.
+  - >-
+    In a sections view the entities card is one card: give it 12 columns
+    for long rows with several values.
+combines_with:
+  - >-
+    auto-entities (rows from filters, options type
+    custom:multiple-entity-row), fold-entity-row around an auto-entities
+    list, card-mod on a row. Desktop views of batteries, network and
+    appliances.
+docs:
+  - https://www.home-assistant.io/dashboards/entities/
+see_also:
+  - auto_entities
+  - card_mod

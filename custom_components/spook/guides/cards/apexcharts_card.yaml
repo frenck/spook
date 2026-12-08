@@ -1,0 +1,180 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: apexcharts-card
+also_called:
+  - apexcharts
+  - apex charts
+  - apexcharts card
+  - apex chart card
+summary: >-
+  apexcharts-card: charts of history and long-term statistics, several
+  axes, offsets, and series built by JavaScript from forecasts.
+repositories:
+  - name: apexcharts-card
+    url: https://github.com/RomRider/apexcharts-card
+    types:
+      - custom:apexcharts-card
+    install: HACS default list, a dashboard card.
+    status: >-
+      Maintained, slow releases, steady commits. The most downloaded
+      dashboard repository in HACS.
+    checked: v2.2.3 (2025-08-21) and master, read 2026-12-08.
+what_it_is_for: >-
+  A full charting card on ApexCharts.js: line, area and column series on a
+  time axis, scatter, pie, donut and radial bars, several Y axes, grouping
+  per hour or day, long-term statistics, offsets (today against yesterday),
+  and JavaScript to build a series from an attribute.
+stock_first: >-
+  The statistics graph card (long-term statistics, bars or lines, per day,
+  week or month), the history graph, the energy cards and the tile's
+  trend-graph feature come first. apexcharts-card earns its place for a
+  forecast kept in an attribute (prices per hour, a solar forecast), mixed
+  chart types on several axes, a "now" marker on future data, or a
+  comparison with an offset.
+templates: >-
+  JavaScript, run in the browser: data_generator and transform (both
+  return a value), and apex_config functions written with EVAL: in front.
+  No Jinja.
+options:
+  - >-
+    series (required), each with entity, name, type (line, area, column),
+    color, stroke_width, curve (smooth, straight, stepline,
+    monotoneCubic), unit, float_precision, yaxis_id, attribute, offset
+    (like -1d), invert, extend_to (end, now, false), transform,
+    data_generator, show (in_header, in_chart, legend_value, datalabels,
+    extremas).
+  - >-
+    Per series group_by: func (raw, avg, min, max, last, first, sum,
+    median, delta, diff), duration (1h, 1d), fill.
+  - >-
+    Per series statistics: type (mean, min, max, sum, state, change),
+    period (5minute, hour, day, week, month), align.
+  - >-
+    The card: chart_type (line, scatter, pie, donut, radialBar), graph_span
+    (24h by default), span (start or end of day, week, month, year,
+    isoWeek, and offset), header (show, title, show_states,
+    colorize_states, standard_format), now (show, label, color), stacked,
+    update_interval, update_delay, cache, layout: minimal, color_list,
+    all_series_config, apex_config, section_mode, config_templates.
+  - >-
+    yaxis: a list with id, min, max, opposite, decimals. ~ in front makes a
+    bound soft, '|+10|' pads it.
+  - >-
+    Experimental: experimental.color_threshold, experimental.brush,
+    experimental.hidden_by_default.
+examples:
+  - about: Energy per day this week, from long-term statistics.
+    kind: card
+    yaml: |
+      type: custom:apexcharts-card
+      section_mode: true
+      grid_options:
+        columns: 12
+        rows: 5
+      header:
+        show: true
+        title: Grid import this week
+      graph_span: 7d
+      span:
+        end: day
+      series:
+        - entity: sensor.grid_import_energy
+          name: Import
+          type: column
+          statistics:
+            type: change
+            period: day
+  - about: >-
+      The price per hour from a forecast attribute, with a "now" marker.
+      The attribute's shape here is made up: read the entity's attributes
+      first, every integration names them differently.
+    kind: card
+    yaml: |
+      type: custom:apexcharts-card
+      header:
+        show: true
+        title: Electricity price
+      graph_span: 48h
+      span:
+        start: day
+      now:
+        show: true
+        label: Now
+      series:
+        - entity: sensor.electricity_price
+          type: column
+          float_precision: 3
+          data_generator: |
+            return (entity.attributes.prices || []).map(
+              (slot) => [new Date(slot.start).getTime(), slot.price]
+            );
+  - about: The outside temperature today against yesterday.
+    kind: card
+    yaml: |
+      type: custom:apexcharts-card
+      graph_span: 24h
+      span:
+        start: day
+      series:
+        - entity: sensor.outside_temperature
+          name: Today
+        - entity: sensor.outside_temperature
+          name: Yesterday
+          offset: -1d
+          stroke_width: 2
+  - about: Temperature on the left axis, humidity on the right.
+    kind: card
+    yaml: |
+      type: custom:apexcharts-card
+      yaxis:
+        - id: temp
+          decimals: 0
+        - id: hum
+          opposite: true
+          min: 0
+          max: 100
+      series:
+        - entity: sensor.bedroom_temperature
+          yaxis_id: temp
+        - entity: sensor.bedroom_humidity
+          yaxis_id: hum
+          type: area
+gotchas:
+  - >-
+    statistics needs an entity with a state_class, or there is no long-term
+    data. period sets the bucket, and type: change is the one for "energy
+    per day".
+  - >-
+    With several axes, every axis needs an id and every series its
+    yaxis_id. With yaxis set, a yaxis inside apex_config is overridden.
+  - >-
+    A binary sensor is not supported as is: transform: "return x === 'on' ?
+    1 : 0;" makes it a number.
+  - >-
+    extend_to_end is the v1 option, now extend_to. y_axis_precision is
+    deprecated: use decimals per yaxis.
+  - >-
+    In a sections view, set section_mode: true and size it with
+    grid_options (12 columns and 6 rows by default). Without it the card
+    does not follow the grid.
+  - >-
+    config_templates name apexcharts_card_templates at the root of the
+    dashboard, next to views. Spook's tools save cards and views, not the
+    root: the person adds those in the raw configuration editor.
+  - >-
+    The README lists call-service with service_data for actions, and not
+    perform-action.
+  - >-
+    A long graph_span of raw data is slow on a wall tablet. Use group_by or
+    statistics.
+combines_with:
+  - >-
+    Energy and dynamic prices (price per hour, the cheapest window), a
+    solar forecast against production, climate history per room. Tiles or
+    Mushroom cards above it, auto-entities to feed its series.
+docs:
+  - https://www.home-assistant.io/dashboards/statistics-graph/
+see_also:
+  - mini_graph_card
+  - power_flow_card_plus

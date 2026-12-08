@@ -1,0 +1,135 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: kiosk-mode
+also_called:
+  - kiosk mode
+  - kiosk_mode
+  - hide header
+  - hide sidebar
+  - wall tablet mode
+summary: >-
+  kiosk-mode v16: hide the header, the sidebar and parts of dialogs, per
+  dashboard, from the root of its config. Not a card.
+repositories:
+  - name: kiosk-mode
+    url: https://github.com/NemesisRE/kiosk-mode
+    types: []
+    install: >-
+      HACS default list, a dashboard plugin. Not a card: a kiosk_mode key at
+      the root of a dashboard.
+    status: >-
+      Very active: a new major almost every time the frontend changes.
+    checked: v16.1.0 (2026-12-06), read 2026-12-08.
+what_it_is_for: >-
+  Hides parts of Home Assistant on a dashboard: the header, the sidebar,
+  the menu button, the overflow menu, search, the assistant, and parts of
+  the more-info dialogs. For wall tablets, and for people who should only
+  see their dashboard.
+stock_first: >-
+  Home Assistant has no kiosk mode for a dashboard. It has: per user
+  hiding and ordering of sidebar items, settings that non-admins never
+  see, show_in_sidebar and require_admin per dashboard, and fullscreen in
+  the Companion app and Fully Kiosk Browser. Since 2026.1 the frontend has
+  a kiosk flag that hides the sidebar, switched by an event the Companion
+  app and browser_mod send, with no YAML for a dashboard. Say plainly:
+  hiding is not security. Who knows the address gets everything back, and
+  only a non-admin user account limits what someone can do.
+templates: >-
+  Any option except the ignore_ ones can be a template returning a
+  boolean. Jinja ({{ }}, rendered by Home Assistant, with user_name,
+  user_is_admin, user_is_owner, user_agent) or JavaScript ([[[ ]]], in the
+  browser, faster).
+options:
+  - >-
+    All under kiosk_mode at the root of the dashboard, next to views, per
+    dashboard, all false by default. The big ones: kiosk (header and
+    sidebar), hide_header, hide_sidebar, hide_menubutton.
+  - >-
+    In the header: hide_settings, hide_notifications, hide_account,
+    hide_search, hide_assistant, hide_overflow, block_overflow,
+    hide_edit_dashboard, hide_refresh, hide_unused_entities,
+    hide_reload_resources, hide_add_to_home_assistant. Input: block_mouse
+    (only ?disable_km lifts it), block_context_menu.
+  - >-
+    Dialogs: hide_dialog_header_history, hide_dialog_header_settings,
+    hide_dialog_header_overflow, hide_dialog_header_action_items,
+    hide_dialog_header_add_to, hide_dialog_header_breadcrumb_navigation,
+    hide_dialog_history, hide_dialog_logbook, and per domain
+    hide_dialog_light_actions, hide_dialog_climate_actions,
+    hide_dialog_media_actions, hide_dialog_camera_actions,
+    hide_dialog_timer_actions, hide_dialog_update_actions.
+  - >-
+    Blocks with conditions: admin_settings, non_admin_settings,
+    user_settings (a list of users by display name, with options),
+    mobile_settings (custom_width, 812 px by default).
+    ignore_mobile_settings and ignore_disable_km only work in these.
+    debug, debug_template.
+  - >-
+    In the address, per page load: ?kiosk, ?hide_header, ?hide_sidebar and
+    every other option. &cache keeps them on that device for every
+    dashboard, ?clear_km_cache forgets them, ?disable_km switches it off
+    for one load.
+examples:
+  - about: The wall tablet's user sees no header or sidebar, admins see all.
+    kind: dashboard
+    yaml: |
+      kiosk_mode:
+        non_admin_settings:
+          kiosk: true
+          hide_dialog_header_settings: true
+          block_context_menu: true
+      views:
+        - title: Home
+          type: sections
+          sections: []
+  - about: No sidebar on phones, nor for the kids, by a template.
+    kind: dashboard
+    yaml: |
+      kiosk_mode:
+        hide_sidebar: "{{ user_name in ['Emma', 'Noah'] }}"
+        mobile_settings:
+          hide_sidebar: true
+          custom_width: 768
+gotchas:
+  - >-
+    kiosk_mode goes at the root of the dashboard, not in a view or card. The
+    person adds it in the raw configuration editor: Spook's tools save
+    cards and views, not the root. It does nothing on the generated default
+    dashboard.
+  - >-
+    Per dashboard: every dashboard to lock needs its own, or ?...&cache on
+    the device.
+  - >-
+    Versions are tied tight to Home Assistant: since 2026.10.1 the minimum
+    is v15.0.0. "kiosk mode stopped working after an update" first means:
+    update kiosk-mode. Then: its README's compatibility table.
+  - >-
+    Without HACS registering it, or in YAML mode, the README asks for
+    frontend extra_module_url in configuration.yaml: a frontend module, not
+    a dashboard resource. Leave that to the person.
+  - >-
+    user_settings matches the display name, not the username. Blocks with
+    conditions win over the options at the top, and mobile_settings over
+    the user and admin blocks unless ignore_mobile_settings.
+  - >-
+    A template returns a boolean. Text that is no valid template is an
+    error, another result is ignored. The address cache and Jinja templates
+    do not go together.
+  - >-
+    Hiding the header takes away the only way to open the sidebar in a
+    browser. Plan the way back: ?disable_km, a button, or an exception for
+    admins.
+  - >-
+    The dialog options change with every redesign of the dialogs: v16.0.0
+    changed what hide_dialog_camera_actions hides.
+combines_with:
+  - >-
+    browser_mod (per device), Fully Kiosk Browser, Bubble Card pop-ups,
+    clock-weather-card. Wall tablets in a kitchen or hallway, a child's
+    tablet, a guest dashboard.
+docs:
+  - https://www.home-assistant.io/dashboards/dashboards/#making-a-dashboard-admin-only
+see_also:
+  - browser_mod
+  - bubble_card

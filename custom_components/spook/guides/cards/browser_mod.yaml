@@ -1,0 +1,157 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: browser_mod
+also_called:
+  - browser mod
+  - browser_mod
+  - popup card
+  - browser_mod popup
+summary: >-
+  browser_mod v3, an integration: every browser a device, pop-ups from
+  automations, popup-card, and browser IDs.
+repositories:
+  - name: browser_mod
+    url: https://github.com/thomasloven/hass-browser_mod
+    types:
+      - custom:popup-card
+      - custom:browser-player
+    install: >-
+      HACS default list, an integration, not a dashboard card. Installed,
+      then added in Devices & services, a restart, and every browser
+      reloaded.
+    status: Active, the v3 line. Its v1 configs are dead and all over the forum.
+    checked: v3.5.0 (2026-12-04), read 2026-12-08.
+what_it_is_for: >-
+  It makes every browser that opens Home Assistant a device with entities
+  (a media player, a screen light, sensors) and lets automations and
+  buttons act on a browser: a pop-up, a more-info dialog, a notification,
+  navigate, refresh, a theme. "The doorbell rings, show the camera on the
+  kitchen tablet." It also swaps more-info dialogs for own cards, and sets
+  frontend settings per user or browser.
+stock_first: >-
+  A pop-up on a tap: Bubble Card's pop-ups, or the stock more-info dialog.
+  Navigate on a tap: the stock navigate action. A default dashboard per
+  user: the profile. Hide the sidebar: the profile's "Always hide the
+  sidebar". Notifications on a phone: the Companion app. browser_mod is
+  for doing these from an automation, on one screen, or per browser.
+templates: >-
+  Its own templates in a title and in scripts called with THIS, with
+  browser_entities and browser_id. Not in the template editor of the
+  Developer tools. Popup actions take no templates.
+options:
+  - >-
+    The browser ID: each browser has one, kept in the browser. ?BrowserID=
+    in the address sets it, change_browser_id too. Since v2.13.0 it can
+    follow the logged-in session. Only a registered browser (in the Browser
+    Mod panel) gets entities and can be targeted.
+  - >-
+    A call through the server (an automation, a script, a dashboard
+    perform-action) reaches the browsers in browser_id or user_id, and
+    every registered browser when neither is set. A call from a dashboard
+    with action: fire-dom-event runs in that browser only. THIS as
+    browser_id is the current browser.
+  - >-
+    Actions: browser_mod.popup, close_popup, set_popup_style, more_info
+    (entity, view, large, ignore_popup_card), navigate (path), refresh,
+    notification (message, duration, action_text, action), set_theme
+    (theme, dark, primaryColor), sequence, delay, console, javascript,
+    change_browser_id, deregister_browser. All take browser_id and user_id.
+  - >-
+    browser_mod.popup: title, content (text, a card, or a form whose values
+    go into the buttons' data), popup_card_id, initial_style (normal,
+    classic, wide, fullscreen), popup_styles, adaptive, right_button and
+    left_button with _action, _close, _variant, _appearance, dismissable,
+    dismiss_action, autoclose, timeout (ms), timeout_action, tag, icon.
+  - >-
+    custom:popup-card: replaces the more-info dialog for a target
+    (entity_id, area_id, label_id, device_id), or is a reusable pop-up by
+    popup_card_id. Only seen in edit mode, local to its view unless
+    popup_card_all_views: true. more_info.entityId in any text is the
+    entity that opened it.
+examples:
+  - about: The doorbell shows the camera on the hallway tablet for 30 seconds.
+    kind: automation
+    yaml: |
+      alias: Doorbell camera on the hallway tablet
+      description: Shows who is at the door, on the tablet next to it.
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.doorbell
+          to: "on"
+      actions:
+        - action: browser_mod.popup
+          data:
+            browser_id:
+              - hallway-tablet
+            title: Front door
+            initial_style: wide
+            timeout: 30000
+            content:
+              type: picture-entity
+              entity: camera.front_door
+              camera_view: live
+              show_name: false
+  - about: A button that asks first, in the browser where it was tapped.
+    kind: card
+    yaml: |
+      type: button
+      name: Goodnight
+      icon: mdi:weather-night
+      tap_action:
+        action: fire-dom-event
+        browser_mod:
+          service: browser_mod.popup
+          data:
+            title: Goodnight?
+            content: Turn off all lights and lock the doors.
+            right_button: "Yes"
+            right_button_variant: danger
+            right_button_action:
+              action: script.turn_on
+              target:
+                entity_id: script.goodnight
+            left_button: Cancel
+  - about: One pop-up card for every light in the living room.
+    kind: card
+    yaml: |
+      type: custom:popup-card
+      target:
+        area_id: living_room
+      title: more_info.entityId
+      card:
+        type: tile
+        entity: more_info.entityId
+        features:
+          - type: light-brightness
+          - type: light-color-temp
+gotchas:
+  - >-
+    A call through the server without browser_id or user_id opens on every
+    registered browser. That surprises everyone once.
+  - >-
+    v1 config does not work: command: popup and card became service:
+    browser_mod.popup with data and content, deviceID became browser_id.
+    Almost every forum post is v1.
+  - >-
+    Inside fire-dom-event the key is still service. In a popup's _action
+    both service and action work, and a list of actions too.
+  - >-
+    Frontend settings can lock a person out. ?disableBrowserModFrontendSettings
+    is the way back, /browser-mod in the address opens the panel.
+  - >-
+    Set a wall tablet's browser ID once, and switch on the session sync, or
+    automations aim at an ID that is gone.
+  - >-
+    A popup_card_id on another dashboard is written <dashboard-url>/<id>,
+    without the leading slash.
+  - >-
+    Removed, it leaves its resource behind (for Home Assistant Cast):
+    remove that one by hand.
+combines_with:
+  - >-
+    kiosk-mode, Fully Kiosk Browser, Bubble Card for pop-ups on the
+    dashboard side, card-mod to style a pop-up, doorbells and cameras.
+see_also:
+  - kiosk_mode
+  - bubble_card

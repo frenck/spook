@@ -53,6 +53,7 @@ def links() -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     files = [
         *sorted((SPOOK / "guides").glob("*.yaml")),
+        *sorted((SPOOK / "guides" / "cards").glob("*.yaml")),
         ROOT / "custom_components/spook/writing/lint_rules.py",
     ]
 

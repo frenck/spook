@@ -1,0 +1,133 @@
+# The guide of a custom card: what spook__best_practices hands out when asked
+# for this card. writing/guide.py says what each key means. Facts come from the
+# card's own documentation, checked on the date under checked.
+title: better-thermostat-ui-card and simple-thermostat
+also_called:
+  - better thermostat card
+  - better-thermostat-ui-card
+  - simple thermostat
+  - simple-thermostat
+  - thermostat card
+summary: >-
+  better-thermostat-ui-card (3.x, two card types) for Better Thermostat, and
+  simple-thermostat, abandoned and removed from HACS.
+repositories:
+  - name: better-thermostat-ui-card
+    url: https://github.com/KartoffelToby/better-thermostat-ui-card
+    types:
+      - custom:better-thermostat-normal-climate-card
+      - custom:better-thermostat-mini-climate-card
+    install: HACS default list, a dashboard card.
+    status: Active.
+    checked: 3.4.0 (2026-11-14), read 2026-12-08.
+  - name: simple-thermostat
+    url: https://github.com/nervetattoo/simple-thermostat
+    types:
+      - custom:simple-thermostat
+    install: >-
+      Removed from the HACS default list: the repository is abandoned. Do
+      not install it.
+    status: Abandoned. Existing installs work until Home Assistant changes something.
+    checked: v2.5.0 (2022-07-23), read 2026-12-08.
+what_it_is_for: >-
+  A climate card with more on it than the stock one.
+  better-thermostat-ui-card is made for the Better Thermostat custom
+  integration (a radiator valve with an outside temperature sensor and
+  window sensors): it shows window open, low battery, lost connection, eco
+  and humidity, and works on any climate entity. simple-thermostat was the
+  compact card with up and down buttons.
+stock_first: >-
+  The thermostat card (a round dial) takes features like
+  climate-hvac-modes, climate-preset-modes and climate-fan-modes. A tile
+  with target-temperature is the simple-thermostat look, with the same mode
+  features. For a normal radiator or air conditioning, write a tile with
+  target-temperature and climate-hvac-modes, or the thermostat card. Use
+  better-thermostat-ui-card when the home runs Better Thermostat and the
+  person wants its warnings on the card. For simple-thermostat, offer the
+  tile.
+templates: No templates.
+options:
+  - >-
+    Both better-thermostat cards: entity, features (the stock climate
+    features), colors (per mode or preset: heat, cool, eco, boost, away and
+    more; a theme color or CSS color), show_current_as_primary,
+    show_secondary, collapsible_controls, low_battery_threshold,
+    prevent_interaction_on_scroll.
+  - >-
+    Switching parts off: disable_buttons, disable_slider,
+    disable_all_buttons, disable_menu, disable_eco, disable_humidity,
+    disable_presets, disable_battery_warning,
+    disable_connection_lost_warning, disable_degraded_warning.
+  - >-
+    For a climate entity that is not Better Thermostat: window_sensor,
+    humidity_sensor.
+  - >-
+    The mini card adds show_temperature_control, and Mushroom's name, icon,
+    layout and actions.
+  - >-
+    simple-thermostat, to recognize it only: entity, header, setpoints,
+    layout, sensors, control, step_size, decimals, unit, service. Write no
+    new config for it.
+examples:
+  - about: A bedroom radiator with eco, its own heat color, and presets.
+    kind: card
+    yaml: |
+      type: custom:better-thermostat-normal-climate-card
+      entity: climate.bedroom_better_thermostat
+      colors:
+        heat: deep-orange
+        eco: light-green
+      disable_humidity: false
+      low_battery_threshold: 20
+      features:
+        - type: climate-preset-modes
+          style: icons
+          preset_modes:
+            - eco
+            - comfort
+            - boost
+  - about: The mini card on a plain climate entity, with its window sensor.
+    kind: card
+    yaml: |
+      type: custom:better-thermostat-mini-climate-card
+      entity: climate.office
+      window_sensor: binary_sensor.office_window
+      show_temperature_control: true
+  - about: What replaces simple-thermostat.
+    kind: card
+    yaml: |
+      type: tile
+      entity: climate.living_room
+      features:
+        - type: target-temperature
+        - type: climate-hvac-modes
+gotchas:
+  - >-
+    better-thermostat-ui-card 3.0.0 (2026-06) changed the card type. The
+    custom:better-thermostat-ui-card of forum posts is gone: write
+    -normal-climate-card or -mini-climate-card.
+  - >-
+    3.0.0 needs the Better Thermostat integration 1.8 or later for eco to
+    work right.
+  - >-
+    The keys of colors take underscores (fan_only), the theme variables
+    dashes (--bt-color-fan-only).
+  - >-
+    Mushroom's options (layout, primary_info) work on the mini card, not
+    on the normal one.
+  - >-
+    features are the stock climate features. One that does not fit the
+    entity is not drawn.
+  - >-
+    The normal card is a big dial and wants a full or half width with a few
+    rows. The mini card fits six columns, like a tile.
+combines_with:
+  - >-
+    The Better Thermostat integration and window sensors, Mushroom climate
+    cards or tiles for the other rooms, the tile's trend-graph feature or
+    mini-graph-card for history, battery-state-card for empty valves.
+docs:
+  - https://www.home-assistant.io/dashboards/thermostat/
+see_also:
+  - battery_state_card
+  - mushroom

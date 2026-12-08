@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "fc2fbb320b081d50",
-      "source": "9d2db2c121473434",
+      "hash": "1c2b8c9f3564aa19",
+      "source": "626b80a50ceb91c1",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -82,7 +82,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",

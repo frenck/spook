@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "5cc87627feab2676",
-      "source": "9d2db2c121473434",
+      "hash": "f49fffa9d7b6027f",
+      "source": "626b80a50ceb91c1",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -81,7 +81,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-08"
     },
     {
       "id": "notes",

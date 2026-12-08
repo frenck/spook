@@ -10,6 +10,7 @@ Assistant itself reads, and Spook's own linter has nothing to say about.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
@@ -27,6 +28,9 @@ from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.base.configuration_cache import read_once
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.writing.guide import (
+    CARD_EXAMPLE_KINDS,
+    CARDS,
+    CARDS_FOLDER,
     EXAMPLE_KINDS,
     GUIDES_PATH,
     OUTDATED_TOPIC,
@@ -36,6 +40,7 @@ from custom_components.spook.writing.guide import (
     GuideFileError,
     best_practices_for,
     load_guide,
+    read_card,
     read_topic,
     rule_line,
 )
@@ -79,6 +84,29 @@ GUIDE = load_guide()
 
 EXAMPLES = [example for topic in GUIDE.topics.values() for example in topic.examples]
 
+CARD_EXAMPLES = [example for card in GUIDE.cards.values() for example in card.examples]
+
+# What a card guide may cost an assistant to read, as the tool hands it out.
+# The biggest topic is about this size: a guide past it wants splitting.
+_CARD_GUIDE_BUDGET = 8_000
+
+# A card type, as an example writes one.
+_CUSTOM_TYPE = re.compile(r"\btype: (custom:[a-z0-9-]+)")
+
+# What custom cards keep at the root of a dashboard, next to its views. The
+# dashboards topic names the same: no card save can put them there.
+_DASHBOARD_ROOT_KEYS = {
+    "views",
+    "button_card_templates",
+    "apexcharts_card_templates",
+    "decluttering_templates",
+    "streamline_templates",
+    "kiosk_mode",
+}
+
+# When a card guide was checked against the card: a date.
+_CHECKED_ON = re.compile(r"\b20\d\d-\d\d-\d\d\b")
+
 
 def _texts(value: Any) -> list[str]:
     """Return every text in a part of the guide, examples left out."""
@@ -101,6 +129,8 @@ def _everything_said() -> list[str]:
     said = _texts(GUIDE.start)
     for topic in GUIDE.topics.values():
         said += [topic.title, topic.summary, *_texts(list(topic.lines))]
+    for card in GUIDE.cards.values():
+        said += _texts(card.as_dict())
     return said
 
 
@@ -228,6 +258,8 @@ def test_every_link_is_one_to_the_documentation() -> None:
     for topic in GUIDE.topics.values():
         links += topic.docs
         links += [line["docs"] for line in topic.lines if "docs" in line]
+    for card in GUIDE.cards.values():
+        links += card.config["docs"]
 
     assert links
     for link in links:
@@ -279,6 +311,7 @@ async def test_every_tool_the_guide_names_exists(hass: HomeAssistant) -> None:
     assert "config__configure_flow" in home_assistant_tools
 
     named = {f"{topic.id}: tools": set(topic.tools) for topic in GUIDE.topics.values()}
+    assert any("spook__marketplace_installed" in said for said in _everything_said())
     for said in _everything_said():
         named.setdefault(said[:60], set()).update(_TOOL_NAME.findall(said))
 
@@ -299,10 +332,19 @@ def test_the_guide_is_written_the_way_spook_writes() -> None:
         assert not re.search(r"\b(HA|HASS)\b", said), said
 
 
+def _copy_guide(to: Path) -> None:
+    """Copy the files of the guide, its cards included."""
+    (to / CARDS_FOLDER).mkdir()
+    for file in GUIDES_PATH.glob("*.yaml"):
+        (to / file.name).write_text(file.read_text(encoding="utf-8"))
+    for file in (GUIDES_PATH / CARDS_FOLDER).glob("*.yaml"):
+        (to / CARDS_FOLDER / file.name).write_text(file.read_text(encoding="utf-8"))
+
+
 def test_a_topic_that_is_no_file_is_refused(tmp_path: Path) -> None:
     """Test the topics and the files have to match, both ways."""
-    for file in GUIDES_PATH.glob("*.yaml"):
-        (tmp_path / file.name).write_text(file.read_text(encoding="utf-8"))
+    _copy_guide(tmp_path)
+    assert load_guide(tmp_path) == GUIDE
 
     (tmp_path / "ghosts.yaml").write_text("title: Ghosts\n")
     with pytest.raises(GuideFileError, match="ghosts"):
@@ -555,3 +597,180 @@ async def test_the_leak_notification_stays_while_a_sensor_is_missing(
 
     hass.states.async_set("binary_sensor.sink_leak", "off", moisture)
     assert await _run() == ["clear_notification"]
+
+
+def test_every_card_guide_loads() -> None:
+    """Test each card guide is a file that loads, in the order the guide has them."""
+    assert tuple(GUIDE.cards) == CARDS
+
+    for card_id, card in GUIDE.cards.items():
+        assert card.id == card_id
+        assert card.title
+        assert card.summary
+        assert card.also_called
+        assert card.config["repositories"]
+
+
+def test_the_overview_lists_every_card_by_the_names_people_say() -> None:
+    """Test asked for nothing, an assistant sees each card and what it is called."""
+    cards = GUIDE.overview()["cards"]
+
+    assert [row["card"] for row in cards] == list(CARDS)
+    called = {row["card"]: row["also_called"] for row in cards}
+
+    # The names people use when they ask for the five that matter most.
+    assert "mushroom" in called["mushroom"]
+    assert "bubble card" in called["bubble_card"]
+    assert "button card" in called["button_card"]
+    assert "card mod" in called["card_mod"]
+    assert "apex charts" in called["apexcharts_card"]
+
+
+@pytest.mark.parametrize("card", CARDS)
+def test_a_card_guide_fits_what_an_assistant_reads(card: str) -> None:
+    """Test a card guide stays a size an assistant can afford to read."""
+    assert len(json.dumps(GUIDE.cards[card].as_dict())) < _CARD_GUIDE_BUDGET
+
+
+@pytest.mark.parametrize("card", CARDS)
+def test_a_card_guide_says_when_it_was_checked(card: str) -> None:
+    """Test every repository says which version was read, and on which day."""
+    for repository in GUIDE.cards[card].config["repositories"]:
+        assert _CHECKED_ON.search(repository["checked"]), repository["name"]
+        assert repository["url"].startswith("https://github.com/")
+
+
+@pytest.mark.parametrize("card", CARDS)
+def test_a_card_guide_says_to_check_it_is_installed(card: str) -> None:
+    """Test each card guide sends an assistant to look before it writes."""
+    check = GUIDE.cards[card].as_dict()["check_first"]
+
+    assert "spook__marketplace_installed" in check
+    assert "spook__list_resources" in check
+    assert "asked" in check
+
+
+@pytest.mark.parametrize(
+    ("card", "repository"),
+    [
+        ("bar_card", "bar-card"),
+        ("thermostat_cards", "simple-thermostat"),
+        ("weather_cards", "weather-chart-card"),
+    ],
+)
+def test_a_card_removed_from_hacs_says_so(card: str, repository: str) -> None:
+    """Test a card HACS removed is never offered to install, and has a stand-in."""
+    guide = GUIDE.cards[card]
+    (removed,) = (
+        row for row in guide.config["repositories"] if row["name"] == repository
+    )
+
+    assert removed["install"].startswith("Removed from the HACS default list")
+    assert "Do not install it" in removed["install"]
+    assert any("type: tile" in example.text for example in guide.examples)
+
+
+def test_see_also_points_at_other_cards() -> None:
+    """Test a card guide sends a reader on to card guides that exist."""
+    for card in GUIDE.cards.values():
+        assert card.id not in card.config["see_also"]
+        assert set(card.config["see_also"]) <= set(CARDS)
+
+
+def test_a_card_guide_sending_a_reader_to_itself_is_refused(tmp_path: Path) -> None:
+    """Test a card guide cannot be its own see also."""
+    _copy_guide(tmp_path)
+    path = tmp_path / CARDS_FOLDER / "mushroom.yaml"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("  - card_mod\n", "  - mushroom\n")
+    )
+
+    with pytest.raises(GuideFileError, match="itself"):
+        read_card(path)
+
+
+def test_a_card_that_is_no_file_is_refused(tmp_path: Path) -> None:
+    """Test the cards and the files have to match, both ways."""
+    _copy_guide(tmp_path)
+    (tmp_path / CARDS_FOLDER / "ghosts.yaml").write_text("title: Ghosts\n")
+    with pytest.raises(GuideFileError, match="ghosts"):
+        load_guide(tmp_path)
+
+    (tmp_path / CARDS_FOLDER / "ghosts.yaml").unlink()
+    (tmp_path / CARDS_FOLDER / "bar_card.yaml").unlink()
+    with pytest.raises(GuideFileError, match="bar_card"):
+        load_guide(tmp_path)
+
+
+def test_a_card_guide_names_only_card_types_it_knows() -> None:
+    """Test every custom card an example writes is one a card guide lists.
+
+    A type that is spelled wrong, or one the card renamed, draws an error
+    card. The guides list the types each card has, so an example is held
+    to those.
+    """
+    known = {
+        card_type
+        for card in GUIDE.cards.values()
+        for repository in card.config["repositories"]
+        for card_type in repository["types"]
+    }
+
+    for example in [*EXAMPLES, *CARD_EXAMPLES]:
+        for card_type in _CUSTOM_TYPE.findall(example.text):
+            assert card_type in known, f"{example.topic}: {card_type}"
+
+
+def test_there_are_card_examples_of_every_kind() -> None:
+    """Test no kind of card example is on the list without being used."""
+    assert {example.kind for example in CARD_EXAMPLES} == set(CARD_EXAMPLE_KINDS)
+
+
+@pytest.mark.usefixtures("integrations")
+@pytest.mark.parametrize(
+    "example", CARD_EXAMPLES, ids=lambda example: f"{example.topic}-{example.kind}"
+)
+async def test_a_card_example_is_yaml_of_its_kind(
+    hass: HomeAssistant, example: Example
+) -> None:
+    """Test a card example parses, and is the kind of thing it says it is.
+
+    A dashboard has no schema in Home Assistant, a custom card even less.
+    What can be held: it is YAML, a card has a type, a row an entity or a
+    type, and a dashboard only what goes at its root. And Spook's linter has
+    nothing to say about it, like an old action format. An automation is
+    validated the way Home Assistant validates one, and linted the same.
+    """
+    if example.kind == "automation":
+        await _async_hold(hass, example)
+        return
+
+    parsed = parse_yaml(example.text)
+    dashboard: dict[str, Any] = parsed
+
+    if example.kind in ("card", "badge"):
+        assert parsed["type"]
+    elif example.kind == "row":
+        assert parsed.get("type") or parsed.get("entity")
+        dashboard = {"type": "entities", "entities": [parsed]}
+    elif example.kind == "cards":
+        assert all(card["type"] for card in parsed)
+        dashboard = {"views": [{"cards": parsed}]}
+    elif example.kind == "view":
+        assert parsed.get("cards") or parsed.get("sections")
+        dashboard = {"views": [parsed]}
+    else:
+        assert parsed
+        assert set(parsed) <= _DASHBOARD_ROOT_KEYS
+
+    with read_once():
+        found = lint(hass, "dashboard", dashboard)
+    assert not found, [(rule.id, hit.where) for rule, hit in found]
+
+
+def test_the_dashboards_topic_names_what_lives_at_the_root() -> None:
+    """Test the topic an assistant reads first knows every root key of a card."""
+    said = " ".join(_texts(list(GUIDE.topics["dashboards"].lines)))
+
+    for key in _DASHBOARD_ROOT_KEYS - {"views"}:
+        assert key in said, key
