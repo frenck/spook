@@ -55,7 +55,7 @@ def _load_repair_documentation() -> tuple[str, dict[str, str]]:
     The module is loaded straight from its file. Importing it the normal way
     drags in the whole integration, and with it Home Assistant, for one dict.
     """
-    path = SPOOK / "repair_documentation.py"
+    path = ROOT / "custom_components/spook/repair_documentation.py"
     spec = importlib.util.spec_from_file_location("repair_documentation", path)
     if spec is None or spec.loader is None:
         msg = f"Cannot load {path}"

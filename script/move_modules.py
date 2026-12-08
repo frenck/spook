@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import ast
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 import re
 import subprocess
@@ -66,6 +67,10 @@ TEXT_SUFFIXES = frozenset(
 SKIPPED_FOLDERS = ("documentation/translations/output/",)
 
 
+class AmbiguousImportError(Exception):
+    """A relative import that finds a module from the old place and the new."""
+
+
 @dataclass(frozen=True)
 class Move:
     """One module or folder that moved."""
@@ -80,14 +85,36 @@ def _path_of(dotted: str) -> Path:
     return ROOT.joinpath(*dotted.split("."))
 
 
+@cache
 def _moves() -> list[Move]:
-    """Return the moves, the longest old name first."""
+    """Return the moves that happened, the longest old name first.
+
+    One listed but not moved yet changes nothing: its old name is still
+    the right one. Read once: a run moves nothing while it rewrites.
+    """
+    return sorted(
+        (entry for entry in _listed() if not _still_there(entry)),
+        key=lambda entry: len(entry.old),
+        reverse=True,
+    )
+
+
+def _still_there(entry: Move) -> bool:
+    """Return if a listed module or folder is still where it was."""
+    path = _path_of(entry.old)
+    if entry.is_folder:
+        return path.is_dir()
+    return path.with_suffix(".py").is_file()
+
+
+def _listed() -> list[Move]:
+    """Return every listed move."""
     return sorted(
         [
             *(Move(old, new, is_folder=False) for old, new in MOVES.items()),
             *(Move(old, new, is_folder=True) for old, new in FOLDERS.items()),
         ],
-        key=lambda move: len(move.old),
+        key=lambda entry: len(entry.old),
         reverse=True,
     )
 
@@ -168,12 +195,7 @@ def _rewrite_import(
 ) -> list[str] | None:
     """Return the lines an import becomes, or None when it stays as it is."""
     relative = bool(node.level)
-    written_from = old_package
-    if relative and _resolves(node, new_package):
-        # Already written from where the file lives now.
-        written_from = new_package
-
-    target = _absolute(node, written_from)
+    target = _absolute(node, _written_from(node, old_package, new_package))
     statements: list[tuple[str, list[ast.alias]]] = []
 
     if (renamed := _renamed(target)) is not None and not _already_moved(
@@ -217,6 +239,33 @@ def _rewrite_import(
     return None if rendered == [original] else rendered
 
 
+def _written_from(
+    node: ast.ImportFrom, old_package: list[str], new_package: list[str]
+) -> list[str]:
+    """Return the package a relative import was written from.
+
+    From where the file was, unless it already finds what it names from
+    where the file is now. When it finds a module from both, which one it
+    meant is a guess, and a wrong guess imports the wrong module without a
+    sound: that stops the rewrite.
+    """
+    if not node.level or not _resolves(node, new_package):
+        return old_package
+
+    if (
+        old_package != new_package
+        and _resolves(node, old_package)
+        and _absolute(node, old_package) != _absolute(node, new_package)
+    ):
+        msg = (
+            f"line {node.lineno} finds {_absolute(node, old_package)} from "
+            f"where the file was and {_absolute(node, new_package)} from "
+            "where it is: write it as an absolute import, then run again"
+        )
+        raise AmbiguousImportError(msg)
+    return new_package
+
+
 def _resolves(node: ast.ImportFrom, package: list[str]) -> bool:
     """Return if a relative import finds what it names, read from a package."""
     target = _absolute(node, package)
@@ -237,8 +286,12 @@ def _already_moved(target: str, names: list[ast.alias]) -> bool:
     return all(_is_module(f"{target}.{alias.name}") for alias in names)
 
 
-def _rewrite_imports(path: Path, source: str) -> str:
-    """Return a Python file with its imports of moved modules rewritten."""
+def _rewrite_imports(path: Path, source: str, problems: list[str]) -> str:
+    """Return a Python file with its imports of moved modules rewritten.
+
+    An import that cannot be rewritten for sure stays as it is, and goes in
+    the problems.
+    """
     tree = ast.parse(source)
     old_package = _old_dotted_of(path)
     new_package = _dotted_of(path)
@@ -253,7 +306,12 @@ def _rewrite_imports(path: Path, source: str) -> str:
     for node in ast.walk(tree):
         if not isinstance(node, ast.ImportFrom):
             continue
-        if (rendered := _rewrite_import(node, old_package, new_package)) is None:
+        try:
+            rendered = _rewrite_import(node, old_package, new_package)
+        except AmbiguousImportError as error:
+            problems.append(f"{path.relative_to(ROOT)}: {error}")
+            continue
+        if rendered is None:
             continue
 
         start = offsets[node.lineno - 1] + node.col_offset
@@ -283,15 +341,23 @@ def _joined(rendered: list[str], replaced: str, node: ast.ImportFrom) -> str:
 def _rewrite_names(text: str) -> str:
     """Return text with dotted names and paths of moved modules rewritten."""
     for entry in _moves():
-        for old, new, after in (
-            (entry.old, entry.new, r"(?![A-Za-z0-9_])"),
+        # Most files name no moved module at all; finding that out with one
+        # plain search keeps a run over the whole repository short.
+        if entry.old.rpartition(".")[2] not in text:
+            continue
+
+        # A dotted name stands on its own; a path may come after `./`,
+        # `../` or a folder, like `../../custom_components/spook/xray.py`.
+        for old, new, before, after in (
+            (entry.old, entry.new, r"(?<![A-Za-z0-9_./])", r"(?![A-Za-z0-9_])"),
             (
                 entry.old.replace(".", "/") + ("/" if entry.is_folder else ".py"),
                 entry.new.replace(".", "/") + ("/" if entry.is_folder else ".py"),
+                r"(?<![A-Za-z0-9_])",
                 "",
             ),
         ):
-            pattern = re.compile(r"(?<![A-Za-z0-9_./])" + re.escape(old) + after)
+            pattern = re.compile(before + re.escape(old) + after)
 
             def _replace(match: re.Match[str], old: str = old, new: str = new) -> str:
                 return (
@@ -308,17 +374,42 @@ def _is_new_name(text: str, match: re.Match[str], old: str, new: str) -> bool:
     """Return if a match of an old name is in fact a new one.
 
     A module that became a package of the same name (`xray` became
-    `xray.model`) still matches as `xray`: in `xray.model`, in
-    `xray.links.hue`, where what follows is a module of the new package,
-    and on its own, where it is the new package (the imports are rewritten
-    before this, and know which one they mean).
+    `xray.model`) still matches as `xray`: in `xray.model`, and in
+    `xray.links.hue`, where what follows is a module of the new package.
+    And as where a `from ... import` reads from: the imports are rewritten
+    before this, and know which one they mean.
+
+    On its own, like the `sys.modules` key `"custom_components.spook.xray"`,
+    it is the old module. The new package holds nothing but a docstring, so
+    nothing has a reason to name it.
     """
     if text.startswith(new, match.start()):
         return True
-    following = re.match(r"\.([A-Za-z_][A-Za-z0-9_]*)", text[match.end() :])
-    if following is None:
-        return _is_module(old)
-    return _is_module(f"{old}.{following.group(1)}")
+    rest = text[match.end() :]
+    if re.match(r"\s+import\b", rest):
+        return True
+    following = re.match(r"\.([A-Za-z_][A-Za-z0-9_]*)", rest)
+    return following is not None and _is_module(f"{old}.{following.group(1)}")
+
+
+def _split_paths(path: Path, source: str) -> list[str]:
+    """Return the file names of moved modules a Python file joins to a folder.
+
+    `SPOOK / "lint_rules.py"` names a module no matching can find. Write it
+    whole, `ROOT / "custom_components/spook/lint_rules.py"`, and `rewrite`
+    takes it along.
+    """
+    names = {
+        f"{entry.old.rpartition('.')[2]}.py"
+        for entry in _moves()
+        if not entry.is_folder
+    }
+    return [
+        f"{path.relative_to(ROOT)}:{node.lineno}: {node.value!r} is half a path "
+        "to a moved module, write the path whole"
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Constant) and node.value in names
+    ]
 
 
 # Commands.
@@ -344,28 +435,34 @@ def _tracked_files() -> list[Path]:
     ]
 
 
-def rewrite() -> list[Path]:
-    """Rewrite every reference to a moved module, and return what changed."""
-    changed = []
+def rewrite() -> tuple[list[Path], list[str]]:
+    """Rewrite every reference to a moved module.
+
+    Returns what changed, and what needs a hand.
+    """
+    changed: list[Path] = []
+    problems: list[str] = []
     for path in _tracked_files():
         before = path.read_text(encoding="utf-8")
         after = before
         if path.suffix == ".py":
-            after = _rewrite_imports(path, after)
+            after = _rewrite_imports(path, after, problems)
+            problems.extend(_split_paths(path, after))
         after = _rewrite_names(after)
         if after != before:
             path.write_text(after, encoding="utf-8")
             changed.append(path)
-    return changed
+    return changed, problems
 
 
 def check() -> list[str]:
     """Return every place that still names a module by its old name."""
-    found = []
+    found: list[str] = []
     for path in _tracked_files():
         text = path.read_text(encoding="utf-8")
         if path.suffix == ".py":
-            rewritten = _rewrite_names(_rewrite_imports(path, text))
+            rewritten = _rewrite_names(_rewrite_imports(path, text, found))
+            found.extend(_split_paths(path, text))
         else:
             rewritten = _rewrite_names(text)
         if rewritten == text:
@@ -380,7 +477,7 @@ def check() -> list[str]:
 
 def move_files() -> None:
     """Run `git mv` for every listed move that has not happened yet."""
-    for entry in _moves():
+    for entry in _listed():
         old, new = _path_of(entry.old), _path_of(entry.new)
         if not entry.is_folder:
             old, new = old.with_suffix(".py"), new.with_suffix(".py")
@@ -406,8 +503,12 @@ def main() -> None:
         return
 
     if command == "rewrite":
-        for path in rewrite():
+        changed, problems = rewrite()
+        for path in changed:
             print(path.relative_to(ROOT))  # noqa: T201
+        if problems:
+            print("\nNeeds a hand:\n" + "\n".join(problems))  # noqa: T201
+            sys.exit(1)
         return
 
     if found := check():

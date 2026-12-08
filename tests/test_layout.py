@@ -15,16 +15,16 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+from functools import cache
 from pathlib import Path
 import sys
-from typing import Final, TYPE_CHECKING
-
+from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import Platform
 from homeassistant.loader import BASE_PRELOAD_PLATFORMS
 
 if TYPE_CHECKING:
-    import pytest
+    from types import ModuleType
 
 ROOT: Final = Path(__file__).parents[1]
 SPOOK: Final = ROOT / "custom_components" / "spook"
@@ -177,9 +177,46 @@ def _misplaced_root_entries() -> set[str]:
     return _root_entries() - ROOT_FILES - DATA_FOLDERS - PACKAGES
 
 
-def _covers(name: str, modules: set[str]) -> bool:
-    """Return if a test's name is that of a module, or of a part of one."""
-    return any(name == module or name.startswith(f"{module}_") for module in modules)
+def _covers(name: str, modules: set[str], moved_away: set[str]) -> bool:
+    """Return if a test's name is that of a module, or of a part of one.
+
+    The longest name wins, including those of modules that moved away:
+    `test_entity_filtering.py` is not a test of `entity.py` once
+    `entity_filtering.py` moved into a package.
+    """
+    matches = [
+        module
+        for module in modules | moved_away
+        if name == module or name.startswith(f"{module}_")
+    ]
+    return bool(matches) and max(matches, key=len) in modules
+
+
+@cache
+def _move_modules() -> ModuleType:
+    """Return `script/move_modules.py`, loaded the way it is run."""
+    spec = importlib.util.spec_from_file_location(
+        "spook_move_modules", ROOT / "script" / "move_modules.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    # Its dataclasses look themselves up there while they are made.
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _moved_away(folder: Path) -> set[str]:
+    """Return the names of the modules and folders that moved out of a folder."""
+    dotted = ".".join(folder.relative_to(ROOT).parts)
+    moves = _move_modules()
+    return {
+        name
+        for old in [*moves.MOVES, *moves.FOLDERS]
+        for parent, _, name in [old.rpartition(".")]
+        if parent == dotted
+    }
 
 
 def _modules_in(folder: Path) -> set[str]:
@@ -209,10 +246,12 @@ def _unmirrored_tests() -> set[str]:
         if len(relative.parts) == 1:
             if relative.name in CROSS_CUTTING:
                 continue
+            folder = SPOOK
             modules = {path.stem for path in SPOOK.glob("*.py")} - {"__init__"}
         else:
-            modules = _modules_in(SPOOK.joinpath(*relative.parent.parts))
-        if not _covers(name, modules):
+            folder = SPOOK.joinpath(*relative.parent.parts)
+            modules = _modules_in(folder)
+        if not _covers(name, modules, _moved_away(folder)):
             unmirrored.add(relative.as_posix())
     return unmirrored
 
@@ -297,22 +336,10 @@ def test_the_baseline_only_lists_what_is_still_to_move() -> None:
     assert not stale, f"Remove {sorted(stale)} from tests/layout_baseline.txt"
 
 
-def test_nothing_names_a_moved_module_by_its_old_name(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_nothing_names_a_moved_module_by_its_old_name() -> None:
     """Test a reference to a module that moved was moved along.
 
     A branch that rebased over a move fixes its own with
     `uv run python script/move_modules.py rewrite`.
     """
-    spec = importlib.util.spec_from_file_location(
-        "move_modules", ROOT / "script" / "move_modules.py"
-    )
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    # Its dataclasses look themselves up there while they are made.
-    monkeypatch.setitem(sys.modules, spec.name, module)
-    spec.loader.exec_module(module)
-
-    assert module.check() == []
+    assert _move_modules().check() == []
