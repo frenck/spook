@@ -18,6 +18,7 @@ import { useSpookSettings } from "../../composables/settings";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useXrayArea } from "../../composables/xray-area";
+import { useFromRepair } from "../../composables/xray-from-repair";
 import { useXrayRoomProblems } from "../../composables/xray-problems";
 import {
   layoutRoom,
@@ -27,6 +28,7 @@ import {
 } from "../../xray-area";
 import { doorWords, roomNames } from "../../xray-area-words";
 import SpookGhost from "../SpookGhost.vue";
+import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayProblemsLegend from "./XrayProblemsLegend.vue";
 import XrayProblemsRoomSide from "./XrayProblemsRoomSide.vue";
@@ -67,6 +69,8 @@ const retry = () => {
 };
 
 const problems = computed(() => look?.problems.value ?? undefined);
+// Opened from a repair: which one, read from the room's own answer.
+const { repair: fromRepair } = useFromRepair(problems);
 // In a room where nothing wants a look, nothing steps back either. With
 // only a repair in it, every device is fine and steps back.
 const lookAt = computed(() => {
@@ -269,7 +273,7 @@ const openDevices = (event: MouseEvent) => {
 
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <XrayRoomPicture
-        class="h-[70dvh] shrink-0 lg:h-auto lg:flex-1 lg:shrink"
+        class="min-h-[85dvh] shrink-0 lg:min-h-0 lg:flex-1 lg:shrink"
         :room="room"
         :layout="layout"
         :names="names"
@@ -283,10 +287,18 @@ const openDevices = (event: MouseEvent) => {
         :look="lookAt"
         @select="select"
       >
+        <template v-if="fromRepair" #bar>
+          <XrayFromRepair
+            :repair="fromRepair"
+            class="pointer-events-auto"
+            @pointerdown.stop
+            @wheel.stop
+          />
+        </template>
         <template v-if="lens === 'problems'" #legend>
           <XrayProblemsLegend
             room
-            class="absolute bottom-4 left-4 max-w-[calc(100%-6rem)]"
+            class="pointer-events-auto max-w-full"
             @pointerdown.stop
             @wheel.stop
           />
@@ -298,6 +310,7 @@ const openDevices = (event: MouseEvent) => {
         :problems="problems"
         :area="area"
         :overview="view.overview"
+        :from-repair="fromRepair"
       />
       <XrayRoomSide
         v-else

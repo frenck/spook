@@ -76,6 +76,29 @@ export const filterLook = (
       );
 
 /**
+ * The repair a page was opened from first in each room it sits in, so it
+ * is never the one under "More". The rest keep their order.
+ */
+export const cameFromFirst = (
+  rooms: Map<string | null, LookRoom>,
+  key: string | null,
+): Map<string | null, LookRoom> =>
+  key === null
+    ? rooms
+    : new Map(
+        [...rooms].map(([area, room]) => [
+          area,
+          {
+            ...room,
+            items: [
+              ...room.items.filter((item) => item.key === key),
+              ...room.items.filter((item) => item.key !== key),
+            ],
+          },
+        ]),
+      );
+
+/**
  * The icon of a line, by what it is about. A repair of Spook's own carries
  * Spook's ghost, one of Home Assistant's the tools of its repairs page.
  */

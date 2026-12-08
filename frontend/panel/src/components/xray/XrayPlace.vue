@@ -11,10 +11,12 @@
  * Followed live, see `useXrayPlace`. Keyed by the place, so another one
  * starts from the start.
  */
+import type { XrayReachRole } from "@spook/shared/websocket/xray-reach";
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
+import { useFromRepair } from "../../composables/xray-from-repair";
 import { useXrayPlace } from "../../composables/xray-place";
 import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayView } from "../../composables/xray-view";
@@ -28,6 +30,8 @@ import { headLine, ROLE_ICONS, roomSentence } from "../../xray-place-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayBar from "./XrayBar.vue";
 import XrayCrumb from "./XrayCrumb.vue";
+import XrayFromRepair from "./XrayFromRepair.vue";
+import XrayFromRepairSide from "./XrayFromRepairSide.vue";
 import XrayPicture from "./XrayPicture.vue";
 import XrayPlaceChips from "./XrayPlaceChips.vue";
 import XrayPlaceHead from "./XrayPlaceHead.vue";
@@ -36,6 +40,7 @@ import XrayPlaceSide from "./XrayPlaceSide.vue";
 import XrayPlaceStrip from "./XrayPlaceStrip.vue";
 import XrayPlaceTile from "./XrayPlaceTile.vue";
 import XrayProblem from "./XrayProblem.vue";
+import XrayReadFailed from "./XrayReadFailed.vue";
 
 const props = defineProps<{ placeId: string }>();
 const t = useStrings();
@@ -43,6 +48,13 @@ const hass = useHass();
 const route = useRoute();
 const { view: shown, remember } = useXrayView();
 const { view, problem, retrying, retry } = useXrayPlace(props.placeId);
+// Opened from a repair: which one, and what it says is gone.
+const {
+  repair: fromRepair,
+  failed: fromRepairUnread,
+  retrying: fromRepairRetrying,
+  retry: fromRepairRetry,
+} = useFromRepair();
 
 const language = computed(() => hass.value.language || "en");
 const reach = computed(() => view.value?.reach);
@@ -64,6 +76,26 @@ const reading = computed(() =>
     ? readPlace(reach.value, view.value.overview, entityName)
     : undefined,
 );
+// Per part of the strip, how many of what it names are gone. By ID: a gone
+// entity can still have a state with a name of its own. Only entities: a
+// device, area, floor or label that is gone has no row in the reading, and
+// What is gone beside the page lists it.
+const goneBy = computed(() => {
+  const gone = fromRepair.value?.gone;
+  if (!reading.value || !gone) {
+    return undefined;
+  }
+  const counts: Partial<Record<XrayReachRole, number>> = {};
+  for (const entity of reading.value.loose) {
+    if (!gone.includes(entity.entityId)) {
+      continue;
+    }
+    for (const role of entity.roles) {
+      counts[role] = (counts[role] ?? 0) + 1;
+    }
+  }
+  return counts;
+});
 const home = computed(() =>
   view.value ? readHome(view.value.overview) : undefined,
 );
@@ -195,12 +227,23 @@ watch(
       <p class="text-sm text-muted">{{ t("xray.loading") }}</p>
     </div>
 
-    <!-- Not there: one sentence, and the way back. Nothing else. -->
+    <!-- Not there: one sentence, and the way back. Nothing else, but the
+         repair it came from. -->
     <div
       v-else-if="!reach || !reading || !home || !layout"
       class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center"
       data-xray-missing
     >
+      <!-- Gone since the repair led here: the way back to it stays. -->
+      <XrayFromRepair v-if="fromRepair" :repair="fromRepair" class="mb-4" />
+      <XrayReadFailed
+        v-else-if="fromRepairUnread"
+        class="mb-4 text-left"
+        :text="t('xray.from_repair.failed')"
+        :retrying="fromRepairRetrying"
+        data-xray-from-repair-problem
+        @retry="fromRepairRetry"
+      />
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
       <h2
         class="font-display text-lg font-bold text-highlighted outline-none"
@@ -242,18 +285,31 @@ watch(
               @choose="remember"
             />
           </div>
+          <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
+          <XrayReadFailed
+            v-else-if="fromRepairUnread"
+            :text="t('xray.from_repair.failed')"
+            :retrying="fromRepairRetrying"
+            data-xray-from-repair-problem
+            @retry="fromRepairRetry"
+          />
           <XrayPlaceHead
             class="lg:hidden"
             :place="reach.place"
             :ran="ran"
             :reaches="reaches"
           />
-          <XrayPlaceStrip class="xray-float" :reading="reading" />
+          <XrayPlaceStrip
+            class="xray-float"
+            :reading="reading"
+            :gone="goneBy"
+          />
           <XrayPlaceList
             :reading="reading"
             :overview="view.overview"
             :name="title"
             :entity-name="entityName"
+            :said-elsewhere="fromRepair?.gone"
           />
         </div>
       </div>
@@ -270,6 +326,11 @@ watch(
             :place="reach.place"
             :ran="ran"
             :reaches="reaches"
+          />
+          <XrayFromRepairSide
+            v-if="fromRepair"
+            :repair="fromRepair"
+            class="lg:mt-6"
           />
         </template>
       </XrayPlaceSide>
@@ -314,12 +375,30 @@ watch(
                   />
                 </template>
               </XrayBar>
+              <XrayFromRepair
+                v-if="fromRepair"
+                :repair="fromRepair"
+                class="pointer-events-auto"
+                @pointerdown.stop
+                @wheel.stop
+              />
+              <XrayReadFailed
+                v-else-if="fromRepairUnread"
+                class="xray-float pointer-events-auto w-fit max-w-full px-3.5 py-2"
+                :text="t('xray.from_repair.failed')"
+                :retrying="fromRepairRetrying"
+                data-xray-from-repair-problem
+                @retry="fromRepairRetry"
+                @pointerdown.stop
+                @wheel.stop
+              />
               <!-- On a phone it would leave no room for the house, and
                    below md the lens switch takes its place under the crumb:
                    the side under the picture shows it instead. -->
               <XrayPlaceStrip
                 class="xray-float pointer-events-auto max-md:hidden"
                 :reading="reading"
+                :gone="goneBy"
                 @pointerdown.stop
               />
             </div>
@@ -430,6 +509,12 @@ watch(
                 />
                 {{ t("xray.uses.place.stepped") }}
               </li>
+              <li v-if="fromRepair" class="flex items-center gap-2">
+                <span class="xray-gone-mark" aria-hidden="true">
+                  <UIcon name="i-mdi-link-variant-off" class="size-3.5" />
+                </span>
+                {{ t("xray.from_repair.legend_gone") }}
+              </li>
               <li class="flex items-center gap-2">
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.uses.place.faded") }}
@@ -473,13 +558,20 @@ watch(
         :hub-name="hubName"
         :last-run="lastRun"
         :entity-name="entityName"
+        :said-elsewhere="fromRepair?.gone"
       >
         <template #head>
           <XrayPlaceHead :place="reach.place" :ran="ran" :reaches="reaches" />
           <XrayPlaceStrip
             class="xray-float mt-4 md:hidden"
             :reading="reading"
+            :gone="goneBy"
             data-xray-place-side-strip
+          />
+          <XrayFromRepairSide
+            v-if="fromRepair"
+            :repair="fromRepair"
+            class="mt-6"
           />
         </template>
       </XrayPlaceSide>

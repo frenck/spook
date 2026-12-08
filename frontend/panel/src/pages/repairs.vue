@@ -13,8 +13,10 @@ import IssueRow from "../components/IssueRow.vue";
 import OnlyRuleBar from "../components/OnlyRuleBar.vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
+import XrayRepairPaths from "../components/xray/XrayRepairPaths.vue";
 import { useSpookIssues } from "../composables/issues";
 import { useStrings } from "../composables/strings";
+import { FROM_REPAIR, repairKey } from "../composables/xray-from-repair";
 import { ownerName, type OwnerName } from "../exclusions";
 import { useHass } from "../hass";
 
@@ -48,6 +50,13 @@ const ofTheRule = (issues: RepairsIssue[]) =>
     ? issues.filter((issue) => issue.issue_id.startsWith(`${onlyRule.value}_`))
     : issues;
 const open = computed(() => ofTheRule(allOpen.value));
+
+// Back from X-ray: the row of the repair it was opened from.
+const cameBackTo = computed(() =>
+  typeof route.query[FROM_REPAIR] === "string"
+    ? route.query[FROM_REPAIR]
+    : undefined,
+);
 const ignored = computed(() => ofTheRule(allIgnored.value));
 
 // The issue whose keep out, or undo of it, is on its way. Changes to the
@@ -197,17 +206,21 @@ const change = async (issue: RepairsIssue, ignore: boolean) => {
             {{ t("repairs.empty.text") }}
           </div>
         </div>
-        <IssueRow
-          v-for="issue in open"
-          :key="issue.issue_id"
-          :issue="issue"
-          :owner="nameOf(issue)"
-          :kept-out="isKeptOut(issue)"
-          :keeping="keeping === issue.issue_id"
-          @ignore="change(issue, true)"
-          @keep-out="keep(issue)"
-          @let-back-in="backIn(ownerOf(issue)!, issue)"
-        />
+        <XrayRepairPaths v-if="open.length > 0" v-slot="{ pathFor }">
+          <IssueRow
+            v-for="issue in open"
+            :key="issue.issue_id"
+            :issue="issue"
+            :owner="nameOf(issue)"
+            :kept-out="isKeptOut(issue)"
+            :keeping="keeping === issue.issue_id"
+            :xray="pathFor(issue)"
+            :came-back="cameBackTo === repairKey(issue)"
+            @ignore="change(issue, true)"
+            @keep-out="keep(issue)"
+            @let-back-in="backIn(ownerOf(issue)!, issue)"
+          />
+        </XrayRepairPaths>
       </PanelCard>
 
       <PanelCard

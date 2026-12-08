@@ -6,11 +6,23 @@
  */
 import { lookIcon, type LookItem } from "../../xray-problems";
 
-defineProps<{ item: LookItem }>();
+defineProps<{
+  item: LookItem;
+  /** The repair the page was opened from: a ring, and a pin on its corner. */
+  cameFrom?: boolean;
+}>();
 </script>
 
 <template>
-  <span class="xray-look-line" :data-kind="item.kind" data-xray-look-line>
+  <span
+    class="xray-look-line"
+    :data-kind="item.kind"
+    :data-came-from="cameFrom || undefined"
+    data-xray-look-line
+  >
+    <span v-if="cameFrom" class="xray-came-from-pin">
+      <UIcon name="i-mdi-map-marker" class="size-3" />
+    </span>
     <span class="xray-look-icon">
       <UIcon :name="lookIcon(item)" class="size-3.5" />
     </span>

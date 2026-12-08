@@ -55,6 +55,7 @@ const openPage = (event: MouseEvent, path: string) => {
       </h2>
       <p class="mt-1 text-sm text-muted">{{ where }}</p>
     </header>
+    <slot name="head" />
 
     <!-- Found nowhere stands alone here: no button, no link, no warning. -->
     <div

@@ -15,6 +15,7 @@ import type {
 } from "@spook/shared/websocket/xray-problems";
 import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
+import { repairKey } from "../../composables/xray-from-repair";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { momentWords } from "../../xray-focus-words";
 import {
@@ -24,11 +25,14 @@ import {
   repairTitle,
   sortedDevices,
 } from "../../xray-problems";
+import XrayFromRepairSide from "./XrayFromRepairSide.vue";
 
 const props = defineProps<{
   problems: XrayProblems;
   area: { id: string; name: string };
   overview: XrayOverview;
+  /** The repair the page was opened from. */
+  fromRepair?: XrayProblemRepair;
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -75,6 +79,10 @@ const whyOf = (repair: XrayProblemRepair): string => {
     : t("xray.look.room.owner");
 };
 
+// The repair the page was opened from: first, and marked.
+const cameFrom = computed(() =>
+  props.fromRepair ? repairKey(props.fromRepair) : null,
+);
 const repairs = computed(() =>
   (place.value?.repairs ?? [])
     .map((key) => [key, props.problems.repairs[key]] as const)
@@ -92,7 +100,12 @@ const repairs = computed(() =>
         repair.gone.length > 0
           ? t("xray.look.room.gone", { names: repair.gone.join(", ") })
           : undefined,
-    })),
+    }))
+    .sort(
+      (one, other) =>
+        Number(other.key === cameFrom.value) -
+        Number(one.key === cameFrom.value),
+    ),
 );
 
 const nothing = computed(
@@ -131,6 +144,8 @@ const openRepairs = (event: MouseEvent) => {
         }}
       </p>
     </div>
+
+    <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
 
     <section v-if="devices.length > 0" data-xray-look-section="devices">
       <h3 class="xray-look-head">
@@ -173,6 +188,7 @@ const openRepairs = (event: MouseEvent) => {
           <a
             :href="REPAIRS_PATH"
             class="xray-look-row"
+            :data-came-from="item.key === cameFrom || undefined"
             data-xray-look-repair
             @click="openRepairs"
           >
@@ -185,6 +201,14 @@ const openRepairs = (event: MouseEvent) => {
               <b class="block text-sm font-semibold text-highlighted">
                 {{ item.title }}
               </b>
+              <span
+                v-if="item.key === cameFrom"
+                class="xray-came-from-note"
+                data-xray-came-from-note
+              >
+                <UIcon name="i-mdi-map-marker" class="size-3.5" />
+                {{ t("xray.from_repair.this_one") }}
+              </span>
               <span class="block text-sm text-muted">{{ item.by }}.</span>
               <span class="block text-sm text-muted">{{ item.why }}</span>
               <span v-if="item.gone" class="block text-sm text-muted">
@@ -202,7 +226,7 @@ const openRepairs = (event: MouseEvent) => {
     </p>
 
     <p
-      v-if="!nothing"
+      v-if="!nothing && !fromRepair"
       class="rounded-lg border border-dashed border-default p-3 text-sm text-muted"
     >
       <b class="text-default">{{ t("xray.look.side.only_show") }}</b>

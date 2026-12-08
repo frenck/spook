@@ -23,6 +23,16 @@ import {
   type XrayProblemsScope,
 } from "@spook/shared/websocket/xray-problems";
 import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
+import {
+  effectScope,
+  getCurrentInstance,
+  onScopeDispose,
+  ref,
+  shallowRef,
+  watch,
+  type EffectScope,
+} from "vue";
+import type { RulesProblem } from "./rules";
 import { useXrayFollow } from "./xray-follow";
 
 /** What a tick says changed that changes what wants a look, anywhere. */
@@ -85,4 +95,70 @@ export const useXrayRoomProblems = (areaId: string | null) => {
     (tick) => problemsMatter(tick, areaId),
   );
   return { problems: answer, problem, retrying, retry };
+};
+
+/**
+ * The whole home, followed only while `wanted` says so: a page that stays
+ * open while its lens or its address changes asks when it needs to, and
+ * stops when it no longer does. Started in a scope of its own, which ends
+ * with it, or with the page.
+ */
+export const useXrayProblemsWhile = (wanted: () => boolean) => {
+  const problems = shallowRef<XrayProblems | null>();
+  const problem = ref<RulesProblem>();
+  const retrying = ref(false);
+  let retryNow = () => {
+    // Nothing followed, nothing to try again.
+  };
+
+  // What the page was given, like `hass`, is the app's: a scope started
+  // later, outside of setup, reads it through the app.
+  const app = getCurrentInstance()?.appContext.app;
+  let scope: EffectScope | undefined;
+
+  const stop = () => {
+    scope?.stop();
+    scope = undefined;
+    problems.value = undefined;
+    problem.value = undefined;
+    retrying.value = false;
+  };
+
+  watch(
+    wanted,
+    (now) => {
+      if (!now) {
+        stop();
+        return;
+      }
+      if (scope !== undefined) {
+        return;
+      }
+
+      const started = effectScope(true);
+      scope = started;
+      const follow = () => started.run(() => useXrayProblems());
+      const followed = app ? app.runWithContext(follow) : follow();
+      if (!followed) {
+        return;
+      }
+
+      retryNow = followed.retry;
+      started.run(() =>
+        watch(
+          [followed.problems, followed.problem, followed.retrying],
+          ([answered, why, busy]) => {
+            problems.value = answered;
+            problem.value = why;
+            retrying.value = busy;
+          },
+          { immediate: true },
+        ),
+      );
+    },
+    { immediate: true },
+  );
+  onScopeDispose(stop);
+
+  return { problems, problem, retrying, retry: () => retryNow() };
 };

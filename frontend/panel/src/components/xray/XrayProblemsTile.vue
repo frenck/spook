@@ -20,6 +20,8 @@ const props = defineProps<{
   room: LookRoom | undefined;
   /** Cut in two by the edge of the picture at rest: not drawn. */
   beyond?: boolean;
+  /** The key of the repair the page was opened from. */
+  cameFrom?: string | null;
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -61,7 +63,12 @@ const label = computed(() =>
       : []),
     ...(allFine.value
       ? [t("xray.look.tile.all_fine")]
-      : items.value.map((item) => `${item.name}: ${item.reason}.`)),
+      : items.value.map((item) =>
+          // The pin on the repair it came from, said in words.
+          item.key === props.cameFrom
+            ? `${item.name}: ${item.reason}. ${t("xray.from_repair.this_one")}.`
+            : `${item.name}: ${item.reason}.`,
+        )),
   ].join(" "),
 );
 </script>
@@ -110,7 +117,12 @@ const label = computed(() =>
       class="mt-1.5 flex flex-col gap-1.5"
       aria-hidden="true"
     >
-      <XrayProblemsLine v-for="item in shown" :key="item.key" :item="item" />
+      <XrayProblemsLine
+        v-for="item in shown"
+        :key="item.key"
+        :item="item"
+        :came-from="item.key === cameFrom"
+      />
       <span
         v-if="more > 0"
         class="text-xs leading-[15px] font-semibold text-(--xray-muted)"

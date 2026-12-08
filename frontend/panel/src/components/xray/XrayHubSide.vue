@@ -74,6 +74,7 @@ const openPage = (event: MouseEvent, path: string) => {
       </h2>
       <p class="mt-1 text-sm text-muted">{{ where }}</p>
     </header>
+    <slot name="head" />
 
     <div
       class="flex items-center gap-3.5 rounded-xl border border-default bg-muted p-4"

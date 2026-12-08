@@ -20,6 +20,8 @@ import { useXrayEnergy } from "../../composables/xray-energy";
 import { onOrBehind } from "../../xray-connections-answer";
 import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayFocus } from "../../composables/xray-focus";
+import { FROM_REPAIR, useFromRepair } from "../../composables/xray-from-repair";
+import { useXrayProblemsWhile } from "../../composables/xray-problems";
 import { entityIcon } from "../../xray-area-icons";
 import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
 import {
@@ -32,11 +34,15 @@ import { readRoute } from "../../xray-route";
 import SpookGhost from "../SpookGhost.vue";
 import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
 import XrayFocusEnergy from "./XrayFocusEnergy.vue";
+import XrayFromRepair from "./XrayFromRepair.vue";
+import XrayFromRepairSide from "./XrayFromRepairSide.vue";
+import XrayFocusLook from "./XrayFocusLook.vue";
 import XrayFocusEnergyProblem from "./XrayFocusEnergyProblem.vue";
 import XrayFocusBar from "./XrayFocusBar.vue";
 import XrayFocusSide from "./XrayFocusSide.vue";
 import XrayImpact from "./XrayImpact.vue";
 import XrayProblem from "./XrayProblem.vue";
+import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoute from "./XrayRoute.vue";
 import XrayWalk from "./XrayWalk.vue";
 
@@ -96,8 +102,45 @@ const asked = computed(() => ("device_id" in props.on ? "device" : "entity"));
 // A device offers the lenses that have a page for one; any other in the
 // address shows its walk home, Rooms, the way a room does.
 const deviceLens = useXrayPageLens("device");
+
+// What wants a look, for the Problems lens and for the repair the page was
+// opened from: one read of the whole home serves both. Rooms pays nothing.
+const look = useXrayProblemsWhile(
+  () =>
+    deviceLens.value === "problems" ||
+    typeof route.query[FROM_REPAIR] === "string",
+);
+const { key: fromKey, repair: fromRepair } = useFromRepair(look.problems);
 const usesHere = computed(
   () => asked.value === "device" && deviceLens.value === "who_uses",
+);
+
+// What wants a look about the device, under Problems only. Read the way
+// Rooms draws it: a twin as the device that stands for it.
+const lookAt = computed(() => {
+  const overview = view.value?.overview;
+  if (deviceLens.value !== "problems") {
+    return undefined;
+  }
+  const id = focus.value?.device?.id;
+  if (!overview || !id) {
+    return undefined;
+  }
+  const row = overview.devices.find((device) => device.id === id);
+  if (!row) {
+    return undefined;
+  }
+  return { leader: row.twin_of ?? row.id };
+});
+
+// Where the device's own look is not shown, outside Problems or without a
+// row of its own, a failed read would only take the repair bar away without
+// a word: say it there.
+const fromRepairUnread = computed(
+  () =>
+    fromKey.value !== null &&
+    (deviceLens.value !== "problems" || !lookAt.value) &&
+    look.problem.value === "failed",
 );
 
 // What measures power and energy, in every lens: its power has a block of
@@ -299,6 +342,16 @@ const behindLabel = (stop: FocusStop) =>
       class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center"
       data-xray-missing
     >
+      <!-- Gone since the repair led here: the way back to it stays. -->
+      <XrayFromRepair v-if="fromRepair" :repair="fromRepair" class="mb-4" />
+      <XrayReadFailed
+        v-else-if="fromKey !== null && look.problem.value === 'failed'"
+        class="mb-4 text-left"
+        :text="t('xray.from_repair.failed')"
+        :retrying="look.retrying.value"
+        data-xray-from-repair-problem
+        @retry="look.retry"
+      />
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
       <h2
         class="font-display text-lg font-bold text-highlighted"
@@ -324,7 +377,21 @@ const behindLabel = (stop: FocusStop) =>
       :device="focus.device"
       :overview="view.overview"
       :title="title"
-    />
+    >
+      <template #over>
+        <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
+        <XrayReadFailed
+          v-if="fromRepairUnread"
+          :text="t('xray.from_repair.failed')"
+          :retrying="look.retrying.value"
+          data-xray-from-repair-problem
+          @retry="look.retry"
+        />
+      </template>
+      <template v-if="fromRepair" #side>
+        <XrayFromRepairSide :repair="fromRepair" />
+      </template>
+    </XrayImpact>
 
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div
@@ -348,6 +415,14 @@ const behindLabel = (stop: FocusStop) =>
             :focus="focus"
             :title="title"
             :lens="asked === 'device' ? deviceLens : undefined"
+          />
+          <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
+          <XrayReadFailed
+            v-if="fromRepairUnread"
+            :text="t('xray.from_repair.failed')"
+            :retrying="look.retrying.value"
+            data-xray-from-repair-problem
+            @retry="look.retry"
           />
 
           <template v-if="read.picked">
@@ -684,7 +759,21 @@ const behindLabel = (stop: FocusStop) =>
         :network-failed="networkProblem === 'failed'"
         :network-retrying="networkRetrying"
         @network-retry="networkRetry"
-      />
+      >
+        <template #look>
+          <XrayFocusLook
+            v-if="lookAt"
+            :key="lookAt.leader"
+            :leader="lookAt.leader"
+            :problems="look.problems.value"
+            :problem="look.problem.value"
+            :retrying="look.retrying.value"
+            :came-from="fromRepair ? fromKey : null"
+            @retry="look.retry"
+          />
+          <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
+        </template>
+      </XrayFocusSide>
     </div>
   </div>
 </template>

@@ -458,6 +458,8 @@ const entityPage = computed(() =>
       </p>
     </div>
 
+    <slot name="look" />
+
     <section
       v-if="hops.length > 0"
       data-xray-focus-route

@@ -61,12 +61,14 @@ export const LENSES: readonly XrayLensItem[] = [
     device: true,
     place: true,
   },
+  // A device under Problems is its walk home with what wants a look on
+  // top: the way back keeps the lens.
   {
     lens: "problems",
     icon: DEVICES_ALERT_ICON,
     live: true,
     room: true,
-    device: false,
+    device: true,
     place: false,
   },
   {

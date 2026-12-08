@@ -860,6 +860,53 @@
   background: color-mix(in oklab, var(--xray-primary) 6%, var(--xray-panel));
 }
 
+/*
+ * The repair a page was opened from: a ring, and a pin. The pin sits on
+ * the corner of a line in a tile, so the tile keeps its height, and says
+ * it in words beside the row in the side. Never the colour alone.
+ */
+.xray-look-line {
+  position: relative;
+}
+
+.xray-look-line[data-came-from],
+.xray-look-row[data-came-from] {
+  box-shadow: var(--xray-glow);
+}
+
+.xray-look-row[data-came-from] {
+  border-radius: 10px;
+}
+
+.xray-came-from-pin {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  background: var(--xray-primary);
+  color: var(--xray-panel);
+}
+
+.xray-came-from-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--xray-text);
+}
+
+/* The pin carries the colour, the words stay readable. */
+.xray-came-from-note > svg {
+  color: var(--xray-primary);
+}
+
 /* The side of the Problems lens: a heading with its count. */
 .xray-look-head {
   display: flex;
@@ -912,6 +959,17 @@
   color: var(--xray-primary);
   border-color: color-mix(in oklab, var(--xray-primary) 40%, transparent);
   background: color-mix(in oklab, var(--xray-primary) 6%, transparent);
+}
+
+/* A part of the strip that names something a repair says is gone: a word
+   and an icon, never the colour alone. */
+.xray-gone-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--xray-bad);
 }
 
 .xray-look-icon[data-kind="unreachable"] {

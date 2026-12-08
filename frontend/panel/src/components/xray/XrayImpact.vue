@@ -15,6 +15,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
+import { FROM_REPAIR } from "../../composables/xray-from-repair";
 import { useXrayImpact } from "../../composables/xray-impact";
 import { keptQuery, useXrayPageLens } from "../../composables/xray-lens";
 import { useXrayView } from "../../composables/xray-view";
@@ -141,10 +142,17 @@ const where = computed(() =>
   ),
 );
 
-/** The same device under Rooms: its walk home. */
+/**
+ * The same device under Rooms: its walk home. Only the lens changes, so
+ * the repair the page was opened from stays, as with the lens switch.
+ */
 const wayHome = computed(() => {
   const query = keptQuery(route.query);
   delete query.lens;
+  const repair = route.query[FROM_REPAIR];
+  if (typeof repair === "string") {
+    query[FROM_REPAIR] = repair;
+  }
   return { path: focusPath(props.device.id), query };
 });
 </script>
@@ -171,6 +179,7 @@ const wayHome = computed(() => {
           :view="view"
           @choose="remember"
         />
+        <slot name="over" />
 
         <XrayProblem
           v-if="problem"
@@ -257,7 +266,11 @@ const wayHome = computed(() => {
       :network="network"
       :way-home="wayHome"
       :device-page="focus.pages.device"
-    />
+    >
+      <template #head>
+        <slot name="side" />
+      </template>
+    </XrayHubSide>
     <XrayImpactSide
       v-else-if="reading"
       class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
@@ -266,6 +279,19 @@ const wayHome = computed(() => {
       :where="where"
       :way-home="wayHome"
       :device-page="focus.pages.device"
-    />
+    >
+      <template #head>
+        <slot name="side" />
+      </template>
+    </XrayImpactSide>
+    <!-- Without a reading, what the page brings beside it still has a
+         place: the repair it was opened from. -->
+    <aside
+      v-else-if="$slots.side"
+      class="flex flex-col gap-6 border-t border-default bg-default p-5 sm:p-6 lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+      data-xray-impact-repair-side
+    >
+      <slot name="side" />
+    </aside>
   </div>
 </template>
