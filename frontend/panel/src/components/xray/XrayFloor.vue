@@ -43,6 +43,7 @@ import {
 import { NO_ROOM, type RoomConnections } from "../../xray-connections-room";
 import {
   cardsPast,
+  wholeAtRest,
   type FloorSizes,
   layoutFloor,
   STRIP_HEIGHT,
@@ -492,10 +493,14 @@ const READABLE = 12 / SMALLEST_TEXT;
 // floor too wide for the box opens on the end where it is.
 const FIT = { smallest: READABLE, largest: 1.15 };
 const fitFloor = (placed: Size, space: Size) =>
-  fitWidth({ top: underTheBar.value, ...FIT })(
-    placed,
-    space,
-    picture.value?.home,
+  wholeAtRest(
+    fitWidth({ top: underTheBar.value, ...FIT })(
+      placed,
+      space,
+      picture.value?.home,
+    ),
+    cards.value,
+    space.width,
   );
 
 // A room opens with every card in view: what leaves it is the point. Never
@@ -510,7 +515,15 @@ const cards = computed(() => {
     : [];
 });
 const fitRoom = (placed: Size, space: Size) =>
-  fitCards({ top: underTheBar.value, ...ROOM_FIT })(placed, space, cards.value);
+  wholeAtRest(
+    fitCards({ top: underTheBar.value, ...ROOM_FIT })(
+      placed,
+      space,
+      cards.value,
+    ),
+    cards.value,
+    space.width,
+  );
 
 const {
   view: placing,
@@ -762,11 +775,11 @@ const place = (placed: {
       data-xray-connections
     >
       <div
-        class="xray-canvas xray-backdrop relative flex h-[70dvh] shrink-0 flex-col lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+        class="xray-canvas xray-backdrop relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
       >
         <div
           ref="box"
-          class="xray-canvas xray-see-through relative min-h-0 min-w-0 flex-1 overflow-hidden select-none"
+          class="xray-canvas xray-see-through relative min-h-90 min-w-0 flex-1 overflow-hidden select-none lg:min-h-0"
           tabindex="0"
           role="group"
           :aria-label="
@@ -1057,46 +1070,23 @@ const place = (placed: {
               </section>
             </div>
           </div>
-
-          <div
-            class="xray-float absolute right-4 bottom-4 flex flex-col p-1"
-            @pointerdown.stop
-            @wheel.stop
-          >
-            <UButton
-              icon="i-mdi-plus"
-              color="neutral"
-              variant="ghost"
-              :aria-label="t('xray.picture.zoom_in')"
-              :disabled="!canZoomIn"
-              @click="zoomIn"
-            />
-            <UButton
-              icon="i-mdi-minus"
-              color="neutral"
-              variant="ghost"
-              :aria-label="t('xray.picture.zoom_out')"
-              :disabled="!canZoomOut"
-              @click="zoomOut"
-            />
-            <UButton
-              icon="i-mdi-fit-to-screen-outline"
-              color="neutral"
-              variant="ghost"
-              :aria-label="t('xray.picture.fit')"
-              @click="fit"
-            />
-          </div>
         </div>
 
         <!--
-          Under the picture, never on it: nothing hides under the legend, and
-          what does not fit says so here, never on a card.
+          The frame, like the room picture's: the legend, More and the zoom,
+          under the picture on a phone, where they would lie on the cards.
+          From lg the legend and More stay under the picture, on one row,
+          and only the zoom floats in its corner, as the room picture's
+          frame does: in that row it would wrap the legend. Outside the
+          canvas, the frame passes the keyboard on itself: after Zoom in,
+          the arrows still move the floor, and a drag let go over it ends.
         -->
         <div
-          class="mx-4 mb-4 flex flex-wrap items-end gap-2"
-          @pointerdown.stop
-          @wheel.stop
+          class="flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:relative lg:mx-4 lg:mb-4 lg:flex-nowrap"
+          data-xray-floor-frame
+          @keydown="handlers.keydown"
+          @pointerup="handlers.pointerup"
+          @pointercancel="handlers.pointercancel"
         >
           <UButton
             v-if="past.left.length > 0"
@@ -1109,19 +1099,8 @@ const place = (placed: {
           >
             {{ t("xray.room.more_left", { count: past.left.length }) }}
           </UButton>
-          <UButton
-            v-if="past.right.length > 0"
-            class="xray-float"
-            icon="i-mdi-chevron-right"
-            color="neutral"
-            variant="ghost"
-            data-xray-floor-more-right
-            @click="showNext('right')"
-          >
-            {{ t("xray.room.more_right", { count: past.right.length }) }}
-          </UButton>
           <ul
-            class="xray-float flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-medium text-(--xray-muted)"
+            class="xray-float flex max-w-full min-w-0 flex-auto flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs font-medium text-(--xray-muted) sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px]"
             :aria-label="t('xray.connections.legend.label')"
             @pointerdown.stop
             @wheel.stop
@@ -1138,7 +1117,9 @@ const place = (placed: {
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.connections.legend.passes_on") }}
                 </b>
-                {{ t("xray.connections.legend.passes_on_text") }}
+                <span class="max-sm:hidden" data-xray-legend-text>{{
+                  ` ${t("xray.connections.legend.passes_on_text")}`
+                }}</span>
               </span>
             </li>
             <li class="flex items-center gap-2">
@@ -1182,10 +1163,60 @@ const place = (placed: {
                 <b class="font-semibold text-(--xray-text)">
                   {{ t("xray.connections.room.legend_other") }}
                 </b>
-                {{ t("xray.connections.room.legend_other_text") }}
+                <span class="max-sm:hidden" data-xray-legend-text>{{
+                  ` ${t("xray.connections.room.legend_other_text")}`
+                }}</span>
               </span>
             </li>
           </ul>
+
+          <div
+            class="ms-auto flex items-center gap-2 lg:contents"
+            data-xray-floor-controls
+            @pointerdown.stop
+            @wheel.stop
+          >
+            <UButton
+              v-if="past.right.length > 0"
+              class="xray-float lg:shrink-0"
+              icon="i-mdi-chevron-right"
+              color="neutral"
+              variant="ghost"
+              data-xray-floor-more-right
+              @click="showNext('right')"
+            >
+              {{ t("xray.room.more_right", { count: past.right.length }) }}
+            </UButton>
+            <!-- A row beside More to the right on a phone, a column from lg. -->
+            <div
+              class="xray-float flex p-1 lg:absolute lg:right-0 lg:bottom-full lg:mb-4 lg:flex-col"
+              data-xray-floor-zoom
+            >
+              <UButton
+                icon="i-mdi-plus"
+                color="neutral"
+                variant="ghost"
+                :aria-label="t('xray.picture.zoom_in')"
+                :disabled="!canZoomIn"
+                @click="zoomIn"
+              />
+              <UButton
+                icon="i-mdi-minus"
+                color="neutral"
+                variant="ghost"
+                :aria-label="t('xray.picture.zoom_out')"
+                :disabled="!canZoomOut"
+                @click="zoomOut"
+              />
+              <UButton
+                icon="i-mdi-fit-to-screen-outline"
+                color="neutral"
+                variant="ghost"
+                :aria-label="t('xray.picture.fit')"
+                @click="fit"
+              />
+            </div>
+          </div>
         </div>
 
         <!-- What floats on the picture: it does not move along. -->

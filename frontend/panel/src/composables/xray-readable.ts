@@ -22,6 +22,13 @@ const UNDER_THE_TOP = 14;
 /** What floats over the top of the picture. */
 const OVER = "[data-xray-over]";
 
+/**
+ * The least room a picture gets, like the canvas of the room picture
+ * (`min-h-90`). On a short phone, like one on its side, the pane grows
+ * past 85% of the screen to keep it: its height is a minimum, not fixed.
+ */
+const LEAST_ROOM = 360;
+
 export const useReadablePane = (
   pane: Readonly<Ref<HTMLElement | null>>,
   frame: Readonly<Ref<HTMLElement | null>>,
@@ -45,7 +52,7 @@ export const useReadablePane = (
 
     width.value = box.clientWidth;
     room.value = Math.max(
-      0,
+      LEAST_ROOM,
       box.clientHeight - (frame.value?.offsetHeight ?? 0),
     );
 

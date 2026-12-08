@@ -221,7 +221,7 @@ const nothing = computed(
   <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row" data-xray-look>
     <div
       ref="pane"
-      class="relative flex h-[85dvh] shrink-0 flex-col lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+      class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
     >
       <XrayPicture
         ref="picture"

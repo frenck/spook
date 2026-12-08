@@ -339,7 +339,7 @@ watch(
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div
         ref="pane"
-        class="relative flex h-[85dvh] shrink-0 flex-col lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+        class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
       >
         <h2 class="sr-only" tabindex="-1" data-xray-landing>{{ title }}</h2>
         <XrayPicture

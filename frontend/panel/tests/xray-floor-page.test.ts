@@ -942,3 +942,105 @@ describe("one floor", () => {
     );
   });
 });
+
+describe("the frame of a floor", () => {
+  const FLOOR = "/xray/floor/down?view=picture&lens=connections";
+
+  const mounted = async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, FLOOR);
+    await flushPromises();
+    return wrapper;
+  };
+
+  /** Where the picture moved to, as its transform says. */
+  const transformOf = (wrapper: Awaited<ReturnType<typeof mounted>>) =>
+    (wrapper.find("[data-xray-world]").element as HTMLElement).style.transform;
+
+  it("keeps the legend, More and the zoom off the picture, in a frame of their own", async () => {
+    const wrapper = await mounted();
+
+    const frame = wrapper.find("[data-xray-floor-frame]");
+    expect(frame.exists()).toBe(true);
+    expect(frame.element.closest("[tabindex]")).toBeNull();
+    expect(frame.find("ul").exists()).toBe(true);
+    expect(frame.find("[data-xray-floor-controls]").exists()).toBe(true);
+    // Nothing floats on the cards at rest: the zoom is in the frame too.
+    const box = wrapper.find("[data-xray-world]").element.parentElement!;
+    expect(box.querySelectorAll(".xray-float")).toHaveLength(0);
+  });
+
+  it("still pans and zooms by keyboard from a button in the frame", async () => {
+    const wrapper = await mounted();
+
+    const before = transformOf(wrapper);
+    const button = wrapper.find("[data-xray-floor-frame] button");
+    expect(button.exists()).toBe(true);
+    await button.trigger("keydown", { key: "ArrowLeft" });
+
+    expect(transformOf(wrapper)).not.toBe(before);
+  });
+
+  it("lets go of a pan when the pointer comes up over the frame", async () => {
+    const wrapper = await mounted();
+
+    const pointer = (type: string, x: number) =>
+      new PointerEvent(type, {
+        pointerId: 1,
+        clientX: x,
+        clientY: 0,
+        button: 0,
+        pointerType: "mouse",
+        bubbles: true,
+      });
+    const box = wrapper.find("[data-xray-world]").element.parentElement!;
+    const before = transformOf(wrapper);
+    box.dispatchEvent(pointer("pointerdown", 0));
+    wrapper
+      .find("[data-xray-floor-frame] ul")
+      .element.dispatchEvent(pointer("pointerup", 0));
+    box.dispatchEvent(pointer("pointermove", 40));
+    await flushPromises();
+
+    expect(transformOf(wrapper)).toBe(before);
+  });
+
+  it("keeps the legend and the controls on one row on a desktop", async () => {
+    const wrapper = await mounted();
+
+    // In the row, the zoom would wrap the legend: it floats in the corner
+    // of the picture, as on the room picture, and More keeps its width.
+    const frame = wrapper.find("[data-xray-floor-frame]");
+    expect(frame.classes()).toContain("lg:flex-nowrap");
+    expect(frame.find("[data-xray-floor-zoom]").classes()).toContain(
+      "lg:absolute",
+    );
+    expect(frame.find("[data-xray-floor-controls]").classes()).toContain(
+      "lg:contents",
+    );
+  });
+
+  it("leaves the legend's explanations out on a phone", async () => {
+    const wrapper = await mounted();
+
+    const explained = wrapper.findAll(
+      "[data-xray-floor-frame] [data-xray-legend-text]",
+    );
+    expect(explained.length).toBeGreaterThan(0);
+    for (const text of explained) {
+      expect(text.classes()).toContain("max-sm:hidden");
+    }
+  });
+
+  it("grows the picture with its frame on a short phone, like the room picture", async () => {
+    const wrapper = await mounted();
+
+    // The canvas keeps 360 pixels and the frame sits under it: a fixed
+    // height would squeeze the canvas, or run the frame into the side.
+    const pane = wrapper.find("[data-xray-floor-frame]").element.parentElement!;
+    expect(pane.classList).toContain("min-h-[85dvh]");
+    expect(pane.classList).not.toContain("h-[70dvh]");
+    const box = wrapper.find("[data-xray-world]").element.parentElement!;
+    expect(box.classList).toContain("min-h-90");
+  });
+});
