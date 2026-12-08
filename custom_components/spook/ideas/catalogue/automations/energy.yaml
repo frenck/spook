@@ -14,12 +14,15 @@ boiler_15_30_45_60_minutes:
   building_blocks:
   - mobile_app_notification_action event trigger
   - timer helper
+  - switch.turned_on trigger
   spook:
   - automation.turn_on_for
+  - switch.turn_on_for
   how_to_build: One automation on the notification action event, with a choose by
-    action name that turns the switch on and starts a timer with that duration (Spook's
-    timer.set_duration). The timer finishing turns it off. A state trigger on switch
-    on sends the 'on until' notice with an off button.
+    action name, switches the water heater on for that long with Spook's turn on
+    for action, which switches it off by itself, a restart of Home Assistant in
+    between included. A switch turned on trigger sends the 'on until' notice with
+    an off button.
   custom: []
   keywords:
   - boiler
@@ -1914,11 +1917,14 @@ switch_off_appliances_before:
   - power.crossed_threshold trigger with for
   - switch.turn_off
   - repeat
-  spook: []
+  spook:
+  - scene.restore
+  - scene.snapshot
   how_to_build: Trigger when total power stays above the limit for a few seconds.
-    Turn off the lowest priority load still on, wait, and repeat while over the
-    limit. When power stays well below the limit for a few minutes, turn loads back
-    on one by one.
+    Record the lowest priority load still on with Spook's snapshot action, under
+    its own ID, turn it off, wait, and repeat while over the limit. When power stays
+    well below the limit for a few minutes, Spook's restore action brings those
+    loads back one by one, so only what it switched off comes back on.
   custom: []
   keywords:
   - overload
@@ -2107,8 +2113,13 @@ utility_peak_event_pre_heat_then:
   spook:
   - climate.decrease_temperature
   - climate.increase_temperature
+  - scene.restore
+  - scene.snapshot
   how_to_build: 'Trigger an hour before the peak event: raise setpoints by 1 degree.
-    At the start, lower them and turn off the water heater; at the end restore.'
+    At the start, record the thermostats and the water heater with Spook''s snapshot
+    action, lower the setpoints and turn off the water heater. At the end, Spook''s
+    restore action puts back what each was, so a water heater that was off stays
+    off.'
   custom: []
   aliases:
   - Pre-heat before a utility peak event

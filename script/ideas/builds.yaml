@@ -37,6 +37,15 @@ adaptive_lighting_scene_buttons:
     event type, recalls a scene per button with scene.turn_on. The Adaptive Lighting
     integration from HACS keeps the colour temperature right in between, and its
     manual control switch stops it from overruling a scene that was just picked.
+air_conditioner_off_reason:
+  how_to_build: >-
+    A door opened trigger held for a minute, with the AC on, records it with Spook's
+    snapshot action, turns it off and calls a script that announces a random phrase
+    from a list. A door closed trigger puts it back with Spook's restore action, so it
+    only comes back on when it was running.
+  building_blocks:
+    - scene.snapshot
+    - scene.restore
 air_conditioner_refrigerant:
   instead_of:
     numeric_state trigger: temperature.crossed_threshold trigger
@@ -70,10 +79,11 @@ airing_mode_pauses_the_radiators:
     - scene.restore
 alarm_modes_cascade_outbuildings:
   how_to_build: >-
-    Alarm armed home, alarm armed away and alarm disarmed triggers on the house
-    panel, each with a trigger ID. Armed home arms the workshop panel and locks
-    the outside doors; armed away also turns off lights and TVs, plays music for
-    the dog and turns on presence simulation; disarmed undoes it.
+    Alarm armed home, alarm armed away and alarm disarmed triggers on the house panel,
+    each with a trigger ID. Armed home arms the workshop panel and locks the outside
+    doors; armed away also turns off lights and TVs, plays music for the dog and turns
+    on presence simulation. Disarmed disarms the workshop and stops the presence
+    simulation, and leaves the doors locked.
   instead_of:
     state trigger on alarm panel:
       alarm_control_panel.armed_away, alarm_control_panel.armed_home
@@ -135,10 +145,13 @@ appliance_done:
     numeric_state trigger with for: power.crossed_threshold trigger with for
     numeric state trigger with for: power.crossed_threshold trigger with for
 aquarium_dosing_pump_safety:
-  in_sketch:
-    switches the pump on, waits, and switches off.:
-      switches the pump on for exactly
-      that long with Spook's turn on for action, which switches it off by itself.
+  how_to_build: >-
+    A script converts millilitres to seconds from the pump's flow rate and switches
+    the pump on for exactly that long with Spook's turn on for action, which switches
+    it off by itself, a restart of Home Assistant in between included. A switch turned
+    on trigger with a "for" of the longest dose turns it off and notifies, for a run
+    started some other way. Both are software: they stop a bug, not a relay stuck
+    closed.
   building_blocks:
     - switch.turn_on_for
 aquarium_lights:
@@ -151,6 +164,16 @@ aquarium_lights:
     leaving 24 to 27 degrees sends a notification.
   instead_of:
     numeric_state trigger: temperature.crossed_threshold trigger
+aquarium_top_off_level_sensor:
+  how_to_build: >-
+    A state trigger on the float switch reporting low runs the pump with Spook's turn
+    on for action for the longest it may ever need, like three minutes, so it stops by
+    itself even across a restart of Home Assistant. A state trigger on the float
+    reporting normal turns it off sooner. A switch turned off trigger on the pump,
+    with the float still reporting low, notifies: the time ran out before the level
+    came back.
+  building_blocks:
+    - switch.turn_on_for
 aquarium_water_temperature_alarm:
   instead_of:
     numeric state trigger: temperature.crossed_threshold trigger
@@ -160,11 +183,13 @@ arm_when_everyone_leaves:
   how_to_build: >-
     A zone occupancy cleared trigger on the home zone with a "for" of five minutes
     arms the alarm with alarm_control_panel.alarm_arm_away, or asks first with Spook's
-    ask action and arms when the answer is yes. A zone entered trigger on a known
-    person entering home disarms it. The Alarmo integration from HACS gives a full
-    alarm panel built from your sensors.
+    ask action and arms when the answer is yes. Disarm on two signals, never on the
+    location alone: Spook's "All of these happened" trigger on a known person entering
+    home and their phone joining the home Wi-Fi within a few minutes. The Alarmo
+    integration from HACS gives a full alarm panel built from your sensors.
   building_blocks:
     - mobile_app.ask
+    - spook.all_of
   instead_of:
     state trigger on zone.home: zone.occupancy_cleared trigger
     state trigger on zone.home count with for:
@@ -194,6 +219,12 @@ ask_which_robot_vacuum_should:
   building_blocks:
     - mobile_app.ask
 auto_lock:
+  how_to_build: >-
+    Two triggers: a door closed trigger with a "for" of a minute, and a lock unlocked
+    trigger with a "for" of a minute, for a door unlocked but never opened. Both check
+    a door is closed condition and a lock is unlocked condition, then lock it with
+    lock.lock, so it never throws the bolt with the door still open. A lock jammed
+    trigger sends a notification.
   instead_of:
     state trigger with for: door.closed trigger with for
     state condition on door closed: door.is_closed condition
@@ -256,6 +287,13 @@ awning_still_open_when_you_leave:
     retracts the awning or sends an actionable notification asking whether to retract
     it. When it is windy or rain is coming, retract without asking.
 baby_night_light:
+  how_to_build: >-
+    A button pressed trigger on the remote turns on the night light with light.turn_on
+    at 5 percent and 2200 K, with a 3 second transition. Spook's fade action then
+    takes it down to 0 percent over 15 minutes, which ends with the light off, and
+    stops where it is when somebody changes the light.
+  building_blocks:
+    - light.fade
   instead_of:
     device trigger: button.pressed trigger
 baby_quiet_hours:
@@ -307,10 +345,12 @@ bathroom_door_occupancy:
     state trigger with for: door.closed trigger with for
 bathroom_fan_left_on:
   how_to_build: >-
-    A fan turned on trigger on the bathroom fan with a "for" of an hour, with an
-    occupancy is not detected condition on the room, turns it off with fan.turn_off
-    or sends a reminder. Add a relative humidity condition, so a fan that is still
-    drying the room keeps running.
+    Two triggers: a fan turned on trigger on the bathroom fan with a "for" of an hour,
+    and an occupancy cleared trigger on the bathroom with a "for" of ten minutes. Both
+    check a fan is on condition with a "for" of an hour and an occupancy is not
+    detected condition, so it also fires when somebody was still in the room at the
+    hour. It turns the fan off with fan.turn_off or sends a reminder, and a relative
+    humidity condition keeps a fan that is still drying the room running.
   instead_of:
     state trigger with for: fan.turned_on trigger with for
 bathroom_free_signal:
@@ -318,6 +358,12 @@ bathroom_free_signal:
     Spook's "Triggers in order" trigger catches door closed, humidity rising above
     70 percent, then door opened. That sequence means a shower ended, and the action
     turns a light in the hallway green or announces "the bathroom is free".
+bathroom_heater_on_a_countdown:
+  how_to_build: >-
+    Triggers: heater on (start the timer), heater off (cancel it), timer finished
+    (turn the heater off). Turn on restore for the timer helper, so a restart of Home
+    Assistant does not lose the countdown and leave the heater on. Showing the timer
+    on the dashboard tells people how long is left.
 bathroom_lights_stay_while:
   instead_of:
     numeric state condition: humidity.is_value condition
@@ -399,6 +445,14 @@ blinds_on_arrival_and_departure:
 blinds_part_way_down_hot:
   instead_of:
     numeric state trigger: temperature.crossed_threshold trigger
+boiler_15_30_45_60_minutes:
+  how_to_build: >-
+    One automation on the notification action event, with a choose by action name,
+    switches the water heater on for that long with Spook's turn on for action, which
+    switches it off by itself, a restart of Home Assistant in between included. A
+    switch turned on trigger sends the 'on until' notice with an off button.
+  building_blocks:
+    - switch.turn_on_for
 both_buttons_held_turns_off:
   how_to_build: >-
     A button held trigger on button 1 of the hallway switch, with Home Assistant's
@@ -457,9 +511,12 @@ camping_fridge_monitor:
     numeric_state trigger with for: temperature.crossed_threshold trigger with for
 car_arrival_triggers_the_house:
   how_to_build: >-
-    A zone entered trigger on the car entering home, with a condition that the garage
-    door is not opening, unlocks the front door. A zone left trigger on the car
-    leaving locks it.
+    Spook's "All of these happened" trigger fires when the car enters the home zone
+    and the driver's phone joins the home Wi-Fi within a few minutes of each other.
+    With a condition that the garage door is not opening, it unlocks the front door. A
+    zone left trigger on the car leaving locks it.
+  building_blocks:
+    - spook.all_of
 car_bluetooth_android_auto:
   how_to_build: >-
     The companion app for Android has a Bluetooth connection sensor and an Android
@@ -500,15 +557,17 @@ cat_flap_at_night:
     lock then.
 cat_outing_scene:
   how_to_build: >-
-    A button pressed trigger disarms the alarm with alarm_control_panel.alarm_disarm
-    and turns on the garden lights for ten minutes with Spook's turn on for action,
-    which turns them off again by itself. A door closed trigger on the back door,
-    or the same ten minutes passing, arms the alarm again.
+    A button pressed trigger disarms the alarm with alarm_control_panel.alarm_disarm,
+    turns on the garden lights for ten minutes with Spook's turn on for action, and
+    starts an 'arm again' script in ten minutes with Spook's run in action, which
+    survives a restart of Home Assistant where a delay does not. A door closed trigger
+    on the back door arms the alarm sooner.
   building_blocks:
     - button pressed trigger
     - alarm_control_panel.alarm_disarm
     - door closed trigger
     - alarm_control_panel.alarm_arm_home
+    - script.run_in
   instead_of:
     device trigger: null
 cat_weight_scale_under_litter:
@@ -571,11 +630,10 @@ circadian_lighting:
   how_to_build: >-
     The Adaptive Lighting integration from HACS does it all. Without it, a template
     sensor maps the sun's elevation to a colour temperature, and a time pattern
-    trigger every 15 minutes runs Spook's fade action to that value over the same
-    15 minutes, so the lights glide along with the sun and the ones that are off
-    stay off. A light turned on trigger applies the current value straight away
-    with Spook's set color temperature action, so a lamp never starts at the wrong
-    white.
+    trigger every 15 minutes sets that value with Spook's set color temperature action
+    and a transition of a few minutes, which leaves the lights that are off alone. A
+    light turned on trigger applies the current value straight away with the same
+    action, so a lamp never starts at the wrong white.
 clean_one_room_on_request:
   how_to_build: >-
     A script with a field for the area calls vacuum.clean_area, or vacuum.send_command
@@ -584,11 +642,15 @@ clean_one_room_on_request:
     or an NFC tag.
 cleaning_mode_for_the_house:
   how_to_build: >-
-    A script records the lights and thermostats with Spook's snapshot action, then
-    sets all lights to full, pauses the heating, unlocks the door for the cleaner
-    and sends the vacuum to its dock. An input boolean "cleaning mode" shows it
-    is on. Turning it off puts everything back with Spook's restore action and locks
+    Spook's turn on for action switches an input boolean "cleaning mode" on for the
+    hours the cleaner works, and off by itself when they are up, a restart of Home
+    Assistant in between included. Turning on records the lights and thermostats with
+    Spook's snapshot action, sets all lights to full, pauses the heating, unlocks the
+    door for the cleaner and sends the vacuum to its dock. Turning off, by hand or by
+    the time running out, puts everything back with Spook's restore action and locks
     the door again.
+  building_blocks:
+    - input_boolean.turn_on_for
 close_blackout_blind_when:
   instead_of:
     numeric_state triggers: illuminance.crossed_threshold trigger
@@ -671,6 +733,15 @@ coffee_machine_left_keep_switch:
   building_blocks:
     - mobile_app.ask
     - switch.turned_on trigger with for
+coffee_ready_in_the_morning:
+  how_to_build: >-
+    A time trigger shortly before wake-up time, an input datetime or the phone's next
+    alarm sensor with an offset, switches the coffee maker or kettle plug on with
+    Spook's turn on for action for an hour, so a machine that keeps its plate hot is
+    off by itself, a restart of Home Assistant in between included. A workday
+    condition skips the weekend.
+  building_blocks:
+    - switch.turn_on_for
 coffee_starts_after_the_shower:
   how_to_build: >-
     Spook's "Triggers in order" trigger catches the bathroom fan turning on and
@@ -814,10 +885,13 @@ disable_gate_when_alarm_is_armed:
     state trigger: alarm_control_panel.disarmed trigger
 disarm_arrival_keypad_unlock:
   how_to_build: >-
-    A zone entered trigger on a known person entering home, a lock event with a
-    user code (Z-Wave locks fire a notification event with the code slot) or the
-    first bedroom door opening after 06:00 disarms the alarm. Only the code slots
-    of household members count.
+    A lock event with a user code (Z-Wave locks fire a notification event with the
+    code slot) or the first bedroom door opening after 06:00 disarms the alarm, for
+    the code slots of household members only. An arrival disarms on two signals, never
+    on the location alone: Spook's "All of these happened" trigger on a known person
+    entering home and their phone joining the home Wi-Fi within a few minutes.
+  building_blocks:
+    - spook.all_of
 dishwasher_clean_or_dirty:
   instead_of:
     state trigger on door opened after cycle: door.opened trigger
@@ -914,6 +988,13 @@ driving_mode:
     per person. Announcements for that person go to the car (Android Auto shows
     notifications) instead of the house speakers.
 dry_air_conditioner_after:
+  how_to_build: >-
+    Trigger when the climate goes from cool to off. Spook's set HVAC mode for action
+    runs it in fan only mode for 20 minutes and puts it back to off by itself, a
+    restart of Home Assistant in between included, where a delay would leave it
+    blowing.
+  building_blocks:
+    - climate.set_hvac_mode_for
   instead_of:
     state trigger from cool to off: climate.turned_off trigger
 dryer_exhaust_open_window_co:
@@ -1106,6 +1187,8 @@ find_phone_or_remote:
 fire_warning_fast_temperature:
   instead_of:
     numeric state trigger: temperature.crossed_threshold trigger
+  in_sketch:
+    " It never replaces a real smoke detector.": ""
 fireplace_heat_circulation:
   how_to_build: >-
     A template binary sensor is on when the living room is more than three degrees
@@ -1160,6 +1243,13 @@ fountain_or_pond_pump_by_weather:
     numeric_state trigger: temperature.crossed_threshold trigger
   in_sketch:
     A numeric_state trigger: A temperature crossed threshold trigger
+fountain_while_people_are_deck:
+  how_to_build: >-
+    An occupancy detected trigger on the deck zone of an mmWave sensor for two
+    minutes, with conditions that someone is home, the sun is up and it is before
+    21:00, turns the fountain on. An occupancy cleared trigger on the same zone for 30
+    minutes turns it off. Two triggers instead of a wait, so a restart of Home
+    Assistant in between does not leave the pump running all night.
 freezer_and_pantry_inventory:
   how_to_build: >-
     A to-do list per freezer or pantry, with the date in each item's due date. Adding
@@ -1196,10 +1286,12 @@ fridge_temperature_alarm:
     numeric state trigger with for: temperature.crossed_threshold trigger with for
 frost_protection:
   how_to_build: >-
-    A temperature crossed threshold trigger on the indoor temperature below 3 degrees
-    turns on the heater or sets the thermostat to frost protection. Every evening,
-    weather.get_forecasts and a template condition on tonight's minimum below 0
-    send a warning. A generic thermostat helper keeps a switched heater steady.
+    A generic thermostat helper on the heater switch and the indoor temperature, with
+    a target of 5 degrees, switches the heater on below it and off above it again. A
+    thermostat that is already there gets its frost protection preset instead. A
+    temperature crossed threshold trigger on the indoor temperature below 3 degrees
+    warns that the heating does not keep up, and every evening weather.get_forecasts
+    with a template condition on tonight's minimum below 0 sends a warning.
   instead_of:
     numeric_state trigger: temperature.crossed_threshold trigger
 frost_warning:
@@ -1220,9 +1312,9 @@ garage_door_left_open:
     cover state trigger with duration: garage_door.opened trigger with duration
 garage_door_lock_during_vacation:
   how_to_build: >-
-    A state trigger on the vacation input boolean turning on turns off the opener's
-    lockout switch (or the opener's power), so no remote can open it. Turning vacation
-    off turns it back on.
+    A state trigger on the vacation input boolean turning on turns on the opener's
+    lockout switch, or switches off the opener's power, so no remote can open it.
+    Turning vacation off turns the lockout off again.
 garage_door_will_not_close_open:
   how_to_build: >-
     A state trigger on the garage door closing, with a state condition that the
@@ -1255,15 +1347,25 @@ garage_opens_by_fingerprint:
     sends a notification.
 garage_opens_on_arrival:
   how_to_build: >-
-    A zone entered trigger on you entering home, with a condition that the phone
-    is connected to the car's Bluetooth (the companion app reports it), opens the
-    garage door. After ten minutes, or when the car is parked and the door has not
-    closed, close it with cover.close_cover.
+    A zone entered trigger on you entering home, with a condition that the phone is
+    connected to the car's Bluetooth (the companion app reports it), opens the garage
+    door. A garage door opened trigger with a "for" of ten minutes closes it with
+    cover.close_cover. A "for" is forgotten at a restart of Home Assistant, so a Home
+    Assistant start trigger with a garage door is open condition sends a reminder.
 garden_lights_when_back_door:
   instead_of:
     state trigger: door.opened trigger
     numeric_state condition on solar elevation: sun.elevation condition
 gas_leak_alert:
+  how_to_build: >-
+    An air_quality.gas_detected trigger sends a critical notification to everyone,
+    sounds the sirens with Spook's turn on for action for a few minutes, and closes
+    the gas valve with valve.close_valve where one is fitted. Switch nothing else on
+    or off: a relay switching in a room full of gas is a spark. A zone entered trigger
+    on home, with an air_quality.is_gas_detected condition, warns whoever arrives not
+    to go in.
+  building_blocks:
+    - siren.turn_on_for
   instead_of:
     state trigger: air_quality.gas_detected trigger
 gate_left_open_after_sunset:
@@ -1279,12 +1381,19 @@ gate_opened_notification:
     keeps a busy afternoon quiet.
 gate_opens_on_arrival:
   how_to_build: >-
-    Spook's "All of these happened" trigger fires when the phone enters the home
-    zone and the car's Bluetooth connection is seen within two minutes of each other.
-    It opens the gate with cover.open_cover. A gate opened trigger with a "for"
-    of three minutes closes it again.
+    Spook's "All of these happened" trigger fires when the phone enters the home zone
+    and the car's Bluetooth connection is seen within two minutes of each other. It
+    opens the gate with cover.open_cover. A gate opened trigger with a "for" of three
+    minutes closes it again, and a Home Assistant start trigger with a gate is open
+    condition sends a reminder, since a "for" is forgotten at a restart.
   instead_of:
     state trigger with for: gate.opened trigger with for
+germ_killing_light_cycle_night:
+  how_to_build: >-
+    A time trigger at 02:00, with a motion is not detected condition on the room for
+    30 minutes, starts the HEV cycle action with a two hour duration. A motion
+    detected trigger in the room while it runs stops the cycle with the same action,
+    since the maker means it for an empty room.
 glucose_insulin_pump_readings:
   how_to_build: >-
     The Nightscout or Dexcom integration gives the glucose level and trend. A numeric
@@ -1334,6 +1443,16 @@ grow_light_tops_up_dim_days:
     numeric_state triggers with hysteresis:
       illuminance.crossed_threshold trigger
       with hysteresis
+guest_kiosk_with_only_the_basics:
+  how_to_build: >-
+    Create a guest dashboard with a sections view: tiles for room lights with the
+    brightness feature, a thermostat card, a media control card for the TV and a
+    markdown card with the wifi name and a QR code image. Showing it to one user only
+    decides what that user sees first: any account, administrator or not, still
+    reaches every entity of the house, the cameras and locks included, through the app
+    and the API. So give guests no account of their own: a tablet in kiosk mode on
+    this dashboard, logged in as a user that is not an administrator, keeps the login
+    out of their hands.
 guest_mode:
   how_to_build: >-
     An input boolean "guest mode", turned on for the length of the stay with Spook's
@@ -1356,6 +1475,12 @@ guest_proof_alarm_via_presence:
     off.
   instead_of:
     state trigger: motion.detected trigger
+guest_wi_fi_qr_and_controls:
+  how_to_build: >-
+    A template image entity with the Wi-Fi QR code and tiles for the guest room go on
+    a guest dashboard, on a tablet in kiosk mode, so guests never get a login. An
+    account of their own would reach every entity of the house, whatever the dashboard
+    shows. Log the tablet in with its own user that is not an administrator.
 halloween_porch_scare_doorbell:
   instead_of:
     state trigger: motion.detected trigger
@@ -1446,6 +1571,18 @@ heating_schedule:
     zone sets eco, and a calendar event started trigger on "holiday" or "party"
     overrides the schedule. Spook's set the time blocks of a day action changes
     a day's hours from a script or an AI agent.
+hidden_admin_controls_on_a_kiosk:
+  how_to_build: >-
+    Secret Taps plugin maps tap sequences to actions like opening the sidebar. Stock:
+    a hidden admin-only view with a visibility condition on user. Log the kiosk in
+    with its own user that is not an administrator: a hidden button is no lock, and a
+    tap sequence is easy to watch.
+high_fire_risk_no_barbecue_today:
+  how_to_build: >-
+    A state trigger on the fire risk sensor reaching 'high' notifies the household. A
+    switch turned on trigger on the fire pit plug, with a state condition that the
+    fire risk is high, turns it straight off again and says why: a condition alone
+    stops nothing, it only skips a run.
 high_power_alert:
   how_to_build: >-
     A power crossed threshold trigger on the house or circuit power above the safe
@@ -1463,6 +1600,13 @@ hold_one_button_second_function:
 holiday_aware_alarm:
   instead_of:
     state condition on calendar: calendar.is_event_active condition
+holiday_rental_dashboard_guests:
+  how_to_build: >-
+    A dashboard for the guests: markdown card for rules and check-out, tiles for
+    climate and lights, a weather card. Put it on a tablet in kiosk mode, logged in as
+    a user that is not an administrator, rather than giving guests an account: any
+    account reaches every entity of the house through the app, whatever its dashboard
+    shows.
 home_assistant_down:
   how_to_build: >-
     A time pattern trigger every five minutes calls a rest_command to ping an outside
@@ -1487,6 +1631,15 @@ hot_water_ready:
     Spook's "Target temperature reached" trigger on the water heater announces "hot
     water is ready". Without a water heater entity, a temperature crossed threshold
     trigger on the tank above 50 degrees does the same.
+hot_water_recirculation:
+  how_to_build: >-
+    A schedule helper holds the burst times. Its schedule block started trigger runs
+    the circulation pump for a few minutes with Spook's turn on for action, which
+    switches it off by itself, a restart of Home Assistant in between included, and
+    the schedule helper keeps the times across a power cut. A zone occupancy is
+    detected condition on the home zone skips the bursts while everyone is away.
+  building_blocks:
+    - switch.turn_on_for
 hourly_chime:
   how_to_build: >-
     Spook's cron trigger "0 8-21 * * *" fires on the hour from 08:00 to 21:00 and
@@ -1517,9 +1670,14 @@ humid_room_fan:
 humid_winter_heat_off_until_dry:
   how_to_build: >-
     A relative humidity crossed threshold trigger above 70 percent for 20 minutes,
-    with a window is open condition and a temperature condition that it is below
-    10 degrees outside, turns the thermostat off with climate.set_hvac_mode. A relative
-    humidity crossed threshold trigger back below 60 percent turns it back to heat.
+    with a window is open condition and a temperature condition that it is below 10
+    degrees outside, records the thermostat with Spook's snapshot action and turns it
+    off with climate.set_hvac_mode. A relative humidity crossed threshold trigger back
+    below 60 percent puts it back with Spook's restore action, so a thermostat that
+    was off stays off.
+  building_blocks:
+    - scene.snapshot
+    - scene.restore
   instead_of:
     numeric_state trigger with for:
       humidity.crossed_threshold and temperature.crossed_threshold
@@ -1548,6 +1706,14 @@ hvac_health_monitor:
     does not arrive, notify about filters or refrigerant. A trigger based template
     sensor that saves the minutes each run took, with a statistics helper on top,
     shows the trend over months.
+hydroponic_tower_watering:
+  how_to_build: >-
+    Every 15 minutes during daylight, decide from the light level whether this slot
+    gets a watering, with more slots on brighter days. Run the pump for a fixed short
+    time with Spook's turn on for action, which switches it off by itself, a restart
+    of Home Assistant in between included. Add one time trigger at night.
+  building_blocks:
+    - switch.turn_on_for
 indoor_cat_tracker:
   how_to_build: >-
     Bermuda or ESPresense gives each BLE tag an area sensor. A time trigger at 22:00,
@@ -1565,6 +1731,15 @@ intruder_turns_light_off_comes:
     state condition:
       alarm_control_panel.is_armed_away and alarm_control_panel.is_triggered
       conditions
+irrigation_by_weather:
+  how_to_build: >-
+    At the watering time, skip zones whose soil is moist or rain is forecast, and run
+    the others one after another: each zone's switch on for its time with Spook's turn
+    on for action, then a delay of that time before the next. A restart of Home
+    Assistant in the middle ends the round, but the zone that was running still
+    switches off by itself. One zone at a time keeps the water pressure up.
+  building_blocks:
+    - switch.turn_on_for
 irrigation_freeze_protection:
   how_to_build: >-
     The watering automation gets a temperature condition that the outdoor temperature
@@ -1583,6 +1758,13 @@ irrigation_ran_or_skipped_notice:
     notices come from the place that knows.
   instead_of:
     state trigger: valve.closed trigger
+irrigation_valve_open_too_long:
+  how_to_build: >-
+    A valve opened trigger on the irrigation valves with a "for" of 45 minutes closes
+    the valve, turns off the pump and notifies. A "for" is forgotten at a restart of
+    Home Assistant, so a Home Assistant start trigger with a valve is open condition
+    does the same. Spook's 'Watchdog' trigger is another way: expect a 'valve closed'
+    within 45 minutes of opening.
 joke_or_fun_line_on_motion:
   instead_of:
     state trigger: motion.detected trigger
@@ -1722,6 +1904,12 @@ leaving_home_reminder_keys:
   instead_of:
     state trigger: door.opened trigger
 light_left_on_too_long:
+  how_to_build: >-
+    Two triggers: a light turned on trigger with a "for" of the set time, and a motion
+    cleared trigger with a "for" of ten minutes. Both check a light is on condition
+    with a "for" of the set time and a motion is not detected condition, so a light
+    that reached its time while somebody was there still goes off once they leave.
+    Turn it off, or send a reminder in rooms where people sit still.
   instead_of:
     state trigger with for: motion.cleared trigger with for
 light_when_you_switch_lights_off:
@@ -1770,9 +1958,11 @@ lights_on_at_sunset:
     state condition on zone.home: zone.occupancy_is_detected condition
 lights_on_for_pets_after_sunset:
   how_to_build: >-
-    A sunset trigger, with a zone occupancy is not detected condition on the home
-    zone, turns on a few lamps. A zone occupancy detected trigger on someone coming
-    home lets the normal lighting take over.
+    A sunset trigger and a zone occupancy cleared trigger on the home zone both check
+    that the sun is down and the home zone is empty, so the lamps come on at sunset
+    with nobody home, and also when the last person leaves after dark. A zone
+    occupancy detected trigger on someone coming home lets the normal lighting take
+    over.
   instead_of:
     state condition on zone.home: zone.occupancy_is_not_detected condition
 lit_house_number_when_it_is_dark:
@@ -1956,6 +2146,15 @@ medication_stock_prescription:
     pills. A numeric state trigger below a week's worth adds "order a refill" with
     todo.add_item, and an input datetime with the expiry date drives a time trigger
     a month ahead.
+meeting_starts_mute_voice:
+  how_to_build: >-
+    Calendar event start trigger and a state trigger on the PC's webcam-in-use sensor.
+    Record the satellite's mute switch and the humidifier with Spook's snapshot
+    action, then turn on the mute switch and set the humidifier number to 1. On event
+    end, Spook's restore action puts both back the way they were.
+  building_blocks:
+    - scene.snapshot
+    - scene.restore
 mood_based_random_scene:
   how_to_build: >-
     An input select with the evening scenes. A sun trigger at sunset picks one with
@@ -2015,6 +2214,14 @@ move_reminder:
   instead_of:
     state trigger with for: occupancy.detected trigger with for
 movie_lights_come_up_when:
+  how_to_build: >-
+    Trigger on motion in the kitchen with a condition that the TV media player is
+    playing. Spook's turn on for action turns the kitchen lights on for 3 minutes and
+    off again by itself, and Spook's set brightness action right after brings them to
+    15 percent: turn on for has no brightness of its own.
+  building_blocks:
+    - light.turn_on_for
+    - light.set_brightness
   instead_of:
     state condition: media_player.is_playing condition
 movie_night_scene:
@@ -2053,6 +2260,17 @@ music_follows_you:
   instead_of:
     state trigger: occupancy.detected trigger
     state trigger on room occupancy: occupancy.detected trigger
+naked_mode_extra_warm_climate:
+  how_to_build: >-
+    A state trigger on the boolean. On: record the automations labelled climate and
+    the thermostats with Spook's snapshot action, turn the automations off and set the
+    thermostats warm. Off: Spook's restore action puts both back, so an automation
+    that was off already stays off. Spook's turn on for action on the boolean caps it
+    at a few hours.
+  building_blocks:
+    - scene.snapshot
+    - scene.restore
+    - input_boolean.turn_on_for
 nap_mode:
   how_to_build: >-
     A script with a duration field turns on an input boolean "nap" for that long
@@ -2310,10 +2528,11 @@ persistent_notifications_phone:
     on the notification ID.
 pet_at_the_door:
   how_to_build: >-
-    A sun trigger at sunset, with a state condition that the dog's tracker is not
-    home, announces "the dog is still outside". A zone trigger on the dog leaving
-    home while the people are away sends a roaming warning. Spook's cooldown condition
-    keeps repeated alerts down.
+    A sun trigger at sunset, and a zone left trigger on the dog's tracker leaving
+    home, both check that the sun is down and the dog is not home, so it also speaks
+    up when the dog slips out after dark: "the dog is still outside". A zone left
+    trigger on the dog leaving home while the people are away sends a roaming warning.
+    Spook's cooldown condition keeps repeated alerts down.
 pet_device_went_offline:
   how_to_build: >-
     A state trigger on the feeder or fountain going unavailable with a "for" of
@@ -2436,10 +2655,11 @@ porch_lights_during_dark_rainy:
 preheat_on_the_way_home:
   how_to_build: >-
     The proximity integration gives the distance to home and the direction of travel
-    for each person. A numeric state trigger on the distance dropping below 5 kilometres,
-    with a state condition that the direction is towards, raises the thermostat
-    with Spook's increase temperature action, turns on the porch light after dark,
-    or opens the gate.
+    for each person. A numeric state trigger on the distance dropping below 5
+    kilometres, with a state condition that the direction is towards, raises the
+    thermostat with Spook's increase temperature action and turns on the porch light
+    after dark. Leave the gate to the arrival itself: five kilometres out is too early
+    to open anything.
 pressure_cooker_status_plug:
   instead_of:
     numeric_state triggers with durations: power.crossed_threshold trigger with
@@ -2518,11 +2738,13 @@ recurring_chores:
     - todo.shift_due
 remote_buttons:
   how_to_build: >-
-    A button pressed trigger toggles the lights, one with a press count of two picks
-    a scene, and a button held trigger with an interval steps brightness up or down
-    with Spook's increase and decrease brightness actions for as long as the button
-    is held. Remotes that ZHA does not yet give an event entity report through zha_event,
-    which an event trigger catches.
+    A button pressed trigger toggles the lights, one with a press count of two picks a
+    scene, and a button held trigger with an interval steps brightness up or down with
+    Spook's increase and decrease brightness actions for as long as the button is
+    held. Those two only change lights that are on, and decrease stops at the dimmest
+    level instead of turning off, so a hold on a light that is off first turns it on
+    low with light.turn_on. Remotes that ZHA does not yet give an event entity report
+    through zha_event, which an event trigger catches.
   building_blocks:
     - button pressed trigger
     - button held trigger with interval
@@ -2542,6 +2764,9 @@ remote_vacation_property_control:
     with climate.turn_off and notifies the owner. An occupancy cleared trigger on
     the guest areas for an hour does the same. A notification when the AC runs with
     a window open, sent to the owner's phone, shows what is being wasted.
+rental_calendar_drives_the_house:
+  in_sketch:
+    "A kiosk tablet shows guests only their view.": "A tablet in kiosk mode, logged in as a user that is not an administrator, shows guests their view without giving them an account, which would reach every entity of the house."
 renter_laundry_basement_plugs:
   how_to_build: >-
     Two power crossed threshold triggers watch the washer and dryer plugs dropping
@@ -2598,6 +2823,16 @@ roof_window_shutters_uv_room:
     sunset trigger, or the UV dropping back below 2, opens them again.
   instead_of:
     numeric state triggers: temperature.crossed_threshold trigger
+room_air_conditioner_off_when:
+  how_to_build: >-
+    Trigger on the room's occupancy cleared for 20 minutes. Record the climate devices
+    of that area with Spook's snapshot action, then turn them off. When occupancy
+    comes back during set hours, Spook's restore action puts back only what was
+    running, so a unit that was off stays off. The snapshot survives a restart of Home
+    Assistant.
+  building_blocks:
+    - scene.snapshot
+    - scene.restore
 room_by_room_heating:
   instead_of:
     state trigger with for: window.opened trigger with for
@@ -2629,6 +2864,13 @@ safe_drawer_or_cabinet_opened:
     action to sound the siren. A condition that the owner is away keeps it quiet
     while they use it themselves.
 sauna_ready_and_safety:
+  how_to_build: >-
+    Start the sauna heater with Spook's turn on for action for the longest session you
+    allow, so it switches off by itself, a restart of Home Assistant in between
+    included. A temperature crossed threshold trigger on the sauna temperature above
+    the target announces that it is ready and turns on the sauna light.
+  building_blocks:
+    - switch.turn_on_for
   instead_of:
     numeric_state trigger: temperature.crossed_threshold trigger
     numeric state trigger: temperature.crossed_threshold trigger
@@ -2896,11 +3138,14 @@ spoken_announcements:
     - scene.restore
 sprinklers_at_sunset:
   how_to_build: >-
-    A sunset trigger runs the sprinkler switch for 20 minutes with Spook's turn
-    on for action, which switches it off by itself, a restart of Home Assistant
-    in between included. A sprinkler that is a valve entity gets valve.open_valve,
-    a delay and valve.close_valve instead. A condition on the rain of the last day
+    A sunset trigger runs the sprinkler switch for 20 minutes with Spook's turn on for
+    action, which switches it off by itself, a restart of Home Assistant in between
+    included. A sprinkler that is a valve entity gets valve.open_valve, and Spook's
+    run in action starts a script with valve.close_valve 20 minutes later, which
+    survives a restart where a delay does not. A condition on the rain of the last day
     skips it after a wet day.
+  building_blocks:
+    - script.run_in
 standby_killer:
   how_to_build: >-
     A power crossed threshold trigger on a plug's power between 1 and 10 watts for
@@ -2944,11 +3189,13 @@ stopwatch_for_chores:
     the elapsed time into an input number or a trigger based template sensor.
 stove_left_on_warning:
   how_to_build: >-
-    A temperature crossed threshold trigger on the stove above 60 degrees, with
-    an occupancy is not detected condition on the kitchen with a "for" of 20 minutes,
-    announces "the stove is still on" in the house. After another ten minutes, send
-    a critical notification. A template binary sensor "stove in use" on the dashboard
-    shows it too.
+    Two triggers: a temperature crossed threshold trigger on the stove above 60
+    degrees, and an occupancy cleared trigger on the kitchen with a "for" of 20
+    minutes. Both check that the stove is above 60 degrees and the kitchen has been
+    empty for 20 minutes, so it fires whichever comes last: a stove heating up in an
+    empty kitchen, or the cook walking away from a hot one. It announces "the stove is
+    still on" in the house, and after another ten minutes sends a critical
+    notification.
   instead_of:
     state condition with for: motion.is_not_detected condition with for
 stream_radio_to_a_chosen_speaker:
@@ -3006,6 +3253,15 @@ switch_led_status:
   instead_of:
     state trigger: lock.unlocked trigger
 switch_off_appliances_before:
+  how_to_build: >-
+    Trigger when total power stays above the limit for a few seconds. Record the
+    lowest priority load still on with Spook's snapshot action, under its own ID, turn
+    it off, wait, and repeat while over the limit. When power stays well below the
+    limit for a few minutes, Spook's restore action brings those loads back one by
+    one, so only what it switched off comes back on.
+  building_blocks:
+    - scene.snapshot
+    - scene.restore
   instead_of:
     numeric state trigger with for: power.crossed_threshold trigger with for
 switch_tariff_energy_meter:
@@ -3193,6 +3449,15 @@ update_available:
   building_blocks:
     - mobile_app.ask
     - update.became_available trigger
+utility_peak_event_pre_heat_then:
+  how_to_build: >-
+    Trigger an hour before the peak event: raise setpoints by 1 degree. At the start,
+    record the thermostats and the water heater with Spook's snapshot action, lower
+    the setpoints and turn off the water heater. At the end, Spook's restore action
+    puts back what each was, so a water heater that was off stays off.
+  building_blocks:
+    - scene.snapshot
+    - scene.restore
 vacation_mode:
   how_to_build: >-
     A zone occupancy cleared trigger on the home zone with a "for" of 24 hours turns
@@ -3332,6 +3597,12 @@ wake_up_light_countdown_one:
 wall_display_wakes_on_motion:
   instead_of:
     state trigger: motion.cleared and motion.detected triggers
+wall_tablet_without_sidebar:
+  how_to_build: >-
+    Give the tablet its own user that is not an administrator, and its own dashboard.
+    Kiosk mode from HACS hides the header and the sidebar for that user, or when the
+    URL asks for it. Hiding is no lock: what keeps the settings out of reach is that
+    the user is no administrator.
 warm_bed:
   instead_of:
     numeric_state trigger: temperature.crossed_threshold trigger
@@ -3372,16 +3643,20 @@ water_usage_sessions:
     trigger on water flowing for more than an hour flags a leak.
 water_when_the_soil_is_dry:
   how_to_build: >-
-    A moisture crossed threshold trigger on the soil moisture below 25 percent for
-    30 minutes runs the irrigation switch for ten minutes with Spook's turn on for
-    action, which switches it off by itself. With a valve entity, valve.open_valve
-    and a delay do the same. Spook's cooldown condition stops it from watering again
-    before the water has reached the sensor.
+    A moisture crossed threshold trigger on the soil moisture below 25 percent for 30
+    minutes runs the irrigation switch for ten minutes with Spook's turn on for
+    action, which switches it off by itself, a restart of Home Assistant in between
+    included. A valve entity has no such action: open it with valve.open_valve, and
+    Spook's run in action starts a script with valve.close_valve ten minutes later,
+    which survives a restart where a delay does not. Spook's cooldown condition stops
+    it from watering again before the water has reached the sensor.
   building_blocks:
     - switch.turn_on_for
     - spook.cooldown
+    - script.run_in
   instead_of:
     numeric_state trigger: moisture.crossed_threshold trigger
+    valve.open_valve with delay: valve.open_valve and valve.close_valve
 weather_briefing_when_coffee:
   how_to_build: >-
     An opened trigger on the coffee maker's sensor in the morning gets the forecast
@@ -3437,10 +3712,14 @@ welcome_home_lights:
     state trigger: zone.entered trigger
 welcome_home_scene:
   how_to_build: >-
-    A zone occupancy detected trigger on the home zone runs the first home script:
-    disarm, set the comfort temperature, turn on the entrance lights after dark,
-    say welcome. It fires when the home zone goes from empty to occupied, so a second
-    arrival does nothing.
+    A zone occupancy detected trigger on the home zone runs the first home script: set
+    the comfort temperature, turn on the entrance lights after dark, say welcome. It
+    fires when the home zone goes from empty to occupied, so a second arrival does
+    nothing. The disarm waits for a second signal: Spook's "All of these happened"
+    trigger on that person entering home and their phone joining the home Wi-Fi within
+    a few minutes.
+  building_blocks:
+    - spook.all_of
   instead_of:
     state trigger on zone.home count: zone.occupancy_detected trigger
 where_did_i_park:

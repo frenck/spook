@@ -30,6 +30,8 @@ car_view_range_charge_location:
   - ultra-vehicle-card
   custom:
   - WJDDesigns/Ultra-Vehicle-Card
+  hacs_cards:
+  - ultra-vehicle-card
   keywords:
   - car
   - ev
@@ -70,6 +72,8 @@ ev_charger_card:
   - tile (numeric-input, toggle)
   custom:
   - tmjo/charger-card
+  hacs_cards:
+  - charger-card
   keywords:
   - ev charger
   - wallbox
@@ -100,6 +104,8 @@ ev_trip_and_charging_log_view:
   - logbook
   - apexcharts-card
   custom: []
+  hacs_cards:
+  - apexcharts-card
   keywords:
   - ev
   - trips
@@ -133,6 +139,8 @@ public_transport_departures:
   - tile
   - swiss-public-transport-card
   custom: []
+  hacs_cards:
+  - swiss-public-transport-card
   keywords:
   - public transport
   - departures

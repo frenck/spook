@@ -46,12 +46,13 @@ car_arrival_triggers_the_house:
   building_blocks:
   - zone trigger
   - state condition
-  - zone.entered trigger
   - zone.left trigger
-  spook: []
-  how_to_build: A zone entered trigger on the car entering home, with a condition
-    that the garage door is not opening, unlocks the front door. A zone left trigger
-    on the car leaving locks it.
+  spook:
+  - spook.all_of
+  how_to_build: Spook's "All of these happened" trigger fires when the car enters
+    the home zone and the driver's phone joins the home Wi-Fi within a few minutes
+    of each other. With a condition that the garage door is not opening, it unlocks
+    the front door. A zone left trigger on the car leaving locks it.
   keywords:
   - car presence
   - car arrival
@@ -588,6 +589,9 @@ fingerprint_reader_remote_starts:
   what: A fingerprint sensor outside reports an authorised finger; the car is unlocked
     and remote started, and a notification says whose finger it was.
   why: Warm car in winter without hunting for the phone.
+  caution: 'A cheap fingerprint reader is easier to fool than a car key, and it
+    unlocks the car. Never remote start a car in a closed garage: the exhaust fills
+    it, and the house behind it.'
   rooms:
   - garage
   needs:
@@ -842,6 +846,8 @@ renter_friendly_garage_opener:
   what: A battery Bluetooth button pusher presses the old garage wall button, so
     a rented garage gets an open and close action with nothing wired.
   why: Renters cannot rewire.
+  caution: 'Close a garage door from Home Assistant only with an opener that has
+    its own working obstruction sensor: nobody watches the door come down.'
   rooms:
   - garage
   needs:

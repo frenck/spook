@@ -144,12 +144,18 @@ hot_water_recirculation:
   - state trigger
   - numeric state trigger on zone.home
   - response variables
+  - schedule.block_started trigger
+  - zone.occupancy_is_detected condition
   spook:
   - spook.cooldown
   - spook.cron
   - switch.turn_on_for
-  how_to_build: zone.home below 1 stores the schedule in a variable, then turns
-    off. A second trigger on above 0 restores it.
+  how_to_build: A schedule helper holds the burst times. Its schedule block started
+    trigger runs the circulation pump for a few minutes with Spook's turn on for
+    action, which switches it off by itself, a restart of Home Assistant in between
+    included, and the schedule helper keeps the times across a power cut. A zone
+    occupancy is detected condition on the home zone skips the bursts while everyone
+    is away.
   custom: []
   aliases:
   - Hot water recirculation on demand
@@ -224,9 +230,11 @@ irrigation_valve_open_too_long:
   - valve.is_open condition
   - switch.turn_off
   spook: []
-  how_to_build: 'Trigger when any irrigation valve has been open for 45 minutes.
-    Close it, turn off the pump and notify. Spook''s ''Watchdog'' trigger is another
-    way: expect a ''valve closed'' within 45 minutes of opening.'
+  how_to_build: 'A valve opened trigger on the irrigation valves with a "for" of
+    45 minutes closes the valve, turns off the pump and notifies. A "for" is forgotten
+    at a restart of Home Assistant, so a Home Assistant start trigger with a valve
+    is open condition does the same. Spook''s ''Watchdog'' trigger is another way:
+    expect a ''valve closed'' within 45 minutes of opening.'
   custom: []
   keywords:
   - irrigation

@@ -54,6 +54,8 @@ android_tv_remote_live_screen:
   - Spook send text feature
   custom:
   - Nerwyn/universal-remote-card
+  hacs_cards:
+  - universal-remote-card
   keywords:
   - android tv
   - remote
@@ -156,6 +158,8 @@ fire_tv_remote_looks_like_real:
   - firemote-card
   custom:
   - PRProd/HA-Firemote
+  hacs_cards:
+  - firemote-card
   keywords:
   - fire tv
   - remote
@@ -185,6 +189,8 @@ formula_one_race_weekend_card:
   - calendar
   custom:
   - marcokreeft87/formulaone-card
+  hacs_cards:
+  - formulaone-card
   keywords:
   - formula one
   - f1
@@ -212,6 +218,8 @@ gaming_status_card:
   - tile
   - button-card
   custom: []
+  hacs_cards:
+  - button-card
   keywords:
   - steam
   - xbox
@@ -247,6 +255,8 @@ media_room_remote_dashboard:
   - tile (media-player-source)
   custom:
   - Nerwyn/universal-remote-card
+  hacs_cards:
+  - universal-remote-card
   keywords:
   - tv remote
   - remote control
@@ -277,6 +287,8 @@ media_server_stack_card:
   - tile
   custom:
   - martinargalas/ha-arr-stack-card
+  hacs_cards:
+  - arr-stack-card
   keywords:
   - radarr
   - sonarr
@@ -305,6 +317,8 @@ music_assistant_player_queue:
   - music-assistant-player-card
   - media-control
   custom: []
+  hacs_cards:
+  - music-assistant-player-card
   keywords:
   - music assistant
   - queue
@@ -380,6 +394,8 @@ request_film_dashboard:
   cards:
   - seerr-request-card
   custom: []
+  hacs_cards:
+  - seerr-request-card
   keywords:
   - overseerr
   - jellyseerr
@@ -408,6 +424,8 @@ sports_scores_card_for_your_team:
   custom:
   - vasqued2/ha-teamtracker
   - vasqued2/ha-teamtracker-card
+  hacs_cards:
+  - teamtracker-card
   keywords:
   - sports
   - scores
@@ -439,6 +457,8 @@ spotify_browser_for_wall_tablets:
   - spotifyplus-card
   - media-control
   custom: []
+  hacs_cards:
+  - spotifyplus-card
   keywords:
   - spotify
   - playlists
@@ -490,6 +510,8 @@ upcoming_recently_added_media:
   - calendar
   custom:
   - custom-cards/upcoming-media-card
+  hacs_cards:
+  - upcoming-media-card
   keywords:
   - plex
   - sonarr
@@ -520,6 +542,8 @@ who_streaming_plex_right_now:
   - entities
   custom:
   - custom-cards/button-card
+  hacs_cards:
+  - button-card
   keywords:
   - plex
   - tautulli
@@ -552,6 +576,9 @@ whole_home_speakers_view:
   - media-control
   custom:
   - punxaphil/custom-sonos-card
+  hacs_cards:
+  - custom-sonos-card
+  - maxi-media-player
   keywords:
   - sonos
   - multiroom

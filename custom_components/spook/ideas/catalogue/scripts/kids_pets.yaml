@@ -2,10 +2,13 @@
 # Do not edit by hand: change the research, the curation or the builds, and
 # run it.
 aquarium_dosing_pump_safety:
-  title: Aquarium dosing pump with a safety limit
-  what: Runs a dosing pump for the time that delivers the dose you asked for, and
-    never longer than a hard maximum.
-  why: An automation bug or stuck relay should not overdose the tank.
+  title: Aquarium dosing pump with a time limit
+  what: Runs a dosing pump for the time that delivers the dose you asked for, with
+    a limit on how long it may run.
+  why: An automation bug should not overdose the tank.
+  caution: 'A relay that sticks closed keeps the pump running whatever Home Assistant
+    says: only a pump with its own dose limit, or a hardware timer in front of it,
+    stops that.'
   needs:
   - what: switch, dosing pump
     domain: switch
@@ -15,13 +18,18 @@ aquarium_dosing_pump_safety:
   - switch.turn_on
   - delay
   - automation with max on time
+  - switch.turned_on trigger
   spook:
   - switch.turn_on_for
-  how_to_build: A script converts millilitres to seconds from the pump's flow rate,
-    switches the pump on for exactly that long with Spook's turn on for action,
-    which switches it off by itself. A separate automation turns the pump off when
-    it has been on longer than the maximum.
+  how_to_build: 'A script converts millilitres to seconds from the pump''s flow
+    rate and switches the pump on for exactly that long with Spook''s turn on for
+    action, which switches it off by itself, a restart of Home Assistant in between
+    included. A switch turned on trigger with a "for" of the longest dose turns
+    it off and notifies, for a run started some other way. Both are software: they
+    stop a bug, not a relay stuck closed.'
   custom: []
+  aliases:
+  - Aquarium dosing pump with a safety limit
   keywords:
   - aquarium
   - dosing

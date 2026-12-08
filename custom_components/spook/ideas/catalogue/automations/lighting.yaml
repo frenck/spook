@@ -539,7 +539,7 @@ christmas_tree_plug:
   title: Christmas tree on a schedule
   what: Switches the Christmas tree and decorations on at sunset or when someone
     is home, and off at bedtime or when everyone leaves.
-  why: Festive without the fire-risk worry or the nightly crawl behind the tree.
+  why: Festive without the nightly crawl behind the tree, and never on all night.
   needs:
   - what: switch
     domain: switch
@@ -636,11 +636,10 @@ circadian_lighting:
   - light.set_color_temperature
   how_to_build: The Adaptive Lighting integration from HACS does it all. Without
     it, a template sensor maps the sun's elevation to a colour temperature, and
-    a time pattern trigger every 15 minutes runs Spook's fade action to that value
-    over the same 15 minutes, so the lights glide along with the sun and the ones
-    that are off stay off. A light turned on trigger applies the current value straight
-    away with Spook's set color temperature action, so a lamp never starts at the
-    wrong white.
+    a time pattern trigger every 15 minutes sets that value with Spook's set color
+    temperature action and a transition of a few minutes, which leaves the lights
+    that are off alone. A light turned on trigger applies the current value straight
+    away with the same action, so a lamp never starts at the wrong white.
   aliases:
   - Circadian colour temperature through the day
   - Circadian lighting built in
@@ -1826,11 +1825,18 @@ light_left_on_too_long:
   building_blocks:
   - motion.cleared trigger with for
   - light.turn_off
+  - light.turned_on trigger
+  - light.is_on condition
+  - motion.is_not_detected condition
   spook:
   - spook.watchdog
   - spook_time_in_state
-  how_to_build: Trigger when the light has been on for the set time; check motion
-    and turn off. Manual Light Control With Auto OFF resets the timer on motion.
+  how_to_build: 'Two triggers: a light turned on trigger with a "for" of the set
+    time, and a motion cleared trigger with a "for" of ten minutes. Both check a
+    light is on condition with a "for" of the set time and a motion is not detected
+    condition, so a light that reached its time while somebody was there still goes
+    off once they leave. Turn it off, or send a reminder in rooms where people sit
+    still.'
   custom: []
   keywords:
   - stays on all night
@@ -2731,10 +2737,12 @@ movie_lights_come_up_when:
   - motion.detected trigger
   - media_player.is_playing condition
   spook:
+  - light.set_brightness
   - light.turn_on_for
-  how_to_build: Trigger on motion in the kitchen with a condition that the TV media
-    player is playing. Turn the kitchen lights on at 15 percent for 3 minutes with
-    Spook's 'Turn on for', which turns them off again by itself.
+  how_to_build: 'Trigger on motion in the kitchen with a condition that the TV media
+    player is playing. Spook''s turn on for action turns the kitchen lights on for
+    3 minutes and off again by itself, and Spook''s set brightness action right
+    after brings them to 15 percent: turn on for has no brightness of its own.'
   custom: []
   keywords:
   - movie
@@ -3468,8 +3476,10 @@ remote_buttons:
   how_to_build: A button pressed trigger toggles the lights, one with a press count
     of two picks a scene, and a button held trigger with an interval steps brightness
     up or down with Spook's increase and decrease brightness actions for as long
-    as the button is held. Remotes that ZHA does not yet give an event entity report
-    through zha_event, which an event trigger catches.
+    as the button is held. Those two only change lights that are on, and decrease
+    stops at the dimmest level instead of turning off, so a hold on a light that
+    is off first turns it on low with light.turn_on. Remotes that ZHA does not yet
+    give an event entity report through zha_event, which an event trigger catches.
   aliases:
   - Scroll wheel and dial remotes for lights and volume
   keywords:

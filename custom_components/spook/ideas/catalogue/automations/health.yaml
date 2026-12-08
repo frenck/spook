@@ -358,6 +358,9 @@ escalating_alerts_long_night:
     absence only gets a quiet heads-up.
   why: Catches the nights that matter without waking tired carers for every toilet
     visit.
+  caution: 'Not an emergency alarm: it only reaches the family while Home Assistant,
+    the network and their phones work. For somebody at real risk, a certified personal
+    alarm comes first.'
   rooms:
   - bedroom
   - hallway
@@ -480,9 +483,13 @@ germ_killing_light_cycle_night:
   building_blocks:
   - time trigger
   - integration action
+  - motion.is_not_detected condition
+  - motion.detected trigger
   spook: []
-  how_to_build: 'triggers: 02:00. conditions: no motion in the room. actions: the
-    HEV cycle action with a two hour duration.'
+  how_to_build: A time trigger at 02:00, with a motion is not detected condition
+    on the room for 30 minutes, starts the HEV cycle action with a two hour duration.
+    A motion detected trigger in the room while it runs stops the cycle with the
+    same action, since the maker means it for an empty room.
   custom: []
   keywords:
   - hev
@@ -587,6 +594,9 @@ help_buttons_at_floor_level:
   what: Wireless buttons at fall points (bathroom floor, bottom of the stairs) send
     a text and a call request to family or a friend when pressed.
   why: Someone who fell can still reach a button near the floor without a phone.
+  caution: 'Not an emergency alarm: it only reaches the family while Home Assistant,
+    the network and their phones work. For somebody at real risk, a certified personal
+    alarm comes first.'
   rooms:
   - bathroom
   - hallway
@@ -886,6 +896,9 @@ night_wandering_guide_back_bed:
     still night and suggests going back to bed.
   why: Redirects night wandering gently without waking the whole house for every
     bathroom trip.
+  caution: 'A help at night, not a guard: a bed sensor can miss somebody getting
+    up. For somebody who may wander into danger, the advice of their care team comes
+    first.'
   rooms:
   - bedroom
   - hallway
@@ -1031,6 +1044,9 @@ possible_fall_no_motion_anywhere:
   what: At night, if a person left their bed and no motion sensor anywhere has seen
     them for several minutes, the family gets an urgent alert.
   why: A still person outside of bed at 3 AM may have fallen.
+  caution: 'Not an emergency alarm: a fall where a sensor still sees movement, or
+    an alert nobody hears, goes unnoticed. For somebody at real risk, a certified
+    fall detector or personal alarm comes first.'
   rooms:
   - whole_house
   needs:
@@ -1428,13 +1444,15 @@ stove_left_on_warning:
   - motion.is_not_detected condition with for
   - critical notification
   - temperature.crossed_threshold trigger
-  - occupancy.is_not_detected condition
+  - occupancy.cleared trigger
   spook: []
-  how_to_build: A temperature crossed threshold trigger on the stove above 60 degrees,
-    with an occupancy is not detected condition on the kitchen with a "for" of 20
-    minutes, announces "the stove is still on" in the house. After another ten minutes,
-    send a critical notification. A template binary sensor "stove in use" on the
-    dashboard shows it too.
+  how_to_build: 'Two triggers: a temperature crossed threshold trigger on the stove
+    above 60 degrees, and an occupancy cleared trigger on the kitchen with a "for"
+    of 20 minutes. Both check that the stove is above 60 degrees and the kitchen
+    has been empty for 20 minutes, so it fires whichever comes last: a stove heating
+    up in an empty kitchen, or the cook walking away from a hot one. It announces
+    "the stove is still on" in the house, and after another ten minutes sends a
+    critical notification.'
   keywords:
   - stove left on
   - burner

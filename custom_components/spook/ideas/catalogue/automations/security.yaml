@@ -68,6 +68,8 @@ alarm_modes_cascade_outbuildings:
   what: Setting the house alarm to stay arms the workshop and locks outside doors;
     away turns off lights and TVs, plays music for the dog and starts presence simulation.
   why: One action covers everything.
+  caution: 'Disarming the house disarms the workshop too: whoever can disarm one
+    can disarm both.'
   rooms:
   - garage
   - shed
@@ -87,7 +89,8 @@ alarm_modes_cascade_outbuildings:
   how_to_build: Alarm armed home, alarm armed away and alarm disarmed triggers on
     the house panel, each with a trigger ID. Armed home arms the workshop panel
     and locks the outside doors; armed away also turns off lights and TVs, plays
-    music for the dog and turns on presence simulation; disarmed undoes it.
+    music for the dog and turns on presence simulation. Disarmed disarms the workshop
+    and stops the presence simulation, and leaves the doors locked.
   aliases:
   - Arming the house arms the workshop
   keywords:
@@ -247,14 +250,16 @@ arm_when_everyone_leaves:
   - Alarmo add-on
   - zone.occupancy_cleared trigger with for
   - actionable notification
-  - zone.entered trigger
   spook:
   - mobile_app.ask
-  how_to_build: A zone occupancy cleared trigger on the home zone with a "for" of
-    five minutes arms the alarm with alarm_control_panel.alarm_arm_away, or asks
-    first with Spook's ask action and arms when the answer is yes. A zone entered
-    trigger on a known person entering home disarms it. The Alarmo integration from
-    HACS gives a full alarm panel built from your sensors.
+  - spook.all_of
+  how_to_build: 'A zone occupancy cleared trigger on the home zone with a "for"
+    of five minutes arms the alarm with alarm_control_panel.alarm_arm_away, or asks
+    first with Spook''s ask action and arms when the answer is yes. Disarm on two
+    signals, never on the location alone: Spook''s "All of these happened" trigger
+    on a known person entering home and their phone joining the home Wi-Fi within
+    a few minutes. The Alarmo integration from HACS gives a full alarm panel built
+    from your sensors.'
   aliases:
   - Alarm not armed after everyone left
   keywords:
@@ -314,8 +319,13 @@ auto_lock:
   - sun trigger
   - lock.unlocked trigger
   - door.closed trigger
+  - lock.jammed trigger
   spook: []
-  how_to_build: Use mobile_app actions to lock from the notification.
+  how_to_build: 'Two triggers: a door closed trigger with a "for" of a minute, and
+    a lock unlocked trigger with a "for" of a minute, for a door unlocked but never
+    opened. Both check a door is closed condition and a lock is unlocked condition,
+    then lock it with lock.lock, so it never throws the bolt with the door still
+    open. A lock jammed trigger sends a notification.'
   custom: []
   aliases:
   - Auto-lock the front door
@@ -557,6 +567,9 @@ cameras_private_when_home:
   what: Indoor cameras turn off or enter privacy mode when someone is home and turn
     back on when everyone leaves.
   why: Security when away, privacy when home.
+  caution: 'Privacy mode is what the camera says it is: one that still uploads to
+    its maker''s cloud is not private, and a tracker glitch switches it off while
+    you are away. A lens cover, or a plug that cuts its power, is private for certain.'
   needs:
   - what: camera
     domain: camera
@@ -743,12 +756,14 @@ disarm_arrival_keypad_unlock:
   building_blocks:
   - zone trigger
   - lock event with user code
-  - zone.entered trigger
-  spook: []
-  how_to_build: A zone entered trigger on a known person entering home, a lock event
-    with a user code (Z-Wave locks fire a notification event with the code slot)
-    or the first bedroom door opening after 06:00 disarms the alarm. Only the code
-    slots of household members count.
+  spook:
+  - spook.all_of
+  how_to_build: 'A lock event with a user code (Z-Wave locks fire a notification
+    event with the code slot) or the first bedroom door opening after 06:00 disarms
+    the alarm, for the code slots of household members only. An arrival disarms
+    on two signals, never on the location alone: Spook''s "All of these happened"
+    trigger on a known person entering home and their phone joining the home Wi-Fi
+    within a few minutes.'
   keywords:
   - auto disarm
   - disarm when home
@@ -1317,6 +1332,8 @@ fire_warning_fast_temperature:
   what: Raises an alarm when a room's temperature climbs much faster than normal,
     or crosses a high limit, as an early fire warning in rooms without a smoke detector.
   why: Garages, attics and sheds often have a thermometer but no smoke alarm.
+  caution: 'Never instead of a smoke detector: a temperature rise comes late, after
+    the smoke.'
   rooms:
   - garage
   needs:
@@ -1331,8 +1348,7 @@ fire_warning_fast_temperature:
   spook: []
   how_to_build: Make a derivative helper on the temperature in degrees per minute.
     Trigger when it rises above a few degrees per minute, or when the temperature
-    passes 60 degrees. Send a critical notification and flash lights. It never replaces
-    a real smoke detector.
+    passes 60 degrees. Send a critical notification and flash lights.
   custom: []
   keywords:
   - fire
@@ -1556,6 +1572,8 @@ garage_door_lock_during_vacation:
   what: While on vacation, the garage door opener is disabled so a cloned remote
     cannot open it.
   why: Closes a common burglary route.
+  caution: 'A disabled opener stays shut for everybody, also in an emergency: keep
+    a way to open it by hand.'
   needs:
   - what: switch, opener lockout
     domain: switch
@@ -1564,9 +1582,9 @@ garage_door_lock_during_vacation:
   - state trigger
   - switch.turn_off
   spook: []
-  how_to_build: A state trigger on the vacation input boolean turning on turns off
-    the opener's lockout switch (or the opener's power), so no remote can open it.
-    Turning vacation off turns it back on.
+  how_to_build: A state trigger on the vacation input boolean turning on turns on
+    the opener's lockout switch, or switches off the opener's power, so no remote
+    can open it. Turning vacation off turns the lockout off again.
   keywords:
   - garage
   - vacation
@@ -1660,9 +1678,15 @@ gas_leak_alert:
   - siren.turn_on
   - zone.entered trigger
   - gas detected condition
-  spook: []
-  how_to_build: 'triggers: person enters home. conditions: gas detected. actions:
-    critical notify ''Do not enter, gas detected''.'
+  - air_quality.is_gas_detected condition
+  spook:
+  - siren.turn_on_for
+  how_to_build: 'An air_quality.gas_detected trigger sends a critical notification
+    to everyone, sounds the sirens with Spook''s turn on for action for a few minutes,
+    and closes the gas valve with valve.close_valve where one is fitted. Switch
+    nothing else on or off: a relay switching in a room full of gas is a spark.
+    A zone entered trigger on home, with an air_quality.is_gas_detected condition,
+    warns whoever arrives not to go in.'
   custom: []
   aliases:
   - Gas leak detector
@@ -3645,6 +3669,9 @@ who_unlocked_the_door:
   title: Who unlocked the door
   what: Notifies or announces which family member or guest code opened the lock.
   why: Know the cleaner arrived or the kids are home.
+  caution: 'A code that unlocks the door also disarms the alarm this way: a shared
+    or overlooked code is a key to both. Disarm only for the code slots of people
+    who may disarm anyway.'
   needs:
   - what: lock, with user codes
     domain: lock

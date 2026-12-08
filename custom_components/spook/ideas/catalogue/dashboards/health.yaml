@@ -18,6 +18,8 @@ body_scale_view_per_person:
   - tile (trend-graph)
   - body-miscale-card
   custom: []
+  hacs_cards:
+  - body-miscale-card
   keywords:
   - weight
   - scale
@@ -72,6 +74,8 @@ pollen_and_allergy_card:
   - tile
   - pollenprognos-card
   custom: []
+  hacs_cards:
+  - pollenprognos-card
   aliases:
   - Pollen and weather together for allergy days
   keywords:

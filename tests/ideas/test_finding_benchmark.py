@@ -19,8 +19,14 @@ from functools import cache
 
 import pytest
 
-from custom_components.spook.ideas.finding import Catalogue, load_catalogue
-from custom_components.spook.ideas.scoring import score
+from custom_components.spook.ideas.finding import (
+    Catalogue,
+    CatalogueIdea,
+    CatalogueMatch,
+    load_catalogue,
+)
+from custom_components.spook.ideas.overlap import HouseThings
+from custom_components.spook.ideas.tools import _best_first, _candidate, _strengths
 
 _WITHIN = 5
 
@@ -171,26 +177,30 @@ def _catalogue() -> Catalogue:
     return load_catalogue()
 
 
+def _empty_house(idea: CatalogueIdea) -> CatalogueMatch:
+    """Return how an idea fits a house that has none of what it needs.
+
+    An idea that needs nothing fits any house, the way the tool sees it.
+    """
+    needed = [need.what for need in idea.needs if not need.optional]
+    return CatalogueMatch(
+        idea, "none" if needed else "nothing_needed", {}, [], {}, needed
+    )
+
+
 def _top(queries: tuple[str, ...]) -> list[str]:
     """Return the IDs of the best ideas for the phrasings, as the tool ranks them.
 
-    By the score the tool gives, in a house that has nothing they need.
+    With the tool's own strength, score and order, in a house that has
+    nothing they need, so the benchmark cannot drift from what the tool does.
     """
-    hits = _catalogue().search(queries)
-    best = max((hit for _, hit in hits), default=0.0) or 1.0
-    ranked = sorted(
-        hits,
-        key=lambda hit: (
-            -score(
-                popularity=hit[0].popularity,
-                fit="none",
-                fit_worth=0,
-                strength=round(100 * hit[1] / best),
-            ).value,
-            hit[0].title,
-        ),
-    )
-    return [idea.id for idea, _score in ranked[:_WITHIN]]
+    house = HouseThings()
+    candidates = [
+        _candidate(idea, _empty_house(idea), house, strength, not_wanted=False)
+        for idea, strength in _strengths(_catalogue().search(queries), asked=True)
+    ]
+    candidates.sort(key=_best_first)
+    return [candidate.idea.id for candidate in candidates[:_WITHIN]]
 
 
 def test_there_are_enough_questions() -> None:

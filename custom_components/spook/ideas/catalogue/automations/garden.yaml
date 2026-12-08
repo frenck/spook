@@ -239,11 +239,13 @@ fountain_while_people_are_deck:
   - occupancy.detected trigger with duration
   - sun and time conditions
   - wait_for_trigger
+  - occupancy.cleared trigger
   spook: []
-  how_to_build: 'Occupancy detected trigger on the deck zone of an mmWave sensor
-    for two minutes, conditions: someone home, after sunrise, before 21:00. Turn
-    the fountain on, then wait for occupancy cleared for 30 minutes and turn it
-    off.'
+  how_to_build: An occupancy detected trigger on the deck zone of an mmWave sensor
+    for two minutes, with conditions that someone is home, the sun is up and it
+    is before 21:00, turns the fountain on. An occupancy cleared trigger on the
+    same zone for 30 minutes turns it off. Two triggers instead of a wait, so a
+    restart of Home Assistant in between does not leave the pump running all night.
   custom: []
   keywords:
   - fountain
@@ -438,6 +440,8 @@ high_fire_risk_no_barbecue_today:
   what: When the fire risk index from the weather service is high, you get a morning
     notice and the outdoor fire pit plug is locked out.
   why: Dry summers and an open fire do not mix.
+  caution: 'It switches a plug off, nothing more: a fire lit by hand is not stopped,
+    and an official fire ban comes first.'
   rooms:
   - garden
   needs:
@@ -447,9 +451,12 @@ high_fire_risk_no_barbecue_today:
   building_blocks:
   - numeric state trigger
   - notify
+  - switch.turned_on trigger
   spook: []
-  how_to_build: Trigger when the fire risk sensor reaches 'high'. Notify the household;
-    a condition on your garden 'fire pit' switch prevents it from being turned on.
+  how_to_build: 'A state trigger on the fire risk sensor reaching ''high'' notifies
+    the household. A switch turned on trigger on the fire pit plug, with a state
+    condition that the fire risk is high, turns it straight off again and says why:
+    a condition alone stops nothing, it only skips a run.'
   custom: []
   keywords:
   - fire risk
@@ -596,10 +603,13 @@ hydroponic_tower_watering:
   - template
   - switch.turn_on
   - delay
-  spook: []
+  spook:
+  - switch.turn_on_for
   how_to_build: Every 15 minutes during daylight, decide from the light level whether
     this slot gets a watering, with more slots on brighter days. Run the pump for
-    a fixed short time. Add one time trigger at night.
+    a fixed short time with Spook's turn on for action, which switches it off by
+    itself, a restart of Home Assistant in between included. Add one time trigger
+    at night.
   custom: []
   keywords:
   - hydroponics
@@ -681,9 +691,12 @@ irrigation_by_weather:
   - numeric_state condition
   spook:
   - switch.turn_on_for
-  how_to_build: At the watering time, skip zones whose soil is moist or rain is
-    forecast, and run the others one after another. Run one zone at a time, so the
-    water pressure stays up.
+  how_to_build: 'At the watering time, skip zones whose soil is moist or rain is
+    forecast, and run the others one after another: each zone''s switch on for its
+    time with Spook''s turn on for action, then a delay of that time before the
+    next. A restart of Home Assistant in the middle ends the round, but the zone
+    that was running still switches off by itself. One zone at a time keeps the
+    water pressure up.'
   custom: []
   aliases:
   - Evapotranspiration based irrigation
@@ -902,6 +915,8 @@ mower_stops_when_someone_walks:
   what: A garden camera or motion sensor seeing a person on the lawn pauses the
     mower until the lawn is clear again.
   why: Kids and pets stay safe around the blades.
+  caution: 'A camera or motion sensor misses a crawling child or a hedgehog: the
+    mower''s own blade stop comes first, and nobody plays on the lawn while it mows.'
   rooms:
   - garden
   needs:
@@ -1521,12 +1536,14 @@ sprinklers_at_sunset:
   - sun trigger
   - valve.open_valve
   spook:
+  - script.run_in
   - switch.turn_on_for
   how_to_build: A sunset trigger runs the sprinkler switch for 20 minutes with Spook's
     turn on for action, which switches it off by itself, a restart of Home Assistant
     in between included. A sprinkler that is a valve entity gets valve.open_valve,
-    a delay and valve.close_valve instead. A condition on the rain of the last day
-    skips it after a wet day.
+    and Spook's run in action starts a script with valve.close_valve 20 minutes
+    later, which survives a restart where a delay does not. A condition on the rain
+    of the last day skips it after a wet day.
   keywords:
   - sprinklers
   - sunset watering
@@ -1675,15 +1692,18 @@ water_when_the_soil_is_dry:
       unverified: true
   building_blocks:
   - moisture.crossed_threshold trigger
-  - valve.open_valve with delay
+  - valve.open_valve and valve.close_valve
   spook:
+  - script.run_in
   - spook.cooldown
   - switch.turn_on_for
-  how_to_build: A moisture crossed threshold trigger on the soil moisture below
-    25 percent for 30 minutes runs the irrigation switch for ten minutes with Spook's
-    turn on for action, which switches it off by itself. With a valve entity, valve.open_valve
-    and a delay do the same. Spook's cooldown condition stops it from watering again
-    before the water has reached the sensor.
+  how_to_build: 'A moisture crossed threshold trigger on the soil moisture below
+    25 percent for 30 minutes runs the irrigation switch for ten minutes with Spook''s
+    turn on for action, which switches it off by itself, a restart of Home Assistant
+    in between included. A valve entity has no such action: open it with valve.open_valve,
+    and Spook''s run in action starts a script with valve.close_valve ten minutes
+    later, which survives a restart where a delay does not. Spook''s cooldown condition
+    stops it from watering again before the water has reached the sensor.'
   keywords:
   - soil moisture
   - plant watering

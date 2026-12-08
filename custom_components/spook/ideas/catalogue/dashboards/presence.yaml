@@ -46,6 +46,8 @@ each_person_sees_their_own_home:
   - visibility condition (user)
   - state-switch
   custom: []
+  hacs_cards:
+  - state-switch
   keywords:
   - per user
   - personal
@@ -76,6 +78,8 @@ location_history_timeline_per:
   cards:
   - logbook
   - map
+  - location-timeline-card
+  hacs_cards:
   - location-timeline-card
   keywords:
   - location history
@@ -142,6 +146,9 @@ person_card_live_map_background:
   - piitaya/lovelace-mushroom
   - thomasloven/lovelace-card-mod
   - custom-cards/stack-in-card
+  hacs_cards:
+  - mushroom-template-card
+  - stack-in-card
   keywords:
   - person
   - map
@@ -225,6 +232,8 @@ replay_today_s_trips_on_a_map:
   - map (hours_to_show)
   - route-player-card
   custom: []
+  hacs_cards:
+  - route-player-card
   keywords:
   - gps
   - trips
@@ -257,6 +266,8 @@ where_is_everyone_clock:
   - entity badge
   custom:
   - malcolmrigg/wizard-clock-card
+  hacs_cards:
+  - wizard-clock-card
   keywords:
   - family clock
   - presence
@@ -289,6 +300,8 @@ who_which_room_presence_board:
   - grid
   - button-card
   custom: []
+  hacs_cards:
+  - button-card
   keywords:
   - room presence
   - motion

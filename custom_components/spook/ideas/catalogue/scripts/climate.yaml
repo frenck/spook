@@ -20,10 +20,13 @@ air_conditioner_off_reason:
   - climate.turn_off
   - tts announce with random phrase
   - door.closed trigger
-  spook: []
-  how_to_build: A door opened trigger held for a minute turns the AC off and calls
-    a script that announces a random phrase from a list. A door closed trigger turns
-    it back on.
+  spook:
+  - scene.restore
+  - scene.snapshot
+  how_to_build: A door opened trigger held for a minute, with the AC on, records
+    it with Spook's snapshot action, turns it off and calls a script that announces
+    a random phrase from a list. A door closed trigger puts it back with Spook's
+    restore action, so it only comes back on when it was running.
   custom: []
   keywords:
   - air conditioning

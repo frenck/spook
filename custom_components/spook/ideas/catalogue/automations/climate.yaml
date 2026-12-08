@@ -393,12 +393,17 @@ bathroom_fan_left_on:
   building_blocks:
   - fan.turned_on trigger with for
   - fan.turn_off
+  - occupancy.cleared trigger
+  - fan.is_on condition
   - occupancy.is_not_detected condition
   spook: []
-  how_to_build: A fan turned on trigger on the bathroom fan with a "for" of an hour,
-    with an occupancy is not detected condition on the room, turns it off with fan.turn_off
-    or sends a reminder. Add a relative humidity condition, so a fan that is still
-    drying the room keeps running.
+  how_to_build: 'Two triggers: a fan turned on trigger on the bathroom fan with
+    a "for" of an hour, and an occupancy cleared trigger on the bathroom with a
+    "for" of ten minutes. Both check a fan is on condition with a "for" of an hour
+    and an occupancy is not detected condition, so it also fires when somebody was
+    still in the room at the hour. It turns the fan off with fan.turn_off or sends
+    a reminder, and a relative humidity condition keeps a fan that is still drying
+    the room running.'
   keywords:
   - bathroom fan
   - left on
@@ -475,8 +480,9 @@ bathroom_heater_on_a_countdown:
   - timer.finished event
   spook: []
   how_to_build: 'Triggers: heater on (start the timer), heater off (cancel it),
-    timer finished (turn the heater off). Showing the timer on the dashboard tells
-    people how long is left.'
+    timer finished (turn the heater off). Turn on restore for the timer helper,
+    so a restart of Home Assistant does not lose the countdown and leave the heater
+    on. Showing the timer on the dashboard tells people how long is left.'
   custom: []
   keywords:
   - bathroom heater
@@ -1234,10 +1240,12 @@ dry_air_conditioner_after:
   - climate.turned_off trigger
   - climate.set_hvac_mode
   - delay
-  spook: []
-  how_to_build: Trigger when the climate goes from cool to off. Set fan only mode,
-    wait 15 to 30 minutes, and turn it off, unless someone turned it back on in
-    the meantime.
+  spook:
+  - climate.set_hvac_mode_for
+  how_to_build: Trigger when the climate goes from cool to off. Spook's set HVAC
+    mode for action runs it in fan only mode for 20 minutes and puts it back to
+    off by itself, a restart of Home Assistant in between included, where a delay
+    would leave it blowing.
   custom: []
   keywords:
   - air conditioner
@@ -1587,11 +1595,12 @@ frost_protection:
   - temperature.crossed_threshold trigger
   - weather.get_forecasts action
   spook: []
-  how_to_build: A temperature crossed threshold trigger on the indoor temperature
-    below 3 degrees turns on the heater or sets the thermostat to frost protection.
-    Every evening, weather.get_forecasts and a template condition on tonight's minimum
-    below 0 send a warning. A generic thermostat helper keeps a switched heater
-    steady.
+  how_to_build: A generic thermostat helper on the heater switch and the indoor
+    temperature, with a target of 5 degrees, switches the heater on below it and
+    off above it again. A thermostat that is already there gets its frost protection
+    preset instead. A temperature crossed threshold trigger on the indoor temperature
+    below 3 degrees warns that the heating does not keep up, and every evening weather.get_forecasts
+    with a template condition on tonight's minimum below 0 sends a warning.
   keywords:
   - frost
   - freezing
@@ -2239,12 +2248,15 @@ humid_winter_heat_off_until_dry:
   building_blocks:
   - humidity.crossed_threshold and temperature.crossed_threshold triggers with for
   - window.is_open condition
-  spook: []
+  spook:
+  - scene.restore
+  - scene.snapshot
   how_to_build: A relative humidity crossed threshold trigger above 70 percent for
     20 minutes, with a window is open condition and a temperature condition that
-    it is below 10 degrees outside, turns the thermostat off with climate.set_hvac_mode.
-    A relative humidity crossed threshold trigger back below 60 percent turns it
-    back to heat.
+    it is below 10 degrees outside, records the thermostat with Spook's snapshot
+    action and turns it off with climate.set_hvac_mode. A relative humidity crossed
+    threshold trigger back below 60 percent puts it back with Spook's restore action,
+    so a thermostat that was off stays off.
   keywords:
   - winter humidity
   sources:
@@ -2598,11 +2610,15 @@ naked_mode_extra_warm_climate:
   - state trigger
   - automation.turn_off by label
   - climate.set_temperature
-  spook: []
-  how_to_build: 'A state trigger on the boolean. On: turn off the automations labelled
-    climate, set the thermostats warm. Off: turn them back on and let them restore
-    the normal setpoint. Spook''s automation.snooze on those automations caps it
-    at a few hours.'
+  spook:
+  - input_boolean.turn_on_for
+  - scene.restore
+  - scene.snapshot
+  how_to_build: 'A state trigger on the boolean. On: record the automations labelled
+    climate and the thermostats with Spook''s snapshot action, turn the automations
+    off and set the thermostats warm. Off: Spook''s restore action puts both back,
+    so an automation that was off already stays off. Spook''s turn on for action
+    on the boolean caps it at a few hours.'
   custom: []
   keywords:
   - comfort mode
@@ -3105,10 +3121,14 @@ room_air_conditioner_off_when:
   - occupancy.cleared trigger with for
   - climate.turn_off
   - area target
-  spook: []
-  how_to_build: Trigger on the room's occupancy cleared for 20 minutes and turn
-    off all climate devices in that area. Optionally restore when occupancy comes
-    back during set hours.
+  spook:
+  - scene.restore
+  - scene.snapshot
+  how_to_build: Trigger on the room's occupancy cleared for 20 minutes. Record the
+    climate devices of that area with Spook's snapshot action, then turn them off.
+    When occupancy comes back during set hours, Spook's restore action puts back
+    only what was running, so a unit that was off stays off. The snapshot survives
+    a restart of Home Assistant.
   custom: []
   keywords:
   - air conditioner

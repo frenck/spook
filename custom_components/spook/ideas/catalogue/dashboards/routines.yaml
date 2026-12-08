@@ -22,6 +22,8 @@ alarm_clock_on_an_old_tablet:
   - Spook set time feature
   - kobold-card
   custom: []
+  hacs_cards:
+  - kobold-card
   keywords:
   - alarm clock
   - wake up
@@ -102,6 +104,8 @@ commute_travel_time_card:
   - tile
   - travel-time-card
   custom: []
+  hacs_cards:
+  - travel-time-card
   keywords:
   - commute
   - traffic
@@ -201,6 +205,8 @@ news_headlines_morning_screen:
   - markdown
   - list-card
   custom: []
+  hacs_cards:
+  - list-card
   keywords:
   - news
   - rss
@@ -267,6 +273,8 @@ schedule_editor_for_any_device:
   custom:
   - nielsfaber/scheduler-card
   - nielsfaber/scheduler-component
+  hacs_cards:
+  - scheduler-card
   keywords:
   - schedule
   - weekly

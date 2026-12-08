@@ -21,6 +21,8 @@
   - helios-card
   - energy-distribution
   custom: []
+  hacs_cards:
+  - helios-card
   keywords:
   - solar
   - shadows
@@ -49,6 +51,8 @@ any_sensor_graph_follows_energy:
   - energy-date-selection
   - energy-custom-graph-card
   custom: []
+  hacs_cards:
+  - energy-custom-graph-card
   keywords:
   - energy
   - date picker
@@ -79,6 +83,8 @@ battery_cell_balance_view:
   - bms-battery-cells-card
   - tile (bar-gauge feature)
   custom: []
+  hacs_cards:
+  - bms-battery-cells-card
   keywords:
   - bms
   - battery cells
@@ -119,6 +125,8 @@ cost_per_device_dynamic_prices:
   custom:
   - martinarva/dynamic_energy_cost
   - custom-cards/flex-table-card
+  hacs_cards:
+  - flex-table-card
   keywords:
   - energy cost
   - per device
@@ -195,6 +203,9 @@ electricity_price_strip_today:
   custom:
   - RomRider/apexcharts-card
   - lozzd/octopus-energy-rates-card
+  hacs_cards:
+  - apexcharts-card
+  - octopus-energy-rates-card
   keywords:
   - electricity price
   - nordpool
@@ -236,6 +247,9 @@ energy_share_per_room_and_device:
   custom:
   - RomRider/apexcharts-card
   - custom-cards/decluttering-card
+  hacs_cards:
+  - custom:apexcharts-card donut
+  - custom:decluttering-card
   keywords:
   - energy share
   - donut chart
@@ -268,6 +282,8 @@ energy_this_period_versus_last:
   - energy-horizon-card
   custom:
   - hello-sebastian/Energy-Horizon
+  hacs_cards:
+  - energy-horizon-card
   keywords:
   - compare
   - year over year
@@ -303,6 +319,8 @@ heat_pump_schematic_view:
   - gauge
   - history-graph
   custom: []
+  hacs_cards:
+  - heatpump-flow-card
   keywords:
   - heat pump
   - cop
@@ -337,6 +355,8 @@ inverter_screen_look_alike:
   - sections view
   custom:
   - slipx06/sunsynk-power-flow-card
+  hacs_cards:
+  - sunsynk-power-flow-card
   keywords:
   - inverter
   - sunsynk
@@ -377,6 +397,9 @@ peak_off_peak_energy_day_month:
   custom:
   - kalkih/mini-graph-card
   - JonahKr/power-distribution-card
+  hacs_cards:
+  - custom:mini-graph-card
+  - custom:power-distribution-card
   keywords:
   - peak
   - off-peak
@@ -429,6 +452,8 @@ power_distribution_bars:
   - tile (bar-gauge)
   custom:
   - JonahKr/power-distribution-card
+  hacs_cards:
+  - power-distribution-card
   keywords:
   - power
   - distribution
@@ -463,6 +488,8 @@ solar_battery_grid_power_flow:
   - enerlens-card
   - energy-sankey
   custom: []
+  hacs_cards:
+  - enerlens-card
   aliases:
   - 'Live power flow view: solar, grid, battery, home'
   - Energy flow with what the house is made of
@@ -513,6 +540,9 @@ solar_forecast_versus_actual:
   - pv-forecast-card
   custom:
   - RomRider/apexcharts-card
+  hacs_cards:
+  - apexcharts-card
+  - pv-forecast-card
   keywords:
   - solar forecast
   - solcast
@@ -546,6 +576,8 @@ solar_panel_array_view_per_panel:
   - grid
   - tile (bar-gauge)
   custom: []
+  hacs_cards:
+  - solar-panel-visualizer
   keywords:
   - solar panels
   - microinverter
@@ -581,6 +613,8 @@ solar_payback_savings_dashboard:
   - apexcharts-card
   custom:
   - RomRider/apexcharts-card
+  hacs_cards:
+  - apexcharts-card
   keywords:
   - solar savings
   - payback
@@ -670,6 +704,8 @@ where_does_my_power_go_sankey:
   - sankey-chart
   custom:
   - MindFreeze/ha-sankey-chart
+  hacs_cards:
+  - sankey-chart
   keywords:
   - sankey
   - consumption

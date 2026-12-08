@@ -61,6 +61,8 @@ animated_appliance_cards_smart:
   - animated appliance cards
   - tile
   custom: []
+  hacs_cards:
+  - animated appliance cards
   keywords:
   - animated
   - appliance
@@ -181,6 +183,8 @@ filament_stock_next_3d_printer:
   - ha-bambulab cards
   custom:
   - greghesp/ha-bambulab
+  hacs_cards:
+  - ha-bambulab cards
   keywords:
   - 3d printing
   - filament
@@ -324,6 +328,8 @@ running_appliances_strip_rotates:
   - vertical-stack
   - activity-rotate-card
   custom: []
+  hacs_cards:
+  - activity-rotate-card
   keywords:
   - running
   - appliances
@@ -358,6 +364,8 @@ washer_dryer_card_time_left:
   - timer-bar-card
   custom:
   - rianadon/timer-bar-card
+  hacs_cards:
+  - timer-bar-card
   keywords:
   - washing machine
   - dryer

@@ -524,11 +524,15 @@ garage_opens_on_arrival:
   - cover.open_cover
   - bluetooth connection condition
   - zone.entered trigger
+  - garage_door.opened trigger
+  - garage_door.is_open condition
   spook: []
   how_to_build: A zone entered trigger on you entering home, with a condition that
     the phone is connected to the car's Bluetooth (the companion app reports it),
-    opens the garage door. After ten minutes, or when the car is parked and the
-    door has not closed, close it with cover.close_cover.
+    opens the garage door. A garage door opened trigger with a "for" of ten minutes
+    closes it with cover.close_cover. A "for" is forgotten at a restart of Home
+    Assistant, so a Home Assistant start trigger with a garage door is open condition
+    sends a reminder.
   aliases:
   - Open the garage on arrival
   - Open the garage when the car arrives
@@ -581,12 +585,15 @@ gate_opens_on_arrival:
   - cover.open_cover
   - proximity
   - gate.opened trigger with for
+  - gate.is_open condition
   spook:
   - spook.all_of
   how_to_build: Spook's "All of these happened" trigger fires when the phone enters
     the home zone and the car's Bluetooth connection is seen within two minutes
     of each other. It opens the gate with cover.open_cover. A gate opened trigger
-    with a "for" of three minutes closes it again.
+    with a "for" of three minutes closes it again, and a Home Assistant start trigger
+    with a gate is open condition sends a reminder, since a "for" is forgotten at
+    a restart.
   aliases:
   - Gate opens on arrival
   keywords:
@@ -799,6 +806,8 @@ kettle_on_when_partner_arrives:
   what: At certain times, when a partner arrives home the kettle turns on and the
     office speaker says they are home and the kettle is on.
   why: A cup of tea ready on arrival.
+  caution: 'Only a kettle that switches itself off when it boils and when it runs
+    dry: nobody stands next to it.'
   needs:
   - what: person
     domain: person
@@ -1184,11 +1193,12 @@ preheat_on_the_way_home:
   - numeric_state trigger on proximity
   spook:
   - climate.increase_temperature
-  how_to_build: The proximity integration gives the distance to home and the direction
+  how_to_build: 'The proximity integration gives the distance to home and the direction
     of travel for each person. A numeric state trigger on the distance dropping
     below 5 kilometres, with a state condition that the direction is towards, raises
-    the thermostat with Spook's increase temperature action, turns on the porch
-    light after dark, or opens the gate.
+    the thermostat with Spook''s increase temperature action and turns on the porch
+    light after dark. Leave the gate to the arrival itself: five kilometres out
+    is too early to open anything.'
   aliases:
   - Pre-actions on the way home
   - Pre-heat before arrival
@@ -1276,8 +1286,9 @@ rental_calendar_drives_the_house:
   spook: []
   how_to_build: Import the booking calendar with a remote calendar integration.
     Two hours before an event starts set the heating to comfort and the guest dashboard
-    to the welcome view; at the end set eco and turn everything off. A kiosk tablet
-    shows guests only their view.
+    to the welcome view; at the end set eco and turn everything off. A tablet in
+    kiosk mode, logged in as a user that is not an administrator, shows guests their
+    view without giving them an account, which would reach every entity of the house.
   custom: []
   keywords:
   - airbnb
@@ -1666,12 +1677,15 @@ welcome_home_scene:
   - script
   - scene
   spook:
+  - spook.all_of
   - spook.sequence
   - spook.state_changed
   how_to_build: 'A zone occupancy detected trigger on the home zone runs the first
-    home script: disarm, set the comfort temperature, turn on the entrance lights
-    after dark, say welcome. It fires when the home zone goes from empty to occupied,
-    so a second arrival does nothing.'
+    home script: set the comfort temperature, turn on the entrance lights after
+    dark, say welcome. It fires when the home zone goes from empty to occupied,
+    so a second arrival does nothing. The disarm waits for a second signal: Spook''s
+    "All of these happened" trigger on that person entering home and their phone
+    joining the home Wi-Fi within a few minutes.'
   aliases:
   - Last one out, first one in
   - Welcome home scene

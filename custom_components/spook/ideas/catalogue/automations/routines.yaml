@@ -150,12 +150,15 @@ cleaning_mode_for_the_house:
   - script
   - input_boolean helper
   spook:
+  - input_boolean.turn_on_for
   - scene.restore
   - scene.snapshot
-  how_to_build: A script records the lights and thermostats with Spook's snapshot
-    action, then sets all lights to full, pauses the heating, unlocks the door for
-    the cleaner and sends the vacuum to its dock. An input boolean "cleaning mode"
-    shows it is on. Turning it off puts everything back with Spook's restore action
+  how_to_build: Spook's turn on for action switches an input boolean "cleaning mode"
+    on for the hours the cleaner works, and off by itself when they are up, a restart
+    of Home Assistant in between included. Turning on records the lights and thermostats
+    with Spook's snapshot action, sets all lights to full, pauses the heating, unlocks
+    the door for the cleaner and sends the vacuum to its dock. Turning off, by hand
+    or by the time running out, puts everything back with Spook's restore action
     and locks the door again.
   keywords:
   - cleaning mode
@@ -611,6 +614,9 @@ leaving_home_routine:
   what: 'A departure scene runs when you leave or press ''leaving'': everything
     off, alarm armed, robot started.'
   why: Leave without the checklist.
+  caution: 'A tag works for anybody with a phone: the outside tag disarms the alarm
+    for whoever holds one to it. Disarm on a second signal too, like the phone on
+    the home Wi-Fi.'
   rooms:
   - hallway
   needs:
@@ -696,10 +702,13 @@ meeting_starts_mute_voice:
   - binary sensor for webcam in use
   - switch.turn_on
   - number.set_value
-  spook: []
-  how_to_build: 'Calendar event start trigger and a state trigger on the PC''s webcam-in-use
-    sensor. In parallel: turn on the satellite''s mute switch and set the humidifier
-    number to 1. A matching automation on event end restores both.'
+  spook:
+  - scene.restore
+  - scene.snapshot
+  how_to_build: Calendar event start trigger and a state trigger on the PC's webcam-in-use
+    sensor. Record the satellite's mute switch and the humidifier with Spook's snapshot
+    action, then turn on the mute switch and set the humidifier number to 1. On
+    event end, Spook's restore action puts both back the way they were.
   custom: []
   keywords:
   - video call

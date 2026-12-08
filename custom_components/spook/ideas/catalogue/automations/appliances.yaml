@@ -479,6 +479,8 @@ coffee_ready_in_the_morning:
   title: Coffee on before you wake
   what: Switches the coffee maker or kettle plug on shortly before wake-up time.
   why: Coffee is ready when you get downstairs.
+  caution: 'Only a coffee maker or kettle that switches itself off when it is done
+    or runs dry: nobody stands next to it.'
   rooms:
   - kitchen
   needs:
@@ -497,8 +499,11 @@ coffee_ready_in_the_morning:
   spook:
   - spook.cooldown
   - switch.turn_on_for
-  how_to_build: A state trigger on the coffee machine to on (or power above a threshold)
-    while sleep mode is on. Turn sleep mode off.
+  how_to_build: A time trigger shortly before wake-up time, an input datetime or
+    the phone's next alarm sensor with an offset, switches the coffee maker or kettle
+    plug on with Spook's turn on for action for an hour, so a machine that keeps
+    its plate hot is off by itself, a restart of Home Assistant in between included.
+    A workday condition skips the weekend.
   custom: []
   aliases:
   - Coffee machine ready in the morning
@@ -1707,10 +1712,12 @@ sauna_ready_and_safety:
   building_blocks:
   - temperature.crossed_threshold trigger
   - state trigger with for
-  spook: []
-  how_to_build: Notify when the temperature passes the target; turn off after the
-    maximum time. With Spook, spook.target_temperature_reached fits the first part.
-    Turn on the sauna light at the same moment.
+  spook:
+  - switch.turn_on_for
+  how_to_build: Start the sauna heater with Spook's turn on for action for the longest
+    session you allow, so it switches off by itself, a restart of Home Assistant
+    in between included. A temperature crossed threshold trigger on the sauna temperature
+    above the target announces that it is ready and turns on the sauna light.
   custom: []
   keywords:
   - sauna

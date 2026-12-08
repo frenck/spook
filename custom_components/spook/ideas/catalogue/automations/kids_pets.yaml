@@ -134,6 +134,8 @@ aquarium_top_off_level_sensor:
   what: Runs a small pump when the aquarium's water level drops and stops it when
     the level is back, with a maximum run time as a safety.
   why: Evaporation changes the salinity of a reef tank within a day.
+  caution: 'The time limit is software: a relay that sticks closed keeps pumping.
+    A second float switch wired in line with the pump stops it without Home Assistant.'
   rooms:
   - living_room
   needs:
@@ -149,10 +151,15 @@ aquarium_top_off_level_sensor:
   - state trigger with for as safety
   - switch actions
   - timeout
-  spook: []
-  how_to_build: Trigger on the float switch reporting low and turn the pump on.
-    Turn it off when the level is normal, or after a maximum of a few minutes, and
-    alert in that case since something is wrong.
+  - switch.turned_off trigger
+  spook:
+  - switch.turn_on_for
+  how_to_build: 'A state trigger on the float switch reporting low runs the pump
+    with Spook''s turn on for action for the longest it may ever need, like three
+    minutes, so it stops by itself even across a restart of Home Assistant. A state
+    trigger on the float reporting normal turns it off sooner. A switch turned off
+    trigger on the pump, with the float still reporting low, notifies: the time
+    ran out before the level came back.'
   custom: []
   aliases:
   - Aquarium auto top off
@@ -277,9 +284,10 @@ baby_night_light:
   - light.fade
   - light.set_brightness
   - light.turn_on_for
-  how_to_build: 'triggers: the remote button event. actions: light.turn_on at 5
-    percent, 2200 K with a 3 second transition, then a delay of 15 minutes and a
-    slow fade off. Spook''s light.turn_on_for does on plus timed off in one action.'
+  how_to_build: A button pressed trigger on the remote turns on the night light
+    with light.turn_on at 5 percent and 2200 K, with a 3 second transition. Spook's
+    fade action then takes it down to 0 percent over 15 minutes, which ends with
+    the light off, and stops where it is when somebody changes the light.
   custom: []
   aliases:
   - Baby night light on motion
@@ -491,10 +499,12 @@ cat_outing_scene:
   - alarm_control_panel.alarm_arm_home
   spook:
   - light.turn_on_for
-  how_to_build: A button pressed trigger disarms the alarm with alarm_control_panel.alarm_disarm
-    and turns on the garden lights for ten minutes with Spook's turn on for action,
-    which turns them off again by itself. A door closed trigger on the back door,
-    or the same ten minutes passing, arms the alarm again.
+  - script.run_in
+  how_to_build: A button pressed trigger disarms the alarm with alarm_control_panel.alarm_disarm,
+    turns on the garden lights for ten minutes with Spook's turn on for action,
+    and starts an 'arm again' script in ten minutes with Spook's run in action,
+    which survives a restart of Home Assistant where a delay does not. A door closed
+    trigger on the back door arms the alarm sooner.
   keywords:
   - cat
   - pet door
@@ -1351,12 +1361,14 @@ lights_on_for_pets_after_sunset:
   building_blocks:
   - sun trigger
   - zone.occupancy_is_not_detected condition
-  - occupancy.is_not_detected condition
+  - zone.occupancy_cleared trigger
   - zone.occupancy_detected trigger
   spook: []
-  how_to_build: A sunset trigger, with a zone occupancy is not detected condition
-    on the home zone, turns on a few lamps. A zone occupancy detected trigger on
-    someone coming home lets the normal lighting take over.
+  how_to_build: A sunset trigger and a zone occupancy cleared trigger on the home
+    zone both check that the sun is down and the home zone is empty, so the lamps
+    come on at sunset with nobody home, and also when the last person leaves after
+    dark. A zone occupancy detected trigger on someone coming home lets the normal
+    lighting take over.
   keywords:
   - pet lights
   sources:
@@ -1572,6 +1584,8 @@ night_door_alarm_vulnerable:
   what: A door sensor on a child's bedroom door sounds an alarm on the parent's
     phone if it opens at night.
   why: Safety for children with special needs who wander at night.
+  caution: 'An extra ear, not a guard: a door sensor with a flat battery, or a phone
+    out of reach, says nothing.'
   needs:
   - what: binary_sensor (door)
     domain: binary_sensor
@@ -1745,12 +1759,14 @@ pet_at_the_door:
   - time condition
   - tts.speak
   - event trigger
+  - zone.left trigger
   spook:
   - spook.cooldown
-  how_to_build: A sun trigger at sunset, with a state condition that the dog's tracker
-    is not home, announces "the dog is still outside". A zone trigger on the dog
-    leaving home while the people are away sends a roaming warning. Spook's cooldown
-    condition keeps repeated alerts down.
+  how_to_build: 'A sun trigger at sunset, and a zone left trigger on the dog''s
+    tracker leaving home, both check that the sun is down and the dog is not home,
+    so it also speaks up when the dog slips out after dark: "the dog is still outside".
+    A zone left trigger on the dog leaving home while the people are away sends
+    a roaming warning. Spook''s cooldown condition keeps repeated alerts down.'
   aliases:
   - Pet waiting at the back door
   - Dog doorbell

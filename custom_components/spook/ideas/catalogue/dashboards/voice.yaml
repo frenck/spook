@@ -19,6 +19,8 @@ tablet_as_voice_satellite:
   - voice-satellite-card
   - shortcut (assist)
   custom: []
+  hacs_cards:
+  - voice-satellite-card
   keywords:
   - voice
   - assist
@@ -48,6 +50,8 @@ tablet_speaks_house_s:
   - fully kiosk media player
   custom:
   - thomasloven/hass-browser_mod
+  hacs_cards:
+  - browser_mod
   keywords:
   - announcements
   - tts

@@ -2641,6 +2641,10 @@ fix:
       and an automation sets the colour of the lamp from it whenever it
       changes, and turns the lamp off when nothing is.
   help_buttons_at_floor_level:
+    caution: >-
+      Not an emergency alarm: it only reaches the family while Home
+      Assistant, the network and their phones work. For somebody at real
+      risk, a certified personal alarm comes first.
     how_to_build: >-
       Label all help buttons 'help button' and trigger on any of them being
       pressed. Send a critical notification to the family, a text message
@@ -2715,6 +2719,124 @@ fix:
     category: security
   a_child_s_room_view:
     category: kids_pets
+
+  # What software cannot promise: a relay stuck closed, an account that
+  # reaches more than its dashboard shows, a sensor that misses.
+  aquarium_dosing_pump_safety:
+    title: >-
+      Aquarium dosing pump with a time limit
+    what: >-
+      Runs a dosing pump for the time that delivers the dose you asked for,
+      with a limit on how long it may run.
+    why: >-
+      An automation bug should not overdose the tank.
+    caution: >-
+      A relay that sticks closed keeps the pump running whatever Home
+      Assistant says: only a pump with its own dose limit, or a hardware
+      timer in front of it, stops that.
+  guest_kiosk_with_only_the_basics:
+    why: >-
+      Guests need a few controls, not the whole house in front of them.
+    caution: >-
+      A dashboard decides what a guest sees, not what a guest can do: any
+      account reaches every entity. Give guests a kiosk tablet, never a
+      login.
+  aquarium_top_off_level_sensor:
+    caution: >-
+      The time limit is software: a relay that sticks closed keeps pumping.
+      A second float switch wired in line with the pump stops it without
+      Home Assistant.
+  coffee_ready_in_the_morning:
+    caution: >-
+      Only a coffee maker or kettle that switches itself off when it is done
+      or runs dry: nobody stands next to it.
+  kettle_on_when_partner_arrives:
+    caution: >-
+      Only a kettle that switches itself off when it boils and when it runs
+      dry: nobody stands next to it.
+  high_fire_risk_no_barbecue_today:
+    caution: >-
+      It switches a plug off, nothing more: a fire lit by hand is not
+      stopped, and an official fire ban comes first.
+  fire_warning_fast_temperature:
+    caution: >-
+      Never instead of a smoke detector: a temperature rise comes late,
+      after the smoke.
+  christmas_tree_plug:
+    why: >-
+      Festive without the nightly crawl behind the tree, and never on all
+      night.
+  escalating_alerts_long_night:
+    caution: >-
+      Not an emergency alarm: it only reaches the family while Home
+      Assistant, the network and their phones work. For somebody at real
+      risk, a certified personal alarm comes first.
+  possible_fall_no_motion_anywhere:
+    caution: >-
+      Not an emergency alarm: a fall where a sensor still sees movement, or
+      an alert nobody hears, goes unnoticed. For somebody at real risk, a
+      certified fall detector or personal alarm comes first.
+  night_wandering_guide_back_bed:
+    caution: >-
+      A help at night, not a guard: a bed sensor can miss somebody getting
+      up. For somebody who may wander into danger, the advice of their care
+      team comes first.
+  night_door_alarm_vulnerable:
+    caution: >-
+      An extra ear, not a guard: a door sensor with a flat battery, or a
+      phone out of reach, says nothing.
+  mower_stops_when_someone_walks:
+    caution: >-
+      A camera or motion sensor misses a crawling child or a hedgehog: the
+      mower's own blade stop comes first, and nobody plays on the lawn while
+      it mows.
+  cameras_private_when_home:
+    caution: >-
+      Privacy mode is what the camera says it is: one that still uploads to
+      its maker's cloud is not private, and a tracker glitch switches it off
+      while you are away. A lens cover, or a plug that cuts its power, is
+      private for certain.
+  pin_locked_card_for_kids:
+    caution: >-
+      A PIN on a card only hides the button: the account behind the tablet
+      can still do it another way. Only a code the alarm or the device
+      checks itself keeps kids out.
+  fingerprint_reader_remote_starts:
+    caution: >-
+      A cheap fingerprint reader is easier to fool than a car key, and it
+      unlocks the car. Never remote start a car in a closed garage: the
+      exhaust fills it, and the house behind it.
+  garage_door_lock_during_vacation:
+    caution: >-
+      A disabled opener stays shut for everybody, also in an emergency: keep
+      a way to open it by hand.
+  leaving_home_routine:
+    caution: >-
+      A tag works for anybody with a phone: the outside tag disarms the
+      alarm for whoever holds one to it. Disarm on a second signal too, like
+      the phone on the home Wi-Fi.
+  who_unlocked_the_door:
+    caution: >-
+      A code that unlocks the door also disarms the alarm this way: a shared
+      or overlooked code is a key to both. Disarm only for the code slots of
+      people who may disarm anyway.
+  alarm_modes_cascade_outbuildings:
+    caution: >-
+      Disarming the house disarms the workshop too: whoever can disarm one
+      can disarm both.
+  turn_off_momentary_switch:
+    caution: >-
+      The button opens the gate with one tap, a stray tap too. Ask for a
+      confirmation, and only for a gate with its own obstruction safety.
+  renter_friendly_garage_opener:
+    caution: >-
+      Close a garage door from Home Assistant only with an opener that has
+      its own working obstruction sensor: nobody watches the door come down.
+  doorbell_pop_up_two_way_talk:
+    caution: >-
+      The open-door button opens it for anybody at the tablet, a stray tap
+      too. Ask for a confirmation, and keep the tablets out of reach from a
+      window.
 
 moved: {}
 

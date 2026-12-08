@@ -18,6 +18,8 @@
   - 24h-rings-clock-card
   - history-graph
   custom: []
+  hacs_cards:
+  - 24h-rings-clock-card
   keywords:
   - schedule
   - clock
@@ -50,6 +52,8 @@
   - picture-elements
   custom:
   - adizanni/floor3d-card
+  hacs_cards:
+  - floor3d-card
   aliases:
   - 3D floorplan where every lamp glows at its real brightness
   keywords:
@@ -127,6 +131,9 @@ ambient_slideshow_smart_display:
   custom:
   - bramkragten/swipe-card
   - custom-cards/button-card
+  hacs_cards:
+  - custom:swipe-card
+  - custom:button-card
   keywords:
   - smart display
   - ambient
@@ -312,6 +319,9 @@ automations_grouped_by_topic:
   custom:
   - thomasloven/lovelace-auto-entities
   - custom-cards/decluttering-card
+  hacs_cards:
+  - custom:auto-entities
+  - custom:decluttering-card
   keywords:
   - automations list
   - toggle automations
@@ -337,6 +347,8 @@ big_tv_over_the_home_bar:
   - browser_mod
   custom:
   - thomasloven/hass-browser_mod
+  hacs_cards:
+  - browser_mod
   keywords:
   - bar
   - tv
@@ -366,6 +378,8 @@ birthday_and_countdown_card:
   - tile
   - timeflow-card
   custom: []
+  hacs_cards:
+  - timeflow-card
   keywords:
   - birthdays
   - countdown
@@ -397,6 +411,8 @@ bottom_navigation_bar_phones:
   - shortcut
   custom:
   - joseluis9595/lovelace-navbar-card
+  hacs_cards:
+  - navbar-card
   keywords:
   - navigation
   - bottom bar
@@ -428,6 +444,10 @@ card_templates_so_every_room:
   - button-card templates
   custom:
   - custom-cards/decluttering-card
+  hacs_cards:
+  - decluttering-card
+  - streamline-card
+  - button-card templates
   keywords:
   - templates
   - reuse
@@ -455,6 +475,9 @@ crypto_and_stocks_ticker_view:
   - apexcharts-card
   - treemap-card
   custom: []
+  hacs_cards:
+  - apexcharts-card
+  - treemap-card
   keywords:
   - crypto
   - bitcoin
@@ -482,6 +505,8 @@ dashboard_kit_built_on_pop_ups:
   - bubble-card
   custom:
   - Clooos/Bubble-Card
+  hacs_cards:
+  - bubble-card
   keywords:
   - pop-ups
   - kit
@@ -563,6 +588,8 @@ device_settings_inside_the_tile:
   - tile (select-options, numeric-input, fan-speed, target-humidity)
   - custom-features
   custom: []
+  hacs_cards:
+  - custom-features
   keywords:
   - tile features
   - settings
@@ -590,6 +617,8 @@ do_list_per_shop_logo:
   - todo-list
   - todo-swipe-card
   custom: []
+  hacs_cards:
+  - todo-swipe-card
   keywords:
   - shopping
   - to-do
@@ -651,6 +680,8 @@ embed_shared_header_every_view:
   - embedded-view-card
   - YAML !include
   custom: []
+  hacs_cards:
+  - embedded-view-card
   keywords:
   - reuse
   - header
@@ -729,6 +760,8 @@ family_wall_calendar_like:
   - sections view
   custom:
   - FamousWolf/week-planner-card
+  hacs_cards:
+  - week-planner-card
   aliases:
   - Fridge family board like a Skylight calendar
   keywords:
@@ -790,6 +823,8 @@ find_any_device_dashboard:
   cards:
   - search-card
   custom: []
+  hacs_cards:
+  - search-card
   keywords:
   - search
   - find
@@ -817,6 +852,8 @@ floating_quick_action_menu:
   - circle-menu-card
   - shortcut
   custom: []
+  hacs_cards:
+  - circle-menu-card
   keywords:
   - quick actions
   - floating
@@ -850,6 +887,9 @@ floorplan_clickable_rooms_live:
   - floor3d-card
   custom:
   - ExperienceLovelace/ha-floorplan
+  hacs_cards:
+  - ha-floorplan
+  - floor3d-card
   keywords:
   - floorplan
   - floor plan
@@ -882,6 +922,8 @@ gauge_badges_in_the_view_header:
   - gauge
   custom:
   - selvalt7/modern-circular-gauge
+  hacs_cards:
+  - modern-circular-gauge
   keywords:
   - gauge
   - badges
@@ -950,18 +992,22 @@ guest_kiosk_with_only_the_basics:
   title: Guest kiosk with only the basics
   what: A separate dashboard for guests or a holiday rental with lights, heating,
     the TV and the wifi details, and none of the cameras, locks or settings.
-  why: Guests need a few controls and nothing that can lock them out or show your
-    cameras.
+  why: Guests need a few controls, not the whole house in front of them.
+  caution: 'A dashboard decides what a guest sees, not what a guest can do: any
+    account reaches every entity. Give guests a kiosk tablet, never a login.'
   rooms:
   - living_room
   needs: []
   building_blocks: []
   spook: []
-  how_to_build: 'Create a guest user and a guest dashboard with a sections view:
-    tiles for room lights with the brightness feature, a thermostat card, a media
-    control card for the TV and a markdown card with the wifi name and a QR code
-    image. Show it only to the guest user. A guest mode input boolean can switch
-    house automations; visibility conditions can hide cards outside guest mode.'
+  how_to_build: 'Create a guest dashboard with a sections view: tiles for room lights
+    with the brightness feature, a thermostat card, a media control card for the
+    TV and a markdown card with the wifi name and a QR code image. Showing it to
+    one user only decides what that user sees first: any account, administrator
+    or not, still reaches every entity of the house, the cameras and locks included,
+    through the app and the API. So give guests no account of their own: a tablet
+    in kiosk mode on this dashboard, logged in as a user that is not an administrator,
+    keeps the login out of their hands.'
   cards:
   - sections view
   - tile
@@ -1049,6 +1095,8 @@ heatmap_sensor_hour_day:
   - heatmap-card
   custom:
   - kandsten/ha-heatmap-card
+  hacs_cards:
+  - heatmap-card
   keywords:
   - heatmap
   - patterns
@@ -1071,11 +1119,15 @@ hidden_admin_controls_on_a_kiosk:
   building_blocks: []
   spook: []
   how_to_build: 'Secret Taps plugin maps tap sequences to actions like opening the
-    sidebar. Stock: a hidden admin-only view with a visibility condition on user.'
+    sidebar. Stock: a hidden admin-only view with a visibility condition on user.
+    Log the kiosk in with its own user that is not an administrator: a hidden button
+    is no lock, and a tap sequence is easy to watch.'
   cards:
   - visibility condition (user)
   - secret-taps
   custom: []
+  hacs_cards:
+  - secret-taps
   keywords:
   - kiosk
   - hidden
@@ -1101,6 +1153,8 @@ history_attributes_dashboard:
   - a-better-history-card
   - history-graph
   custom: []
+  hacs_cards:
+  - a-better-history-card
   keywords:
   - history
   - attributes
@@ -1119,9 +1173,11 @@ holiday_rental_dashboard_guests:
   needs: []
   building_blocks: []
   spook: []
-  how_to_build: 'A guest user with its own dashboard: markdown card for rules and
-    check-out, tiles for climate and lights, a weather card. Guests get the app
-    or a tablet in kiosk mode.'
+  how_to_build: 'A dashboard for the guests: markdown card for rules and check-out,
+    tiles for climate and lights, a weather card. Put it on a tablet in kiosk mode,
+    logged in as a user that is not an administrator, rather than giving guests
+    an account: any account reaches every entity of the house through the app, whatever
+    its dashboard shows.'
   cards:
   - markdown
   - tile
@@ -1156,6 +1212,8 @@ home_feed_events_notifications:
   - calendar
   custom:
   - gadgetchnnel/lovelace-home-feed-card
+  hacs_cards:
+  - home-feed-card
   keywords:
   - feed
   - timeline
@@ -1229,6 +1287,8 @@ horizontal_timeline_of_the_day:
   - horizontal-timeline-card
   - calendar
   custom: []
+  hacs_cards:
+  - horizontal-timeline-card
   keywords:
   - timeline
   - agenda
@@ -1257,6 +1317,9 @@ interactive_history_explorer:
   - history-explorer-card
   custom:
   - dbuezas/lovelace-plotly-graph-card
+  hacs_cards:
+  - plotly-graph
+  - history-explorer-card
   keywords:
   - history
   - graphs
@@ -1334,6 +1397,8 @@ kitchen_timers_as_big_rings:
   - circular-timer-card
   - Spook adjust timer feature
   custom: []
+  hacs_cards:
+  - circular-timer-card
   keywords:
   - kitchen timer
   - cooking
@@ -1389,6 +1454,8 @@ live_air_traffic_radar_hallway:
   - flightradar24-card
   - map
   custom: []
+  hacs_cards:
+  - flightradar24-card
   keywords:
   - planes
   - flightradar
@@ -1448,6 +1515,8 @@ locked_controls_against:
   - restriction-card
   custom:
   - iantrich/restriction-card
+  hacs_cards:
+  - restriction-card
   keywords:
   - confirmation
   - lock
@@ -1478,6 +1547,8 @@ mobile_dashboard_redesign:
   - navbar-card
   custom:
   - joseluis9595/lovelace-navbar-card
+  hacs_cards:
+  - navbar-card
   keywords:
   - mobile
   - redesign
@@ -1544,6 +1615,8 @@ neighbourhood_view_parking_rules:
   - custom:state-switch
   custom:
   - thomasloven/lovelace-state-switch
+  hacs_cards:
+  - custom:state-switch
   keywords:
   - traffic
   - parking
@@ -1642,6 +1715,8 @@ notification_stack_home_view:
   - button-card
   custom:
   - custom-cards/button-card
+  hacs_cards:
+  - button-card
   keywords:
   - notifications
   - alerts
@@ -1835,6 +1910,9 @@ personal_stats_view:
   custom:
   - RomRider/apexcharts-card
   - thomasloven/lovelace-layout-card
+  hacs_cards:
+  - custom:apexcharts-card
+  - custom:layout-card
   keywords:
   - health
   - steps
@@ -1971,6 +2049,9 @@ photo_first_dashboard:
   - picture
   custom:
   - j-a-n/lovelace-wallpanel
+  hacs_cards:
+  - photoframe-card
+  - wallpanel
   keywords:
   - photos
   - picture frame
@@ -2061,6 +2142,8 @@ recipes_on_the_kitchen_screen:
   - timer-list
   - recipe-manager-card
   custom: []
+  hacs_cards:
+  - recipe-manager-card
   keywords:
   - recipes
   - mealie
@@ -2090,6 +2173,8 @@ remote_radio_shack_control:
   - picture-entity
   - compass-card
   custom: []
+  hacs_cards:
+  - compass-card
   keywords:
   - ham radio
   - remote
@@ -2177,6 +2262,9 @@ room_pop_ups_phone_dashboard:
   - tile card
   custom:
   - Clooos/Bubble-Card
+  hacs_cards:
+  - bubble-card pop-up
+  - bubble-card button
   aliases:
   - Per-room pop-up instead of a page per room
   keywords:
@@ -2213,6 +2301,9 @@ rounded_card_style_across:
   - button-card
   - card-mod
   custom: []
+  hacs_cards:
+  - button-card
+  - card-mod
   keywords:
   - design
   - theme
@@ -2243,6 +2334,8 @@ screensaver_clock_weather:
   - weather-forecast
   custom:
   - j-a-n/lovelace-wallpanel
+  hacs_cards:
+  - wallpanel
   keywords:
   - screensaver
   - clock
@@ -2268,6 +2361,8 @@ season_clock:
   - season-clock-card
   - tile
   custom: []
+  hacs_cards:
+  - season-clock-card
   keywords:
   - season
   - year
@@ -2294,6 +2389,8 @@ self_hosted_picture_frame_family:
   - wallpanel
   custom:
   - j-a-n/lovelace-wallpanel
+  hacs_cards:
+  - wallpanel
   keywords:
   - picture frame
   - family board
@@ -2322,6 +2419,8 @@ sensor_sparkline_strip:
   - mini-graph-card
   custom:
   - kalkih/mini-graph-card
+  hacs_cards:
+  - mini-graph-card
   keywords:
   - sparkline
   - graphs
@@ -2430,6 +2529,8 @@ sidebar_grouped_by_purpose:
   - sidebar (profile settings)
   - sidebar-organizer
   custom: []
+  hacs_cards:
+  - sidebar-organizer
   keywords:
   - sidebar
   - navigation
@@ -2494,6 +2595,9 @@ space_weather_and_sky_watch:
   custom:
   - custom-cards/button-card
   - iantrich/list-card
+  hacs_cards:
+  - custom:button-card
+  - custom:list-card
   keywords:
   - aurora
   - space weather
@@ -2521,6 +2625,9 @@ split_flap_clock_and_sensors:
   - flip-sensor-card
   - clock
   custom: []
+  hacs_cards:
+  - flip-clock-card
+  - flip-sensor-card
   keywords:
   - flip clock
   - split flap
@@ -2548,6 +2655,8 @@ statistics_explorer_day_week:
   - statistic
   - apexcharts-card
   custom: []
+  hacs_cards:
+  - apexcharts-card
   keywords:
   - statistics
   - long term
@@ -2625,6 +2734,9 @@ sticky_bottom_menu_silent_mode:
   - jcwillox/lovelace-paper-buttons-row
   - Clooos/Bubble-Card
   - thomasloven/lovelace-card-mod
+  hacs_cards:
+  - custom:paper-buttons-row
+  - custom:bubble-card horizontal-buttons-stack
   keywords:
   - mobile first
   - footer menu
@@ -2651,6 +2763,8 @@ sun_and_moon_position_card:
   - sun-position-card
   - tile
   custom: []
+  hacs_cards:
+  - sun-position-card
   keywords:
   - sun
   - moon phase
@@ -2679,6 +2793,9 @@ swipe_through_rooms_on_the_phone:
   - subview
   custom:
   - bramkragten/swipe-card
+  hacs_cards:
+  - swipe-card
+  - simple-swipe-card
   keywords:
   - swipe
   - phone
@@ -2755,6 +2872,8 @@ today_card_one_day_all_calendars:
   - todo-list
   - today-card
   custom: []
+  hacs_cards:
+  - today-card
   aliases:
   - Today agenda with events and tasks together
   keywords:
@@ -2786,6 +2905,8 @@ treemap_of_many_sensors_at_once:
   - treemap-card
   - grid
   custom: []
+  hacs_cards:
+  - treemap-card
   keywords:
   - treemap
   - heatmap
@@ -2861,6 +2982,8 @@ wall_tablet_sleeps_into_photo:
   - clock
   custom:
   - j-a-n/lovelace-wallpanel
+  hacs_cards:
+  - WallPanel screensaver
   keywords:
   - photo frame
   - screensaver
@@ -2942,6 +3065,9 @@ wall_tablet_with_dedicated_modes:
   - browser_mod
   custom:
   - joseluis9595/lovelace-navbar-card
+  hacs_cards:
+  - navbar-card
+  - browser_mod
   keywords:
   - modes
   - wall tablet
@@ -2963,9 +3089,10 @@ wall_tablet_without_sidebar:
   building_blocks:
   - dashboard for the tablet user
   spook: []
-  how_to_build: Give the tablet its own user and its own dashboard. Kiosk mode from
-    HACS hides the header and the sidebar for that user, or when the URL asks for
-    it.
+  how_to_build: 'Give the tablet its own user that is not an administrator, and
+    its own dashboard. Kiosk mode from HACS hides the header and the sidebar for
+    that user, or when the URL asks for it. Hiding is no lock: what keeps the settings
+    out of reach is that the user is no administrator.'
   custom:
   - NemesisRE/kiosk-mode
   aliases:
@@ -3038,6 +3165,8 @@ what_is_on_right_now_view:
   - overview summaries
   custom:
   - thomasloven/lovelace-auto-entities
+  hacs_cards:
+  - auto-entities
   keywords:
   - what is on
   - active
@@ -3075,6 +3204,8 @@ work_hours_with_a_weekly_target:
   - gauge
   custom:
   - custom-cards/bar-card
+  hacs_cards:
+  - custom:bar-card with severity
   keywords:
   - work hours
   - overtime

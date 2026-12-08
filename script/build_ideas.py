@@ -58,7 +58,8 @@ about no one topic, like the tablet on the wall: it goes in `other`. One
 build is told per idea, its sketch with the cards and HACS repositories of
 that same sketch: they belong together. A build with Home Assistant's own
 cards wins over one with custom cards, so an idea that needs HACS is one
-nobody showed without it.
+nobody showed without it. Of its cards, the ones that are not Home
+Assistant's own, Spook's or an app of their own go in `hacs_cards`.
 
 The output is the same for the same input, so a test can hold the committed
 catalogue to it. Run it from anywhere, with the project's environment:
@@ -1193,6 +1194,157 @@ def kind_of(title: str, pieces: list[Research], fix: dict[str, Any]) -> str:
     return kinds[0]
 
 
+# Home Assistant's own cards, by type, as its frontend registers them.
+_STOCK_CARDS = frozenset(
+    {
+        "alarm-panel",
+        "alert",
+        "area",
+        "button",
+        "calendar",
+        "clock",
+        "conditional",
+        "date",
+        "discovered-devices",
+        "distribution",
+        "energy-carbon-consumed-gauge",
+        "energy-compare",
+        "energy-date-selection",
+        "energy-devices-detail-graph",
+        "energy-devices-graph",
+        "energy-distribution",
+        "energy-gas-graph",
+        "energy-grid-balance",
+        "energy-grid-neutrality-gauge",
+        "energy-heat-graph",
+        "energy-sankey",
+        "energy-self-sufficiency-gauge",
+        "energy-solar-consumed-gauge",
+        "energy-solar-graph",
+        "energy-sources-table",
+        "energy-usage-graph",
+        "energy-water-graph",
+        "entities",
+        "entity",
+        "entity-button",
+        "entity-filter",
+        "gauge",
+        "glance",
+        "grid",
+        "heading",
+        "history-graph",
+        "home-summary",
+        "horizontal-stack",
+        "humidifier",
+        "iframe",
+        "light",
+        "logbook",
+        "map",
+        "markdown",
+        "media-control",
+        "picture",
+        "picture-elements",
+        "picture-entity",
+        "picture-glance",
+        "plant-status",
+        "power-sankey",
+        "power-sources-graph",
+        "repairs",
+        "sensor",
+        "shopping-list",
+        "shortcut",
+        "statistic",
+        "statistics-graph",
+        "thermostat",
+        "tile",
+        "timer-list",
+        "todo-list",
+        "toggle-group",
+        "updates",
+        "vertical-stack",
+        "weather-forecast",
+    }
+)
+
+# The plain words the research uses for the rest of what Home Assistant
+# gives a dashboard: views, badges, built-in dashboards and helpers.
+_STOCK_WORDS = frozenset(
+    {
+        "auto-generated dashboard",
+        "badges",
+        "climate dashboard",
+        "counter",
+        "entity badge",
+        "entity badges",
+        "history graph",
+        "input_button",
+        "lights dashboard",
+        "maintenance dashboard",
+        "overview dashboard",
+        "overview summaries",
+        "panel view",
+        "schedule",
+        "script",
+        "sections view",
+        "sections view title",
+        "security dashboard",
+        "select tile",
+        "sidebar",
+        "sidebar view",
+        "subview",
+        "template sensor",
+        "template tile",
+        "theme",
+        "visibility condition",
+        "visibility conditions",
+        "watch tile",
+        "webpage dashboard",
+        "YAML !include",
+    }
+)
+
+# Apps of their own that show Home Assistant, with no card to install:
+# neither Home Assistant's own nor from HACS.
+_APPS = frozenset(
+    {
+        "fully kiosk media player",
+        "ha-fusion",
+        "HAven",
+        "HomeBar",
+        "kiosk app",
+        "magic-frame",
+        "TileBoard",
+    }
+)
+_APP_PREFIXES = ("companion app", "ESPHome ")
+
+# What a card is said with, after its type: "tile (bar-gauge)" is a tile,
+# "history graph card" a history graph.
+_CARD_DETAIL = re.compile(r"\s*\(.*\)$")
+
+
+def hacs_cards_of(cards: list[str]) -> list[str]:
+    """Return the cards of a list that come from HACS.
+
+    Every card that is not Home Assistant's own, not Spook's and not an app
+    of its own: a card the research names is a custom card unless it is
+    known to be one of those. So a new one in the research never passes for
+    Home Assistant's own.
+    """
+    found = []
+    for card in cards:
+        if card.startswith("Spook ") or card in _APPS:
+            continue
+        if card.startswith(_APP_PREFIXES):
+            continue
+
+        card_type = _CARD_DETAIL.sub("", card).removesuffix(" cards")
+        card_type = card_type.removesuffix(" card")
+        if card_type not in _STOCK_CARDS and card_type not in _STOCK_WORDS:
+            found.append(card)
+    return found
+
+
 def _rooms_of(pieces: list[Research], fix: dict[str, Any]) -> list[str]:
     """Return the rooms an idea is about, in the order of ROOMS."""
     rooms = set(fix.get("rooms") or ())
@@ -1238,6 +1390,9 @@ def build_of(pieces: list[Research], fix: dict[str, Any]) -> dict[str, Any]:
             message = f"in_sketch: the sketch of the research has {said!r} not once"
             raise ResearchError(message)
         way["how_to_build"] = way["how_to_build"].replace(said, instead)
+
+    if hacs_cards := hacs_cards_of(way.get("cards", [])):
+        way["hacs_cards"] = hacs_cards
     return way
 
 

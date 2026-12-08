@@ -502,6 +502,9 @@ IDEA_SCHEMA: Final = probatio.Schema(
         probatio.Optional("rooms", default=[]): [probatio.In(ROOMS)],
         probatio.Required("how_to_build"): probatio.All(str, probatio.Length(min=1)),
         probatio.Optional("cards", default=[]): [str],
+        # Which of those cards come from HACS: the build tells them from
+        # Home Assistant's own.
+        probatio.Optional("hacs_cards", default=[]): [str],
         # Repositories on HACS, like piitaya/lovelace-mushroom. Empty says
         # it works with Home Assistant alone; left out, nobody said.
         probatio.Optional("custom"): [
@@ -585,6 +588,8 @@ class CatalogueIdea:
     rooms: tuple[str, ...] = ()
     #: The cards a dashboard idea is built with.
     cards: tuple[str, ...] = ()
+    #: The cards it names that come from HACS.
+    hacs_cards: tuple[str, ...] = ()
     #: What it needs from HACS, by repository. None when nobody said.
     custom: tuple[str, ...] | None = None
     #: Why the names of Spook it uses make it better than Home Assistant's own.
@@ -655,6 +660,7 @@ def read_category(path: Path, kind: str = "automation") -> list[CatalogueIdea]:
                 rooms=tuple(config["rooms"]),
                 how_to_build=config["how_to_build"],
                 cards=tuple(config["cards"]),
+                hacs_cards=tuple(config["hacs_cards"]),
                 custom=None
                 if config.get("custom") is None
                 else tuple(config["custom"]),
@@ -1032,20 +1038,6 @@ class HouseLook:
         return match
 
 
-# Custom cards without -card in their name. Home Assistant's own card types
-# never end in -card, so that suffix tells the rest apart.
-_HACS_CARDS_UNSUFFIXED: Final = frozenset({"auto-entities", "card-mod", "state-switch"})
-
-
-def hacs_cards(cards: Iterable[str]) -> list[str]:
-    """Return the cards of a list that come from HACS, by their type name."""
-    return [
-        card
-        for card in cards
-        if card.endswith("-card") or card in _HACS_CARDS_UNSUFFIXED
-    ]
-
-
 def how_to_build(idea: CatalogueIdea) -> dict[str, Any]:
     """Return how to build an idea today, for an answer.
 
@@ -1071,7 +1063,7 @@ def how_to_build(idea: CatalogueIdea) -> dict[str, Any]:
 
     if idea.custom is not None:
         built["stock"] = True
-    if custom_cards := hacs_cards(idea.cards):
+    if custom_cards := list(idea.hacs_cards):
         built["hacs_cards"] = custom_cards
         built["hacs_note"] = (
             f"{', '.join(custom_cards)} {'is' if len(custom_cards) == 1 else 'are'} "

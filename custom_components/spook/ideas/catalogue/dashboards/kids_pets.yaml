@@ -35,6 +35,8 @@ a_child_s_room_view:
   - custom:mini-media-player
   custom:
   - kalkih/mini-media-player
+  hacs_cards:
+  - custom:mini-media-player
   keywords:
   - kids dashboard
   - child room
@@ -97,6 +99,8 @@ family_hub_in_one_card:
   - todo-list
   - counter
   custom: []
+  hacs_cards:
+  - skyfam-card
   keywords:
   - family hub
   - chores
@@ -289,6 +293,8 @@ pet_feeder_meal_plan_editor:
   - pet-feeder-card
   - tile
   custom: []
+  hacs_cards:
+  - pet-feeder-card
   keywords:
   - pet feeder
   - cat
@@ -303,6 +309,9 @@ pin_locked_card_for_kids:
   what: Cards on the family tablet that ask a PIN before the TV turns on or the
     alarm is disarmed.
   why: Kids use the tablet too; some actions are for parents only.
+  caution: 'A PIN on a card only hides the button: the account behind the tablet
+    can still do it another way. Only a code the alarm or the device checks itself
+    keeps kids out.'
   rooms:
   - living_room
   needs: []
@@ -317,6 +326,8 @@ pin_locked_card_for_kids:
   - visibility condition (user)
   custom:
   - iantrich/restriction-card
+  hacs_cards:
+  - restriction-card
   keywords:
   - pin
   - kids
@@ -383,6 +394,8 @@ school_timetable_card:
   - calendar
   - school-schedule-card
   custom: []
+  hacs_cards:
+  - school-schedule-card
   keywords:
   - school
   - timetable

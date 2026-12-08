@@ -30,7 +30,6 @@ from custom_components.spook.ideas.finding import (
     CatalogueFileError,
     CatalogueIdea,
     Narrow,
-    hacs_cards,
     how_to_build,
     load_catalogue,
     read_category,
@@ -91,6 +90,15 @@ _ONLY_NOTICES = {
     # Safeguards: they keep a door or shutter from moving.
     "locked_controls_against",
     "shutter_never_closes_front_open",
+    # Their sketch names a door somebody opens, or lists the open ones.
+    "evening_house_check",
+    "fridge_temperature_alarm",
+    "home_overview_on_a_wall_tablet",
+    "leaving_home_view_last_checks",
+    "vacuum_after_bedtime",
+    # An alarm or a lock that somebody else works: they only follow it.
+    "max_security_mode_on_locking",
+    "polite_intruder_voice",
 }
 
 
@@ -573,15 +581,16 @@ def test_the_catalogue_loads() -> None:
 def test_a_caution_goes_with_ideas_that_open_or_unlock() -> None:
     """Test every idea that unlocks, disarms, opens or closes says what to watch.
 
-    Found by what the idea says it does, so a new idea like it cannot slip
-    in without one.
+    Found by what the idea says it does, and by how it is built: a sketch
+    that disarms on a tag is as risky as a title that says so. A new idea
+    like it cannot slip in without one.
     """
     catalogue = load_catalogue()
 
     risky = {
         idea.id
         for idea in catalogue.ideas.values()
-        if _RISKY.search(f"{idea.title}. {idea.what} {idea.why}")
+        if _RISKY.search(f"{idea.title}. {idea.what} {idea.why} {idea.how_to_build}")
     }
     assert {"car_arrival_triggers_the_house", "garage_door_left_open"} <= risky
     assert risky >= _ONLY_NOTICES, "an exemption the pattern no longer finds"
@@ -946,16 +955,33 @@ def test_a_stock_idea_says_the_hacs_cards_it_names() -> None:
     ("cards", "expected"),
     [
         (["tile", "entity-filter", "history graph card"], []),
+        (["tile (bar-gauge)", "sections view", "visibility condition (user)"], []),
         (["auto-entities", "tile", "card-mod"], ["auto-entities", "card-mod"]),
         (
-            ["mushroom-template-card", "state-switch"],
-            ["mushroom-template-card", "state-switch"],
+            ["mushroom-template-card", "custom:state-switch"],
+            ["mushroom-template-card", "custom:state-switch"],
         ),
+        # No -card in its name, and from HACS all the same.
+        (["solar-panel-visualizer", "grid"], ["solar-panel-visualizer"]),
+        # Spook's own, and apps of their own: neither.
+        (["Spook batteries card", "TileBoard", "ESPHome display"], []),
     ],
 )
 def test_hacs_cards(cards: list[str], expected: list[str]) -> None:
-    """Test custom cards are told from Home Assistant's own by their type."""
-    assert hacs_cards(cards) == expected
+    """Test the build tells custom cards from Home Assistant's own."""
+    assert _builder().hacs_cards_of(cards) == expected
+
+
+def test_a_card_nobody_knows_is_from_hacs() -> None:
+    """Test a card the build does not know as Home Assistant's own is custom.
+
+    A suffix or a short list misses one, and then an agent takes a HACS card
+    for Home Assistant's own. Every card of the catalogue is one or the other.
+    """
+    solar = load_catalogue().ideas["solar_panel_array_view_per_panel"]
+
+    assert solar.hacs_cards == ("solar-panel-visualizer",)
+    assert how_to_build(solar)["hacs_cards"] == ["solar-panel-visualizer"]
 
 
 def test_the_build_refuses_what_it_does_not_know() -> None:

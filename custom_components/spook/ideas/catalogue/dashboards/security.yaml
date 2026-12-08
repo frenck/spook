@@ -23,6 +23,8 @@ alarm_keypad_for_a_wall_tablet:
   - alarmo-card
   custom:
   - nielsfaber/alarmo
+  hacs_cards:
+  - alarmo-card
   keywords:
   - alarm
   - keypad
@@ -58,6 +60,8 @@ camera_screen_spare_monitor:
   - advanced-camera-card
   custom:
   - dermotduffy/advanced-camera-card
+  hacs_cards:
+  - advanced-camera-card
   keywords:
   - cameras
   - monitor
@@ -86,6 +90,9 @@ camera_snapshot_gallery:
   - camera-gallery-card
   - advanced-camera-card
   custom: []
+  hacs_cards:
+  - camera-gallery-card
+  - advanced-camera-card
   keywords:
   - snapshots
   - gallery
@@ -118,6 +125,8 @@ camera_wall_with_live_grid:
   custom:
   - dermotduffy/advanced-camera-card
   - AlexxIT/WebRTC
+  hacs_cards:
+  - advanced-camera-card
   keywords:
   - cameras
   - cctv
@@ -208,6 +217,9 @@ doorbell_camera_appears_header:
   custom:
   - dermotduffy/advanced-camera-card
   - kalkih/mini-graph-card
+  hacs_cards:
+  - custom:frigate-card
+  - custom:mini-graph-card
   keywords:
   - doorbell
   - camera
@@ -224,6 +236,8 @@ doorbell_pop_up_two_way_talk:
   what: When the doorbell rings, every tablet shows a pop-up with the camera and
     a pick up button for two-way audio, plus an open-door button.
   why: Running to the door or hunting for the phone app means the visitor leaves.
+  caution: The open-door button opens it for anybody at the tablet, a stray tap
+    too. Ask for a confirmation, and keep the tablets out of reach from a window.
   rooms:
   - hallway
   needs:
@@ -248,6 +262,8 @@ doorbell_pop_up_two_way_talk:
   custom:
   - thomasloven/hass-browser_mod
   - AlexxIT/WebRTC
+  hacs_cards:
+  - browser_mod popup
   keywords:
   - doorbell
   - intercom
@@ -280,6 +296,9 @@ frigate_events_and_timeline_view:
   - logbook
   custom:
   - dermotduffy/advanced-camera-card
+  hacs_cards:
+  - advanced-camera-card
+  - frigate-events-card
   keywords:
   - frigate
   - detections

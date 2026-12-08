@@ -117,6 +117,8 @@ hours_each_light_was_last_week:
   - entities
   custom:
   - thomasloven/lovelace-template-entity-row
+  hacs_cards:
+  - custom:template-entity-row
   keywords:
   - light usage
   - history stats
@@ -172,6 +174,8 @@ led_strip_control_live_effect:
   - select tile
   - wled-live-view-card
   custom: []
+  hacs_cards:
+  - wled-live-view-card
   keywords:
   - wled
   - led strip
@@ -210,6 +214,8 @@ light_level_per_room_next_lights:
   - markdown
   custom:
   - thomasloven/lovelace-state-switch
+  hacs_cards:
+  - custom:state-switch
   keywords:
   - illuminance
   - lux
@@ -241,6 +247,8 @@ lights_left_view_forgetful:
   - Spook count badge
   - auto-entities
   custom: []
+  hacs_cards:
+  - auto-entities
   keywords:
   - lights on
   - filter

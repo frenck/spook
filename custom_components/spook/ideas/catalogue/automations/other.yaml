@@ -413,7 +413,11 @@ guest_wi_fi_qr_and_controls:
   - notify with image
   spook:
   - switch.turn_on_for
-  how_to_build: Put the QR code image entity on a guest dashboard too.
+  how_to_build: A template image entity with the Wi-Fi QR code and tiles for the
+    guest room go on a guest dashboard, on a tablet in kiosk mode, so guests never
+    get a login. An account of their own would reach every entity of the house,
+    whatever the dashboard shows. Log the tablet in with its own user that is not
+    an administrator.
   custom: []
   aliases:
   - Guest Wi-Fi password on the phone
@@ -1097,6 +1101,8 @@ turn_off_momentary_switch:
   title: Turn off a momentary switch automatically
   what: Turns a garage gate relay off a few seconds after it was switched on.
   why: Relay behaves like a button.
+  caution: The button opens the gate with one tap, a stray tap too. Ask for a confirmation,
+    and only for a gate with its own obstruction safety.
   needs:
   - what: switch
     domain: switch

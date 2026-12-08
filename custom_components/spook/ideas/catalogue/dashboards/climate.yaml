@@ -112,6 +112,8 @@ animated_rain_radar_map:
   - iframe
   custom:
   - Makin-Things/weather-radar-card
+  hacs_cards:
+  - weather-radar-card
   keywords:
   - radar
   - rain
@@ -139,6 +141,8 @@ animated_sky_weather_card:
   - animated-weather-card
   - weather-forecast
   custom: []
+  hacs_cards:
+  - animated-weather-card
   keywords:
   - animated
   - weather
@@ -165,6 +169,8 @@ aviation_weather_for_pilots:
   - compass-card
   custom:
   - tomvanswam/compass-card
+  hacs_cards:
+  - compass-card
   keywords:
   - metar
   - aviation
@@ -196,6 +202,8 @@ big_numbers_temperature_card:
   - tile
   - clock (large)
   custom: []
+  hacs_cards:
+  - big-temperature-card
   keywords:
   - big numbers
   - temperature
@@ -231,6 +239,9 @@ blinds_page_with_sun_modes:
   custom:
   - custom-cards/decluttering-card
   - ofekashery/vertical-stack-in-card
+  hacs_cards:
+  - custom:decluttering-card
+  - custom:vertical-stack-in-card
   keywords:
   - blinds
   - shutters
@@ -259,6 +270,8 @@ car_style_climate_dial:
   - climate-cluster-card
   - thermostat (features)
   custom: []
+  hacs_cards:
+  - climate-cluster-card
   keywords:
   - air conditioning
   - dial
@@ -330,6 +343,8 @@ comfort_dial_temperature:
   - air-comfort-card
   - tile (trend-graph)
   custom: []
+  hacs_cards:
+  - air-comfort-card
   keywords:
   - comfort
   - humidity
@@ -366,6 +381,10 @@ every_thermostat_zone_range_bar:
   custom:
   - piitaya/lovelace-mushroom
   - custom-cards/stack-in-card
+  hacs_cards:
+  - custom:thermostat-range-bar
+  - custom:stack-in-card
+  - custom:mushroom-template-card
   keywords:
   - zones
   - thermostat
@@ -436,6 +455,8 @@ indoor_air_quality_card_plain:
   - markdown
   custom:
   - KadenThomp36/air-quality-card
+  hacs_cards:
+  - air-quality-card
   keywords:
   - air quality
   - co2
@@ -505,6 +526,10 @@ personal_weather_station:
   - aukedejong/lovelace-windrose-card
   - tomvanswam/compass-card
   - RomRider/apexcharts-card
+  hacs_cards:
+  - windrose-card
+  - compass-card
+  - apexcharts-card
   keywords:
   - weather station
   - wind
@@ -541,6 +566,9 @@ rain_in_the_next_two_hours_graph:
   - apexcharts-card
   - tile (precipitation-forecast)
   custom: []
+  hacs_cards:
+  - neerslag-card
+  - apexcharts-card
   keywords:
   - rain
   - buienradar
@@ -582,6 +610,8 @@ room_climate_comparison_card:
   - tile (trend-graph)
   - statistic
   custom: []
+  hacs_cards:
+  - room-climate-card
   aliases:
   - Indoor climate with comfort perception
   keywords:
@@ -615,6 +645,8 @@ room_readings_as_donut_gauges:
   - gauge
   custom:
   - AmoebeLabs/flex-horseshoe-card
+  hacs_cards:
+  - flex-horseshoe-card
   keywords:
   - donut
   - horseshoe
@@ -646,6 +678,8 @@ shutters_drawn_as_windows:
   - tile (cover-position, cover-tilt-position)
   - enhanced-shutter-card
   custom: []
+  hacs_cards:
+  - enhanced-shutter-card
   keywords:
   - shutters
   - blinds
@@ -677,6 +711,9 @@ sortable_table_all_thermostats:
   custom:
   - custom-cards/flex-table-card
   - thomasloven/lovelace-auto-entities
+  hacs_cards:
+  - flex-table-card
+  - auto-entities
   keywords:
   - table
   - thermostats
@@ -808,6 +845,10 @@ weather_history_forecast_one:
   custom:
   - RomRider/apexcharts-card
   - thomasloven/lovelace-layout-card
+  hacs_cards:
+  - custom:apexcharts-card
+  - custom:layout-card
+  - custom:button-card
   keywords:
   - weather chart
   - forecast
@@ -841,6 +882,8 @@ weather_station_measured_versus:
   - statistics-graph
   - weather-forecast
   custom: []
+  hacs_cards:
+  - weather-station-card
   keywords:
   - weather station
   - forecast
@@ -872,6 +915,8 @@ weather_view_like_a_weather_app:
   custom:
   - pkissling/clock-weather-card
   - Makin-Things/weather-radar-card
+  hacs_cards:
+  - clock-weather-card
   keywords:
   - weather
   - forecast
@@ -903,6 +948,8 @@ weather_warnings_card_only_shows:
   - markdown
   - visibility condition
   custom: []
+  hacs_cards:
+  - weather-alerts-card
   keywords:
   - weather warning
   - meteoalarm
@@ -938,6 +985,8 @@ week_weather_as_colour_grid:
   - weather-mosaic-card
   custom:
   - whalleyms/weather-mosaic-card
+  hacs_cards:
+  - weather-mosaic-card
   keywords:
   - weather
   - forecast
