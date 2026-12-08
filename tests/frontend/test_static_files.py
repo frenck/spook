@@ -12,8 +12,8 @@ import pytest
 from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import static_files
-from custom_components.spook.static_files import STATIC_URL, THEME_PICTURES_URL
+from custom_components.spook.frontend import static_files
+from custom_components.spook.frontend.static_files import STATIC_URL, THEME_PICTURES_URL
 from tests.bare_spook_helpers import bare_spook
 
 if TYPE_CHECKING:

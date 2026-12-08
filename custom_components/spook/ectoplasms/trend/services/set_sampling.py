@@ -18,7 +18,7 @@ from homeassistant.components.trend.const import (
 from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN
-from ....helper_options import AbstractSpookHelperOptionsService, HelperOption
+from ....ui_helpers.options import AbstractSpookHelperOptionsService, HelperOption
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

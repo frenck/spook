@@ -21,7 +21,7 @@ from jinja2 import nodes
 
 from homeassistant.core import split_entity_id, valid_entity_id
 
-from .template_reading import every_node, template_tree
+from .reading import every_node, template_tree
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

@@ -17,7 +17,7 @@ from homeassistant.const import ATTR_DEVICE_CLASS, ATTR_ENTITY_ID
 from homeassistant.core import callback, split_entity_id
 from homeassistant.helpers import config_validation as cv
 
-from ....entity_settings import (
+from ....controls.entity_settings import (
     AbstractSpookEntitySettingService,
     Changes,
     device_class_not_for_domain,

@@ -15,7 +15,7 @@ from homeassistant.helpers.target import (
     async_extract_referenced_entity_ids,
 )
 
-from .core_compat import async_extract_excluded_entity_ids
+from ..base.core_compat import async_extract_excluded_entity_ids
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable

@@ -13,13 +13,13 @@ from unittest.mock import MagicMock
 
 from custom_components.spook.ectoplasms.homeassistant.tools import find_icon_usages
 from custom_components.spook.ectoplasms.spook.websocket import icons_usages
-from custom_components.spook.icon_usage import (
+from custom_components.spook.icons.usage import (
     async_get_icon_usage,
     async_icons_in_use,
     drawn_as,
     icons_in_views,
 )
-from custom_components.spook.local_icons import async_setup_local_icons
+from custom_components.spook.icons.local_icons import async_setup_local_icons
 import pytest
 
 from homeassistant.exceptions import HomeAssistantError

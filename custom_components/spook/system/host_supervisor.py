@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING
 from aiohasupervisor import SupervisorError
 from aiohasupervisor.models import HostFeature
 
-from .app_tools import DOMAIN, supervisor_client, supervisor_message
-from .host_tools import WITHOUT_SUPERVISOR
+from .apps import DOMAIN, supervisor_client, supervisor_message
+from .host import WITHOUT_SUPERVISOR
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable

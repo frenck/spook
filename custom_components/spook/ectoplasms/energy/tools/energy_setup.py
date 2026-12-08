@@ -10,21 +10,21 @@ import probatio
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util.hass_dict import HassKey
 
-from ....energy_planning import (
+from ....energy_dashboard.planning import (
     ADDED,
     NOT_WHAT_WAS_SHOWN,
     async_carry_out,
     async_plan,
 )
-from ....energy_tools import ENERGY_DOMAIN, FILLS_IN
-from ....llm_tools import AbstractSpookTool, error
+from ....energy_dashboard.tools import ENERGY_DOMAIN, FILLS_IN
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....energy_planning import Plan
+    from ....energy_dashboard.planning import Plan
 
 # One helper per power sensor, each through its own flow. Enough for a
 # house full of smart plugs, short of a conversation that waits for long.

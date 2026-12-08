@@ -16,15 +16,15 @@ from homeassistant.components.light import ColorMode
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import attribute_value_checking
-from custom_components.spook.attribute_value_checking import (
+from custom_components.spook.references import attribute_value_checking
+from custom_components.spook.references.attribute_value_checking import (
     DATA_ATTRIBUTE_VALUE_KNOWLEDGE,
     UnknownAttributeValue,
     as_yaml,
     async_fixed_values,
     async_unknown_attribute_values,
 )
-from custom_components.spook.reference_extraction import AttributeValue
+from custom_components.spook.references.extraction import AttributeValue
 from tests.entity_objects import give_entity_objects
 
 if TYPE_CHECKING:

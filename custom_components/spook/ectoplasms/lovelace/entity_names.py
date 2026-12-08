@@ -17,15 +17,9 @@ from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
-from ...attribute_checking import (
-    NAMES_THE_STATE_HINT,
-    async_unknown_attributes,
-    did_you_mean,
-    names_the_state,
-)
-from ...configuration_cache import reading_dashboard
+from ...base.configuration_cache import reading_dashboard
 from ...const import LOGGER
-from ...dashboard_names import (
+from ...dashboards.names import (
     DashboardNames,
     Pair,
     StateGroup,
@@ -34,8 +28,17 @@ from ...dashboard_names import (
     extract_names_from_dashboard_node,
     reported,
 )
+from ...references.attribute_checking import (
+    NAMES_THE_STATE_HINT,
+    async_unknown_attributes,
+    did_you_mean,
+    names_the_state,
+)
+from ...references.state_checking import (
+    async_listen_for_awaited_states,
+    async_unknown_states,
+)
 from ...repairs import AbstractSpookRepair
-from ...state_checking import async_listen_for_awaited_states, async_unknown_states
 from .dashboards import async_dashboard_configs, has_views
 
 if TYPE_CHECKING:

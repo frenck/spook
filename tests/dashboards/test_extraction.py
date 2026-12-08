@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from custom_components.spook.dashboard_extraction import (
+from custom_components.spook.dashboards.extraction import (
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
     extract_entities_from_dashboard_node,

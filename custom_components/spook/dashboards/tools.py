@@ -2,7 +2,7 @@
 
 Finding a dashboard and a view in it, and what of it may be shown. Kept
 here rather than in one of the tools, so none of them imports another.
-Where the cards of a view sit is `dashboard_layout`.
+Where the cards of a view sit is `dashboards/layout.py`.
 
 A card is addressed by its position path. Positions shift when a card is
 added or moved, so every card also carries a fingerprint of what it holds.
@@ -22,14 +22,14 @@ from homeassistant.components.lovelace.const import ConfigNotFound
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.template import is_template_string
 
-from .llm_tools import error
+from ..llm_tools.base import error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext, ToolResult
     from homeassistant.util.json import JsonObjectType
 
-    from .ectoplasms.lovelace.dashboards import Dashboard
+    from ..ectoplasms.lovelace.dashboards import Dashboard
 
 # The URL path of the dashboard Home Assistant opens by default.
 DEFAULT_URL_PATH: Final = "lovelace"

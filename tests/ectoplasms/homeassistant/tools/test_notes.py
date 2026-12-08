@@ -18,7 +18,7 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.homeassistant.tools import delete_note
-from custom_components.spook.notes import (
+from custom_components.spook.house.notes import (
     DATA_NOTES,
     MAX_NOTE_LENGTH,
     STORAGE_KEY,

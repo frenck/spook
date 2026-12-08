@@ -14,7 +14,11 @@ import probatio
 
 from homeassistant.components.diagnostics import REDACTED
 
-from .house_diagnostics import short_key, text_without_secrets, without_secrets
+from ..house.integration_diagnostics import (
+    short_key,
+    text_without_secrets,
+    without_secrets,
+)
 
 DEFAULT_SECONDS: Final = 10
 

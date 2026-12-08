@@ -43,15 +43,15 @@ from homeassistant.core import SupportsResponse, valid_entity_id
 from homeassistant.helpers import config_validation as cv
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
-from .dashboard_extraction import cards_of_type, is_view_node
-from .dry_run.verdicts import not_safe_to_repeat, repeat_safe
-from .reference_extraction import (
+from ..dashboards.extraction import cards_of_type, is_view_node
+from ..dry_run.verdicts import not_safe_to_repeat, repeat_safe
+from ..references.extraction import (
     VALUE_KEYS,
     names_given_to_templates,
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_reading import (
+from ..templates.reading import (
     FunctionUse,
     every_node,
     functions_used_in_reading,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.fan import DOMAIN, FanEntity, FanEntityFeature
 
-from ...cycling import AbstractCycleService, Setting
+from ...controls.cycling import AbstractCycleService, Setting
 
 # Home Assistant's own `fan.set_preset_mode` takes a fan with either of the
 # two: presets came along with speeds, before they had a feature of their

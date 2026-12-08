@@ -2,8 +2,8 @@
  * Rooms and Problems count the same home the same: the panel's half.
  *
  * `tests/xray_problems_cases.json` is the overview of the home in
- * `tests/xray_problems_house.py`, the way the backend gives it. The
- * backend's Problems counts it in `tests/test_xray_problems.py`; here the
+ * `tests/xray/xray_problems_house.py`, the way the backend gives it. The
+ * backend's Problems counts it in `tests/xray/test_problems.py`; here the
  * whole home (`readHome`) and each room (`readRoom`) count it. Both halves
  * hold the same expected counts, so neither can drift alone.
  */

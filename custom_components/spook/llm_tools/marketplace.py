@@ -35,8 +35,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.translation import async_get_exception_message
 
-from .const import DOMAIN
-from .llm_tools import AbstractSpookTool, error
+from ..const import DOMAIN
+from .base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.components.marketplace.base import MarketplaceManager

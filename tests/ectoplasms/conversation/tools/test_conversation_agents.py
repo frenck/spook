@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.assist.tools import pipeline_data
 import pytest
 from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
@@ -274,7 +274,7 @@ async def test_the_list_without_pipelines(
 ) -> None:
     """Test pipelines that cannot be read are null, not an empty list."""
     with patch(
-        "custom_components.spook.conversation_agents.pipelines",
+        "custom_components.spook.ai.conversation_agents.pipelines",
         side_effect=KeyError("assist_pipeline"),
     ):
         result = await async_call_tool(hass, _LIST, hass_admin_user)
@@ -607,7 +607,7 @@ async def test_a_model_is_text_also_when_no_agent_stores_one(
     )
 
     with patch(
-        "custom_components.spook.conversation_agents._integration_setting_keys",
+        "custom_components.spook.ai.conversation_agents._integration_setting_keys",
         return_value={"chat_model"},
     ):
         result = await async_call_tool(

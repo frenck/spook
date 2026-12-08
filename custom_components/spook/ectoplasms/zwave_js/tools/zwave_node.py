@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
 from ..nodes import (
     ZWAVE_JS_DOMAIN,
     NodeNotFoundError,

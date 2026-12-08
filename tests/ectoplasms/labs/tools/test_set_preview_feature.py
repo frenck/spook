@@ -15,7 +15,7 @@ from homeassistant.components.labs import (
     async_update_preview_feature,
 )
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 
 import pytest
 from tests.ectoplasms.labs.conftest import NOT_SET_UP, WINTER_MODE

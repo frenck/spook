@@ -23,7 +23,7 @@ from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 import pytest
 

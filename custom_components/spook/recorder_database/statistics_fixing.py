@@ -46,18 +46,18 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import get_instance
 
-from .dashboard_tools import fingerprint
-from .energy_tools import on_dashboard
-from .helper_writing import async_used_by
-from .house_recorder import (
+from ..dashboards.tools import fingerprint
+from ..energy_dashboard.tools import on_dashboard
+from ..ui_helpers.writing import async_used_by
+from ..usage.finding import dashboards_not_read
+from .database import (
     async_statistics_held,
     async_validate_statistics,
     problems_by_kind,
     without_state,
 )
-from .recorder_questions import RecorderDidNotAnswer, recorder_can_answer
+from .questions import RecorderDidNotAnswer, recorder_can_answer
 from .statistics_sources import async_known_to_home_assistant, async_settled_among
-from .usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from collections.abc import Callable

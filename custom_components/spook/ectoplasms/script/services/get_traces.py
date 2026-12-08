@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.script import DOMAIN, BaseScriptEntity
 
-from ....trace_runs import AbstractGetTracesService
+from ....runs.trace_runs import AbstractGetTracesService
 
 
 class SpookService(AbstractGetTracesService[BaseScriptEntity]):

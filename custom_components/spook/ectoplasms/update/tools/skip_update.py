@@ -18,8 +18,8 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
-from ....update_tools import ENTITY_ID_DESCRIPTION, lookup
+from ....llm_tools.base import AbstractSpookTool, error
+from ....system.update_tools import ENTITY_ID_DESCRIPTION, lookup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State

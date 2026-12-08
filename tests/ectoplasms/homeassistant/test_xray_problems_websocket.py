@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components import websocket_api
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY, async_get_xray
-from custom_components.spook.xray_problems import async_problems
+from custom_components.spook.xray.model import DATA_XRAY, async_get_xray
+from custom_components.spook.xray.problems import async_problems
 from tests.bare_spook_helpers import bare_spook
-from tests.xray_problems_house import ProblemsHouse
+from tests.xray.xray_problems_house import ProblemsHouse
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

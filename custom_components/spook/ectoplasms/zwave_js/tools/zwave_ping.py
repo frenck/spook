@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import LOGGER
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool
 from ..nodes import (
     CONNECTION_DROPPED,
     ZWAVE_JS_DOMAIN,

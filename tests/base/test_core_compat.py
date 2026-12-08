@@ -19,8 +19,8 @@ from homeassistant.core import ServiceCall
 from homeassistant.helpers import target as target_helpers
 from homeassistant.loader import async_get_integration
 
-from custom_components.spook import core_compat
-from custom_components.spook.core_compat import (
+from custom_components.spook.base import core_compat
+from custom_components.spook.base.core_compat import (
     async_clear_custom_components_cache,
     async_extract_excluded_entity_ids,
     async_get_child_device_ids,

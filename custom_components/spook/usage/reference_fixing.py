@@ -39,8 +39,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
-from . import config_writing, dashboard_writing, helper_writing
-from .config_writing import (
+from ..dashboards import writing as dashboard_writing
+from ..dashboards.tools import fingerprint
+from ..dashboards.writing import Edit, async_save, async_writable
+from ..ui_helpers import writing as helper_writing
+from ..writing import config_writing
+from ..writing.config_writing import (
     Kind,
     async_read,
     async_reload,
@@ -53,15 +57,13 @@ from .config_writing import (
     put,
     stored,
 )
-from .dashboard_tools import fingerprint
-from .dashboard_writing import Edit, async_save, async_writable
 from .group_members import async_write_members
 
 if TYPE_CHECKING:
     from homeassistant.core import Context, HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
-    from .usage_finding import Usage
+    from .finding import Usage
 
 type Status = Literal["would_change", "changed", "left_alone", "failed"]
 #: A place by its kind and ID.

@@ -19,7 +19,7 @@ from homeassistant.helpers.target import (
     async_extract_referenced_entity_ids,
 )
 
-from ....target_watching import watchable_target
+from ....controls.target_watching import watchable_target
 
 if TYPE_CHECKING:
     from typing import Unpack

@@ -25,8 +25,8 @@ from homeassistant.components.frontend.storage import async_user_store
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.generated.languages import LANGUAGES
 
-from .const import DOMAIN
-from .errors import user_not_found
+from ..base.errors import user_not_found
+from ..const import DOMAIN
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

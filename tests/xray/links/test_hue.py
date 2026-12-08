@@ -25,8 +25,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 
-from custom_components.spook.xray_links import SIGNAL_XRAY_LINKS_CHANGED, XrayLinks
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links import SIGNAL_XRAY_LINKS_CHANGED, XrayLinks
+from custom_components.spook.xray.links.link import (
     PROBLEM_BRIDGE_TOO_OLD,
     PROBLEM_COULD_NOT_READ,
     STATUS_ISSUE,
@@ -40,8 +40,8 @@ from custom_components.spook.xray_links.link import (
     Signal,
     route_of,
 )
-from custom_components.spook.xray_links.hue import HueLinks
-from tests.xray_hue import (
+from custom_components.spook.xray.links.hue import HueLinks
+from tests.xray.links.xray_hue import (
     BRIDGE,
     BUTTON,
     CEILING,

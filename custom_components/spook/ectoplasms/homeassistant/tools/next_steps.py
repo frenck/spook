@@ -9,9 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....idea_catalogue import CREDIT
-from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....next_steps import GROUPS, GROW, async_next_steps
+from ....house.next_steps import GROUPS, GROW, async_next_steps
+from ....ideas.finding import CREDIT
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

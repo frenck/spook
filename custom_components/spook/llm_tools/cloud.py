@@ -18,7 +18,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .assist.tools import YAML_FILTER, assistant_status, exposed_entities, is_exposed
+from ..assist.tools import YAML_FILTER, assistant_status, exposed_entities, is_exposed
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

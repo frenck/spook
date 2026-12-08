@@ -11,7 +11,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers import category_registry as cr, entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ..categories import SCOPES, async_on_helpers_page
 
 if TYPE_CHECKING:

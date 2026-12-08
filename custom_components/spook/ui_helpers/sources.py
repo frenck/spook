@@ -9,7 +9,10 @@ from homeassistant.components import group
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 
-from .entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
+from ..references.entity_filtering import (
+    async_filter_known_entity_ids,
+    async_get_all_entity_ids,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator

@@ -59,8 +59,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LOGGER
-from .settings import SIGNAL_EXCLUSION_LABEL_CHANGED, SIGNAL_EXCLUSIONS_CHANGED
+from ..base.settings import SIGNAL_EXCLUSION_LABEL_CHANGED, SIGNAL_EXCLUSIONS_CHANGED
+from ..const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

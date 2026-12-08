@@ -16,17 +16,19 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import configuration_cache, helper_tools, llm_tools
-from custom_components.spook.catalog_search import CatalogIndex, CatalogItem
+from custom_components.spook.base import configuration_cache
+from custom_components.spook.ui_helpers import tools as helper_tools
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.search.catalog_search import CatalogIndex, CatalogItem
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.helper_candidates import (
+from custom_components.spook.templates.helper_candidates import (
     MIN_MAX,
     Shape,
     calibration_shape,
     min_max_shape,
     time_in_state_shapes,
 )
-from custom_components.spook.helper_needs import HELPERS, SPOOK
+from custom_components.spook.ui_helpers.needs import HELPERS, SPOOK
 import pytest
 
 if TYPE_CHECKING:
@@ -198,7 +200,7 @@ def test_every_spook_helper_is_on_the_list() -> None:
     shipped = {
         path.parent.name
         for path in (
-            Path(__file__).parents[1] / "custom_components" / "spook" / "integrations"
+            Path(__file__).parents[2] / "custom_components" / "spook" / "integrations"
         ).glob("*/manifest.json")
         if '"integration_type": "helper"' in path.read_text(encoding="utf-8")
     }

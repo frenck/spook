@@ -3,11 +3,11 @@
 The doubt X-ray has about who uses what: a template that works out what it
 names only when it runs, one that goes through many entities at once, one
 that could not be read. Read from the same readings as everything else
-(`template_reading`), and from nothing else: the repairs read what a
+(`templates/reading.py`), and from nothing else: the repairs read what a
 template names, never this, so changing what counts as sure here changes
 no repair.
 
-This imports `template_reading`, never the other way round, and nothing
+This imports `templates/reading.py`, never the other way round, and nothing
 there reads what only doubt needs. A test holds both.
 """
 
@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
-from .template_reading import (
+from .reading import (
     _ITEM,
     _KINDS_OF_THINGS,
     _REPEAT,
@@ -41,7 +41,7 @@ from .template_reading import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from .template_reading import _Step
+    from .reading import _Step
 
 
 # Why part of what a configuration names cannot be told from reading it. For

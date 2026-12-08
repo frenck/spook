@@ -10,8 +10,8 @@ from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_extract_entity_ids
 
-from ....core_compat import async_extract_excluded_entity_ids
-from ....scheduled_runs import async_get_scheduled_runs
+from ....base.core_compat import async_extract_excluded_entity_ids
+from ....runs.scheduled_runs import async_get_scheduled_runs
 from ....services import AbstractSpookService
 
 if TYPE_CHECKING:

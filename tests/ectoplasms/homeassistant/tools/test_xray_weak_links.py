@@ -9,20 +9,20 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_links import (
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.links import (
     DATA_XRAY_LINKS,
     async_get_links,
     async_setup_xray_links,
 )
-from tests.test_xray_links import (
+from tests.xray.links.test_link import (
     BEDROOM_SENSOR,
     HALLWAY_PLUG,
     KITCHEN_PLUG,
     STRANGER,
     House,
 )
-from tests.xray_zigbee import Zigbee
+from tests.xray.links.xray_zigbee import Zigbee
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

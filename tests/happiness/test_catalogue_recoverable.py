@@ -61,7 +61,7 @@ from custom_components.spook.happiness.sources.backups import (
     async_read_backups,
 )
 from custom_components.spook.happiness.sources.issues import async_read_issues
-from custom_components.spook.settings import BACKUP_LATE_DAYS, async_get_settings
+from custom_components.spook.base.settings import BACKUP_LATE_DAYS, async_get_settings
 
 from .happiness_helpers import restart_the_issue_registry, set_up_rules
 

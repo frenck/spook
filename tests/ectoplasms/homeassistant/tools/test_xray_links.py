@@ -14,7 +14,7 @@ from homeassistant.helpers import (
 )
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
+from custom_components.spook.xray.model import DATA_XRAY
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser

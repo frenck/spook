@@ -12,8 +12,8 @@ from homeassistant.util import dt as dt_util
 import pytest
 import voluptuous as vol
 
-from custom_components.spook.scheduled_runs import STORAGE_KEY
-from tests.scheduled_run_helpers import (
+from custom_components.spook.runs.scheduled_runs import STORAGE_KEY
+from tests.runs.scheduled_run_helpers import (
     DRYER,
     WARM_UP,
     async_pass,

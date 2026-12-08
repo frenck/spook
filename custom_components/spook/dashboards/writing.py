@@ -23,7 +23,11 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util.hass_dict import HassKey
 
-from .dashboard_tools import (
+from ..llm_tools.base import error
+from ..ui_helpers.managing import async_get_storage_collection
+from ..writing.draft_checking import DraftError, async_check_draft
+from ..writing.draft_findings import async_only_new, refuse_findings
+from .tools import (
     YAML,
     async_load,
     async_load_or_refuse,
@@ -35,16 +39,12 @@ from .dashboard_tools import (
     url_path_of,
     yaml_file_of,
 )
-from .draft_checking import DraftError, async_check_draft
-from .draft_findings import async_only_new, refuse_findings
-from .helper_collections import async_get_storage_collection
-from .llm_tools import error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.collection import DictStorageCollection
 
-    from .ectoplasms.lovelace.dashboards import Dashboard
+    from ..ectoplasms.lovelace.dashboards import Dashboard
 
 _WRITING: HassKey[asyncio.Lock] = HassKey("spook_dashboard_writing")
 

@@ -10,8 +10,8 @@ from homeassistant.components.climate import ATTR_HVAC_MODE, HVACMode
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 
-from ....holding import CONF_DURATION
-from ....timed_states import a_stretch_of_time
+from ....controls.holding import CONF_DURATION
+from ....controls.timed_states import a_stretch_of_time
 from ..holding import AbstractClimateHoldService
 
 if TYPE_CHECKING:

@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
 from ....const import LOGGER
-from ....entity_suggestions import async_describe_unknown_entities
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import AbstractSpookRepair
 from ..configuration import async_get_alert_configurations
 

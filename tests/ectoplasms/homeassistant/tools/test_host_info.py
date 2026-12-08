@@ -15,7 +15,7 @@ from homeassistant.components.hassio import HassioNotReadyError
 from homeassistant.components.usb.models import SerialDevice, USBDevice
 from homeassistant.const import __version__
 
-from custom_components.spook import host_tools
+from custom_components.spook.system import host as host_tools
 from custom_components.spook.ectoplasms.homeassistant.tools import host_info
 import pytest
 from tests.ectoplasms.hassio.conftest import issue, offered, supervisor_stand_in

@@ -25,7 +25,7 @@ from homeassistant.components.update import (
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import split_entity_id, valid_entity_id
 
-from .llm_tools import error
+from ..llm_tools.base import error
 from .updates import features
 
 if TYPE_CHECKING:

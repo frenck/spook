@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.timer import DOMAIN, STORAGE_FIELDS
 
-from ....helper_collections import AbstractSpookUpdateHelperService
+from ....ui_helpers.managing import AbstractSpookUpdateHelperService
 
 
 class SpookService(AbstractSpookUpdateHelperService):

@@ -21,12 +21,12 @@ from homeassistant.helpers.dispatcher import (
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
-from custom_components.spook.xray_links import (
+from custom_components.spook.xray.links import (
     SIGNAL_XRAY_LINKS_CHANGED,
     XrayLinks,
     async_setup_xray_links,
 )
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links.link import (
     KNOWN_CLIENT_TABLE,
     MEDIUM,
     PROBLEM_COULD_NOT_READ,
@@ -40,8 +40,8 @@ from custom_components.spook.xray_links.link import (
     Links,
     Unnamed,
 )
-from custom_components.spook.xray_links.unifi import UnifiLinks
-from tests.xray_unifi import (
+from custom_components.spook.xray.links.unifi import UnifiLinks
+from tests.xray.links.xray_unifi import (
     GARDEN_AP,
     GATEWAY,
     HALLWAY_AP,

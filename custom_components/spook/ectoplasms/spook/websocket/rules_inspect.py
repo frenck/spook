@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.websocket import AbstractSpookWebSocketCommand
 from ..rules import ERR_NOT_RUNNING, ERR_UNKNOWN_RULE, async_set_up_rules
 
 if TYPE_CHECKING:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import DOMAIN
+from ..const import DOMAIN
 
 
 def area_not_found(area_id: str) -> HomeAssistantError:

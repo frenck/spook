@@ -9,7 +9,7 @@ import probatio
 from homeassistant.helpers.llm import ToolResult
 
 from ....assist.assistant_setup import async_check_assistant_setup
-from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

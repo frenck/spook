@@ -9,7 +9,7 @@ import probatio
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
 from ..nodes import (
     MATTER_DOMAIN,
     Budget,

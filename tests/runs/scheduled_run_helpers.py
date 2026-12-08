@@ -15,7 +15,7 @@ from custom_components.spook.ectoplasms.script.services import (
     run_at,
     run_in,
 )
-from custom_components.spook.scheduled_runs import (
+from custom_components.spook.runs.scheduled_runs import (
     DATA_SCHEDULED_RUNS,
     STORAGE_KEY,
     STORAGE_VERSION,
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import Event, HomeAssistant
 
-    from custom_components.spook.scheduled_runs import ScheduledRuns
+    from custom_components.spook.runs.scheduled_runs import ScheduledRuns
 
 DRYER = "script.dryer_reminder"
 WARM_UP = "script.warm_up"

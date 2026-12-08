@@ -2,7 +2,7 @@
 
 A real recorder with a real database, statistics put in the way the sensor
 integration compiles them: an hour at a time, and five minutes at a time
-for the hour going on. The home is `tests.xray_energy_home`, at 13:20.
+for the hour going on. The home is `tests.xray.xray_energy_home`, at 13:20.
 """
 
 # pylint: disable=wrong-import-order,redefined-outer-name
@@ -29,11 +29,11 @@ from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook import xray_energy
-from custom_components.spook.xray_energy import (
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray import energy as xray_energy
+from custom_components.spook.xray.energy import (
     DATA_XRAY_ENERGY,
     EnergySource,
     async_energy_today,
@@ -42,7 +42,7 @@ from custom_components.spook.xray_energy import (
     today_answer,
     today_asks,
 )
-from tests.xray_energy_home import (
+from tests.xray.xray_energy_home import (
     NOT_ON_THE_DASHBOARD,
     PREFERENCES,
     async_set_energy_settings,
@@ -963,7 +963,7 @@ async def test_the_recorder_busy_migrating(
     async_set_up_home(hass)
     await async_set_energy_settings(hass)
     monkeypatch.setattr(
-        "custom_components.spook.xray_energy.recorder_can_answer", lambda _hass: False
+        "custom_components.spook.xray.energy.recorder_can_answer", lambda _hass: False
     )
 
     energy = await async_get_xray_energy(hass).async_map()

@@ -17,8 +17,8 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....helper_collections import async_get_storage_collection
 from ....services import AbstractSpookEntityComponentService
+from ....ui_helpers.managing import async_get_storage_collection
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

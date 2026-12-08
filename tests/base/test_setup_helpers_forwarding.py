@@ -12,7 +12,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components import spook
-from custom_components.spook import setup_helpers
+from custom_components.spook.base import setup_helpers
 from custom_components.spook.const import DOMAIN, PLATFORMS
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform

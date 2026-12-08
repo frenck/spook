@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.target import TargetEntityChangeTracker, TargetSelection
 from homeassistant.helpers.trigger import Trigger
 
-from ....target_watching import watchable_target
+from ....controls.target_watching import watchable_target
 
 if TYPE_CHECKING:
     from collections.abc import Callable

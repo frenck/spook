@@ -31,7 +31,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components import spook
-from custom_components.spook.sidebar_shortcuts import (
+from custom_components.spook.frontend.sidebar_shortcuts import (
     COMPONENT_NAME,
     DATA_SIDEBAR_SHORTCUTS,
     STORAGE_KEY,

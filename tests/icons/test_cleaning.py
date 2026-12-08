@@ -14,8 +14,8 @@ import json
 from pathlib import Path
 import sys
 
-from custom_components.spook import icon_cleaning
-from custom_components.spook.icon_cleaning import (
+from custom_components.spook.icons import cleaning as icon_cleaning
+from custom_components.spook.icons.cleaning import (
     MAX_ELEMENTS,
     MAX_SHAPES,
     MAX_UPLOAD_SIZE,
@@ -25,11 +25,11 @@ from custom_components.spook.icon_cleaning import (
     icon_file_content,
     suggested_name,
 )
-from custom_components.spook.local_icons import parse_icon
+from custom_components.spook.icons.local_icons import parse_icon
 import pathops
 import pytest
 
-CORPUS = Path(__file__).parent / "fixtures" / "icon_cleaning"
+CORPUS = Path(__file__).parents[1] / "fixtures" / "icon_cleaning"
 EXPECTED = json.loads((CORPUS / "expected.json").read_text())
 
 _SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{}</svg>'

@@ -25,9 +25,9 @@ from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook.browser_tab import ICON_UPLOAD_URL
+from custom_components.spook.frontend.browser_tab import ICON_UPLOAD_URL
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
     STORAGE_KEY,
@@ -895,7 +895,7 @@ async def test_removing_a_spook_says_which_icons_it_could_not_delete(
     assert STORAGE_KEY in hass_storage
 
     with patch(
-        "custom_components.spook.browser_tab.async_setup_component",
+        "custom_components.spook.frontend.browser_tab.async_setup_component",
         return_value=False,
     ):
         assert await hass.config_entries.async_remove(entry.entry_id)

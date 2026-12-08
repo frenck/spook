@@ -35,7 +35,7 @@ from homeassistant.exceptions import TemplateError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.template import Template
 
-from ..trace_errors import safe_error_message
+from ..runs.trace_errors import safe_error_message
 from .calls import async_walk_call
 from .conditions import async_check_conditions
 from .plain import plain

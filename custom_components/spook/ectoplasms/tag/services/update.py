@@ -8,8 +8,8 @@ from homeassistant.components.tag import DOMAIN
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers import entity_registry as er
 
-from ....errors import entity_not_found
-from ....helper_collections import AbstractSpookUpdateHelperService
+from ....base.errors import entity_not_found
+from ....ui_helpers.managing import AbstractSpookUpdateHelperService
 from ..fields import DESCRIPTION, TAG_FIELDS
 
 if TYPE_CHECKING:

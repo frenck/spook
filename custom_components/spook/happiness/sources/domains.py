@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 
-from ...helper_sources import async_group_members
+from ...ui_helpers.sources import async_group_members
 from ..readings import CheckState, Reading
 
 if TYPE_CHECKING:

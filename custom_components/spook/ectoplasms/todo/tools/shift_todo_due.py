@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.todo import DOMAIN, TodoItemStatus
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 from ..tooling import (
     ENTITY_ID_PARAMETER,
     ITEMS_PARAMETER_DESCRIPTION,

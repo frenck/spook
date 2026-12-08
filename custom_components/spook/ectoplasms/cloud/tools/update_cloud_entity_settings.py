@@ -12,7 +12,9 @@ from homeassistant.components.homeassistant.exposed_entities import (
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....assist.tools import exposed_entities
-from ....cloud_tools import (
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....llm_tools.cloud import (
     CLOUD_DOMAIN,
     DISABLE_2FA,
     GOOGLE,
@@ -21,8 +23,6 @@ from ....cloud_tools import (
     entity_row,
     signed_in_cloud,
 )
-from ....dashboard_tools import fingerprint
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

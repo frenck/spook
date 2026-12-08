@@ -12,17 +12,17 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
-from ....device_availability import async_get_device_availability
-from ....exclusions import async_get_exclusions, async_label_id
-from ....settings import async_get_settings
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.settings import async_get_settings
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....issues.exclusions import async_get_exclusions, async_label_id
+from ....xray.device_availability import async_get_device_availability
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
-    from ....device_availability import DeviceAvailability
+    from ....xray.device_availability import DeviceAvailability
 
 
 @callback

@@ -48,9 +48,9 @@ from homeassistant.setup import async_setup_component
 
 import custom_components
 from custom_components import spook
-from custom_components.spook.automation_runs import async_get_automation_runs
+from custom_components.spook.runs.automation_runs import async_get_automation_runs
 from custom_components.spook.const import DOMAIN, LLM_API_ID
-from custom_components.spook.device_availability import DATA_DEVICE_AVAILABILITY
+from custom_components.spook.xray.device_availability import DATA_DEVICE_AVAILABILITY
 from custom_components.spook.ectoplasms.light.fading import DATA_LIGHT_FADES
 from custom_components.spook.ectoplasms.script.services import (
     cancel_scheduled_run,
@@ -61,12 +61,12 @@ from custom_components.spook.ectoplasms.script.services import (
 from custom_components.spook.ectoplasms.media_player.fading import (
     DATA_VOLUME_FADES,
 )
-from custom_components.spook.dismissals import (
+from custom_components.spook.issues.dismissals import (
     DATA_DISMISSALS,
     STORAGE_KEY as DISMISSALS_KEY,
     async_get_dismissals,
 )
-from custom_components.spook.entity_renames import (
+from custom_components.spook.references.entity_renames import (
     DATA_ENTITY_RENAMES,
     STORAGE_KEY as RENAMES_KEY,
     async_get_entity_renames,
@@ -74,20 +74,20 @@ from custom_components.spook.entity_renames import (
 from custom_components.spook.happiness.gathering import DATA_HAPPINESS
 from custom_components.spook.happiness.lasts import STORAGE_KEY as LASTS_KEY
 from custom_components.spook.repairs import RepairSetupState
-from custom_components.spook.run_history import async_get_run_history
-from custom_components.spook.scheduled_runs import (
+from custom_components.spook.runs.history import async_get_run_history
+from custom_components.spook.runs.scheduled_runs import (
     STORAGE_KEY as SCHEDULED_RUNS_KEY,
     async_get_scheduled_runs,
 )
-from custom_components.spook.timed_states import (
+from custom_components.spook.controls.timed_states import (
     DATA_TIMED_STATES,
     STORAGE_KEY as TIMED_STATES_KEY,
 )
-from custom_components.spook.xray_unreachable import (
+from custom_components.spook.xray.unreachable import (
     DATA_XRAY_UNREACHABLE,
     STORAGE_KEY as XRAY_UNREACHABLE_KEY,
 )
-from custom_components.spook.integration_linking import (
+from custom_components.spook.base.integration_linking import (
     link_sub_integrations,
     unlink_sub_integrations,
 )

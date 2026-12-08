@@ -23,8 +23,14 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....thing_tools import ThingNotFoundError, async_find_thing
+from ....house.things import ThingNotFoundError, async_find_thing
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -18,12 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .icon_cleaning import (
-    MAX_UPLOAD_SIZE,
-    CleanedIcon,
-    IconCleaningError,
-    clean_icon,
-)
+from .cleaning import MAX_UPLOAD_SIZE, CleanedIcon, IconCleaningError, clean_icon
 from .local_icon_writing import (
     NOT_FOUND,
     LocalIconWriteError,

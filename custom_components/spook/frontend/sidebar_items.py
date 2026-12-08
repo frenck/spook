@@ -19,7 +19,7 @@ import voluptuous as vol
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 
-from .core_compat import (
+from ..base.core_compat import (
     async_get_panel_changes,
     async_get_panels,
     async_set_panel_changes,

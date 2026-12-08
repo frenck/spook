@@ -40,9 +40,10 @@ from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm_tools, repairs as spook_repairs
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook import repairs as spook_repairs
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.custom_integration_usage import (
+from custom_components.spook.references.custom_integration_usage import (
     SPOOK_FOLDER,
     FolderRemoval,
     remove_custom_integration_folder,
@@ -56,7 +57,7 @@ from custom_components.spook.happiness.lasts import (
     async_load_lasts,
 )
 from custom_components.spook.repairs import CouldNotLook
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS,
     async_get_settings,
 )

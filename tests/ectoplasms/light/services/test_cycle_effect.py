@@ -22,7 +22,7 @@ from homeassistant.const import STATE_OFF, Platform
 import pytest
 import voluptuous as vol
 
-from tests.cycling_helpers import Kind, async_set_up, async_step
+from tests.controls.cycling_helpers import Kind, async_set_up, async_step
 
 from .conftest import async_set_up_group
 

@@ -11,14 +11,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .finding import FITS, HouseLook, async_catalogue, ranked
 from .house_ideas import async_energy_names, async_ideas, match_idea
-from .idea_catalogue import FITS, HouseLook, async_catalogue, ranked
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from .finding import CatalogueIdea, CatalogueMatch, Fit
     from .house_ideas import Match
-    from .idea_catalogue import CatalogueIdea, CatalogueMatch, Fit
 
 
 @dataclass(slots=True)

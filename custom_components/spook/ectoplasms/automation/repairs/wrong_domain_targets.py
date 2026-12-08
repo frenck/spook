@@ -12,13 +12,13 @@ from homeassistant.const import (
     EVENT_SERVICE_REMOVED,
 )
 
-from ....action_extraction import (
+from ....references.action_extraction import (
     EntityActionDomains,
     async_get_entity_action_domains,
     extract_wrong_domain_targets_from_config,
     format_wrong_domain_targets,
 )
-from ....reference_extraction import config_to_judge
+from ....references.extraction import config_to_judge
 from . import AbstractSpookAutomationReferencesRepair
 
 if TYPE_CHECKING:

@@ -11,22 +11,22 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
-from custom_components.spook import icon_checking
+from custom_components.spook.icons import checking as icon_checking
 from custom_components.spook.ectoplasms.spook.tools import update_my_icon
 from custom_components.spook.ectoplasms.spook.websocket import (
     local_icons_delete,
     local_icons_list,
     local_icons_update,
 )
-from custom_components.spook.icon_usage import DATA_ICON_USAGE
-from custom_components.spook.local_icon_writing import (
+from custom_components.spook.icons.usage import DATA_ICON_USAGE
+from custom_components.spook.icons.local_icon_writing import (
     LocalIconChange,
     LocalIconWriteError,
     async_change_local_icon,
     async_delete_local_icon,
     with_words,
 )
-from custom_components.spook.local_icons import (
+from custom_components.spook.icons.local_icons import (
     MAX_FILE_SIZE,
     async_get_local_icons,
     async_setup_local_icons,
@@ -34,7 +34,7 @@ from custom_components.spook.local_icons import (
     tidy_keywords,
 )
 import pytest
-from tests.icon_helpers import install_frontend
+from tests.icons.icon_helpers import install_frontend
 
 from homeassistant.core import CoreState
 from homeassistant.exceptions import HomeAssistantError

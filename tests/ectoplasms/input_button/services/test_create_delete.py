@@ -16,7 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.input_button.services import create, delete
-from custom_components.spook.helper_collections import async_get_storage_collection
+from custom_components.spook.ui_helpers.managing import async_get_storage_collection
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

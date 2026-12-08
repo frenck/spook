@@ -26,14 +26,14 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from . import static_files
-from .const import DOMAIN, LOGGER
-from .settings import (
+from ..base.settings import (
     PANEL_IN_SIDEBAR,
     SIGNAL_SETTINGS_CHANGED,
     XRAY_IN_SIDEBAR,
     async_get_settings,
 )
+from ..const import DOMAIN, LOGGER
+from . import static_files
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant

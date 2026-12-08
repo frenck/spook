@@ -19,7 +19,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.dismissals import (
+from custom_components.spook.issues.dismissals import (
     DATA_DISMISSALS,
     Dismissals,
     STORAGE_KEY,

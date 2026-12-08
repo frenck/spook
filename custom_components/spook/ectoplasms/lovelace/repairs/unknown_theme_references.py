@@ -13,9 +13,9 @@ from homeassistant.const import (
 )
 from homeassistant.core import callback
 
-from ....configuration_cache import reading_dashboard
+from ....base.configuration_cache import reading_dashboard
 from ....const import LOGGER
-from ....dashboard_extraction import extract_themes_from_dashboard_view
+from ....dashboards.extraction import extract_themes_from_dashboard_view
 from ....repairs import AbstractSpookRepair, CouldNotLook
 from ..dashboards import async_dashboard_configs, has_views_shown
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .const import DOMAIN, LOGGER, SPOOK_ROOT
+from ..const import DOMAIN, LOGGER, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

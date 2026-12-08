@@ -10,17 +10,17 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.config_entries import SOURCE_SYSTEM
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....config_entry_tools import (
+from ....const import DOMAIN as SPOOK_DOMAIN
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.config_entries import (
     ENTRY_ID_FIELD,
     async_set_disabled,
     find_entry,
     ignored_refusal,
     unknown_entry,
 )
-from ....const import DOMAIN as SPOOK_DOMAIN
-from ....helper_writing import writing
-from ....llm_tools import AbstractSpookTool, error
-from ....registry_removing import (
+from ....ui_helpers.writing import writing
+from ....usage.registry_removing import (
     CONFIRM_FIELDS,
     async_entry_disabling,
     entry_row,

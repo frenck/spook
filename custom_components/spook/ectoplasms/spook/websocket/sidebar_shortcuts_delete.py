@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....sidebar_shortcuts import (
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....frontend.sidebar_shortcuts import (
     SidebarShortcutError,
     async_describe_sidebar_shortcuts,
     async_get_sidebar_shortcuts,
 )
-from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

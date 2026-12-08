@@ -16,8 +16,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
-from .configuration_cache import per_configuration
-from .template_reading import is_template_string
+from ..base.configuration_cache import per_configuration
+from ..templates.reading import is_template_string
 
 if TYPE_CHECKING:
     from collections.abc import Callable

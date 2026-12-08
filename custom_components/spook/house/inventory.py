@@ -22,7 +22,7 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
-from .core_compat import (
+from ..base.core_compat import (
     async_get_child_devices,
     async_get_device_entries,
     async_is_child_device,

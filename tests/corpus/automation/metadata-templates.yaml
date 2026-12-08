@@ -1,4 +1,4 @@
-source: custom_components/spook/reference_extraction.py (_without_never_rendered, #1880)
+source: custom_components/spook/references/extraction.py (_without_never_rendered, #1880)
 note: >-
   A template in the description of an automation and in the alias of a step.
   Home Assistant never renders either, so the entity named only there cannot

@@ -22,7 +22,7 @@ import pytest
 from custom_components.spook.ectoplasms.frontend.services.update_panel import (
     SpookService,
 )
-from custom_components.spook.sidebar_shortcuts import COMPONENT_NAME
+from custom_components.spook.frontend.sidebar_shortcuts import COMPONENT_NAME
 from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
 
 if TYPE_CHECKING:

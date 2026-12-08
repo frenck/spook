@@ -30,9 +30,11 @@ from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml
 
-from custom_components.spook import config_views, config_writing, llm_tools
+from custom_components.spook.writing import config_views
+from custom_components.spook.writing import config_writing
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.lint_rules import RULES_BY_ID
+from custom_components.spook.writing.lint_rules import RULES_BY_ID
 import pytest
 from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
 

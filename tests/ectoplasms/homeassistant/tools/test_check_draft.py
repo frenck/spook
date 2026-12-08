@@ -2,7 +2,7 @@
 
 Every rule is pinned twice: a draft it has to find, and the same draft
 written the way Home Assistant reads it today, which it has to leave alone.
-The reference half is tested in `tests/test_llm.py`.
+The reference half is tested in `tests/llm_tools/test_base.py`.
 """
 
 # pylint: disable=wrong-import-order,redefined-outer-name
@@ -17,11 +17,11 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.core import SupportsResponse
 from homeassistant.loader import async_get_integration
 
-from custom_components.spook import lint_rules
-from custom_components.spook.configuration_cache import read_once
+from custom_components.spook.writing import lint_rules
+from custom_components.spook.base.configuration_cache import read_once
 from custom_components.spook.dry_run.verdicts import every_run, not_safe_to_repeat
-from custom_components.spook.lint_rules import RULES, RULES_BY_ID, Family
-from custom_components.spook.template_reading import templates_in_configuration
+from custom_components.spook.writing.lint_rules import RULES, RULES_BY_ID, Family
+from custom_components.spook.templates.reading import templates_in_configuration
 import pytest
 
 if TYPE_CHECKING:

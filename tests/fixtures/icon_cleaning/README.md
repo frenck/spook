@@ -1,7 +1,7 @@
 # SVG files the icon cleaner is tested on
 
-Real files, as people bring them, for `custom_components/spook/icon_cleaning.py`.
-`tests/test_icon_cleaning.py` cleans every one and checks it against
+Real files, as people bring them, for `custom_components/spook/icons/cleaning.py`.
+`tests/icons/test_cleaning.py` cleans every one and checks it against
 `expected.json`: what was changed or guessed, or why it was refused. Whatever
 the cleaner writes, `parse_icon` has to read back.
 

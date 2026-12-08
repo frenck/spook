@@ -33,7 +33,7 @@ from homeassistant.helpers.json import json_bytes
 from homeassistant.setup import async_setup_component
 from zwave_js_server.event import Event
 
-from custom_components.spook.xray import (
+from custom_components.spook.xray.model import (
     KIND_HUB,
     async_area,
     async_focus,
@@ -42,26 +42,26 @@ from custom_components.spook.xray import (
     async_read_model,
     between,
 )
-from custom_components.spook.configuration_cache import forget_dashboards
+from custom_components.spook.base.configuration_cache import forget_dashboards
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
-from custom_components.spook.usage_finding import async_sources
-from custom_components.spook.xray_problems import async_problems
-from custom_components.spook.xray_usage import (
+from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.usage.finding import async_sources
+from custom_components.spook.xray.problems import async_problems
+from custom_components.spook.xray.usage import (
     XrayUsage,
     async_impact,
     async_usage_counts,
 )
-from custom_components.spook.xray_connections import answer
-from custom_components.spook.xray_connections.reading import read as read_connections
-from custom_components.spook.xray_links import XrayLinks
-from custom_components.spook.xray_links.behind import links_answer
-from custom_components.spook.xray_links.link import route_known, route_of
-from tests.xray_bluetooth import Bluetooth
-from tests.xray_matter import Matter
-from tests.xray_zigbee import COORDINATOR, Zigbee
-from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
-from tests.zwave_network import (  # noqa: F401 # pylint: disable=unused-import
+from custom_components.spook.xray.connections import answer
+from custom_components.spook.xray.connections.reading import read as read_connections
+from custom_components.spook.xray.links import XrayLinks
+from custom_components.spook.xray.links.behind import links_answer
+from custom_components.spook.xray.links.link import route_known, route_of
+from tests.xray.links.xray_bluetooth import Bluetooth
+from tests.xray.links.xray_matter import Matter
+from tests.xray.links.xray_zigbee import COORDINATOR, Zigbee
+from tests.xray.links.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
+from tests.xray.links.zwave_network import (  # noqa: F401 # pylint: disable=unused-import
     HOME_ID,
     QUIET_STATISTICS,
     make_network,

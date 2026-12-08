@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.todo import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool
 from .. import STATUSES
 from ..tooling import (
     ENTITY_ID_PARAMETER,

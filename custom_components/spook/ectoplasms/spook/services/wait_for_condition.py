@@ -12,12 +12,12 @@ from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
-from ....condition_watching import (
+from ....const import DOMAIN
+from ....controls.condition_watching import (
     async_condition_watcher,
     async_validate_condition,
     iter_templates,
 )
-from ....const import DOMAIN
 from ....services import AbstractSpookService
 
 if TYPE_CHECKING:

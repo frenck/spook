@@ -15,7 +15,8 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from custom_components.spook import energy_planning, energy_tools
+from custom_components.spook.energy_dashboard import planning as energy_planning
+from custom_components.spook.energy_dashboard import tools as energy_tools
 
 from custom_components.spook.ectoplasms.energy.tools.energy_setup import MAX_SENSORS
 import probatio

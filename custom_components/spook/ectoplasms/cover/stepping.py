@@ -14,8 +14,8 @@ from homeassistant.components.cover import (
     CoverEntityFeature,
 )
 
+from ...controls.setpoints import CONF_STEP, moved_setpoint, whole_percent
 from ...services import AbstractSpookEntityComponentService
-from ...setpoints import CONF_STEP, moved_setpoint, whole_percent
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

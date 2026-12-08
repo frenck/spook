@@ -17,9 +17,9 @@ from homeassistant.core import SupportsResponse
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import migration_checking
-from custom_components.spook.lint_rules import RULES, Family
-from custom_components.spook.migration_checking import (
+from custom_components.spook.writing import migration_checking
+from custom_components.spook.writing.lint_rules import RULES, Family
+from custom_components.spook.writing.migration_checking import (
     WITHOUT_ADVICE,
     Saved,
     async_migration_check,

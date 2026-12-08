@@ -22,8 +22,8 @@ from urllib.parse import urlsplit
 
 from homeassistant.helpers.device_registry import format_mac
 
-from .const import LOGGER
-from .house_diagnostics import text_without_secrets, without_secrets
+from ..const import LOGGER
+from .integration_diagnostics import text_without_secrets, without_secrets
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

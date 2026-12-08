@@ -9,7 +9,7 @@ held to `right` row by row in `test_template_reading_side_by_side.py`.
 Read the wrong ones with:
 
     pytest -q -p no:cacheprovider --no-cov \
-        tests/test_template_construct_matrix.py -k summary -s
+        tests/references/test_extraction_template_construct_matrix.py -k summary -s
 """
 
 from __future__ import annotations
@@ -18,11 +18,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from custom_components.spook.action_extraction import async_unknown_entity_ids
-from custom_components.spook.entity_filtering import async_get_all_services
-from custom_components.spook.reference_extraction import names_given_to_templates
-from custom_components.spook.template_reading import templates_in_configuration
-from tests.template_construct_matrix import (
+from custom_components.spook.references.action_extraction import (
+    async_unknown_entity_ids,
+)
+from custom_components.spook.references.entity_filtering import async_get_all_services
+from custom_components.spook.references.extraction import names_given_to_templates
+from custom_components.spook.templates.reading import templates_in_configuration
+from tests.templates.template_construct_matrix import (
     CONSTRUCTS,
     Construct,
     Family,

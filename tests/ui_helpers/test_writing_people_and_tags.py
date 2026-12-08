@@ -25,7 +25,7 @@ from custom_components.spook.ectoplasms.tag.services import (
     create as create_tag,
     update as update_tag,
 )
-from custom_components.spook.helper_collections import async_get_storage_collection
+from custom_components.spook.ui_helpers.managing import async_get_storage_collection
 from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
 
 if TYPE_CHECKING:

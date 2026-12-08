@@ -12,7 +12,10 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.trigger import Trigger
 
-from ....condition_watching import async_condition_watcher, async_validate_condition
+from ....controls.condition_watching import (
+    async_condition_watcher,
+    async_validate_condition,
+)
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta

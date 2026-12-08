@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.frontend import DATA_PANELS
 
-from custom_components.spook.dashboard_tools import fingerprint
-from custom_components.spook.dashboard_writing import dashboards_collection
+from custom_components.spook.dashboards.tools import fingerprint
+from custom_components.spook.dashboards.writing import dashboards_collection
 from custom_components.spook.ectoplasms.lovelace.tools import delete_dashboard
 import pytest
 

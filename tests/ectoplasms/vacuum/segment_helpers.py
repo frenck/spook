@@ -12,7 +12,7 @@ from homeassistant.components.vacuum import (
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from custom_components.spook.ectoplasms.vacuum.services import get_segments
-from tests.entity_settings_helpers import async_set_up_entities
+from tests.controls.entity_settings_helpers import async_set_up_entities
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

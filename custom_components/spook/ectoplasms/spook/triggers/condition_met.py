@@ -9,7 +9,10 @@ import voluptuous as vol
 from homeassistant.const import CONF_CONDITION, CONF_OPTIONS
 from homeassistant.helpers.trigger import Trigger
 
-from ....condition_watching import async_condition_watcher, async_validate_condition
+from ....controls.condition_watching import (
+    async_condition_watcher,
+    async_validate_condition,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant

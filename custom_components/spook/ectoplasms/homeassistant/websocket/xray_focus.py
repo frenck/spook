@@ -9,10 +9,10 @@ import voluptuous as vol
 from homeassistant.components.websocket_api import ERR_INVALID_FORMAT, ERR_NOT_FOUND
 from homeassistant.helpers import device_registry as dr
 
-from ....websocket import AbstractSpookWebSocketCommand
-from ....xray import async_focus, async_focus_rows, async_get_xray, one_thing
-from ....xray_links import READERS, async_get_links
-from ....xray_links.link import links_of, route_known, route_of, tried_route_of
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....xray.links import READERS, async_get_links
+from ....xray.links.link import links_of, route_known, route_of, tried_route_of
+from ....xray.model import async_focus, async_focus_rows, async_get_xray, one_thing
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
-    from ....xray import Model
-    from ....xray_links.link import Link, Signal, Source
+    from ....xray.links.link import Link, Signal, Source
+    from ....xray.model import Model
 
 
 # A command does one thing, so it has one method to show.

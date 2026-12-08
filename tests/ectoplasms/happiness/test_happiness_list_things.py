@@ -14,7 +14,7 @@ from homeassistant.components import websocket_api
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import WebSocketGenerator

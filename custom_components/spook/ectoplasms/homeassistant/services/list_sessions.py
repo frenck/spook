@@ -13,7 +13,7 @@ from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookAdminService
-from ....sessions import async_describe_users
+from ....system.sessions import async_describe_users
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall, ServiceResponse

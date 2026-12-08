@@ -10,7 +10,8 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....app_tools import (
+from ....llm_tools.base import error
+from ....system.apps import (
     MASK,
     AbstractSpookAppTool,
     async_resolve_installed_app,
@@ -22,7 +23,6 @@ from ....app_tools import (
     supervisor_failure,
     supervisor_message,
 )
-from ....llm_tools import error
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

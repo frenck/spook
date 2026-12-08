@@ -16,7 +16,7 @@ from homeassistant.const import (
 from homeassistant.core import Event, State, callback
 
 from custom_components.spook.repairs import AbstractSpookRepair
-from custom_components.spook.state_change_wakes import (
+from custom_components.spook.issues.state_change_wakes import (
     async_listen_automation_turned_on_or_off,
     async_listen_entity_added_or_removed,
 )

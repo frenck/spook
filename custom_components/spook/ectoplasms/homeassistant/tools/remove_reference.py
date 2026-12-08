@@ -10,16 +10,16 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.core import valid_entity_id
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....helper_writing import caller
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
-from ....reference_fixing import (
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
+from ....ui_helpers.writing import caller
+from ....usage.reference_fixing import (
     NOT_THE_LIST_SHOWN,
     confirm_token,
     more_than_listed,
     places_data,
     to_change,
 )
-from ....reference_removing import (
+from ....usage.reference_removing import (
     NoProofError,
     async_check_removed,
     async_remove_reference,

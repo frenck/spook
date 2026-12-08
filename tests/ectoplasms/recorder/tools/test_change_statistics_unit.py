@@ -8,8 +8,10 @@ from unittest.mock import patch
 
 from homeassistant.helpers.recorder import get_instance
 
-from custom_components.spook.house_recorder import async_statistics_held
-from custom_components.spook.statistics_fixing import NOT_WHAT_WAS_SHOWN
+from custom_components.spook.recorder_database.database import async_statistics_held
+from custom_components.spook.recorder_database.statistics_fixing import (
+    NOT_WHAT_WAS_SHOWN,
+)
 import pytest
 from tests.ectoplasms.recorder.tools.conftest import HOURS, async_add_statistics
 

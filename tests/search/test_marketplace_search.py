@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.spook.marketplace_search import (
+from custom_components.spook.search.marketplace_search import (
     DESCRIPTION_LIMIT,
     Candidate,
     search,
     short_description,
 )
-from custom_components.spook.word_matching import has_words, words
+from custom_components.spook.search.word_matching import has_words, words
 
 
 # pylint: disable-next=too-many-arguments

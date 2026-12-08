@@ -7,8 +7,11 @@ from typing import TYPE_CHECKING
 from homeassistant.components import script
 from homeassistant.helpers import device_registry as dr
 
-from ....device_references import device_ids_named_in
-from ....entity_filtering import async_filter_known_device_ids, async_get_all_device_ids
+from ....references.devices import device_ids_named_in
+from ....references.entity_filtering import (
+    async_filter_known_device_ids,
+    async_get_all_device_ids,
+)
 from ....repairs import (
     AbstractSpookEntityComponentUnknownReferencesRepair,
     DeviceReferencesRepairMixin,

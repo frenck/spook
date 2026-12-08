@@ -52,12 +52,12 @@ from homeassistant.loader import (
     async_get_loaded_integration,
 )
 
-from .const import DOMAIN
-from .core_compat import async_get_child_devices_for_parent
-from .dashboard_tools import fingerprint
-from .helper_writing import async_used_by
-from .llm_tools import DEFAULT_LIMIT, MAX_LIMIT
-from .usage_finding import (
+from ..base.core_compat import async_get_child_devices_for_parent
+from ..const import DOMAIN
+from ..dashboards.tools import fingerprint
+from ..llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT
+from ..ui_helpers.writing import async_used_by
+from .finding import (
     DEVICE_USAGES_NOT_READ,
     async_find_device_usages,
     dashboards_not_read,

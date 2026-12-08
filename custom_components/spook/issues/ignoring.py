@@ -19,11 +19,11 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LOGGER
-from .core_compat import async_is_issue_hidden
+from ..base.core_compat import async_is_issue_hidden
+from ..const import DOMAIN, LOGGER
+from ..controls.timed_states import read_stored_time
+from ..repairs import is_issue_about
 from .dismissals import async_dismissals_loaded, async_get_dismissals
-from .repairs import is_issue_about
-from .timed_states import read_stored_time
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta

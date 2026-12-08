@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.llm import ToolResult
 
+from ..llm_tools.base import error
 from .flow_walking import FlowFinished, FlowStopped, StopReason, async_walk, offered
-from .llm_tools import error
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

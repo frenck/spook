@@ -18,8 +18,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.trigger import Trigger
 from homeassistant.util import dt as dt_util
 
-from ....people_tools import person_of_user
-from ....sessions import is_session, last_use
+from ....llm_tools.people import person_of_user
+from ....system.sessions import is_session, last_use
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import RefreshToken, User

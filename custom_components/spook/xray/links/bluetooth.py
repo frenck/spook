@@ -64,7 +64,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from ..core_compat import async_get_device_entries
+from ...base.core_compat import async_get_device_entries
 from .link import (
     KNOWN_HEARING,
     MEDIUM,

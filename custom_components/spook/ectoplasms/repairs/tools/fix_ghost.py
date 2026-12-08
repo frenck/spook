@@ -10,14 +10,14 @@ from homeassistant.components.repairs import DOMAIN
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....issue_tools import (
+from ....issues.tools import (
     FixFlowUnavailableError,
     IssueStrings,
     async_fix_flow,
     async_ghost,
     unknown_ghost,
 )
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

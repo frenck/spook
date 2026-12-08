@@ -18,8 +18,8 @@ from typing import TYPE_CHECKING
 import pytest
 import yaml
 
-from custom_components.spook.house_ideas import load_ideas
-from custom_components.spook.idea_catalogue import (
+from custom_components.spook.ideas.house_ideas import load_ideas
+from custom_components.spook.ideas.finding import (
     CATALOGUE_PATH,
     CATEGORIES,
     DRAFTED_FILE,
@@ -31,7 +31,7 @@ from custom_components.spook.idea_catalogue import (
 if TYPE_CHECKING:
     from types import ModuleType
 
-ROOT = Path(__file__).parents[1]
+ROOT = Path(__file__).parents[2]
 REFERENCES = ROOT / "plugins" / "spook" / "skills" / "spook" / "references"
 
 # The em dash and the en dash, by their code points.

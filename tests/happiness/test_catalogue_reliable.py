@@ -35,7 +35,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.core_compat import async_is_issue_hidden
+from custom_components.spook.base.core_compat import async_is_issue_hidden
 from custom_components.spook.happiness.catalogue import CHECKS_BY_KEY, Lens
 from custom_components.spook.happiness.gathering import async_setup_happiness
 from custom_components.spook.happiness.lasts import (
@@ -56,7 +56,7 @@ from custom_components.spook.happiness.sources.integration_issues import (
     async_read_integration_issues,
 )
 from custom_components.spook.happiness.sources.issues import async_read_issues
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     FAILED_INTEGRATIONS_AFTER_MINUTES,
     HAPPINESS_COUNTS_AFTER_HOURS,
     async_get_settings,
@@ -69,7 +69,7 @@ from .happiness_helpers import (
     restart_the_issue_registry,
 )
 
-from .flaky_integration import mock_flaky_integration
+from ..flaky_integration import mock_flaky_integration
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

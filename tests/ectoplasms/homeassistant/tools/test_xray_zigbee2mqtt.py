@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_links import async_setup_xray_links
-from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.links import async_setup_xray_links
+from tests.xray.links.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

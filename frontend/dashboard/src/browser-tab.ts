@@ -17,7 +17,7 @@
  * any write it hears is the frontend's, even one that reads the same.
  *
  * The installed app, its name and its icon in the manifest, is the
- * integration's half (`custom_components/spook/browser_tab.py`).
+ * integration's half (`custom_components/spook/frontend/browser_tab.py`).
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { imageUrl } from "@spook/shared/image-upload";

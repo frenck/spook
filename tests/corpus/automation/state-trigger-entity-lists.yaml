@@ -1,4 +1,4 @@
-source: tests/test_attribute_references.py::test_every_entity_of_a_list_is_a_pair (#1880)
+source: tests/references/test_extraction_attributes.py::test_every_entity_of_a_list_is_a_pair (#1880)
 note: >-
   A state trigger watching a list of entities, and one watching a comma
   separated string. Every entity counts, with its attribute and state each.

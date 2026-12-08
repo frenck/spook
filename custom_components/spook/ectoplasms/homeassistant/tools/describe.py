@@ -9,16 +9,14 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....issue_tools import IssueStrings
-from ....llm_tools import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....note_tools import (
+from ....house.note_tools import (
     async_note_row,
     async_user_names,
     note_target_of_thing,
     notes_on_target,
 )
-from ....notes import async_get_notes
-from ....thing_tools import (
+from ....house.notes import async_get_notes
+from ....house.things import (
     THING_KINDS,
     ThingNotFoundError,
     async_describe_area,
@@ -29,7 +27,9 @@ from ....thing_tools import (
     async_find_thing,
     async_issues_about,
 )
-from ....usage_finding import (
+from ....issues.tools import IssueStrings
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....usage.finding import (
     DEVICE_USAGES_NOT_READ,
     async_find_device_usages,
     async_find_usages,
@@ -41,8 +41,8 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....thing_tools import Thing
-    from ....usage_finding import Usage
+    from ....house.things import Thing
+    from ....usage.finding import Usage
 
 # Below the shared default on purpose: one answer holds up to seven lists,
 # each cut at this limit, where a listing tool has one. The tools that list

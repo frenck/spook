@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from custom_components.spook.dashboard_tools import fingerprint
+from custom_components.spook.dashboards.tools import fingerprint
 import pytest
 
 from tests.tool_helpers import async_call_tool

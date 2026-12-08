@@ -16,8 +16,8 @@ from homeassistant.setup import async_setup_component
 
 from custom_components import spook
 from custom_components.spook.const import DOMAIN
-from custom_components.spook import websocket
-from custom_components.spook.websocket import (
+from custom_components.spook.base import websocket
+from custom_components.spook.base.websocket import (
     DATA_WEBSOCKET_COMMANDS,
     ERR_NOT_LOADED,
     AbstractSpookWebSocketCommand,
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
 MANIFEST = json.loads(
     (
-        Path(__file__).parents[1] / "custom_components" / DOMAIN / "manifest.json"
+        Path(__file__).parents[2] / "custom_components" / DOMAIN / "manifest.json"
     ).read_text()
 )
 

@@ -1,4 +1,4 @@
-source: tests/test_attribute_references.py::test_payloads_named_like_metadata_are_still_read (#1880)
+source: tests/references/test_extraction_attributes.py::test_payloads_named_like_metadata_are_still_read (#1880)
 note: >-
   `description` and `alias` are metadata at the top and on a step, and never
   rendered. In action data `description` is a calendar event's text, which

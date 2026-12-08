@@ -11,7 +11,7 @@ import pytest
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_setup_all_entity_ids_cache_invalidation,
 )
 from custom_components.spook.ectoplasms.homeassistant.repairs.min_max_unknown_sources import (

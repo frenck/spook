@@ -12,8 +12,8 @@ from homeassistant.helpers import (
     device_registry as dr,
 )
 
-from ....core_compat import async_update_any_device
-from ....errors import device_not_found
+from ....base.core_compat import async_update_any_device
+from ....base.errors import device_not_found
 from ....services import AbstractSpookAdminService
 from ..labels import async_check_labels_exist
 

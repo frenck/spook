@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from homeassistant.components import automation
 from homeassistant.const import EVENT_COMPONENT_LOADED
 
-from ....unknown_template_variables import unknown_template_variables
+from ....templates.unknown_variables import unknown_template_variables
 from . import AbstractSpookAutomationReferencesRepair
 
 if TYPE_CHECKING:

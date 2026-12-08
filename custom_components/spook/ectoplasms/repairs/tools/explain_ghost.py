@@ -12,12 +12,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
-from ....entity_suggestions import (
-    async_explain_warmed_unknown_entity,
-    async_warm_rename_suggestions,
-)
-from ....exclusions import async_get_issue_owners
-from ....issue_tools import (
+from ....issues.exclusions import async_get_issue_owners
+from ....issues.tools import (
     FixFlowUnavailableError,
     IssueStrings,
     async_fix_flow,
@@ -25,7 +21,11 @@ from ....issue_tools import (
     summary,
     unknown_ghost,
 )
-from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....references.entity_suggestions import (
+    async_explain_warmed_unknown_entity,
+    async_warm_rename_suggestions,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....exclusions import IssueOwner
+    from ....issues.exclusions import IssueOwner
 
 # The repairs whose findings are entity IDs that do not exist, the ones that
 # describe each with what became of it. The findings of any other repair are

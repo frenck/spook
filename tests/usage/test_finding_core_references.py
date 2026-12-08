@@ -25,9 +25,9 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.draft_checking import async_check_draft
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.repairs import HelperUnknownSourcesFixFlow
-from custom_components.spook.usage_finding import async_find_usages
+from custom_components.spook.usage.finding import async_find_usages
 from tests.repair_helpers import async_issue_about
 import pytest
 

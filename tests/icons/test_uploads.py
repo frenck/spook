@@ -17,7 +17,7 @@ from unittest.mock import MagicMock
 
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.spook import local_icons
+from custom_components.spook.icons import local_icons
 from custom_components.spook.ectoplasms.spook.repairs.unusable_icon_files import (
     SpookRepair,
 )
@@ -26,12 +26,15 @@ from custom_components.spook.ectoplasms.spook.websocket import (
     local_icons_clean,
     local_icons_create,
 )
-from custom_components.spook.icon_cleaning import icon_file_content
-from custom_components.spook.local_icon_writing import (
+from custom_components.spook.icons.cleaning import icon_file_content
+from custom_components.spook.icons.local_icon_writing import (
     LocalIconWriteError,
     async_create_local_icon,
 )
-from custom_components.spook.local_icons import async_setup_local_icons, parse_icon
+from custom_components.spook.icons.local_icons import (
+    async_setup_local_icons,
+    parse_icon,
+)
 from custom_components.spook.repairs import (
     UnusableIconFileFixFlow,
     async_create_fix_flow,
@@ -53,7 +56,7 @@ _STROKED = _SVG.format(
 )
 
 
-_PICTURES = Path(__file__).parent / "fixtures" / "picture_tracing"
+_PICTURES = Path(__file__).parents[1] / "fixtures" / "picture_tracing"
 _CAT = base64.b64encode((_PICTURES / "silhouette-cat.png").read_bytes()).decode()
 _LOGO = base64.b64encode((_PICTURES / "logo.png").read_bytes()).decode()
 
@@ -297,7 +300,7 @@ async def test_create_stops_at_the_most_icons_a_folder_holds(
     hass: HomeAssistant, folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A new name is refused; replacing one that is there is not."""
-    monkeypatch.setattr("custom_components.spook.local_icon_writing.MAX_ICONS", 2)
+    monkeypatch.setattr("custom_components.spook.icons.local_icon_writing.MAX_ICONS", 2)
     (folder / "a.svg").write_text(_SQUARE)
     (folder / "b.svg").write_text(_SQUARE)
 

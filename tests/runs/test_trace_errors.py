@@ -3,7 +3,7 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
-from custom_components.spook.trace_errors import safe_error_message
+from custom_components.spook.runs.trace_errors import safe_error_message
 import pytest
 
 from homeassistant.components.diagnostics import REDACTED

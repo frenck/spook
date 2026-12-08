@@ -10,7 +10,7 @@ import probatio
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
 from ..retained import (
     DEFAULT_WAIT,
     MAX_WAIT,

@@ -55,7 +55,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LOGGER
+from ..const import DOMAIN, LOGGER
 from .device_availability import SETTLE_AFTER_START
 
 if TYPE_CHECKING:

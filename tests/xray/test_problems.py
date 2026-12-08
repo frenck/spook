@@ -23,11 +23,11 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 import pytest
 
-from custom_components.spook import xray_problems
+from custom_components.spook.xray import problems as xray_problems
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.core_compat import async_is_issue_hidden
-from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
-from custom_components.spook.xray import (
+from custom_components.spook.base.core_compat import async_is_issue_hidden
+from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.xray.model import (
     CHANGED_PROBLEMS,
     CHANGED_USAGES,
     DATA_XRAY,
@@ -35,7 +35,7 @@ from custom_components.spook.xray import (
     async_get_xray,
     async_overview,
 )
-from custom_components.spook.xray_problems import (
+from custom_components.spook.xray.problems import (
     LOW_AT_FROM,
     MARK_LOW,
     MARK_UNREACHABLE,
@@ -47,8 +47,8 @@ from custom_components.spook.xray_problems import (
     thing_places,
     read_things,
 )
-from custom_components.spook.xray_unreachable import UNKNOWN, Unreachable
-from tests.xray_problems_house import EXPECTED, ProblemsHouse, by_name
+from custom_components.spook.xray.unreachable import UNKNOWN, Unreachable
+from tests.xray.xray_problems_house import EXPECTED, ProblemsHouse, by_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -794,7 +794,7 @@ async def test_unreachable_since_is_when_the_last_working_twin_went(
 
     async def plug() -> dict[str, Any]:
         with patch(
-            "custom_components.spook.xray_problems.async_unreachable_since",
+            "custom_components.spook.xray.problems.async_unreachable_since",
             side_effect=lambda _hass, device_id: moments.get(device_id),
         ):
             found = await _problems(hass)

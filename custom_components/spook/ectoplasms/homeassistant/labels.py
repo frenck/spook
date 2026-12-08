@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from homeassistant.core import callback
 from homeassistant.helpers import label_registry as lr
 
-from ...errors import label_not_found
+from ...base.errors import label_not_found
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

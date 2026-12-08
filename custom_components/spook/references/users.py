@@ -12,14 +12,14 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from .configuration_cache import per_dashboard_node
-from .reference_extraction import (
+from ..base.configuration_cache import per_dashboard_node
+from ..templates.reading import user_ids_in_configuration
+from .extraction import (
     VALUE_KEYS,
     names_given_to_templates,
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_reading import user_ids_in_configuration
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

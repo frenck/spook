@@ -16,8 +16,8 @@ from ....assist.tools import (
     pipeline_row,
     preferred_pipeline_id,
 )
-from ....dashboard_tools import fingerprint
-from ....llm_tools import AbstractSpookTool, error
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -1,4 +1,4 @@
-source: tests/test_attribute_references.py (script fields, #1880)
+source: tests/references/test_extraction_attributes.py (script fields, #1880)
 note: >-
   The example of a script field is shown in the editor and never rendered.
   The attribute and state readers leave it out, the entity named only there

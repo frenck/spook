@@ -19,7 +19,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.spook.ectoplasms.threshold.services import set_limits
-from tests.helper_options_helpers import reloads_that_wait
+from tests.ui_helpers.helper_options_helpers import reloads_that_wait
 
 from .conftest import (
     HUMIDITY,

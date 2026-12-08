@@ -11,7 +11,10 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....config_writing import (
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....usage.finding import dashboards_not_read
+from ....writing.config_writing import (
     Kind,
     as_it_was,
     async_read,
@@ -26,9 +29,6 @@ from ....config_writing import (
     stored,
     writing,
 )
-from ....dashboard_tools import fingerprint
-from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
-from ....usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

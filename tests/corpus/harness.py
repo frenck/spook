@@ -46,14 +46,12 @@ from homeassistant.components.frontend import DATA_THEMES
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.dashboard_extraction import (
+from custom_components.spook.dashboards.extraction import (
     extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
 )
-from custom_components.spook.device_references import (
-    SplitDeviceReferencesRepairMixin,
-)
-from custom_components.spook.draft_checking import DRAFT_REPAIRS
+from custom_components.spook.references.devices import SplitDeviceReferencesRepairMixin
+from custom_components.spook.writing.draft_checking import DRAFT_REPAIRS
 from custom_components.spook.ectoplasms.lovelace.repairs import (
     unknown_area_references as dashboard_areas,
     unknown_attribute_references as dashboard_attributes,
@@ -66,15 +64,15 @@ from custom_components.spook.ectoplasms.lovelace.repairs import (
     unknown_theme_references as dashboard_themes,
     unknown_user_references as dashboard_users,
 )
-from custom_components.spook.entity_suggestions import (
+from custom_components.spook.references.entity_suggestions import (
     async_is_said_to_be_no_entity_id,
 )
-from custom_components.spook.reference_extraction import AttributeValue
+from custom_components.spook.references.extraction import AttributeValue
 from custom_components.spook.repairs import (
     AbstractSpookUnknownEntityNamesRepair,
     CouldNotLook,
 )
-from custom_components.spook.template_reading import ComparedState
+from custom_components.spook.templates.reading import ComparedState
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable

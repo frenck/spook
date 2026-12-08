@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
 
-    from custom_components.spook.attribute_checking import UnknownAttribute
+    from custom_components.spook.references.attribute_checking import UnknownAttribute
 
 PREFIX = "template_unknown_attribute_references"
 

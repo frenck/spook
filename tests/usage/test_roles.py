@@ -17,18 +17,15 @@ import pytest
 from custom_components.spook.ectoplasms.homeassistant.tools.xray_impact import (
     SpookTool,
 )
-from custom_components.spook.usage_roles import automation_parts, split_steps
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_tools import place_row
-from custom_components.spook.xray_usage import (
-    DATA_XRAY_USAGE,
-    async_get_xray_usage,
-)
+from custom_components.spook.usage.roles import automation_parts, split_steps
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.tools import place_row
+from custom_components.spook.xray.usage import DATA_XRAY_USAGE, async_get_xray_usage
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from custom_components.spook.usage_finding import Place
+    from custom_components.spook.usage.finding import Place
 
 
 @pytest.fixture(autouse=True)

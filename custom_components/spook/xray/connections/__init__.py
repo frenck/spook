@@ -14,9 +14,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Final
 
-from ..xray import async_get_xray, async_overview
-from ..xray_links import async_read_links
-from ..xray_links.behind import links_answer
+from ..links import async_read_links
+from ..links.behind import links_answer
+from ..model import async_get_xray, async_overview
 from .reached import async_reached
 from .reading import Reading, read
 from .scopes import carries_others, read_floor, read_room
@@ -24,7 +24,7 @@ from .scopes import carries_others, read_floor, read_room
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from ..xray import Model
+    from ..model import Model
 
 _DEVICE_FIELDS: Final = (
     "id",

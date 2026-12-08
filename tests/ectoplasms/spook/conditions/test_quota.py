@@ -20,7 +20,7 @@ from custom_components.spook.ectoplasms.spook.conditions.quota import (
     MAX_PERIOD,
     SpookCondition,
 )
-from custom_components.spook.run_history import (
+from custom_components.spook.runs.history import (
     MAX_RUNS_REMEMBERED,
     TRACKED_ENTITIES,
     async_get_run_history,

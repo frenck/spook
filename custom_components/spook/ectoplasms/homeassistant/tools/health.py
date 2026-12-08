@@ -10,15 +10,15 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....house_tools import (
+from ....base.settings import async_get_settings
+from ....house.tools import (
     async_failed_entries,
     async_failed_entry_row,
     async_low_batteries,
     async_unavailable,
     async_unavailable_note,
 )
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....settings import async_get_settings
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

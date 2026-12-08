@@ -19,7 +19,7 @@ from pytest_homeassistant.common import (
     mock_integration,
 )
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.logger import debug_session
 from custom_components.spook.ectoplasms.logger.debug_session import CaptureHandler

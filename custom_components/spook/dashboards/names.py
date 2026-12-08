@@ -29,23 +29,19 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import valid_entity_id
 
-from .configuration_cache import per_dashboard_node
-from .dashboard_extraction import (
-    javascript_number,
-    javascript_trim,
-    read_markdown_card,
-)
-from .reference_extraction import (
+from ..base.configuration_cache import per_dashboard_node
+from ..references.extraction import (
     _attribute_reference,
     _is_literal_attribute,
     _literal_states,
 )
-from .template_reading import (
+from ..templates.reading import (
     ComparedState,
     attribute_pairs_in_reading,
     compared_states,
     state_pairs_in_reading,
 )
+from .extraction import javascript_number, javascript_trim, read_markdown_card
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator

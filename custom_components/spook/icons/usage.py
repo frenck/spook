@@ -49,18 +49,18 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .configuration_cache import reading_dashboard
-from .customize_reloads import async_follow_customize_reloads
-from .dashboard_extraction import TEMPLATE_MARKERS, extract_icons_from_dashboard_node
-from .ectoplasms.lovelace.dashboards import async_dashboard_configs
-from .icon_checking import async_icon_fields, icons_of_automation, icons_of_script
-from .llm_tools import async_on_put_away
+from ..base.configuration_cache import reading_dashboard
+from ..base.customize_reloads import async_follow_customize_reloads
+from ..dashboards.extraction import TEMPLATE_MARKERS, extract_icons_from_dashboard_node
+from ..ectoplasms.lovelace.dashboards import async_dashboard_configs
+from ..frontend.panel import PANEL_URL_PATH
+from ..frontend.sidebar_items import async_describe_sidebar_items
+from ..frontend.sidebar_shortcuts import async_get_sidebar_shortcuts
+from ..llm_tools.base import async_on_put_away
+from ..repairs import INSPECTION_YIELD_INTERVAL
+from ..xray.model import entity_page
+from .checking import async_icon_fields, icons_of_automation, icons_of_script
 from .local_icons import LOCAL_PREFIX, async_get_local_icons
-from .panel import PANEL_URL_PATH
-from .repairs import INSPECTION_YIELD_INTERVAL
-from .sidebar_items import async_describe_sidebar_items
-from .sidebar_shortcuts import async_get_sidebar_shortcuts
-from .xray import entity_page
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator, Mapping

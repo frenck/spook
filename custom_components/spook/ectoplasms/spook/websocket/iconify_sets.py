@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
-from ....iconify import IconifyError, async_get_sets, describe_set
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....icons.iconify import IconifyError, async_get_sets, describe_set
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

@@ -23,10 +23,10 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.spook.action_extraction import (
+from custom_components.spook.references.action_extraction import (
     extract_not_entity_ids_from_config,
 )
-from custom_components.spook.draft_checking import async_check_draft
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.automation.repairs import (
     unknown_entity_references as automation_entities,
 )

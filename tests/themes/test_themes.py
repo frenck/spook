@@ -22,7 +22,10 @@ from homeassistant.core import callback
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import themes as spook_themes
-from custom_components.spook.static_files import THEME_PICTURES_PATH, THEME_PICTURES_URL
+from custom_components.spook.frontend.static_files import (
+    THEME_PICTURES_PATH,
+    THEME_PICTURES_URL,
+)
 from custom_components.spook.themes import THEMES_PATH, async_setup_themes, load_themes
 
 if TYPE_CHECKING:
@@ -1672,7 +1675,7 @@ Night:
     )
 
 
-_DOCUMENTATION = Path(__file__).parents[1] / "documentation"
+_DOCUMENTATION = Path(__file__).parents[2] / "documentation"
 _SHOTS = _DOCUMENTATION / "screenshots" / "shots.spec.ts"
 _SCREENSHOTS = _DOCUMENTATION / "public" / "images" / "screenshots" / "en"
 _THEME_PAGES = _DOCUMENTATION / "content" / "11.themes"

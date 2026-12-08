@@ -32,11 +32,11 @@ from pytest_homeassistant.common import (
     mock_platform,
 )
 
-from custom_components.spook.action_extraction import (
+from custom_components.spook.references.action_extraction import (
     async_extract_entities_from_action_config,
     async_extract_entities_from_value,
 )
-from custom_components.spook.entity_filtering import async_get_all_services
+from custom_components.spook.references.entity_filtering import async_get_all_services
 from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_references import (
     SpookRepair,
     extract_entities_from_automation_config,

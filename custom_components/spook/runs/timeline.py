@@ -38,16 +38,16 @@ from homeassistant.helpers import (
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
-from .const import LOGGER
-from .house_diagnostics import without_secrets
-from .people_tools import person_of_user
-from .recorder_questions import (
+from ..const import LOGGER
+from ..house.integration_diagnostics import without_secrets
+from ..llm_tools.people import person_of_user
+from ..recorder_database.questions import (
     RECORDER_ANSWERS_WITHIN,
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
 )
-from .why_tools import DEFAULT_WINDOW, as_time
+from .why import DEFAULT_WINDOW, as_time
 
 if TYPE_CHECKING:
     from collections.abc import Callable

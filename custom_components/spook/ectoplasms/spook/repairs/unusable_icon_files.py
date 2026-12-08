@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ....const import DOMAIN, LOGGER
-from ....local_icons import (
+from ....icons.local_icons import (
     LOCAL_ICONS_FOLDER,
     async_follow_local_icons,
     async_get_local_icons,

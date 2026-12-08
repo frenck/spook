@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....xray import (
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....xray.model import (
     KIND_HUB,
     STATE_DEVICE_UNAVAILABLE,
     async_get_xray,

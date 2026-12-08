@@ -16,7 +16,7 @@ from homeassistant.const import CONF_ICON
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import category_registry as cr, entity_registry as er
 
-from ...sidebar_tools import check_icon
+from ...frontend.sidebar_tools import check_icon
 from .categories import async_resolve_category
 
 if TYPE_CHECKING:

@@ -2,7 +2,7 @@
 
 Attributes, states, devices, areas, floors and labels, trigger IDs, users,
 and what is no entity ID: each through an entry point of
-`template_reading` for a whole configuration, sharing the walk and the
+`templates/reading.py` for a whole configuration, sharing the walk and the
 readings of `async_entity_ids_in_configuration`. First what those entry
 points do around the reading, then each repair in a real Home Assistant,
 with a template the old reader got wrong and the new one gets right.
@@ -17,11 +17,12 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.light import LightEntity
 
-from custom_components.spook import configuration_cache, template_reading
-from custom_components.spook.action_extraction import (
+from custom_components.spook.base import configuration_cache
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.references.action_extraction import (
     extract_not_entity_ids_from_config,
 )
-from custom_components.spook.configuration_cache import reading_for
+from custom_components.spook.base.configuration_cache import reading_for
 from custom_components.spook.ectoplasms.automation.repairs.unknown_attribute_references import (
     SpookRepair as AttributeRepair,
 )
@@ -43,11 +44,11 @@ from custom_components.spook.ectoplasms.automation.repairs.unknown_trigger_id_re
 from custom_components.spook.ectoplasms.automation.repairs.unknown_user_references import (
     SpookRepair as UserRepair,
 )
-from custom_components.spook.reference_extraction import (
+from custom_components.spook.references.extraction import (
     extract_attribute_references_from_config,
     extract_state_references_from_config,
 )
-from custom_components.spook.template_reading import (
+from custom_components.spook.templates.reading import (
     attribute_pairs_in_configuration,
     device_ids_in_configuration,
     not_entity_ids_in_configuration,
@@ -56,8 +57,8 @@ from custom_components.spook.template_reading import (
     trigger_ids_in_configuration,
     user_ids_in_configuration,
 )
-from custom_components.spook.trigger_ids import checked_trigger_ids
-from custom_components.spook.user_references import extract_user_ids_from_config
+from custom_components.spook.references.trigger_ids import checked_trigger_ids
+from custom_components.spook.references.users import extract_user_ids_from_config
 from tests.entity_objects import give_entity_objects
 from tests.repair_helpers import (
     async_issue_about,

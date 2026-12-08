@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
-from ....timed_states import a_stretch_of_time
+from ....controls.timed_states import a_stretch_of_time
 from ..scheduling import SCHEDULE_FIELDS, AbstractScheduleRunService, nonexistent_time
 
 if TYPE_CHECKING:

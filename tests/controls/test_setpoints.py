@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import voluptuous as vol
 
-from custom_components.spook.setpoints import whole_percent
+from custom_components.spook.controls.setpoints import whole_percent
 
 
 @pytest.mark.parametrize(

@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool
 from ..nodes import (
     MATTER_DOMAIN,
     TOOL_BUDGET,

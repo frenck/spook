@@ -25,8 +25,9 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import slugify
 
-from .const import DOMAIN
-from .dashboard_tools import (
+from ..const import DOMAIN
+from ..ui_helpers.managing import async_get_storage_collection
+from .tools import (
     DEFAULT_URL_PATH,
     YAML,
     async_load,
@@ -37,14 +38,13 @@ from .dashboard_tools import (
     url_path_of,
     yaml_file_of,
 )
-from .dashboard_writing import writing
-from .helper_collections import async_get_storage_collection
+from .writing import writing
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.collection import DictStorageCollection
 
-    from .ectoplasms.lovelace.dashboards import Dashboard
+    from ..ectoplasms.lovelace.dashboards import Dashboard
 
 #: What the dashboards page keeps of a dashboard, besides its URL path.
 SETTINGS: Final = ("title", "icon", "show_in_sidebar", "require_admin")

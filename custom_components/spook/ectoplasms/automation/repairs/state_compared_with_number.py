@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 from homeassistant.components import automation
 from homeassistant.const import EVENT_COMPONENT_LOADED
 
-from ....reference_extraction import config_to_judge
-from ....states_compared_with_numbers import states_compared_with_numbers
+from ....references.extraction import config_to_judge
+from ....templates.states_compared_with_numbers import states_compared_with_numbers
 from . import AbstractSpookAutomationReferencesRepair
 
 if TYPE_CHECKING:

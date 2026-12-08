@@ -33,8 +33,12 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 
-from .dashboard_tools import fingerprint
-from .place_names import async_find_area_id, async_find_floor_id, async_find_label
+from ..dashboards.tools import fingerprint
+from ..search.place_names import (
+    async_find_area_id,
+    async_find_floor_id,
+    async_find_label,
+)
 from .reference_fixing import confirm_token, places_data, to_change
 from .reference_replacing import (
     _BY_REGISTRY_ID,  # The words it refuses with, to say it better for a rename.

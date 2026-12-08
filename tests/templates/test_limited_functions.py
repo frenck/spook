@@ -22,17 +22,17 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.limited_template_functions import (
+from custom_components.spook.templates.limited_functions import (
     LIMITED_TEMPLATE_ENVIRONMENT,
     limited_template_functions,
     refused_in_limited_templates,
 )
-from custom_components.spook.rendered_in_full import (
+from custom_components.spook.templates.rendered_in_full import (
     names_given_when_set_up,
     rendered_limited,
 )
-from custom_components.spook import template_reading
-from custom_components.spook.template_reading import FunctionUse, read_template
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.templates.reading import FunctionUse, read_template
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -8,7 +8,7 @@ from homeassistant.components.climate import (
     ClimateEntityFeature,
 )
 
-from ...cycling import AbstractCycleService, Setting
+from ...controls.cycling import AbstractCycleService, Setting
 
 HVAC_MODE = Setting(
     current="hvac_mode",

@@ -46,11 +46,11 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.template.helpers import resolve_area_id
 from homeassistant.util.hass_dict import HassKey
 
-from .configuration_cache import per_configuration, reading_for
-from .const import LOGGER
-from .core_compat import async_get_child_device_ids, async_get_device_entries
+from ..base.configuration_cache import per_configuration, reading_for
+from ..base.core_compat import async_get_child_device_ids, async_get_device_entries
+from ..base.listeners import async_listen_once_tracked
+from ..const import LOGGER
 from .entity_renames import async_get_entity_renames
-from .listeners import async_listen_once_tracked
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence

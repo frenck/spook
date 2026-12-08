@@ -33,7 +33,7 @@ from custom_components.spook.happiness.readings import (
     age_reading,
 )
 
-from ...happiness_helpers import pass_time
+from ...happiness.happiness_helpers import pass_time
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory

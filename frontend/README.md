@@ -152,7 +152,7 @@ from `hass.language` when it asks: one chunk a language, in
 
 The `my:` set is the SVG files in `spook/icons/` of the user's
 configuration. The browser never gets a file: the integration reads them
-(`custom_components/spook/local_icons.py`), keeps the path data, and hands
+(`custom_components/spook/icons/local_icons.py`), keeps the path data, and hands
 out only that, with `spook/local_icons/list`. Its one chunk loads from that
 command instead of an `import()`, and asks over `window.hassConnection`,
 because the frontend asks a set for an icon without handing it `hass`. An
@@ -216,7 +216,7 @@ Two small files, one on each side:
 
 - The command itself, in the integration:
   `custom_components/spook/ectoplasms/<domain>/websocket/<name>.py`. See
-  `custom_components/spook/websocket.py` for how.
+  `custom_components/spook/base/websocket.py` for how.
 - Its twin in `shared/src/websocket/<name>.ts`: the shape of its answer, and
   a function that asks it with `callSpookCommand`. `info.ts` is the example.
 
@@ -261,7 +261,7 @@ dashboards, settings and automations, and a rename breaks them.
   `src/panels/lovelace/strategies/get-strategy.ts` in the frontend). That
   prefix is Home Assistant's, not ours.
 - **Websocket commands** follow the rule in
-  `custom_components/spook/websocket.py`: `spook/<area>/<verb>` in lower
+  `custom_components/spook/base/websocket.py`: `spook/<area>/<verb>` in lower
   snake case, like `spook/repairs/list`, and `spook/<name>` for the few
   about Spook as a whole, like `spook/info`.
 - **The panel** lives at `/spook`. A dashboard's address needs a hyphen in
@@ -270,7 +270,7 @@ dashboards, settings and automations, and a rename breaks them.
   the unit last for a number, like `low_battery_level` and
   `tidiness_grace_days`. A switch says what it switches on, like
   `discovery`. They are the keys on disk and over the websocket. See
-  `custom_components/spook/settings.py`.
+  `custom_components/spook/base/settings.py`.
 - **Files**: the dashboard entry is `spook.js`, the panel entry
   `spook-panel.js` with `spook-panel.css`. Home Assistant is told about
   those, so they keep their names. Everything else gets a hash in its name.

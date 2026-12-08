@@ -2,7 +2,7 @@
 
 A real recorder with a real database, a week of hours put in the way the
 sensor integration compiles them: power as a mean, energy as a sum. The
-home is `tests.xray_energy_home`.
+home is `tests.xray.xray_energy_home`.
 """
 
 # pylint: disable=wrong-import-order,redefined-outer-name
@@ -21,18 +21,15 @@ from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import xray_always_on
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_always_on import (
+from custom_components.spook.xray import always_on as xray_always_on
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.always_on import (
     DATA_XRAY_ALWAYS_ON,
     always_on_answer,
     async_always_on,
 )
-from custom_components.spook.xray_energy import (
-    DATA_XRAY_ENERGY,
-    async_get_xray_energy,
-)
-from tests.xray_energy_home import async_set_energy_settings, async_set_up_home
+from custom_components.spook.xray.energy import DATA_XRAY_ENERGY, async_get_xray_energy
+from tests.xray.xray_energy_home import async_set_energy_settings, async_set_up_home
 import pytest
 
 if TYPE_CHECKING:

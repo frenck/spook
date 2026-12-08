@@ -19,7 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util.yaml import Secrets
 
-from .const import LOGGER, SPOOK_ROOT
+from ..const import LOGGER, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -9,7 +9,7 @@ The old readers are gone. What they answered is kept as data: on the
 matrix as the `today` of each row, on the corpus in
 `template_reading_old_answers.py`. The new one is held to both.
 
-The new reader (`template_reading.py`) is held to the construct matrix: for
+The new reader (`templates/reading.py`) is held to the construct matrix: for
 each of them, on every row it gives the right answer, or the row is in
 one of two tables of that reader. A row in either that starts to pass
 fails, so neither can rot.
@@ -31,7 +31,7 @@ on purpose. A regression does not go in; it gets fixed.
 Read the scoreboard and the differences with:
 
     pytest -q -p no:cacheprovider --no-cov \
-        tests/test_template_reading_side_by_side.py -k summary -s
+        tests/templates/test_reading_side_by_side.py -k summary -s
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.template_construct_matrix import (
+from tests.templates.template_construct_matrix import (
     CONSTRUCTS,
     Construct,
     Found,
@@ -52,7 +52,7 @@ from tests.template_construct_matrix import (
     Verdict,
     verdict_of,
 )
-from tests.template_reading_helpers import (
+from tests.templates.template_reading_helpers import (
     corpus_templates,
     new_attribute_pairs,
     new_config_entry_ids,
@@ -67,12 +67,12 @@ from tests.template_reading_helpers import (
     new_user_ids,
     templates_of_construct,
 )
-from tests.template_reading_old_answers import OLD_ANSWERS, RECORDED
+from tests.templates.template_reading_old_answers import OLD_ANSWERS, RECORDED
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tests.template_reading_helpers import Template
+    from tests.templates.template_reading_helpers import Template
 
 
 @dataclass(frozen=True, slots=True)

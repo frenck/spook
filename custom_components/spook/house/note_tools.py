@@ -18,21 +18,16 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
-from .dashboard_tools import dashboards, title_of, url_path_of
-from .thing_tools import (
-    THING_KINDS,
-    NothingFoundError,
-    ThingNotFoundError,
-    async_find_thing,
-)
+from ..dashboards.tools import dashboards, title_of, url_path_of
+from .things import THING_KINDS, NothingFoundError, ThingNotFoundError, async_find_thing
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
-    from .ectoplasms.lovelace.dashboards import Dashboard
+    from ..ectoplasms.lovelace.dashboards import Dashboard
     from .notes import Note, NoteKind, Notes
-    from .thing_tools import Thing
+    from .things import Thing
 
 type NoteThingKind = Literal[
     "entity",

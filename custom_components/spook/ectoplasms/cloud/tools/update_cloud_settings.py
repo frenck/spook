@@ -9,8 +9,8 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....cloud_tools import CLOUD_DOMAIN, CLOUD_INTERNALS, signed_in_cloud
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.cloud import CLOUD_DOMAIN, CLOUD_INTERNALS, signed_in_cloud
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

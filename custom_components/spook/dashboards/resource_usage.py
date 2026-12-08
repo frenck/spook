@@ -11,12 +11,12 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN
 
-from .dashboard_extraction import views_and_strategy
-from .dashboard_resources import is_yaml_managed
-from .dashboard_tools import dashboards, fingerprint
-from .ectoplasms.lovelace.dashboards import async_dashboard_configs
-from .llm_tools import error
-from .usage_finding import decluttering_cards_drawn_in
+from ..ectoplasms.lovelace.dashboards import async_dashboard_configs
+from ..llm_tools.base import error
+from ..usage.finding import decluttering_cards_drawn_in
+from .extraction import views_and_strategy
+from .resources import is_yaml_managed
+from .tools import dashboards, fingerprint
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.resources import (
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
-    from .ectoplasms.lovelace.dashboards import Dashboard
+    from ..ectoplasms.lovelace.dashboards import Dashboard
 
 CUSTOM_PREFIX: Final = "custom:"
 

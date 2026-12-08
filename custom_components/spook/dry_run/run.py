@@ -48,7 +48,7 @@ from homeassistant.helpers.script_variables import ScriptRunVariables
 from homeassistant.helpers.trace import suppress_template_error_logging
 from homeassistant.util import dt as dt_util
 
-from ..trace_errors import safe_error_message
+from ..runs.trace_errors import safe_error_message
 from .assume import NotAssumable, assuming, assumptions, state_of
 from .conditions import async_check_conditions
 from .plain import plain

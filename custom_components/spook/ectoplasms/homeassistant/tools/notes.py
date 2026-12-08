@@ -9,8 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....note_tools import (
+from ....house.note_tools import (
     KIND_DESCRIPTION,
     NOTE_THING_KINDS,
     REFERENCE_DESCRIPTION,
@@ -20,15 +19,22 @@ from ....note_tools import (
     note_is_of_kind,
     notes_on_target,
 )
-from ....notes import async_get_notes
-from ....thing_tools import NothingFoundError, ThingNotFoundError
+from ....house.notes import async_get_notes
+from ....house.things import NothingFoundError, ThingNotFoundError
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....notes import Note, Notes
+    from ....house.notes import Note, Notes
 
 
 def _notes_on(notes: Notes, hass: HomeAssistant, args: dict[str, Any]) -> list[Note]:

@@ -23,7 +23,9 @@ from pytest_homeassistant.common import (
 
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import condition, setup_helpers, trigger
+from custom_components.spook import condition
+from custom_components.spook.base import setup_helpers
+from custom_components.spook import trigger
 from custom_components.spook.const import DOMAIN, PLATFORMS
 from custom_components.spook.repairs import (
     AbstractSpookRepair,

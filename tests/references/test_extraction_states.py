@@ -6,15 +6,15 @@ from typing import Any
 
 import pytest
 
-from custom_components.spook.reference_extraction import (
+from custom_components.spook.references.extraction import (
     AttributeValue,
     extract_state_references_from_config,
 )
-from custom_components.spook.template_reading import (
+from custom_components.spook.templates.reading import (
     ComparedState,
     state_pairs_in_template,
 )
-from tests.template_configs import shadowing_configs
+from tests.references.template_configs import shadowing_configs
 
 
 def _condition(**extra: Any) -> dict[str, Any]:

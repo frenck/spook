@@ -27,8 +27,8 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import llm
 
-from .const import DOMAIN, LOGGER
-from .llm_tools import DATA_TOOLS, async_get_spook_tools
+from ..const import DOMAIN, LOGGER
+from ..llm_tools.base import DATA_TOOLS, async_get_spook_tools
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -53,7 +53,7 @@ GROUPS: Final = (FIX, MAINTAIN, GROW)
 SEVERITIES: Final = ("critical", "error", "warning")
 
 # Home Assistant's administrator API, where its own tools are handed out.
-# Written out, like `llm_api_selection.py` does: the constant is only there
+# Written out, like `llm_tools/api_selection.py` does: the constant is only there
 # from 2026.11.
 _HOME_ASSISTANT_API: Final = "homeassistant"
 
@@ -151,7 +151,7 @@ async def _async_spook_repairs(
     somebody decided on those.
     """
     # pylint: disable-next=import-outside-toplevel
-    from .issue_tools import IssueStrings, async_ghosts, kind  # noqa: PLC0415
+    from ..issues.tools import IssueStrings, async_ghosts, kind  # noqa: PLC0415
 
     strings = await IssueStrings.async_load(hass, llm_context)
 
@@ -196,7 +196,7 @@ async def _async_home_assistant_repairs(
     from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .core_compat import async_is_issue_hidden  # noqa: PLC0415
+    from ..base.core_compat import async_is_issue_hidden  # noqa: PLC0415
 
     issue_registry = ir.async_get(hass)
     per_severity: dict[str, list[str]] = {}
@@ -232,7 +232,7 @@ async def _async_failed_integrations(
 ) -> list[Step]:
     """Return the integrations that did not set up, as one step."""
     # pylint: disable-next=import-outside-toplevel
-    from .house_tools import async_failed_entries  # noqa: PLC0415
+    from .tools import async_failed_entries  # noqa: PLC0415
 
     if not (failed := async_failed_entries(hass)):
         return []
@@ -266,11 +266,7 @@ async def _async_unavailable(
     a restart is no reason for a step.
     """
     # pylint: disable-next=import-outside-toplevel
-    from .house_tools import (  # noqa: PLC0415
-        async_failed_entries,
-        async_unavailable,
-        async_unavailable_note,
-    )
+    from .tools import async_failed_entries, async_unavailable, async_unavailable_note  # noqa: PLC0415
 
     failed = {entry.entry_id for entry in async_failed_entries(hass)}
     unavailable = async_unavailable(hass, _UNAVAILABLE_FOR, failed)
@@ -313,16 +309,10 @@ async def _async_statistics(
     from sqlalchemy.exc import SQLAlchemyError  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .house_recorder import (  # noqa: PLC0415
-        async_statistics_problems,
-        problem_words,
-    )
+    from ..recorder_database.database import async_statistics_problems, problem_words  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .recorder_questions import (  # noqa: PLC0415
-        RecorderDidNotAnswer,
-        recorder_can_answer,
-    )
+    from ..recorder_database.questions import RecorderDidNotAnswer, recorder_can_answer  # noqa: PLC0415
 
     if not recorder_can_answer(hass):
         msg = "the recorder is not ready, or is migrating its database"
@@ -387,14 +377,10 @@ async def _async_energy_dashboard(
     )
 
     # pylint: disable-next=import-outside-toplevel
-    from .energy_findings import (  # noqa: PLC0415
-        PARTS,
-        async_validate_in_time,
-        with_issues,
-    )
+    from ..energy_dashboard.findings import PARTS, async_validate_in_time, with_issues  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .energy_tools import PASSING_ISSUES  # noqa: PLC0415
+    from ..energy_dashboard.tools import PASSING_ISSUES  # noqa: PLC0415
 
     if async_migration_in_progress(hass):
         msg = "the recorder is upgrading its database"
@@ -445,10 +431,7 @@ async def _async_marketplace(
     )
 
     # pylint: disable-next=import-outside-toplevel
-    from .marketplace_tools import (  # noqa: PLC0415
-        async_critical_warnings,
-        removed_warnings,
-    )
+    from ..llm_tools.marketplace import async_critical_warnings, removed_warnings  # noqa: PLC0415
 
     try:
         marketplace = async_get_marketplace(hass)
@@ -503,10 +486,10 @@ async def _async_saved_configuration(
     from collections import Counter  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .lint_rules import RULES, RULES_BY_ID  # noqa: PLC0415
+    from ..writing.lint_rules import RULES, RULES_BY_ID  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .migration_checking import async_migration_check  # noqa: PLC0415
+    from ..writing.migration_checking import async_migration_check  # noqa: PLC0415
 
     result = await async_migration_check(hass)
     per_rule = Counter(row["rule"] for row in result.findings)
@@ -548,7 +531,7 @@ async def _async_assistants(
     load yet, is left out: it may come back by itself.
     """
     # pylint: disable-next=import-outside-toplevel
-    from .assist.assistant_setup import async_check_assistant_setup  # noqa: PLC0415
+    from ..assist.assistant_setup import async_check_assistant_setup  # noqa: PLC0415
 
     if (setup := async_check_assistant_setup(hass)) is None:
         msg = "Home Assistant has not fully started, so APIs can still be on their way"
@@ -631,10 +614,10 @@ async def _async_backups(hass: HomeAssistant, _llm_context: LLMContext) -> list[
     they are kept, the cloud and the network too.
     """
     # pylint: disable-next=import-outside-toplevel
-    from .backup_tools import status  # noqa: PLC0415
+    from ..system.backup_tools import status  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .backups import async_get_backup_manager  # noqa: PLC0415
+    from ..system.backups import async_get_backup_manager  # noqa: PLC0415
 
     if (manager := async_get_backup_manager(hass)) is None:
         msg = "the backup integration is not available right now"
@@ -676,10 +659,10 @@ async def _async_batteries(
 ) -> list[Step] | PartlyRead:
     """Return the devices with a low battery, at the level in Spook's settings."""
     # pylint: disable-next=import-outside-toplevel
-    from .house_tools import async_low_batteries  # noqa: PLC0415
+    from ..base.settings import async_get_settings  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .settings import async_get_settings  # noqa: PLC0415
+    from .tools import async_low_batteries  # noqa: PLC0415
 
     level = async_get_settings(hass).low_battery_level
     batteries = async_low_batteries(hass, level)
@@ -740,7 +723,7 @@ async def _async_ideas(hass: HomeAssistant, _llm_context: LLMContext) -> list[St
     drafts for this house first, then the most popular.
     """
     # pylint: disable-next=import-outside-toplevel
-    from .idea_tools import async_idea_candidates  # noqa: PLC0415
+    from ..ideas.tools import async_idea_candidates  # noqa: PLC0415
 
     fitting = [
         candidate
@@ -784,10 +767,10 @@ async def _async_energy_gaps(
     with a power and an energy sensor is one device. Not the skipped ones.
     """
     # pylint: disable-next=import-outside-toplevel
-    from .energy_device_gaps import SKIP, async_device_gaps  # noqa: PLC0415
+    from ..energy_dashboard.device_gaps import SKIP, async_device_gaps  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
-    from .house_matching import device_name_of  # noqa: PLC0415
+    from .matching import device_name_of  # noqa: PLC0415
 
     devices = [
         gap for gap in await async_device_gaps(hass) if gap.recommendation != SKIP
@@ -812,7 +795,7 @@ async def _async_helper_candidates(
 ) -> list[Step]:
     """Return the templates a helper does better, as one step."""
     # pylint: disable-next=import-outside-toplevel
-    from .helper_tools import async_find_candidates  # noqa: PLC0415
+    from ..ui_helpers.tools import async_find_candidates  # noqa: PLC0415
 
     if not (candidates := await async_find_candidates(hass)):
         return []

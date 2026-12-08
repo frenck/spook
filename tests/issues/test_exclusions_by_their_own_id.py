@@ -24,7 +24,7 @@ from custom_components.spook.ectoplasms.template.repairs.unknown_service_referen
     SpookRepair as TemplateActionsRepair,
 )
 from custom_components.spook.repairs import AbstractSpookRepair
-from tests.exclusion_helpers import (
+from tests.issues.exclusion_helpers import (
     ask,
     async_exclude,
     async_include,

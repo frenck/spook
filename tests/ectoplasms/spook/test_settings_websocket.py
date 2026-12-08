@@ -16,11 +16,11 @@ import pytest
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 
-from custom_components.spook.browser_tab import ICON_SIZES, ICON_UPLOAD_URL
+from custom_components.spook.frontend.browser_tab import ICON_SIZES, ICON_UPLOAD_URL
 from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe import (
     async_describe_settings,
 )
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
     BROWSER_TAB_TITLE_LONGEST,
@@ -34,7 +34,7 @@ from custom_components.spook.settings import (
 )
 
 from tests.bare_spook_helpers import bare_spook
-from tests.websocket_helpers import next_event, nothing_sent, subscribe_to_events
+from tests.base.websocket_helpers import next_event, nothing_sent, subscribe_to_events
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import WebSocketGenerator

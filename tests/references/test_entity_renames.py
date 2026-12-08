@@ -13,7 +13,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.entity_renames import (
+from custom_components.spook.references.entity_renames import (
     DATA_ENTITY_RENAMES,
     KEEP_RENAMES_FOR,
     STORAGE_KEY,

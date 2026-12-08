@@ -42,7 +42,7 @@ from custom_components.spook.happiness.sources.mesh import (
     ZWAVE_JS,
     async_read_mesh_devices,
 )
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     HAPPINESS_COUNTS_AFTER_HOURS,
     async_get_settings,
 )

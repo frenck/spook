@@ -20,10 +20,10 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.tools import test_trigger
-from custom_components.spook.run_history import async_setup_run_history
+from custom_components.spook.runs.history import async_setup_run_history
 import pytest
 
 if TYPE_CHECKING:

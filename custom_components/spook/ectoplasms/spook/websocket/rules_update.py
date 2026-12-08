@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....settings import async_get_settings
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.settings import async_get_settings
+from ....base.websocket import AbstractSpookWebSocketCommand
 from ..rules import ERR_UNKNOWN_RULE, async_describe_rules, async_set_up_rules
 
 if TYPE_CHECKING:

@@ -18,13 +18,15 @@ from pytest_homeassistant.common import async_fire_time_changed
 import pytest
 import voluptuous as vol
 
-from custom_components.spook import trigger_nesting
+from custom_components.spook.controls import trigger_nesting
 from custom_components.spook.ectoplasms.spook.triggers import (
     watchdog as watchdog_module,
 )
 from custom_components.spook.ectoplasms.spook.triggers.watchdog import SpookTrigger
 from custom_components.spook.trigger import async_get_triggers
-from tests.nested_trigger_helpers import async_stop_while_attaching
+from tests.ectoplasms.spook.triggers.nested_trigger_helpers import (
+    async_stop_while_attaching,
+)
 
 # Importing Spook puts it in `sys.modules`, which is what lets Home Assistant's
 # loader resolve the integration when it goes looking for the trigger platform.

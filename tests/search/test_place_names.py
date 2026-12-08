@@ -11,7 +11,7 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
-from custom_components.spook.place_names import (
+from custom_components.spook.search.place_names import (
     async_find_area_id,
     async_find_floor_id,
     async_find_label,

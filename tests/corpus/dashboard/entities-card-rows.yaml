@@ -1,4 +1,4 @@
-source: tests/test_dashboard_extraction.py::test_full_dashboard_walk
+source: tests/dashboards/test_extraction.py::test_full_dashboard_walk
 note: >-
   An entities card on its own, with every kind of row: a bare entity ID, a
   row with options, an attribute row, a section and a button row that

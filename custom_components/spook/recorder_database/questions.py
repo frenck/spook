@@ -24,7 +24,7 @@ from homeassistant.helpers.recorder import (
 )
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER
+from ..const import LOGGER
 
 if TYPE_CHECKING:
     from collections.abc import Callable

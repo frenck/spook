@@ -33,11 +33,19 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
-from .catalog_search_words import CATALOG_FILLER
+from ..house.matching import Wanted, area_id_of, wanted_states
+from ..search.catalog_search_words import CATALOG_FILLER
+from ..search.word_matching import words
+from ..search.word_search import (
+    DETAILS,
+    NAMED,
+    NEAR,
+    Entry,
+    Place,
+    Vocabulary,
+    WordIndex,
+)
 from .house_ideas import IDEAS_PATH, async_ideas
-from .house_matching import Wanted, area_id_of, wanted_states
-from .word_matching import words
-from .word_search import DETAILS, NAMED, NEAR, Entry, Place, Vocabulary, WordIndex
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence

@@ -21,7 +21,7 @@ from homeassistant.core import callback
 from homeassistant.util.hass_dict import HassKey
 
 from ...const import LOGGER
-from ...house_diagnostics import text_without_secrets
+from ...house.integration_diagnostics import text_without_secrets
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

@@ -19,8 +19,8 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
 
-from custom_components.spook.xray_links import SIGNAL_XRAY_LINKS_CHANGED, XrayLinks
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links import SIGNAL_XRAY_LINKS_CHANGED, XrayLinks
+from custom_components.spook.xray.links.link import (
     MEDIUM,
     NONE,
     PROBLEM_COULD_NOT_READ,
@@ -34,9 +34,9 @@ from custom_components.spook.xray_links.link import (
     Signal,
     route_of,
 )
-from custom_components.spook.xray_links.overkiz import OverkizLinks
-from custom_components.spook.xray_links.router import LOOK_AGAIN
-from tests.xray_overkiz import SECOND_BOX, TAHOMA, Overkiz, device
+from custom_components.spook.xray.links.overkiz import OverkizLinks
+from custom_components.spook.xray.links.router import LOOK_AGAIN
+from tests.xray.links.xray_overkiz import SECOND_BOX, TAHOMA, Overkiz, device
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

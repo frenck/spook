@@ -1,4 +1,4 @@
-source: tests/template_configs.py::shadowing_configs (response variable, #1880)
+source: tests/references/template_configs.py::shadowing_configs (response variable, #1880)
 note: >-
   A step stores its response as `states`, and a later template reads from
   that response, not from Home Assistant's states. That is no attribute

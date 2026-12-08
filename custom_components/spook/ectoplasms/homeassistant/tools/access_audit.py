@@ -15,7 +15,8 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
 from ....assist.tools import IN_USE, STATUS_NOTES, YAML_FILTER, assistant_status
-from ....cloud_tools import (
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.cloud import (
     ALEXA,
     CLOUD_INTERNALS,
     GOOGLE,
@@ -25,9 +26,13 @@ from ....cloud_tools import (
     get_cloud,
     subscription,
 )
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....people_tools import user_row
-from ....sessions import async_users_who_sign_in, describe_token, is_shown, last_use
+from ....llm_tools.people import user_row
+from ....system.sessions import (
+    async_users_who_sign_in,
+    describe_token,
+    is_shown,
+    last_use,
+)
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import RefreshToken, User

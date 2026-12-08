@@ -20,10 +20,10 @@ from homeassistant.setup import async_setup_component
 from custom_components import spook
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.spook.rules import ERR_NOT_SET_UP
-from custom_components.spook.exclusions import async_get_issue_owners
+from custom_components.spook.issues.exclusions import async_get_issue_owners
 from custom_components.spook.repairs import AbstractSpookRepair
 
-from .exclusion_helpers import (
+from ..issues.exclusion_helpers import (
     NoServices,
     ask,
     async_exclude,

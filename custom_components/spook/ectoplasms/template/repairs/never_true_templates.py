@@ -16,8 +16,8 @@ from homeassistant.const import (
 )
 
 from ....const import LOGGER
-from ....never_true_templates import never_true_templates
-from ....reference_extraction import blueprint_config_to_judge
+from ....references.extraction import blueprint_config_to_judge
+from ....templates.never_true import never_true_templates
 from ..configuration import EVENT_TEMPLATE_RELOADED, own_configuration
 from . import AbstractSpookTemplateRepair
 

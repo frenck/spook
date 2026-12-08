@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import callback
 
-from custom_components.spook.listeners import async_listen_once_tracked
+from custom_components.spook.base.listeners import async_listen_once_tracked
 
 if TYPE_CHECKING:
     import pytest

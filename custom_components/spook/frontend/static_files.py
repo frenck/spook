@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER, SPOOK_ROOT
+from ..const import LOGGER, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

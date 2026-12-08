@@ -16,8 +16,8 @@ from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN
-from .dashboard_resources import find_duplicates, is_yaml_managed
+from ..const import DOMAIN
+from .resources import find_duplicates, is_yaml_managed
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

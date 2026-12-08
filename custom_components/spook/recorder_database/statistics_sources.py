@@ -17,8 +17,8 @@ from homeassistant.helpers.recorder import DATA_INSTANCE, async_migration_in_pro
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .const import SCREENSHOT_HOME
-from .recorder_questions import RecorderDidNotAnswer, async_ask_in_time
+from ..const import SCREENSHOT_HOME
+from .questions import RecorderDidNotAnswer, async_ask_in_time
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

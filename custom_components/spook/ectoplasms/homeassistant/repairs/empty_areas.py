@@ -13,10 +13,10 @@ from homeassistant.helpers import (
 )
 from homeassistant.util import dt as dt_util
 
+from ....base.settings import TIDINESS_GRACE_DAYS, async_get_settings
 from ....const import LOGGER
-from ....registry_usage import async_unused_areas
+from ....references.registry_usage import async_unused_areas
 from ....repairs import AbstractSpookRepair
-from ....settings import TIDINESS_GRACE_DAYS, async_get_settings
 from ...template.configuration import EVENT_TEMPLATE_RELOADED
 
 

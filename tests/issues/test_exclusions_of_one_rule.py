@@ -48,7 +48,7 @@ from custom_components.spook.ectoplasms.lovelace.repairs import (
 )
 from custom_components.spook.ectoplasms.notify.repairs import unknown_group_members
 from custom_components.spook.repairs import AbstractSpookRepair
-from tests.exclusion_helpers import (
+from tests.issues.exclusion_helpers import (
     ask,
     async_exclude,
     async_include,
@@ -72,7 +72,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
 
-    from custom_components.spook.exclusions import ExcludedKind
+    from custom_components.spook.issues.exclusions import ExcludedKind
 
 pytestmark = pytest.mark.usefixtures("skip_dependency_setup")
 

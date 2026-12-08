@@ -17,16 +17,16 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from .configuration_cache import per_dashboard_node
-from .entity_filtering import (
+from ..base.configuration_cache import per_dashboard_node
+from ..references.entity_filtering import (
     FILLED_IN_LATER,
     KNOWN_DOMAINS,
     is_not_an_entity_id,
     split_comma_separated_entity_ids,
 )
-from .reference_extraction import is_pattern_reference
-from .template_doubt import unsure_in_template
-from .template_reading import (
+from ..references.extraction import is_pattern_reference
+from ..templates.doubt import unsure_in_template
+from ..templates.reading import (
     device_ids_in_reading,
     entity_ids_in_reading,
     is_template_string,
@@ -39,7 +39,7 @@ from .template_reading import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from .template_reading import TemplateReading
+    from ..templates.reading import TemplateReading
 
 # Keys whose value holds one or more entity references, anywhere in a
 # dashboard configuration. Values may be a single entity ID, a

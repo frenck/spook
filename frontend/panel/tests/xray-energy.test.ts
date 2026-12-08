@@ -1,7 +1,7 @@
 /**
  * The sums of the Energy lens, from the same table of cases as the
  * backend's tests: `tests/xray_energy_cases.json`, read by
- * `tests/test_xray_energy.py` too. A case is named after its Python test.
+ * `tests/xray/test_energy.py` too. A case is named after its Python test.
  */
 import type { HassEntity } from "@spook/shared/hass";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";

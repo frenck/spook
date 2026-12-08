@@ -6,7 +6,7 @@
  * Every event holds the whole picture, the first one too. When Spook
  * unloads, a last event says so, and the subscription ends: subscribe again
  * once it is back. What makes a device gone is decided by Spook, see
- * `custom_components/spook/device_availability.py`.
+ * `custom_components/spook/xray/device_availability.py`.
  */
 import type { HomeAssistant } from "../hass";
 

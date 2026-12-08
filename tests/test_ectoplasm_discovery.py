@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.llm_tools import (
+from custom_components.spook.llm_tools.base import (
     DATA_TOOLS,
     AbstractSpookTool,
     async_setup_spook_tools,
@@ -22,7 +22,7 @@ from custom_components.spook.repairs import AbstractSpookRepairBase
 from custom_components.spook.services import (
     AbstractSpookServiceBase,
 )
-from custom_components.spook.websocket import (
+from custom_components.spook.base.websocket import (
     DATA_WEBSOCKET_COMMANDS,
     AbstractSpookWebSocketCommand,
     async_setup_websocket_commands,

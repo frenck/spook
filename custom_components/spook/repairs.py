@@ -64,62 +64,60 @@ from homeassistant.util.async_ import create_eager_task
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.signal_type import SignalType
 
-from .attribute_checking import (
+from .base.configuration_cache import reading_for
+from .base.settings import (
+    SIGNAL_RULES_CHANGED,
+    SIGNAL_SETTINGS_CHANGED,
+    async_get_settings,
+)
+from .const import DOMAIN, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT, YIELD_AFTER
+from .dashboards.resources import find_duplicates, is_yaml_managed, redundant_item_ids
+from .ectoplasms.lovelace.dashboards import async_forget_changed_dashboard
+from .ectoplasms.spook.triggers.state_changed import (
+    WATCHED_ENTITY_REGISTRY_FIELDS,
+    async_watched_entity_ids,
+)
+from .energy_dashboard.preferences import (
+    async_unknown_energy_entities,
+    async_unknown_solar_forecasts,
+    energy_preferences_without,
+    energy_preferences_without_solar_forecasts,
+)
+from .issues.dismissals import async_get_dismissals
+from .issues.documentation import repair_documentation_url
+from .issues.exclusions import IssueOwner, async_get_exclusions, async_get_issue_owners
+from .issues.state_change_wakes import async_listen_entity_added_or_removed
+from .recorder_database.questions import RecorderDidNotAnswer
+from .recorder_database.statistics_sources import async_settled_orphaned_statistic_ids
+from .references.attribute_checking import (
     NAMES_THE_STATE_HINT,
     async_note_attributes,
     async_unknown_attributes,
     did_you_mean,
     names_the_state,
 )
-from .attribute_value_checking import as_yaml, async_unknown_attribute_values
-from .configuration_cache import reading_for
-from .const import DOMAIN, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT, YIELD_AFTER
-from .custom_integration_usage import (
+from .references.attribute_value_checking import as_yaml, async_unknown_attribute_values
+from .references.custom_integration_usage import (
     MARKETPLACE,
     FolderRemoval,
     async_used_custom_integrations,
     marketplace_installs,
     remove_custom_integration_folder,
 )
-from .dashboard_resources import (
-    find_duplicates,
-    is_yaml_managed,
-    redundant_item_ids,
-)
-from .dismissals import async_get_dismissals
-from .ectoplasms.lovelace.dashboards import async_forget_changed_dashboard
-from .ectoplasms.spook.triggers.state_changed import (
-    WATCHED_ENTITY_REGISTRY_FIELDS,
-    async_watched_entity_ids,
-)
-from .energy_preferences import (
-    async_unknown_energy_entities,
-    async_unknown_solar_forecasts,
-    energy_preferences_without,
-    energy_preferences_without_solar_forecasts,
-)
-from .entity_filtering import (
+from .references.entity_filtering import (
     SETTING_UP_STATES,
     async_filter_known_entity_ids,
     async_get_all_entity_ids,
     async_name_helper_in_the_registry,
     is_not_an_entity_id,
 )
-from .entity_renames import async_get_entity_renames
-from .entity_suggestions import (
+from .references.entity_renames import async_get_entity_renames
+from .references.entity_suggestions import (
     async_describe_warmed_unknown_entities,
     async_is_said_to_be_no_entity_id,
     async_warm_rename_suggestions,
 )
-from .exclusions import IssueOwner, async_get_exclusions, async_get_issue_owners
-from .helper_sources import (
-    MIN_MAX_ENTITY_IDS,
-    async_helper_sources,
-    async_unknown_helper_sources,
-    async_unknown_min_max_members,
-)
-from .recorder_questions import RecorderDidNotAnswer
-from .reference_extraction import (
+from .references.extraction import (
     AttributeValue,
     NamedReferences,
     async_referencing,
@@ -127,22 +125,23 @@ from .reference_extraction import (
     extract_attribute_references_from_config,
     extract_state_references_from_config,
 )
-from .registry_usage import (
+from .references.registry_usage import (
     async_empty_floors,
     async_unused_areas,
     async_unused_labels,
 )
-from .removal_evidence import async_removed_on_purpose
-from .repair_documentation import repair_documentation_url
-from .settings import (
-    SIGNAL_RULES_CHANGED,
-    SIGNAL_SETTINGS_CHANGED,
-    async_get_settings,
+from .references.removal_evidence import async_removed_on_purpose
+from .references.state_checking import (
+    async_listen_for_awaited_states,
+    async_unknown_states,
 )
-from .state_change_wakes import async_listen_entity_added_or_removed
-from .state_checking import async_listen_for_awaited_states, async_unknown_states
-from .statistics_sources import async_settled_orphaned_statistic_ids
-from .template_reading import ComparedState
+from .templates.reading import ComparedState
+from .ui_helpers.sources import (
+    MIN_MAX_ENTITY_IDS,
+    async_helper_sources,
+    async_unknown_helper_sources,
+    async_unknown_min_max_members,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sized
@@ -152,8 +151,8 @@ if TYPE_CHECKING:
     from homeassistant.data_entry_flow import FlowResult
     from homeassistant.util.event_type import EventType
 
-    from .exclusions import ExcludedKind
-    from .settings import ExclusionKind
+    from .base.settings import ExclusionKind
+    from .issues.exclusions import ExcludedKind
 
 
 # Yield to the event loop after every batch of this many inspected

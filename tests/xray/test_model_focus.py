@@ -19,7 +19,7 @@ from homeassistant.helpers import (
 )
 import pytest
 
-from custom_components.spook.xray import (
+from custom_components.spook.xray.model import (
     DATA_XRAY,
     LINK_PART_OF,
     LINK_SAME_THING,

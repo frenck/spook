@@ -27,7 +27,7 @@ from homeassistant.const import (
 from homeassistant.core import HassJob, callback
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER
+from ..const import LOGGER
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Mapping

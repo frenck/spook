@@ -22,11 +22,13 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from custom_components.spook.dashboard_extraction import (
+from custom_components.spook.dashboards.extraction import (
     extract_areas_from_dashboard_node,
     extract_entities_from_dashboard_node,
 )
-from custom_components.spook.entity_filtering import async_filter_known_entity_ids
+from custom_components.spook.references.entity_filtering import (
+    async_filter_known_entity_ids,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

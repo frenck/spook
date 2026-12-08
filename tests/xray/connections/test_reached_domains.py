@@ -21,8 +21,8 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.xray import DATA_XRAY, async_get_xray
-from custom_components.spook.xray_usage import (
+from custom_components.spook.xray.model import DATA_XRAY, async_get_xray
+from custom_components.spook.xray.usage import (
     DATA_XRAY_USAGE,
     async_find_place,
     async_get_xray_usage,

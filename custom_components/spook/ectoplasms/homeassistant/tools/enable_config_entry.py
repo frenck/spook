@@ -9,16 +9,16 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....config_entry_tools import (
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.config_entries import (
     ENTRY_ID_FIELD,
     async_set_disabled,
     find_entry,
     ignored_refusal,
     unknown_entry,
 )
-from ....helper_writing import writing
-from ....llm_tools import AbstractSpookTool, error
-from ....registry_removing import entry_row
+from ....ui_helpers.writing import writing
+from ....usage.registry_removing import entry_row
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

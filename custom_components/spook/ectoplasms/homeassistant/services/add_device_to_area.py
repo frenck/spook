@@ -13,8 +13,8 @@ from homeassistant.helpers import (
     device_registry as dr,
 )
 
-from ....core_compat import async_update_any_device
-from ....errors import area_not_found
+from ....base.core_compat import async_update_any_device
+from ....base.errors import area_not_found
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

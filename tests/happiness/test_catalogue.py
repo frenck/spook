@@ -15,11 +15,11 @@ from custom_components.spook.happiness.catalogue import (
     Lens,
     Part,
 )
-from custom_components.spook.repair_documentation import REPAIR_DOCUMENTATION
+from custom_components.spook.issues.documentation import REPAIR_DOCUMENTATION
 
 _PANEL_STRINGS = json.loads(
     (
-        Path(__file__).parent.parent
+        Path(__file__).parents[2]
         / "custom_components"
         / "spook"
         / "translations"

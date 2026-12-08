@@ -11,19 +11,19 @@ from homeassistant.const import (
     EVENT_SERVICE_REMOVED,
 )
 
-from ....icon_checking import (
+from ....icons.checking import (
     async_icon_fields,
     async_require_mdi_icons,
     async_suggest,
     icons_of_automation,
 )
-from ....local_icons import async_follow_local_icons
+from ....icons.local_icons import async_follow_local_icons
 from . import AbstractSpookAutomationReferencesRepair
 
 if TYPE_CHECKING:
     from typing import Any
 
-    from ....icon_checking import MdiIcons
+    from ....icons.checking import MdiIcons
 
 
 class SpookRepair(AbstractSpookAutomationReferencesRepair):

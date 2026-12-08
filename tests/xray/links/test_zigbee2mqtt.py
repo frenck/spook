@@ -20,8 +20,8 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
 
-from custom_components.spook.xray_links import SIGNAL_XRAY_LINKS_CHANGED, XrayLinks
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links import SIGNAL_XRAY_LINKS_CHANGED, XrayLinks
+from custom_components.spook.xray.links.link import (
     MEDIUM,
     PROBLEM_LINK_QUALITY_OFF,
     PROBLEM_NOT_LOADED,
@@ -33,9 +33,9 @@ from custom_components.spook.xray_links.link import (
     Signal,
     route_of,
 )
-from custom_components.spook.xray_links.zigbee2mqtt import Zigbee2MqttLinks
-from tests.xray_zigbee import COORDINATOR, Zigbee
-from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
+from custom_components.spook.xray.links.zigbee2mqtt import Zigbee2MqttLinks
+from tests.xray.links.xray_zigbee import COORDINATOR, Zigbee
+from tests.xray.links.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

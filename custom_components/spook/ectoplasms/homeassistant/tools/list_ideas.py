@@ -9,20 +9,20 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....house_ideas import notify_fallback
-from ....house_matching import describe
-from ....idea_catalogue import CATEGORIES, CREDIT, FITS, async_catalogue
-from ....idea_overlap import already_covered_by
-from ....idea_tools import IdeaCandidate, async_idea_candidates
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....word_matching import words
+from ....house.matching import describe
+from ....ideas.finding import CATEGORIES, CREDIT, FITS, async_catalogue
+from ....ideas.house_ideas import notify_fallback
+from ....ideas.overlap import already_covered_by
+from ....ideas.tools import IdeaCandidate, async_idea_candidates
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....search.word_matching import words
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
     from homeassistant.helpers.llm import LLMContext
 
-    from ....house_ideas import Match
-    from ....idea_catalogue import CatalogueMatch
+    from ....ideas.finding import CatalogueMatch
+    from ....ideas.house_ideas import Match
 
 _DEFAULT_LIMIT = 10
 _MAX_LIMIT = 50

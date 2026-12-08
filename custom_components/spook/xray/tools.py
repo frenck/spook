@@ -15,18 +15,18 @@ import probatio
 
 from homeassistant.core import callback
 
-from .template_doubt import (
+from ..house.things import NothingFoundError, ThingNotFoundError, async_find_thing
+from ..templates.doubt import (
     UNSURE_GOES_THROUGH_MANY,
     UNSURE_NOT_READ,
     UNSURE_WORKED_OUT,
 )
-from .thing_tools import NothingFoundError, ThingNotFoundError, async_find_thing
-from .usage_finding import (
+from ..usage.finding import (
     UNSURE_CALLS_WORKED_OUT,
     UNSURE_DRAWN_WHEN_OPENED,
     UNSURE_NOT_LOADED,
 )
-from .xray_links.link import (
+from .links.link import (
     PROBLEM_BRIDGE_TOO_OLD,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_HUB_UNREACHABLE,
@@ -35,7 +35,7 @@ from .xray_links.link import (
     PROBLEM_NOT_LOADED,
     PROBLEM_SERVER_TOO_OLD,
 )
-from .xray_usage import OFF_DISABLED, OFF_FAILED_TO_LOAD, OFF_SWITCHED_OFF
+from .usage import OFF_DISABLED, OFF_FAILED_TO_LOAD, OFF_SWITCHED_OFF
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -43,9 +43,9 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
-    from .xray import Model
-    from .xray_energy import EnergyMap
-    from .xray_links.link import Link, Signal
+    from .energy import EnergyMap
+    from .links.link import Link, Signal
+    from .model import Model
 
 # The floor and room an X-ray tool can be narrowed to.
 PLACE_FILTER: Final[dict[Any, Any]] = {
@@ -345,7 +345,7 @@ def place_row(kind: str, row: Mapping[str, Any]) -> JsonObjectType:
     by name. Behind a hub: `behind` as "2 of 5", how many of the things it
     reaches that way are behind the hub, and `another_network` when all it
     touches there connects through another network. `roles` what that does
-    there, see `usage_roles`.
+    there, see `usage/roles.py`.
     """
     short: JsonObjectType = {"kind": kind, "id": row["id"], "name": row["name"]}
     names: list[str] = list(row["entities"])

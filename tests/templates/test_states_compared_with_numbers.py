@@ -20,11 +20,12 @@ import pytest
 from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import rendered_in_full, template_reading
-from custom_components.spook.states_compared_with_numbers import (
+from custom_components.spook.templates import rendered_in_full
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.templates.states_compared_with_numbers import (
     states_compared_with_numbers,
 )
-from custom_components.spook.template_reading import (
+from custom_components.spook.templates.reading import (
     StateComparedWithNumber,
     StateLookup,
     read_template,

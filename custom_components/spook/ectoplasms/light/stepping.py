@@ -18,7 +18,7 @@ from homeassistant.components.light import (
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
 from homeassistant.helpers import config_validation as cv
 
-from ...setpoints import moved_setpoint
+from ...controls.setpoints import moved_setpoint
 from . import async_lights_that_are_on
 from .adjusting import AbstractAdjustLightService
 

@@ -15,10 +15,10 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_yaml_helper_sources import (
     SpookRepair,
 )
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_setup_all_entity_ids_cache_invalidation,
 )
-from custom_components.spook.helper_sources import (
+from custom_components.spook.ui_helpers.sources import (
     async_yaml_helpers,
     yaml_helper_sources,
 )

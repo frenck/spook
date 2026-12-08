@@ -10,7 +10,7 @@ from homeassistant.components.energy.data import EnergyManager
 from homeassistant.components.recorder import get_instance
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.spook import energy_tools
+from custom_components.spook.energy_dashboard import tools as energy_tools
 from custom_components.spook.ectoplasms.energy.tools import add_to_energy
 
 import pytest

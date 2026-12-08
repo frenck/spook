@@ -12,7 +12,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
 
 from ...const import DOMAIN as SPOOK_DOMAIN
-from ...holding import SWITCHING_FEATURES, AbstractHoldService
+from ...controls.holding import SWITCHING_FEATURES, AbstractHoldService
 
 
 class AbstractClimateHoldService(AbstractHoldService):

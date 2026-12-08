@@ -47,22 +47,22 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.loader import Integration, async_get_integrations
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER
-from .core_compat import async_get_child_devices, async_get_device_entries
-from .happiness.sources.batteries import async_battery_devices, async_battery_is_low
-from .llm_tools import async_on_put_away
-from .settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
-from .word_search import KeptIndex
-from .xray_links import SIGNAL_XRAY_LINKS_CHANGED
-from .xray_links.link import same_connection
-from .xray_unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
+from ..base.core_compat import async_get_child_devices, async_get_device_entries
+from ..base.settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
+from ..const import LOGGER
+from ..happiness.sources.batteries import async_battery_devices, async_battery_is_low
+from ..llm_tools.base import async_on_put_away
+from ..search.word_search import KeptIndex
+from .links import SIGNAL_XRAY_LINKS_CHANGED
+from .links.link import same_connection
+from .unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from homeassistant.core import CALLBACK_TYPE
 
-    from .happiness.sources.batteries import BatteryDevice
+    from ..happiness.sources.batteries import BatteryDevice
 
 DATA_XRAY: HassKey[Xray] = HassKey("spook_xray")
 
@@ -148,15 +148,15 @@ CHANGED_USAGES: Final = "usages"
 
 # A real link of a device, its route or one it only hears, came, went, or
 # got another strength in words. Not in the model: the networks know, see
-# `xray_links`.
+# `xray/links/`.
 CHANGED_LINKS: Final = "links"
 
 # What measures power and energy, or how the energy settings count it,
-# changed. Not in the model either: see `xray_energy`.
+# changed. Not in the model either: see `xray/energy.py`.
 CHANGED_ENERGY: Final = "energy"
 
 # A repair came, went, was ignored or changed. Where it sits is read when
-# asked, see `xray_problems`.
+# asked, see `xray/problems.py`.
 CHANGED_PROBLEMS: Final = "problems"
 
 # What a device is, in X-ray.
@@ -1570,7 +1570,7 @@ class Xray(KeptIndex[Model]):
         """Tick in a moment: what measures power and energy may have changed.
 
         The model stays as it is: what is measured and counted is read when
-        asked, see `xray_energy`.
+        asked, see `xray/energy.py`.
         """
         self._async_tick_about(CHANGED_ENERGY, areas)
 

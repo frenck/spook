@@ -8,7 +8,7 @@ from homeassistant.components.humidifier import (
     HumidifierEntityFeature,
 )
 
-from ...cycling import AbstractCycleService, Setting
+from ...controls.cycling import AbstractCycleService, Setting
 
 # Home Assistant's own `humidifier.set_mode` hands the mode straight to the
 # humidifier, without a look at its list. The check on the options is the

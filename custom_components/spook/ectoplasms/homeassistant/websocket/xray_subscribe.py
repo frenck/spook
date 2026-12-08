@@ -9,9 +9,9 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
 
+from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 from ....const import DOMAIN
-from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
-from ....xray import SIGNAL_XRAY_CHANGED, async_get_xray
+from ....xray.model import SIGNAL_XRAY_CHANGED, async_get_xray
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

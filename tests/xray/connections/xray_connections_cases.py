@@ -9,8 +9,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from custom_components.spook.xray_connections import GoneError, answer
-from custom_components.spook.xray_connections.reading import read
+from custom_components.spook.xray.connections import GoneError, answer
+from custom_components.spook.xray.connections.reading import read
 
 CASES = Path(__file__).parent / "xray_connections_cases.json"
 

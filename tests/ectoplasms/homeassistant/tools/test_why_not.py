@@ -23,8 +23,8 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import why_tools
-from custom_components.spook.why_tools import describe_trigger
+from custom_components.spook.runs import why as why_tools
+from custom_components.spook.runs.why import describe_trigger
 import pytest
 from tests.ectoplasms.homeassistant.tools.why_house import (
     Light,

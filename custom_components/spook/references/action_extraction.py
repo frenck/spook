@@ -19,7 +19,14 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.template import Template
 
-from .configuration_cache import forget_reader, owned_readings, read_once
+from ..base.configuration_cache import forget_reader, owned_readings, read_once
+from ..templates.reading import (
+    TEMPLATE_ENTITY_DATA_KEYS,
+    async_entity_ids_in_configuration,
+    is_template_string,
+    not_entity_ids_in_configuration,
+    without_values_compared_as_text,
+)
 from .entity_filtering import (
     ENTITY_ID_PATTERN,
     NEVER_AN_ENTITY_PREFIXES,
@@ -29,7 +36,7 @@ from .entity_filtering import (
     is_not_an_entity_id,
     split_comma_separated_entity_ids,
 )
-from .reference_extraction import (
+from .extraction import (
     VALUE_KEYS,
     event_payload_keys_to_leave_alone,
     harmless_entity_mentions,
@@ -40,13 +47,6 @@ from .reference_extraction import (
     without_never_rendered,
 )
 from .removal_evidence import is_registry_id_shaped
-from .template_reading import (
-    TEMPLATE_ENTITY_DATA_KEYS,
-    async_entity_ids_in_configuration,
-    is_template_string,
-    not_entity_ids_in_configuration,
-    without_values_compared_as_text,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable, Mapping

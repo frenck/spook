@@ -14,7 +14,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
     DATA_SETTINGS,

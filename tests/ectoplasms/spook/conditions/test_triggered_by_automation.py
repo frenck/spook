@@ -12,7 +12,7 @@ from homeassistant.setup import async_setup_component
 import pytest
 import voluptuous as vol
 
-from custom_components.spook.automation_runs import (
+from custom_components.spook.runs.automation_runs import (
     CACHE_SIZE,
     AutomationRuns,
     async_get_automation_runs,

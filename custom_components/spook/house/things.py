@@ -21,19 +21,16 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
-from .core_compat import (
-    async_get_child_devices,
-    async_get_device_entries,
-)
-from .exclusions import IssueOwner, async_get_issue_owners
-from .issue_tools import async_ghost, kind as issue_kind
+from ..base.core_compat import async_get_child_devices, async_get_device_entries
+from ..issues.exclusions import IssueOwner, async_get_issue_owners
+from ..issues.tools import async_ghost, kind as issue_kind
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant, State
     from homeassistant.util.json import JsonObjectType
 
-    from .issue_tools import IssueStrings
+    from ..issues.tools import IssueStrings
 
 type ThingKind = Literal["entity", "device", "area", "floor", "label"]
 

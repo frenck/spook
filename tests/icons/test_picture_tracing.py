@@ -17,15 +17,16 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from custom_components.spook import icon_cleaning, picture_tracing
-from custom_components.spook.icon_cleaning import (
+from custom_components.spook.icons import cleaning as icon_cleaning
+from custom_components.spook.icons import picture_tracing
+from custom_components.spook.icons.cleaning import (
     CleanedIcon,
     IconCleaningError,
     clean_icon,
 )
-from custom_components.spook.icon_uploads import _clean_picture
-from custom_components.spook.local_icons import parse_icon
-from custom_components.spook.picture_tracing import (
+from custom_components.spook.icons.uploads import _clean_picture
+from custom_components.spook.icons.local_icons import parse_icon
+from custom_components.spook.icons.picture_tracing import (
     MAX_PICTURE_SIZE,
     MAX_SHAPES,
     TRACE_SIZE,
@@ -35,7 +36,7 @@ from custom_components.spook.picture_tracing import (
 import pathops
 import pytest
 
-CORPUS = Path(__file__).parent / "fixtures" / "picture_tracing"
+CORPUS = Path(__file__).parents[1] / "fixtures" / "picture_tracing"
 
 # What each picture of the corpus says, besides that it was traced. Looked
 # at by a person first: a photo is said to look like one, nothing else is.

@@ -11,7 +11,7 @@ from homeassistant.components.input_number import (
     STORAGE_FIELDS,
 )
 
-from ....helper_collections import AbstractSpookCreateHelperService
+from ....ui_helpers.managing import AbstractSpookCreateHelperService
 
 # Core requires a minimum and a maximum. This action never has: it started
 # out with 0 and 100, and calls written against that keep working.

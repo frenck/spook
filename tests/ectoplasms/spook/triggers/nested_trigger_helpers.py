@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from homeassistant.helpers import trigger as trigger_helper
 
-from custom_components.spook import trigger_nesting
+from custom_components.spook.controls import trigger_nesting
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant

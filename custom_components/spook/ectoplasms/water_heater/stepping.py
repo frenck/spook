@@ -10,8 +10,8 @@ from homeassistant.components.water_heater import (
     WaterHeaterEntityFeature,
 )
 
+from ...controls.setpoints import STEP_SCHEMA, moved_setpoint, temperature_step
 from ...services import AbstractSpookEntityComponentService
-from ...setpoints import STEP_SCHEMA, moved_setpoint, temperature_step
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

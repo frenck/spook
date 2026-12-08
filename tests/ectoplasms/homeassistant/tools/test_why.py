@@ -24,7 +24,7 @@ from homeassistant.core import Context, CoreState
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util, ulid as ulid_util
 
-from custom_components.spook.why_tools import MAX_DEPTH
+from custom_components.spook.runs.why import MAX_DEPTH
 
 import pytest
 from tests.ectoplasms.homeassistant.tools.why_house import (

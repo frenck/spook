@@ -4,7 +4,7 @@
  * Never through X-ray's tick: power changes every second, and a tick asks
  * the whole answer again. `spook/xray/energy` says which sensors count and
  * where; the states say how much. The same sums as the backend's, ported
- * from `custom_components/spook/xray_energy.py` (`power_in_watts`,
+ * from `custom_components/spook/xray/energy.py` (`power_in_watts`,
  * `place`, `home_flows`, `home_use`). Both read their cases from one table,
  * `tests/xray_energy_cases.json`, so the two cannot drift apart.
  *
@@ -364,7 +364,7 @@ export interface PowerNow {
 
 /**
  * The nearest meter up from one that takes part, or null. A port of
- * `nearest_up` in `xray_energy.py`: a meter that does not take part, like
+ * `nearest_up` in `xray/energy.py`: a meter that does not take part, like
  * one without power, is stepped over to the one above it, and a meter
  * whose chain comes back round to itself is at the top.
  */
@@ -562,7 +562,7 @@ export interface DeviceNow {
  * Whether a meter above it, on the same device, has a number right now:
  * like a power strip measuring in all and per outlet. What the device uses
  * is the strip's, not the strip's and its outlets'. A port of
- * `covered_on_its_device` in `xray_energy.py`.
+ * `covered_on_its_device` in `xray/energy.py`.
  */
 const coveredNow = (
   meter: XrayEnergyMeter,

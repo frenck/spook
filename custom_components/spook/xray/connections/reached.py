@@ -33,13 +33,13 @@ from homeassistant.const import CONF_HOST, CONF_IP_ADDRESS, CONF_URL
 from homeassistant.helpers import device_registry as dr
 from homeassistant.loader import async_get_integrations
 
-from ..xray_links import READERS
+from ..links import READERS
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
-    from ..xray import Model
+    from ..model import Model
 
 LOCAL: Final = "local"
 CLOUD: Final = "cloud"

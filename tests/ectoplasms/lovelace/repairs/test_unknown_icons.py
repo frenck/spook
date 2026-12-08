@@ -6,13 +6,13 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
-from custom_components.spook import icon_checking
+from custom_components.spook.icons import checking as icon_checking
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_icons import (
     SpookRepair,
 )
 from custom_components.spook.repairs import CouldNotLook, LookOutcome
 import pytest
-from tests.icon_helpers import (
+from tests.icons.icon_helpers import (
     ICON_NAMES,
     ICON_VERSION,
     install_frontend,

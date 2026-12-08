@@ -13,18 +13,23 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util.hass_dict import HassKey
 
-from ....dashboard_bundle import async_has_dashboard_bundle
-from ....icon_search import IconSets, read_icon_sets, search, with_local_icons
-from ....llm_tools import READ_ONLY, AbstractSpookTool, conversation_language, error
-from ....local_icons import async_get_local_icons
-from ....word_matching import has_words
+from ....frontend.dashboard_bundle import async_has_dashboard_bundle
+from ....icons.local_icons import async_get_local_icons
+from ....icons.search import IconSets, read_icon_sets, search, with_local_icons
+from ....llm_tools.base import (
+    READ_ONLY,
+    AbstractSpookTool,
+    conversation_language,
+    error,
+)
+from ....search.word_matching import has_words
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....icon_search import Icon
+    from ....icons.search import Icon
 
 # A model reads a handful, and picks one.
 _DEFAULT_LIMIT = 10

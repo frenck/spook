@@ -11,7 +11,7 @@ from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
-from ....core_compat import async_is_issue_hidden
+from ....base.core_compat import async_is_issue_hidden
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

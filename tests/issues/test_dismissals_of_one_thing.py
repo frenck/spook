@@ -31,7 +31,10 @@ from homeassistant.helpers import (
 )
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.dismissals import DATA_DISMISSALS, async_setup_dismissals
+from custom_components.spook.issues.dismissals import (
+    DATA_DISMISSALS,
+    async_setup_dismissals,
+)
 from custom_components.spook.ectoplasms.homeassistant.repairs import (
     empty_areas,
     empty_floors,

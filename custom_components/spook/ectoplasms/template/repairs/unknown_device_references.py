@@ -8,8 +8,11 @@ from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.core import CoreState
 from homeassistant.helpers import device_registry as dr
 
-from ....device_references import device_ids_in_raw_config
-from ....entity_filtering import async_filter_known_device_ids, async_get_all_device_ids
+from ....references.devices import device_ids_in_raw_config
+from ....references.entity_filtering import (
+    async_filter_known_device_ids,
+    async_get_all_device_ids,
+)
 from ....repairs import DeviceReferencesRepairMixin
 from ..configuration import EVENT_TEMPLATE_RELOADED
 from . import AbstractSpookTemplateRegistryReferencesRepair

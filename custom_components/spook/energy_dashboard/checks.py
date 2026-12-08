@@ -21,12 +21,7 @@ from homeassistant.const import ATTR_FRIENDLY_NAME
 from homeassistant.core import valid_entity_id
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from .energy_tools import (
-    ENERGY_DOMAIN,
-    estimate_next_to_meter,
-    is_estimate,
-    shown_name,
-)
+from .tools import ENERGY_DOMAIN, estimate_next_to_meter, is_estimate, shown_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

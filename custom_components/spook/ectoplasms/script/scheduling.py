@@ -14,7 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from ...const import DOMAIN as SPOOK_DOMAIN
-from ...scheduled_runs import (
+from ...runs.scheduled_runs import (
     ATTR_VARIABLES,
     ScheduledRun,
     as_written_down,

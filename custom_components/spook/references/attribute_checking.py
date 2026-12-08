@@ -50,8 +50,8 @@ from homeassistant.util.collection import chunked_or_all
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.json import json_loads_object
 
-from .const import LOGGER
-from .recorder_questions import (
+from ..const import LOGGER
+from ..recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,

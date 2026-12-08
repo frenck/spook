@@ -12,10 +12,10 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
+from ....base.errors import entity_not_found
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....errors import entity_not_found
-from ....helper_collections import async_get_storage_collection
 from ....services import AbstractSpookAdminService
+from ....ui_helpers.managing import async_get_storage_collection
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

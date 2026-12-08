@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Final
 
-from .house_diagnostics import without_secrets
+from ..house.integration_diagnostics import without_secrets
 
 # Long enough for what went wrong, short enough not to fill an answer.
 _MESSAGE_LENGTH: Final = 300

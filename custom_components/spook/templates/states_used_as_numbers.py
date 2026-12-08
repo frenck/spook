@@ -15,8 +15,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .reading import states_used_as_numbers_in_configuration
 from .rendered_in_full import names_given_while_running, rendered_in_full
-from .template_reading import states_used_as_numbers_in_configuration
 
 
 def states_used_as_numbers(config: Any) -> set[str]:

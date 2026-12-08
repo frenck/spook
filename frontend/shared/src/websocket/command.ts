@@ -9,7 +9,7 @@ import type { HomeAssistant } from "../hass";
 
 /**
  * The name of a command. Names follow the rule in
- * `custom_components/spook/websocket.py`: `spook/<area>/<verb>`, or
+ * `custom_components/spook/base/websocket.py`: `spook/<area>/<verb>`, or
  * `spook/<name>` for the few about Spook as a whole.
  */
 export type SpookCommandType = `spook/${string}`;

@@ -23,12 +23,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.tools import create_helper
 from custom_components.spook.ectoplasms.input_boolean.services import create, delete
-from custom_components.spook.helper_collections import async_get_storage_collection
-from custom_components.spook.helper_flows import FlowFinished, async_walk_flow
+from custom_components.spook.ui_helpers.managing import async_get_storage_collection
+from custom_components.spook.ui_helpers.flows import FlowFinished, async_walk_flow
 import pytest
 from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
 

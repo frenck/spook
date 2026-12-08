@@ -23,7 +23,7 @@ from homeassistant.const import ATTR_SUPPORTED_FEATURES
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import LOGGER
+from ..const import LOGGER
 
 if TYPE_CHECKING:
     from homeassistant.components.update import UpdateEntity

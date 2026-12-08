@@ -2,7 +2,7 @@
 
 What the tools that add, move or delete a card share: where a card can go,
 and what a view looks like with a card taken out or put in. Nothing here
-saves: `dashboard_writing` does that, once the change is worked out.
+saves: `dashboards/writing.py` does that, once the change is worked out.
 """
 
 from __future__ import annotations
@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.helpers.llm import ToolResult
 
-from .dashboard_layout import (
+from ..llm_tools.base import error
+from .layout import (
     PANEL,
     SECTIONS,
     drawn,
@@ -22,9 +23,8 @@ from .dashboard_layout import (
     replaced,
     view_type,
 )
-from .dashboard_tools import CARD_DESCRIPTION, addressed_by_path, fingerprint
-from .dashboard_writing import CHANGED_MEANWHILE
-from .llm_tools import error
+from .tools import CARD_DESCRIPTION, addressed_by_path, fingerprint
+from .writing import CHANGED_MEANWHILE
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

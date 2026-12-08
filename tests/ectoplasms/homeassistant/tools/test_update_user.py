@@ -13,7 +13,7 @@ from homeassistant.components.frontend.storage import (
 from homeassistant.helpers.llm import ToolInput
 from tests.ectoplasms.homeassistant.tools.conftest import llm_context
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 import pytest
 
 if TYPE_CHECKING:

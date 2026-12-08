@@ -12,14 +12,15 @@ from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
-from ....configuration_cache import read_once
+from ....base.configuration_cache import read_once
 from ....const import LOGGER
-from ....entity_filtering import async_name_helper_in_the_registry
-from ....reference_extraction import (
+from ....references.entity_filtering import async_name_helper_in_the_registry
+from ....references.extraction import (
     NamedReferences,
     blueprint_config_to_judge,
     extract_state_references_from_config,
 )
+from ....references.state_checking import async_listen_for_awaited_states
 from ....repairs import (
     STATE_FINDING_LINE,
     AbstractSpookRepair,
@@ -29,7 +30,6 @@ from ....repairs import (
     finding_reference,
     format_finding,
 )
-from ....state_checking import async_listen_for_awaited_states
 from ...spook.triggers.state_changed import (
     WATCHED_ENTITY_REGISTRY_FIELDS,
     async_watched_entity_ids,
@@ -49,8 +49,8 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
-    from ....reference_extraction import AttributeValue
-    from ....template_reading import ComparedState
+    from ....references.extraction import AttributeValue
+    from ....templates.reading import ComparedState
 
 type Pairs = set[tuple[str, str | ComparedState | AttributeValue]]
 

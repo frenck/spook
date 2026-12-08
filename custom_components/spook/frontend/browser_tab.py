@@ -47,21 +47,21 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LOGGER
-from .settings import (
+from ..base.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
     SIGNAL_SETTINGS_CHANGED,
     async_get_settings,
     async_read_settings,
 )
+from ..const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
     from aiohttp import web
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
-    from .settings import Settings
+    from ..base.settings import Settings
 
 #: Where the panel uploads an icon: Spook hands it to Home Assistant's own
 #: image upload, and writes its ID down before it answers.

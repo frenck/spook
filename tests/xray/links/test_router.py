@@ -20,13 +20,13 @@ from homeassistant.helpers.dispatcher import (
 from pytest_homeassistant.common import async_fire_time_changed
 import pytest
 
-from custom_components.spook.xray_links import (
+from custom_components.spook.xray.links import (
     SIGNAL_XRAY_LINKS_CHANGED,
     XrayLinks,
     async_setup_xray_links,
 )
-from custom_components.spook.xray_links.fritz import FritzLinks
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links.fritz import FritzLinks
+from custom_components.spook.xray.links.link import (
     KNOWN_CLIENT_TABLE,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_HUB_UNREACHABLE,
@@ -39,10 +39,10 @@ from custom_components.spook.xray_links.link import (
     UNKNOWN,
     Unnamed,
 )
-from custom_components.spook.xray_links.mikrotik import ROUTER_NODE, MikrotikLinks
-from custom_components.spook.xray_links.omada import OmadaLinks
-from custom_components.spook.xray_links.router import LOOK_AGAIN
-from tests.xray_routers import (
+from custom_components.spook.xray.links.mikrotik import ROUTER_NODE, MikrotikLinks
+from custom_components.spook.xray.links.omada import OmadaLinks
+from custom_components.spook.xray.links.router import LOOK_AGAIN
+from tests.xray.links.xray_routers import (
     ACCESS_POINT,
     BOX,
     LAPTOP,

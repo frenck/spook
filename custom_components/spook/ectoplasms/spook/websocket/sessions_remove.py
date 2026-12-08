@@ -8,8 +8,8 @@ import voluptuous as vol
 
 from homeassistant.components.websocket_api import ERR_NOT_ALLOWED, ERR_NOT_FOUND
 
-from ....sessions import ERR_CURRENT_SESSION, async_describe_sessions, is_shown
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....system.sessions import ERR_CURRENT_SESSION, async_describe_sessions, is_shown
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

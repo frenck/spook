@@ -19,10 +19,10 @@ from homeassistant.setup import async_setup_component
 import pytest
 import yaml
 
-from custom_components.spook.platform_validation import (
+from custom_components.spook.references.platform_validation import (
     async_filter_unknown_condition_keys,
 )
-from custom_components.spook.reference_extraction import (
+from custom_components.spook.references.extraction import (
     extract_platform_keys_from_config,
 )
 

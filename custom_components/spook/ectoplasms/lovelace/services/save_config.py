@@ -10,7 +10,7 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv
 
-from ....dashboard_lifecycle import async_save_config
+from ....dashboards.lifecycle import async_save_config
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

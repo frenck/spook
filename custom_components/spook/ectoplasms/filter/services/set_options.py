@@ -26,7 +26,7 @@ from homeassistant.components.filter.const import (
 from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN
-from ....helper_options import (
+from ....ui_helpers.options import (
     DURATION,
     AbstractSpookHelperOptionsService,
     HelperOption,

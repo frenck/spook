@@ -27,8 +27,8 @@ from homeassistant.helpers.recorder import get_instance, session_scope
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import state_checking
-from custom_components.spook.state_checking import (
+from custom_components.spook.references import state_checking
+from custom_components.spook.references.state_checking import (
     async_listen_for_awaited_states,
     DATA_STATE_KNOWLEDGE,
     UnknownState,

@@ -64,7 +64,7 @@ from custom_components.spook.happiness.sources.batteries import (
     async_devices_on_battery,
     async_read_batteries,
 )
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     DEFAULT_LOW_BATTERY_LEVEL,
     HAPPINESS_COUNTS_AFTER_HOURS,
     LOW_BATTERY_LEVEL,

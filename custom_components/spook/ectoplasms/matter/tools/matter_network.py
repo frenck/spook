@@ -10,7 +10,13 @@ import probatio
 from homeassistant.core import callback
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
 from ..nodes import (
     CONNECTED,
     MATTER_DOMAIN,

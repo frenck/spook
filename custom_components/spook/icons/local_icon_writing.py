@@ -34,7 +34,6 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.file import write_utf8_file
 from homeassistant.util.hass_dict import HassKey
 
-from .icon_usage import IconUsage, async_uses_of_name
 from .local_icons import (
     ALIASES,
     AUTHOR,
@@ -58,6 +57,7 @@ from .local_icons import (
     parse_icon,
     tidy_keywords,
 )
+from .usage import IconUsage, async_uses_of_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

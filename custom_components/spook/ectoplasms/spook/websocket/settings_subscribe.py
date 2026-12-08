@@ -9,15 +9,15 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
 
-from ....const import DOMAIN
-from ....settings import (
+from ....base.settings import (
     NUMBER_SETTINGS,
     SIGNAL_SETTINGS_CHANGED,
     SWITCH_SETTINGS,
     TEXT_SETTINGS,
     async_get_settings,
 )
-from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
+from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
+from ....const import DOMAIN
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

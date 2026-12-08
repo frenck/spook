@@ -68,16 +68,16 @@ from homeassistant.util import slugify
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
-from .const import SPOOK_ROOT
-from .device_kinds import is_not_of_the_building
-from .energy_tools import ENERGY_DOMAIN
-from .house_matching import (
+from ..const import SPOOK_ROOT
+from ..energy_dashboard.tools import ENERGY_DOMAIN
+from ..house.matching import (
     Wanted,
     area_id_of,
     device_name_of,
     plain_name,
     wanted_states,
 )
+from .device_kinds import is_not_of_the_building
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

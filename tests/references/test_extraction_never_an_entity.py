@@ -29,18 +29,19 @@ import yaml
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import action_extraction, entity_filtering
-from custom_components.spook.action_extraction import (
+from custom_components.spook.references import action_extraction
+from custom_components.spook.references import entity_filtering
+from custom_components.spook.references.action_extraction import (
     async_extract_entities_from_value,
     async_unknown_entity_ids,
 )
 from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
 )
-from custom_components.spook.dashboard_extraction import (
+from custom_components.spook.dashboards.extraction import (
     extract_entities_from_dashboard_node,
 )
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_filter_known_entity_ids,
     async_get_all_services,
 )

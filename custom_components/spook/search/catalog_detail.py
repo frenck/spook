@@ -32,9 +32,9 @@ from homeassistant.helpers import (
 from homeassistant.util.yaml import dump
 from homeassistant.util.yaml.dumper import add_representer
 
+from ..const import LOGGER
 from .catalog_search import target_summary
 from .catalog_search_words import ACTION, CONDITION, HELPER, TRIGGER
-from .const import LOGGER
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence

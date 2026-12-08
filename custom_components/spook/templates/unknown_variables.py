@@ -23,9 +23,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .reading import read_names_in_configuration
 from .rendered_in_full import names_given_while_running, rendered_in_full_while_running
-from .template_reading import read_names_in_configuration
-from .unknown_template_functions import template_globals
+from .unknown_functions import template_globals
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

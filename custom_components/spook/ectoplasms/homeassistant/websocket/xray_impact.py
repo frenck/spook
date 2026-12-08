@@ -8,9 +8,9 @@ import voluptuous as vol
 
 from homeassistant.components.websocket_api import ERR_INVALID_FORMAT, ERR_NOT_FOUND
 
-from ....websocket import AbstractSpookWebSocketCommand
-from ....xray import async_get_xray
-from ....xray_usage import async_get_xray_usage, async_impact
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....xray.model import async_get_xray
+from ....xray.usage import async_get_xray_usage, async_impact
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

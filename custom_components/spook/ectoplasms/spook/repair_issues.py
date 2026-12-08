@@ -8,7 +8,7 @@ import voluptuous as vol
 
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 
-from ...core_compat import async_is_issue_hidden
+from ...base.core_compat import async_is_issue_hidden
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

@@ -10,8 +10,8 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....people_tools import ATTR_USER_ID, PERSON_DOMAIN, user_row
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.people import ATTR_USER_ID, PERSON_DOMAIN, user_row
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import User

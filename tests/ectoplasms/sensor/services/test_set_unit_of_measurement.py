@@ -17,7 +17,11 @@ from custom_components.spook.ectoplasms.sensor.services import (
     set_display_precision,
     set_unit_of_measurement,
 )
-from tests.entity_settings_helpers import async_call, async_set_up_entities, options
+from tests.controls.entity_settings_helpers import (
+    async_call,
+    async_set_up_entities,
+    options,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final
 
 from aiohasupervisor import SupervisorNotFoundError
 
-from .dashboard_tools import fingerprint
+from ..dashboards.tools import fingerprint
 
 if TYPE_CHECKING:
     from aiohasupervisor import SupervisorClient

@@ -1,7 +1,7 @@
 """Tests for X-ray's power tool, said the short way for a model.
 
-The sums are tested in `tests/test_xray_energy.py`, and what was used
-today, with a recorder, in `tests/test_xray_energy_today.py`.
+The sums are tested in `tests/xray/test_energy.py`, and what was used
+today, with a recorder, in `tests/xray/test_energy_today.py`.
 """
 
 # pylint: disable=redefined-outer-name
@@ -15,13 +15,13 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 
-from custom_components.spook import xray_energy
+from custom_components.spook.xray import energy as xray_energy
 from custom_components.spook.ectoplasms.homeassistant.tools import (
     xray_energy_today as energy_today_tool,
 )
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_energy import DATA_XRAY_ENERGY
-from tests.xray_energy_home import (
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.energy import DATA_XRAY_ENERGY
+from tests.xray.xray_energy_home import (
     HOME_WATTS,
     NOT_ON_THE_DASHBOARD,
     NOT_PLACED_WATTS,

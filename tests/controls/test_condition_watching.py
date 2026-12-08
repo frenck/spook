@@ -16,7 +16,7 @@ from pytest_homeassistant.common import async_fire_time_changed
 import pytest
 import voluptuous as vol
 
-from custom_components.spook.condition_watching import (
+from custom_components.spook.controls.condition_watching import (
     BACKSTOP,
     CONTEXT_DEPENDENT,
     _announces_every_turn,
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.event import EventStateChangedData
     from homeassistant.helpers.typing import ConfigType
 
-    from custom_components.spook.condition_watching import ConditionTurned
+    from custom_components.spook.controls.condition_watching import ConditionTurned
 
 GATE = {"condition": "state", "entity_id": "input_boolean.gate", "state": "on"}
 GATE_TEMPLATE = {

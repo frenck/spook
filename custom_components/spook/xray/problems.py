@@ -4,7 +4,7 @@ Three kinds of problem, each read from what already says it:
 
 - A device that is not reachable: none of its enabled entities says
   otherwise (`xray.async_device_state`), with since when that is
-  (`xray_unreachable`).
+  (`xray/unreachable.py`).
 - A battery that runs low, at Spook's level (`xray.async_device_battery_low`,
   the same reading as Spook's happiness).
 - An open repair, Spook's or one of Home Assistant's own. Ignored ones are
@@ -52,31 +52,31 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.const import STATE_ON
 from homeassistant.helpers import issue_registry as ir
 
-from .const import DOMAIN
-from .core_compat import async_is_issue_hidden
-from .exclusions import async_get_issue_owners
-from .happiness.sources.batteries import async_devices_on_battery
-from .settings import async_get_settings
-from .xray import (
+from ..base.core_compat import async_is_issue_hidden
+from ..base.settings import async_get_settings
+from ..const import DOMAIN
+from ..happiness.sources.batteries import async_devices_on_battery
+from ..issues.exclusions import async_get_issue_owners
+from .model import (
     KIND_SERVICE,
     STATE_DEVICE_UNAVAILABLE,
     STATE_DISABLED,
     STATE_OK,
     async_overview,
 )
-from .xray_unreachable import UNKNOWN, Unreachable, async_unreachable_since
-from .xray_usage import async_get_xray_usage, leader_of
+from .unreachable import UNKNOWN, Unreachable, async_unreachable_since
+from .usage import async_get_xray_usage, leader_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
     from homeassistant.core import HomeAssistant
 
-    from .exclusions import IssueOwner
-    from .happiness.sources.batteries import BatteryDevice
-    from .usage_finding import Place
-    from .xray import Model
-    from .xray_usage import Usages
+    from ..happiness.sources.batteries import BatteryDevice
+    from ..issues.exclusions import IssueOwner
+    from ..usage.finding import Place
+    from .model import Model
+    from .usage import Usages
 
 #: What a device is a problem for, the marks of Rooms that are one.
 MARK_UNREACHABLE: Final = "unreachable"

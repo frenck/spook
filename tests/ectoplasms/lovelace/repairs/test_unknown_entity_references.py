@@ -3,7 +3,7 @@
 
 The repair maps each referenced entity to the view it appears in, for the
 issue's edit link. The generic per-node extraction itself is covered by
-``tests/test_dashboard_extraction.py``; these tests cover the repair's
+``tests/dashboards/test_extraction.py``; these tests cover the repair's
 view-path bookkeeping on top of it.
 """
 
@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.spook.draft_checking import async_check_draft
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_entity_references import (
     SpookRepair,
 )

@@ -18,8 +18,8 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
 from homeassistant.core import callback
 
+from ..const import LOGGER
 from . import static_files
-from .const import LOGGER
 
 if TYPE_CHECKING:
     from pathlib import Path

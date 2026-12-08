@@ -10,8 +10,8 @@ from homeassistant.components.scene import DOMAIN
 from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN as SPOOK_DOMAIN
+from ....controls.targets import async_ensure_may_control
 from ....services import AbstractSpookService
-from ....targets import async_ensure_may_control
 from ..snapshots import ATTR_SNAPSHOT_ID, SNAPSHOT_ID, async_get_scene_snapshots
 
 if TYPE_CHECKING:

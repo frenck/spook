@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....house_tools import async_counts, async_floors_and_areas, async_integrations
-from ....llm_tools import MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....house.tools import async_counts, async_floors_and_areas, async_integrations
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

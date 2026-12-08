@@ -1,4 +1,4 @@
-source: tests/test_dashboard_extraction.py (conditional cards and visibility)
+source: tests/dashboards/test_extraction.py (conditional cards and visibility)
 note: >-
   A conditional card shows a card only in a certain state, and a card in a
   sections view can carry visibility conditions of its own. The entities in

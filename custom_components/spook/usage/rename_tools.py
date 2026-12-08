@@ -32,15 +32,15 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
-from .entity_renames import KEEP_RENAMES_FOR
-from .template_reading import (
+from ..references.entity_renames import KEEP_RENAMES_FOR
+from ..templates.reading import (
     How,
     Kind,
     entity_ids_in_reading,
     is_template_string,
     read_template,
 )
-from .usage_finding import (
+from .finding import (
     DEVICE_USAGES_NOT_READ,
     ReadAgain,
     async_find_device_usages,
@@ -54,8 +54,8 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
-    from .thing_tools import Thing
-    from .usage_finding import ReferenceType, Usage
+    from ..house.things import Thing
+    from .finding import ReferenceType, Usage
 
 type Verdict = Literal["follows", "breaks", "not_sure"]
 # Whether a setting names the reference: Spook may not be able to tell.

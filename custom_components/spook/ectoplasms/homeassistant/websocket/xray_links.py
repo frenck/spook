@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
-from ....xray import async_get_xray
-from ....xray_links import async_read_links
-from ....xray_links.behind import links_answer
-from ....xray_links.link import PROTOCOLS
+from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
+from ....xray.links import async_read_links
+from ....xray.links.behind import links_answer
+from ....xray.links.link import PROTOCOLS
+from ....xray.model import async_get_xray
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

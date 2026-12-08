@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool
-from ....people_tools import (
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.people import (
     ATTR_DEVICE_TRACKERS,
     ATTR_SOURCE,
     ATTR_SOURCE_TYPE,

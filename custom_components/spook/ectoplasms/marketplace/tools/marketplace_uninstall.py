@@ -14,8 +14,8 @@ from homeassistant.components.marketplace.exceptions import (
 )
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import error
-from ....marketplace_tools import (
+from ....llm_tools.base import error
+from ....llm_tools.marketplace import (
     AbstractSpookMarketplaceTool,
     busy,
     change,

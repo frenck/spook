@@ -36,12 +36,8 @@ from homeassistant.helpers.normalized_name_base_registry import normalize_name
 from homeassistant.helpers.template import Template
 from homeassistant.util.hass_dict import HassKey
 
-from .action_extraction import (
-    async_extract_entities_from_action_config,
-    async_extract_entities_from_helper_actions,
-)
-from .configuration_cache import read_once, reading_dashboard, reading_for
-from .dashboard_extraction import (
+from ..base.configuration_cache import read_once, reading_dashboard, reading_for
+from ..dashboards.extraction import (
     cards_of_type,
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
@@ -52,44 +48,56 @@ from .dashboard_extraction import (
     read_markdown_templates,
     unsure_in_markdown,
 )
-from .device_references import (
-    device_ids_in_raw_config,
-    device_ids_named_in,
-    event_trigger_device_ids,
-)
-from .ectoplasms.automation.repairs.unknown_entity_references import (
+from ..ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
 )
-from .ectoplasms.lovelace.dashboards import (
+from ..ectoplasms.lovelace.dashboards import (
     async_dashboard_configs,
     async_last_change_of_dashboard,
     async_last_dashboard_change,
 )
-from .ectoplasms.template.configuration import (
+from ..ectoplasms.template.configuration import (
     async_get_yaml_template_entities,
     async_yaml_template_sources,
     options_to_read,
 )
-from .entity_filtering import (
+from ..references.action_extraction import (
+    async_extract_entities_from_action_config,
+    async_extract_entities_from_helper_actions,
+)
+from ..references.devices import (
+    device_ids_in_raw_config,
+    device_ids_named_in,
+    event_trigger_device_ids,
+)
+from ..references.entity_filtering import (
     async_find_services_in_sequence,
     async_get_all_services,
     async_name_helper_in_the_registry,
     find_services_in_helper_options,
 )
-from .helper_sources import (
-    SOURCE_OPTION_KEYS,
-    async_group_members,
-    async_helper_sources,
-    min_max_members,
-)
-from .reference_extraction import (
+from ..references.extraction import (
     collect_mentioned_strings,
     core_references,
     extract_targets_from_config,
     names_given_to_templates,
     without_never_rendered,
 )
-from .repairs import INSPECTION_YIELD_INTERVAL, CouldNotLook
+from ..repairs import INSPECTION_YIELD_INTERVAL, CouldNotLook
+from ..templates.doubt import unsure_in_configuration
+from ..templates.reading import (
+    async_entity_ids_in_configuration,
+    is_template_string,
+    registry_lookups_in_configuration,
+    registry_lookups_in_reading,
+)
+from ..ui_helpers.sources import (
+    SOURCE_OPTION_KEYS,
+    async_group_members,
+    async_helper_sources,
+    min_max_members,
+)
+from .roles import Role, automation_parts, script_parts
 from .target_touching import (
     NOTHING_KNOWN,
     StepTouches,
@@ -98,14 +106,6 @@ from .target_touching import (
     generic_action_domains,
     touched_through,
 )
-from .template_doubt import unsure_in_configuration
-from .template_reading import (
-    async_entity_ids_in_configuration,
-    is_template_string,
-    registry_lookups_in_configuration,
-    registry_lookups_in_reading,
-)
-from .usage_roles import Role, automation_parts, script_parts
 
 if TYPE_CHECKING:
     from collections.abc import (
@@ -122,9 +122,9 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
-    from .ectoplasms.lovelace.dashboards import Dashboard
-    from .ectoplasms.template.configuration import YamlTemplateEntity
-    from .reference_extraction import CoreReferenceKind
+    from ..ectoplasms.lovelace.dashboards import Dashboard
+    from ..ectoplasms.template.configuration import YamlTemplateEntity
+    from ..references.extraction import CoreReferenceKind
 
 type ReferenceType = Literal["entity", "action", "area", "floor", "label"]
 
@@ -1551,7 +1551,7 @@ _NOT_READ = object()
 # How long what was read is kept after the last ask. The three repairs that
 # ask look after the same reload, a few seconds apart, and then nobody asks
 # for a long time: kept for that time, it would only hold on to what it was
-# read from. The same as the strings of the house in `reference_extraction`.
+# read from. The same as the strings of the house in `references/extraction.py`.
 _KEPT_AFTER_AN_ASK = timedelta(minutes=1)
 
 
@@ -1684,7 +1684,7 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: `target_touching`. One not in here reaches everything in it.
     touches: Mapping[tuple[str, str], Touches] = field(default_factory=dict)
     #: What each of what it names does there, by kind and value as written,
-    #: see `usage_roles`. One not in here has no role told.
+    #: see `usage/roles.py`. One not in here has no role told.
     roles: Mapping[tuple[str, str], frozenset[Role]] = field(default_factory=dict)
     #: The role of everything it names, for a place that has only one: a
     #: scene does, a dashboard shows.

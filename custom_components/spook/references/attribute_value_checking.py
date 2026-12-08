@@ -46,6 +46,12 @@ from homeassistant.util.collection import chunked_or_all
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.json import json_loads_object
 
+from ..const import LOGGER
+from ..recorder_database.questions import (
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    recorder_can_answer,
+)
 from .attribute_checking import (
     NEWS_OVERLAP,
     HistoryAnswer,
@@ -53,12 +59,6 @@ from .attribute_checking import (
     history_can_tell,
     newest_attribute_sets,
     recorder_metadata_ids,
-)
-from .const import LOGGER
-from .recorder_questions import (
-    RecorderDidNotAnswer,
-    async_ask_in_time,
-    recorder_can_answer,
 )
 from .state_checking import entity_object
 
@@ -70,7 +70,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant, State
 
-    from .reference_extraction import AttributeValue
+    from .extraction import AttributeValue
 
 # What a value can be compared as. Anything else an attribute holds, like a
 # list, is never equal to a value written out in a trigger.

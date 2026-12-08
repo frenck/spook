@@ -32,19 +32,19 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 
-from custom_components.spook.xray_links import (
+from custom_components.spook.xray.links import (
     SIGNAL_XRAY_LINKS_CHANGED,
     XrayLinks,
     async_get_links,
     async_setup_xray_links,
 )
-from custom_components.spook.xray_links.bluetooth import (
+from custom_components.spook.xray.links.bluetooth import (
     BLUETOOTH_RSSI,
     LOOK_AGAIN,
     WORD_MARGIN,
     BluetoothLinks,
 )
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links.link import (
     KNOWN_HEARING,
     MEDIUM,
     NONE,
@@ -57,7 +57,7 @@ from custom_components.spook.xray_links.link import (
     route_known,
     route_of,
 )
-from tests.xray_bluetooth import LOCAL_ADAPTER, Bluetooth
+from tests.xray.links.xray_bluetooth import LOCAL_ADAPTER, Bluetooth
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable

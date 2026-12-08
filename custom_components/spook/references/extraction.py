@@ -37,22 +37,22 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util.hass_dict import HassKey
 
-from .configuration_cache import per_configuration
-from .const import LOGGER
-from .entity_filtering import (
-    KNOWN_DOMAINS,
-    async_template_areas_not_found,
-    async_template_floors_not_found,
-    async_template_floors_or_areas_not_found,
-    async_template_labels_not_found,
-)
-from .template_reading import (
+from ..base.configuration_cache import per_configuration
+from ..const import LOGGER
+from ..templates.reading import (
     ComparedState,
     attribute_pairs_in_configuration,
     compared_states,
     is_template_string,
     registry_lookups_in_configuration,
     state_pairs_in_configuration,
+)
+from .entity_filtering import (
+    KNOWN_DOMAINS,
+    async_template_areas_not_found,
+    async_template_floors_not_found,
+    async_template_floors_or_areas_not_found,
+    async_template_labels_not_found,
 )
 
 if TYPE_CHECKING:

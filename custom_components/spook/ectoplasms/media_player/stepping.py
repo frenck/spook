@@ -12,8 +12,8 @@ from homeassistant.components.media_player import (
     MediaPlayerEntityFeature,
 )
 
+from ...controls.setpoints import CONF_STEP, moved_setpoint
 from ...services import AbstractSpookEntityComponentService
-from ...setpoints import CONF_STEP, moved_setpoint
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

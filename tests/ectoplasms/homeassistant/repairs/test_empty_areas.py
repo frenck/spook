@@ -18,7 +18,9 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import reference_extraction, registry_usage, usage_finding
+from custom_components.spook.references import extraction as reference_extraction
+from custom_components.spook.references import registry_usage
+from custom_components.spook.usage import finding as usage_finding
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.repairs.empty_areas import (
     SpookRepair,

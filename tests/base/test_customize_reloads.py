@@ -15,7 +15,9 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.customize_reloads import async_follow_customize_reloads
+from custom_components.spook.base.customize_reloads import (
+    async_follow_customize_reloads,
+)
 from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_customized_entities import (
     SpookRepair,
 )

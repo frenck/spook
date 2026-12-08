@@ -9,7 +9,7 @@ import probatio
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 from ..preview_features import LABS_DOMAIN, async_set_preview_feature
 
 if TYPE_CHECKING:

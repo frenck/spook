@@ -1,4 +1,4 @@
-source: custom_components/spook/dashboard_extraction.py (Bubble Card keys and _CARD_PLACEHOLDERS)
+source: custom_components/spook/dashboards/extraction.py (Bubble Card keys and _CARD_PLACEHOLDERS)
 note: >-
   Bubble Card names entities under keys of its own, a pop-up trigger and
   numbered buttons with a motion sensor each. A template entity row uses

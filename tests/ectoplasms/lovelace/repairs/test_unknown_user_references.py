@@ -11,7 +11,7 @@ from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.draft_checking import async_check_draft
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_user_references import (
     SpookRepair,
 )

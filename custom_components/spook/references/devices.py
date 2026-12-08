@@ -12,14 +12,14 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 
-from .reference_extraction import (
+from ..templates.reading import device_ids_in_configuration
+from .extraction import (
     PLATFORM_KEY_EXCLUDED_KEYS,
     core_references,
     extract_targets_from_config,
     names_given_to_templates,
     only_in_disabled_steps,
 )
-from .template_reading import device_ids_in_configuration
 
 if TYPE_CHECKING:
     from collections.abc import Callable

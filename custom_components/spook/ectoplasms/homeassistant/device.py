@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 
-from ...core_compat import (
+from ...base.core_compat import (
     async_get_child_devices_for_parent,
     async_get_device_entries,
     async_is_child_device,

@@ -8,13 +8,13 @@ from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 
-from ....dashboard_extraction import (
+from ....dashboards.extraction import (
     extract_devices_from_dashboard_node,
     extract_devices_the_browser_looks_up,
     extract_markdown_devices_from_dashboard_node,
     views_and_strategy,
 )
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_filter_known_device_ids,
     async_get_all_device_ids,
 )

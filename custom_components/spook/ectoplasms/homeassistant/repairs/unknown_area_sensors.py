@@ -5,8 +5,11 @@ from __future__ import annotations
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from ....const import LOGGER
-from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
-from ....entity_suggestions import async_describe_unknown_entities
+from ....references.entity_filtering import (
+    async_filter_known_entity_ids,
+    async_get_all_entity_ids,
+)
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 # The area settings that name a sensor.

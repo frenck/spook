@@ -21,7 +21,7 @@ from homeassistant.const import CONF_HOST, CONF_IP_ADDRESS, CONF_URL
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers.llm import format_short_ids
 
-from .core_compat import async_get_device_entries
+from ..base.core_compat import async_get_device_entries
 from .network_sources import DHCP, SOURCES, SSDP, ZEROCONF, mac_or_none
 
 if TYPE_CHECKING:

@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, Any, Final, override
 
 from homeassistant.helpers import issue_registry as ir
 
+from ..llm_tools.base import AbstractSpookTool, error
 from .backups import BACKUP_DOMAIN, BLOCKED, IDLE, async_get_backup_manager
-from .llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from datetime import datetime

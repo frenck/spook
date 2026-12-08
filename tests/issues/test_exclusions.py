@@ -29,9 +29,10 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import diagnostics, exclusions
+from custom_components.spook import diagnostics
+from custom_components.spook.issues import exclusions
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.entity_renames import async_setup_entity_renames
+from custom_components.spook.references.entity_renames import async_setup_entity_renames
 from custom_components.spook.ectoplasms.alert.repairs.unknown_entity_references import (
     SpookRepair as AlertEntitiesRepair,
 )
@@ -39,18 +40,18 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels impo
     SpookRepair as UnusedLabelsRepair,
 )
 from custom_components.spook.ectoplasms.spook.rules import ERR_NOT_SET_UP
-from custom_components.spook.exclusions import LABEL_ICON, async_get_exclusions
+from custom_components.spook.issues.exclusions import LABEL_ICON, async_get_exclusions
 from custom_components.spook.repairs import (
     AbstractSpookRepair,
     CouldNotLook,
     LookOutcome,
 )
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     STORAGE_KEY,
     async_get_settings,
     async_setup_settings,
 )
-from tests.exclusion_helpers import (
+from tests.issues.exclusion_helpers import (
     NoServices,
     ask,
     async_exclude,

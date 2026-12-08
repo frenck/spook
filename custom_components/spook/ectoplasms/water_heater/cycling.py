@@ -8,7 +8,7 @@ from homeassistant.components.water_heater import (
     WaterHeaterEntityFeature,
 )
 
-from ...cycling import AbstractCycleService, Setting
+from ...controls.cycling import AbstractCycleService, Setting
 
 OPERATION_MODE = Setting(
     current="current_operation",

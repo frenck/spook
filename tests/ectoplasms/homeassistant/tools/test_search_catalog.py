@@ -15,15 +15,15 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service import async_set_service_schema
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
-from custom_components.spook.catalog_search import (
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.search.catalog_search import (
     DATA_CATALOG_SEARCH,
     CatalogIndex,
     CatalogItem,
 )
 import pytest
 
-from ....catalog_search_catalog import async_load_catalog
+from ....search.catalog_search_catalog import async_load_catalog
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -354,7 +354,7 @@ async def test_built_again_in_the_background_once_changes_stop(
         await hass.async_block_till_done()
 
     with patch(
-        "custom_components.spook.catalog_search.CatalogIndex.from_source",
+        "custom_components.spook.search.catalog_search.CatalogIndex.from_source",
         wraps=CatalogIndex.from_source,
     ) as builds:
         hass.services.async_register("barista", "brew", _noop)
@@ -408,7 +408,7 @@ async def test_a_catalog_that_cannot_be_read(
     await hass.async_block_till_done()
 
     with patch(
-        "custom_components.spook.catalog_search.async_read_source",
+        "custom_components.spook.search.catalog_search.async_read_source",
         side_effect=ModuleNotFoundError("No module named 'hassil'"),
     ):
         result = await call(_TOOL, hass_admin_user, queries=["espresso"])

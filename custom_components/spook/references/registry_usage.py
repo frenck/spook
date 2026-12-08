@@ -16,15 +16,15 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
-from .reference_extraction import async_collect_mentioned_strings, async_referencing
+from .extraction import async_collect_mentioned_strings, async_referencing
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Container, Sequence
 
     from homeassistant.core import HomeAssistant
 
-    from .reference_extraction import CoreReferenceKind
-    from .usage_finding import ReferenceType
+    from ..usage.finding import ReferenceType
+    from .extraction import CoreReferenceKind
 
 # In one place because two things ask it and they must not drift: the repair
 # that offers to remove one, and the fix that does. The fix asks again right
@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 # by name or alias. A name that two of them share keeps both. That reading
 # costs more than the rest together, so it only happens when the rest leaves
 # something unused, once for all of those, and with the readers that find
-# where something is used (`usage_finding`), so the two cannot drift either.
+# where something is used (`usage/finding.py`), so the two cannot drift either.
 # The three repairs share one reading while it still holds. The fix never
 # does: it reads anew, right before it deletes.
 
@@ -217,10 +217,7 @@ async def _async_not_used[Entry: (ar.AreaEntry, fr.FloorEntry, lr.LabelEntry)](
     # automations the way their repairs do, and those import the repairs,
     # which import this.
     # pylint: disable-next=import-outside-toplevel
-    from .usage_finding import (  # noqa: PLC0415
-        async_registry_names_everywhere,
-        normalized_names_of,
-    )
+    from ..usage.finding import async_registry_names_everywhere, normalized_names_of  # noqa: PLC0415
 
     named = await async_registry_names_everywhere(hass, kind, shared=shared)
 

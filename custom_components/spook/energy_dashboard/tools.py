@@ -63,10 +63,10 @@ from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.util.hass_dict import HassKey
 
-from .helper_sources import async_helper_sources
-from .house_matching import Wanted, area_id_of, plain_name
-from .llm_tools import error
-from .recorder_questions import RecorderDidNotAnswer, async_ask_in_time
+from ..house.matching import Wanted, area_id_of, plain_name
+from ..llm_tools.base import error
+from ..recorder_database.questions import RecorderDidNotAnswer, async_ask_in_time
+from ..ui_helpers.sources import async_helper_sources
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

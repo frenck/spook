@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
-from custom_components.spook.reference_extraction import (
+from custom_components.spook.references.extraction import (
     extract_attribute_references_from_config,
 )
-from custom_components.spook.template_reading import attribute_pairs_in_template
-from tests.template_configs import shadowing_configs
+from custom_components.spook.templates.reading import attribute_pairs_in_template
+from tests.references.template_configs import shadowing_configs
 
 
 def _state(**extra: Any) -> dict[str, Any]:

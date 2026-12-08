@@ -17,11 +17,11 @@ from homeassistant.components import automation, lovelace, script
 from homeassistant.components.lovelace.const import MODE_YAML
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
-from .configuration_cache import read_once, reading_for
-from .ectoplasms.lovelace.dashboards import async_dashboard_configs
+from ..base.configuration_cache import read_once, reading_for
+from ..ectoplasms.lovelace.dashboards import async_dashboard_configs
+from ..references.extraction import config_to_judge
+from ..repairs import INSPECTION_YIELD_INTERVAL
 from .lint_rules import RULES, Family, LintKind, Rule, lint
-from .reference_extraction import config_to_judge
-from .repairs import INSPECTION_YIELD_INTERVAL
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

@@ -24,7 +24,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....fading import AWAY, async_aimed_at, async_named_stranger
+from ....controls.fading import AWAY, async_aimed_at, async_named_stranger
 from ....services import AbstractSpookService
 from ..announcing import async_announce
 

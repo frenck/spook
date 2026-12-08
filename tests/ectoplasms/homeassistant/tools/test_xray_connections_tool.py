@@ -20,11 +20,11 @@ from custom_components.spook.ectoplasms.homeassistant.tools.xray_connections imp
     _end as connections_end,
     _no_bluetooth_devices as connections_no_bluetooth,
 )
-from custom_components.spook.xray import DATA_XRAY, async_get_xray
-from custom_components.spook.xray_connections import answer, async_read_connections
-from custom_components.spook.xray_links import async_setup_xray_links
-from tests.test_xray_links import House
-from tests.xray_bluetooth import Bluetooth
+from custom_components.spook.xray.model import DATA_XRAY, async_get_xray
+from custom_components.spook.xray.connections import answer, async_read_connections
+from custom_components.spook.xray.links import async_setup_xray_links
+from tests.xray.links.test_link import House
+from tests.xray.links.xray_bluetooth import Bluetooth
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

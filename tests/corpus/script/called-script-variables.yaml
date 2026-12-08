@@ -1,4 +1,4 @@
-source: tests/test_state_references.py::test_variables_handed_to_a_called_script (#1881)
+source: tests/references/test_extraction_states.py::test_variables_handed_to_a_called_script (#1881)
 note: >-
   Variables handed to another script are that script's business. A payload
   shaped like a state condition is data, not a condition this script checks.

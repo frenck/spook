@@ -39,7 +39,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.signal_type import SignalType
 
-from .const import LOGGER
+from ..const import LOGGER
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -100,7 +100,7 @@ MAX_ORIGIN_LENGTH: Final = 200
 # How an icon composed in the panel was made, so it opens there again: the
 # icon it started from and the steps, as JSON, like
 # `<recipe>{"base":"mdi:bell","steps":[{"type":"off"}]}</recipe>`. Only
-# kept and handed back here. What a step means is `icon_composing.py`'s.
+# kept and handed back here. What a step means is `icons/composing.py`'s.
 RECIPE: Final = "recipe"
 MAX_RECIPE_LENGTH: Final = 4096
 

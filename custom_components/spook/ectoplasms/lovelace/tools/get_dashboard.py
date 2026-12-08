@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....dashboard_layout import (
+from ....dashboards.layout import (
     cards_in,
     is_card_position,
     is_hidden,
@@ -17,7 +17,7 @@ from ....dashboard_layout import (
     parse_position,
     view_type,
 )
-from ....dashboard_tools import (
+from ....dashboards.tools import (
     CARD_DESCRIPTION,
     DASHBOARD_DESCRIPTION,
     VIEW_DESCRIPTION,
@@ -33,7 +33,13 @@ from ....dashboard_tools import (
     view_ref,
     yaml_file_of,
 )
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

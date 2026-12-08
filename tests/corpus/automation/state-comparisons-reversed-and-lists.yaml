@@ -1,4 +1,4 @@
-source: tests/test_state_references.py (#1881)
+source: tests/references/test_extraction_states.py (#1881)
 note: >-
   State lookups written the other way round ('open' == states(...)) and with
   is_state over a list of states, which core's is_state takes. Each pairs a

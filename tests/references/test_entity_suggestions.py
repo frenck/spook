@@ -9,8 +9,11 @@ from typing import TYPE_CHECKING
 
 from homeassistant.const import EVENT_COMPONENT_LOADED
 
-from custom_components.spook import entity_filtering, entity_suggestions
-from custom_components.spook.entity_suggestions import async_describe_unknown_entities
+from custom_components.spook.references import entity_filtering
+from custom_components.spook.references import entity_suggestions
+from custom_components.spook.references.entity_suggestions import (
+    async_describe_unknown_entities,
+)
 from tests.repair_helpers import async_delete_entity, async_forget_deleted_entities
 
 if TYPE_CHECKING:

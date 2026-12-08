@@ -9,7 +9,7 @@ from homeassistant.components.person.const import CONF_DEVICE_TRACKERS, CONF_USE
 from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....helper_collections import AbstractSpookUpdateHelperService, with_changes
+from ....ui_helpers.managing import AbstractSpookUpdateHelperService, with_changes
 from ..fields import PERSON_FIELDS
 from ..rules import async_check_user, check_device_trackers
 

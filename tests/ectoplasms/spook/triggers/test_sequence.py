@@ -21,7 +21,9 @@ from custom_components.spook.ectoplasms.spook.triggers import (
 )
 from custom_components.spook.ectoplasms.spook.triggers.sequence import SpookTrigger
 from custom_components.spook.trigger import async_get_triggers
-from tests.nested_trigger_helpers import async_stop_while_attaching
+from tests.ectoplasms.spook.triggers.nested_trigger_helpers import (
+    async_stop_while_attaching,
+)
 
 # Importing Spook puts it in `sys.modules`, which is what lets Home Assistant's
 # loader resolve the integration when it goes looking for the trigger platform.

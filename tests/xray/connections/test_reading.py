@@ -9,14 +9,14 @@ from typing import Any
 
 import pytest
 
-from custom_components.spook.xray_connections import answer
-from custom_components.spook.xray_connections.reading import (
+from custom_components.spook.xray.connections import answer
+from custom_components.spook.xray.connections.reading import (
     HUB,
     is_weak,
     locale_key,
     read,
 )
-from custom_components.spook.xray_connections.scopes import read_floor
+from custom_components.spook.xray.connections.scopes import read_floor
 
 from . import xray_connections_cases as cases_helper
 from .xray_connections_cases import answer_case, load_cases, recorded
@@ -434,7 +434,7 @@ def _script() -> Any:
     """Return `script/xray_connections_cases.py`, which is no package."""
     spec = importlib.util.spec_from_file_location(
         "xray_connections_cases_script",
-        Path(__file__).parents[1] / "script" / "xray_connections_cases.py",
+        Path(__file__).parents[3] / "script/xray_connections_cases.py",
     )
     assert spec is not None
     assert spec.loader is not None

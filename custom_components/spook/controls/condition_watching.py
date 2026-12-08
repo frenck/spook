@@ -19,7 +19,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.template import Template
 
-from .reference_extraction import state_condition_entities
+from ..references.extraction import state_condition_entities
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

@@ -25,7 +25,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util.hass_dict import HassKey
 
 from ...const import DOMAIN as SPOOK_DOMAIN
-from ...fading import (
+from ...controls.fading import (
     Fade,
     Fades,
     async_aimed_at,

@@ -30,10 +30,10 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.entity_platform import async_get_platforms
 
-from .const import DOMAIN
-from .errors import entity_not_found
+from ..base.errors import entity_not_found
+from ..const import DOMAIN
+from ..services import AbstractSpookAdminService
 from .flow_walking import FlowStopped, StopReason, async_walk
-from .services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping

@@ -14,7 +14,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.spook.ectoplasms.automation.services.snooze import SpookService
-from custom_components.spook.timed_states import async_setup_timed_states
+from custom_components.spook.controls.timed_states import async_setup_timed_states
 
 # Importing Spook puts it in `sys.modules`, which is what lets Home Assistant's
 # loader resolve the integration.

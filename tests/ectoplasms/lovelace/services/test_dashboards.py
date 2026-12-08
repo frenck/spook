@@ -21,7 +21,7 @@ from homeassistant.exceptions import (
 )
 import pytest
 
-from custom_components.spook.dashboard_writing import dashboards_collection
+from custom_components.spook.dashboards.writing import dashboards_collection
 from tests.ectoplasms.lovelace.tools.house import (
     HALLWAY,
     KITCHEN,

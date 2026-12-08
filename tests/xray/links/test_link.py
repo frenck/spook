@@ -24,22 +24,22 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 
-from custom_components.spook import xray_links
-from custom_components.spook.xray import (
+from custom_components.spook.xray import links as xray_links
+from custom_components.spook.xray.model import (
     CHANGED_LINKS,
     SIGNAL_XRAY_CHANGED,
     Xray,
     async_integration_names,
     async_read_model,
 )
-from custom_components.spook.xray_links import (
+from custom_components.spook.xray.links import (
     DATA_XRAY_LINKS,
     SIGNAL_XRAY_LINKS_CHANGED,
     XrayLinks,
     async_get_links,
     async_setup_xray_links,
 )
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links.link import (
     KNOWN_CHILD,
     KNOWN_HEARING,
     KNOWN_ROUTE_TABLE,
@@ -65,10 +65,10 @@ from custom_components.spook.xray_links.link import (
     route_of,
     tried_route_of,
 )
-from custom_components.spook.xray_links.behind import links_answer
-from custom_components.spook.xray_links.zha import ZIGBEE_LQI
+from custom_components.spook.xray.links.behind import links_answer
+from custom_components.spook.xray.links.zha import ZIGBEE_LQI
 
-from tests.xray_zigbee import COORDINATOR, Zigbee
+from tests.xray.links.xray_zigbee import COORDINATOR, Zigbee
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
@@ -1537,8 +1537,7 @@ def test_every_problem_has_its_sentence() -> None:
     """Test the panel has a sentence for every reason a network could not be read."""
     translations = json.loads(
         (
-            Path(__file__).parent.parent
-            / "custom_components/spook/translations/en.json"
+            Path(__file__).parents[3] / "custom_components/spook/translations/en.json"
         ).read_text()
     )
     problems = translations["config_panel"]["xray"]["links"]["problems"]

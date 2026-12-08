@@ -16,12 +16,12 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 import pytest
 
-from custom_components.spook.scheduled_runs import (
+from custom_components.spook.runs.scheduled_runs import (
     STORAGE_KEY,
     ScheduledRun,
     async_get_scheduled_runs,
 )
-from tests.scheduled_run_helpers import (
+from tests.runs.scheduled_run_helpers import (
     DRYER,
     SCRIPTS,
     WARM_UP,

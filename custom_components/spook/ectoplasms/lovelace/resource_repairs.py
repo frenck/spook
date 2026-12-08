@@ -12,7 +12,7 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 
 from ...const import LOGGER
-from ...dashboard_resources import async_watch_resources
+from ...dashboards.resources import async_watch_resources
 from ...repairs import AbstractSpookRepair, CouldNotLook
 
 

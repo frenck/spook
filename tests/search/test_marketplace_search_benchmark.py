@@ -15,9 +15,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from custom_components.spook.marketplace_search import Candidate, search
+from custom_components.spook.search.marketplace_search import Candidate, search
 
-CATALOG = Path(__file__).parent / "fixtures" / "marketplace_catalog.json"
+CATALOG = Path(__file__).parents[1] / "fixtures" / "marketplace_catalog.json"
 
 # Marked installed, for the questions that filter on it.
 INSTALLED = {"piitaya/lovelace-mushroom", "frenck/spook"}

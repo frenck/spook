@@ -13,7 +13,8 @@ from unittest.mock import MagicMock
 
 import aiohttp
 
-from custom_components.spook import iconify, iconify_words
+from custom_components.spook.icons import iconify
+from custom_components.spook.icons import iconify_words
 from custom_components.spook.ectoplasms.spook.tools import add_icon, search_iconify
 from custom_components.spook.ectoplasms.spook.websocket import (
     iconify_icon,
@@ -22,11 +23,11 @@ from custom_components.spook.ectoplasms.spook.websocket import (
     local_icons_create,
     local_icons_inspect,
 )
-from custom_components.spook.local_icon_writing import (
+from custom_components.spook.icons.local_icon_writing import (
     LocalIconChange,
     async_change_local_icon,
 )
-from custom_components.spook.local_icons import (
+from custom_components.spook.icons.local_icons import (
     IconOrigin,
     async_setup_local_icons,
     parse_icon,

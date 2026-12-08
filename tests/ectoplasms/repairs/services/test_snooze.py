@@ -18,7 +18,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.dismissals import (
+from custom_components.spook.issues.dismissals import (
     DATA_DISMISSALS,
     async_get_dismissals,
     async_setup_dismissals,
@@ -28,7 +28,7 @@ from custom_components.spook.ectoplasms.repairs.services import (
     snooze,
     unignore_all,
 )
-from custom_components.spook.issue_ignoring import (
+from custom_components.spook.issues.ignoring import (
     async_catch_up_repair_snoozes,
     async_setup_repair_snoozes,
 )

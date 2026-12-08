@@ -51,21 +51,31 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from .config_writing import async_as_run, kind_of
-from .dashboard_extraction import (
+from ..dashboards.extraction import (
     AREA_TYPES,
     ENTITY_REFERENCE_KEYS,
     MATCHER_KEYS,
     NOT_A_MATCHER,
 )
-from .draft_checking import DraftError, draft_entity
-from .group_members import identity_of
-from .helper_sources import (
+from ..references.extraction import EXCLUDED_KEYS
+from ..references.removal_evidence import async_deleted_entry
+from ..templates.reading import is_template_string
+from ..ui_helpers.sources import (
     MIN_MAX_ENTITY_IDS,
     MIN_MAX_MINIMUM_MEMBERS,
     SOURCE_OPTION_KEYS,
 )
-from .reference_extraction import EXCLUDED_KEYS
+from ..writing.config_writing import async_as_run, kind_of
+from ..writing.draft_checking import DraftError, draft_entity
+from .finding import (
+    DEVICE_USAGES_NOT_READ,
+    Reread,
+    async_find_device_usages,
+    async_find_usages,
+    async_still_names,
+    dashboards_not_read,
+)
+from .group_members import identity_of
 from .reference_fixing import (
     NOT_SHOWN,
     Change,
@@ -80,24 +90,14 @@ from .reference_fixing import (
     may_write,
     unwritten,
 )
-from .removal_evidence import async_deleted_entry
-from .template_reading import is_template_string
-from .usage_finding import (
-    DEVICE_USAGES_NOT_READ,
-    Reread,
-    async_find_device_usages,
-    async_find_usages,
-    async_still_names,
-    dashboards_not_read,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from homeassistant.core import Context, HomeAssistant
 
-    from .thing_tools import ThingKind
-    from .usage_finding import Usage
+    from ..house.things import ThingKind
+    from .finding import Usage
 
 # What a setting under these keys holds is an action, never an entity: a
 # script is run as `script.wake_up` by its own ID, which is not its entity ID.

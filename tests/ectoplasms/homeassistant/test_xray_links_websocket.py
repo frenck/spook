@@ -10,9 +10,9 @@ from homeassistant.helpers import area_registry as ar, device_registry as dr
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.spook import xray_links
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray import links as xray_links
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.links.link import (
     KNOWN_HEARING,
     KNOWN_ROUTE_TABLE,
     KNOWN_TRIED,
@@ -25,16 +25,16 @@ from custom_components.spook.xray_links.link import (
     LinkReader,
 )
 from tests.bare_spook_helpers import bare_spook
-from tests.test_xray_links import (
+from tests.xray.links.test_link import (
     BEDROOM_SENSOR,
     HALLWAY_PLUG,
     KITCHEN_PLUG,
     STRANGER,
     House,
 )
-from tests import xray_overkiz
-from tests.xray_hue import CEILING, FLOOR_LAMP, STRIP, Hue
-from tests.xray_zigbee import COORDINATOR, Zigbee
+from tests.xray.links import xray_overkiz
+from tests.xray.links.xray_hue import CEILING, FLOOR_LAMP, STRIP, Hue
+from tests.xray.links.xray_zigbee import COORDINATOR, Zigbee
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

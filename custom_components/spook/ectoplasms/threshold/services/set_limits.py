@@ -13,7 +13,7 @@ from homeassistant.components.threshold.const import (
 from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN
-from ....helper_options import AbstractSpookHelperOptionsService, HelperOption
+from ....ui_helpers.options import AbstractSpookHelperOptionsService, HelperOption
 
 
 def _needs_a_limit(entity_id: str) -> ServiceValidationError:

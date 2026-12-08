@@ -2,7 +2,7 @@
 
 Most people have no SVG file. They have a PNG from a website, a screenshot,
 a logo from a manual. This turns one of those into an SVG drawing, which the
-cleaner of `icon_cleaning.py` then makes an icon of, the same way as an
+cleaner of `icons/cleaning.py` then makes an icon of, the same way as an
 uploaded SVG file. The strict reader stays the gate after that.
 
 How: the picture is read with Pillow, and every pixel gets an amount of ink,
@@ -34,7 +34,7 @@ from PIL import (
     UnidentifiedImageError,
 )
 
-from .icon_cleaning import (
+from .cleaning import (
     _MISMATCH_MIN,
     _MISMATCH_SHARE,
     CleaningNote,

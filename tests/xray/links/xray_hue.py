@@ -27,7 +27,7 @@ from homeassistant.helpers import device_registry as dr
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-_RESOURCES: Final = Path(__file__).parent / "fixtures" / "hue_v2_resources.json"
+_RESOURCES: Final = Path(__file__).parents[2] / "fixtures" / "hue_v2_resources.json"
 
 # The Hue device IDs of the fixture, by what they are.
 BRIDGE: Final = "4a507550-8742-4087-8bf5-c2334f29891c"

@@ -17,7 +17,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from custom_components.spook.ectoplasms.counter.services import update
-from custom_components.spook.helper_collections import async_get_storage_collection
+from custom_components.spook.ui_helpers.managing import async_get_storage_collection
 from tests.stored_helper_helpers import async_change, async_set_up, async_stored
 
 if TYPE_CHECKING:

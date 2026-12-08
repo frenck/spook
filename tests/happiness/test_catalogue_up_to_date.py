@@ -76,7 +76,7 @@ from custom_components.spook.happiness.sources.waiting import (
     RESTART_WAITING,
     async_read_waiting,
 )
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     HAPPINESS_COUNTS_AFTER_HOURS,
     async_get_settings,
 )

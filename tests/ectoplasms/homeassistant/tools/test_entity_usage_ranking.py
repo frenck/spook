@@ -1,6 +1,6 @@
 """Tests for the spook__entity_usage_ranking tool.
 
-The home of `tests.xray_usage_home`: the kitchen lamp is named by an
+The home of `tests.xray.xray_usage_home`: the kitchen lamp is named by an
 automation, a blueprint automation, a script, a scene, a template helper
 and a dashboard. The motion sensor by an automation and a group.
 """
@@ -13,9 +13,9 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers import entity_registry as er
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_usage import DATA_XRAY_USAGE
-from tests.xray_usage_home import async_set_up_home
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.usage import DATA_XRAY_USAGE
+from tests.xray.xray_usage_home import async_set_up_home
 
 if TYPE_CHECKING:
     from pathlib import Path

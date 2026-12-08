@@ -12,16 +12,16 @@ from homeassistant.core import callback, split_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....xray_tools import not_read_says
-from ....xray_usage import KINDS, async_get_xray_usage, async_not_read
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....xray.tools import not_read_says
+from ....xray.usage import KINDS, async_get_xray_usage, async_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray_usage import Usages
+    from ....xray.usage import Usages
 
 MOST_USED: Final = "most_used"
 LEAST_USED: Final = "least_used"

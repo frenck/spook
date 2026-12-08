@@ -28,7 +28,7 @@ from custom_components.spook.happiness.sources.spook_rules import (
     async_rules_still_to_look,
 )
 from custom_components.spook.repairs import CouldNotLook
-from custom_components.spook.settings import async_get_settings
+from custom_components.spook.base.settings import async_get_settings
 
 from .happiness_helpers import (
     raise_issue,

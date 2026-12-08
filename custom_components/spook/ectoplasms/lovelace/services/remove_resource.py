@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers import config_validation as cv
 
-from ....resource_changes import async_remove_resources
+from ....dashboards.resource_changes import async_remove_resources
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

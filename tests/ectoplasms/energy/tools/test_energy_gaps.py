@@ -18,9 +18,11 @@ from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import energy_device_gaps, energy_tools, next_steps
+from custom_components.spook.energy_dashboard import device_gaps as energy_device_gaps
+from custom_components.spook.energy_dashboard import tools as energy_tools
+from custom_components.spook.house import next_steps
 from custom_components.spook.ectoplasms.energy.tools.energy_gaps import USED
-from custom_components.spook.recorder_questions import RecorderDidNotAnswer
+from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
 
 import pytest
 from tests.ectoplasms.energy.tools.conftest import (

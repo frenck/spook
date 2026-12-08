@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from homeassistant.helpers import llm
 
 from ....const import DOMAIN, LLM_API_ID, LOGGER
-from ....llm_api_selection import (
+from ....llm_tools.api_selection import (
     LLM_API_HOME_ASSISTANT,
     api_selections,
     integration_name,

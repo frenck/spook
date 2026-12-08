@@ -12,7 +12,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components.spook import repairs
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.repair_documentation import (
+from custom_components.spook.issues.documentation import (
     REPAIR_DOCUMENTATION,
     repair_documentation_url,
 )

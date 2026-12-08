@@ -19,26 +19,29 @@ from unittest.mock import MagicMock
 from fontTools.svgLib.path import parse_path
 import pathops
 
-from custom_components.spook import icon_drawing
+from custom_components.spook.icons import drawing as icon_drawing
 from custom_components.spook.ectoplasms.spook.tools import compose_icon as tool
 from custom_components.spook.ectoplasms.spook.websocket import (
     local_icons_compose,
     local_icons_create,
     local_icons_inspect,
 )
-from custom_components.spook.icon_cleaning import icon_file_content
-from custom_components.spook.icon_composing import (
+from custom_components.spook.icons.cleaning import icon_file_content
+from custom_components.spook.icons.composing import (
     RECIPE_SCHEMA,
     Drawing,
     IconComposingError,
     compose_icon,
     read_recipe,
 )
-from custom_components.spook.local_icon_writing import with_words
-from custom_components.spook.local_icons import async_setup_local_icons, parse_icon
+from custom_components.spook.icons.local_icon_writing import with_words
+from custom_components.spook.icons.local_icons import (
+    async_setup_local_icons,
+    parse_icon,
+)
 import pytest
 import voluptuous as vol
-from tests.icon_helpers import install_frontend, uninstall_frontend
+from tests.icons.icon_helpers import install_frontend, uninstall_frontend
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

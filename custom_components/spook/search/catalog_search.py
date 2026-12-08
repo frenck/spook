@@ -8,7 +8,7 @@ integration they come from, and their fields. The classic triggers and
 conditions, like `state` or `time`, and the building blocks of a script,
 like `delay`, Home Assistant only describes in its frontend. Those come
 from a short list kept by hand. So do the helpers, Home Assistant's and
-Spook's, found by the needs each one answers: `helper_needs`.
+Spook's, found by the needs each one answers: `ui_helpers/needs.py`.
 
 The words are matched by the engine the home search runs on, in
 `word_search`, with words of its own: `catalog_search_words`.
@@ -43,6 +43,7 @@ from homeassistant.helpers import (
 from homeassistant.loader import Integration, async_get_integrations
 from homeassistant.util.hass_dict import HassKey
 
+from ..ui_helpers.needs import HELPER_EQUIVALENTS, HELPERS
 from .catalog_search_words import (
     ACTION,
     CATALOG_EQUIVALENTS,
@@ -59,7 +60,6 @@ from .catalog_search_words import (
     TRIGGER,
     Classic,
 )
-from .helper_needs import HELPER_EQUIVALENTS, HELPERS
 from .word_matching import forms, words
 from .word_search import (
     DETAILS,

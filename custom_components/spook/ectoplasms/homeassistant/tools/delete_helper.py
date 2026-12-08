@@ -10,17 +10,17 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_tools import fingerprint
-from ....helper_collections import async_get_storage_collection
-from ....helper_writing import (
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....ui_helpers.managing import async_get_storage_collection
+from ....ui_helpers.writing import (
     ENTITY_ID_DESCRIPTION,
     Helper,
     async_lookup,
     async_used_by,
     writing,
 )
-from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
-from ....usage_finding import dashboards_not_read
+from ....usage.finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

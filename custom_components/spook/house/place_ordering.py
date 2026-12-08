@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .place_names import PlaceMatchError
+from ..search.place_names import PlaceMatchError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

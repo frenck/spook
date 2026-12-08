@@ -25,13 +25,13 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 import pytest
 
-from custom_components.spook.xray_links import (
+from custom_components.spook.xray.links import (
     DATA_XRAY_LINKS,
     SIGNAL_XRAY_LINKS_CHANGED,
     _judged,
     async_setup_xray_links,
 )
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links.link import (
     CouldNotReadError,
     KNOWN_CHILD,
     KNOWN_HEARING,
@@ -47,13 +47,13 @@ from custom_components.spook.xray_links.link import (
     route_known,
     route_of,
 )
-from custom_components.spook.xray_links.matter import (
+from custom_components.spook.xray.links.matter import (
     THREAD_LQI,
     TOPOLOGY_SCHEMA,
     WIFI_RSSI,
     MatterLinks,
 )
-from tests.xray_matter import Matter
+from tests.xray.links.xray_matter import Matter
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
@@ -62,7 +62,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-    from custom_components.spook.xray_links import XrayLinks
+    from custom_components.spook.xray.links import XrayLinks
 
 BORDER_ROUTER = "br_1A2B3C4D5E6F7A8B"
 KITCHEN_LIGHT = "1"

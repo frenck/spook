@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ....dashboard_resources import is_yaml_managed
+from ....dashboards.resources import is_yaml_managed
 from ..resource_repairs import AbstractSpookDashboardResourcesRepair
 
 if TYPE_CHECKING:

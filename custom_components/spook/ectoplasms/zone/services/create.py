@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.zone import CREATE_FIELDS, DOMAIN, ZoneStorageCollection
 
-from ....helper_collections import async_get_storage_collection
 from ....services import AbstractSpookAdminService
+from ....ui_helpers.managing import async_get_storage_collection
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

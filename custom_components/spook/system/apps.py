@@ -21,7 +21,7 @@ from aiohasupervisor.models import AddonBoot, AddonBootConfig
 
 from homeassistant.helpers.llm import ToolResult
 
-from .llm_tools import AbstractSpookTool, error
+from ..llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence

@@ -18,9 +18,10 @@ from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util.hass_dict import HassKey
 
-from custom_components.spook import house_recorder, llm_tools
+from custom_components.spook.recorder_database import database as house_recorder
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.recorder_questions import RecorderDidNotAnswer
+from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
 import pytest
 
 if TYPE_CHECKING:

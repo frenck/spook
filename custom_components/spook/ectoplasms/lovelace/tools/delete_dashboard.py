@@ -12,13 +12,11 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....configuration_cache import read_once
-from ....dashboard_extraction import (
-    extract_navigation_paths_from_dashboard_node,
-)
-from ....dashboard_layout import card_count, cards_in
-from ....dashboard_lifecycle import THE_MAP, deletable_dashboard
-from ....dashboard_tools import (
+from ....base.configuration_cache import read_once
+from ....dashboards.extraction import extract_navigation_paths_from_dashboard_node
+from ....dashboards.layout import card_count, cards_in
+from ....dashboards.lifecycle import THE_MAP, deletable_dashboard
+from ....dashboards.tools import (
     DASHBOARD_DESCRIPTION,
     async_load,
     dashboards,
@@ -28,9 +26,9 @@ from ....dashboard_tools import (
     url_path_of,
     views_of,
 )
-from ....dashboard_writing import async_as_read, writing
-from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
-from ....usage_finding import dashboards_not_read, decluttering_cards_drawn_in
+from ....dashboards.writing import async_as_read, writing
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....usage.finding import dashboards_not_read, decluttering_cards_drawn_in
 from ..dashboards import async_dashboard_configs
 
 if TYPE_CHECKING:

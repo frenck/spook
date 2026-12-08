@@ -11,7 +11,7 @@ from homeassistant.const import ATTR_ENTITY_ID, ENTITY_MATCH_ALL
 from homeassistant.exceptions import Unauthorized, UnknownUser
 from homeassistant.helpers.service import async_extract_entity_ids
 
-from ...core_compat import async_extract_excluded_entity_ids
+from ...base.core_compat import async_extract_excluded_entity_ids
 from ...services import AbstractSpookService
 from . import async_is_light_group
 

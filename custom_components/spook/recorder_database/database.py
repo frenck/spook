@@ -2,7 +2,7 @@
 
 Three questions: what fills the database, which long-term statistics are
 broken, and how much it holds of a few of them. All asked of the recorder
-in its own threads, through `recorder_questions`, so a big database never
+in its own threads, through `recorder_database/questions.py`, so a big database never
 holds up the event loop, and a slow one is given up on rather than waited
 for forever.
 """
@@ -29,11 +29,7 @@ from homeassistant.core import split_entity_id
 from homeassistant.helpers.recorder import get_instance, session_scope
 from homeassistant.util import dt as dt_util
 
-from .recorder_questions import (
-    RECORDER_ANSWERS_WITHIN,
-    RecorderDidNotAnswer,
-    async_ask_in_time,
-)
+from .questions import RECORDER_ANSWERS_WITHIN, RecorderDidNotAnswer, async_ask_in_time
 from .statistics_sources import async_known_to_home_assistant
 
 # Home Assistant Core 2026.12 reports what fills the database itself, with

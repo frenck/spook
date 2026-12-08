@@ -3,7 +3,7 @@
 The hours are made up here, the way the recorder hands them back: by the
 start of each hour, power in W and energy in kWh. What the recorder itself
 says is tested in `test_xray_always_on_recorder`. The home is
-`tests.xray_energy_home`, on 20 November 2026, in Amsterdam.
+`tests.xray.xray_energy_home`, on 20 November 2026, in Amsterdam.
 """
 
 # pylint: disable=redefined-outer-name
@@ -28,16 +28,19 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 import pytest
 
-from custom_components.spook import llm_tools, xray_always_on
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.xray import always_on as xray_always_on
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.energy_preferences import SIGNAL_ENERGY_SETTINGS_SAVED
-from custom_components.spook.recorder_questions import RecorderDidNotAnswer
-from custom_components.spook.settings import (
+from custom_components.spook.energy_dashboard.preferences import (
+    SIGNAL_ENERGY_SETTINGS_SAVED,
+)
+from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
+from custom_components.spook.base.settings import (
     async_get_settings,
     async_setup_forgetting_removed_devices,
 )
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_always_on import (
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.always_on import (
     DATA_XRAY_ALWAYS_ON,
     REASON_COARSE,
     REASON_GAPS,
@@ -62,12 +65,12 @@ from custom_components.spook.xray_always_on import (
     week_before,
     yesterday_compiled,
 )
-from custom_components.spook.xray_energy import (
+from custom_components.spook.xray.energy import (
     DATA_XRAY_ENERGY,
     EnergyMap,
     async_get_xray_energy,
 )
-from tests.xray_energy_home import (
+from tests.xray.xray_energy_home import (
     PREFERENCES,
     async_set_energy_settings,
     async_set_up_home,

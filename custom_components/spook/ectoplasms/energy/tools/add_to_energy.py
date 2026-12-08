@@ -10,8 +10,8 @@ from homeassistant.components.energy.data import EnergyManager
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....energy_devices import async_add_devices
-from ....energy_tools import (
+from ....energy_dashboard.devices import async_add_devices
+from ....energy_dashboard.tools import (
     DEVICE_PLACES,
     ENERGY_DOMAIN,
     ENERGY_ENTITY_ID_DESCRIPTION,
@@ -33,7 +33,7 @@ from ....energy_tools import (
     sensor_refusal,
     unique_name,
 )
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

@@ -13,12 +13,13 @@ import json
 import threading
 from typing import TYPE_CHECKING
 
-from custom_components.spook import icon_search, static_files
+from custom_components.spook.icons import search as icon_search
+from custom_components.spook.frontend import static_files
 from custom_components.spook.ectoplasms.homeassistant.tools import search_icons
-from custom_components.spook.icon_search import keyword_language, split_keywords
-from custom_components.spook.local_icons import async_setup_local_icons
+from custom_components.spook.icons.search import keyword_language, split_keywords
+from custom_components.spook.icons.local_icons import async_setup_local_icons
 import pytest
-from tests.icon_helpers import install_frontend, uninstall_frontend
+from tests.icons.icon_helpers import install_frontend, uninstall_frontend
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

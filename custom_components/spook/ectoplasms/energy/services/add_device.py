@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components.energy import DOMAIN
 from homeassistant.helpers import config_validation as cv
 
-from ....energy_devices import (
+from ....energy_dashboard.devices import (
     DEVICE_FIELDS,
     STATISTIC_IDS,
     async_add_devices,

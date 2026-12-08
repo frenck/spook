@@ -53,7 +53,7 @@ from custom_components.spook.happiness.sources.system import (
     async_read_system,
 )
 
-from .happiness_helpers import (
+from ..happiness_helpers import (
     raise_issue,
     restart_the_issue_registry,
     set_up_rules,

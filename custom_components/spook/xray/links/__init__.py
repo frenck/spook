@@ -97,7 +97,7 @@ from homeassistant.helpers.dispatcher import (
 )
 from homeassistant.util.hass_dict import HassKey
 
-from ..const import LOGGER
+from ...const import LOGGER
 from .bluetooth import BluetoothLinks
 from .fritz import FritzLinks
 from .hue import HueLinks

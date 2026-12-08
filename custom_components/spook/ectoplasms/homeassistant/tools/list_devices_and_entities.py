@@ -11,9 +11,15 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.core import callback
 from homeassistant.helpers.llm import ToolResult
 
-from ....inventory import async_get_inventory
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....place_names import (
+from ....house.inventory import async_get_inventory
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
+from ....search.place_names import (
     async_find_area_id,
     async_find_floor_id,
     async_find_label,

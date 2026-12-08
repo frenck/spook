@@ -29,8 +29,8 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.json import json_loads_object
 
-from .const import DOMAIN, LOGGER
-from .timed_states import describe_unreadable, read_stored_time
+from ..const import DOMAIN, LOGGER
+from ..controls.timed_states import describe_unreadable, read_stored_time
 
 if TYPE_CHECKING:
     from datetime import datetime

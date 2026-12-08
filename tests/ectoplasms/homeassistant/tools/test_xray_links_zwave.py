@@ -1,7 +1,7 @@
 """Tests for Spook's X-ray tools about real links, on a Z-Wave network.
 
 Z-Wave routes by source: each node has a route of its own. The house is
-the one of `tests/test_xray_links_zwave.py`.
+the one of `tests/xray/links/test_zwave_js.py`.
 """
 
 # The fixtures of the network are found by pytest where they are imported.
@@ -16,16 +16,16 @@ import pytest
 from custom_components.spook.ectoplasms.homeassistant.tools.xray_weak_links import (
     _weakest,
 )
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_links import async_setup_xray_links
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.links import async_setup_xray_links
+from custom_components.spook.xray.links.link import (
     KNOWN_ROUTE_TABLE,
     KNOWN_TRIED,
     NONE,
     UNKNOWN,
     Link,
 )
-from tests.test_xray_links_zwave import (  # noqa: F401
+from tests.xray.links.test_zwave_js import (  # noqa: F401
     LIGHT,
     LOCK,
     SENSOR,
@@ -35,7 +35,7 @@ from tests.test_xray_links_zwave import (  # noqa: F401
     send,
     statistics,
 )
-from tests.zwave_network import (  # noqa: F401
+from tests.xray.links.zwave_network import (  # noqa: F401
     HOME_ID,
     device_id,
     make_network,

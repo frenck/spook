@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from aiohasupervisor import SupervisorError
 
-from custom_components.spook.app_tools import MASK
+from custom_components.spook.system.apps import MASK
 import pytest
 from tests.ectoplasms.hassio.conftest import humanized, installed_app, offered
 

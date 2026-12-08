@@ -11,8 +11,12 @@ import probatio
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import DOMAIN
-from ....icon_cleaning import MAX_UPLOAD_SIZE, IconCleaningError
-from ....icon_uploads import (
+from ....icons.cleaning import MAX_UPLOAD_SIZE, IconCleaningError
+from ....icons.iconify import IconifyError, async_icon_file, async_keywords, origin_of
+from ....icons.local_icon_writing import LocalIconWriteError
+from ....icons.local_icons import IconOrigin, is_icon_name
+from ....icons.picture_tracing import MAX_PICTURE_SIZE, TraceSettings
+from ....icons.uploads import (
     MAX_PICTURE_TEXT,
     IconSource,
     async_clean,
@@ -21,16 +25,7 @@ from ....icon_uploads import (
     describe_trace,
     picture_content,
 )
-from ....iconify import (
-    IconifyError,
-    async_icon_file,
-    async_keywords,
-    origin_of,
-)
-from ....llm_tools import AbstractSpookTool, error
-from ....local_icon_writing import LocalIconWriteError
-from ....local_icons import IconOrigin, is_icon_name
-from ....picture_tracing import MAX_PICTURE_SIZE, TraceSettings
+from ....llm_tools.base import AbstractSpookTool, error
 from ...file.allowed_paths import ConfigFolder
 
 if TYPE_CHECKING:

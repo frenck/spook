@@ -12,9 +12,9 @@ from homeassistant.components.lovelace.const import MODE_STORAGE
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 
-from ....configuration_cache import reading_dashboard
+from ....base.configuration_cache import reading_dashboard
 from ....const import LOGGER
-from ....dashboard_extraction import (
+from ....dashboards.extraction import (
     TEMPLATE_MARKERS,
     extract_navigation_paths_from_dashboard_node,
     javascript_number,

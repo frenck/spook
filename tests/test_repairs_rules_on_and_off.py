@@ -23,16 +23,19 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import configuration_cache
+from custom_components.spook.base import configuration_cache
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.dismissals import DATA_DISMISSALS, async_setup_dismissals
+from custom_components.spook.issues.dismissals import (
+    DATA_DISMISSALS,
+    async_setup_dismissals,
+)
 from custom_components.spook.repairs import (
     AbstractSpookRepair,
     RepairModuleState,
     RepairSetupState,
     SpookRepairManager,
 )
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     STORAGE_KEY,
     async_get_settings,
     async_setup_settings,

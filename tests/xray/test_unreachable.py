@@ -26,13 +26,13 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.spook.device_availability import SETTLE_AFTER_START
-from custom_components.spook.xray import (
+from custom_components.spook.xray.device_availability import SETTLE_AFTER_START
+from custom_components.spook.xray.model import (
     STATE_DEVICE_UNAVAILABLE,
     async_device_state,
     async_read_model,
 )
-from custom_components.spook.xray_unreachable import (
+from custom_components.spook.xray.unreachable import (
     BACK_AFTER,
     DATA_XRAY_UNREACHABLE,
     DATA_XRAY_UNREACHABLE_MEMORY,
@@ -48,7 +48,7 @@ from custom_components.spook.xray_unreachable import (
     async_unreachable_since,
 )
 
-from .test_xray_benchmark import large_home
+from .test_model_benchmark import large_home
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

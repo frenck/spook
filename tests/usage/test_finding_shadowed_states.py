@@ -31,7 +31,7 @@ from custom_components.spook.ectoplasms.script.repairs import (
 from custom_components.spook.ectoplasms.template.repairs import (
     unknown_entity_references as template_entities,
 )
-from custom_components.spook.usage_finding import async_find_usages
+from custom_components.spook.usage.finding import async_find_usages
 from tests.repair_helpers import async_issue_about
 import pytest
 

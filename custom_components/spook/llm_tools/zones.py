@@ -35,9 +35,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util.hass_dict import HassKey
 
-from .helper_collections import async_get_storage_collection
-from .llm_tools import error
-from .people_tools import PERSON_DOMAIN, zone_of
+from ..ui_helpers.managing import async_get_storage_collection
+from .base import error
+from .people import PERSON_DOMAIN, zone_of
 
 if TYPE_CHECKING:
     from homeassistant.components.zone import Zone

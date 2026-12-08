@@ -17,7 +17,10 @@ from homeassistant.helpers import (
 )
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.settings import TIDINESS_GRACE_DAYS, async_get_settings
+from custom_components.spook.base.settings import (
+    TIDINESS_GRACE_DAYS,
+    async_get_settings,
+)
 
 import pytest
 

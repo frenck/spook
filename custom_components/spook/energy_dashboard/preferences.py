@@ -18,8 +18,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.util.hass_dict import HassKey
 
-from .recorder_questions import RecorderDidNotAnswer
-from .statistics_sources import async_known_to_home_assistant
+from ..recorder_database.questions import RecorderDidNotAnswer
+from ..recorder_database.statistics_sources import async_known_to_home_assistant
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

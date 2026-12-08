@@ -8,13 +8,13 @@ import voluptuous as vol
 
 from homeassistant.helpers import config_validation as cv
 
-from ....sidebar_shortcuts import (
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....frontend.sidebar_shortcuts import (
     SidebarShortcutError,
     async_describe_sidebar_shortcuts,
     async_get_sidebar_shortcuts,
     tidy_title,
 )
-from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

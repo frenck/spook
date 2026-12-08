@@ -12,9 +12,9 @@ from homeassistant.helpers import area_registry as ar, floor_registry as fr
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
-from ....dashboard_tools import fingerprint
-from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
-from ....place_names import BY_ALIAS, PlaceMatchError, match_place
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....search.place_names import BY_ALIAS, PlaceMatchError, match_place
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

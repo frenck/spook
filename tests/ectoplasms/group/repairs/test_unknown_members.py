@@ -16,7 +16,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.group.repairs import unknown_members
 from custom_components.spook.ectoplasms.group.repairs.unknown_members import SpookRepair
-from custom_components.spook.entity_renames import async_setup_entity_renames
+from custom_components.spook.references.entity_renames import async_setup_entity_renames
 from custom_components.spook.repairs import (
     GroupUnknownMembersFixFlow,
     async_create_fix_flow,

@@ -23,18 +23,16 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er, issue_registry as ir, llm
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import (
-    helper_tools,
-    house_tools,
-    idea_tools,
-    migration_checking,
-    next_steps,
-)
+from custom_components.spook.ui_helpers import tools as helper_tools
+from custom_components.spook.house import tools as house_tools
+from custom_components.spook.ideas import tools as idea_tools
+from custom_components.spook.writing import migration_checking
+from custom_components.spook.house import next_steps
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.idea_catalogue import CREDIT
-from custom_components.spook.lint_rules import RULES
-from custom_components.spook.migration_checking import MigrationCheck
-from custom_components.spook.llm_tools import DATA_TOOLS, async_get_spook_tools
+from custom_components.spook.ideas.finding import CREDIT
+from custom_components.spook.writing.lint_rules import RULES
+from custom_components.spook.writing.migration_checking import MigrationCheck
+from custom_components.spook.llm_tools.base import DATA_TOOLS, async_get_spook_tools
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import offered
 
@@ -669,7 +667,7 @@ async def test_a_source_that_cannot_import_is_said(
     """
     _failed_integration(hass)
     _updates(hass)
-    monkeypatch.setitem(sys.modules, "custom_components.spook.house_tools", None)
+    monkeypatch.setitem(sys.modules, "custom_components.spook.house.tools", None)
 
     result = await call(_NAME, hass_admin_user)
 

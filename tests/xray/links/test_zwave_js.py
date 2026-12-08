@@ -27,12 +27,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 
-from custom_components.spook.xray_links import (
+from custom_components.spook.xray.links import (
     SIGNAL_XRAY_LINKS_CHANGED,
     XrayLinks,
     async_setup_xray_links,
 )
-from custom_components.spook.xray_links.link import (
+from custom_components.spook.xray.links.link import (
     KNOWN_HEARING,
     KNOWN_ROUTE_TABLE,
     KNOWN_TRIED,
@@ -47,8 +47,8 @@ from custom_components.spook.xray_links.link import (
     route_known,
     route_of,
 )
-from custom_components.spook.xray_links.zwave_js import _RSSI_MARKERS, ZWAVE_RSSI
-from tests.zwave_network import (  # noqa: F401
+from custom_components.spook.xray.links.zwave_js import _RSSI_MARKERS, ZWAVE_RSSI
+from tests.xray.links.zwave_network import (  # noqa: F401
     ASLEEP,
     HOME_ID,
     QUIET_STATISTICS,

@@ -1,7 +1,7 @@
 # Pictures the tracer is tested on
 
-Real pictures, as people bring them, for `custom_components/spook/picture_tracing.py`.
-`tests/test_picture_tracing.py` traces every one, cleans it into an icon, and
+Real pictures, as people bring them, for `custom_components/spook/icons/picture_tracing.py`.
+`tests/icons/test_picture_tracing.py` traces every one, cleans it into an icon, and
 compares what came out with the picture, pixel by pixel.
 
 | File                      | What it is                                                | From                                                                                                        | Licence       |

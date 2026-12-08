@@ -15,7 +15,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components import spook
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.device_availability import SETTLE_AFTER_START
+from custom_components.spook.xray.device_availability import SETTLE_AFTER_START
 from custom_components.spook.repairs import RepairSetupState
 
 if TYPE_CHECKING:

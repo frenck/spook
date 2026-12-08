@@ -17,8 +17,8 @@ from homeassistant.config_entries import (
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.spook.const import DOMAIN as SPOOK
-from custom_components.spook import registry_removing
-from custom_components.spook.registry_removing import (
+from custom_components.spook.usage import registry_removing
+from custom_components.spook.usage.registry_removing import (
     CHANGED_WHILE_LOOKING,
     NOT_WHAT_WAS_SHOWN,
 )

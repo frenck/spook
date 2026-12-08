@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.components.repairs import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations
 
-from ....issue_tools import AbstractSpookIgnoreTool
+from ....issues.tools import AbstractSpookIgnoreTool
 
 
 # What it does lives in the base it shares with the other ignore tool.

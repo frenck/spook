@@ -23,13 +23,13 @@ from homeassistant.helpers.entity_values import EntityValues
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import icon_checking
+from custom_components.spook.icons import checking as icon_checking
 from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_icons import (
     SpookRepair,
 )
 from custom_components.spook.repairs import CouldNotLook
 import pytest
-from tests.icon_helpers import (
+from tests.icons.icon_helpers import (
     ICON_NAMES,
     ICON_VERSION,
     install_frontend,

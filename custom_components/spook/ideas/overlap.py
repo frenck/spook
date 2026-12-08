@@ -40,7 +40,7 @@ from homeassistant.helpers.target import (
 )
 from homeassistant.helpers.template import is_template_string
 
-from .dry_run.verdicts import says_something
+from ..dry_run.verdicts import says_something
 from .notification_scripts import named_as_notifying
 
 if TYPE_CHECKING:

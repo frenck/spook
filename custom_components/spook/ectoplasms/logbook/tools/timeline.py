@@ -9,15 +9,15 @@ import probatio
 from homeassistant.components.logbook import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import (
+from ....llm_tools.base import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
     error,
 )
-from ....timeline_tools import TimelineError, async_timeline
-from ....why_tools import WINDOW_ARGUMENTS, entity_id_argument
+from ....runs.timeline import TimelineError, async_timeline
+from ....runs.why import WINDOW_ARGUMENTS, entity_id_argument
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

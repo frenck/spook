@@ -9,15 +9,21 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....dashboard_resources import find_duplicates, is_yaml_managed
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....resource_usage import (
+from ....dashboards.resource_usage import (
     CUSTOM_PREFIX,
     async_custom_types_in_use,
     file_name_of,
     named_alike,
 )
-from ....usage_finding import dashboards_not_read
+from ....dashboards.resources import find_duplicates, is_yaml_managed
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
+from ....usage.finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

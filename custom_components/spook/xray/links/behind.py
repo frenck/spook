@@ -16,7 +16,7 @@ from .link import KNOWN_TRIED, next_node_of, node_of
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from ..xray import Model
+    from ..model import Model
     from .link import Link, Links
 
 

@@ -25,7 +25,7 @@ from homeassistant.components.recorder.statistics import (
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter, VolumeConverter
 
-from .energy_tools import ENERGY_DOMAIN
+from .tools import ENERGY_DOMAIN
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

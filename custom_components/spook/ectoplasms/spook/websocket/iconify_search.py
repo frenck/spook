@@ -6,16 +6,16 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....icon_cleaning import CleanedIcon, IconCleaningError, clean_icon
-from ....icon_uploads import describe_refusal
-from ....iconify import (
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....icons.cleaning import CleanedIcon, IconCleaningError, clean_icon
+from ....icons.iconify import (
     MAX_PAGES,
     IconifyError,
     async_get_sets,
     async_icon_files,
     async_search,
 )
-from ....websocket import AbstractSpookWebSocketCommand
+from ....icons.uploads import describe_refusal
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

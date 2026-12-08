@@ -16,9 +16,9 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....app_tools import AbstractSpookAppTool, supervisor_message
-from ....llm_tools import error
-from ....resolution_tools import (
+from ....llm_tools.base import error
+from ....system.apps import AbstractSpookAppTool, supervisor_message
+from ....system.resolution import (
     ISSUES,
     async_resolution,
     fix_for,

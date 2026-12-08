@@ -21,11 +21,9 @@ from homeassistant.const import CONF_ICON
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script
 
-from .action_extraction import ActionDescriptionsUnavailableError
-from .config_views import async_validate_config, draft_key
-from .configuration_cache import read_once, reading_for
-from .const import LOGGER
-from .dashboard_extraction import (
+from ..base.configuration_cache import read_once, reading_for
+from ..const import LOGGER
+from ..dashboards.extraction import (
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
     extract_devices_from_dashboard_node,
@@ -43,7 +41,7 @@ from .dashboard_extraction import (
     is_view_node,
     views_and_strategy,
 )
-from .ectoplasms.automation.repairs import (
+from ..ectoplasms.automation.repairs import (
     limited_template_functions as automation_limited_functions,
     never_true_templates as automation_templates,
     split_device_event_triggers as automation_split_event_triggers,
@@ -68,11 +66,11 @@ from .ectoplasms.automation.repairs import (
     unknown_user_references as automation_users,
     wrong_domain_targets as automation_wrong_domains,
 )
-from .ectoplasms.lovelace.entity_names import async_check_dashboard_draft
-from .ectoplasms.lovelace.repairs.unknown_device_references import (
+from ..ectoplasms.lovelace.entity_names import async_check_dashboard_draft
+from ..ectoplasms.lovelace.repairs.unknown_device_references import (
     async_unknown_dashboard_device_ids,
 )
-from .ectoplasms.script.repairs import (
+from ..ectoplasms.script.repairs import (
     limited_template_functions as script_limited_functions,
     never_true_templates as script_templates,
     split_device_references as script_split_devices,
@@ -94,7 +92,9 @@ from .ectoplasms.script.repairs import (
     unknown_user_references as script_users,
     wrong_domain_targets as script_wrong_domains,
 )
-from .entity_filtering import (
+from ..frontend.sidebar_tools import check_icon
+from ..references.action_extraction import ActionDescriptionsUnavailableError
+from ..references.entity_filtering import (
     async_filter_known_area_ids,
     async_filter_known_device_ids,
     async_filter_known_entity_ids,
@@ -110,19 +110,19 @@ from .entity_filtering import (
     async_template_floors_or_areas_not_found,
     async_template_labels_not_found,
 )
-from .entity_suggestions import (
+from ..references.entity_suggestions import (
     async_is_said_to_be_no_entity_id,
     async_warm_rename_suggestions,
 )
-from .guide import best_practices_for
-from .lint_rules import Family, lint, lint_rows
-from .repairs import AbstractSpookUnknownEntityNamesRepair, CouldNotLook
-from .sidebar_tools import check_icon
-from .user_references import (
+from ..references.users import (
     async_get_user_ids,
     extract_user_ids_from_dashboard_node,
     extract_user_ids_from_view,
 )
+from ..repairs import AbstractSpookUnknownEntityNamesRepair, CouldNotLook
+from .config_views import async_validate_config, draft_key
+from .guide import best_practices_for
+from .lint_rules import Family, lint, lint_rows
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -130,7 +130,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-    from .repairs import AbstractSpookEntityComponentUnknownReferencesRepair
+    from ..repairs import AbstractSpookEntityComponentUnknownReferencesRepair
 
 type DraftKind = Literal["automation", "script", "scene", "dashboard"]
 

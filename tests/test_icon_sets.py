@@ -19,12 +19,12 @@ from pathlib import Path
 import sys
 from typing import TYPE_CHECKING
 
-from custom_components.spook import icon_checking
+from custom_components.spook.icons import checking as icon_checking
 from custom_components.spook.repairs import CouldNotLook
 from fontTools.svgLib.path import parse_path
 import pathops
 import pytest
-from tests.icon_helpers import install_frontend
+from tests.icons.icon_helpers import install_frontend
 
 if TYPE_CHECKING:
     from types import ModuleType

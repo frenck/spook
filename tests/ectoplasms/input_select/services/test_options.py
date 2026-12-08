@@ -20,7 +20,7 @@ from custom_components.spook.ectoplasms.input_select.services import (
     remove_options,
     update,
 )
-from custom_components.spook.helper_collections import async_get_storage_collection
+from custom_components.spook.ui_helpers.managing import async_get_storage_collection
 from tests.stored_helper_helpers import async_change, async_set_up, async_stored
 
 if TYPE_CHECKING:

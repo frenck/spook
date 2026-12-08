@@ -5,7 +5,7 @@ Assistant's administrator API. A conversation agent or the MCP server hands
 Spook's tools to a model once somebody selects it there.
 
 Each tool lives in `ectoplasms/*/tools/`, and what they share in
-`llm_tools`. Spook loads on Home Assistant versions older than the parts
+`llm_tools/base.py`. Spook loads on Home Assistant versions older than the parts
 the tools are built from: `ToolResult` and `ToolAnnotations` came with
 2026.10, and an API only administrators can use with 2026.11. Importing
 them anywhere older would fail, and fill the log with it, so they are only
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 # An API for administrators only came with the administrator API itself.
 if hasattr(llm, "ToolResult") and hasattr(llm, "LLM_API_HOME_ASSISTANT"):
-    from .llm_tools import async_setup_spook_api
+    from .base import async_setup_spook_api
 else:
     async_setup_spook_api = None  # pylint: disable=invalid-name
 

@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-MEDIUM_HOME = Path(__file__).parent / "fixtures" / "home_search_medium.json"
+MEDIUM_HOME = Path(__file__).parents[1] / "fixtures" / "home_search_medium.json"
 
 type Home = dict[str, list[dict[str, Any]]]
 

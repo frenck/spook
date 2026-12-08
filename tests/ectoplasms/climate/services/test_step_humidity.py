@@ -19,7 +19,11 @@ from custom_components.spook.ectoplasms.climate.services.increase_humidity impor
     SpookService as IncreaseService,
 )
 
-from tests.thermostat_helpers import SWITCHES, Thermostat, async_set_up_thermostats
+from tests.controls.thermostat_helpers import (
+    SWITCHES,
+    Thermostat,
+    async_set_up_thermostats,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

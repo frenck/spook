@@ -6,18 +6,18 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....icon_cleaning import IconCleaningError
-from ....icon_composing import (
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....icons.cleaning import IconCleaningError
+from ....icons.composing import (
     DRAWINGS_SCHEMA,
     RECIPE_SCHEMA,
     IconComposingError,
     async_save_composed,
 )
-from ....icon_uploads import IconSource, async_icon_source, async_save_icon
-from ....iconify import IconifyError, async_icon_file, origin_of
-from ....local_icon_writing import LocalIconWriteError
-from ....local_icons import MAX_KEYWORD_LENGTH, MAX_KEYWORDS, IconOrigin
-from ....websocket import AbstractSpookWebSocketCommand
+from ....icons.iconify import IconifyError, async_icon_file, origin_of
+from ....icons.local_icon_writing import LocalIconWriteError
+from ....icons.local_icons import MAX_KEYWORD_LENGTH, MAX_KEYWORDS, IconOrigin
+from ....icons.uploads import IconSource, async_icon_source, async_save_icon
 from .local_icons_clean import SOURCE_FIELDS, SOURCES, trace_settings
 
 if TYPE_CHECKING:

@@ -18,7 +18,7 @@ from homeassistant.components.backup.models import AddonInfo, Folder
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.llm_tools import MAX_LIMIT
+from custom_components.spook.llm_tools.base import MAX_LIMIT
 import probatio
 import pytest
 from tests.ectoplasms.backup.conftest import (

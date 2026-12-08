@@ -8,16 +8,16 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....browser_tab import async_describe_browser_tab
-from ....const import DOMAIN
-from ....llm_tools import AbstractSpookTool, error
-from ....settings import (
+from ....base.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
     BROWSER_TAB_TITLE_LONGEST,
     async_get_settings,
     check_browser_tab_title,
 )
+from ....const import DOMAIN
+from ....frontend.browser_tab import async_describe_browser_tab
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -15,8 +15,10 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.spook.entity_filtering import async_get_deleted_entities
-from custom_components.spook.removal_evidence import (
+from custom_components.spook.references.entity_filtering import (
+    async_get_deleted_entities,
+)
+from custom_components.spook.references.removal_evidence import (
     async_deleted_entry,
     async_removed_on_purpose,
 )

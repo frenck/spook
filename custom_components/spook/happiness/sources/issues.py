@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 
-from ...core_compat import async_is_issue_hidden
+from ...base.core_compat import async_is_issue_hidden
 from ..readings import CheckState, Reading
 
 if TYPE_CHECKING:

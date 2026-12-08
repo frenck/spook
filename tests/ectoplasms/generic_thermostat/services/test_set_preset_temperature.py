@@ -15,7 +15,7 @@ import voluptuous as vol
 from custom_components.spook.ectoplasms.generic_thermostat.services import (
     set_preset_temperature,
 )
-from tests.helper_options_helpers import Watched, reloads_that_wait, watching
+from tests.ui_helpers.helper_options_helpers import Watched, reloads_that_wait, watching
 
 from .conftest import (
     GENERIC_THERMOSTAT,

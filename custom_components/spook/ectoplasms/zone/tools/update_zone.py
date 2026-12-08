@@ -10,9 +10,8 @@ from homeassistant.components.zone import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....helper_collections import async_get_storage_collection
-from ....llm_tools import AbstractSpookTool, error
-from ....zone_tools import (
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.zones import (
     ENTITY_ID_DESCRIPTION,
     HOME,
     LATITUDE,
@@ -27,6 +26,7 @@ from ....zone_tools import (
     stored_id,
     writing,
 )
+from ....ui_helpers.managing import async_get_storage_collection
 
 if TYPE_CHECKING:
     from homeassistant.components.zone import Zone

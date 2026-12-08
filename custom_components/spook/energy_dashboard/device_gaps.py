@@ -26,8 +26,13 @@ from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .energy_findings import async_energy_gaps
-from .energy_tools import (
+from ..recorder_database.questions import (
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    recorder_can_answer,
+)
+from .findings import async_energy_gaps
+from .tools import (
     async_preferences,
     device_bucket,
     integral_helpers,
@@ -39,11 +44,6 @@ from .energy_tools import (
     powercalc_energy_off,
     powercalc_not_taken,
     powercalc_pick,
-)
-from .recorder_questions import (
-    RecorderDidNotAnswer,
-    async_ask_in_time,
-    recorder_can_answer,
 )
 
 if TYPE_CHECKING:

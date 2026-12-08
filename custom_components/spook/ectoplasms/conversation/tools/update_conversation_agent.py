@@ -10,17 +10,17 @@ from homeassistant.config_entries import ConfigEntryState, UnknownEntry, Unknown
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....config_entry_tools import (
+from ....ai.conversation_agent_changes import ChangeRefused, PlannedChange, plan_change
+from ....ai.conversation_agents import find_agent_of_entity
+from ....dashboards.tools import fingerprint
+from ....llm_tools.api_selection import integration_name
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.config_entries import (
     ENTRY_ID_FIELD,
     find_entry,
     find_subentry,
     unknown_entry,
 )
-from ....conversation_agent_changes import ChangeRefused, PlannedChange, plan_change
-from ....conversation_agents import find_agent_of_entity
-from ....dashboard_tools import fingerprint
-from ....llm_api_selection import integration_name
-from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry

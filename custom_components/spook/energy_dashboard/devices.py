@@ -29,9 +29,9 @@ from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
-from .const import DOMAIN as SPOOK_DOMAIN
-from .energy_preferences import devices_without
-from .energy_tools import (
+from ..const import DOMAIN as SPOOK_DOMAIN
+from .preferences import devices_without
+from .tools import (
     PLACES,
     Checked,
     async_check,

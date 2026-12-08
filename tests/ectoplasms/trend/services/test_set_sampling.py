@@ -16,7 +16,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.spook.ectoplasms.trend.services import set_sampling
-from tests.helper_options_helpers import Watched, reloads_that_wait, watching
+from tests.ui_helpers.helper_options_helpers import Watched, reloads_that_wait, watching
 
 from .conftest import (
     TEMPERATURE,

@@ -15,7 +15,7 @@ const FEATURES: Record<string, string> = {
 // Where the integration links each of its repairs: one page and heading per
 // repair, and a test there holds it to every repair Spook has.
 const REPAIR_DOCUMENTATION = new URL(
-  "../../custom_components/spook/repair_documentation.py",
+  "../../custom_components/spook/issues/documentation.py",
   import.meta.url,
 );
 

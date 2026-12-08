@@ -43,12 +43,12 @@ from custom_components.spook.repairs import (
     CouldNotLook,
     SpookRepairManager,
 )
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     EXCLUSION_KINDS,
     STORAGE_KEY,
     async_get_settings,
 )
-from custom_components.spook.websocket import ERR_NOT_LOADED
+from custom_components.spook.base.websocket import ERR_NOT_LOADED
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -863,7 +863,7 @@ async def test_spook_unloading_ends_the_subscription(
 
 _TRANSLATIONS = json.loads(
     (
-        Path(__file__).parents[1]
+        Path(__file__).parents[2]
         / "custom_components"
         / DOMAIN
         / "translations"

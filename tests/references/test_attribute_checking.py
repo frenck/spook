@@ -26,8 +26,8 @@ from homeassistant.core import State, callback
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import attribute_checking
-from custom_components.spook.attribute_checking import (
+from custom_components.spook.references import attribute_checking
+from custom_components.spook.references.attribute_checking import (
     DATA_ATTRIBUTE_KNOWLEDGE,
     GENERIC_ATTRIBUTES,
     UnknownAttribute,

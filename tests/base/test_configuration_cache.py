@@ -21,13 +21,11 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import (
-    configuration_cache,
-    reference_extraction,
-    template_reading,
-)
-from custom_components.spook.action_extraction import RememberedNames
-from custom_components.spook.configuration_cache import (
+from custom_components.spook.base import configuration_cache
+from custom_components.spook.references import extraction as reference_extraction
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.references.action_extraction import RememberedNames
+from custom_components.spook.base.configuration_cache import (
     forget_dashboard,
     forget_dashboards,
     per_configuration,
@@ -37,9 +35,9 @@ from custom_components.spook.configuration_cache import (
     reading_for,
 )
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.draft_checking import async_check_draft
-from custom_components.spook.never_true_templates import never_true_templates
-from custom_components.spook.reference_extraction import (
+from custom_components.spook.writing.draft_checking import async_check_draft
+from custom_components.spook.templates.never_true import never_true_templates
+from custom_components.spook.references.extraction import (
     config_to_judge,
     extract_platform_keys_from_config,
     extract_targets_from_config,
@@ -49,10 +47,10 @@ from custom_components.spook.reference_extraction import (
     without_never_rendered,
 )
 from custom_components.spook.repairs import SpookRepairManager
-from custom_components.spook.template_reading import templates_in_configuration
-from custom_components.spook.trigger_ids import unknown_trigger_ids
-from custom_components.spook.usage_finding import async_find_usages
-from custom_components.spook.user_references import (
+from custom_components.spook.templates.reading import templates_in_configuration
+from custom_components.spook.references.trigger_ids import unknown_trigger_ids
+from custom_components.spook.usage.finding import async_find_usages
+from custom_components.spook.references.users import (
     extract_user_ids_from_dashboard_node,
     extract_user_ids_from_view,
 )

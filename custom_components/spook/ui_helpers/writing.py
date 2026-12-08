@@ -28,9 +28,9 @@ from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
-from .helper_collections import async_get_storage_collection
-from .llm_tools import error
-from .usage_finding import async_find_usages
+from ..llm_tools.base import error
+from ..usage.finding import async_find_usages
+from .managing import async_get_storage_collection
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

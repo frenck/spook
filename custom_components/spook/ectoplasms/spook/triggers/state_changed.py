@@ -25,7 +25,7 @@ from homeassistant.helpers.target import (
 )
 from homeassistant.helpers.trigger import Trigger
 
-from ....target_watching import StateChangeWatcher
+from ....controls.target_watching import StateChangeWatcher
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Container, Iterable

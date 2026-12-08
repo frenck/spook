@@ -29,12 +29,12 @@ from homeassistant.helpers.template import (
     result_as_boolean,
 )
 
-from .configuration_cache import CACHE_SIZE
-from .reference_extraction import without_disabled_steps, without_never_rendered
+from ..base.configuration_cache import CACHE_SIZE
+from ..references.extraction import without_disabled_steps, without_never_rendered
 
 # Both delimiters, like the state readers ask for before they skip a value as
 # a template. What they skip, this reports, and the other way around.
-from .template_reading import (
+from .reading import (
     is_template_string as is_written_as_template,
     values_compared_as_text,
 )

@@ -18,10 +18,12 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.const import CONF_ENTITIES
 from homeassistant.helpers import entity_registry as er
 
-from .entity_filtering import async_filter_known_entity_ids
-from .entity_renames import async_get_entity_renames
+from ..references.entity_filtering import async_filter_known_entity_ids
+from ..references.entity_renames import async_get_entity_renames
+from ..references.removal_evidence import async_deleted_entry, async_removed_on_purpose
+from ..ui_helpers.sources import MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS
+from .finding import async_find_usages
 from .group_members import identity_of
-from .helper_sources import MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS
 from .reference_fixing import (
     Changed,
     Place,
@@ -32,16 +34,14 @@ from .reference_fixing import (
     may_write,
     unwritten,
 )
-from .removal_evidence import async_deleted_entry, async_removed_on_purpose
-from .usage_finding import async_find_usages
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from homeassistant.core import Context, HomeAssistant
 
+    from .finding import Usage
     from .reference_fixing import Change, Precondition
-    from .usage_finding import Usage
 
 _MIN_MAX: Final = "min_max"
 

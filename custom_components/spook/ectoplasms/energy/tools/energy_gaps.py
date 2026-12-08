@@ -9,22 +9,22 @@ import probatio
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.helpers.llm import ToolResult
 
-from ....energy_device_gaps import (
+from ....energy_dashboard.device_gaps import (
     SKIP,
     USED_OVER_DAYS,
     async_device_gaps,
     async_used_recently,
 )
-from ....energy_tools import ENERGY_DOMAIN
-from ....house_matching import describe
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....energy_dashboard.tools import ENERGY_DOMAIN
+from ....house.matching import describe
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....energy_device_gaps import DeviceGap
+    from ....energy_dashboard.device_gaps import DeviceGap
 
 #: What a device used, by the key it is handed over with.
 USED: Final = f"used_last_{USED_OVER_DAYS}_days_kwh"

@@ -22,8 +22,8 @@ from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 
 from ....const import DOMAIN as SPOOK_DOMAIN
+from ....controls.targets import async_ensure_may_control, async_excluded, async_targets
 from ....services import AbstractSpookService
-from ....targets import async_ensure_may_control, async_excluded, async_targets
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall

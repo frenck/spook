@@ -6,8 +6,8 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
-from custom_components.spook.helper_collections import async_get_storage_collection
-from custom_components.spook.zone_tools import writing
+from custom_components.spook.ui_helpers.managing import async_get_storage_collection
+from custom_components.spook.llm_tools.zones import writing
 import probatio
 import pytest
 

@@ -10,7 +10,7 @@ from homeassistant.const import STATE_OFF, STATE_ON, Platform
 from homeassistant.exceptions import ServiceValidationError
 import pytest
 
-from tests.cycling_helpers import (
+from tests.controls.cycling_helpers import (
     CycleContract,
     Kind,
     Remembering,

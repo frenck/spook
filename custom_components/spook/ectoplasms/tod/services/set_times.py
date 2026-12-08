@@ -13,7 +13,7 @@ from homeassistant.components.tod.const import (
 )
 from homeassistant.helpers import config_validation as cv
 
-from ....helper_options import AbstractSpookHelperOptionsService, HelperOption
+from ....ui_helpers.options import AbstractSpookHelperOptionsService, HelperOption
 
 if TYPE_CHECKING:
     from datetime import time

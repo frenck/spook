@@ -11,8 +11,11 @@ from homeassistant.const import (
     EVENT_SERVICE_REMOVED,
 )
 
-from ....dashboard_extraction import extract_actions_from_dashboard_node
-from ....entity_filtering import async_filter_known_services, async_get_all_services
+from ....dashboards.extraction import extract_actions_from_dashboard_node
+from ....references.entity_filtering import (
+    async_filter_known_services,
+    async_get_all_services,
+)
 from ..references import AbstractSpookLovelaceReferencesRepair
 
 

@@ -12,7 +12,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
 
-from custom_components.spook import registry_usage
+from custom_components.spook.references import registry_usage
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.repairs.empty_floors import (
     SpookRepair,

@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.logger.const import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool
 from ..debug_session import DATA_DEBUG_SESSION, async_debug_session, session_state
 
 if TYPE_CHECKING:

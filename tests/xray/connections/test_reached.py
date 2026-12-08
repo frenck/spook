@@ -10,7 +10,7 @@ from homeassistant.helpers import device_registry as dr
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.spook.xray_connections.reached import async_reached
+from custom_components.spook.xray.connections.reached import async_reached
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

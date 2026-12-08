@@ -9,17 +9,17 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_cards import card_as_seen, taken_out
-from ....dashboard_layout import replaced
-from ....dashboard_tools import (
+from ....dashboards.cards import card_as_seen, taken_out
+from ....dashboards.layout import replaced
+from ....dashboards.tools import (
     CARD_DESCRIPTION,
     DASHBOARD_DESCRIPTION,
     HASH_DESCRIPTION,
     VIEW_DESCRIPTION,
     view_ref,
 )
-from ....dashboard_writing import Edit, async_save, async_view_to_change, writing
-from ....llm_tools import AbstractSpookTool
+from ....dashboards.writing import Edit, async_save, async_view_to_change, writing
+from ....llm_tools.base import AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

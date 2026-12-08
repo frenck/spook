@@ -14,7 +14,7 @@ from homeassistant.components.weather import WeatherEntity
 from homeassistant.const import UnitOfPower, UnitOfTemperature
 from homeassistant.helpers import entity_registry as er
 
-from tests.entity_settings_helpers import async_set_up_entities, options
+from tests.controls.entity_settings_helpers import async_set_up_entities, options
 from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
 
 if TYPE_CHECKING:

@@ -16,8 +16,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....config_entry_tools import async_flow_title, find_flow, is_discovery
-from ....llm_tools import AbstractSpookTool, conversation_language, error
+from ....llm_tools.base import AbstractSpookTool, conversation_language, error
+from ....llm_tools.config_entries import async_flow_title, find_flow, is_discovery
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

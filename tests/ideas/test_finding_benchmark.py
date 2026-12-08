@@ -19,8 +19,8 @@ from functools import cache
 
 import pytest
 
-from custom_components.spook.house_ideas import load_ideas
-from custom_components.spook.idea_catalogue import Catalogue, load_catalogue, ranked
+from custom_components.spook.ideas.house_ideas import load_ideas
+from custom_components.spook.ideas.finding import Catalogue, load_catalogue, ranked
 
 _WITHIN = 5
 

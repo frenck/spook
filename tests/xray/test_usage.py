@@ -32,7 +32,7 @@ from homeassistant.helpers.target import (
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
-from custom_components.spook.usage_finding import (
+from custom_components.spook.usage.finding import (
     UNSURE_DRAWN_WHEN_OPENED,
     async_find_device_usages,
     async_find_usages,
@@ -43,22 +43,20 @@ from custom_components.spook.usage_finding import (
     dashboard_edit_url,
     read_dashboard,
 )
-from custom_components.spook.target_touching import StepTouches, touched_through
-from custom_components.spook.template_doubt import (
+from custom_components.spook.usage.target_touching import StepTouches, touched_through
+from custom_components.spook.templates.doubt import (
     UNSURE_GOES_THROUGH_MANY,
     UNSURE_WORKED_OUT,
     unsure_in_configuration,
 )
-from custom_components.spook.template_reading import (
-    async_entity_ids_in_configuration,
-)
-from custom_components.spook.xray import (
+from custom_components.spook.templates.reading import async_entity_ids_in_configuration
+from custom_components.spook.xray.model import (
     DATA_XRAY,
     SIGNAL_XRAY_CHANGED,
     async_get_xray,
     entity_page,
 )
-from custom_components.spook.xray_usage import (
+from custom_components.spook.xray.usage import (
     DATA_XRAY_USAGE,
     OFF_DISABLED,
     OFF_SWITCHED_OFF,
@@ -70,7 +68,7 @@ from custom_components.spook.xray_usage import (
     async_ways_in,
     async_single_points,
 )
-from tests.xray_usage_home import async_set_up_home
+from tests.xray.xray_usage_home import async_set_up_home
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -1333,7 +1331,7 @@ async def test_a_change_while_first_read_is_looked_at_after(
         await go_on.wait()
         return sources
 
-    with patch("custom_components.spook.xray_usage.async_sources", _sources_then_wait):
+    with patch("custom_components.spook.xray.usage.async_sources", _sources_then_wait):
         first = hass.async_create_task(usage.async_usages())
         await taken.wait()
         words = next(
@@ -1397,7 +1395,7 @@ async def test_a_change_while_a_check_runs_is_checked_after(
         freezer.tick(timedelta(seconds=2))
         async_fire_time_changed(hass)
 
-    with patch("custom_components.spook.xray_usage.async_sources", _sources_then_wait):
+    with patch("custom_components.spook.xray.usage.async_sources", _sources_then_wait):
         await set_members(home["plug_switch"])
         time_passes()
         await held.wait()

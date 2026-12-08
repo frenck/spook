@@ -9,11 +9,11 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....xray import async_get_xray
-from ....xray_always_on import async_always_on_kwh_today
-from ....xray_energy import async_energy_today, async_get_xray_energy, today_answer
-from ....xray_tools import (
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....xray.always_on import async_always_on_kwh_today
+from ....xray.energy import async_energy_today, async_get_xray_energy, today_answer
+from ....xray.model import async_get_xray
+from ....xray.tools import (
     ENERGY_COUNTING_DESCRIPTION,
     device_row,
     energy_rooms,
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray import Model
+    from ....xray.model import Model
 
 _NO_SETTINGS = (
     "The energy settings of Home Assistant hold no grid, solar panels, "

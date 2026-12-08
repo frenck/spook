@@ -52,9 +52,9 @@ from jinja2.parser import Parser
 from homeassistant.core import valid_domain, valid_entity_id
 from homeassistant.helpers.template import TemplateEnvironment
 
-from .configuration_cache import CACHE_SIZE, per_configuration
-from .const import LOGGER, YIELD_AFTER
-from .entity_filtering import (
+from ..base.configuration_cache import CACHE_SIZE, per_configuration
+from ..const import LOGGER, YIELD_AFTER
+from ..references.entity_filtering import (
     NEVER_AN_ENTITY_PREFIXES,
     is_device_id_shaped,
     is_not_an_entity_id,

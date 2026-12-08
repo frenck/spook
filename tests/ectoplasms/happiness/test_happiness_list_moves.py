@@ -27,9 +27,9 @@ from custom_components.spook.happiness.readings import (
     age_reading,
 )
 from custom_components.spook.happiness.timeline import DATA_HAPPINESS_TIMELINE
-from custom_components.spook.websocket import ERR_NOT_LOADED
+from custom_components.spook.base.websocket import ERR_NOT_LOADED
 
-from ...happiness_helpers import pass_time
+from ...happiness.happiness_helpers import pass_time
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory

@@ -14,8 +14,8 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.json import json_bytes
 from homeassistant.util.json import json_loads_object
 
+from ....base.errors import entity_not_found
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....errors import entity_not_found
 from ....services import AbstractSpookService
 
 if TYPE_CHECKING:

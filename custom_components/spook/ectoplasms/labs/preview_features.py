@@ -17,8 +17,8 @@ from homeassistant.components.labs import (
 from homeassistant.components.labs.const import LABS_DATA
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from ...backups import async_get_backup_manager
 from ...const import DOMAIN, LOGGER
+from ...system.backups import async_get_backup_manager
 from ..backup.managing import known_backup_ids, new_backup_id
 
 if TYPE_CHECKING:

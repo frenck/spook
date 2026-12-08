@@ -1,7 +1,7 @@
 """What the old template readers found in the real-world corpus, kept when they went.
 
 The readers that went by patterns over the source were removed once every
-repair read templates with `template_reading.py` (plan 5.4). Their answers
+repair read templates with `templates/reading.py` (plan 5.4). Their answers
 on the corpus are kept here as data, so the new reader is still held to
 every difference between the two: `CORPUS_DIFFERENCES` in
 `test_template_reading_side_by_side.py`.
@@ -17,7 +17,7 @@ added or changed since: a changed one takes its templates out of
 
 from __future__ import annotations
 
-from tests.template_construct_matrix import Found, Reader
+from tests.templates.template_construct_matrix import Found, Reader
 
 # Every template of the corpus the old readers were asked about.
 RECORDED: frozenset[str] = frozenset(

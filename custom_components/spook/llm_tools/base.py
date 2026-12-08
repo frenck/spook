@@ -29,7 +29,7 @@ from homeassistant.helpers.llm import (
 )
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LLM_API_ID, LLM_API_NAME, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
+from ..const import DOMAIN, LLM_API_ID, LLM_API_NAME, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

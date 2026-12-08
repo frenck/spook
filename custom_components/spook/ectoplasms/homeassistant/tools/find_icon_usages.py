@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....icon_usage import async_icons_in_use, drawn_as
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....icons.usage import async_icons_in_use, drawn_as
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

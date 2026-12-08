@@ -25,10 +25,10 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .house_diagnostics import without_secrets
-from .services import AbstractSpookEntityComponentService
+from ..house.integration_diagnostics import without_secrets
+from ..services import AbstractSpookEntityComponentService
 from .trace_errors import safe_error_message
-from .why_tools import as_time
+from .why import as_time
 
 if TYPE_CHECKING:
     from homeassistant.components.trace.models import BaseTrace

@@ -24,10 +24,8 @@ import json
 import re
 from typing import TYPE_CHECKING, Final
 
-from .const import LOGGER, SPOOK_ROOT
-from .icon_checking import MDI_PREFIX, SPOOK_PREFIX, frontend_static_folder
-from .local_icons import LOCAL_PREFIX
-from .word_matching import (
+from ..const import LOGGER, SPOOK_ROOT
+from ..search.word_matching import (
     PREFIX_MIN_LENGTH,
     WordField,
     best_cover,
@@ -36,6 +34,8 @@ from .word_matching import (
     phrasings,
     words,
 )
+from .checking import MDI_PREFIX, SPOOK_PREFIX, frontend_static_folder
+from .local_icons import LOCAL_PREFIX
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence

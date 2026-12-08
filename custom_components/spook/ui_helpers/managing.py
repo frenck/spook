@@ -17,9 +17,9 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.collection import CollectionEntity
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
-from .const import DOMAIN, LOGGER
-from .errors import entity_not_found
-from .services import (
+from ..base.errors import entity_not_found
+from ..const import DOMAIN, LOGGER
+from ..services import (
     AbstractSpookAdminService,
     AbstractSpookBatchedEntityComponentService,
 )

@@ -13,7 +13,7 @@ import pytest
 from custom_components.spook.ectoplasms.script.repairs.unknown_entity_references import (
     SpookRepair,
 )
-from custom_components.spook.reference_extraction import core_references
+from custom_components.spook.references.extraction import core_references
 
 if TYPE_CHECKING:
     from pathlib import Path

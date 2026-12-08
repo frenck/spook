@@ -38,6 +38,13 @@ from homeassistant.helpers.recorder import get_instance, session_scope
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from ..const import LOGGER
+from ..recorder_database.questions import (
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    recorder_can_answer,
+)
+from ..templates.reading import ComparedState
 from .attribute_checking import (
     NEWS_OVERLAP,
     HistoryAnswer,
@@ -45,13 +52,6 @@ from .attribute_checking import (
     recorder_metadata_ids,
     suggest_name,
 )
-from .const import LOGGER
-from .recorder_questions import (
-    RecorderDidNotAnswer,
-    async_ask_in_time,
-    recorder_can_answer,
-)
-from .template_reading import ComparedState
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping

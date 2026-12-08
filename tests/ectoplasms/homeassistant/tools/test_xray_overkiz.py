@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 from homeassistant.config_entries import ConfigEntryState
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY
-from custom_components.spook.xray_links import async_setup_xray_links
-from tests.xray_overkiz import SECOND_BOX, TAHOMA, Overkiz, device
+from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.links import async_setup_xray_links
+from tests.xray.links.xray_overkiz import SECOND_BOX, TAHOMA, Overkiz, device
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

@@ -16,7 +16,7 @@ from pytest_homeassistant.common import MockConfigEntry
 import pytest
 import yaml
 
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_filter_known_device_ids,
     is_device_id_shaped,
 )

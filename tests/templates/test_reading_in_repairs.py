@@ -20,13 +20,14 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.components import automation, script
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import configuration_cache, template_reading
-from custom_components.spook.action_extraction import (
+from custom_components.spook.base import configuration_cache
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.references.action_extraction import (
     async_extract_entities_from_action_config,
     async_extract_entities_from_value,
     async_unknown_entity_ids,
 )
-from custom_components.spook.configuration_cache import reading_for
+from custom_components.spook.base.configuration_cache import reading_for
 from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_references import (
     SpookRepair as AutomationRepair,
 )
@@ -36,8 +37,8 @@ from custom_components.spook.ectoplasms.script.repairs.unknown_entity_references
 from custom_components.spook.ectoplasms.template.repairs.unknown_entity_references import (
     SpookRepair as TemplateRepair,
 )
-from custom_components.spook.reference_extraction import names_given_to_templates
-from custom_components.spook.template_reading import async_entity_ids_in_configuration
+from custom_components.spook.references.extraction import names_given_to_templates
+from custom_components.spook.templates.reading import async_entity_ids_in_configuration
 import pytest
 from tests.repair_helpers import async_issue_about
 

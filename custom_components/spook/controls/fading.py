@@ -23,7 +23,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from .const import LOGGER
+from ..const import LOGGER
 from .targets import async_ensure_may_control, async_named_as_given, async_targets
 
 if TYPE_CHECKING:

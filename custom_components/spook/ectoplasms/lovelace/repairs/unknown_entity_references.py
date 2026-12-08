@@ -12,20 +12,20 @@ from homeassistant.const import (
 )
 from homeassistant.helpers import entity_registry as er
 
-from ....dashboard_extraction import (
+from ....dashboards.extraction import (
     extract_entities_from_dashboard_node,
     extract_markdown_entities_from_dashboard_node,
     extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
     views_and_strategy,
 )
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_filter_known_entity_ids,
     async_get_all_entity_ids,
     async_miscased_entity_ids,
     is_not_an_entity_id,
 )
-from ....entity_suggestions import async_describe_unknown_entities
+from ....references.entity_suggestions import async_describe_unknown_entities
 from ....repairs import LOOK_AT_LEAST_DAILY
 from ..references import AbstractSpookLovelaceReferencesRepair
 

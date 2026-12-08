@@ -15,7 +15,7 @@ from another, like `mdi:bell`, and steps change it, one after the other:
 Fixed positions only, the way Material Design Icons places things. A badge
 sits in a corner, never "a bit to the left". Anything finer is an upload.
 
-The geometry is skia-pathops, through `icon_drawing.py`: the same slash
+The geometry is skia-pathops, through `icons/drawing.py`: the same slash
 `design/icons/icons.py` cuts Spook's own off icons with. What comes out is
 read back by the strict reader of `local_icons.py` before it counts.
 
@@ -34,23 +34,15 @@ from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
 
-from .icon_checking import frontend_static_folder
-from .icon_cleaning import (
+from .checking import frontend_static_folder
+from .cleaning import (
     IconCleaningError,
     _import_pathops,
     _PathBuilder,
     _read_path_data,
     icon_file_content,
 )
-from .icon_drawing import (
-    GRID,
-    LIVE,
-    TOLERANCE,
-    cut_gap,
-    cut_off,
-    fit_to_grid,
-    path_data,
-)
+from .drawing import GRID, LIVE, TOLERANCE, cut_gap, cut_off, fit_to_grid, path_data
 from .local_icon_writing import async_create_local_icon, with_words
 from .local_icons import (
     LOCAL_ICONS_FOLDER,

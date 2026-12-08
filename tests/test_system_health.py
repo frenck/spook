@@ -11,7 +11,7 @@ from homeassistant.loader import async_get_integration
 
 from custom_components.spook import system_health
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.integration_linking import (
+from custom_components.spook.base.integration_linking import (
     link_sub_integrations,
     sub_integration_links,
 )

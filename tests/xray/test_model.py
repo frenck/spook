@@ -18,14 +18,15 @@ from homeassistant.helpers import (
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
-from custom_components.spook import llm_tools, xray as xray_module
-from custom_components.spook.house_tools import async_low_batteries
-from custom_components.spook.settings import (
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.xray import model as xray_module
+from custom_components.spook.house.tools import async_low_batteries
+from custom_components.spook.base.settings import (
     LOW_BATTERY_LEVEL,
     XRAY_IN_SIDEBAR,
     async_get_settings,
 )
-from custom_components.spook.xray import (
+from custom_components.spook.xray.model import (
     DATA_XRAY,
     KIND_DEVICE,
     KIND_HUB,
@@ -43,9 +44,7 @@ from custom_components.spook.xray import (
     async_overview,
     async_read_model,
 )
-from custom_components.spook.xray import (  # pylint: disable=ungrouped-imports
-    _ENTITY_FIELDS,
-)
+from custom_components.spook.xray.model import _ENTITY_FIELDS  # pylint: disable=ungrouped-imports
 import pytest
 from tests import registry_reads
 from tests.device_registry_helpers import simulate_composite_split
@@ -55,7 +54,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-    from custom_components.spook.xray import Model
+    from custom_components.spook.xray.model import Model
 
 # Past the wait before a tick, so the tick went.
 _PAST_TICK = timedelta(seconds=2)

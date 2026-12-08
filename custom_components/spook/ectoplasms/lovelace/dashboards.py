@@ -12,7 +12,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.hass_dict import HassKey
 
-from ...configuration_cache import forget_dashboard, forget_dashboards
+from ...base.configuration_cache import forget_dashboard, forget_dashboards
 from ...const import LOGGER
 
 if TYPE_CHECKING:

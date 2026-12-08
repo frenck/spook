@@ -31,38 +31,36 @@ from sqlalchemy.exc import OperationalError
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.light import LightEntity
 
-from custom_components.spook import (
-    attribute_checking,
-    attribute_value_checking,
-    recorder_questions,
-    state_checking,
-    statistics_sources,
-)
-from custom_components.spook.attribute_checking import (
+from custom_components.spook.references import attribute_checking
+from custom_components.spook.references import attribute_value_checking
+from custom_components.spook.recorder_database import questions as recorder_questions
+from custom_components.spook.references import state_checking
+from custom_components.spook.recorder_database import statistics_sources
+from custom_components.spook.references.attribute_checking import (
     DATA_ATTRIBUTE_KNOWLEDGE,
     UnknownAttribute,
     async_unknown_attributes,
 )
-from custom_components.spook.attribute_value_checking import (
+from custom_components.spook.references.attribute_value_checking import (
     DATA_ATTRIBUTE_VALUE_KNOWLEDGE,
     UnknownAttributeValue,
     async_unknown_attribute_values,
 )
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.recorder.repairs import orphaned_statistics
-from custom_components.spook.recorder_questions import (
+from custom_components.spook.recorder_database.questions import (
     DATA_UNANSWERED_QUESTIONS,
     RECORDER_ANSWERS_WITHIN,
     RecorderDidNotAnswer,
     async_ask_in_time,
 )
-from custom_components.spook.reference_extraction import AttributeValue
+from custom_components.spook.references.extraction import AttributeValue
 from custom_components.spook.repairs import (
     AbstractSpookRepair,
     LookOutcome,
     SpookRepairManager,
 )
-from custom_components.spook.state_checking import (
+from custom_components.spook.references.state_checking import (
     DATA_STATE_KNOWLEDGE,
     UnknownState,
     async_unknown_states,

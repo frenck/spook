@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import yaml
 
-from custom_components.spook.dashboard_extraction import (
+from custom_components.spook.dashboards.extraction import (
     extract_areas_from_dashboard_node,
 )
-from custom_components.spook.reference_extraction import extract_targets_from_config
+from custom_components.spook.references.extraction import extract_targets_from_config
 
 # The card from the issue, as pasted.
 _AUTO_ENTITIES = """

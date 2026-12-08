@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.automation import DOMAIN, BaseAutomationEntity
 
-from ....trace_runs import AbstractGetTracesService
+from ....runs.trace_runs import AbstractGetTracesService
 
 
 class SpookService(AbstractGetTracesService[BaseAutomationEntity]):

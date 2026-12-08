@@ -11,7 +11,7 @@ from homeassistant.components.person.const import (
     CONF_USER_ID,
 )
 
-from ....helper_collections import AbstractSpookCreateHelperService
+from ....ui_helpers.managing import AbstractSpookCreateHelperService
 from ..fields import PERSON_FIELDS
 from ..rules import async_check_user, check_device_trackers
 

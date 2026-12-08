@@ -9,9 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....xray import async_get_xray, between, chain_of
-from ....xray_tools import THING_DESCRIPTION, async_find_device, device_row
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....xray.model import async_get_xray, between, chain_of
+from ....xray.tools import THING_DESCRIPTION, async_find_device, device_row
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

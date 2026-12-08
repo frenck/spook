@@ -19,9 +19,10 @@ from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
-from custom_components.spook import panel, static_files
+from custom_components.spook.frontend import panel
+from custom_components.spook.frontend import static_files
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     PANEL_IN_SIDEBAR,
     XRAY_IN_SIDEBAR,
     async_get_settings,

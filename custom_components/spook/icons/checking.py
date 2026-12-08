@@ -31,12 +31,12 @@ from homeassistant.const import CONF_ACTION, CONF_ENABLED, CONF_SERVICE
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.util.hass_dict import HassKey
 
-from .attribute_checking import suggest_name
-from .const import LOGGER, SPOOK_ROOT
-from .dashboard_bundle import async_has_dashboard_bundle
+from ..const import LOGGER, SPOOK_ROOT
+from ..frontend.dashboard_bundle import async_has_dashboard_bundle
+from ..references.attribute_checking import suggest_name
+from ..references.extraction import VALUE_KEYS
+from ..repairs import CouldNotLook
 from .local_icons import LOCAL_ICONS_FOLDER, LOCAL_PREFIX, async_get_local_icons
-from .reference_extraction import VALUE_KEYS
-from .repairs import CouldNotLook
 
 if TYPE_CHECKING:
     import asyncio

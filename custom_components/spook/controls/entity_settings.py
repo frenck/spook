@@ -17,9 +17,9 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
-from .const import DOMAIN
-from .errors import entity_not_found
-from .services import AbstractSpookAdminService
+from ..base.errors import entity_not_found
+from ..const import DOMAIN
+from ..services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

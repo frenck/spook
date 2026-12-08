@@ -17,7 +17,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
 
-from ...llm_tools import error
+from ...llm_tools.base import error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

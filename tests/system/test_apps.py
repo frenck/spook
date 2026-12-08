@@ -8,7 +8,7 @@ from aiohasupervisor import SupervisorError
 from aiohasupervisor.models import StoreAddon
 import pytest
 
-from custom_components.spook.app_tools import (
+from custom_components.spook.system.apps import (
     MASK,
     app_translations,
     close_matches,

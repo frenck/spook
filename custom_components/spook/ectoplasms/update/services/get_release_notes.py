@@ -19,7 +19,11 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
 from ....services import AbstractSpookAdminService
-from ....updates import async_fetch_release_notes, async_get_update_entity, features
+from ....system.updates import (
+    async_fetch_release_notes,
+    async_get_update_entity,
+    features,
+)
 from ..targeting import async_update_entity_ids
 
 if TYPE_CHECKING:

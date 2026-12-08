@@ -9,9 +9,9 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....helper_tools import helper_row, search_helpers
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....word_matching import has_words
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....search.word_matching import has_words
+from ....ui_helpers.tools import helper_row, search_helpers
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

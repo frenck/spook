@@ -36,7 +36,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.util.hass_dict import HassKey
 
-from .core_compat import async_get_child_devices, async_get_device_entries
+from ..base.core_compat import async_get_child_devices, async_get_device_entries
 from .home_search_synonyms import (
     AREA,
     DEVICE,

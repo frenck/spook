@@ -29,11 +29,11 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.entity import get_device_class_or_undefined
 
-from .action_extraction import (
+from ..references.action_extraction import (
     ActionDescriptionsUnavailableError,
     async_get_entity_action_domains,
 )
-from .reference_extraction import EXCLUDED_KEYS, VALUE_KEYS, collect_ids
+from ..references.extraction import EXCLUDED_KEYS, VALUE_KEYS, collect_ids
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -19,15 +19,15 @@ from homeassistant.core import callback
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
-from ..const import LOGGER
-from ..core_compat import (
+from ..base.core_compat import (
     async_get_default_themes,
     async_get_themes,
     async_keep_stored_default_themes,
     async_load_stored_default_themes,
     async_set_default_themes,
 )
-from ..static_files import THEME_PICTURES_PATH, THEME_PICTURES_URL
+from ..const import LOGGER
+from ..frontend.static_files import THEME_PICTURES_PATH, THEME_PICTURES_URL
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

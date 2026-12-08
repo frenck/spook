@@ -47,25 +47,25 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.unit_conversion import PowerConverter
 
-from .energy_preferences import (
+from ..energy_dashboard.preferences import (
     SIGNAL_ENERGY_SETTINGS_SAVED,
     async_follow_energy_settings,
 )
-from .energy_tools import ENERGY_DOMAIN
-from .llm_tools import async_on_put_away
-from .recorder_questions import (
+from ..energy_dashboard.tools import ENERGY_DOMAIN
+from ..llm_tools.base import async_on_put_away
+from ..recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
 )
-from .xray import async_get_xray, async_twins, makes_twins
+from .model import async_get_xray, async_twins, makes_twins
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
     from homeassistant.core import CALLBACK_TYPE, Event, State
 
-    from .xray import Model
+    from .model import Model
 
 DATA_XRAY_ENERGY: HassKey[XrayEnergy] = HassKey("spook_xray_energy")
 

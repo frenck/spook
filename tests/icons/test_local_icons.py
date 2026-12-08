@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
-from custom_components.spook import icon_checking, local_icons
+from custom_components.spook.icons import checking as icon_checking
+from custom_components.spook.icons import local_icons
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.spook.repairs.unusable_icon_files import (
     SpookRepair,
@@ -24,7 +25,7 @@ from custom_components.spook.ectoplasms.spook.websocket import (
 from custom_components.spook.ectoplasms.spook.websocket.local_icons_list import (
     SpookWebSocketCommand,
 )
-from custom_components.spook.local_icons import (
+from custom_components.spook.icons.local_icons import (
     DATA_LOCAL_ICONS,
     MAX_FILE_SIZE,
     LocalIcons,
@@ -36,7 +37,7 @@ from custom_components.spook.local_icons import (
 )
 from custom_components.spook.repairs import LookOutcome
 import pytest
-from tests.icon_helpers import install_frontend
+from tests.icons.icon_helpers import install_frontend
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

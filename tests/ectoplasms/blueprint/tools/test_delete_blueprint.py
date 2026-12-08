@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.util.yaml import dump
 
-from custom_components.spook.blueprint_writing import users
+from custom_components.spook.writing.blueprint_writing import users
 
 from .conftest import (
     IMPORTED_PATH,

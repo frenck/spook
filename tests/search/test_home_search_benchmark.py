@@ -20,8 +20,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
 
-from custom_components.spook.home_search import HomeIndex, async_snapshot
-from tests.home_search_homes import (
+from custom_components.spook.search.home_search import HomeIndex, async_snapshot
+from tests.search.home_search_homes import (
     Home,
     async_load_home,
     large_home,
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-    from custom_components.spook.home_search import Thing
+    from custom_components.spook.search.home_search import Thing
 
 
 @dataclass(frozen=True, slots=True)

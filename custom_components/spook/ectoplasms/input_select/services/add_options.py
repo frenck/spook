@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.input_select import DOMAIN
 from homeassistant.const import CONF_OPTIONS
 
-from ....helper_collections import AbstractSpookChangeHelperService, with_changes
+from ....ui_helpers.managing import AbstractSpookChangeHelperService, with_changes
 from . import OPTIONS_SCHEMA, OntoAnOption
 
 if TYPE_CHECKING:

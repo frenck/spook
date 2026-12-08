@@ -22,16 +22,16 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .core_compat import async_is_issue_hidden
-from .issue_ignoring import (
+from ..base.core_compat import async_is_issue_hidden
+from ..const import DOMAIN
+from ..llm_tools.base import AbstractSpookTool, conversation_language, error, render
+from .ignoring import (
     IgnoreError,
     async_get_repair_snoozes,
     async_visible_issue,
     snooze_end,
     why_it_cannot_be_ignored,
 )
-from .llm_tools import AbstractSpookTool, conversation_language, error, render
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Mapping

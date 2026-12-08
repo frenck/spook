@@ -18,7 +18,9 @@ from homeassistant.components.energy.data import (
     ENERGY_SOURCE_SCHEMA,
 )
 
-from custom_components.spook.energy_preferences import energy_preferences_without
+from custom_components.spook.energy_dashboard.preferences import (
+    energy_preferences_without,
+)
 
 GONE = "sensor.gone"
 

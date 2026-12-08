@@ -38,8 +38,8 @@ from homeassistant.core import callback, split_entity_id
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 
-from .const import DOMAIN as SPOOK_DOMAIN
-from .services import AbstractSpookService
+from ..const import DOMAIN as SPOOK_DOMAIN
+from ..services import AbstractSpookService
 from .targets import async_named_as_given, async_permission_check, async_targets
 from .timed_states import a_stretch_of_time, async_get_timed_states
 

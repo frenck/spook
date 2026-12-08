@@ -6,8 +6,11 @@ from typing import TYPE_CHECKING, Any, Final, override
 
 import voluptuous as vol
 
-from ....icon_cleaning import MAX_UPLOAD_SIZE, IconCleaningError, suggested_name
-from ....icon_uploads import (
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....icons.cleaning import MAX_UPLOAD_SIZE, IconCleaningError, suggested_name
+from ....icons.local_icon_writing import LocalIconWriteError
+from ....icons.picture_tracing import TraceSettings
+from ....icons.uploads import (
     MAX_PICTURE_TEXT,
     async_clean,
     async_icon_source,
@@ -17,9 +20,6 @@ from ....icon_uploads import (
     describe_trace,
     picture_content,
 )
-from ....local_icon_writing import LocalIconWriteError
-from ....picture_tracing import TraceSettings
-from ....websocket import AbstractSpookWebSocketCommand
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

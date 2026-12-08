@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
-from custom_components.spook import entity_filtering, entity_suggestions
+from custom_components.spook.references import entity_filtering
+from custom_components.spook.references import entity_suggestions
 from custom_components.spook.repairs import (
     AbstractSpookEntityComponentUnknownReferencesRepair,
 )

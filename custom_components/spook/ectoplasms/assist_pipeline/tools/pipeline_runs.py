@@ -9,7 +9,7 @@ import probatio
 from homeassistant.helpers.llm import ToolResult
 
 from ....assist.tools import find_pipeline, pipeline_data, pipelines
-from ....llm_tools import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

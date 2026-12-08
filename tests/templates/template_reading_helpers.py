@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
-from custom_components.spook.reference_extraction import names_given_to_templates
-from custom_components.spook.template_reading import (
+from custom_components.spook.references.extraction import names_given_to_templates
+from custom_components.spook.templates.reading import (
     ComparedState,
     attribute_pairs_in_template,
     config_entry_ids_in_template,
@@ -29,10 +29,10 @@ from custom_components.spook.template_reading import (
     values_given_to_templates,
 )
 from tests.corpus.cases import all_case_paths, load_case
-from tests.template_construct_matrix import CONSTRUCTS
+from tests.templates.template_construct_matrix import CONSTRUCTS
 
 if TYPE_CHECKING:
-    from tests.template_construct_matrix import Construct
+    from tests.templates.template_construct_matrix import Construct
 
 _LONG_OR_CHAIN = " or ".join(f"is_state('light.room_{n}', 'on')" for n in range(2000))
 

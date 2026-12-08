@@ -21,8 +21,9 @@ from homeassistant.helpers.recorder import get_instance, session_scope
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import attribute_checking, attribute_value_checking
-from custom_components.spook.attribute_value_checking import (
+from custom_components.spook.references import attribute_checking
+from custom_components.spook.references import attribute_value_checking
+from custom_components.spook.references.attribute_value_checking import (
     DATA_ATTRIBUTE_VALUE_KNOWLEDGE,
     DATA_ATTRIBUTE_VALUES,
 )

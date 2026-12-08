@@ -16,15 +16,15 @@ from homeassistant.helpers import (
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
-from ....const import LOGGER
-from ....exclusions import async_label_id
-from ....registry_usage import async_unused_labels
-from ....repairs import AbstractSpookRepair
-from ....settings import (
+from ....base.settings import (
     SIGNAL_EXCLUSION_LABEL_CHANGED,
     TIDINESS_GRACE_DAYS,
     async_get_settings,
 )
+from ....const import LOGGER
+from ....issues.exclusions import async_label_id
+from ....references.registry_usage import async_unused_labels
+from ....repairs import AbstractSpookRepair
 from ...template.configuration import EVENT_TEMPLATE_RELOADED
 
 

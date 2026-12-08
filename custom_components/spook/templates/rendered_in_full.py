@@ -14,8 +14,8 @@ from typing import Any
 
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 
-from .configuration_cache import per_configuration
-from .reference_extraction import (
+from ..base.configuration_cache import per_configuration
+from ..references.extraction import (
     VALUE_KEYS,
     names_given_to_templates,
     without_disabled_steps,

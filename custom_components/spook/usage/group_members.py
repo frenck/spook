@@ -22,8 +22,8 @@ from homeassistant.core import callback, split_entity_id
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, selector
 
-from .const import DOMAIN
-from .errors import entity_not_found
+from ..base.errors import entity_not_found
+from ..const import DOMAIN
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

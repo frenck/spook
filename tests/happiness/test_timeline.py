@@ -442,7 +442,7 @@ def test_every_model_version_has_its_line() -> None:
     The timeline shows a new model version with its line. One without would
     show a move with no word on what changed.
     """
-    root = Path(__file__).parents[1]
+    root = Path(__file__).parents[2]
     strings = json.loads(
         (root / "custom_components/spook/translations/en.json").read_text(
             encoding="utf-8"

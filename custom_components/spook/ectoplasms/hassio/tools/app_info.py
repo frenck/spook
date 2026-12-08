@@ -10,7 +10,8 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....app_tools import (
+from ....llm_tools.base import READ_ONLY, conversation_language
+from ....system.apps import (
     AbstractSpookAppTool,
     UnknownAppError,
     async_installed_apps,
@@ -22,7 +23,6 @@ from ....app_tools import (
     store_row,
     unknown_app,
 )
-from ....llm_tools import READ_ONLY, conversation_language
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

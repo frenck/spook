@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.components.light import DOMAIN
 from homeassistant.const import STATE_OFF
 
-from ....holding import AbstractHoldService
+from ....controls.holding import AbstractHoldService
 
 
 class SpookService(AbstractHoldService):

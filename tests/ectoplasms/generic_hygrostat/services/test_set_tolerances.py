@@ -19,7 +19,7 @@ import voluptuous as vol
 from custom_components.spook.ectoplasms.generic_hygrostat.services import (
     set_tolerances,
 )
-from tests.helper_options_helpers import Watched, reloads_that_wait, watching
+from tests.ui_helpers.helper_options_helpers import Watched, reloads_that_wait, watching
 
 from .conftest import (
     BEDROOM_OPTIONS,

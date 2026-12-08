@@ -30,7 +30,7 @@ from custom_components.spook.ectoplasms.homeassistant.services import (
     turn_off_for,
     turn_on_for,
 )
-from custom_components.spook.timed_states import (
+from custom_components.spook.controls.timed_states import (
     TimedStates,
     async_setup_timed_states,
 )

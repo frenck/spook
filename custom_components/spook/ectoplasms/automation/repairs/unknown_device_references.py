@@ -7,11 +7,14 @@ from typing import Any
 from homeassistant.components import automation
 from homeassistant.helpers import device_registry as dr
 
-from ....device_references import (
+from ....references.devices import (
     device_ids_named_in,
     event_trigger_device_ids_in_triggers,
 )
-from ....entity_filtering import async_filter_known_device_ids, async_get_all_device_ids
+from ....references.entity_filtering import (
+    async_filter_known_device_ids,
+    async_get_all_device_ids,
+)
 from ....repairs import DeviceReferencesRepairMixin
 from . import AbstractSpookAutomationReferencesRepair
 

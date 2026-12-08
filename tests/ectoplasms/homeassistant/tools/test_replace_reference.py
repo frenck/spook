@@ -29,8 +29,9 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump, load_yaml
 
-from custom_components.spook import reference_fixing, reference_replacing
-from custom_components.spook.reference_replacing import Swap
+from custom_components.spook.usage import reference_fixing
+from custom_components.spook.usage import reference_replacing
+from custom_components.spook.usage.reference_replacing import Swap
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.repair_helpers import async_delete_entity

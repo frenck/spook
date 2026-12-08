@@ -12,11 +12,11 @@ import pytest
 
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import why_tools
+from custom_components.spook.runs import why as why_tools
 from custom_components.spook.ectoplasms.homeassistant.tools.why_not import (
     SpookTool as WhyNotTool,
 )
-from custom_components.spook.why_tools import (
+from custom_components.spook.runs.why import (
     _row_summary,
     _summary_of_rows,
     _verdict,

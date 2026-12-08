@@ -18,7 +18,7 @@ from homeassistant.helpers import (
 from custom_components.spook.ectoplasms.homeassistant.tools.organizing_audit import (
     GUIDE_LINES,
 )
-from custom_components.spook.guide import load_guide
+from custom_components.spook.writing.guide import load_guide
 import pytest
 
 if TYPE_CHECKING:

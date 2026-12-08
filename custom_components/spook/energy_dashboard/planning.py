@@ -25,8 +25,8 @@ from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import ATTR_DEVICE_CLASS
 from homeassistant.helpers.llm import ToolResult
 
-from .dashboard_tools import fingerprint
-from .energy_tools import (
+from ..dashboards.tools import fingerprint
+from .tools import (
     async_add,
     async_check,
     async_make_integral,

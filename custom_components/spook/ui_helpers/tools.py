@@ -3,7 +3,7 @@
 Three questions an assistant asks about helpers: which one fits a need, which
 ones the house has and what they read, and where a template does by hand
 what a helper does better. The helpers there are, and the needs they answer,
-are in `helper_needs`; the shapes of templates a helper replaces in
+are in `ui_helpers/needs.py`; the shapes of templates a helper replaces in
 `helper_candidates`. This puts them to work on a house.
 """
 
@@ -20,43 +20,37 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 from homeassistant.loader import Integration, async_get_integrations
 
-from .catalog_search_words import CATALOG_EQUIVALENTS, CATALOG_FILLER
-from .configuration_cache import read_once
-from .ectoplasms.template.configuration import (
+from ..base.configuration_cache import read_once
+from ..ectoplasms.template.configuration import (
     async_get_yaml_template_entities,
     options_to_read,
 )
-from .helper_candidates import (
+from ..references.extraction import (
+    names_given_to_templates,
+    without_disabled_steps,
+    without_never_rendered,
+)
+from ..search.catalog_search_words import CATALOG_EQUIVALENTS, CATALOG_FILLER
+from ..search.word_search import NAMED, NEAR, Entry, Hit, Place, Vocabulary, WordIndex
+from ..templates.helper_candidates import (
     Shape,
     calibration_shape,
     min_max_shape,
     time_in_state_shapes,
 )
-from .helper_collections import async_get_storage_collection
-from .helper_needs import (
-    HELPER_EQUIVALENTS,
-    HELPERS,
-    HELPERS_BY_DOMAIN,
-    UI_HELPER,
-    Helper,
+from ..templates.reading import (
+    async_entity_ids_in_configuration,
+    templates_in_configuration,
 )
-from .helper_sources import (
+from .managing import async_get_storage_collection
+from .needs import HELPER_EQUIVALENTS, HELPERS, HELPERS_BY_DOMAIN, UI_HELPER, Helper
+from .sources import (
     async_group_members,
     async_helper_sources,
     async_yaml_helpers,
     min_max_members,
     yaml_helper_sources,
 )
-from .reference_extraction import (
-    names_given_to_templates,
-    without_disabled_steps,
-    without_never_rendered,
-)
-from .template_reading import (
-    async_entity_ids_in_configuration,
-    templates_in_configuration,
-)
-from .word_search import NAMED, NEAR, Entry, Hit, Place, Vocabulary, WordIndex
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -70,7 +64,7 @@ UI_HELPER_DOMAINS = tuple(
     helper.domain for helper in HELPERS if helper.setup == UI_HELPER
 )
 
-# Where the helpers that `helper_sources` leaves to other repairs keep what
+# Where the helpers that `ui_helpers/sources.py` leaves to other repairs keep what
 # they read, and Spook's own, which keep it under `entity_id`. All but the
 # count helper, which keeps it in a target: see `_COUNT` below.
 _MORE_SOURCE_KEYS: dict[str, tuple[str, ...]] = {
@@ -335,7 +329,7 @@ def _yaml_helpers_reading_nothing(
 ) -> list[HelperRow]:
     """Return the helpers from YAML of the other kinds, like a times of the day.
 
-    The ones `helper_sources` knows what they read of are listed already,
+    The ones `ui_helpers/sources.py` knows what they read of are listed already,
     and groups and template entities have readers of their own.
     """
     platforms = hass.data.get(DATA_ENTITY_PLATFORM, {})

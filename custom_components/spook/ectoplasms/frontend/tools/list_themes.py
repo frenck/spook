@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.frontend import DEFAULT_THEME, DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....core_compat import async_get_default_themes, async_get_themes
-from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....base.core_compat import async_get_default_themes, async_get_themes
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool
 from ....themes import DATA_SPOOK_THEMES
 
 if TYPE_CHECKING:

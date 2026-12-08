@@ -23,10 +23,10 @@ from homeassistant.components.script import config as script_config
 from homeassistant.components.template import config as template_config
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
-from custom_components.spook.configuration_cache import read_once
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.base.configuration_cache import read_once
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.guide import (
+from custom_components.spook.writing.guide import (
     EXAMPLE_KINDS,
     GUIDES_PATH,
     OUTDATED_TOPIC,
@@ -39,7 +39,13 @@ from custom_components.spook.guide import (
     read_topic,
     rule_line,
 )
-from custom_components.spook.lint_rules import RULES, RULES_BY_ID, Family, Rule, lint
+from custom_components.spook.writing.lint_rules import (
+    RULES,
+    RULES_BY_ID,
+    Family,
+    Rule,
+    lint,
+)
 import pytest
 import voluptuous as vol
 

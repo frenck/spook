@@ -9,11 +9,11 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
-from ....xray import async_get_xray, chain_of, one_thing, way_home
-from ....xray_links import async_get_links
-from ....xray_links.link import route_known, route_of
-from ....xray_tools import (
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....xray.links import async_get_links
+from ....xray.links.link import route_known, route_of
+from ....xray.model import async_get_xray, chain_of, one_thing, way_home
+from ....xray.tools import (
     KNOWN_DESCRIPTION,
     MEASURED_DESCRIPTION,
     NETWORKS_DESCRIPTION,
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
-    from ....xray_links.link import Link
+    from ....xray.links.link import Link
 
 
 # A tool does one thing, so it has one method to show.

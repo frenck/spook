@@ -34,11 +34,12 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import draft_checking, icon_checking
-from custom_components.spook.house_ideas import IDEAS_PATH, load_ideas
-from custom_components.spook.house_matching import wanted_states
-from custom_components.spook.idea_looks import CATEGORY_LOOKS
-from custom_components.spook.lint_rules import RULES_BY_ID, Hit
+from custom_components.spook.writing import draft_checking
+from custom_components.spook.icons import checking as icon_checking
+from custom_components.spook.ideas.house_ideas import IDEAS_PATH, load_ideas
+from custom_components.spook.house.matching import wanted_states
+from custom_components.spook.ideas.looks import CATEGORY_LOOKS
+from custom_components.spook.writing.lint_rules import RULES_BY_ID, Hit
 from custom_components.spook.integrations.spook_calibration.config_flow import (
     CONFIG_SCHEMA as CALIBRATION_SCHEMA,
 )
@@ -938,7 +939,7 @@ async def test_a_guess_goes_by_whole_words_and_the_energy_dashboard(
         }
     )
     with patch(
-        "custom_components.spook.house_ideas.async_get_manager",
+        "custom_components.spook.ideas.house_ideas.async_get_manager",
         AsyncMock(return_value=manager),
     ):
         row = _rows(await call(_LIST, hass_admin_user, draft=True))["appliance_done"]
@@ -1247,7 +1248,7 @@ async def test_an_energy_dashboard_name_stays_with_its_meter(
         }
     )
     with patch(
-        "custom_components.spook.house_ideas.async_get_manager",
+        "custom_components.spook.ideas.house_ideas.async_get_manager",
         AsyncMock(return_value=manager),
     ):
         row = _rows(await call(_LIST, hass_admin_user, draft=True))["appliance_done"]

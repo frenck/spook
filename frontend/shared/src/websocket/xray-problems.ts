@@ -9,7 +9,7 @@
  * in the house included. An `area_id` of null is no room yet. A floor or
  * area that does not exist fails with `not_found`. Ask again on a tick of
  * `spook/xray/subscribe` that says `problems`, `states` or `usages`. See
- * `custom_components/spook/xray_problems.py`.
+ * `custom_components/spook/xray/problems.py`.
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";

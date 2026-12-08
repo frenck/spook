@@ -28,12 +28,12 @@ from homeassistant.helpers.template import Template, TemplateEnvironment
 from homeassistant.helpers.template.extensions.base import BaseTemplateExtension
 from homeassistant.util.hass_dict import HassKey
 
+from .reading import FunctionUse, functions_used_in_configuration
 from .rendered_in_full import (
     names_given_when_set_up,
     names_given_while_running,
     rendered_limited,
 )
-from .template_reading import FunctionUse, functions_used_in_configuration
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

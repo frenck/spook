@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, Final
 
 from homeassistant.core import callback
 
+from ...base.settings import async_get_settings
 from ...const import DOMAIN
 from ...repairs import LookOutcome
-from ...settings import async_get_settings
 from ..catalogue import CHECKS
 from ..readings import CheckState, Reading
 from .domains import async_has_something_to_look_at

@@ -21,8 +21,8 @@ from homeassistant.components.recorder.statistics import (
 from homeassistant.components.sensor import ATTR_STATE_CLASS, SensorStateClass
 from homeassistant.helpers import entity_registry as er
 
-from .energy_tools import DEVICE_PLACES, on_dashboard, shown_name
-from .helper_sources import async_helper_sources
+from ..energy_dashboard.tools import DEVICE_PLACES, on_dashboard, shown_name
+from ..ui_helpers.sources import async_helper_sources
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

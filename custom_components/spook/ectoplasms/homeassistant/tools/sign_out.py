@@ -10,10 +10,10 @@ from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_tools import fingerprint
-from ....llm_tools import AbstractSpookTool, error
-from ....people_tools import user_row
-from ....sessions import describe_token, is_session, is_shown
+from ....dashboards.tools import fingerprint
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.people import user_row
+from ....system.sessions import describe_token, is_session, is_shown
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import RefreshToken, User

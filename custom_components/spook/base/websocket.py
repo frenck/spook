@@ -31,7 +31,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
+from ..const import LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE

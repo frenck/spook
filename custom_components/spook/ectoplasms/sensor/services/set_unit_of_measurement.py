@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import ATTR_ENTITY_ID, CONF_UNIT_OF_MEASUREMENT
 from homeassistant.helpers import config_validation as cv
 
-from ....entity_settings import AbstractSpookUnitService
+from ....controls.entity_settings import AbstractSpookUnitService
 
 
 class SpookService(AbstractSpookUnitService):

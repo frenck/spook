@@ -14,11 +14,12 @@ from homeassistant.core import Context
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import dashboard_writing, llm_tools
+from custom_components.spook.dashboards import writing as dashboard_writing
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.ectoplasms.lovelace.tools import (
     dashboard_problems as dashboard_problems_tool,
 )
-from custom_components.spook.dashboard_tools import fingerprint
+from custom_components.spook.dashboards.tools import fingerprint
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_entity_references import (
     SpookRepair as UnknownEntitiesRepair,
 )

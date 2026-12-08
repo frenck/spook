@@ -10,9 +10,9 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
-from ....people_tools import user_row
-from ....user_settings import (
+from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.people import user_row
+from ....system.user_settings import (
     UserSettings,
     async_apply_settings,
     async_check_settings,

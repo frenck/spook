@@ -12,7 +12,7 @@ from homeassistant.core_config import DATA_CUSTOMIZE
 from homeassistant.helpers.entity_values import EntityValues
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_setup_all_entity_ids_cache_invalidation,
 )
 from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_customized_entities import (

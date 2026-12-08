@@ -7,13 +7,14 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import draft_checking, icon_checking
+from custom_components.spook.writing import draft_checking
+from custom_components.spook.icons import checking as icon_checking
 from custom_components.spook.ectoplasms.script.repairs.unknown_icons import (
     SpookRepair,
 )
 from custom_components.spook.repairs import CouldNotLook
 import pytest
-from tests.icon_helpers import ICON_NAMES, install_frontend, uninstall_frontend
+from tests.icons.icon_helpers import ICON_NAMES, install_frontend, uninstall_frontend
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:

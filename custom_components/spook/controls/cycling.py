@@ -26,8 +26,8 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.service import async_handle_entity_calls
 
-from .const import DOMAIN
-from .services import AbstractSpookBatchedEntityComponentService
+from ..const import DOMAIN
+from ..services import AbstractSpookBatchedEntityComponentService
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

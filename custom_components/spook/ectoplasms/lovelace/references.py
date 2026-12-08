@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.lovelace import DOMAIN
 
-from ...configuration_cache import reading_dashboard
+from ...base.configuration_cache import reading_dashboard
 from ...const import LOGGER
 from ...repairs import AbstractSpookRepair
 from .dashboards import async_dashboard_configs, has_strategy_options, has_views

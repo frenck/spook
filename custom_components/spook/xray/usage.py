@@ -57,11 +57,10 @@ from homeassistant.helpers.target import (
 )
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER
-from .llm_tools import async_on_put_away
-from .repairs import INSPECTION_YIELD_INTERVAL
-from .target_touching import async_touches
-from .usage_finding import (
+from ..const import LOGGER
+from ..llm_tools.base import async_on_put_away
+from ..repairs import INSPECTION_YIELD_INTERVAL
+from ..usage.finding import (
     UNSURE_CALLS_WORKED_OUT,
     Place,
     async_sources,
@@ -69,8 +68,9 @@ from .usage_finding import (
     normalized_names_of,
     reads_helper,
 )
-from .usage_roles import ROLES
-from .xray import LINK_THROUGH, Model, async_get_xray, entity_page, way_home
+from ..usage.roles import ROLES
+from ..usage.target_touching import async_touches
+from .model import LINK_THROUGH, Model, async_get_xray, entity_page, way_home
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -78,9 +78,9 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, State
 
-    from .target_touching import Touches
-    from .usage_finding import Source
-    from .usage_roles import Role
+    from ..usage.finding import Source
+    from ..usage.roles import Role
+    from ..usage.target_touching import Touches
 
 DATA_XRAY_USAGE: HassKey[XrayUsage] = HassKey("spook_xray_usage")
 
@@ -604,7 +604,7 @@ class _Use:
     #: Behind a hub, through an area, floor or label only: how many things
     #: it reaches that way are behind the hub, and of how many in all.
     share: tuple[int, int] | None = None
-    #: What what it names does there, see `usage_roles`.
+    #: What what it names does there, see `usage/roles.py`.
     roles: set[Role] = field(default_factory=set)
 
 

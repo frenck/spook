@@ -13,7 +13,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from ....errors import area_not_found
+from ....base.errors import area_not_found
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:

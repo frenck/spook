@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util.yaml import dump
 
-from custom_components.spook.config_writing import async_reload, kind_of
+from custom_components.spook.writing.config_writing import async_reload, kind_of
 
 from .conftest import (
     IMPORTED_PATH,

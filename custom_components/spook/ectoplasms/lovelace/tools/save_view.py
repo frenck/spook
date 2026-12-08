@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_layout import drawn, replaced, stored, view_type
-from ....dashboard_tools import (
+from ....dashboards.layout import drawn, replaced, stored, view_type
+from ....dashboards.tools import (
     DASHBOARD_DESCRIPTION,
     HASH_DESCRIPTION,
     VIEW_DESCRIPTION,
@@ -20,7 +20,7 @@ from ....dashboard_tools import (
     view_ref,
     views_of,
 )
-from ....dashboard_writing import (
+from ....dashboards.writing import (
     CHANGED_MEANWHILE,
     SAVE_ANYWAY_DESCRIPTION,
     SAVED_ANYWAY,
@@ -30,8 +30,8 @@ from ....dashboard_writing import (
     unchanged,
     writing,
 )
-from ....draft_checking import DraftError, draft_config
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
+from ....writing.draft_checking import DraftError, draft_config
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

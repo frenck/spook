@@ -21,13 +21,13 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util.hass_dict import HassKey
 
-from custom_components.spook import rendered_in_full
-from custom_components.spook.template_reading import (
+from custom_components.spook.templates import rendered_in_full
+from custom_components.spook.templates.reading import (
     called_names_in_configuration,
     called_names_in_template,
     read_template,
 )
-from custom_components.spook.unknown_template_functions import (
+from custom_components.spook.templates.unknown_functions import (
     TEMPLATE_ENVIRONMENT,
     template_globals,
     unknown_template_functions,

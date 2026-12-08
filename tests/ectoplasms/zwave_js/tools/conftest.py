@@ -14,17 +14,12 @@ from homeassistant.core import Context
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 import pytest
 
 # Shared with X-ray's Z-Wave links, and here for the tests next door.
-from tests.zwave_network import (  # noqa: F401 # pylint: disable=unused-import
-    ASLEEP,
-    DEAD,
-    QUIET_STATISTICS,
-    set_node,
-)
+from tests.xray.links.zwave_network import ASLEEP, DEAD, QUIET_STATISTICS, set_node  # noqa: F401 # pylint: disable=unused-import
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable

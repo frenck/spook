@@ -33,7 +33,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.device_availability import (
+from custom_components.spook.xray.device_availability import (
     DATA_DEVICE_MEMORY,
     SETTLE_AFTER_START,
     STORAGE_KEY,
@@ -44,11 +44,8 @@ from custom_components.spook.device_availability import (
 from custom_components.spook.ectoplasms.homeassistant.websocket.unavailable_devices_subscribe import (
     async_unavailable_devices,
 )
-from custom_components.spook.exclusions import (
-    DATA_EXCLUSIONS,
-    Exclusions,
-)
-from custom_components.spook.settings import async_get_settings
+from custom_components.spook.issues.exclusions import DATA_EXCLUSIONS, Exclusions
+from custom_components.spook.base.settings import async_get_settings
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

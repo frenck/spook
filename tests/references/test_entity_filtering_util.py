@@ -6,14 +6,16 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from custom_components.spook import entity_filtering
-from custom_components.spook.action_extraction import async_unknown_entity_ids
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references import entity_filtering
+from custom_components.spook.references.action_extraction import (
+    async_unknown_entity_ids,
+)
+from custom_components.spook.references.entity_filtering import (
     KNOWN_TIME_DATE_ENTITY_IDS,
     async_get_all_entity_ids,
     split_comma_separated_entity_ids,
 )
-from custom_components.spook.template_reading import (
+from custom_components.spook.templates.reading import (
     entity_ids_in_template,
     is_template_string,
     templates_in_configuration,

@@ -19,17 +19,13 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.llm import ToolResult
 
-from ....core_compat import (
+from ....base.core_compat import (
     async_get_child_devices,
     async_get_device_entries,
     async_is_child_device,
 )
-from ....guide import async_guide
-from ....llm_tools import (
-    FINDINGS_PAGING,
-    READ_ONLY,
-    AbstractSpookTool,
-)
+from ....llm_tools.base import FINDINGS_PAGING, READ_ONLY, AbstractSpookTool
+from ....writing.guide import async_guide
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

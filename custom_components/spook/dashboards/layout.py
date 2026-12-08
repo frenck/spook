@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Final
 
-from .dashboard_extraction import view_layout
+from .extraction import view_layout
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

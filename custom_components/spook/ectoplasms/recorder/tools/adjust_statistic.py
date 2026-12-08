@@ -34,16 +34,23 @@ from homeassistant.helpers.recorder import session_scope
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from ....dashboard_tools import fingerprint
-from ....energy_tools import async_preferences, on_dashboard
-from ....llm_tools import AbstractSpookTool, error
-from ....recorder_questions import (
+from ....dashboards.tools import fingerprint
+from ....energy_dashboard.tools import async_preferences, on_dashboard
+from ....llm_tools.base import AbstractSpookTool, error
+from ....recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
 )
-from ....statistics_explaining import explain_jumps, read_alongside, window_of
-from ....statistics_fixing import async_queue_adjustment, async_queue_barrier
+from ....recorder_database.statistics_explaining import (
+    explain_jumps,
+    read_alongside,
+    window_of,
+)
+from ....recorder_database.statistics_fixing import (
+    async_queue_adjustment,
+    async_queue_barrier,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable

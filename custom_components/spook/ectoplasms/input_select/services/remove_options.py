@@ -10,7 +10,7 @@ from homeassistant.const import CONF_OPTIONS
 from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....helper_collections import AbstractSpookChangeHelperService, with_changes
+from ....ui_helpers.managing import AbstractSpookChangeHelperService, with_changes
 from . import OPTIONS_SCHEMA, OntoAnOption
 
 if TYPE_CHECKING:

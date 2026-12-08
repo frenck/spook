@@ -9,10 +9,10 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from homeassistant.components.template.const import CONF_ATTRIBUTES
 
-from ....configuration_cache import read_once
+from ....base.configuration_cache import read_once
 from ....const import LOGGER
-from ....entity_filtering import async_name_helper_in_the_registry
-from ....reference_extraction import (
+from ....references.entity_filtering import async_name_helper_in_the_registry
+from ....references.extraction import (
     async_raw_config_references,
     blueprint_config_to_judge,
     only_in_disabled_steps,

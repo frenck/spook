@@ -1,6 +1,6 @@
 """Tests for X-ray's energy: what measures, where, how it counts, and ticks.
 
-The home is `tests.xray_energy_home`. What was used today asks the
+The home is `tests.xray.xray_energy_home`. What was used today asks the
 recorder, and is tested in `test_xray_energy_today`.
 """
 
@@ -23,8 +23,12 @@ from homeassistant.core import State
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
 
-from custom_components.spook.xray import DATA_XRAY, SIGNAL_XRAY_CHANGED, async_get_xray
-from custom_components.spook.xray_energy import (
+from custom_components.spook.xray.model import (
+    DATA_XRAY,
+    SIGNAL_XRAY_CHANGED,
+    async_get_xray,
+)
+from custom_components.spook.xray.energy import (
     DATA_XRAY_ENERGY,
     Added,
     EnergyMap,
@@ -40,7 +44,7 @@ from custom_components.spook.xray_energy import (
     power_answer,
     power_in_watts,
 )
-from tests.xray_energy_home import (
+from tests.xray.xray_energy_home import (
     HOME_WATTS,
     NOT_PLACED_WATTS,
     PLACED_WATTS,

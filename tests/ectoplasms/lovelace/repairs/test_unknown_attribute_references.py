@@ -12,7 +12,7 @@ from pytest_homeassistant.components.recorder.common import (
 )
 
 
-from custom_components.spook.draft_checking import async_check_draft
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_attribute_references import (
     SpookRepair,
 )

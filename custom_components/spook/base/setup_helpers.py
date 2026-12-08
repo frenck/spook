@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from homeassistant.core import callback
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER, PLATFORMS, SPOOK_PACKAGE, SPOOK_ROOT
+from ..const import LOGGER, PLATFORMS, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from types import ModuleType

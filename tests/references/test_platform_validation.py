@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 
 from homeassistant.helpers.trigger import TRIGGERS
 
-from custom_components.spook import platform_validation
-from custom_components.spook.platform_validation import (
+from custom_components.spook.references import platform_validation
+from custom_components.spook.references.platform_validation import (
     async_filter_unknown_condition_keys,
     async_filter_unknown_trigger_keys,
 )

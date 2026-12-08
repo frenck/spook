@@ -39,7 +39,7 @@ from homeassistant.helpers.target import (
     async_extract_referenced_entity_ids,
 )
 
-from ..trace_errors import safe_error_message
+from ..runs.trace_errors import safe_error_message
 from .assume import state_of
 from .checks import (
     PLACEHOLDER,

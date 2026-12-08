@@ -13,19 +13,19 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....helper_collections import (
+from ....llm_tools.base import AbstractSpookTool, error
+from ....ui_helpers.flows import FlowFinished, async_walk_flow
+from ....ui_helpers.managing import (
     async_get_storage_collection,
     async_update_stored_helper,
 )
-from ....helper_flows import FlowFinished, async_walk_flow
-from ....helper_writing import (
+from ....ui_helpers.writing import (
     ENTITY_ID_DESCRIPTION,
     Helper,
     async_lookup,
     caller,
     writing,
 )
-from ....llm_tools import AbstractSpookTool, error
 from ...person.fields import PERSON_FIELDS
 from ...tag.fields import TAG_FIELDS
 

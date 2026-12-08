@@ -49,14 +49,14 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, LOGGER
-from .entity_renames import async_get_entity_renames
-from .settings import (
+from ..base.settings import (
     SIGNAL_EXCLUSION_LABEL_CHANGED,
     SIGNAL_EXCLUSIONS_CHANGED,
     ExclusionKind,
     async_get_settings,
 )
+from ..const import DOMAIN, LOGGER
+from ..references.entity_renames import async_get_entity_renames
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -64,7 +64,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
-    from .repairs import SpookRepairManager
+    from ..repairs import SpookRepairManager
 
 #: What a repair reports on, as far as exclusions go: what the list holds,
 #: but a device. No issue is filed under a device: its entities are.

@@ -6,15 +6,9 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....icon_cleaning import IconCleaningError
-from ....icon_uploads import (
-    IconSource,
-    async_clean,
-    async_name_taken,
-    describe_cleaned,
-    describe_refusal,
-)
-from ....iconify import (
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....icons.cleaning import IconCleaningError
+from ....icons.iconify import (
     IconifyError,
     async_icon_file,
     async_keywords,
@@ -22,8 +16,14 @@ from ....iconify import (
     split_icon,
     suggested_name,
 )
-from ....local_icons import async_get_local_icons
-from ....websocket import AbstractSpookWebSocketCommand
+from ....icons.local_icons import async_get_local_icons
+from ....icons.uploads import (
+    IconSource,
+    async_clean,
+    async_name_taken,
+    describe_cleaned,
+    describe_refusal,
+)
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

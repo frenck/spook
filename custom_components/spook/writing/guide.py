@@ -27,7 +27,7 @@ import probatio
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
-from .const import SPOOK_ROOT
+from ..const import SPOOK_ROOT
 from .lint_rules import RULES, RULES_BY_ID, Family, Rule
 
 if TYPE_CHECKING:

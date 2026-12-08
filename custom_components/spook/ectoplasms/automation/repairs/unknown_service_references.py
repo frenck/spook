@@ -11,7 +11,7 @@ from homeassistant.const import (
     EVENT_SERVICE_REMOVED,
 )
 
-from ....entity_filtering import (
+from ....references.entity_filtering import (
     async_filter_known_services,
     async_find_services_in_sequence,
     async_get_all_services,

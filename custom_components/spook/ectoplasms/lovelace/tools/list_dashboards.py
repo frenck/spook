@@ -9,8 +9,8 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....dashboard_layout import card_count, view_type
-from ....dashboard_tools import (
+from ....dashboards.layout import card_count, view_type
+from ....dashboards.tools import (
     STORAGE,
     dashboards,
     file_values_shown,
@@ -20,7 +20,13 @@ from ....dashboard_tools import (
     views_of,
     yaml_file_of,
 )
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
 from ..dashboards import async_dashboard_configs
 
 if TYPE_CHECKING:

@@ -25,8 +25,8 @@ import pytest
 
 from homeassistant.helpers.template import TemplateEnvironment
 
-from custom_components.spook import template_reading
-from custom_components.spook.template_reading import (
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.templates.reading import (
     HANDING_ON,
     LOOKUPS,
     MAKES_SOMETHING_ELSE,
@@ -68,7 +68,7 @@ from custom_components.spook.template_reading import (
     values_given_to_templates,
     whole_literal_lookups,
 )
-from tests.template_reading_helpers import (
+from tests.templates.template_reading_helpers import (
     HARD_CASES,
     corpus_templates,
     hard_case_templates,
@@ -78,7 +78,7 @@ from tests.template_reading_helpers import (
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from tests.template_reading_helpers import Template
+    from tests.templates.template_reading_helpers import Template
 
 
 def _every_template() -> list[Template]:

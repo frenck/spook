@@ -22,7 +22,7 @@ from homeassistant.exceptions import (
 )
 
 from custom_components.spook.ectoplasms.input_number.services import update
-from custom_components.spook.helper_collections import (
+from custom_components.spook.ui_helpers.managing import (
     async_get_storage_collection,
     with_changes,
 )

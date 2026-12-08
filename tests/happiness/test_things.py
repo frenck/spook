@@ -11,15 +11,15 @@ from typing import TYPE_CHECKING
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.entity_renames import async_setup_entity_renames
-from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.references.entity_renames import async_setup_entity_renames
+from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
 from custom_components.spook.happiness.catalogue import CHECKS_BY_KEY
 from custom_components.spook.happiness.things import (
     _ENTITY_FINDINGS,
     async_describe_things,
 )
 
-from .repair_helpers import async_delete_entity
+from ..repair_helpers import async_delete_entity
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

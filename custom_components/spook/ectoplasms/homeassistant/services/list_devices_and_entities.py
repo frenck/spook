@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.core import SupportsResponse
 
-from ....inventory import async_get_inventory
+from ....house.inventory import async_get_inventory
 from ....services import AbstractSpookService
 
 if TYPE_CHECKING:

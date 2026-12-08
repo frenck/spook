@@ -11,7 +11,7 @@ and text-to-speech engines have to exist, and speak the language, and a
 voice has to be one the engine has. A refusal lists what there is.
 
 Assist's modules are imported where they are used, for the same reason as
-in `voice_tools`: they need libraries that are only there once Assist is.
+in `assist/tools.py`: they need libraries that are only there once Assist is.
 """
 
 from __future__ import annotations

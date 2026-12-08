@@ -8,7 +8,7 @@ from homeassistant.components.schedule import (
     STORAGE_SCHEDULE_SCHEMA,
 )
 
-from ....helper_collections import AbstractSpookCreateHelperService
+from ....ui_helpers.managing import AbstractSpookCreateHelperService
 
 
 class SpookService(AbstractSpookCreateHelperService):

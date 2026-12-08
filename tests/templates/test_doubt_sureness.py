@@ -23,14 +23,14 @@ import pytest
 from homeassistant import const
 from homeassistant.helpers.template import TemplateEnvironment
 
-from custom_components.spook import template_reading
-from custom_components.spook.template_doubt import (
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.templates.doubt import (
     UNSURE_NOT_READ,
     UNSURE_WORKED_OUT,
     unsure_in_configuration,
     unsure_in_template,
 )
-from custom_components.spook.template_reading import (
+from custom_components.spook.templates.reading import (
     _FILTERS_IN_DOUBT,
     _FILTERS_NAMING_NOTHING,
     _GLOBALS_IN_DOUBT,
@@ -50,7 +50,7 @@ from custom_components.spook.template_reading import (
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-LOCK_FILE = Path(__file__).parents[1] / "uv.lock"
+LOCK_FILE = Path(__file__).parents[2] / "uv.lock"
 
 
 def _jinja_nodes() -> set[type[nodes.Node]]:
@@ -110,7 +110,7 @@ def _report_undecided(undecided: list[str], version: str) -> None:
 
     message = (
         f"Home Assistant {version} has names X-ray has no decision for: "
-        f"{', '.join(undecided)}. Put each in a table of template_reading.py "
+        f"{', '.join(undecided)}. Put each in a table of templates/reading.py "
         "by what it gives back."
     )
     if version == _pinned_home_assistant():

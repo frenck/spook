@@ -39,12 +39,12 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.ulid import ulid_now
 
-from .const import DOMAIN, LOGGER
-from .core_compat import (
+from ..base.core_compat import (
     async_get_panel_changes,
     async_get_panels,
     async_set_panel_changes,
 )
+from ..const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant

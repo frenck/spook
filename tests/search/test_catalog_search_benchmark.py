@@ -26,19 +26,19 @@ import pytest
 
 from homeassistant.helpers import service as service_helper, translation
 
-from custom_components.spook.catalog_search import (
+from custom_components.spook.search.catalog_search import (
     CatalogIndex,
     async_read_source,
     read_items,
 )
-from tests.catalog_search_catalog import async_load_catalog
+from tests.search.catalog_search_catalog import async_load_catalog
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from homeassistant.core import HomeAssistant
 
-    from custom_components.spook.catalog_search import CatalogItem
+    from custom_components.spook.search.catalog_search import CatalogItem
 
 # A few of the integrations poll their entities on an interval.
 pytestmark = pytest.mark.parametrize("expected_lingering_timers", [True])

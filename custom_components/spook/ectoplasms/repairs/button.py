@@ -9,7 +9,7 @@ from homeassistant.components.button import ButtonEntity, ButtonEntityDescriptio
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import issue_registry as ir
 
-from ...core_compat import async_is_issue_hidden
+from ...base.core_compat import async_is_issue_hidden
 from ...entity import SpookEntityDescription
 from .entity import RepairsSpookEntity
 

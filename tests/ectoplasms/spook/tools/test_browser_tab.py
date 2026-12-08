@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
 
-from custom_components.spook.settings import (
+from custom_components.spook.base.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
     async_get_settings,

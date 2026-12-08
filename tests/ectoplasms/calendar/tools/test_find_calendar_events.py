@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.ectoplasms.calendar.services import find_events
 from tests.ectoplasms.calendar.services.conftest import (
     AGENDA,

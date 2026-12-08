@@ -33,7 +33,7 @@ import re
 from typing import TYPE_CHECKING, Any, Final
 from xml.etree import ElementTree as ET
 
-from .icon_drawing import number as drawn_number, path_data as drawn_path_data
+from .drawing import number as drawn_number, path_data as drawn_path_data
 from .local_icons import (
     MAX_FILE_SIZE,
     UnusableIconError,

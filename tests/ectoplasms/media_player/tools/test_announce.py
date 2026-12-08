@@ -10,7 +10,7 @@ import probatio
 
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 
-from custom_components.spook import llm_tools
+from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.ectoplasms.media_player.services import announce
 from tests.ectoplasms.media_player.services.helpers import (
     Speaker,

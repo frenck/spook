@@ -16,8 +16,8 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 
+from ....base.errors import entity_not_found
 from ....const import DOMAIN
-from ....errors import entity_not_found
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, ServiceCall

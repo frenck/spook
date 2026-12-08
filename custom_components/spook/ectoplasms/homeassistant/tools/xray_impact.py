@@ -10,23 +10,29 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.core import callback
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ....thing_tools import ThingNotFoundError, async_find_thing
-from ....xray import async_get_xray
-from ....xray_tools import (
+from ....house.things import ThingNotFoundError, async_find_thing
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    error,
+)
+from ....xray.model import async_get_xray
+from ....xray.tools import (
     THING_DESCRIPTION,
     async_find_device,
     device_row,
     not_read_says,
     place_rows,
 )
-from ....xray_usage import async_get_xray_usage, async_impact
+from ....xray.usage import async_get_xray_usage, async_impact
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
-    from ....xray import Model
+    from ....xray.model import Model
 
 _NEXT = (
     "Use spook__automation_reach for everything one automation touches, and "

@@ -15,7 +15,7 @@ from homeassistant.const import PERCENTAGE, STATE_OFF, STATE_ON
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from ...settings import async_get_settings
+from ...base.settings import async_get_settings
 from ..readings import share_reading
 
 if TYPE_CHECKING:

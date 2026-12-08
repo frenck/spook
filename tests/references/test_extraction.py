@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from custom_components.spook.reference_extraction import (
+from custom_components.spook.references.extraction import (
     extract_platform_keys_from_config,
     extract_targets_from_config,
     mentioned_only_in_disabled_steps,
@@ -17,7 +17,7 @@ from custom_components.spook.reference_extraction import (
     with_blueprint_switches_off,
     without_disabled_steps,
 )
-from custom_components.spook.template_reading import device_ids_in_configuration
+from custom_components.spook.templates.reading import device_ids_in_configuration
 
 
 def test_repeat_nested_targets_are_found() -> None:

@@ -26,11 +26,11 @@ from homeassistant.helpers import (
 )
 from homeassistant.util import dt as dt_util
 
-from .core_compat import async_get_device_entries
-from .happiness.lasts import DATA_HAPPINESS_LASTS
-from .happiness.sources.batteries import async_battery_devices
-from .happiness.sources.config_entries import ENTRY_CHECKS
-from .helper_tools import async_list_helpers
+from ..base.core_compat import async_get_device_entries
+from ..happiness.lasts import DATA_HAPPINESS_LASTS
+from ..happiness.sources.batteries import async_battery_devices
+from ..happiness.sources.config_entries import ENTRY_CHECKS
+from ..ui_helpers.tools import async_list_helpers
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta

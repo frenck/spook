@@ -19,7 +19,9 @@ from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDevic
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.hass_dict import HassKey
 
-from .energy_tools import (
+from ..house.matching import Wanted, available_states
+from ..recorder_database.questions import RECORDER_ANSWERS_WITHIN
+from .tools import (
     ENERGY_DOMAIN,
     POWER_UNIT_PREFIXES,
     async_preferences,
@@ -27,8 +29,6 @@ from .energy_tools import (
     integral_helpers,
     on_dashboard,
 )
-from .house_matching import Wanted, available_states
-from .recorder_questions import RECORDER_ANSWERS_WITHIN
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

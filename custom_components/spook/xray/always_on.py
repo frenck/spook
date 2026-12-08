@@ -45,21 +45,20 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .energy_preferences import SIGNAL_ENERGY_SETTINGS_SAVED
-from .exclusions import async_carriers, async_label_id
-from .llm_tools import async_on_put_away
-from .recorder_questions import (
-    RecorderDidNotAnswer,
-    async_ask_in_time,
-    recorder_can_answer,
-)
-from .settings import (
+from ..base.settings import (
     SIGNAL_EXCLUSION_LABEL_CHANGED,
     SIGNAL_EXCLUSIONS_CHANGED,
     async_get_settings,
 )
-from .xray import async_get_xray
-from .xray_energy import (
+from ..energy_dashboard.preferences import SIGNAL_ENERGY_SETTINGS_SAVED
+from ..issues.exclusions import async_carriers, async_label_id
+from ..llm_tools.base import async_on_put_away
+from ..recorder_database.questions import (
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    recorder_can_answer,
+)
+from .energy import (
     AN_HOUR,
     IN_KWH,
     TELLING_PARTS,
@@ -74,13 +73,14 @@ from .xray_energy import (
     of_a_source,
     place,
 )
+from .model import async_get_xray
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from homeassistant.core import CALLBACK_TYPE
 
-    from .settings import ExclusionKind
+    from ..base.settings import ExclusionKind
 
 DATA_XRAY_ALWAYS_ON: HassKey[AlwaysOnRows] = HassKey("spook_xray_always_on")
 

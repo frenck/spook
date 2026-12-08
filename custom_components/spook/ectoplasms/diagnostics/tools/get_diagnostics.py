@@ -11,7 +11,7 @@ from homeassistant.config_entries import SOURCE_IGNORE
 from homeassistant.helpers.llm import ToolResult
 
 from ....const import LOGGER
-from ....house_diagnostics import (
+from ....house.integration_diagnostics import (
     NoDiagnostics,
     async_entry_diagnostics,
     at_path,
@@ -19,7 +19,7 @@ from ....house_diagnostics import (
     short_key,
     without_secrets,
 )
-from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

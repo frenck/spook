@@ -36,7 +36,7 @@ from pytest_homeassistant.common import (
     mock_restore_cache,
 )
 
-from custom_components.spook.timed_states import (
+from custom_components.spook.controls.timed_states import (
     LEGACY_STORAGE_KEY,
     STORAGE_KEY,
     STORAGE_VERSION,
@@ -45,7 +45,7 @@ from custom_components.spook.timed_states import (
     async_setup_timed_states,
 )
 
-from tests.thermostat_helpers import (
+from tests.controls.thermostat_helpers import (
     BEDROOM,
     LIVING_ROOM,
     Thermostat,

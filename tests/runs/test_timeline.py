@@ -33,13 +33,11 @@ from homeassistant.util import dt as dt_util
 
 from sqlalchemy.exc import OperationalError
 
-from custom_components.spook import (
-    automation_run_tools,
-    llm_tools,
-    timeline_tools,
-    trace_errors,
-)
-from custom_components.spook.run_history import async_setup_run_history
+from custom_components.spook.runs import automation_run_tools
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.runs import timeline as timeline_tools
+from custom_components.spook.runs import trace_errors
+from custom_components.spook.runs.history import async_setup_run_history
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import llm_context
 from tests.ectoplasms.homeassistant.tools.why_house import (

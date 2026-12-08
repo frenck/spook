@@ -88,14 +88,14 @@ from homeassistant.helpers.template import is_template_string
 from homeassistant.util import dt as dt_util
 from homeassistant.util.json import json_loads_object
 
-from .attribute_checking import recorder_metadata_ids
-from .const import LOGGER
-from .people_tools import person_of_user
-from .recorder_questions import (
+from ..const import LOGGER
+from ..llm_tools.people import person_of_user
+from ..recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
 )
+from ..references.attribute_checking import recorder_metadata_ids
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator

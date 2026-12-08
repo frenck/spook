@@ -15,7 +15,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import registry_removing
+from custom_components.spook.usage import registry_removing
 import pytest
 from tests.ectoplasms.hassio.conftest import installed_app
 

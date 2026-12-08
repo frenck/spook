@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Final, override
 
-from ....exclusions import async_label_id, async_make_the_label
-from ....websocket import AbstractSpookWebSocketCommand
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....issues.exclusions import async_label_id, async_make_the_label
 from ..rules import async_set_up_rules
 
 if TYPE_CHECKING:

@@ -8,9 +8,9 @@ import voluptuous as vol
 
 from homeassistant.components.websocket_api import ERR_NOT_FOUND
 
-from ....websocket import AbstractSpookWebSocketCommand
-from ....xray import async_get_xray
-from ....xray_problems import NotFoundError, async_problems
+from ....base.websocket import AbstractSpookWebSocketCommand
+from ....xray.model import async_get_xray
+from ....xray.problems import NotFoundError, async_problems
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -43,7 +43,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         Without a `floor_id` or an `area_id`, the whole home: every room, no
         room yet, and the repairs that sit nowhere in the house. An
-        `area_id` of null is no room yet. See `xray_problems` for what
+        `area_id` of null is no room yet. See `xray/problems.py` for what
         counts, and where a repair sits.
 
         Ask again on a tick of `spook/xray/subscribe` that says `problems`,

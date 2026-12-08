@@ -21,7 +21,7 @@ from ....assist.tools import (
     pipeline_row,
     preferred_pipeline_id,
 )
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

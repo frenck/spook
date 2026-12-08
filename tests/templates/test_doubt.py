@@ -1,7 +1,7 @@
 """Tests for where X-ray's doubt lives, apart from what the repairs read.
 
 The repairs read what a template names. X-ray also asks what reading it
-cannot tell. That doubt lives in `template_doubt`, so whoever changes what
+cannot tell. That doubt lives in `templates/doubt.py`, so whoever changes what
 counts as sure changes no repair. These hold the line: the readers never
 reach for the doubt, and only the doubt reads what only it needs.
 """
@@ -13,8 +13,9 @@ from pathlib import Path
 
 import pytest
 
-PACKAGE = Path(__file__).parents[1] / "custom_components" / "spook"
-DOUBT = "template_doubt"
+PACKAGE = Path(__file__).parents[2] / "custom_components" / "spook"
+# The doubt, by its dotted name in the package.
+DOUBT = "templates.doubt"
 
 # What a reading holds for the doubt only.
 DOUBT_FIELDS = frozenset({"doubts", "states_gone_through"})
@@ -31,10 +32,10 @@ DOUBT_NAMES = ("unsure_", "UNSURE_")
 # automation reaches.
 READ_BY = frozenset(
     {
-        "usage_finding",
-        "dashboard_extraction",
-        "xray_usage",
-        "xray_tools",
+        "usage.finding",
+        "dashboards.extraction",
+        "xray.usage",
+        "xray.tools",
         "ectoplasms.homeassistant.tools.automation_reach",
     }
 )
@@ -56,21 +57,26 @@ def _modules() -> dict[str, ast.Module]:
 def _imports_doubt(tree: ast.Module) -> bool:
     """Return whether a module imports the doubt, relative or not.
 
-    From it (`from .template_doubt import ...`), it from its package
-    (`from .. import template_doubt`), or it whole (`import
-    custom_components.spook.template_doubt`). And what of it X-ray hands
+    From it (`from ..templates.doubt import ...`), it from its package
+    (`from ..templates import doubt`), or it whole (`import
+    custom_components.spook.templates.doubt`). And what of it X-ray hands
     on, from wherever: every name of the doubt starts with `unsure_` or
     `UNSURE_`, like `unsure_in_markdown`.
     """
+    package, _, module = DOUBT.rpartition(".")
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
-            if (node.module or "").split(".")[-1] == DOUBT or any(
-                alias.name == DOUBT or alias.name.startswith(DOUBT_NAMES)
+            source = node.module or ""
+            # `from . import doubt` reads it from the package it sits in.
+            from_its_package = source.endswith(package) or (node.level and not source)
+            if source.endswith(DOUBT) or any(
+                (from_its_package and alias.name == module)
+                or alias.name.startswith(DOUBT_NAMES)
                 for alias in node.names
             ):
                 return True
         elif isinstance(node, ast.Import) and any(
-            alias.name.split(".")[-1] == DOUBT for alias in node.names
+            alias.name.endswith(DOUBT) for alias in node.names
         ):
             return True
     return False
@@ -79,17 +85,19 @@ def _imports_doubt(tree: ast.Module) -> bool:
 @pytest.mark.parametrize(
     "source",
     [
-        "from .template_doubt import UNSURE_NOT_READ",
-        "from ...template_doubt import UNSURE_NOT_READ",
-        "from .. import template_doubt",
-        "from custom_components.spook.template_doubt import UNSURE_NOT_READ",
-        "from custom_components.spook import template_doubt",
-        "import custom_components.spook.template_doubt",
-        "import custom_components.spook.template_doubt as doubt",
+        "from .doubt import UNSURE_NOT_READ",
+        "from ...templates.doubt import UNSURE_NOT_READ",
+        "from . import doubt",
+        "from ..templates import doubt",
+        "from ..templates import doubt as template_doubt",
+        "from custom_components.spook.templates.doubt import UNSURE_NOT_READ",
+        "from custom_components.spook.templates import doubt",
+        "import custom_components.spook.templates.doubt",
+        "import custom_components.spook.templates.doubt as doubt",
         # What X-ray hands on of it: a wrapper, or a name passed along.
-        "from .dashboard_extraction import unsure_in_markdown",
-        "from .usage_finding import UNSURE_NOT_LOADED",
-        "from ..dashboard_extraction import unsure_in_template",
+        "from ..dashboards.extraction import unsure_in_markdown",
+        "from ..usage.finding import UNSURE_NOT_LOADED",
+        "from ...dashboards.extraction import unsure_in_template",
     ],
 )
 def test_every_way_to_import_the_doubt_counts(source: str) -> None:
@@ -101,8 +109,9 @@ def test_an_import_of_something_else_does_not_count() -> None:
     """Test a module that only shares the end of its name is no import of the doubt."""
     assert not _imports_doubt(
         ast.parse(
-            "from .template_reading import read_template\n"
-            "from .dashboard_extraction import extract_themes_from_dashboard_view\n"
+            "from ..templates.reading import read_template\n"
+            "from ..dashboards.extraction import extract_themes_from_dashboard_view\n"
+            "from ..writing import doubt_free\n"
             "import doubt_free"
         )
     )

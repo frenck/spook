@@ -10,7 +10,7 @@ from homeassistant.components.lock import DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers import config_validation as cv
 
-from ....entity_settings import (
+from ....controls.entity_settings import (
     CONF_DEFAULT_CODE,
     AbstractSpookDefaultCodeService,
     default_code_not_taken,

@@ -22,16 +22,19 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import rendered_in_full, template_reading
-from custom_components.spook.states_used_as_numbers import states_used_as_numbers
-from custom_components.spook.template_reading import (
+from custom_components.spook.templates import rendered_in_full
+from custom_components.spook.templates import reading as template_reading
+from custom_components.spook.templates.states_used_as_numbers import (
+    states_used_as_numbers,
+)
+from custom_components.spook.templates.reading import (
     StateAsNumber,
     StateLookup,
     read_template,
     states_used_as_numbers_in_configuration,
     states_used_as_numbers_in_template,
 )
-from custom_components.spook.unknown_template_functions import TEMPLATE_ENVIRONMENT
+from custom_components.spook.templates.unknown_functions import TEMPLATE_ENVIRONMENT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

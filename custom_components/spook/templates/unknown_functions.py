@@ -21,8 +21,8 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers.template import Template, TemplateEnvironment
 from homeassistant.util.hass_dict import HassKey
 
+from .reading import called_names_in_configuration
 from .rendered_in_full import names_given_while_running, rendered_in_full
-from .template_reading import called_names_in_configuration
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

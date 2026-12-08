@@ -19,7 +19,7 @@
  * - One row per device, however many battery entities it has.
  * - What carries Spook's label is left out: the entity, its device, the
  *   device that device is part of, or its area. The same cascade as
- *   Spook's repairs, see `custom_components/spook/exclusions.py`.
+ *   Spook's repairs, see `custom_components/spook/issues/exclusions.py`.
  * - Phones and tablets are left out: the batteries of the companion app,
  *   `mobile_app`. Somebody carries those around and charges them.
  * - A battery that went silent: unavailable for a day. A home that starts,

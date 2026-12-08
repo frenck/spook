@@ -17,7 +17,7 @@ from homeassistant.config_entries import (
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.spook.const import DOMAIN as SPOOK
-from custom_components.spook.registry_removing import (
+from custom_components.spook.usage.registry_removing import (
     DISABLING,
     changed_while_looking,
     not_what_was_shown,

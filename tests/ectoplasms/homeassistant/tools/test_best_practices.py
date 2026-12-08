@@ -1,6 +1,6 @@
 """Tests for the spook__best_practices tool.
 
-What the guide says is held in `tests/test_guide.py`. These pin what the
+What the guide says is held in `tests/writing/test_guide.py`. These pin what the
 tool hands out of it: where to start when asked for nothing, one topic when
 asked for one, and only tools an assistant can really call.
 """
@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING
 
 import probatio
 
-from custom_components.spook import llm_tools
-from custom_components.spook.guide import TOPICS
-from custom_components.spook.lint_rules import RULES
+from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.writing.guide import TOPICS
+from custom_components.spook.writing.lint_rules import RULES
 import pytest
 
 if TYPE_CHECKING:

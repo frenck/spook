@@ -13,7 +13,7 @@ from homeassistant.helpers import (
     device_registry as dr,
 )
 
-from custom_components.spook.entity_filtering import (
+from custom_components.spook.references.entity_filtering import (
     async_drop_existing_action_names,
     async_filter_known_device_ids,
     async_filter_known_entity_ids,
@@ -22,7 +22,7 @@ from custom_components.spook.entity_filtering import (
     async_get_all_device_ids,
     async_get_all_entity_ids,
 )
-from custom_components.spook.entity_renames import async_setup_entity_renames
+from custom_components.spook.references.entity_renames import async_setup_entity_renames
 from tests.device_registry_helpers import simulate_composite_split
 
 if TYPE_CHECKING:
