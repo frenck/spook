@@ -456,4 +456,16 @@ describe("a card whole at rest", () => {
     // Wider than the box: no nudge makes it whole, the picture pans.
     expect(wholeAtRest(roomy, [{ x: 0, width: 500 }], 390)).toEqual(roomy);
   });
+
+  it("leaves a view alone when a card is cut at the left edge", () => {
+    // Opened on Home Assistant at 414, in the first room, cut at the left:
+    // making the next room whole would push Home Assistant out of view.
+    const view = { x: -200, y: 100, scale: 1 };
+    const cards = [
+      { x: 0, width: 492 },
+      { x: 506, width: 380 },
+    ];
+
+    expect(wholeAtRest(view, cards, 390)).toEqual(view);
+  });
 });
