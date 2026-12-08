@@ -15,6 +15,7 @@ import importlib.util
 import inspect
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from types import FunctionType, ModuleType
@@ -596,10 +597,18 @@ def _moved_back(tmp_path: Path, *, changed: str = "") -> Path:
 
     def doubt_from_the_readers(module: ModuleType) -> str:
         text = Path(module.__file__ or "").read_text(encoding="utf-8")
-        assert text.count("from .template_doubt import") == 1
-        return text.replace(
-            "from .template_doubt import", "from .template_reading import"
-        )
+        package = module.__name__.split(".")[:-1]
+
+        # Read by the name it resolves to, wherever the modules live.
+        def from_the_readers(match: re.Match[str]) -> str:
+            base = package[: len(package) - len(match.group(1)) + 1]
+            if ".".join([*base, match.group(2)]) != template_doubt.__name__:
+                return match.group(0)
+            return f"from {template_reading.__name__} import"
+
+        text, found = re.subn(r"from (\.+)([\w.]+) import", from_the_readers, text)
+        assert text.count(f"from {template_reading.__name__} import") == 1, found
+        return text
 
     return _version(
         tmp_path / "moved-back",

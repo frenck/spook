@@ -300,6 +300,21 @@ def test_no_package_takes_the_name_of_a_platform() -> None:
     assert not taken, f"{sorted(taken)} take the name of a platform"
 
 
+def test_no_package_shares_its_name_with_a_module() -> None:
+    """Test a module that becomes a package of its own name moves in one go.
+
+    Python imports the package `xray/` over the module `xray.py` next to
+    it, and everything the module holds is gone.
+    """
+    shared = sorted(
+        str(module.relative_to(SPOOK))
+        for module in SPOOK.rglob("*.py")
+        if "__pycache__" not in module.parts
+        and (module.with_suffix("") / "__init__.py").is_file()
+    )
+    assert not shared, f"{shared} sit next to a package of the same name"
+
+
 def test_a_package_has_nothing_but_a_docstring_in_its_init() -> None:
     """Test a package's `__init__.py` imports nothing.
 

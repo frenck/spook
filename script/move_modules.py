@@ -210,10 +210,13 @@ def _rewrite_import(
         statements.append((renamed, node.names))
     else:
         # `from . import old, other`: the names are modules, some moved.
-        kept: list[ast.alias] = []
+        # In their own order: of two bound to the same name, the last wins.
         for alias in node.names:
             if (renamed := _renamed(f"{target}.{alias.name}")) is None:
-                kept.append(alias)
+                if statements and statements[-1][0] == target:
+                    statements[-1][1].append(alias)
+                else:
+                    statements.append((target, [alias]))
                 continue
             parent, _, name = renamed.rpartition(".")
             bound_as = alias.asname or alias.name
@@ -223,8 +226,6 @@ def _rewrite_import(
                     [ast.alias(name, None if name == bound_as else bound_as)],
                 )
             )
-        if kept:
-            statements.insert(0, (target, kept))
 
     # Nothing it names moved: the file itself may have, which changes how
     # deep a relative import reaches.
