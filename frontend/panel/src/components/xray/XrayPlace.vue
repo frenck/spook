@@ -88,17 +88,23 @@ const goneBy = computed(() => {
   if (!reach.value || !gone) {
     return undefined;
   }
-  // By kind and ID, so an entity in both is counted once.
+  // By kind and ID, so an entity in both is counted once, in every role
+  // either gives it: a gone script it watches and calls also does.
   const named = new Map<
     string,
-    { kind: string; id: string; roles: XrayReachRole[] }
+    { kind: string; id: string; roles: Set<XrayReachRole> }
   >();
+  const add = (kind: string, id: string, roles: XrayReachRole[]) => {
+    const key = `${kind} ${id}`;
+    const row = named.get(key) ?? { kind, id, roles: new Set() };
+    roles.forEach((role) => row.roles.add(role));
+    named.set(key, row);
+  };
   for (const row of reach.value.gone_named) {
-    named.set(`${row.kind} ${row.id}`, row);
+    add(row.kind, row.id, row.roles);
   }
   for (const row of reach.value.entities) {
-    const id = row.entity_id;
-    named.set(`entity ${id}`, { kind: "entity", id, roles: row.roles });
+    add("entity", row.entity_id, row.roles);
   }
   const counts: Partial<Record<XrayReachRole, number>> = {};
   for (const row of named.values()) {

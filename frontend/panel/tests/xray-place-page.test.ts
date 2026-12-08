@@ -760,6 +760,24 @@ describe("one automation or script opened from a repair", () => {
     expect(when.attributes("data-xray-place-part-gone")).toBe("1");
   });
 
+  it("counts a gone entity in every role it has, watched and called", async () => {
+    const fake = withGone({
+      // The light is called too: only the gone row says so.
+      alsoGone: [
+        { kind: "entity", id: "light.gone", roles: ["starts", "does"] },
+      ],
+    });
+    const { wrapper } = await mountPanel(fake.hass, `${PICTURE}&repair=${KEY}`);
+    await flushPromises();
+
+    const count = (part: string) =>
+      wrapper
+        .find(`[data-xray-place-part="${part}"] [data-xray-place-part-gone]`)
+        .attributes("data-xray-place-part-gone");
+    expect(count("when")).toBe("1");
+    expect(count("then")).toBe("1");
+  });
+
   it("keeps a part that names only what is gone, to say so", async () => {
     const fake = withGone({ onlyGone: true });
     const repair = fake.state.xrayProblems.repairs[KEY]!;
