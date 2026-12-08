@@ -6,7 +6,6 @@ from abc import ABC, abstractmethod
 import asyncio
 from dataclasses import dataclass, field
 import importlib
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Generic, TypeVar, final
 
 import voluptuous as vol
@@ -39,7 +38,7 @@ from homeassistant.helpers.translation import (
 from homeassistant.loader import async_get_integration
 from homeassistant.setup import ATTR_COMPONENT
 
-from .const import DOMAIN, LOGGER
+from .const import DOMAIN, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
 from .core_compat import load_service_descriptions
 from .service_icons import async_inject_service_icons, async_remove_service_icons
 
@@ -501,18 +500,16 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
             moved or renamed something it uses, must not take the others
             down with it.
             """
-            for module_file in Path(__file__).parent.rglob(
-                "ectoplasms/*/services/*.py"
-            ):
+            for module_file in SPOOK_ROOT.rglob("ectoplasms/*/services/*.py"):
                 if module_file.name == "__init__.py":
                     continue
-                module_path = str(module_file.relative_to(Path(__file__).parent))[
-                    :-3
-                ].replace("/", ".")
+                module_path = str(module_file.relative_to(SPOOK_ROOT))[:-3].replace(
+                    "/", "."
+                )
 
                 try:
                     modules.append(
-                        importlib.import_module(f".{module_path}", __package__)
+                        importlib.import_module(f".{module_path}", SPOOK_PACKAGE)
                     )
                 # pylint: disable-next=broad-exception-caught
                 except Exception:  # noqa: BLE001
@@ -520,7 +517,7 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
                         "Spook service %s.%s failed to load and has been skipped; "
                         "please report this issue at "
                         "https://github.com/frenck/spook/issues",
-                        __package__,
+                        SPOOK_PACKAGE,
                         module_path,
                     )
 

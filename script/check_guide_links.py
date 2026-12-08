@@ -51,7 +51,10 @@ _INCLUDE = re.compile(r"{%-?\s*include\s+(?P<file>[\w./-]+)")
 def links() -> dict[str, list[str]]:
     """Return every link to the website, with the files that hold it."""
     found: dict[str, list[str]] = {}
-    files = [*sorted((SPOOK / "guides").glob("*.yaml")), SPOOK / "lint_rules.py"]
+    files = [
+        *sorted((SPOOK / "guides").glob("*.yaml")),
+        ROOT / "custom_components/spook/lint_rules.py",
+    ]
 
     for file in files:
         for link in _LINK.findall(file.read_text(encoding="utf-8")):

@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import importlib
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from homeassistant.util.hass_dict import HassKey
 
-from .const import LOGGER
+from .const import LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -42,22 +41,22 @@ async def async_get_triggers(
         it uses, would otherwise fail the validation of every automation.
         Skipping it leaves only the automations that use it invalid.
         """
-        for module_file in Path(__file__).parent.rglob("ectoplasms/*/triggers/*.py"):
+        for module_file in SPOOK_ROOT.rglob("ectoplasms/*/triggers/*.py"):
             if module_file.name == "__init__.py":
                 continue
-            module_path = str(module_file.relative_to(Path(__file__).parent))[
-                :-3
-            ].replace("/", ".")
+            module_path = str(module_file.relative_to(SPOOK_ROOT))[:-3].replace(
+                "/", "."
+            )
 
             try:
-                module = importlib.import_module(f".{module_path}", __package__)
+                module = importlib.import_module(f".{module_path}", SPOOK_PACKAGE)
             # pylint: disable-next=broad-exception-caught
             except Exception:  # noqa: BLE001
                 LOGGER.exception(
                     "Spook trigger %s.%s failed to load and has been skipped; "
                     "please report this issue at "
                     "https://github.com/frenck/spook/issues",
-                    __package__,
+                    SPOOK_PACKAGE,
                     module_path,
                 )
                 continue

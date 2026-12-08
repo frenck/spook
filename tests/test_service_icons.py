@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers.icon import ICON_CACHE, async_get_icons
 from homeassistant.util.yaml import load_yaml_dict
 
-from custom_components.spook import service_icons
+from custom_components.spook.const import SPOOK_ROOT
 from custom_components.spook.service_icons import (
     async_inject_service_icons,
     async_remove_service_icons,
@@ -20,7 +19,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-SPOOK = Path(service_icons.__file__).parent
+SPOOK = SPOOK_ROOT
 
 # One of Spook's actions on the light domain, and one of the light domain's
 # own actions, which has an icon in Home Assistant already.

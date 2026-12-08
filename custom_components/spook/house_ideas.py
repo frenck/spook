@@ -52,7 +52,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
@@ -69,6 +68,7 @@ from homeassistant.util import slugify
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
+from .const import SPOOK_ROOT
 from .device_kinds import is_not_of_the_building
 from .energy_tools import ENERGY_DOMAIN
 from .house_matching import (
@@ -81,10 +81,11 @@ from .house_matching import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+    from pathlib import Path
 
     from homeassistant.core import HomeAssistant, State
 
-IDEAS_PATH: Final = Path(__file__).parent / "ideas"
+IDEAS_PATH: Final = SPOOK_ROOT / "ideas"
 
 # Read once, off the event loop, the first time an assistant asks.
 _DATA_IDEAS: HassKey[tuple[Idea, ...]] = HassKey("spook_ideas")

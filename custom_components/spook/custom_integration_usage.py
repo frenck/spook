@@ -19,7 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util.yaml import Secrets
 
-from .const import LOGGER
+from .const import LOGGER, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -30,7 +30,7 @@ MARKETPLACE: Final = "marketplace"
 
 # Spook's own folder. It links its sub integrations into `custom_components`
 # whether they are used or not: they are part of Spook, not an install.
-SPOOK_FOLDER: Final = Path(__file__).parent
+SPOOK_FOLDER: Final = SPOOK_ROOT
 
 
 def _named_in_yaml(config: Mapping[str, Any]) -> set[str]:

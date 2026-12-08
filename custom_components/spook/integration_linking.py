@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .const import DOMAIN, LOGGER
+from .const import DOMAIN, LOGGER, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -16,7 +16,7 @@ def link_sub_integrations(hass: HomeAssistant) -> set[str]:
     LOGGER.debug("Linking up Spook sub integrations")
 
     linked: set[str] = set()
-    for manifest in Path(__file__).parent.rglob("integrations/*/manifest.json"):
+    for manifest in SPOOK_ROOT.rglob("integrations/*/manifest.json"):
         LOGGER.debug("Linking Spook sub integration: %s", manifest.parent.name)
         dest = Path(hass.config.config_dir) / "custom_components" / manifest.parent.name
         if not dest.exists():
@@ -35,7 +35,7 @@ def link_sub_integrations(hass: HomeAssistant) -> set[str]:
 def unlink_sub_integrations(hass: HomeAssistant) -> None:
     """Unlink Spook sub integrations."""
     LOGGER.debug("Unlinking Spook sub integrations")
-    for manifest in Path(__file__).parent.rglob("integrations/*/manifest.json"):
+    for manifest in SPOOK_ROOT.rglob("integrations/*/manifest.json"):
         LOGGER.debug("Unlinking Spook sub integration: %s", manifest.parent.name)
         dest = Path(hass.config.config_dir) / "custom_components" / manifest.parent.name
         if dest.exists():
@@ -50,7 +50,7 @@ def sub_integration_links(hass: HomeAssistant) -> dict[str, bool]:
     """
     custom_components = Path(hass.config.config_dir) / "custom_components"
     links: dict[str, bool] = {}
-    for manifest in sorted(Path(__file__).parent.rglob("integrations/*/manifest.json")):
+    for manifest in sorted(SPOOK_ROOT.rglob("integrations/*/manifest.json")):
         link = custom_components / manifest.parent.name
         links[manifest.parent.name] = (
             link.is_symlink() and link.resolve() == manifest.parent.resolve()

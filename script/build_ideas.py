@@ -67,7 +67,9 @@ def _categories() -> tuple[str, ...]:
     Read from its source rather than imported: importing it drags in the
     whole integration, and with it Home Assistant, for one tuple.
     """
-    tree = ast.parse((SPOOK / "idea_catalogue.py").read_text(encoding="utf-8"))
+    tree = ast.parse(
+        (ROOT / "custom_components/spook/idea_catalogue.py").read_text(encoding="utf-8")
+    )
     for node in tree.body:
         if (
             isinstance(node, ast.AnnAssign)

@@ -21,11 +21,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Final
 
-from .const import LOGGER
+from .const import LOGGER, SPOOK_ROOT
 from .icon_checking import MDI_PREFIX, SPOOK_PREFIX, frontend_static_folder
 from .local_icons import LOCAL_PREFIX
 from .word_matching import (
@@ -43,7 +42,7 @@ if TYPE_CHECKING:
 
     from .local_icons import LocalIcon
 
-_ICON_SETS: Final = Path(__file__).parent / "icon_sets"
+_ICON_SETS: Final = SPOOK_ROOT / "icon_sets"
 
 # Spook's icons, a file a family. The family is the group of the icon
 # browser on the website.
