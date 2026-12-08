@@ -1216,6 +1216,9 @@
         },
         "logbook_entities_required": {
             "message": "请说明要获取哪些实体的日志条目。"
+        },
+        "blueprint_not_imported": {
+            "message": "没有导入任何蓝图，未保存任何内容：{error}"
         }
     },
     "issues": {
@@ -1776,7 +1779,7 @@
         },
         "lovelace_public_www_files": {
             "title": "任何人都能下载的文件：{folder}",
-            "description": "Spook 在你的 `www` 文件夹中发现了一个幽灵 👻\n\nHome Assistant 会在 `/local/` 下提供 `www` 文件夹中的所有内容，不要求任何人登录。文件夹 `{folder}` 中有 {count} 个文件不是仪表盘代码，也没有任何仪表盘或主题使用它们：\n\n{files}\n\n\n\n这通常是因为某个集成把文件存放在这里，以便在仪表盘上显示，例如摄像头快照或 3D 打印预览。任何能访问你的 Home Assistant、并且知道或猜到文件名的人，都可以下载这些文件。\n\n要修复此问题，请找出是哪个集成在写入此文件夹，以及它能否把文件存放到其他地方。如果这些文件公开也没关系，请忽略此修复，Spook 将不再管这个文件夹。\n\nSpook 👻 你的好哥们。"
+            "description": "Spook 在你的 `www` 文件夹中发现了一个幽灵 👻\n\nHome Assistant 会在 `/local/` 下提供 `www` 文件夹中的所有内容，不要求任何人登录。文件夹 `{folder}` 中有 {count} 个文件不是仪表盘代码，Spook 也没有找到任何指向它们的链接：\n\n{files}\n\n\n\nSpook 查看了你的仪表盘和主题、实体图片与其他状态属性、自动化与脚本，以及你的集成和辅助元素的设置。这些范围之外的东西仍可能在使用这些文件。\n\n这通常是因为某个集成把文件存放在这里，以便在仪表盘上显示，例如摄像头快照或 3D 打印预览。任何能访问你的 Home Assistant、并且知道或猜到文件名的人，都可以下载这些文件。\n\n要修复此问题，请找出是哪个集成在写入此文件夹，以及它能否把文件存放到其他地方。这些文件是否在 Spook 未查看的地方使用，或者公开也没关系？忽略此修复，Spook 将不再管这个文件夹。\n\nSpook 👻 你的好哥们。"
         },
         "automation_limited_template_functions": {
             "description": "Spook 在你的自动化中发现了一个幽灵 👻\n\n在四处漂浮时，Spook 遇到了以下自动化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n这个自动化中的模板会被 Home Assistant 在其受限环境中渲染，而这些模板使用了以下不允许在那里使用的内容：\n\n{limited_functions}\n\n\n\n有些模板会在设置自动化或创建条件时，在没有 `states`、`is_state` 或 `now` 之类能查询你家状态的环境中被渲染：`trigger_variables`，事件触发条件的 `event_type`、`event_data` 和 `context`，时间触发条件的 `at`，MQTT 触发条件的 `topic`，以及触发条件或并非独立步骤的条件的模板化 `enabled`。在那里使用其中之一，每次都会失败：\n\n- 在 `trigger_variables` 中，所有触发条件都尚未设置，因此自动化永远不会运行。\n- 在触发条件中，该触发条件不会被设置，也永远不会触发。\n- 在动作中某个条件的 `enabled` 里，它所在的步骤每次都会失败。\n- 在 `wait_for_trigger` 的触发条件中，该触发条件不会被设置，而当没有任何触发条件时，等待会立即结束。\n\n要修复这个问题，请[编辑该自动化]({edit})。触发条件会在任何东西运行之前设置好，因此对于 `trigger_variables` 和触发条件本身，请使用固定值，或者改为对发生变化的内容触发。对于条件的 `enabled`，请改为在旁边放一个模板条件。对于 `wait_for_trigger` 的触发条件，请先在 `variables` 步骤中算出该值。\n\nSpook 👻 你的好哥们。",
@@ -6885,7 +6888,12 @@
                 "sessions": "已登录",
                 "settings": "设置",
                 "xray": "X 光",
-                "icons": "图标"
+                "icons": "图标",
+                "home": "首页",
+                "findings": "发现",
+                "checks": "检查",
+                "tools": "工具",
+                "export": "导出"
             },
             "open_sidebar": "打开侧边栏"
         },
@@ -8219,6 +8227,9 @@
                 },
                 "browser": {
                     "title": "此浏览器"
+                },
+                "sidebar": {
+                    "title": "侧边栏"
                 }
             },
             "discovery": {
@@ -8371,7 +8382,16 @@
                 "dark": "深色背景",
                 "keywords": "关键词",
                 "no_keywords": "没有关键词。靠它的名称来找到它。",
-                "use": "可以用在 Home Assistant 的任何图标字段里，比如实体、区域或卡片上。"
+                "use": "可以用在 Home Assistant 的任何图标字段里，比如实体、区域或卡片上。",
+                "origin": "来源",
+                "license": "许可证",
+                "author": "作者",
+                "make_mine": "设为我的图标",
+                "compose_from": "以此为素材创作",
+                "recompose": "在创作中修改",
+                "composed": "制作方式",
+                "composed_from": "由 {icon} 创作而成。",
+                "composed_steps": "步骤：{steps}。"
             },
             "upload": {
                 "title": "添加你的图标",
@@ -8423,7 +8443,12 @@
                     "filter": "阴影或模糊之类的效果会被去掉。",
                     "dropped": "已忽略、未读取：{elements}。",
                     "broken_path": "路径会在数据中断处停止，就像浏览器停止绘制那样。",
-                    "faint": "几乎看不见的部分会被去掉。"
+                    "faint": "几乎看不见的部分会被去掉。",
+                    "traced": "由图片描摹而来。这适合纯色背景上的标志或剪影。请检查预览，如果不对就调整滑块。",
+                    "first_frame": "它是动图：我只描摹了第一帧。",
+                    "small_picture": "它小于 {size} 像素，可描摹的内容很少。更大的图片效果会更干净。",
+                    "specks": "已忽略的小斑点：{count}。平滑度调高会忽略更大的斑点。",
+                    "busy": "这看起来像照片：它被描摹成 {count} 个形状，而图标通常只有一两个形状。标志或剪影效果更好。"
                 },
                 "refusals": {
                     "too_big": "它有 {size} KB。我最多接受 {limit} KB。",
@@ -8439,7 +8464,12 @@
                     "nothing": "它没有绘制出我能看到的内容。",
                     "came_out_wrong": "我处理后的结果与实际图形不一致，所以不保存。请在编辑器里把它的形状合并为一个，然后重试。",
                     "unreadable": "我处理后的结果仍然不是我能够读取的图标。",
-                    "unavailable": "我负责清理图标的那部分没有加载。请重启 Home Assistant，然后重试。"
+                    "unavailable": "我负责清理图标的那部分没有加载。请重启 Home Assistant，然后重试。",
+                    "picture_unreadable": "我无法把它当作图片读取。我支持 PNG、JPEG、WebP 和 GIF。",
+                    "picture_too_large": "它是 {width} × {height} 像素。我最多接受 {limit} 百万像素。",
+                    "picture_nothing": "在这个阈值下，它什么也没剩下。请降低阈值，或者开关「反色」。",
+                    "picture_too_busy": "它被描摹成 {count} 个形状，对图标来说太多了。这看起来像照片。纯色背景上的标志或剪影效果最好。",
+                    "picture_came_out_wrong": "我描摹的结果与图片不一致，所以不保存。请试试更高的平滑度，或换个阈值。"
                 },
                 "errors": {
                     "name_taken": "另一个图标用了这个名称，或者在改名之前用过。",
@@ -8448,6 +8478,17 @@
                     "not_found": "该文件已不在文件夹中。",
                     "not_written": "Home Assistant 无法写入该文件。",
                     "folder": "spook/icons 文件夹不是我有权限写入的文件夹。"
+                },
+                "picture_hint": "图片，比如 PNG 或 JPEG，我会描摹成图标。这适合纯色背景上的标志或剪影，不适合照片。",
+                "not_supported_file": "{file} 不是我能够读取的 SVG 文件或图片。我支持 SVG、PNG、JPEG、WebP 和 GIF。",
+                "original_picture": "你的图片",
+                "trace": {
+                    "threshold": "阈值",
+                    "threshold_help": "某部分要比背景突出多少才会被绘制。数值越高，绘制的内容越少。",
+                    "smoothing": "平滑度",
+                    "smoothing_help": "数值越高，轮廓越圆润，会忽略更大的斑点。数值越低，越贴近像素。",
+                    "invert": "反色",
+                    "invert_help": "绘制背景，并把你的图片从中挖空。"
                 }
             },
             "mine": {
@@ -8474,7 +8515,154 @@
                     "invalid_name": "这不是图标能用的名称：只能用小写字母、数字，单词之间用连字符。",
                     "name_taken": "另一个图标用了这个名称，或者在改名之前用过。请换一个。",
                     "too_big": "加上这些词，它的文件会超过 16 KB，超出图标的大小上限。请少用一些关键词。",
-                    "not_written": "我无法写入它的文件。请确认 Home Assistant 有权写入该文件夹。"
+                    "not_written": "我无法写入它的文件。请确认 Home Assistant 有权写入该文件夹。",
+                    "old_name_not_found": "那已不是这个图标的旧名称了。列表显示的是它现在的内容。",
+                    "old_name_in_use": "你的家中仍有地方在使用那个旧名称，所以我保留了它。请先修改那些地方。",
+                    "old_name_unsure": "我无法确定没有地方使用那个旧名称，所以保留了它。等 Home Assistant 启动完成且所有仪表盘都能读取后，再试一次。"
+                },
+                "old_names_unsure": "我无法确定哪些地方在使用它们，所以暂时不提供移除。",
+                "old_name_used": "使用于：{count}",
+                "old_name_remove": "移除 {icon}",
+                "old_name_remove_title": "移除旧名称 {icon}？",
+                "old_name_remove_text": "我检查过了，你的家中现在没有任何地方使用它。我会把它从文件中删除。仍在输入 {icon} 的仪表盘、自动化或脚本将不再绘制这个图标，而是显示空白。此操作无法撤销。",
+                "old_name_removed": "已移除 {icon}。它不再绘制这个图标。",
+                "remove": "移除",
+                "rename_usages": "使用它的位置：{count} 处。它们会继续绘制它，并把 {icon} 作为旧名称。我不会改动其中任何一处。",
+                "delete_usages": "删除后，这些位置会显示空白：{count} 处。我不会改动其中任何一处。"
+            },
+            "used_filter": "你家中已使用",
+            "usages": {
+                "title": "使用位置",
+                "loading": "正在查找使用位置…",
+                "failed": "我无法查明它的使用位置。页面其余部分照常工作。",
+                "none": "你的家中没有任何地方使用它。",
+                "count": "位置：{count}",
+                "not_read": "我无法读取这些仪表盘，所以那里也可能用到它：{dashboards}",
+                "view": "视图 {view}",
+                "as": "显示为 {icon}",
+                "open": "打开",
+                "open_named": "打开 {name}",
+                "kinds": {
+                    "dashboard": "仪表盘",
+                    "sidebar": "侧边栏",
+                    "automation": "自动化",
+                    "script": "脚本",
+                    "entity": "实体设置",
+                    "helper": "辅助元素",
+                    "zone": "区域",
+                    "area": "区域",
+                    "floor": "楼层",
+                    "label": "标签",
+                    "category": "分类",
+                    "customize": "customize：在 YAML 中",
+                    "customize_domain": "customize_domain：在 YAML 中"
+                }
+            },
+            "iconify": {
+                "title": "从 Iconify 取一个图标",
+                "intro": "在这里搜索约 200 个开放图标集，比如 Lucide、Tabler 和 Phosphor。选一个，我会把它清理成你自己的图标，保存在你自己的 Home Assistant 上。它会保持原样，离线也能用。",
+                "privacy": "你搜索的内容会发送到互联网上的 Iconify。在你搜索之前不会发送任何内容。",
+                "search": "搜索 Iconify",
+                "search_placeholder": "用英文搜索，比如 heater",
+                "search_button": "搜索",
+                "set": "图标集",
+                "all_sets": "全部图标集",
+                "license_filter": "许可证",
+                "any_license": "任意许可证",
+                "results": "Iconify 上的图标",
+                "no_match": "Iconify 上没有匹配的内容。换个英文单词试试。",
+                "more": "更多",
+                "cannot": "无法做成图标",
+                "from": "来自 {set}，作者 {author}。",
+                "license": "许可证：{license}。",
+                "see_license": "查看许可证",
+                "neighbours": "以磁贴大小显示，与 Home Assistant 自带的图标并排对比",
+                "keywords_help": "用来找到它的词，在这里和图标选择器中都生效。它们来自它的名称、所在图标集和你的搜索。你可以随意修改。",
+                "taken": "已经有一个叫 {icon} 的图标了。请换个名称。",
+                "close": "放回去",
+                "errors": {
+                    "iconify_unreachable": "我无法连接到 Iconify。这个 Home Assistant 可能没有联网，或者 Iconify 暂时不可用。本页其他功能不需要它也能正常使用。",
+                    "iconify_not_found": "Iconify 没有这个图标，或者它不在我支持的图标集里。",
+                    "iconify_bad_answer": "Iconify 的响应出乎我的意料。请稍后再试。",
+                    "unknown": "我无法向 Iconify 发起请求。请重新加载页面，再试一次。"
+                }
+            },
+            "mine_dialog": {
+                "title": "把 {icon} 变成你的",
+                "description": "我会把它作为你自己的图标保存到你的文件夹里。从现在起它就是你的了：给它起个你喜欢的名称和关键词吧。"
+            },
+            "compose": {
+                "title": "创作",
+                "title_editing": "创作 {icon}",
+                "intro": "用任意图标创作新图标：划掉它、在角落加个角标、旋转它，或者把两个组合起来。我会按照 Material Design Icons 的方式摆放一切，让它和 Home Assistant 自带的图标并排时毫不违和。",
+                "base": "起始图标",
+                "base_placeholder": "搜索一个图标，比如 mdi:bell",
+                "base_help": "Home Assistant 能绘制的任意图标。或者在下方列表中的图标上选择「以此为素材创作」。",
+                "base_invalid": "这不是图标名称：需要图标集和名称，比如 mdi:bell。",
+                "steps_title": "步骤",
+                "add_step": "添加步骤",
+                "no_steps": "还没有步骤。添加一个，或者按原样保存图标。",
+                "steps": {
+                    "off": "无",
+                    "badge": "角标",
+                    "rotate": "旋转",
+                    "mirror": "镜像",
+                    "flip": "翻转",
+                    "combine": "组合",
+                    "light": "浅色层"
+                },
+                "badge": "角标",
+                "corner": "角落",
+                "badges": {
+                    "alert": "提醒",
+                    "plus": "加号",
+                    "check": "对勾",
+                    "clock": "时钟",
+                    "cog": "齿轮",
+                    "sync": "同步",
+                    "arrow-right": "向右箭头",
+                    "arrow-left": "向左箭头",
+                    "arrow-up": "向上箭头",
+                    "arrow-down": "向下箭头"
+                },
+                "corners": {
+                    "bottom-right": "右下",
+                    "bottom-left": "左下",
+                    "top-right": "右上",
+                    "top-left": "左上"
+                },
+                "alert_side": "在右侧时，图标会向左移",
+                "angle": "{angle} 度",
+                "combine_placeholder": "和哪个图标组合？",
+                "how_label": "方式",
+                "how": {
+                    "beside": "并排",
+                    "over": "上下叠放",
+                    "cut": "挖空，留出间隙"
+                },
+                "on_light_layer": "放在浅色层上",
+                "move_up": "上移",
+                "move_down": "下移",
+                "remove_step": "移除这个步骤",
+                "start": "选一个起始图标，我就会在这里展示你创作的结果。",
+                "composing": "正在创作…",
+                "failed": "我无法创作这个。请重新加载页面，再试一次。",
+                "refused": "我无法把这个做成图标",
+                "replacing": "保存会修改 {icon}。它的旧名称仍然有效。",
+                "notes": {
+                    "shrunk": "{icon} 超出了网格边缘，所以我把它缩小到 {scale}：线条会稍微细一点。",
+                    "alert_shrunk": "我把它缩小到 {scale}，给提醒留出空间。"
+                },
+                "refusals": {
+                    "unknown_icon": "我没有 {icon} 的图形。请检查它的名称，或者换一个。",
+                    "unreadable_icon": "我无法读取 {icon} 的绘制方式。",
+                    "no_solid": "现在所有内容都在浅色层上了。Home Assistant 只会在实心层之上绘制浅色层：请在其后添加一个角标，或者移除「浅色层」步骤。",
+                    "empty": "没有剩下可绘制的内容。",
+                    "too_big": "这个图标会超过 16 KB，超出图标的大小上限。请少用一些步骤。",
+                    "came_out_wrong": "形状生成得不对。请换个顺序试试这些步骤。",
+                    "own_base": "{icon} 是这个图标的基础图标，所以不能保存并覆盖它。请换个名称。",
+                    "unavailable": "我现在无法绘制图标：我需要的某个部分没有加载。请重启 Home Assistant，然后重试。",
+                    "unknown": "我无法请求这个。请重新加载页面，再试一次。"
                 }
             }
         },
@@ -8636,7 +8824,9 @@
                     "title": "没有这个房间",
                     "text": "我找遍了每面墙，这个区域并不存在。它可能已经被删除。"
                 },
-                "back": "返回整个家"
+                "back": "返回整个家",
+                "more_left": "左侧还有：{count}",
+                "more_right": "右侧还有：{count}"
             },
             "corner": {
                 "title": "还没有房间",
@@ -8723,7 +8913,8 @@
                     "twin": "能看到它的集成：{count}。它是同一个事物，所以我只画一次。",
                     "no_device": "它不属于任何设备，所以没有回家之路可走。",
                     "cause": "路径上的 {hub} 也无法访问，它后面的东西也都无法访问。这大概就是原因。",
-                    "cause_part_of": "路径上的 {device} 也无法访问，它的部件也随之无法访问。这大概就是原因。"
+                    "cause_part_of": "路径上的 {device} 也无法访问，它的部件也随之无法访问。这大概就是原因。",
+                    "itself_measured": "{device} 直接与 Home Assistant 通信，中间没有中枢。在它自己的网络上，还有更多内容正在传来。"
                 },
                 "entity": {
                     "on_device": "位于 {device} 上",
@@ -8755,7 +8946,9 @@
                     "inherited": "{device} 在 Home Assistant 里没有房间。它的孪生体有一个，所以我也把它放在那里。",
                     "entity_settings": "打开它的设置",
                     "show_in_room": "在 {area} 中显示",
-                    "alone": "没有东西通过它连接。它不属于任何东西，也没有别的东西把它看成两份。"
+                    "alone": "没有东西通过它连接。它不属于任何东西，也没有别的东西把它看成两份。",
+                    "alone_network": "在 Home Assistant 中，没有任何东西通过它连接。在它的网络上，连接到它或位于它后面的设备：{count} 个。",
+                    "alone_passes_on": "在 Home Assistant 中，没有任何东西通过它连接。在它的网络上，它帮其他设备转发。"
                 },
                 "missing": {
                     "device_title": "没有这个设备",
@@ -8800,7 +8993,8 @@
                         "weak": "弱",
                         "none": "没送到",
                         "too_weak": "太弱",
-                        "unknown": "没有读数"
+                        "unknown": "没有读数",
+                        "cable": "通过网线"
                     },
                     "said": {
                         "strong": "链路很强。",
@@ -8808,7 +9002,8 @@
                         "weak": "链路很弱。消息可能会丢失。",
                         "none": "最后一条消息没送到。",
                         "too_weak": "链路太弱，靠不住。",
-                        "unknown": "没有关于链路强度的读数。"
+                        "unknown": "没有关于链路强度的读数。",
+                        "cable": "这是一条网线：没有可测量的信号强度。"
                     },
                     "age": {
                         "exact": "测量于 {when}。",
@@ -8824,6 +9019,10 @@
                     "registry": {
                         "title": "Home Assistant 的说法",
                         "both": "两者都成立。Home Assistant 记录设备属于哪个中枢。{integration} 知道消息是怎么走到那里的。我把两者都显示出来，并说明这条路有多旧。"
+                    },
+                    "role": {
+                        "access_point": "在这条路径上，{device} 是一个接入点。",
+                        "switch": "在这条路径上，{device} 是一个交换机。"
                     }
                 },
                 "power": {
@@ -8979,7 +9178,9 @@
                     "move": "移动",
                     "open": "打开",
                     "close": "关闭"
-                }
+                },
+                "places": "自动化和脚本",
+                "found_places": "房间：{areas}。设备：{devices}。自动化和脚本：{places}。"
             },
             "connections": {
                 "protocols": {
@@ -8988,7 +9189,8 @@
                     "thread": "Thread 和 Matter",
                     "bluetooth": "Bluetooth",
                     "io_homecontrol": "io-homecontrol",
-                    "wifi": "Wi-Fi"
+                    "wifi": "Wi-Fi",
+                    "wired": "有线"
                 },
                 "oldest": {
                     "exact": "最早的读数：{when}，{network}",
@@ -9017,7 +9219,8 @@
                     "wifi": "Wi-Fi：{count}。",
                     "hub": "透过我看不进去的中枢：{count}。",
                     "unread": "我读到的信息都没说它们是怎么通信的：{count}。",
-                    "weak": "进路很弱的：{count}。"
+                    "weak": "进路很弱的：{count}。",
+                    "wired": "有线：{count}。"
                 },
                 "side": {
                     "title": "你家是怎么说话的",
@@ -9153,6 +9356,19 @@
                         "title": "此楼层还是空的",
                         "text": "此楼层上没有任何房间有设备。给某台设备分配这里的房间，它就会出现。"
                     }
+                },
+                "network": {
+                    "passing_title": "接入点、交换机和路由器",
+                    "others": "其他设备：{count}",
+                    "others_label": "其上的其他设备，在 Home Assistant 中没有对应设备：{count}",
+                    "others_text": "在它上面，Home Assistant 中没有对应设备。我只统计它们。",
+                    "cloud": "它的集成通过云端工作",
+                    "local": "它的集成在本地工作",
+                    "integration_text": "这是 Home Assistant 与它通信的方式，不是它所在的位置。",
+                    "on_network": "在你的网络上",
+                    "on_network_text": "有信息表明它在你的网络上有一个地址。",
+                    "router_node": "以路由器给它的名称为准。我从不按名称匹配设备，所以它没有房间。",
+                    "failed": "我无法询问你的网络对它的描述。"
                 }
             },
             "energy": {
@@ -9678,6 +9894,157 @@
                     "not_behind_unnamed": "一个没有名称的网络",
                     "how_title": "我的统计方式。",
                     "how": "当一台设备的归属路径终止于 {device} 时，它就在 {device} 背后。一个地方只要引用了这些设备中的一台，就算依赖它。我只做展示：这里不会改变你的家。"
+                },
+                "place": {
+                    "kind": {
+                        "automation": "自动化",
+                        "script": "脚本"
+                    },
+                    "ran": "运行于：{when}",
+                    "never_ran": "从未运行",
+                    "lead": {
+                        "ok": "以下是据我所读它触达的内容。",
+                        "switched_off": "它已关闭：这里现在什么都不会发生。以下是它引用的内容。",
+                        "failed_to_load": "Home Assistant 无法加载它。以下是我能读到的部分。",
+                        "disabled": "它所属的集成已停用。以下是它引用的内容。"
+                    },
+                    "not_found": "现在没有叫这个名字的自动化或脚本。它可能已被删除，或者已停用。",
+                    "canvas_label": "{name}，以及它触达的内容",
+                    "list_label": "{name} 触达的内容，按房间列出",
+                    "when": "当",
+                    "and_if": "且如果",
+                    "then": "然后",
+                    "nothing_starts": "没有我能指出的东西。",
+                    "devices": "设备：{count} 台。",
+                    "rooms": "房间：{count} 个。",
+                    "things": "事物：{count} 个。",
+                    "share": "{of} 个中的 {count} 个",
+                    "role": {
+                        "starts": "启动它：{names}。",
+                        "checks": "检查：{names}。",
+                        "does": "更改：{names}。"
+                    },
+                    "stepped": "通过房间、楼层或标签",
+                    "legend_roles": {
+                        "starts": "启动它",
+                        "checks": "检查",
+                        "does": "更改"
+                    },
+                    "row_roles": {
+                        "starts": "启动它",
+                        "checks": "它检查这个",
+                        "does": "它更改这个"
+                    },
+                    "outside_title": "不在房子里",
+                    "outside_text": "服务，以及没有设备的实体。",
+                    "gone_entity": "现在不在了。",
+                    "leans_on": "它依赖",
+                    "hubs_title": "如果一个中枢不在了",
+                    "hubs_none": "它触及的东西都不通过中枢通信。",
+                    "calls_title": "它调用的脚本",
+                    "calls_text": "每个都有自己的页面：它触及的内容不在这里统计。",
+                    "call_gone": "一个已不存在的脚本：{id}",
+                    "unsure_title": "我不确定的地方",
+                    "unsure": {
+                        "template_not_read": "其中的一个模板无法读取。",
+                        "worked_out_when_it_runs": "其中的一个模板只在运行时才算出它触及什么：它触达的可能比这里显示的更多。",
+                        "goes_through_many": "其中的一个模板一次会遍历许多实体，比如所有灯：它触达的可能比这里显示的更多。",
+                        "not_loaded": "Home Assistant 无法加载它，所以没读到它的任何内容。",
+                        "calls_worked_out": "其中的一个模板在运行时才选择动作：它可能调用未列出的脚本。",
+                        "other": "它的一部分只在运行时才算出。"
+                    },
+                    "blueprint": "由蓝图 {name} 创建。",
+                    "say": {
+                        "nothing": "它没有触及我能指出的任何东西。",
+                        "no_hub": "它触及的东西都不通过中枢通信。",
+                        "few": "它触及的设备中有几台通过 {device} 通信。",
+                        "part": "它触及的部分内容通过 {device} 通信。",
+                        "quarter": "它触及的内容中大约四分之一通过 {device} 通信。",
+                        "third": "它触及的内容中大约三分之一通过 {device} 通信。",
+                        "half": "它触及的内容中大约一半通过 {device} 通信。",
+                        "most": "它触及的大部分内容通过 {device} 通信。",
+                        "all": "它触及的每台设备都通过 {device} 通信。"
+                    },
+                    "more_right": "右边还有：{count} 个",
+                    "how_title": "我的解读方式。",
+                    "how": "当一台设备引用了该设备或它的某个实体，或通过一个区域、楼层或标签并借助在那里触及它的一步找到它时，它就是这里的设备。通过区域、楼层、标签或设备调用的脚本，我无法判断成一次调用。被调用脚本触及的内容在它自己的页面上。我只做展示：这里不会改变你的家。",
+                    "open": {
+                        "automation": "打开自动化",
+                        "script": "打开脚本"
+                    },
+                    "last_run": "上次运行",
+                    "faded": "淡化的房间",
+                    "faded_text": "它不会到这里",
+                    "legend_label": "图中所展示的内容"
+                }
+            },
+            "look": {
+                "spook_repair": "Spook 的修复",
+                "asleep": "它靠电池运行：可能处于休眠，也可能已经不在。",
+                "low_sensor": "电量低，来自 {entity}。",
+                "low_level": "电量 {level}%，来自 {entity}。",
+                "no_room": "还没有房间",
+                "floor_repairs": "修复：{count}",
+                "corner": "需要查看：{count}",
+                "tile": {
+                    "label": "{area}。",
+                    "label_on_floor": "{area}，{floor}。",
+                    "of": "{count} / {total}",
+                    "more": "更多：{count}",
+                    "fine": "正常：{count}",
+                    "all_fine": "一切正常",
+                    "repairs": "此处列出的修复：{count}。"
+                },
+                "legend": {
+                    "label": "线条的含义",
+                    "unreachable": "无法访问",
+                    "low": "电量不足",
+                    "spook_repair": "Spook 的修复",
+                    "repair": "一项修复",
+                    "fine": "淡色：一切正常",
+                    "fine_device": "淡色：正常"
+                },
+                "side": {
+                    "title": "需要查看的内容",
+                    "nothing": "没有需要查看的内容。",
+                    "nothing_text": "所有设备都可访问，没有电量不足，也没有未解决的修复。",
+                    "unreachable": "无法访问",
+                    "low": "电量不足",
+                    "repairs": "修复",
+                    "not_in_house": "不在家中",
+                    "not_in_house_text": "不关联房间里的任何东西，例如仪表板。",
+                    "in_area": "{device}，{area}",
+                    "on_floor": "在 {floor}",
+                    "only_show": "我只在这里显示。",
+                    "only_show_text": "修复可在 Home Assistant 的修复页面中修复或忽略。",
+                    "summary": "需要查看的事项：{count}。房间：{total} 个中的 {rooms} 个。"
+                },
+                "room": {
+                    "nothing": "{area} 中没有需要查看的内容。",
+                    "summary": "需要查看的设备：{count}/{total}。",
+                    "devices": "设备",
+                    "owner": "它在这里：它对应这个房间里的某个东西。",
+                    "named": "它在这里：它指的是 {names}。",
+                    "gone": "它指的是已不存在的内容：{names}。",
+                    "fine": "正常的设备：{count}。"
+                },
+                "since": {
+                    "exact": "自 {when} 起无法访问。",
+                    "at_least": "无法访问，至少自 {when} 起。",
+                    "unknown": "无法访问。我还不知道是从什么时候开始的。"
+                },
+                "filter": {
+                    "label": "显示",
+                    "all": "全部：{count}",
+                    "unreachable": "无法访问：{count}",
+                    "low": "电量不足：{count}",
+                    "repairs": "修复：{count}"
+                },
+                "more_below": "下方还有：{count}",
+                "more_right": "右侧还有：{count}",
+                "list": {
+                    "on_floor": "在 {floor}。",
+                    "fine": "一切正常：{rooms}。"
                 }
             }
         }
