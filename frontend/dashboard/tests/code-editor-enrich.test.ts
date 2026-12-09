@@ -23,16 +23,57 @@ const effect = (value: Diagnostic[]) => ({
   is: (type: unknown) => type === DIAGNOSTICS,
 });
 
+// The field `@codemirror/lint` keeps its diagnostics in, and the effect that
+// adds the lint extension to a state that has none.
+const LINT_FIELD = { name: "lintState" };
+const APPEND_CONFIG = { name: "appendConfig" };
+
 const fakeEditor = ({
   mode = "jinja2",
   readOnly = false,
   loaded = true,
-}: { mode?: string; readOnly?: boolean; loaded?: boolean } = {}) => {
+  held = [],
+}: {
+  mode?: string;
+  readOnly?: boolean;
+  loaded?: boolean;
+  held?: Diagnostic[];
+} = {}) => {
   let listener: ((update: unknown) => void) | undefined;
   const sent: Diagnostic[][] = [];
 
   class StateEffect {
-    static appendConfig = { of: (extension: unknown) => ({ extension }) };
+    static appendConfig = {
+      of: (extension: unknown) => ({ extension }),
+      ...APPEND_CONFIG,
+    };
+  }
+
+  // A state as CodeMirror makes one. What `@codemirror/lint` holds is
+  // decorations, each with the diagnostics it is a piece of.
+  class EditorState {
+    static create = () => new EditorState(doc(""));
+    constructor(public doc: Doc) {}
+    field(field: unknown) {
+      if (field !== LINT_FIELD) {
+        return undefined;
+      }
+      return {
+        diagnostics: {
+          between: (
+            _from: number,
+            _to: number,
+            callback: (from: number, to: number, value: unknown) => void,
+          ) => {
+            for (const diagnostic of held) {
+              callback(diagnostic.from, diagnostic.to, {
+                spec: { diagnostics: [diagnostic] },
+              });
+            }
+          },
+        },
+      };
+    }
   }
 
   class EditorView {
@@ -44,7 +85,7 @@ const fakeEditor = ({
     };
     static scrollIntoView = () => new StateEffect();
 
-    state = { doc: doc(TEXT) };
+    state = new EditorState(doc(TEXT));
     dom = document.body.appendChild(document.createElement("div"));
     dispatch = vi.fn((transaction: { effects?: unknown }) => {
       const effects = transaction.effects as
@@ -62,8 +103,19 @@ const fakeEditor = ({
     readOnly,
     _loadedCodeMirror: loaded
       ? {
-          setDiagnostics: (_state: unknown, diagnostics: Diagnostic[]) => ({
-            effects: [{ type: DIAGNOSTICS, ...effect(diagnostics) }],
+          setDiagnostics: (state: EditorState, diagnostics: Diagnostic[]) => ({
+            effects: [
+              { type: DIAGNOSTICS, ...effect(diagnostics) },
+              // Only a state without lint gets the extension.
+              ...(state === view.state
+                ? []
+                : [
+                    {
+                      value: [LINT_FIELD],
+                      is: (type: unknown) => type === StateEffect.appendConfig,
+                    },
+                  ]),
+            ],
           }),
         }
       : undefined,
@@ -76,7 +128,7 @@ const fakeEditor = ({
   ) => {
     const startState = { doc: view.state.doc };
     if (change) {
-      view.state = { doc: doc(change.text) };
+      view.state = new EditorState(doc(change.text));
     }
     listener?.({
       docChanged: Boolean(change),
@@ -247,6 +299,41 @@ describe("Spook in the code editor", () => {
     expect(
       last.slice(1).map(({ from, to }) => changed.slice(from, to)),
     ).toEqual([HINT, "states.light.kitchen.attributes.color"]);
+  });
+
+  it("keeps a YAML error that was there before Spook", async () => {
+    const { enrich } = await loadEnrich();
+    const { editor, sent } = fakeEditor({ mode: "yaml", held: [YAML_ERROR] });
+
+    enrich(editor);
+    await settle();
+
+    const last = sent[sent.length - 1];
+    expect(last).toHaveLength(2);
+    expect(last[0]).toEqual(YAML_ERROR);
+    expect(TEXT.slice(last[1].from, last[1].to)).toBe(HINT);
+  });
+
+  it("says nothing when switched off while its strings load", async () => {
+    const hass = (
+      document.querySelector("home-assistant") as unknown as {
+        hass: { loadBackendTranslation: unknown };
+      }
+    ).hass;
+    let loaded: (localize: (key: string) => string) => void = () => {};
+    hass.loadBackendTranslation = vi.fn(
+      () => new Promise((resolve) => (loaded = resolve)),
+    );
+    const { enrich } = await loadEnrich();
+    const { editor, sent } = fakeEditor();
+
+    enrich(editor);
+    await settle();
+    sendUserData?.({ value: { code_editor: false } });
+    loaded((key) => key);
+    await settle();
+
+    expect(sent.every((diagnostics) => diagnostics.length === 0)).toBe(true);
   });
 
   it("says nothing while the user has it switched off, and clears on switching off", async () => {

@@ -62,8 +62,9 @@ let switchedOn: boolean | undefined;
 let followingSwitch = false;
 let strings: Promise<LocalizeFunc> | undefined;
 
-// What every enriched editor does when the switch flips.
-const switchListeners = new Set<() => void>();
+// What every enriched editor does when the switch flips. Held weakly: the
+// editor holds its own, and a closed editor takes it along when it goes.
+const switchListeners = new Set<WeakRef<() => void>>();
 
 function getHass(): HomeAssistant | undefined {
   return (document.querySelector("home-assistant") as any)?.hass;
@@ -109,8 +110,13 @@ function followSwitch(hass: HomeAssistant): void {
       return;
     }
     switchedOn = on;
-    for (const listener of switchListeners) {
-      listener();
+    for (const reference of switchListeners) {
+      const listener = reference.deref();
+      if (listener) {
+        listener();
+      } else {
+        switchListeners.delete(reference);
+      }
     }
   };
 
@@ -153,7 +159,7 @@ function installLinter(
   // Assistant sets its own for a YAML error (`setYamlError`). Whatever
   // somebody else sets is kept here, and sent along with Spook's. Each list
   // remembers the text its positions belong to.
-  let others: Diagnostic[] = [];
+  let others = diagnosticsInEditor(view, codemirror, StateEffect);
   let othersDoc = view.state.doc;
   let ours: Diagnostic[] = [];
   let oursDoc = view.state.doc;
@@ -179,7 +185,6 @@ function installLinter(
   const lint = async () => {
     timer = undefined;
     if (!view.dom?.isConnected) {
-      switchListeners.delete(schedule);
       return;
     }
 
@@ -188,7 +193,10 @@ function installLinter(
     let next: Diagnostic[] = [];
     if (switchedOn && hass && (yaml || editor.mode === "jinja2")) {
       const localize = await strings!;
-      next = hintDiagnostics(view.state.doc.toString(), hass, yaml, localize);
+      // The switch can flip while the strings load.
+      if (switchedOn) {
+        next = hintDiagnostics(view.state.doc.toString(), hass, yaml, localize);
+      }
     }
 
     if (!next.length && !ours.length) {
@@ -246,8 +254,59 @@ function installLinter(
   });
 
   view.dispatch({ effects: StateEffect.appendConfig.of(listener) });
-  switchListeners.add(schedule);
+  switchListeners.add(new WeakRef(schedule));
   schedule();
+}
+
+/**
+ * The diagnostics an editor holds already, from before Spook was there:
+ * what `forEachDiagnostic` of `@codemirror/lint` reads, which Home Assistant
+ * does not export. `setDiagnostics` on a state without lint adds the lint
+ * extension, and its first part is the field holding them. Anything not as
+ * expected, and there are none.
+ */
+function diagnosticsInEditor(
+  view: any,
+  codemirror: any,
+  StateEffect: any,
+): Diagnostic[] {
+  try {
+    const blank = view.state.constructor.create();
+    const lintField = codemirror
+      .setDiagnostics(blank, [])
+      .effects?.find((effect: any) => effect.is(StateEffect.appendConfig))
+      ?.value?.[0];
+    const held = lintField && view.state.field(lintField, false)?.diagnostics;
+    if (typeof held?.between !== "function") {
+      return [];
+    }
+
+    // One diagnostic can be cut in several pieces, where others overlap it.
+    const found = new Map<Diagnostic, { from: number; to: number }>();
+    held.between(
+      0,
+      view.state.doc.length,
+      (from: number, to: number, decoration: any) => {
+        for (const diagnostic of decoration.spec?.diagnostics ?? []) {
+          const seen = found.get(diagnostic);
+          found.set(diagnostic, {
+            from: Math.min(from, seen?.from ?? from),
+            to: Math.max(to, seen?.to ?? to),
+          });
+        }
+      },
+    );
+
+    const diagnostics = [...found].map(([diagnostic, range]) => ({
+      ...diagnostic,
+      ...range,
+    }));
+    return isDiagnosticList(diagnostics)
+      ? diagnostics.filter((diagnostic) => diagnostic.source !== SOURCE)
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Spook's diagnostics for the text of an editor. */

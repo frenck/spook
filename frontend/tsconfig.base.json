@@ -3,7 +3,7 @@
     "target": "ES2020",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2020", "ES2021.Intl", "DOM", "DOM.Iterable"],
+    "lib": ["ES2020", "ES2021.Intl", "ES2021.WeakRef", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
     "strict": true,
     "noUnusedLocals": true,

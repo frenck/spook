@@ -81,6 +81,65 @@ describe("the states hint of the code editor", () => {
     ]);
   });
 
+  it("reads a single quoted YAML string over several lines", () => {
+    const text = [
+      "\n",
+      "value: '{{",
+      "  states.light.kitchen.state",
+      "}}'",
+      "other: >",
+      "  {{ states.light.kitchen.state }}",
+    ].join("\n");
+
+    expect(replacements(text, true)).toEqual([
+      'states("light.kitchen")',
+      "states('light.kitchen')",
+    ]);
+  });
+
+  it("leaves a method of the attributes alone", () => {
+    expect(
+      written(
+        "{{ states.light.kitchen.attributes.get('brightness', 0) }} {{ states.light.kitchen.attributes.items () }}",
+      ),
+    ).toEqual([]);
+  });
+
+  it("leaves text inside a string of Jinja alone", () => {
+    expect(
+      written(
+        `{{ 'states.light.kitchen.state' }} {{ "it's states.light.a.state" }} {{ 'x\\' states.light.b.state' ~ states.light.c.state }}`,
+      ),
+    ).toEqual(["states.light.c.state"]);
+    expect(
+      replacements(
+        "value: '{{ is_state(''light.a'', ''on'') and states.light.kitchen.state }}'",
+        true,
+      ),
+    ).toEqual(['states("light.kitchen")']);
+  });
+
+  it("stays quiet when the template makes its own states", () => {
+    for (const own of [
+      "{% set states = {} %}",
+      "{%- set a, states = 1, {} %}",
+      "{% for states in groups %}{% endfor %}",
+      "{% macro show(entity, states) %}{% endmacro %}",
+      "{% with states = {} %}{% endwith %}",
+    ]) {
+      expect(written(`${own}{{ states.light.kitchen.state }}`)).toEqual([]);
+    }
+    expect(
+      written(
+        "variables:\n  states: {}\nvalue: '{{ states.light.kitchen.state }}'",
+        true,
+      ),
+    ).toEqual([]);
+    expect(
+      written("{% set my_states = {} %}{{ states.light.kitchen.state }}"),
+    ).toEqual(["states.light.kitchen.state"]);
+  });
+
   it("keeps single quotes outside YAML, whatever comes before", () => {
     expect(replacements("It's {{ states.light.kitchen.state }}")).toEqual([
       "states('light.kitchen')",
