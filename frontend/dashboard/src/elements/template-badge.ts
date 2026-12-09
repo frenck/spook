@@ -93,8 +93,9 @@ const CORE_FIELDS = new Set([
   "interactions",
 ]);
 
-const hasAction = (action?: ActionConfig): boolean =>
-  action !== undefined && action.action !== "none";
+// A key left blank in YAML is null, not missing.
+const hasAction = (action?: ActionConfig | null): boolean =>
+  action !== undefined && action !== null && action.action !== "none";
 
 class SpookTemplateBadge extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
@@ -221,6 +222,8 @@ class SpookTemplateBadge extends LitElement {
       }
     }
 
+    // A hold that started on the old options does not run on the new ones.
+    this._cancelHold();
     this._config = config;
   }
 

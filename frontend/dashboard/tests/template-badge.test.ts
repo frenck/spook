@@ -507,6 +507,43 @@ describe("the template badge", () => {
     expect(actions).toEqual(["hold"]);
   });
 
+  it("takes a blank hold action as none", async () => {
+    const { element } = await show({ content: "Sofa", hold_action: null });
+
+    expect(badgeOf(element)!.type).toBe("badge");
+  });
+
+  it("drops a pending hold when the options change", async () => {
+    vi.useFakeTimers();
+    try {
+      const element = document.createElement(TAG) as BadgeElement;
+      const config = {
+        type: `custom:${TAG}`,
+        content: "Sofa",
+        hold_action: { action: "toggle" },
+      };
+      element.setConfig(config);
+      element.hass = fakeHass({ states: { [TEMPERATURE]: sensor } });
+      document.body.append(element);
+      await element.updateComplete;
+
+      const actions: string[] = [];
+      element.addEventListener("hass-action", (event) => {
+        actions.push((event as CustomEvent).detail.action);
+      });
+
+      badgeOf(element)!.dispatchEvent(
+        new PointerEvent("pointerdown", { button: 0 }),
+      );
+      element.setConfig({ ...config, hold_action: { action: "none" } });
+      vi.advanceTimersByTime(600);
+
+      expect(actions).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does nothing when pressed in a preview", async () => {
     const { element } = await show(
       { entity: TEMPERATURE, content: "Sofa" },
