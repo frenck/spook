@@ -4,7 +4,11 @@ import {
   type VueWrapper,
 } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { homeAssistant, mountPanel } from "./home-assistant";
+import {
+  homeAssistant,
+  homeAssistantIcons,
+  mountPanel,
+} from "./home-assistant";
 
 const scrolled: Element[] = [];
 
@@ -20,6 +24,9 @@ afterEach(() => {
   document.body.innerHTML = "";
   delete (Element.prototype as Partial<Element>).scrollIntoView;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  delete (window as { customIcons?: unknown }).customIcons;
+  delete (window as { customIconsets?: unknown }).customIconsets;
 });
 
 // The settings count the pages that have them open: each page goes before
@@ -55,6 +62,8 @@ describe("the Settings page", () => {
   ])(
     "opens the bookmark %s in its group",
     async (bookmark, destination, group) => {
+      // The Icons tab reads Home Assistant's icons, not the network.
+      homeAssistantIcons();
       const { wrapper, router } = await mountPanel(
         homeAssistant().hass,
         bookmark,
