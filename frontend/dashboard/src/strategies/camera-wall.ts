@@ -23,13 +23,32 @@ const strings = { loadTranslations, translationKey };
 const load = () => import("./camera-wall/wall");
 
 /**
- * The cameras Home Assistant has, as one string. A camera without a unique
- * ID is in no registry, so only its state says it came or went.
+ * What the wall is made from that only states say, as one string: the
+ * cameras, since one without a unique ID is in no registry, and what each
+ * binary sensor detects. At a start, a camera can be there before the
+ * sensors of its device are.
  */
-const cameraIds = (hass: HomeAssistant): string =>
-  Object.keys(hass.states)
-    .filter((entityId) => entityId.startsWith("camera."))
-    .join();
+const fingerprints = new WeakMap<HomeAssistant["states"], string>();
+
+const statesFingerprint = (hass: HomeAssistant): string => {
+  const known = fingerprints.get(hass.states);
+  if (known !== undefined) {
+    return known;
+  }
+
+  const parts: string[] = [];
+  for (const [entityId, state] of Object.entries(hass.states)) {
+    if (entityId.startsWith("camera.")) {
+      parts.push(entityId);
+    } else if (entityId.startsWith("binary_sensor.")) {
+      parts.push(`${entityId}=${state.attributes.device_class ?? ""}`);
+    }
+  }
+
+  const fingerprint = parts.join();
+  fingerprints.set(hass.states, fingerprint);
+  return fingerprint;
+};
 
 class SpookCameraWallStrategy extends HTMLElement {
   static async generate(config: CameraWallConfig, hass: HomeAssistant) {
@@ -38,8 +57,9 @@ class SpookCameraWallStrategy extends HTMLElement {
 
   /**
    * Home Assistant's own check, which it skips once a strategy has this,
-   * and the cameras outside the registries. One camera can replace another
-   * in a single update, so their IDs are compared, not counted.
+   * and what only states say. One camera can replace another in a single
+   * update, so that is compared, not counted. A state that changes leaves
+   * it as it is.
    */
   static shouldRegenerate(
     _config: CameraWallConfig,
@@ -59,7 +79,7 @@ class SpookCameraWallStrategy extends HTMLElement {
       return false;
     }
 
-    return cameraIds(oldHass) !== cameraIds(newHass);
+    return statesFingerprint(oldHass) !== statesFingerprint(newHass);
   }
 
   static async getConfigElement() {

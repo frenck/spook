@@ -562,6 +562,14 @@ describe("the strategy", () => {
     expect(strategy.shouldRegenerate(config(), before, after)).toBe(true);
   });
 
+  it("is made again when a sensor says what it detects", () => {
+    const hass = makeHass();
+    const starting = { ...hass, states: { ...hass.states } };
+    delete starting.states["binary_sensor.front_door_motion"];
+
+    expect(strategy.shouldRegenerate(config(), starting, hass)).toBe(true);
+  });
+
   it("is not made again when a state changes, or another entity comes", () => {
     const hass = makeHass();
     const motion = {
