@@ -135,6 +135,9 @@ async def _compare(corpus: dict[str, str], show: int) -> int:  # noqa: C901
             counts[outcome] += 1
             by_source[source, outcome] += 1
 
+            if outcome.startswith("CRASHED"):
+                failures.append(f"{outcome}\n{text!r}")
+
             if formatting.format_template(formatted) != formatted:
                 failures.append(f"NOT IDEMPOTENT\n{text!r}\n{formatted!r}")
 
@@ -171,9 +174,17 @@ async def _compare(corpus: dict[str, str], show: int) -> int:  # noqa: C901
 def _classify(text: str) -> tuple[str, str]:
     """Return what the formatter did with a template, and its result."""
     try:
-        attempt = formatting._format(text)  # noqa: SLF001
+        formatting._environment().parse(text)  # noqa: SLF001
     except Exception:  # noqa: BLE001
-        return "left alone: cannot be read", text
+        return "left alone: does not parse", text
+
+    try:
+        attempt = formatting._format(text)  # noqa: SLF001
+    except formatting._Unsure:  # noqa: SLF001
+        return "left alone: not sure", text
+    except Exception as error:  # noqa: BLE001
+        # The formatter leaves it alone too, but a crash is a bug to see.
+        return f"CRASHED {type(error).__name__}: {error}", text
 
     if attempt == text:
         return "already in house style", text

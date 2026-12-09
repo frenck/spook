@@ -109,13 +109,191 @@ def test_left_alone(template: str) -> None:
     assert format_template(template) == template
 
 
-def test_keeps_line_breaks_inside_a_tag() -> None:
-    """Test a long expression broken over lines keeps its lines."""
-    template = "{{\n  states.light\n    |selectattr('state','eq','on')\n    | list\n}}"
+@pytest.mark.parametrize(
+    ("template", "formatted"),
+    [
+        # Short enough: one line, whatever it was.
+        ("{{\n  states('sun.sun')\n}}", "{{ states('sun.sun') }}"),
+        # Filters, one per line, under what they filter.
+        (
+            (
+                "{{ states.light | selectattr('state', 'eq', 'on')"
+                " | map(attribute='entity_id') | list | count }}"
+            ),
+            (
+                "{{\n"
+                "  states.light\n"
+                "    | selectattr('state', 'eq', 'on')\n"
+                "    | map(attribute='entity_id')\n"
+                "    | list\n"
+                "    | count\n"
+                "}}"
+            ),
+        ),
+        # `and` and `or` line up.
+        (
+            (
+                "{{ is_state('binary_sensor.front_door', 'on') and"
+                " is_state('alarm_control_panel.home', 'armed_away') }}"
+            ),
+            (
+                "{{\n"
+                "  is_state('binary_sensor.front_door', 'on')\n"
+                "  and is_state('alarm_control_panel.home', 'armed_away')\n"
+                "}}"
+            ),
+        ),
+        # A choice before anything inside it.
+        (
+            (
+                "{{ 'a very long text, a very long text' if is_state('sun.sun',"
+                " 'above_horizon') else 'nope' }}"
+            ),
+            (
+                "{{\n"
+                "  'a very long text, a very long text'\n"
+                "  if is_state('sun.sun', 'above_horizon')\n"
+                "  else 'nope'\n"
+                "}}"
+            ),
+        ),
+        # A comparison with filters on both sides breaks before the filters.
+        (
+            (
+                "{{ states('sensor.solar_output_last_5_minutes') | float(0) >"
+                " states('input_number.solar_peak_today') | float(0) }}"
+            ),
+            (
+                "{{\n"
+                "  states('sensor.solar_output_last_5_minutes') | float(0)\n"
+                "  > states('input_number.solar_peak_today') | float(0)\n"
+                "}}"
+            ),
+        ),
+        # A short one stays with its filter.
+        (
+            (
+                "{{ states.binary_sensor | selectattr('attributes.device_class',"
+                " 'eq', 'door') | list | count == 6 }}"
+            ),
+            (
+                "{{\n"
+                "  states.binary_sensor\n"
+                "    | selectattr('attributes.device_class', 'eq', 'door')\n"
+                "    | list\n"
+                "    | count == 6\n"
+                "}}"
+            ),
+        ),
+        # Adding, with filters on every side; a sign is not a place to break.
+        (
+            (
+                "{{ (states('sensor.a') | float + states('sensor.b') | float"
+                " + states('sensor.c') | float * -1) / 3 }}"
+            ),
+            (
+                "{{\n"
+                "  (\n"
+                "    states('sensor.a') | float\n"
+                "    + states('sensor.b') | float\n"
+                "    + states('sensor.c') | float * -1\n"
+                "  ) / 3\n"
+                "}}"
+            ),
+        ),
+        # Nothing else to break at: the longest brackets, one item per line.
+        (
+            (
+                "{{ {'type': 'gauge', 'entity': 'sensor.power_demand',"
+                " 'min': 0, 'max': 5000, 'needle': true} }}"
+            ),
+            (
+                "{{\n"
+                "  {\n"
+                "    'type': 'gauge',\n"
+                "    'entity': 'sensor.power_demand',\n"
+                "    'min': 0,\n"
+                "    'max': 5000,\n"
+                "    'needle': true\n"
+                "  }\n"
+                "}}"
+            ),
+        ),
+        # A block tag keeps its head on the first line.
+        (
+            (
+                "{% set lights = states.light | selectattr('state', 'eq', 'on')"
+                " | map(attribute='entity_id') | list %}"
+            ),
+            (
+                "{% set lights =\n"
+                "  states.light\n"
+                "    | selectattr('state', 'eq', 'on')\n"
+                "    | map(attribute='entity_id')\n"
+                "    | list\n"
+                "%}"
+            ),
+        ),
+        (
+            (
+                "{%- if is_state('binary_sensor.front_door', 'on') and"
+                " is_state('alarm_control_panel.home', 'armed_away') -%}\nyes\n"
+                "{%- endif %}"
+            ),
+            (
+                "{%- if\n"
+                "  is_state('binary_sensor.front_door', 'on')\n"
+                "  and is_state('alarm_control_panel.home', 'armed_away')\n"
+                "-%}\n"
+                "  yes\n"
+                "{%- endif %}"
+            ),
+        ),
+        # Wrapped inside a block, from the block's indentation.
+        (
+            (
+                "{%- if x -%}\n{{ states.light | selectattr('state', 'eq', 'on')"
+                " | map(attribute='entity_id') | list }}\n{%- endif %}"
+            ),
+            (
+                "{%- if x -%}\n"
+                "  {{\n"
+                "    states.light\n"
+                "      | selectattr('state', 'eq', 'on')\n"
+                "      | map(attribute='entity_id')\n"
+                "      | list\n"
+                "  }}\n"
+                "{%- endif %}"
+            ),
+        ),
+    ],
+)
+def test_wraps_long_tags(template: str, formatted: str) -> None:
+    """Test a tag too long for a line is wrapped, and a short one is not."""
+    assert format_template(template) == formatted
+    assert format_template(formatted) == formatted
 
-    assert format_template(template) == (
-        "{{\n  states.light\n    | selectattr('state', 'eq', 'on')\n    | list\n}}"
-    )
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # In the middle of a line of text.
+        (
+            "The doors are {{ states.binary_sensor | selectattr('attributes.device_class',"
+            " 'eq', 'door') | list | count }} open"
+        ),
+        # A block tag without an expression to wrap.
+        (
+            "{% macro a_long_macro_name(first_argument, second_argument, third_argument,"
+            " fourth) %}{% endmacro %}"
+        ),
+        # Nothing to break at.
+        "{{ a_very_long_name_of_a_variable_that_nobody_should_ever_write_but_someone_will }}",
+    ],
+)
+def test_does_not_wrap(template: str) -> None:
+    """Test a long tag that has no good place to break stays on its line."""
+    assert format_template(template) == template
 
 
 def test_refuses_what_parses_differently() -> None:

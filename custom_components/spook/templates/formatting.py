@@ -28,7 +28,18 @@ The house style:
   templates live in.
 - A line whose leading whitespace is stripped by a `-` is indented two
   spaces for every `{% if %}`, `{% for %}` and other block it is in.
-  Line breaks are kept, never added or removed.
+  Line breaks between tags are kept, never added or removed.
+- Line breaks inside a tag are the formatter's: a tag that fits in 80
+  columns is one line, whatever it was. A longer one that starts a line
+  is wrapped, its `{{` and `}}` on lines of their own, and broken where
+  it binds loosest: before `if` and `else` of a choice, then before
+  `or`, then `and`, then comparing, adding, `~` and multiplying (when
+  what follows has filters or is long), then before every `|` filter,
+  indented one step.
+  Still too long, the longest brackets get one item per line. A
+  `{% if %}`, `{% elif %}`, `{% set x = %}` and `{% for x in %}` keep
+  their head on the first line. A tag in the middle of a line of text
+  is never wrapped.
 - Comments, `{% raw %}` blocks and the text between tags stay as written.
 """
 
@@ -36,6 +47,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cache
+from itertools import pairwise
 import re
 
 from jinja2 import TemplateSyntaxError
@@ -50,6 +62,7 @@ from jinja2.lexer import (
 from homeassistant.helpers.template import TemplateEnvironment
 
 INDENT = "  "
+WIDTH = 80
 
 _RAW_BLOCK = re.compile(
     r"\{%[-+]?\s*raw\s*[-+]?%\}.*?\{%[-+]?\s*endraw\s*[-+]?%\}", re.DOTALL
@@ -64,6 +77,27 @@ _BINARY = {
 # Names that are words of the language, not something called or indexed:
 # `not (a or b)`, `in [1, 2]`.
 _KEYWORDS = {"and", "or", "not", "in", "is", "if", "else", "elif", "for", "recursive"}
+
+# Where a long expression breaks, loosest first, the way Jinja binds them:
+# a choice, `or`, `and`, comparing, adding, joining with `~`, multiplying,
+# then filters. Each is a kind of token and the values it has.
+_FILTER = frozenset({"|"})
+_OPERATORS = (
+    frozenset({"==", "!=", "<", ">", "<=", ">="}),
+    frozenset({"+", "-"}),
+    frozenset({"~"}),
+    frozenset({"*", "/", "//", "%"}),
+)
+_BREAKS = (
+    ("name", frozenset({"if", "else"})),
+    ("name", frozenset({"or"})),
+    ("name", frozenset({"and"})),
+    *(("operator", operators) for operators in _OPERATORS),
+    ("operator", _FILTER),
+)
+# An operator with something this short after it, and without filters,
+# stays on the line before it: `| count == 6`, `) / 3`.
+_SHORT_OPERAND = 30
 
 # Block tags that open a block, and the ones in the middle of one.
 _OPENING_TAGS = {
@@ -88,6 +122,26 @@ class _Part:
     def strips_before(self) -> bool:
         """Return whether this tag strips the whitespace before it."""
         return self.kind != "text" and self.source[2:3] == "-"
+
+
+@dataclass(slots=True)
+class _Tokens:
+    """The tokens inside a tag: as Jinja lexed them, as written, and the space before each."""
+
+    lexed: list[tuple[str, str]]
+    words: list[str]
+    spaces: list[str]
+
+    def joined(self, start: int, stop: int, breaks: dict[int, str]) -> str:
+        """Return a span of the tokens as text, broken where asked."""
+        pieces = [self.words[start]] if start < stop else []
+        for index in range(start + 1, stop):
+            if index in breaks:
+                pieces.append("\n" + breaks[index])
+            else:
+                pieces.append(self.spaces[index])
+            pieces.append(self.words[index])
+        return "".join(pieces)
 
 
 class _Unsure(Exception):  # noqa: N818 - it says what happened
@@ -135,14 +189,7 @@ def _format(template: str) -> str:
     # A template that does not parse is not ours to touch.
     _environment().parse(template)
 
-    parts = _split(template)
-    formatted = [
-        _Part(part.kind, _format_tag(part))
-        if part.kind in {"variable", "block"}
-        else part
-        for part in parts
-    ]
-    return "".join(_indented(formatted))
+    return "".join(_formatted(_split(template)))
 
 
 def _split(template: str) -> list[_Part]:
@@ -210,13 +257,204 @@ def _end_of_string(template: str, start: int) -> int:
     raise _Unsure
 
 
-def _format_tag(part: _Part) -> str:
-    """Return one `{{ }}` or `{% %}` tag in house style."""
+def _format_tag(part: _Part, line: str) -> str:
+    """Return one `{{ }}` or `{% %}` tag in house style.
+
+    `line` is what comes before the tag on its line, to know whether it
+    fits, and how deep a wrapped tag is indented.
+    """
     begin, inside, end = _lexed(part.source)
-    expression = _spaced(inside)
-    if not expression:
+    lexed = [token for token in inside if token[0] != TOKEN_WHITESPACE]
+    if not lexed:
         return begin + (" " if inside else "") + end
-    return begin + _edge(inside[:1]) + expression + _edge(inside[-1:]) + end
+
+    tokens = _Tokens(
+        lexed,
+        [_quoted(value) if kind == "string" else value for kind, value in lexed],
+        _spaces(lexed),
+    )
+    one_line = f"{begin} {tokens.joined(0, len(lexed), {})} {end}"
+    if line.strip() or len(line) + len(one_line) <= WIDTH:
+        return one_line
+
+    head = _head(part.kind, lexed)
+    if head is None or head == len(lexed):
+        return one_line
+
+    indent = line + INDENT
+    breaks = _breaks(tokens, (head, len(lexed)), indent, len(indent))
+    if not breaks:
+        # Nowhere to break: lines of their own for `{{` and `}}` alone
+        # make it longer, not easier to read.
+        return one_line
+
+    opening = f"{begin} {tokens.joined(0, head, {})}" if head else begin
+    body = tokens.joined(head, len(lexed), breaks)
+    return f"{opening}\n{indent}{body}\n{line}{end}"
+
+
+def _head(kind: str, tokens: list[tuple[str, str]]) -> int | None:
+    """Return how many tokens of a tag stay on its first line, or None to not wrap.
+
+    Nothing of a `{{ }}`. The name of an `{% if %}` and `{% elif %}`, and
+    up to the `=` of a `{% set %}` and the `in` of a `{% for %}`. Other
+    block tags are not wrapped.
+    """
+    if kind == "variable":
+        return 0
+
+    name = tokens[0][1]
+    if name in {"if", "elif"}:
+        return 1
+    until = {"set": ("operator", "="), "for": ("name", "in")}.get(name)
+    if until is None:
+        return None
+    for index in _top_level(tokens, 0, len(tokens)):
+        if tokens[index] == until:
+            return index + 1
+    return None
+
+
+def _breaks(
+    tokens: _Tokens,
+    span: tuple[int, int],
+    indent: str,
+    column: int,
+) -> dict[int, str]:
+    """Return where tokens of a span break, and the indentation after each break.
+
+    Nothing when the span fits from its column. Otherwise at the loosest
+    kind of break the span has outside brackets, every one of them, and
+    the pieces in between broken further when they are still too long.
+    Without any, the longest brackets get one item per line.
+    """
+    start, stop = span
+    if column + len(tokens.joined(start, stop, {})) <= WIDTH:
+        return {}
+
+    top_level = _top_level(tokens.lexed, start, stop)
+    for kind, values in _BREAKS:
+        cuts = _cuts(tokens, top_level, (start, stop), (kind, values))
+        if not cuts:
+            continue
+
+        # A filter hangs under what it filters; everything else lines up
+        # with what it joins.
+        after_cut = indent + INDENT if values is _FILTER else indent
+        breaks = dict.fromkeys(cuts, after_cut)
+        for number, piece in enumerate(pairwise([start, *cuts, stop])):
+            if number == 0:
+                breaks |= _breaks(tokens, piece, indent, column)
+            else:
+                breaks |= _breaks(tokens, piece, after_cut, len(after_cut))
+        return breaks
+
+    return _bracket_breaks(tokens, top_level, indent)
+
+
+def _cuts(
+    tokens: _Tokens,
+    top_level: list[int],
+    span: tuple[int, int],
+    breaking: tuple[str, frozenset[str]],
+) -> list[int]:
+    """Return where a span breaks at one kind of break, outside its brackets."""
+    start, stop = span
+    kind, values = breaking
+    lexed = tokens.lexed
+    cuts = [
+        index
+        for index in top_level
+        if index > start
+        and lexed[index][0] == kind
+        and lexed[index][1] in values
+        and lexed[index - 1][1] != "."
+        # A sign is not an operator between two things: `x * -1`.
+        and not (kind == "operator" and _starts_operand(lexed[index - 1]))
+    ]
+    if not cuts or values not in _OPERATORS:
+        return cuts
+
+    ends = [*cuts[1:], stop]
+    return [
+        cut
+        for cut, end in zip(cuts, ends, strict=True)
+        if _worth_a_line(tokens, cut, end)
+    ]
+
+
+def _worth_a_line(tokens: _Tokens, operator: int, stop: int) -> bool:
+    """Return whether an operator starts a line: what comes after has filters, or is long.
+
+    Filters bind tighter than any operator, so breaking before every `|`
+    on both sides of one would read as if it filtered the whole.
+    """
+    operand = (operator + 1, stop)
+    if len(tokens.joined(*operand, {})) > _SHORT_OPERAND:
+        return True
+    return any(
+        tokens.lexed[index] == ("operator", "|")
+        for index in _top_level(tokens.lexed, *operand)
+    )
+
+
+def _bracket_breaks(
+    tokens: _Tokens, top_level: list[int], indent: str
+) -> dict[int, str]:
+    """Return the breaks that put the items of the longest brackets on lines of their own."""
+    lexed = tokens.lexed
+    pairs = [
+        (index, _closer_of(lexed, index))
+        for index in top_level
+        if lexed[index][0] == "operator" and lexed[index][1] in _OPENING
+    ]
+    pairs = [(opener, closer) for opener, closer in pairs if closer - opener > 1]
+    if not pairs:
+        return {}
+
+    opener, closer = max(pairs, key=lambda pair: pair[1] - pair[0])
+    inner = indent + INDENT
+    commas = [
+        index
+        for index in _top_level(lexed, opener + 1, closer)
+        if lexed[index] == ("operator", ",")
+    ]
+    bounds = [opener + 1, *(comma + 1 for comma in commas if comma + 1 < closer)]
+    breaks = dict.fromkeys(bounds, inner)
+    breaks[closer] = indent
+
+    for item_start, item_stop in zip(bounds, [*bounds[1:], closer], strict=True):
+        breaks |= _breaks(tokens, (item_start, item_stop), inner, len(inner))
+    return breaks
+
+
+def _top_level(tokens: list[tuple[str, str]], start: int, stop: int) -> list[int]:
+    """Return the indexes of a span's tokens that are outside any brackets in it."""
+    depth = 0
+    found = []
+    for index in range(start, stop):
+        kind, value = tokens[index]
+        if kind == "operator" and value in _CLOSING:
+            depth -= 1
+        if depth == 0:
+            found.append(index)
+        if kind == "operator" and value in _OPENING:
+            depth += 1
+    return found
+
+
+def _closer_of(tokens: list[tuple[str, str]], opener: int) -> int:
+    """Return the index of the bracket that closes the one at an index."""
+    depth = 0
+    for index in range(opener, len(tokens)):
+        kind, value = tokens[index]
+        if kind == "operator" and value in _OPENING:
+            depth += 1
+        elif kind == "operator" and value in _CLOSING:
+            depth -= 1
+            if depth == 0:
+                return index
+    raise _Unsure
 
 
 def _lexed(tag: str) -> tuple[str, list[tuple[str, str]], str]:
@@ -233,28 +471,17 @@ def _lexed(tag: str) -> tuple[str, list[tuple[str, str]], str]:
     return begin, inside, end
 
 
-def _spaced(tokens: list[tuple[str, str]]) -> str:
-    """Return the tokens inside a tag, spaced in house style."""
-    pieces: list[str] = []
-    gap = ""
+def _spaces(tokens: list[tuple[str, str]]) -> list[str]:
+    """Return the space before every token of a tag, in house style, all on one line."""
+    spaces: list[str] = []
     previous: tuple[str, str] | None = None
     previous_is_unary = False
     brackets: list[str] = []
 
     for kind, value in tokens:
-        if kind == TOKEN_WHITESPACE:
-            gap = value
-            continue
-
-        if previous is not None and "\n" in gap:
-            # A line break someone put in a long expression is kept, with
-            # the indentation of the line after it.
-            pieces.append(_kept_line_break(gap))
-        else:
-            pieces.append(
-                _space_between(previous, (kind, value), brackets, previous_is_unary)
-            )
-        pieces.append(_quoted(value) if kind == "string" else value)
+        spaces.append(
+            _space_between(previous, (kind, value), brackets, previous_is_unary)
+        )
 
         if kind == "operator" and value in _OPENING:
             brackets.append(value)
@@ -267,21 +494,8 @@ def _spaced(tokens: list[tuple[str, str]]) -> str:
             kind == "operator" and value in {"-", "+"} and _starts_operand(previous)
         )
         previous = (kind, value)
-        gap = ""
 
-    return "".join(pieces)
-
-
-def _edge(tokens: list[tuple[str, str]]) -> str:
-    """Return the whitespace next to a delimiter: one space, or a kept line break."""
-    if tokens and tokens[0][0] == TOKEN_WHITESPACE and "\n" in tokens[0][1]:
-        return _kept_line_break(tokens[0][1])
-    return " "
-
-
-def _kept_line_break(whitespace: str) -> str:
-    """Return the line breaks of some whitespace, with the last line's indentation."""
-    return "\n" * whitespace.count("\n") + whitespace.rsplit("\n", 1)[1]
+    return spaces
 
 
 def _starts_operand(previous: tuple[str, str] | None) -> bool:
@@ -340,32 +554,36 @@ def _quoted(string: str) -> str:
     return string
 
 
-def _indented(parts: list[_Part]) -> list[str]:
-    """Return the parts, with the whitespace a `-` strips indented to its block.
+def _formatted(parts: list[_Part]) -> list[str]:
+    """Return the parts in house style, left to right.
 
-    Only whitespace that holds a line break is touched, and only when a
-    tag next to it strips it: Jinja throws it away, so it is not output.
+    The whitespace a `-` strips is indented to its block. Only whitespace
+    that holds a line break is touched, and only when a tag next to it
+    strips it: Jinja throws it away, so it is not output.
     """
     depth = 0
     pieces: list[str] = []
+    line = ""
 
     for index, part in enumerate(parts):
-        if part.kind == "block":
-            name = _tag_name(part.source)
-            if name.startswith("end") or name in _MIDDLE_TAGS:
-                depth = max(depth - 1, 0)
-            pieces.append(part.source)
-            if name in _MIDDLE_TAGS or _opens_a_block(name, part.source):
-                depth += 1
-            continue
+        name = _tag_name(part.source) if part.kind == "block" else ""
+        if name.startswith("end") or name in _MIDDLE_TAGS:
+            depth = max(depth - 1, 0)
 
-        if part.kind != "text":
-            pieces.append(part.source)
-            continue
+        if part.kind in {"variable", "block"}:
+            piece = _format_tag(part, line)
+        elif part.kind == "text":
+            before = parts[index - 1] if index else None
+            after = parts[index + 1] if index + 1 < len(parts) else None
+            piece = _reindented_text(part.source, before, after, depth)
+        else:
+            piece = part.source
 
-        before = parts[index - 1] if index else None
-        after = parts[index + 1] if index + 1 < len(parts) else None
-        pieces.append(_reindented_text(part.source, before, after, depth))
+        if name in _MIDDLE_TAGS or (name and _opens_a_block(name, part.source)):
+            depth += 1
+
+        pieces.append(piece)
+        line = (line + piece).rsplit("\n", 1)[-1]
 
     return pieces
 
