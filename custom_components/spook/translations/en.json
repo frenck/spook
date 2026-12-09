@@ -7599,7 +7599,7 @@
       "editor": {
         "badges": {
           "name": "Badges",
-          "description": "The badges, in YAML, written the way a view writes its badges. Make one with Add badge at the top of a view, copy its YAML from the code editor, and paste it here as an item of the list."
+          "empty": "No badges yet. Add one below."
         },
         "alignment": {
           "name": "Alignment",
@@ -7607,6 +7607,28 @@
           "start": "Start",
           "center": "Center",
           "end": "End"
+        },
+        "add_entity": {
+          "name": "Add an entity badge"
+        },
+        "add_other": {
+          "name": "Add another badge"
+        },
+        "edit": "Edit badge",
+        "remove": "Remove badge",
+        "back": "Back",
+        "code_editor": "Show code editor",
+        "visual_editor": "Show visual editor",
+        "entity": "Entity",
+        "no_entity": "No entity picked",
+        "entity_not_found": "Entity not found",
+        "no_options": "This badge has no options.",
+        "no_visual_editor": "This badge has no visual editor. Edit it in YAML.",
+        "refused": "The visual editor of this badge does not take its configuration. Edit it in YAML.",
+        "visibility": {
+          "name": "Visibility",
+          "description": "Show the badge only when all of these conditions hold. Without any, it always shows.",
+          "unavailable": "This version of Home Assistant cannot edit the conditions here. Use the code editor."
         }
       }
     },

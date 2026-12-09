@@ -114,9 +114,7 @@ const elementClass = () =>
       hass: HomeAssistant,
       entities?: string[],
     ): Record<string, unknown>;
-    getConfigForm(): Promise<{
-      schema: { name: string; selector: Record<string, unknown> }[];
-    }>;
+    getConfigElement(): Promise<HTMLElement>;
   };
 
 /** Puts the card on a page, the way a section does. */
@@ -192,23 +190,11 @@ describe("in the card picker", () => {
     });
   });
 
-  it("takes the badges as YAML, and the alignment from a list", async () => {
-    const form = await elementClass().getConfigForm();
+  it("is edited with an editor of its own, not a YAML form", async () => {
+    const editor = await elementClass().getConfigElement();
 
-    expect(form.schema.map((field) => field.name)).toEqual([
-      "badges",
-      "alignment",
-    ]);
-    expect(form.schema[0].selector).toEqual({ object: {} });
-    expect(form.schema[1].selector).toMatchObject({
-      select: {
-        options: [
-          expect.objectContaining({ value: "start" }),
-          expect.objectContaining({ value: "center" }),
-          expect.objectContaining({ value: "end" }),
-        ],
-      },
-    });
+    expect(editor.localName).toBe("spook-badges-card-editor");
+    expect(elementClass()).not.toHaveProperty("getConfigForm");
   });
 });
 

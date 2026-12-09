@@ -15,7 +15,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
-import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import type { HomeAssistant } from "@spook/shared/hass";
 import {
   loadTranslations,
   localize,
@@ -23,7 +23,11 @@ import {
 } from "@spook/shared/localize";
 import { defineCard } from "../registration";
 import {
+  ALIGNMENTS,
+  asBadgeConfig,
+  conditionsOf,
   loadHelpers,
+  type BadgesCardConfig,
   type BadgeConfig,
   type BadgeElement,
   type CardHelpers,
@@ -34,20 +38,11 @@ import { setShown } from "./common/cards";
 
 const TAG = "spook-badges-card";
 
-const ALIGNMENTS = ["start", "center", "end"] as const;
-
-type Alignment = (typeof ALIGNMENTS)[number];
-
-export interface BadgesCardConfig {
-  type: string;
-  /**
-   * The badges, written the way a view writes its own. An entity ID on its
-   * own is the entity badge of that entity, like at the top of a view.
-   */
-  badges: (BadgeConfig | string)[];
-  /** Where the row sits: `start` by default. */
-  alignment?: Alignment;
-}
+/**
+ * Not a card, feature or badge, so outside the naming rule of those: the
+ * card's tag with `-editor` after it. Nobody writes it in a dashboard.
+ */
+const EDITOR_TAG = "spook-badges-card-editor";
 
 /** One badge of the row, and what decides whether it shows. */
 interface Slot {
@@ -63,40 +58,9 @@ interface Slot {
 /** Why the card cannot make badges, and says so instead. */
 type Problem = "no_helpers" | "load_failed";
 
-/** One field of the editor form, as much of it as Spook reads. */
-interface FormField {
-  name: string;
-}
-
-// The `hass` of the card drawn last, for the editor: Home Assistant asks
-// for the form without handing it one.
-let latestHass: HomeAssistant | undefined;
-
 // Said once a page, not once a badge.
 let warnedAboutConditions = false;
 
-// An entity ID on its own shows its name too, the way the frontend fills it
-// in for a view: `ensureBadgeConfig` in `src/data/lovelace/config/badge.ts`.
-const asBadgeConfig = (badge: BadgeConfig | string): BadgeConfig =>
-  typeof badge === "string"
-    ? { type: "entity", entity: badge, show_name: true }
-    : badge;
-
-// One condition written on its own counts, like the frontend's own badges
-// take it: `dropInvalidConditions` wraps it in a list.
-const conditionsOf = (config: BadgeConfig): unknown[] => {
-  const { visibility } = config;
-  if (Array.isArray(visibility)) {
-    return visibility;
-  }
-
-  return visibility && typeof visibility === "object" ? [visibility] : [];
-};
-
-// Whether two configs are the same, value by value, to tell whether the
-// badges changed. Not through JSON: it writes `.inf` and `-.inf` from YAML
-// both as `null`, and anything written in their place can be mistaken for
-// what a badge holds.
 /** The frontend's error badge, in the place of a badge that broke. */
 const errorBadge = (error: unknown, config: BadgeConfig): BadgeConfig => ({
   type: "error",
@@ -109,6 +73,10 @@ const isPlainObject = (value: object): boolean => {
   return prototype === Object.prototype || prototype === null;
 };
 
+// Whether two configs are the same, value by value, to tell whether the
+// badges changed. Not through JSON: it writes `.inf` and `-.inf` from YAML
+// both as `null`, and anything written in their place can be mistaken for
+// what a badge holds.
 const sameConfig = (one: unknown, other: unknown): boolean => {
   if (Object.is(one, other)) {
     return true;
@@ -205,48 +173,36 @@ class SpookBadgesCard extends LitElement {
   }
 
   /**
-   * The editor, a form Home Assistant draws itself. No selector edits a
-   * list of badges, so they are YAML in the form: what the object selector
-   * shows without fields.
+   * The editor: the badges as a list, like the badges of Home Assistant's
+   * heading card, each with an editor of its own. Loaded the first time
+   * somebody edits the card, from a chunk of its own: see
+   * `badges/editor.ts`.
    */
-  public static async getConfigForm() {
-    const hass = latestHass;
+  public static async getConfigElement(): Promise<HTMLElement> {
+    if (!customElements.get(EDITOR_TAG)) {
+      const { makeEditor } = await import("./badges/editor");
 
-    // The `localize` this resolves with has Spook's strings in it. The one
-    // on `hass` does not yet, the first time, and the labels of the
-    // alignment are fixed now.
-    const localizeFunc = hass
-      ? ((await loadTranslations(hass).catch(() => undefined)) ?? hass.localize)
-      : undefined;
+      // Loaded twice at once, by two editors opening, it is defined once.
+      if (!customElements.get(EDITOR_TAG)) {
+        customElements.define(
+          EDITOR_TAG,
+          makeEditor({
+            LitElement,
+            html,
+            css,
+            nothing,
+            loadTranslations,
+            translationKey,
+            loadHelpers,
+            asBadgeConfig,
+            conditionsOf,
+            ALIGNMENTS,
+          }),
+        );
+      }
+    }
 
-    const key = (schema: FormField, part: "name" | "description") =>
-      `badges_card.editor.${schema.name}.${part}`;
-
-    return {
-      schema: [
-        { name: "badges", required: true, selector: { object: {} } },
-        {
-          name: "alignment",
-          default: "start",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: ALIGNMENTS.map((value) => ({
-                value,
-                label:
-                  localizeFunc?.(
-                    translationKey(`badges_card.editor.alignment.${value}`),
-                  ) || value,
-              })),
-            },
-          },
-        },
-      ],
-      computeLabel: (schema: FormField, localize: LocalizeFunc) =>
-        localize(translationKey(key(schema, "name"))),
-      computeHelper: (schema: FormField, localize: LocalizeFunc) =>
-        localize(translationKey(key(schema, "description"))) || undefined,
-    };
+    return document.createElement(EDITOR_TAG);
   }
 
   public setConfig(config: BadgesCardConfig): void {
@@ -315,7 +271,6 @@ class SpookBadgesCard extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>): void {
     if (changed.has("hass") && this.hass) {
-      latestHass = this.hass;
       this._loadTranslations();
     }
 

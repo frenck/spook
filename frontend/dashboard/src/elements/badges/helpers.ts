@@ -1,5 +1,6 @@
 /**
- * What the badges card borrows from the frontend: the factory that makes
+ * What the badges card and its editor share: the shape of the card's
+ * config, and what they borrow from the frontend: the factory that makes
  * any badge, and what reads a badge's visibility conditions.
  *
  * Both come from `window.loadCardHelpers()`, the helpers the frontend hands
@@ -21,6 +22,45 @@ export interface BadgeConfig {
   disabled?: boolean;
   [key: string]: unknown;
 }
+
+export const ALIGNMENTS = ["start", "center", "end"] as const;
+
+type Alignment = (typeof ALIGNMENTS)[number];
+
+export interface BadgesCardConfig {
+  type: string;
+  /**
+   * The badges, written the way a view writes its own. An entity ID on its
+   * own is the entity badge of that entity, like at the top of a view.
+   */
+  badges: (BadgeConfig | string)[];
+  /** Where the row sits: `start` by default. */
+  alignment?: Alignment;
+}
+
+/**
+ * A badge as the card shows it. An entity ID on its own shows its name too,
+ * the way the frontend fills it in for a view: `ensureBadgeConfig` in
+ * `src/data/lovelace/config/badge.ts`.
+ */
+export const asBadgeConfig = (badge: BadgeConfig | string): BadgeConfig =>
+  typeof badge === "string"
+    ? { type: "entity", entity: badge, show_name: true }
+    : badge;
+
+/**
+ * The visibility conditions of a badge. One condition written on its own
+ * counts, like the frontend's own badges take it: `dropInvalidConditions`
+ * wraps it in a list.
+ */
+export const conditionsOf = (config: BadgeConfig): unknown[] => {
+  const { visibility } = config;
+  if (Array.isArray(visibility)) {
+    return visibility;
+  }
+
+  return visibility && typeof visibility === "object" ? [visibility] : [];
+};
 
 /** A badge element, as much of it as this card talks to. */
 export interface BadgeElement extends HTMLElement {
