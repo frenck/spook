@@ -384,6 +384,13 @@ class SpookTemplateBadge extends LitElement {
     this._unsubscribe();
     this._subscribedTo = subscribedTo;
 
+    // On a dashboard, what the old templates said goes: a new template that
+    // fails says nothing, and would leave it showing for good. The editor
+    // hears about a failure, and keeps the preview while somebody types.
+    if (!this.preview) {
+      this._values = undefined;
+    }
+
     const subscription = hass.connection.subscribeMessage<RenderMessage>(
       (event) => {
         if (this._subscribedTo !== subscribedTo) {

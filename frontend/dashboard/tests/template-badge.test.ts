@@ -344,6 +344,30 @@ describe("the template badge", () => {
     expect(connection.subscriptions[1].message.template).toContain("{{ y }}");
   });
 
+  it("drops what the old templates said on a dashboard", async () => {
+    const { element, connection } = await show({ content: "{{ x }}" });
+    await send(element, connection, { result: { content: "Kitchen" } });
+
+    element.setConfig({ type: `custom:${TAG}`, content: "{{ y }}" });
+    await settle(element);
+
+    expect(element.hidden).toBe(true);
+    expect(badgeOf(element)).toBeNull();
+  });
+
+  it("keeps the preview while the templates change in the editor", async () => {
+    const { element, connection } = await show(
+      { content: "{{ x }}" },
+      { preview: true },
+    );
+    await send(element, connection, { result: { content: "Kitchen" } });
+
+    element.setConfig({ type: `custom:${TAG}`, content: "{{ y }}" });
+    await settle(element);
+
+    expect(textOf(element)).toBe("Kitchen");
+  });
+
   it("does not ask again for a new hass", async () => {
     const { element, connection } = await show({ content: "{{ x }}" });
 
