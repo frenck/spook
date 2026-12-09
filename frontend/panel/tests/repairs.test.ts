@@ -1,5 +1,5 @@
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
-import { flushPromises } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   homeAssistant,
@@ -12,6 +12,10 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
 });
+
+// Every panel goes before the next test, before the page is cleared: one
+// left running keeps drawing the toasts of the tests after it.
+enableAutoUnmount(afterEach);
 
 const titles = (
   wrapper: { findAll: (selector: string) => { text(): string }[] },
@@ -137,20 +141,8 @@ describe("the repairs", () => {
 describe("keeping what an issue is about out", () => {
   const AUTOMATION_ISSUE = issue().issue_id;
 
-  // Unmounted after each test: a toast closes itself on a timer, and one
-  // still up when the test environment goes would close into nothing.
-  const mounted: { unmount(): void }[] = [];
-  afterEach(() => {
-    for (const wrapper of mounted.splice(0)) {
-      wrapper.unmount();
-    }
-  });
-
-  const mount = async (hass: Parameters<typeof mountPanel>[0]) => {
-    const result = await mountPanel(hass, "/repairs");
-    mounted.push(result.wrapper);
-    return result;
-  };
+  const mount = (hass: Parameters<typeof mountPanel>[0]) =>
+    mountPanel(hass, "/repairs");
 
   const withOwner = (
     owner: SpookIssueOwner = { kind: "entity", thing_id: "automation.lights" },
@@ -313,8 +305,7 @@ describe("keeping what an issue is about out", () => {
     await keepOutButton(wrapper).trigger("click");
     await flushPromises();
 
-    // The toast shows a moment later, in its own corner of the page. The
-    // newest one: toasts of the tests before can still be up.
+    // The toast shows a moment later, in its own corner of the page.
     const toastUndo = await vi.waitFor(() => {
       const button = [...document.body.querySelectorAll("button")]
         .reverse()

@@ -2,6 +2,11 @@
  * A Home Assistant for the panel's tests: a few issues, Spook's version,
  * and every websocket command the panel sends written down.
  */
+import { useToast } from "@nuxt/ui/composables/useToast";
+// Loaded now, not when the first toast shows. Nuxt UI's toaster imports
+// its toast lazily, and on a busy machine that took longer than a test
+// waited for one. The panel's bundle is one file: there it is never late.
+import "@nuxt/ui/components/Toast.vue";
 import ui from "@nuxt/ui/vue-plugin";
 import type { HomeAssistant } from "@spook/shared/hass";
 import {
@@ -35,7 +40,7 @@ import type { IconifyIcon } from "@spook/shared/websocket/iconify-icon";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
-import { vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
 import { ref, shallowRef } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { routes } from "../src/routes";
@@ -1297,6 +1302,14 @@ export const mountPanel = async (
   });
   await router.isReady();
   await flushPromises();
+
+  // Nuxt UI keeps its toasts in module state, not in the app: without this,
+  // the toasts of one test show up again in the panel of the next, each
+  // counting down frame by frame in every panel a test left mounted.
+  onTestFinished(() => {
+    wrapper.vm.$.appContext.app.runWithContext(() => useToast().clear());
+  });
+
   return { wrapper, router, hassRef };
 };
 
