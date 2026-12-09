@@ -28,7 +28,12 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 import yaml
 
 from ..base.configuration_cache import read_once
-from ..dashboards.extraction import _MARKDOWN_VARIABLES
+from ..dashboards.extraction import (
+    _MARKDOWN_CARD,
+    _MARKDOWN_CONTENT,
+    _MARKDOWN_VARIABLES,
+    cards_of_type,
+)
 from ..references.attribute_checking import async_unknown_attributes
 from ..references.entity_filtering import (
     async_filter_known_device_ids,
@@ -168,6 +173,7 @@ class _Template:  # pylint: disable=too-many-instance-attributes
     reading: TemplateReading = field(default_factory=TemplateReading)
     references: TemplateReading = field(default_factory=TemplateReading)
     tokens: list[Token] | None = None
+    index: _Index | None = None
 
     def place(self, start: int, end: int) -> tuple[int, int]:
         """Return where a part of the template is in the editor.
@@ -193,6 +199,54 @@ class _Template:  # pylint: disable=too-many-instance-attributes
         if written.split() != self.template[start:end].split():
             return self.start, self.end
         return mapped[0], mapped[-1] + 1
+
+
+@dataclass(frozen=True, slots=True)
+class _Index:
+    """Where things are among the tokens of a template, found in one go.
+
+    So placing a thousand findings looks a thousand things up, rather than
+    going through every token a thousand times.
+    """
+
+    # Where each `states.<domain>.<object ID>` starts, by the entity ID in
+    # lower case. Not one that is a member of something else.
+    chains: dict[str, list[int]]
+    # Where each string is, by its text in lower case, without its quotes.
+    strings: dict[str, list[int]]
+    # Where each name is, as written.
+    names: dict[str, list[int]]
+
+
+def _index(template: _Template) -> _Index:
+    """Return the index of the tokens of a template, made once."""
+    if template.index is not None:
+        return template.index
+
+    tokens = template.tokens or []
+    chains: dict[str, list[int]] = {}
+    strings: dict[str, list[int]] = {}
+    names: dict[str, list[int]] = {}
+    for at, token in enumerate(tokens):
+        if token.kind == "string":
+            strings.setdefault(token.value[1:-1].lower(), []).append(at)
+            continue
+        if token.kind != "name":
+            continue
+
+        names.setdefault(token.value, []).append(at)
+        if (
+            token.value == "states"
+            and _value(tokens, at - 1) != "."
+            and _value(tokens, at + 1) == "."
+            and _value(tokens, at + 3) == "."
+            and at + 4 < len(tokens)
+        ):
+            entity_id = f"{tokens[at + 2].value}.{tokens[at + 4].value}".lower()
+            chains.setdefault(entity_id, []).append(at)
+
+    template.index = _Index(chains, strings, names)
+    return template.index
 
 
 def templates_in_jinja(text: str, context: Context) -> list[_Template]:
@@ -412,23 +466,50 @@ def _is_template_node(node: yaml.Node) -> bool:
     )
 
 
-def _roles_in_yaml(templates: list[_Template], config: Any) -> None:
+def _roles_in_yaml(
+    templates: list[_Template], config: Any, text: str
+) -> list[_Template]:
     """Give each template in YAML what it does there, where it has to pass.
 
     Asked of the same reading the repair does, so a condition is one where
     the repair says it is: not a variable that happens to be called
     `condition`, not in what is switched off, and not a `repeat` told to
-    go on `until` false.
+    go on `until` false. Returns, like the repair takes them, what has to
+    pass without any Jinja in it, like `value_template: "on"`: Home
+    Assistant takes that text as it is, and it never passes either.
     """
     roles: dict[int, list[TemplateRole]] = {}
+    nodes: dict[int, yaml.ScalarNode] = {}
     for role, template in templates_that_have_to_pass(config):
         if isinstance(template, _Written):
+            nodes[id(template.node)] = template.node
             held = roles.setdefault(id(template.node), [])
             if role not in held:
                 held.append(role)
 
     for template in templates:
-        template.roles = tuple(roles.get(id(template.node), ()))
+        template.roles = tuple(roles.pop(id(template.node), ()))
+
+    plain: list[_Template] = []
+    for node_id, left in roles.items():
+        template = _template_in_yaml(nodes[node_id], text)
+        template.roles = tuple(left)
+        plain.append(template)
+    return plain
+
+
+def _markdown_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
+    """Return the templates a dashboard renders: the content of a markdown card.
+
+    The same cards the dashboard repairs read. Anything else on a card,
+    like its title, is text the frontend shows as it is.
+    """
+    contents = {
+        id(content.node)
+        for card in cards_of_type(config, _MARKDOWN_CARD)
+        if isinstance(content := card.get(_MARKDOWN_CONTENT), _Written)
+    }
+    return [template for template in found.templates if id(template.node) in contents]
 
 
 def _rendered_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
@@ -580,10 +661,11 @@ async def async_check_text(
         with read_once():
             if isinstance(config, (dict, list)):
                 shadowed |= names_given_while_running(config)
-            # A dashboard renders what its cards say: every template there.
-            if context.kind != "dashboard":
+            if context.kind == "dashboard":
+                templates = _markdown_in_yaml(found, config)
+            else:
                 templates = _rendered_in_yaml(found, config)
-                _roles_in_yaml(templates, config)
+                templates += _roles_in_yaml(templates, config, text)
     else:
         templates = templates_in_jinja(text, context)
 
@@ -652,23 +734,16 @@ def _chain_starts(template: _Template, names: list[str]) -> list[int]:
     one that is a member of something else.
     """
     tokens = template.tokens or []
+    entity_id = f"{names[1]}.{names[2]}".lower()
+    after = [part for name in names[3:] for part in (".", name)]
+
     # `states`, then the domain and the object ID, each after a dot.
     entity_end = 5
-    wanted = [
-        names[0],
-        *(part for name in names[1:3] for part in (".", name.lower())),
-        *(part for name in names[3:] for part in (".", name)),
+    return [
+        at
+        for at in _index(template).chains.get(entity_id, [])
+        if _values(tokens, at + entity_end, at + entity_end + len(after)) == after
     ]
-
-    starts = []
-    for at in range(len(tokens) - len(wanted) + 1):
-        if _value(tokens, at - 1) == ".":
-            continue
-        written = [token.value for token in tokens[at : at + len(wanted)]]
-        written[1:entity_end] = [value.lower() for value in written[1:entity_end]]
-        if written == wanted:
-            starts.append(at)
-    return starts
 
 
 def _value(tokens: list[Token], at: int) -> str | None:
@@ -955,7 +1030,7 @@ def _functions(
     placed: list[Placed] = []
     for template in templates:
         for name in sorted(set(template.reading.called) - known):
-            calls = list(_calls_of(template.tokens or [], name))
+            calls = list(_calls_of(template, name))
             start, end = (
                 template.place(calls[0].start, calls[0].end)
                 if len(calls) == 1
@@ -974,11 +1049,11 @@ def _functions(
     return placed
 
 
-def _calls_of(tokens: list[Token], name: str) -> Iterable[Token]:
+def _calls_of(template: _Template, name: str) -> Iterable[Token]:
     """Yield each token that calls a bare name: not a method, filter or test."""
-    for at, token in enumerate(tokens):
-        if token.kind != "name" or token.value != name:
-            continue
+    tokens = template.tokens or []
+    for at in _index(template).names.get(name, []):
+        token = tokens[at]
         if _value(tokens, at + 1) != "(":
             continue
         before = _value(tokens, at - 1)
@@ -1052,8 +1127,9 @@ def _number_places(
     kept for what the reader finds in it: the same lookup held to text
     elsewhere is not marked along. Each place is read once, whatever it is
     held to, so a thousand comparisons are a thousand reads, not a million.
-    Only for an entity written out; anything else goes on the whole
-    template.
+    Only for an entity written out, and written once: the reader does not
+    say which of several it found, and one can be where the template never
+    gets. Anything else goes on the whole template.
     """
     tokens = template.tokens or []
     read: dict[tuple[int, int], frozenset[_Numeric]] = {}
@@ -1070,8 +1146,11 @@ def _number_places(
             for found in read[start, end] & wanted:
                 places.setdefault(found, []).append(template.place(start, end))
 
-    whole = [(template.start, template.end)]
-    return {found: places.get(found) or whole for found in findings}
+    whole = (template.start, template.end)
+    return {
+        found: places[found] if len(places.get(found, ())) == 1 else [whole]
+        for found in findings
+    }
 
 
 def _written_alike(findings: list[_Numeric]) -> list[list[_Numeric]]:
@@ -1093,7 +1172,7 @@ def _lookups_of(template: _Template, found: _Numeric) -> list[tuple[int, int]]:
     if found.lookup is StateLookup.MEMBER:
         names = ["states", *found.entity.split(".", 1), "state"]
         return [(at, at + 6) for at in _chain_starts(template, names)]
-    return list(_lookups_written(template.tokens or [], found))
+    return list(_lookups_written(template, found))
 
 
 def _comparison(
@@ -1195,14 +1274,22 @@ def _number_first(found: StateAsNumber | StateComparedWithNumber) -> bool:
 
 
 def _lookups_written(
-    tokens: list[Token], found: StateAsNumber | StateComparedWithNumber
+    template: _Template, found: StateAsNumber | StateComparedWithNumber
 ) -> Iterable[tuple[int, int]]:
-    """Yield the first and last token of each lookup of the state as written."""
+    """Yield the first and last token of each lookup of the state as written.
+
+    Looked for where the entity ID is written as a string, not everywhere.
+    """
     pattern = _LOOKUP_TOKENS.get(found.lookup)
     if pattern is None:
         return
 
-    for at in range(len(tokens) - len(pattern) + 1):
+    tokens = template.tokens or []
+    entity_at = pattern.index(None)
+    for string_at in _index(template).strings.get(found.entity.lower(), []):
+        at = string_at - entity_at
+        if at < 0 or at + len(pattern) > len(tokens):
+            continue
         run = tokens[at : at + len(pattern)]
         if not all(
             _is_entity(token, found.entity) if wanted is None else token.value == wanted

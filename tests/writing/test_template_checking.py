@@ -9,9 +9,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import pytest
+import yaml
 
 from custom_components.spook.base import configuration_cache
 from custom_components.spook.templates import reading
+from custom_components.spook.templates.never_true import never_true_templates
 from custom_components.spook.templates.reading import (
     TemplateReading,
     read_template,
@@ -738,3 +740,100 @@ async def test_finds_places_after_an_anchor(hass: HomeAssistant) -> None:
         ("unknown_entity", "light.gone"),
         ("unknown_entity", "light.away"),
     ]
+
+
+async def test_places_many_lookups_without_going_through_all_of_it_again(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test each lookup is found by an index, not by going through every token.
+
+    Gone through once per lookup, a large draft took a while for each of
+    its findings, all of it on Home Assistant's event loop.
+    """
+    lookups = 200
+    text = " ".join(
+        f"{{{{ states.light.gone_{number}.state }}}}"
+        f" {{{{ states('sensor.gone_{number}') > 1 }}}}"
+        for number in range(lookups)
+    )
+    looked_at: list[int] = []
+    # pylint: disable-next=protected-access
+    value, is_entity = template_checking._value, template_checking._is_entity  # noqa: SLF001
+
+    def _counting_value(*args: Any) -> Any:
+        looked_at.append(1)
+        return value(*args)
+
+    def _counting_is_entity(*args: Any) -> Any:
+        looked_at.append(1)
+        return is_entity(*args)
+
+    monkeypatch.setattr(template_checking, "_value", _counting_value)
+    monkeypatch.setattr(template_checking, "_is_entity", _counting_is_entity)
+
+    found = await _marked(hass, text)
+
+    assert len(found) == 3 * lookups
+    assert len(looked_at) < 30 * lookups
+
+
+async def test_what_has_to_pass_without_jinja_is_judged_like_the_repair(
+    hass: HomeAssistant,
+) -> None:
+    """Test text without Jinja that has to pass is judged, like the repair does.
+
+    Home Assistant takes `on` as it is, and a condition only passes on
+    `true`. Text anywhere else is only text.
+    """
+    text = (
+        "triggers: []\n"
+        "conditions:\n"
+        "  - condition: template\n"
+        '    value_template: "on"\n'
+        "actions:\n"
+        '  - wait_template: "on"\n'
+        "  - action: light.turn_on\n"
+        "    data:\n"
+        '      effect: "on"\n'
+    )
+    config = yaml.safe_load(text)
+
+    assert never_true_templates(hass, "automation", config) == {"on"}
+    assert await _marked(hass, text, "yaml") == [
+        ("never_true", '"on"'),
+        ("never_true", '"on"'),
+    ]
+
+
+async def test_on_a_dashboard_only_the_content_of_markdown(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard renders the content of a markdown card, nothing else.
+
+    Its title, or a template on another card, is text the frontend shows as
+    it is, like the dashboard repairs read it.
+    """
+    text = (
+        "cards:\n"
+        "  - type: markdown\n"
+        "    title: \"{{ state('light.kitchen') }}\"\n"
+        "    content: \"{{ states('light.gone') }}\"\n"
+        "  - type: entities\n"
+        "    title: \"{{ states('light.away') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="dashboard")) == [
+        ("unknown_entity", "light.gone")
+    ]
+
+
+async def test_a_comparison_written_twice_goes_on_the_whole_template(
+    hass: HomeAssistant,
+) -> None:
+    """Test a state used as a number is not put on one the template never gets to."""
+    text = (
+        "{% if false %}{{ states('light.kitchen') == 5 }}{% endif %}"
+        "{{ states('light.kitchen') == 5 }}"
+    )
+
+    assert await _marked(hass, text) == [("state_compared_with_number", text)]
