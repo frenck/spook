@@ -3655,7 +3655,7 @@
                 },
                 "recurrence_id": {
                     "name": "重複 ID",
-                    "description": "只針對這個重複 ID 的那一次重複事件，與 find events 返回的一致。每次重複事件的 uid 都相同。"
+                    "description": "只針對這個重複 ID 的那一次重複事件，與「查找事件」返回的一致。每次重複事件的 uid 都相同。"
                 }
             }
         },
@@ -3709,7 +3709,7 @@
                 },
                 "recurrence_id": {
                     "name": "重複 ID",
-                    "description": "只針對這個重複 ID 的那一次重複事件，與 find events 返回的一致。每次重複事件的 uid 都相同。"
+                    "description": "只針對這個重複 ID 的那一次重複事件，與「查找事件」返回的一致。每次重複事件的 uid 都相同。"
                 }
             }
         },
@@ -4105,7 +4105,7 @@
         },
         "calendar_find_events": {
             "name": "查找事件",
-            "description": "按事件標題、描述或地點中的文字在日曆中查找事件。每個事件都以與 get events 相同的方式返回，並帶上 update event 和 delete event 所需的 uid。",
+            "description": "按事件標題、描述或地點中的文字在日曆中查找事件。每個事件都以與「取得事件」相同的方式返回，並帶上「更新事件」和「刪除事件」所需的 uid。",
             "fields": {
                 "search": {
                     "name": "搜尋",
@@ -6941,7 +6941,8 @@
             "keep_out": "將「{name}」排除在外",
             "kept_out": "已排除。我再檢查一次後它就會消失。",
             "kept_out_toast": "已排除：{name}",
-            "www_root": "直接放在 www 裡的檔案"
+            "www_root": "直接放在 www 裡的檔案",
+            "show_in_xray": "在 X 光中顯示"
         },
         "automation_actions_feature": {
             "run": "運行",
@@ -8269,7 +8270,7 @@
         "icons_page": {
             "intro": "Home Assistant 能畫出的所有圖示：它自帶的、我的、您 SVG 檔案裡的，以及您新增的任何圖示集。找一個，把它的名稱複製到任意圖示輸入框裡。",
             "search": "搜尋圖示",
-            "search_placeholder": "按名稱或關鍵詞搜尋，比如 heat pump",
+            "search_placeholder": "按名稱或關鍵詞搜尋，比如熱泵",
             "sets": "圖示集",
             "all": "全部",
             "set_names": {
@@ -9063,6 +9064,10 @@
                         "failed": "我沒法讀取它常開的部分。",
                         "under_tenth": "每天不到 0.1 kWh"
                     }
+                },
+                "look": {
+                    "title": "需要查看",
+                    "failed": "我無法讀取它需要查看什麼。"
                 }
             },
             "hero": {
@@ -9157,7 +9162,7 @@
                 "problems": {
                     "not_loaded": "{integration} 已設定，但現在沒有載入。等它載入好，我就顯示它的連接。",
                     "could_not_read": "{integration} 已載入，但我讀不到它的連接。可能是 Home Assistant 的更新把它們挪了位置。更新 Spook 也許有幫助。",
-                    "link_quality_off": "{integration} 會告訴我每個裝置的消息收得多好，但要先打開它的「Link quality」實體。在裝置的實體設定裡打開它。如果還想知道消息是什麼時候到的，把 Zigbee2MQTT 的 last seen（advanced.last_seen）設成 ISO_8601、ISO_8601_local 或 epoch，而不是 relative，然後打開裝置的「Last seen」實體。",
+                    "link_quality_off": "{integration} 會告訴我每個裝置的消息收得多好，但要先打開它的「鏈路品質」實體。在裝置的實體設定裡打開它。如果還想知道消息是什麼時候到的，把 Zigbee2MQTT 的「最後出現」（advanced.last_seen）設成 ISO_8601、ISO_8601_local 或 epoch，而不是 relative，然後打開裝置的「最後出現」實體。",
                     "server_too_old": "{integration} 已載入，但它的伺服器太舊，不知道它的連接。更新伺服器會有幫助。",
                     "bridge_too_old": "{integration} 已載入，但第一代 Hue Bridge 不會說明它的裝置是怎麼連上它的。",
                     "not_listening": "{integration} 已載入，但我現在沒法透過這個掃描器聽到東西，比如一個掉線的 Bluetooth 代理。等它重新開始監聽，我就顯示它的連接。",
@@ -10046,6 +10051,23 @@
                     "on_floor": "在 {floor}。",
                     "fine": "一切正常：{rooms}。"
                 }
+            },
+            "from_repair": {
+                "came_from": "你從一項修復進入：{title}。",
+                "back": "返回此修復",
+                "gone_title": "已消失的對象",
+                "gone_entity": "一個實體。你家中現在沒有任何東西使用這個實體 ID。",
+                "gone_device": "一個裝置。你家中現在沒有任何東西使用這個 ID。",
+                "gone_area": "一個區域。你家中現在沒有區域使用這個名稱或 ID。",
+                "gone_floor": "一個樓層。你家中現在沒有樓層使用這個名稱或 ID。",
+                "gone_label": "一個標籤。你家中現在沒有標籤使用這個名稱或 ID。",
+                "strip_gone": "已消失：{count}",
+                "legend_gone": "標示已消失的對象",
+                "this_one": "你從這項修復進入",
+                "only_here_title": "我只在這裡顯示它。",
+                "only_here": "修復操作在你進入的那項修復裡。",
+                "failed": "我無法讀取你進入時所在的修復。",
+                "paths_failed": "我無法讀取「在 X 光中顯示」所指的位置。全部修復都在這裡。"
             }
         }
     }
