@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import probatio
 
 from homeassistant.components import automation, script
-from homeassistant.const import CONF_ICON
+from homeassistant.const import CONF_ALIAS, CONF_DESCRIPTION, CONF_ICON
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script
 
@@ -120,6 +120,8 @@ from ..references.users import (
     extract_user_ids_from_view,
 )
 from ..repairs import AbstractSpookUnknownEntityNamesRepair, CouldNotLook
+from ..templates.formatting import FORMAT_TEMPLATE, format_template
+from ..templates.reading import templates_in_configuration
 from .config_views import async_validate_config, draft_key
 from .guide import best_practices_for
 from .lint_rules import Family, lint, lint_rows
@@ -598,6 +600,7 @@ async def async_review_draft(
     # draft in again, so remembering what was read only keeps it around.
     with read_once():
         found = lint(hass, kind, config)
+        to_format = templates_to_format(config)
 
     invalid = await async_invalid_draft(hass, kind, config)
 
@@ -630,7 +633,40 @@ async def async_review_draft(
             "looked up. Fix what invalid says, and check it again."
         )
 
+    # How a template is spaced is style, not a mistake: it never makes a
+    # draft unclean either.
+    if to_format:
+        review["templates_to_format"] = to_format
+        review["format"] = (
+            "These templates are not in house style. Use formatted for each "
+            "one you wrote or changed; leave a person's own as they wrote it "
+            f"unless they ask. {FORMAT_TEMPLATE} formats the rest of your work."
+        )
+
     # Where the guide tells the rules that were found, advice too.
     if read := best_practices_for(rule for rule, _ in found):
         review["next"] = read
     return review
+
+
+def templates_to_format(config: dict[str, Any]) -> list[dict[str, str]]:
+    """Return each template of a draft not in house style, and how it reads formatted.
+
+    Not of a draft made from a blueprint: it only holds the inputs, and
+    how the blueprint is written is for its author. Not its alias or
+    description either: Home Assistant shows those as they are written.
+    """
+    if "use_blueprint" in config:
+        return []
+
+    shown_as_written = {config.get(CONF_ALIAS), config.get(CONF_DESCRIPTION)}
+    seen: set[str] = set()
+    to_format = []
+    for template, _reference in templates_in_configuration(config):
+        if template in seen or template in shown_as_written:
+            continue
+        seen.add(template)
+
+        if (formatted := format_template(template)) != template:
+            to_format.append({"template": template, "formatted": formatted})
+    return to_format

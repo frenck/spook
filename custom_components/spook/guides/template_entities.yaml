@@ -7,6 +7,7 @@ docs:
   - https://www.home-assistant.io/integrations/template/
 tools:
   - spook__suggest_helper
+  - spook__format_template
   - spook__create_helper
   - spook__helper_candidates
 see_also:

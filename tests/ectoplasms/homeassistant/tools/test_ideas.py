@@ -238,6 +238,12 @@ def test_no_dashes_in_what_people_read() -> None:
         assert not set(text) & _DASHES, path.name
 
 
+@pytest.mark.parametrize("idea_id", sorted(IDEAS))
+def test_every_template_of_an_idea_is_formatted(idea_id: str) -> None:
+    """Test the templates Spook hands out are written the way it tells agents to."""
+    assert not draft_checking.templates_to_format(IDEAS[idea_id].template)
+
+
 @pytest.mark.usefixtures("house")
 async def test_every_idea_fits_the_house_that_has_it(
     hass_admin_user: MockUser, call: CallTool

@@ -65,20 +65,24 @@ draft:
       event_type: automation_reloaded
   actions:
     - variables:
-        wet: >-
-          {{ states.binary_sensor
-             | selectattr('attributes.device_class', 'eq', 'moisture')
-             | rejectattr('entity_id', 'in', left_out)
-             | selectattr('state', 'eq', 'on')
-             | map(attribute='name')
-             | list }}
-        unsure: >-
-          {{ states.binary_sensor
-             | selectattr('attributes.device_class', 'eq', 'moisture')
-             | rejectattr('entity_id', 'in', left_out)
-             | selectattr('state', 'in', ['unavailable', 'unknown'])
-             | list
-             | count }}
+        wet: |-
+          {{
+            states.binary_sensor
+              | selectattr('attributes.device_class', 'eq', 'moisture')
+              | rejectattr('entity_id', 'in', left_out)
+              | selectattr('state', 'eq', 'on')
+              | map(attribute='name')
+              | list
+          }}
+        unsure: |-
+          {{
+            states.binary_sensor
+              | selectattr('attributes.device_class', 'eq', 'moisture')
+              | rejectattr('entity_id', 'in', left_out)
+              | selectattr('state', 'in', ['unavailable', 'unknown'])
+              | list
+              | count
+          }}
     - choose:
         - alias: "Water somewhere: say where"
           conditions:

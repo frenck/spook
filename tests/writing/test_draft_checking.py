@@ -1,0 +1,40 @@
+"""Tests for what Spook's draft check says about the templates of a draft."""
+
+from __future__ import annotations
+
+from custom_components.spook.writing.draft_checking import templates_to_format
+
+
+def test_lists_each_unformatted_template_once() -> None:
+    """Test each template not in house style comes once, with its formatted text."""
+    config = {
+        "triggers": [{"trigger": "template", "value_template": "{{x>1}}"}],
+        "conditions": [
+            {"condition": "template", "value_template": "{{x>1}}"},
+            {"condition": "template", "value_template": "{{ y }}"},
+        ],
+        "actions": [],
+    }
+
+    assert templates_to_format(config) == [
+        {"template": "{{x>1}}", "formatted": "{{ x > 1 }}"}
+    ]
+
+
+def test_leaves_what_is_shown_as_written_alone() -> None:
+    """Test an alias and a description are text people read, not templates."""
+    config = {
+        "alias": "Lights {{on}}",
+        "description": "Turns {{on}} the {{lights}}",
+        "triggers": [],
+        "actions": [],
+    }
+
+    assert not templates_to_format(config)
+
+
+def test_leaves_a_draft_made_from_a_blueprint_alone() -> None:
+    """Test the inputs of a blueprint are the blueprint author's to write."""
+    config = {"use_blueprint": {"path": "motion.yaml", "input": {"wait": "{{x>1}}"}}}
+
+    assert not templates_to_format(config)

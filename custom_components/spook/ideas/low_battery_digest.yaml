@@ -28,16 +28,20 @@ draft:
         schedule: "0 18 * * 0"
   actions:
     - variables:
-        low: >-
-          {% set found = namespace(batteries=[]) %}
-          {% for battery in states.sensor
-             if battery.attributes.device_class == 'battery'
-             and battery.attributes.unit_of_measurement == '%'
-             and battery.state | is_number
-             and battery.state | float < 20 %}
-          {% set found.batteries = found.batteries + [battery.name ~ ' (' ~ battery.state ~ '%)'] %}
-          {% endfor %}
-          {{ found.batteries }}
+        low: |-
+          {%- set found = namespace(batteries=[]) %}
+          {%- for battery in
+            states.sensor
+            if battery.attributes.device_class == 'battery'
+            and battery.attributes.unit_of_measurement == '%'
+            and battery.state | is_number
+            and battery.state | float < 20
+          %}
+            {%- set found.batteries =
+              found.batteries + [battery.name ~ ' (' ~ battery.state ~ '%)']
+            %}
+          {%- endfor %}
+          {{- found.batteries }}
     - condition: template
       value_template: "{{ low | count > 0 }}"
     - action: ${notify}

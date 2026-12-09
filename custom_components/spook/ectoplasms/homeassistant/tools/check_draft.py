@@ -52,7 +52,10 @@ class SpookTool(AbstractSpookTool):
         "Advice, what works but the docs write another way, is listed too "
         "and never makes a draft unclean. Clean means none of these found "
         "anything else. When a rule was found, next names the topic of "
-        "spook__best_practices that says how to write it."
+        "spook__best_practices that says how to write it. Templates not in "
+        "house style come under templates_to_format, each with its "
+        "formatted text, the way spook__format_template formats them; that "
+        "never makes a draft unclean."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

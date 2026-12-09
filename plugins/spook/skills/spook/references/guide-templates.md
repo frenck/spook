@@ -6,7 +6,7 @@ When not to write one, how to read a state safely, what unavailable does to a nu
 
 Documentation: https://www.home-assistant.io/docs/templating/introduction/ and https://www.home-assistant.io/docs/templating/states/ and https://www.home-assistant.io/docs/templating/errors/
 
-Spook's tools for this: `spook__get_states`, `spook__helper_candidates`, `spook__suggest_helper`, `spook__check_draft`.
+Spook's tools for this: `spook__format_template`, `spook__get_states`, `spook__helper_candidates`, `spook__suggest_helper`, `spook__check_draft`.
 
 See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Template entities](guide-template_entities.md).
 
@@ -65,6 +65,14 @@ See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Templ
   **Why:** With true, default replaces everything that counts as false: none, and 0, false and an empty text with it.
 
   Documentation: https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values
+
+- **Write:** Format every template you write or change with spook__format_template, and show and save what it gives back. Give it all the templates of the work in one call. Leave a template the person wrote as it is, unless they ask.
+
+  **Not:** Templates spaced by hand, each a little differently: {{states('sensor.x')|float(0)>20}}, or a long filter chain on one line.
+
+  **Why:** A template is read far more often than it is written, and one style reads the same everywhere: spaces around operators and filters, single quotes inside, a long one wrapped one condition or one filter per line. The formatter never changes what a template renders: it checks every result against Home Assistant's own parser, and leaves a template it is not sure of as it was.
+
+  Documentation: https://www.home-assistant.io/docs/templating/yaml/#multi-line-templates
 
 - **Write:** Quote a template that fits on one line with double quotes, and use single quotes inside it. Put a longer one in a > or | block, without quotes around it.
 

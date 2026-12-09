@@ -8,6 +8,7 @@ docs:
 tools:
   - spook__save_config
   - spook__check_draft
+  - spook__format_template
   - spook__diagnose_automation
 see_also:
   - idempotent
