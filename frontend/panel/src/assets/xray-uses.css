@@ -40,21 +40,24 @@
   border-radius: 5px;
 }
 
-/* How many places use a thing used by a lot, on its corner. */
+/*
+ * How many places use a thing used by a lot, on its corner. 12 pixels, like
+ * all text at rest: it sticks up 8, the gap between two rows of icons.
+ */
 .xray-uses-badge {
   position: absolute;
-  top: -7px;
-  right: -7px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3.5px;
+  top: -8px;
+  right: -8px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
   border-radius: 99px;
   background: var(--xray-fill);
   /* Ink on cyan in both themes: white on it is too faint for text this small. */
   color: var(--color-ink-950);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 15px;
+  line-height: 17px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
