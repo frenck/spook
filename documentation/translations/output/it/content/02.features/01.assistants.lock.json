@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "68d7811554a6310c",
-      "source": "20ecb35c4fbdcff5",
+      "hash": "000d4903e256b58b",
+      "source": "208d4f7f196c1550",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
@@ -61,6 +61,7 @@
         "action": "azione",
         "AI agent": "agente IA",
         "area": "area",
+        "attribute": "attributo",
         "automation": "automazione",
         "blueprint": "progetto",
         "condition": "condizione",
@@ -82,6 +83,7 @@
         "scene": "scena",
         "script": "script",
         "sidebar": "barra laterale",
+        "state": "stato",
         "template": "modello",
         "trigger": "attivazione",
         "tools": "strumenti",

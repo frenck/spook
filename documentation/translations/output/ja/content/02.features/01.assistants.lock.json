@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "24dbd7c5fb18dbd4",
-      "source": "20ecb35c4fbdcff5",
+      "hash": "9fe5257a1dcf3a30",
+      "source": "208d4f7f196c1550",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -61,6 +61,7 @@
         "action": "アクション",
         "AI agent": "AIエージェント",
         "area": "エリア",
+        "attribute": "属性",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "condition": "条件",
@@ -82,6 +83,7 @@
         "scene": "シーン",
         "script": "スクリプト",
         "sidebar": "サイドバー",
+        "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー",
         "tools": "ツール",

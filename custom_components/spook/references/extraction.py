@@ -20,6 +20,8 @@ from functools import partial
 import re
 from typing import TYPE_CHECKING, Any, Literal
 
+import probatio
+
 from homeassistant.components.automation import EVENT_AUTOMATION_TRIGGERED
 from homeassistant.components.script import EVENT_SCRIPT_STARTED
 from homeassistant.const import (
@@ -40,6 +42,7 @@ from homeassistant.util.hass_dict import HassKey
 from ..base.configuration_cache import per_configuration
 from ..const import LOGGER
 from ..templates.reading import (
+    TEMPLATE_ENTITY_DATA_KEYS,
     ComparedState,
     attribute_pairs_in_configuration,
     compared_states,
@@ -506,11 +509,16 @@ def without_disabled_steps(config: Any) -> Any:
 
     A step, trigger or condition carrying ``enabled: false`` is left out of
     the copy, whether it sits in a list or is written on its own. Nothing
-    under a payload key is touched: service data, variables and event data
-    are arbitrary, and a dict in there with an ``enabled`` key of its own is
-    not a step.
+    under a payload key is touched: service data, variables, event data and
+    the attributes of a template entity are arbitrary, and a dict in there
+    with an ``enabled`` key of its own is not a step.
     """
     return _without_disabled_steps(config)
+
+
+# Where nothing is a step: the payloads, and the attributes of a template
+# entity, which can have any name, `enabled` too.
+_NO_STEPS_KEYS = _PAYLOAD_KEYS | TEMPLATE_ENTITY_DATA_KEYS
 
 
 def _without_disabled_steps(config: Any, *, in_payload: bool = False) -> Any:
@@ -519,22 +527,35 @@ def _without_disabled_steps(config: Any, *, in_payload: bool = False) -> Any:
         return [
             _without_disabled_steps(item, in_payload=in_payload)
             for item in config
-            if in_payload
-            or not (isinstance(item, dict) and item.get(CONF_ENABLED) is False)
+            if in_payload or not is_switched_off(item)
         ]
     if isinstance(config, dict):
         # A single step can also be written without a list, as the value of
         # a key like `actions` or `then`. Parked like that, the key goes.
         return {
             key: _without_disabled_steps(
-                value, in_payload=in_payload or key in VALUE_KEYS
+                value,
+                in_payload=in_payload or key in VALUE_KEYS or key in _NO_STEPS_KEYS,
             )
             for key, value in config.items()
-            if in_payload
-            or key in _PAYLOAD_KEYS
-            or not (isinstance(value, dict) and value.get(CONF_ENABLED) is False)
+            if in_payload or key in _NO_STEPS_KEYS or not is_switched_off(value)
         }
     return config
+
+
+def is_switched_off(config: Any) -> bool:
+    """Return whether a step, trigger or condition is switched off with `enabled`.
+
+    Home Assistant takes there what `cv.boolean` takes: `false`, but also
+    text like `"false"` or `"off"`, and `0`. A template is not off: it
+    decides while running.
+    """
+    if not isinstance(config, dict) or CONF_ENABLED not in config:
+        return False
+    try:
+        return not cv.boolean(config[CONF_ENABLED])
+    except probatio.Invalid:
+        return False
 
 
 def _is_switched_by_a_template(step: Any) -> bool:
@@ -899,7 +920,9 @@ def without_never_rendered(config: Any) -> Any:
 
     Payloads are kept whole, whatever their keys are called: the data of an
     action can have a `description` too, like a calendar event. So are the
-    items a repeat goes over, which are rendered as a whole.
+    items a repeat goes over, which are rendered as a whole, and the
+    attributes of a template entity: each is named as its writer likes, an
+    attribute called `description` too, and rendered.
     """
     return _without_never_rendered(config)
 
@@ -909,7 +932,9 @@ def _without_never_rendered(config: Any) -> Any:
     if isinstance(config, dict):
         return {
             key: value
-            if key in _PAYLOAD_KEYS or key == "for_each"
+            if key in _PAYLOAD_KEYS
+            or key == "for_each"
+            or key in TEMPLATE_ENTITY_DATA_KEYS
             else _without_never_rendered(value)
             for key, value in config.items()
             if key not in _NEVER_RENDERED_KEYS

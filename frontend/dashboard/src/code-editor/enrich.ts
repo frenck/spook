@@ -2,9 +2,11 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * `states.light.kitchen.state` flagged, with a button that rewrites it to
- * `states('light.kitchen')`: see `states-hints.ts`. And a Format button on
- * the toolbar of an editor that holds a template: see `format-button.ts`.
+ * Three things. `states.light.kitchen.state` flagged, with a button that
+ * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
+ * Spook's template repairs would say about the text, asked of Home
+ * Assistant: see `template-checks.ts`. And a Format button on the toolbar
+ * of an editor that holds a template: see `format-button.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -20,6 +22,12 @@ import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { codeEditorOn, subscribeSpookUserData } from "@spook/shared/user-data";
 import { keepFormatButton } from "./format-button";
 import { findStatesHints, knownDomains } from "./states-hints";
+import {
+  askChecks,
+  checkContext,
+  checkMessages,
+  NOT_LOADED,
+} from "./template-checks";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
    Assistant's copy, and its types are not ours to import. */
@@ -49,6 +57,11 @@ export interface CodeEditorElement extends HTMLElement {
 export const SOURCE = "👻 Spook";
 
 const LINT_DELAY_IN_MS = 300;
+
+// While Spook reloads it answers nothing: the same text is asked again a
+// few times, a while apart. Typing asks anew anyway.
+const RELOAD_TRIES = 5;
+const RELOAD_WAIT_IN_MS = 2000;
 
 // The full key of a string, written out rather than taken from
 // `@spook/shared/localize`: the bundle has that one, and sharing it would
@@ -196,6 +209,11 @@ function installLinter(
   let oursDoc = view.state.doc;
   let sending = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // How often this text was asked again while Spook reloaded.
+  let reloadTries = 0;
+  // Which round of linting is the latest. Answers can come back in another
+  // order than they were asked: one of an older round is never used.
+  let round = 0;
 
   const send = () => {
     // A list about other text than the editor holds now waits for the next
@@ -215,6 +233,7 @@ function installLinter(
 
   const lint = async () => {
     timer = undefined;
+    const mine = round;
     if (!view.dom?.isConnected) {
       return;
     }
@@ -225,29 +244,60 @@ function installLinter(
     const hass = getHass();
     const yaml = editor.mode === "yaml";
     let next: Diagnostic[] = [];
+    let doc = view.state.doc;
+    let notLoaded = false;
     if (switchedOn && hass && (yaml || editor.mode === "jinja2")) {
       const localize = await loadStrings(hass);
-      // The switch can flip while the strings load.
+      doc = view.state.doc;
+      const text = doc.toString();
+      // The switch can flip while the strings load, and while Home
+      // Assistant answers.
       if (switchedOn) {
-        next = hintDiagnostics(view.state.doc.toString(), hass, yaml, localize);
+        const findings = await askChecks(
+          hass,
+          text,
+          yaml,
+          checkContext(editor),
+        );
+        notLoaded = findings === NOT_LOADED;
+        next = hintDiagnostics(text, hass, yaml, localize);
+        if (findings !== NOT_LOADED) {
+          next.push(...checkDiagnostics(findings, text.length, localize));
+        }
       }
+      // Typed on, or switched, while Home Assistant answered: the next
+      // round has it.
+      if (mine !== round || !switchedOn || view.state.doc !== doc) {
+        return;
+      }
+    }
+
+    // The hints go out now, the checks once Spook is back. A change of the
+    // text clears this timer, and starts counting again.
+    if (notLoaded && reloadTries < RELOAD_TRIES) {
+      reloadTries++;
+      timer = setTimeout(run, RELOAD_WAIT_IN_MS);
     }
 
     if (!next.length && !ours.length) {
       return;
     }
     ours = next;
-    oursDoc = view.state.doc;
+    oursDoc = doc;
     send();
+  };
+
+  const run = () => {
+    lint().catch(() => {
+      // The strings did not load: nothing to say then.
+    });
   };
 
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      lint().catch(() => {
-        // The strings did not load: nothing to say then.
-      });
-    }, LINT_DELAY_IN_MS);
+    round++;
+    reloadTries = 0;
+    timer = setTimeout(run, LINT_DELAY_IN_MS);
   };
 
   const listener = EditorView.updateListener.of((update: any) => {
@@ -369,6 +419,23 @@ export function hintDiagnostics(
             }),
         },
       ],
+    }),
+  );
+}
+
+/** What Spook's template repairs would say, as diagnostics. */
+export function checkDiagnostics(
+  findings: Parameters<typeof checkMessages>[0],
+  length: number,
+  localize: LocalizeFunc,
+): Diagnostic[] {
+  return checkMessages(findings, length, localize, stringKey).map(
+    ({ from, to, severity, message }) => ({
+      from,
+      to,
+      severity,
+      message,
+      source: SOURCE,
     }),
   );
 }

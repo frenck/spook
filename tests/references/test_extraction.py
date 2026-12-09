@@ -16,6 +16,7 @@ from custom_components.spook.references.extraction import (
     state_condition_entities,
     with_blueprint_switches_off,
     without_disabled_steps,
+    without_never_rendered,
 )
 from custom_components.spook.templates.reading import device_ids_in_configuration
 
@@ -405,6 +406,23 @@ def test_without_disabled_steps_leaves_trigger_variables_alone() -> None:
     assert without_disabled_steps(config) == config
 
 
+def test_without_disabled_steps_leaves_attributes_alone() -> None:
+    """Attributes of a template entity are data: one called `enabled` too."""
+    config = {
+        "sensor": [
+            {
+                "state": "{{ 1 }}",
+                "attributes": {
+                    "enabled": "off",
+                    "other": "{{ states('light.gone') }}",
+                },
+            }
+        ],
+    }
+
+    assert without_disabled_steps(config) == config
+
+
 def test_only_in_disabled_steps() -> None:
     """What only a parked step names, and nothing a running one names too."""
     config = [
@@ -461,6 +479,29 @@ def test_mentioned_only_in_disabled_steps_reads_running_steps_like_core() -> Non
     ]
 
     assert "scene.parked" not in mentioned_only_in_disabled_steps(config)
+
+
+def test_without_disabled_steps_takes_off_as_home_assistant_does() -> None:
+    """`enabled` is a boolean the way Home Assistant reads one: text and 0 too.
+
+    A template there decides while running, so its step stays.
+    """
+    config = {
+        "actions": [
+            {"action": "light.turn_on", "enabled": "false"},
+            {"action": "light.turn_on", "enabled": "Off"},
+            {"action": "light.turn_on", "enabled": 0},
+            {"action": "light.toggle", "enabled": "{{ is_state('x', 'on') }}"},
+            {"action": "light.turn_off", "enabled": "on"},
+        ],
+    }
+
+    assert without_disabled_steps(config) == {
+        "actions": [
+            {"action": "light.toggle", "enabled": "{{ is_state('x', 'on') }}"},
+            {"action": "light.turn_off", "enabled": "on"},
+        ],
+    }
 
 
 def test_without_disabled_steps_leaves_out_a_single_parked_step() -> None:
@@ -584,3 +625,27 @@ def test_numeric_threshold_entities_with_a_type_that_is_no_text() -> None:
 def test_state_condition_entities(config: dict[str, Any], expected: set[str]) -> None:
     """Test only an input helper a state condition compares with is read."""
     assert state_condition_entities(config) == expected
+
+
+def test_without_never_rendered_keeps_attributes_of_any_name() -> None:
+    """The attributes of a template entity are named freely, and all rendered.
+
+    One called `description` is an attribute like any other. The entity's
+    own description, and a step's alias, are still never rendered.
+    """
+    config = {
+        "description": "{{ states('light.one') }}",
+        "attributes": {
+            "description": "{{ states('light.two') }}",
+            "alias": "{{ states('light.three') }}",
+        },
+        "actions": [{"alias": "{{ states('light.four') }}", "action": "x.y"}],
+    }
+
+    assert without_never_rendered(config) == {
+        "attributes": {
+            "description": "{{ states('light.two') }}",
+            "alias": "{{ states('light.three') }}",
+        },
+        "actions": [{"action": "x.y"}],
+    }

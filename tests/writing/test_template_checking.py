@@ -1,0 +1,1310 @@
+"""Tests for what Spook says about the templates in Home Assistant's code editor.
+
+Each finding is held to the place it is marked: the text under it is what
+the person wrote, so a place found wrong shows up as the wrong text.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any
+
+import pytest
+import yaml
+
+from homeassistant.setup import async_setup_component
+
+from custom_components.spook.base import configuration_cache
+from custom_components.spook.templates import reading
+from custom_components.spook.templates.never_true import never_true_templates
+from custom_components.spook.templates.reading import (
+    TemplateReading,
+    read_template,
+    state_pairs_in_reading,
+)
+from custom_components.spook.writing import template_checking
+from custom_components.spook.writing.template_checking import (
+    Context,
+    Placed,
+    async_check_text,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import area_registry as ar
+
+
+async def _marked(
+    hass: HomeAssistant,
+    text: str,
+    mode: str = "jinja2",
+    context: Context | None = None,
+) -> list[tuple[str, str]]:
+    """Return each finding as its key and the text it marks."""
+    found = await async_check_text(hass, text, mode, context or Context())  # type: ignore[arg-type]
+    return [(placed.key, text[placed.start : placed.end]) for placed in found]
+
+
+async def _found(
+    hass: HomeAssistant, text: str, mode: str = "jinja2", context: Context | None = None
+) -> list[Placed]:
+    """Return what is found in a text."""
+    return await async_check_text(hass, text, mode, context or Context())  # type: ignore[arg-type]
+
+
+@pytest.fixture(autouse=True)
+def house(hass: HomeAssistant) -> None:
+    """Give the house a lamp, so not everything is unknown."""
+    hass.states.async_set("light.kitchen", "on", {"brightness": 255})
+    hass.services.async_register("light", "turn_on", lambda _call: None)
+
+
+async def test_marks_an_unknown_entity_where_it_is_written(hass: HomeAssistant) -> None:
+    """Test the entity ID is marked, without its quotes, and the known one not."""
+    text = "{{ states('light.gone') }} {{ states('light.kitchen') }}"
+
+    assert await _marked(hass, text) == [("unknown_entity", "light.gone")]
+
+
+async def test_marks_an_entity_spelled_out_as_names(hass: HomeAssistant) -> None:
+    """Test `states.light.gone` marks the domain and the object ID."""
+    text = "{{ states.light.gone.state }}"
+
+    assert await _marked(hass, text) == [("unknown_entity", "light.gone")]
+
+
+async def test_names_the_entity_as_placeholder(hass: HomeAssistant) -> None:
+    """Test the message gets the entity ID it is about."""
+    [placed] = await _found(hass, "{{ is_state('light.gone', 'on') }}")
+
+    assert placed.kind == "unknown_entity"
+    assert placed.severity == "warning"
+    assert placed.placeholders == {"entity_id": "light.gone"}
+    assert placed.as_dict()["from"] == placed.start
+
+
+async def test_marks_an_unknown_function_at_each_call(hass: HomeAssistant) -> None:
+    """Test a function Home Assistant does not have is marked where it is called."""
+    text = "{{ state('light.kitchen') }} {{ x.state('y') }}"
+
+    found = await _found(hass, text)
+
+    assert [(placed.key, text[placed.start : placed.end]) for placed in found] == [
+        ("unknown_function", "state")
+    ]
+    assert found[0].severity == "error"
+    assert found[0].placeholders == {"name": "state"}
+
+
+async def test_a_variable_the_page_gives_is_no_unknown_function(
+    hass: HomeAssistant,
+) -> None:
+    """Test a name the page hands the template is the page's, not a typo."""
+    context = Context(variables=frozenset({"helper"}))
+
+    assert not await _marked(hass, "{{ helper(1) }}", context=context)
+
+
+async def test_marks_a_state_used_as_a_number_with_its_operator(
+    hass: HomeAssistant,
+) -> None:
+    """Test the lookup, the operator and the number are marked together."""
+    text = "{{ states('light.kitchen') > 20 }}"
+
+    assert await _marked(hass, text) == [
+        ("state_used_as_number", "states('light.kitchen') > 20")
+    ]
+
+
+async def test_marks_a_state_compared_with_a_number(hass: HomeAssistant) -> None:
+    """Test a state held equal to a number is marked, with how it reads."""
+    text = "{{ 5 == states.light.kitchen.state }}"
+
+    [placed] = await _found(hass, text)
+
+    assert placed.key == "state_compared_with_number"
+    assert text[placed.start : placed.end] == "5 == states.light.kitchen.state"
+    assert placed.placeholders == {"comparison": "5 == states.light.kitchen.state"}
+
+
+async def test_more_than_one_lookup_goes_on_the_whole_template(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template with more than one lookup of a state is marked as a whole.
+
+    The reader does not say which lookup it found: a mark on one could be
+    the wrong one.
+    """
+    text = (
+        "{{ is_state('light.kitchen', 'on') }} {{ is_state('light.kitchen', 5) }}"
+        " {{ states('light.kitchen') == 'on' }} {{ states('light.kitchen') == 5 }}"
+    )
+
+    assert await _marked(hass, text) == [
+        ("state_compared_with_number", text),
+        ("state_compared_with_number", text),
+    ]
+
+
+async def test_one_lookup_is_marked_next_to_other_mentions(hass: HomeAssistant) -> None:
+    """Test the entity ID written elsewhere, not to look up its state, is no lookup."""
+    text = (
+        "{{ state_attr('light.kitchen', 'brightness') }}"
+        " {{ trigger.entity_id == 'light.kitchen' }}"
+        " {{ states('light.kitchen') == 5 }}"
+    )
+
+    assert await _marked(hass, text) == [
+        ("state_compared_with_number", "states('light.kitchen') == 5")
+    ]
+
+
+async def test_marks_a_state_in_a_list_of_numbers(hass: HomeAssistant) -> None:
+    """Test a list after `in` is marked along with the lookup."""
+    text = "{{ states('light.kitchen') in [1, 2] }}"
+
+    assert await _marked(hass, text) == [
+        ("state_compared_with_number", "states('light.kitchen') in [1, 2]")
+    ]
+
+
+async def test_marks_is_state_handed_a_number_whole(hass: HomeAssistant) -> None:
+    """Test `is_state` holds the state itself, so all of the call is marked."""
+    text = "{{ is_state('light.kitchen', 5) }}"
+
+    assert await _marked(hass, text) == [
+        ("state_compared_with_number", "is_state('light.kitchen', 5)")
+    ]
+
+
+async def test_marks_an_unknown_area(
+    hass: HomeAssistant, area_registry: ar.AreaRegistry
+) -> None:
+    """Test an area nothing has is marked, and one that is there not."""
+    area_registry.async_create("Attic")
+    text = "{{ area_entities('Attic') }} {{ area_entities('Cellar') }}"
+
+    assert await _marked(hass, text) == [("unknown_area", "Cellar")]
+
+
+async def test_marks_an_attribute_that_differs_in_case(hass: HomeAssistant) -> None:
+    """Test an attribute is marked where it is written, also spelled out as a name."""
+    text = (
+        "{{ state_attr('light.kitchen', 'Brightness') }}"
+        " {{ states.light.kitchen.attributes.Brightness }}"
+    )
+
+    found = await _found(hass, text)
+
+    assert [(placed.key, text[placed.start : placed.end]) for placed in found] == [
+        ("unknown_attribute_suggestion", "Brightness"),
+        ("unknown_attribute_suggestion", "Brightness"),
+    ]
+    assert found[1].start > found[0].end
+    assert found[0].placeholders == {
+        "entity_id": "light.kitchen",
+        "attribute": "Brightness",
+        "suggestion": "brightness",
+    }
+
+
+async def test_marks_unknown_floors_and_labels(hass: HomeAssistant) -> None:
+    """Test a floor and a label nothing has are marked."""
+    text = "{{ floor_areas('Moon') }} {{ label_entities('Shiny') }}"
+
+    assert await _marked(hass, text) == [
+        ("unknown_floor", "Moon"),
+        ("unknown_label", "Shiny"),
+    ]
+
+
+async def test_marks_an_unknown_device(hass: HomeAssistant) -> None:
+    """Test a device ID nothing has is marked."""
+    device_id = "0123456789abcdef0123456789abcdef"
+    text = f"{{{{ device_entities('{device_id}') }}}}"
+
+    assert await _marked(hass, text) == [("unknown_device", device_id)]
+
+
+async def test_marks_something_that_is_no_entity_id(hass: HomeAssistant) -> None:
+    """Test a lookup of something that can never be an entity ID is said apart."""
+    text = "{{ states('light.kitchen.brightness') }}"
+
+    assert await _marked(hass, text) == [("not_entity_id", "light.kitchen.brightness")]
+
+
+async def test_says_nothing_about_a_template_that_does_not_parse(
+    hass: HomeAssistant,
+) -> None:
+    """Test half a template is still being typed."""
+    assert not await _marked(hass, "{{ states('light.gone') ")
+
+
+async def test_marks_after_whitespace_in_front(hass: HomeAssistant) -> None:
+    """Test whitespace in front of a template does not shift its places."""
+    text = "\n  {{ states('light.gone') }}\n"
+
+    assert await _marked(hass, text) == [("unknown_entity", "light.gone")]
+    assert await _marked(
+        hass, "\n  {{ 'on' }}\n", context=Context(role="condition")
+    ) == [("never_true", "{{ 'on' }}")]
+
+
+async def test_never_true_only_where_it_has_to_pass(hass: HomeAssistant) -> None:
+    """Test a template that renders text never passes as a condition."""
+    text = "{{ 'on' }}"
+
+    assert not await _marked(hass, text)
+    assert await _marked(hass, text, context=Context(role="condition")) == [
+        ("never_true", text)
+    ]
+
+
+async def test_finds_templates_in_yaml(hass: HomeAssistant) -> None:
+    """Test each template in YAML is read, and its places found in the text."""
+    text = (
+        "triggers:\n"
+        "  - trigger: template\n"
+        "    value_template: \"{{ is_state('light.gone', 'on') }}\"\n"
+        "conditions:\n"
+        "  - condition: template\n"
+        "    value_template: >\n"
+        "      {{ states('light.kitchen')\n"
+        "         > 20 }}\n"
+        "actions:\n"
+        "  - action: light.turn_off\n"
+        "  - action: light.turn_on\n"
+        "    data:\n"
+        "      brightness: '{{ state(''light.kitchen'') }}'\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [
+        ("unknown_entity", "light.gone"),
+        ("state_used_as_number", "states('light.kitchen')\n         > 20"),
+        ("unknown_action", "light.turn_off"),
+        ("unknown_function", "state"),
+    ]
+
+
+async def test_never_true_in_yaml_by_the_keys_around_it(hass: HomeAssistant) -> None:
+    """Test the YAML says which template is a condition, and which is not."""
+    text = (
+        "conditions:\n"
+        "  - \"{{ 'yes' }}\"\n"
+        "  - condition: template\n"
+        "    enabled: false\n"
+        "    value_template: \"{{ 'no' }}\"\n"
+        "actions:\n"
+        "  - action: light.turn_on\n"
+        "    data:\n"
+        "      brightness: \"{{ 'on' }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [("never_true", "\"{{ 'yes' }}\"")]
+
+
+async def test_a_trigger_never_fires(hass: HomeAssistant) -> None:
+    """Test a template trigger that is always true is said to never fire."""
+    text = 'triggers:\n  - trigger: template\n    value_template: "{{ true }}"\n'
+
+    assert await _marked(hass, text, "yaml") == [("never_fires", '"{{ true }}"')]
+
+
+async def test_never_true_where_the_repair_says_it_has_to_pass(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template has to pass where the repair says, not by a key's name.
+
+    A variable called `condition` is a value. A shorthand `and` holds
+    conditions. Nothing in a disabled step runs, however deep. A `repeat`
+    told to go on `until` false is meant to.
+    """
+    text = (
+        "variables:\n"
+        "  condition: \"{{ 'on' }}\"\n"
+        "conditions:\n"
+        "  - and:\n"
+        "      - \"{{ 'and' }}\"\n"
+        "actions:\n"
+        "  - enabled: false\n"
+        "    if:\n"
+        "      - condition: template\n"
+        "        value_template: \"{{ 'off' }}\"\n"
+        "    then: []\n"
+        "  - repeat:\n"
+        '      until: "{{ false }}"\n'
+        "      sequence: []\n"
+        "  - repeat:\n"
+        "      until: \"{{ 'done' }}\"\n"
+        "      sequence: []\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [
+        ("never_true", "\"{{ 'and' }}\""),
+        ("never_true", "\"{{ 'done' }}\""),
+    ]
+
+
+async def test_never_true_in_a_part_of_an_automation(hass: HomeAssistant) -> None:
+    """Test a step, a list of steps or a condition on its own is read too."""
+    condition = "condition: template\nvalue_template: \"{{ 'on' }}\"\n"
+    steps = "- wait_template: \"{{ 'on' }}\"\n- \"{{ 'no' }}\"\n"
+
+    assert await _marked(hass, condition, "yaml") == [("never_true", "\"{{ 'on' }}\"")]
+    assert await _marked(hass, steps, "yaml") == [
+        ("never_true", "\"{{ 'on' }}\""),
+        ("never_true", "\"{{ 'no' }}\""),
+    ]
+
+
+async def test_an_action_in_a_payload_is_no_action(hass: HomeAssistant) -> None:
+    """Test `action` in what an event or an action is handed is a value, not run.
+
+    The templates in there are still checked.
+    """
+    text = (
+        "actions:\n"
+        "  - event: haunted\n"
+        "    event_data:\n"
+        "      action: example.missing\n"
+        "      note: \"{{ states('light.gone') }}\"\n"
+        "  - action: light.turn_on\n"
+        "    data:\n"
+        "      action: example.other\n"
+        "  - action: example.gone\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [
+        ("unknown_entity", "light.gone"),
+        ("unknown_action", "example.gone"),
+    ]
+
+
+async def test_a_variable_of_a_list_of_steps_shadows_a_lookup(
+    hass: HomeAssistant,
+) -> None:
+    """Test a list of steps gives its templates names too."""
+    text = (
+        "- variables:\n"
+        "    states:\n"
+        "      light:\n"
+        "        gone: 1\n"
+        "- action: light.turn_on\n"
+        "  data:\n"
+        '    brightness: "{{ states.light.gone }}"\n'
+    )
+
+    assert not await _marked(hass, text, "yaml")
+
+
+async def test_yaml_is_read_without_remembering(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test every round of typing is read once, not kept in the cache.
+
+    Each round is a new configuration nobody hands in again: remembered,
+    every keystroke kept a whole draft around.
+    """
+    remembering: list[bool] = []
+    original = template_checking.names_given_while_running
+
+    def _reading(config: Any) -> frozenset[str]:
+        # pylint: disable-next=protected-access
+        remembering.append(configuration_cache._REMEMBERING.get())  # noqa: SLF001
+        return original(config)
+
+    monkeypatch.setattr(template_checking, "names_given_while_running", _reading)
+
+    await _marked(hass, "a: \"{{ states('light.gone') }}\"\n", "yaml")
+
+    assert remembering == [False]
+
+
+def _template(text: str) -> template_checking._Template:
+    """Return a template on its own, read the way the checker reads it."""
+    [template] = template_checking.templates_in_jinja(text, Context())
+    template.reading = template.references = read_template(text)
+    return template
+
+
+def test_names_each_state_of_a_list_as_one_pair_at_a_time() -> None:
+    """Test the states named together are what each pair names on its own.
+
+    Lists, a negative one, a single state, two comparisons of the same
+    entity, and an entity named twice: every pair is where its state is.
+    """
+    template = _template(
+        "{{ states('light.kitchen') in ['on', 'haunted'] }}"
+        " {{ states('light.kitchen') not in ['off', 'spooky'] }}"
+        " {{ is_state('light.kitchen', 'on') }}"
+        " {{ states('light.hall') == 'haunted' }}"
+        " {{ states('light.hall') in ['on', 'haunted'] }}"
+    )
+
+    one_at_a_time: dict[Any, list[Any]] = {}
+    for pair in template.references.states:
+        for named in state_pairs_in_reading(TemplateReading(states=(pair,))):
+            one_at_a_time.setdefault(named, []).append((template, pair))
+
+    # pylint: disable-next=protected-access
+    assert template_checking._states_per_pair([template]) == one_at_a_time  # noqa: SLF001
+
+
+def test_names_a_long_list_of_states_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test the states of one comparison are named once, not once per state.
+
+    Each state of the list is a pair of its own, and every pair shares the
+    list: named per pair, a list of thousands was thousands of lists.
+    """
+    states = [f"state_{number}" for number in range(200)]
+    template = _template(f"{{{{ states('light.kitchen') in {states!r} }}}}")
+    gone_through: list[int] = []
+    original = reading.compared_states
+
+    def _counting(listed: Any, *, negative: bool = False) -> Any:
+        listed = list(listed)
+        gone_through.append(len(listed))
+        return original(listed, negative=negative)
+
+    monkeypatch.setattr(reading, "compared_states", _counting)
+
+    # pylint: disable-next=protected-access
+    where = template_checking._states_per_pair([template])  # noqa: SLF001
+
+    assert len(where) == len(states)
+    assert sum(gone_through) < 3 * len(states)
+
+
+async def test_a_yaml_variable_shadows_a_lookup(hass: HomeAssistant) -> None:
+    """Test a variable the draft sets is the draft's: the draft is judged."""
+    text = (
+        "variables:\n"
+        "  state: 1\n"
+        "actions:\n"
+        "  - action: light.turn_on\n"
+        "    data:\n"
+        "      brightness: \"{{ state('x') }}\"\n"
+    )
+
+    assert not await _marked(hass, text, "yaml")
+
+
+async def test_a_place_not_found_back_goes_on_the_whole_template(
+    hass: HomeAssistant,
+) -> None:
+    """Test an escape YAML reads is never marked at a wrong spot."""
+    text = "content: \"{{ states('light.\\x67one') }}\"\n"
+
+    assert await _marked(hass, text, "yaml") == [
+        ("unknown_entity", text.strip().removeprefix("content: "))
+    ]
+
+
+async def test_finds_places_in_block_and_quoted_yaml(hass: HomeAssistant) -> None:
+    """Test a literal block and a doubled quote are found back exactly."""
+    text = (
+        "a: |\n"
+        "  {{ states('light.gone') }}\n"
+        "  {{ states('light.away') }}\n"
+        "b: '{{ states(''light.lost'') }}'\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [
+        ("unknown_entity", "light.gone"),
+        ("unknown_entity", "light.away"),
+        ("unknown_entity", "light.lost"),
+    ]
+
+
+async def test_checks_yaml_above_where_it_does_not_read(hass: HomeAssistant) -> None:
+    """Test what is above a YAML error is checked, next to Home Assistant's error."""
+    text = "a: \"{{ states('light.gone') }}\"\nb: [\n  c: '{{ states('light.away') }}'"
+
+    assert await _marked(hass, text, "yaml") == [("unknown_entity", "light.gone")]
+
+
+async def test_says_nothing_about_yaml_that_does_not_read(hass: HomeAssistant) -> None:
+    """Test YAML broken from the first line on is Home Assistant's to point out."""
+    assert not await _marked(hass, "a: [\n  b: '{{ states('light.gone') }}'", "yaml")
+
+
+async def test_on_a_dashboard_only_what_is_looked_up(hass: HomeAssistant) -> None:
+    """Test a dashboard counts only what is sure to be looked up, like its repairs."""
+    text = (
+        "type: markdown\n"
+        "content: >\n"
+        "  {{ 'light.gone' }} {{ states('light.away') }} {{ user }}\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="dashboard")) == [
+        ("unknown_entity", "light.away")
+    ]
+
+
+async def test_an_escape_does_not_shift_what_comes_after(hass: HomeAssistant) -> None:
+    """Test a character escaped by its number is not looked for further on."""
+    text = "a: \"{{ \\x73tates('light.gone') }} {{ states('light.gone') }}\"\n"
+
+    found = await _found(hass, text, "yaml")
+
+    assert [text[placed.start : placed.end] for placed in found] == [
+        "light.gone",
+        "light.gone",
+    ]
+    assert found[0].start < text.index("}}") < found[1].start
+
+
+async def test_says_nothing_about_yaml_whose_aliases_go_on_and_on(
+    hass: HomeAssistant,
+) -> None:
+    """Test aliases of aliases are not gone through, nor YAML that holds itself.
+
+    A few lines that are a billion values, each a template, once every
+    alias is written out.
+    """
+    # Each level is ten of the one before it.
+    levels = ["a: &l0 [\"{{ states('light.gone') }}\", x]"]
+    levels.extend(
+        f"l{level}: &l{level} [{', '.join([f'*l{level - 1}'] * 10)}]"
+        for level in range(1, 10)
+    )
+    text = "\n".join(levels) + "\n"
+
+    assert not await _marked(hass, text, "yaml")
+    assert not await _marked(
+        hass, "a: &a [\"{{ states('light.gone') }}\", *a]\n", "yaml"
+    )
+
+
+async def test_a_templated_key_of_data_is_checked(hass: HomeAssistant) -> None:
+    """Test Home Assistant renders the keys of data, but not variable names."""
+    text = (
+        "variables:\n"
+        "  \"{{ state('light.kitchen') }}\": 1\n"
+        "actions:\n"
+        "  - event: haunted\n"
+        "    event_data:\n"
+        "      \"{{ states('light.gone') }}\": 1\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [("unknown_entity", "light.gone")]
+
+
+async def test_what_is_never_rendered_is_not_checked(hass: HomeAssistant) -> None:
+    """Test an alias, description or field says nothing; a description in data does."""
+    text = (
+        "alias: \"{{ states('light.one') }}\"\n"
+        "description: \"Uses {{ states('light.two') }}\"\n"
+        "fields:\n"
+        "  who:\n"
+        "    description: \"{{ states('light.three') }}\"\n"
+        "sequence:\n"
+        "  - alias: \"{{ states('light.four') }}\"\n"
+        "    action: light.turn_on\n"
+        "    data:\n"
+        "      description: \"{{ states('light.gone') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [("unknown_entity", "light.gone")]
+
+
+async def test_an_entity_written_out_where_it_is_one(hass: HomeAssistant) -> None:
+    """Test what is written out under `entity_id` is an entity; in a message not."""
+    text = (
+        "actions:\n"
+        "  - action: light.turn_on\n"
+        "    target:\n"
+        "      entity_id: \"{{ 'light.gone' }}\"\n"
+        "    data:\n"
+        "      message: \"{{ 'light.away' }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [("unknown_entity", "light.gone")]
+
+
+async def test_a_lookup_written_twice_goes_on_the_whole_template(
+    hass: HomeAssistant,
+) -> None:
+    """Test a spelled out lookup is not put on one the template never gets to."""
+    text = "{% if false %}{{ states.light.gone }}{% endif %}{{ states.light.gone }}"
+
+    assert await _marked(hass, text) == [("unknown_entity", text)]
+
+
+async def test_marks_the_attribute_in_the_case_it_is_written(
+    hass: HomeAssistant,
+) -> None:
+    """Test the attribute spelled out is matched as written, not the right one.
+
+    On the whole template, as it looks up a state twice.
+    """
+    text = (
+        "{{ states.light.kitchen.attributes.brightness }}"
+        " {{ states.light.kitchen.attributes.Brightness }}"
+    )
+
+    found = await _found(hass, text)
+
+    assert [(placed.key, placed.start) for placed in found] == [
+        ("unknown_attribute_suggestion", 0)
+    ]
+
+
+async def test_a_call_written_twice_goes_on_the_whole_template(
+    hass: HomeAssistant,
+) -> None:
+    """Test an unknown function is not put on a call the template never gets to."""
+    text = "{% if false %}{{ state('x') }}{% endif %}{{ state('y') }}"
+
+    assert await _marked(hass, text) == [("unknown_function", text)]
+
+
+async def test_a_step_switched_off_as_text_is_not_judged(hass: HomeAssistant) -> None:
+    """Test `enabled: "false"` switches a step off, like Home Assistant reads it."""
+    text = (
+        "- wait_template: \"{{ 'on' }}\"\n"
+        '  enabled: "false"\n'
+        "- wait_template: \"{{ 'no' }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [("never_true", "\"{{ 'no' }}\"")]
+
+
+async def test_a_group_of_triggers_on_its_own(hass: HomeAssistant) -> None:
+    """Test a group in a list of triggers is read as triggers."""
+    text = '- triggers:\n    - trigger: template\n      value_template: "{{ true }}"\n'
+
+    assert await _marked(hass, text, "yaml") == [("never_fires", '"{{ true }}"')]
+
+
+async def test_an_action_in_data_aliased_as_a_step(hass: HomeAssistant) -> None:
+    """Test YAML that is data in one place and a step in another is an action there."""
+    text = (
+        "actions:\n"
+        "  - event: haunted\n"
+        "    event_data: &step\n"
+        "      action: example.gone\n"
+        "  - *step\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [("unknown_action", "example.gone")]
+
+
+async def test_a_template_in_two_places_is_judged_in_both(hass: HomeAssistant) -> None:
+    """Test an anchor that is a trigger and a condition gets what each says."""
+    text = (
+        "triggers:\n"
+        "  - trigger: template\n"
+        '    value_template: &always "{{ true }}"\n'
+        "conditions:\n"
+        "  - condition: template\n"
+        "    value_template: *always\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [("never_fires", '"{{ true }}"')]
+
+
+async def test_many_comparisons_are_not_read_again(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test many lookups go on the whole template, without reading each again."""
+    comparisons = 300
+    text = " ".join(
+        f"{{{{ states('light.kitchen') == {number} }}}}"
+        for number in range(comparisons)
+    )
+    reads: list[str] = []
+    original = template_checking.read_template
+
+    def _counting(template: str, shadowed: frozenset[str] = frozenset()) -> Any:
+        reads.append(template)
+        return original(template, shadowed)
+
+    monkeypatch.setattr(template_checking, "read_template", _counting)
+
+    found = await _marked(hass, text)
+
+    assert found == [("state_compared_with_number", text)] * comparisons
+    assert len(reads) == 1
+
+
+async def test_a_number_made_text_by_a_filter_is_not_marked(
+    hass: HomeAssistant,
+) -> None:
+    """Test `== 5 | string` holds the state to text: that comparison is not marked."""
+    text = "{{ states('light.kitchen') == 5 | string }}"
+
+    assert await _marked(hass, text) == []
+
+
+async def test_finds_places_after_an_anchor(hass: HomeAssistant) -> None:
+    """Test an anchor or a tag in front of a value is not part of it."""
+    text = (
+        "a: &anchored \"{{ states('light.gone') }}\"\n"
+        "b: !!str '{{ states(''light.away'') }}'\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [
+        ("unknown_entity", "light.gone"),
+        ("unknown_entity", "light.away"),
+    ]
+
+
+async def test_places_many_lookups_without_going_through_all_of_it_again(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test each lookup is found by an index, not by going through every token.
+
+    Gone through once per lookup, a large draft took a while for each of
+    its findings, all of it on Home Assistant's event loop.
+    """
+    lookups = 200
+    text = " ".join(
+        f"{{{{ states.light.gone_{number}.state }}}}"
+        f" {{{{ states('sensor.gone_{number}') > 1 }}}}"
+        for number in range(lookups)
+    )
+    looked_at: list[int] = []
+    value = template_checking._value  # noqa: SLF001  # pylint: disable=protected-access
+
+    def _counting_value(*args: Any) -> Any:
+        looked_at.append(1)
+        return value(*args)
+
+    monkeypatch.setattr(template_checking, "_value", _counting_value)
+
+    # And how many lookups each finding goes through to place itself.
+    gone_through: list[int] = []
+    index = template_checking._index  # noqa: SLF001  # pylint: disable=protected-access
+
+    class _CountingNames(dict[str, list[int]]):
+        def get(self, *args: Any) -> Any:
+            found = super().get(*args)
+            gone_through.append(len(found or ()))
+            return found
+
+    def _counting_index(template: Any) -> Any:
+        built = index(template)
+        if not isinstance(built.names, _CountingNames):
+            built = replace(built, names=_CountingNames(built.names))
+            template.index = built
+        return built
+
+    monkeypatch.setattr(template_checking, "_index", _counting_index)
+
+    found = await _marked(hass, text)
+
+    assert len(found) == 3 * lookups
+    assert len(looked_at) < 30 * lookups
+    assert sum(gone_through) < 30 * lookups
+
+
+async def test_what_has_to_pass_without_jinja_is_judged_like_the_repair(
+    hass: HomeAssistant,
+) -> None:
+    """Test text without Jinja that has to pass is judged, like the repair does.
+
+    Home Assistant takes `on` as it is, and a condition only passes on
+    `true`. Text anywhere else is only text.
+    """
+    text = (
+        "triggers: []\n"
+        "conditions:\n"
+        "  - condition: template\n"
+        '    value_template: "on"\n'
+        "actions:\n"
+        '  - wait_template: "on"\n'
+        "  - action: light.turn_on\n"
+        "    data:\n"
+        '      effect: "on"\n'
+    )
+    config = yaml.safe_load(text)
+
+    assert never_true_templates(hass, "automation", config) == {"on"}
+    assert await _marked(hass, text, "yaml") == [
+        ("never_true", '"on"'),
+        ("never_true", '"on"'),
+    ]
+
+
+async def test_on_a_dashboard_only_the_content_of_markdown(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard renders the content of a markdown card, nothing else.
+
+    Its title, or a template on another card, is text the frontend shows as
+    it is, like the dashboard repairs read it.
+    """
+    text = (
+        "cards:\n"
+        "  - type: markdown\n"
+        "    title: \"{{ state('light.kitchen') }}\"\n"
+        "    content: \"{{ states('light.gone') }}\"\n"
+        "  - type: entities\n"
+        "    title: \"{{ states('light.away') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="dashboard")) == [
+        ("unknown_entity", "light.gone")
+    ]
+
+
+async def test_a_comparison_written_twice_goes_on_the_whole_template(
+    hass: HomeAssistant,
+) -> None:
+    """Test a state used as a number is not put on one the template never gets to."""
+    text = (
+        "{% if false %}{{ states('light.kitchen') == 5 }}{% endif %}"
+        "{{ states('light.kitchen') == 5 }}"
+    )
+
+    assert await _marked(hass, text) == [("state_compared_with_number", text)]
+
+
+_CALLED = "states('light.kitchen') == 5"
+_MEMBER = "states.light.kitchen.state == 5"
+
+
+@pytest.mark.parametrize(
+    ("plain", "written"),
+    [
+        (_CALLED, "states(entity_id='light.kitchen') == 5"),
+        (_CALLED, "states('light.kitchen', rounded=True) == 5"),
+        (_CALLED, "states(('light.kitchen')) == 5"),
+        (_CALLED, "(states('light.kitchen')) == 5"),
+        ("5 == states('light.kitchen')", "5 == (states('light.kitchen'))"),
+        ("states['light.kitchen'].state == 5", "states['light.kitchen']['state'] == 5"),
+        ("'light.kitchen' | states == 5", "('light.kitchen') | states == 5"),
+        (
+            "'light.kitchen' | states == 5",
+            "'light.kitchen' | states(rounded=True) == 5",
+        ),
+        (_MEMBER, "states['light'].kitchen.state == 5"),
+        (_MEMBER, "states.light['kitchen'].state == 5"),
+        (_MEMBER, "states.light.kitchen['state'] == 5"),
+        (
+            "is_state('light.kitchen', 5)",
+            "is_state(entity_id='light.kitchen', state=5)",
+        ),
+        ("'light.kitchen' is is_state(5)", "('light.kitchen') is is_state(5)"),
+        (_CALLED, "states('light.' 'kitchen') == 5"),
+        (_CALLED, "states('light.kitchen') is eq 5"),
+        (_CALLED, "(states)('light.kitchen') == 5"),
+    ],
+)
+async def test_a_comparison_written_another_way_goes_on_the_whole_template(
+    hass: HomeAssistant, plain: str, written: str
+) -> None:
+    """Test a lookup written another way is not passed over for the plain one.
+
+    The reader finds the state of each of them the same. Only the plain
+    one is where the template never gets, so the whole template is marked.
+    """
+    text = f"{{% if false %}}{{{{ {plain} }}}}{{% endif %}}{{{{ {written} }}}}"
+
+    assert await _marked(hass, text) == [("state_compared_with_number", text)]
+
+
+async def test_an_entity_written_with_brackets_goes_on_the_whole_template(
+    hass: HomeAssistant,
+) -> None:
+    """Test the names are not marked where the template never gets."""
+    text = "{% if false %}{{ states.light.gone }}{% endif %}{{ states['light'].gone }}"
+
+    assert await _marked(hass, text) == [("unknown_entity", text)]
+
+
+async def test_a_call_in_brackets_goes_on_the_whole_template(
+    hass: HomeAssistant,
+) -> None:
+    """Test an unknown function called in brackets is not passed over."""
+    text = "{% if false %}{{ state('x') }}{% endif %}{{ (state)('y') }}"
+
+    assert await _marked(hass, text) == [("unknown_function", text)]
+
+
+async def test_an_attribute_called_enabled_switches_nothing_off(
+    hass: HomeAssistant,
+) -> None:
+    """Test attributes of a template entity are data, not a step to switch off."""
+    text = (
+        "sensor:\n"
+        '  - state: "{{ 1 }}"\n'
+        "    attributes:\n"
+        '      enabled: "off"\n'
+        "      other: \"{{ states('light.gone') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="template")) == [
+        ("unknown_entity", "light.gone")
+    ]
+
+
+async def test_an_attribute_called_action_runs_nothing(hass: HomeAssistant) -> None:
+    """Test an attribute of a template entity is no action, whatever it is called."""
+    text = (
+        "sensor:\n"
+        '  - state: "{{ 1 }}"\n'
+        "    attributes:\n"
+        "      action: light.missing\n"
+        "    action: light.vanished\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="template")) == [
+        ("unknown_action", "light.vanished")
+    ]
+
+
+@pytest.mark.parametrize("depth", [101, 5000])
+async def test_yaml_nested_too_deep_is_not_read(
+    hass: HomeAssistant, depth: int
+) -> None:
+    """Test YAML nested deeper than anything goes through answers nothing.
+
+    Not an error: PyYAML composes it by calling itself, past Python's stack.
+    """
+    text = "[" * depth + "'{{ states(\"light.gone\") }}'" + "]" * depth
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+async def test_yaml_nested_a_little_is_read(hass: HomeAssistant) -> None:
+    """Test nesting under the bound is read as ever."""
+    text = "[" * 50 + "'{{ states(\"light.gone\") }}'" + "]" * 50
+
+    assert await _marked(hass, text, "yaml") == [("unknown_entity", "light.gone")]
+
+
+@pytest.mark.parametrize(
+    ("written", "key"),
+    [
+        ("false", "never_true"),
+        ("0", "never_true"),
+        ("0.0", "never_true"),
+        ("off", "never_true"),
+    ],
+)
+async def test_a_condition_that_is_no_text_is_marked(
+    hass: HomeAssistant, written: str, key: str
+) -> None:
+    """Test `value_template: false` is the template `False`, like the repair reads it."""
+    text = f"- condition: template\n  value_template: {written}\n"
+
+    assert await _marked(hass, text, "yaml") == [(key, written)]
+
+
+async def test_a_trigger_that_is_no_text_is_marked(hass: HomeAssistant) -> None:
+    """Test a trigger always `false` never fires, written without quotes too."""
+    text = "- trigger: template\n  value_template: false\n"
+
+    assert await _marked(hass, text, "yaml") == [("never_fires", "false")]
+
+
+async def test_a_boolean_elsewhere_stays_a_boolean(hass: HomeAssistant) -> None:
+    """Test only a template that has to pass is read as text.
+
+    In data it is somebody's value, and `enabled: false` still switches the
+    step off.
+    """
+    text = (
+        "- wait_template: false\n"
+        "  enabled: false\n"
+        "- action: light.turn_on\n"
+        "  data:\n"
+        "    value_template: false\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+async def test_a_template_compared_as_text_is_marked(hass: HomeAssistant) -> None:
+    """Test a template Home Assistant compares as text is marked, like the repair."""
+    text = (
+        "triggers:\n"
+        "  - trigger: state\n"
+        "    entity_id: light.kitchen\n"
+        "    to: \"{{ 'on' }}\"\n"
+        "conditions:\n"
+        "  - condition: state\n"
+        "    entity_id: light.kitchen\n"
+        "    state:\n"
+        '      - "on"\n'
+        "      - \"{{ 'off' }}\"\n"
+        "actions: []\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [
+        ("never_rendered", "\"{{ 'on' }}\""),
+        ("never_rendered", "\"{{ 'off' }}\""),
+    ]
+
+
+async def test_a_condition_on_its_own_switched_off_is_not_judged(
+    hass: HomeAssistant,
+) -> None:
+    """Test `condition: and` switched off, written on its own, is left alone."""
+    text = "condition: and\nenabled: false\nconditions:\n  - \"{{ 'on' }}\"\n"
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+async def test_yaml_nested_too_deep_through_aliases_is_not_read(
+    hass: HomeAssistant,
+) -> None:
+    """Test aliases that each hold the one before are as deep as written out."""
+    lines = ["a0: &a0 [\"{{ states('light.gone') }}\"]"]
+    lines += [f"a{level}: &a{level} [*a{level - 1}]" for level in range(1, 150)]
+    text = "\n".join(lines) + "\n"
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "!<tag:spook.boo,2026:as-text:ghost> boo",
+        "!<tag:spook.boo,2026:as-text:tag:yaml.org,2002:int> boo",
+        "!!int boo",
+        "!!bool boo",
+        "!!float boo",
+    ],
+)
+async def test_a_value_its_tag_cannot_be_reads_nothing(
+    hass: HomeAssistant, value: str
+) -> None:
+    """Test a tag that does not fit its value answers nothing, without an error."""
+    text = f"- action: light.turn_on\n  data:\n    a: {value}\n"
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+async def test_an_alias_used_as_a_template_stays_what_it_is_in_data(
+    hass: HomeAssistant,
+) -> None:
+    """Test a boolean read as text where it has to pass stays a boolean elsewhere."""
+    text = (
+        "- action: light.turn_on\n"
+        "  data:\n"
+        "    flag: &off false\n"
+        "- wait_template: *off\n"
+    )
+
+    found, config = template_checking.read_yaml(text)
+
+    assert config[0]["data"]["flag"] is False
+    assert found.roles_config[1]["wait_template"] == "False"
+    assert await _marked(hass, text, "yaml") == [("never_true", "false")]
+
+
+@pytest.mark.parametrize(
+    ("written", "marked"),
+    [
+        ("yes", []),
+        ("on", []),
+        ("true", []),
+        ('"yes"', [("never_true", '"yes"')]),
+        ("no", [("never_true", "no")]),
+    ],
+)
+async def test_a_condition_is_judged_as_home_assistant_reads_it(
+    hass: HomeAssistant, written: str, marked: list[tuple[str, str]]
+) -> None:
+    """Test `yes` is the boolean true YAML reads, and `"yes"` is text."""
+    text = f"- condition: template\n  value_template: {written}\n"
+
+    assert await _marked(hass, text, "yaml") == marked
+
+
+async def test_a_template_compared_as_text_is_marked_once(hass: HomeAssistant) -> None:
+    """Test an alias used again and again is marked once, where it is written."""
+    text = (
+        "- trigger: state\n"
+        "  entity_id: light.kitchen\n"
+        "  to: &haunted \"{{ 'on' }}\"\n"
+        "  from: *haunted\n"
+        "  not_to: [*haunted, *haunted]\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [("never_rendered", "\"{{ 'on' }}\"")]
+
+
+async def test_an_action_in_service_template_is_checked(hass: HomeAssistant) -> None:
+    """Test the old `service_template` with a plain action runs it, like `action`."""
+    text = "- service_template: light.missing\n"
+
+    assert await _marked(hass, text, "yaml") == [("unknown_action", "light.missing")]
+
+
+async def test_a_step_switched_off_is_not_judged_at_all(hass: HomeAssistant) -> None:
+    """Test nothing in a step that is switched off is judged, like the repairs."""
+    text = (
+        "- action: example.missing\n"
+        "  enabled: false\n"
+        "  data:\n"
+        "    message: \"{{ state('x') }} {{ states('light.gone') }}\"\n"
+        "- if: []\n"
+        "  enabled: false\n"
+        "  then:\n"
+        "    - action: example.gone\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == []
+    assert (
+        await _marked(hass, "action: example.missing\nenabled: false\n", "yaml") == []
+    )
+
+
+async def test_a_card_does_not_hand_its_variables_to_markdown(
+    hass: HomeAssistant,
+) -> None:
+    """Test a card's own `variables` do not hide what a markdown card looks up."""
+    text = (
+        "cards:\n"
+        "  - type: custom:button-card\n"
+        "    variables:\n"
+        "      states: haunted\n"
+        "  - type: markdown\n"
+        "    content: \"{{ states('light.gone') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="dashboard")) == [
+        ("unknown_entity", "light.gone")
+    ]
+
+
+async def test_an_entity_a_variable_gives_is_checked(hass: HomeAssistant) -> None:
+    """Test a name a plain variable gives is followed, like the repair does.
+
+    Marked as a whole: the entity is written where the variable is.
+    """
+    text = (
+        "variables:\n"
+        "  lamp: light.gone\n"
+        "  other: light.kitchen\n"
+        "actions:\n"
+        "  - wait_template: \"{{ is_state(lamp, 'on') and is_state(other, 'on') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == [
+        ("unknown_entity", "\"{{ is_state(lamp, 'on') and is_state(other, 'on') }}\"")
+    ]
+
+
+async def test_a_step_that_merges_enabled_false_is_not_judged(
+    hass: HomeAssistant,
+) -> None:
+    """Test a step switched off by what it merges in with `<<` is left alone."""
+    text = (
+        "parked: &parked\n"
+        "  enabled: false\n"
+        "actions:\n"
+        "  - <<: *parked\n"
+        "    action: example.missing\n"
+        "    data:\n"
+        "      message: \"{{ states('light.gone') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+async def test_a_merged_action_its_step_gives_again_is_not_judged(
+    hass: HomeAssistant,
+) -> None:
+    """Test an action merged in with `<<` and given again is the one given."""
+    text = (
+        "variables:\n"
+        "  base: &base\n"
+        "    action: example.missing\n"
+        "actions:\n"
+        "  - <<: *base\n"
+        "    action: light.turn_on\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+async def test_a_variable_a_step_switched_off_sets_is_not_given(
+    hass: HomeAssistant,
+) -> None:
+    """Test a variable set by a step that is switched off is never set."""
+    text = (
+        "variables:\n"
+        "  lamp: light.kitchen\n"
+        "actions:\n"
+        "  - variables:\n"
+        "      lamp: light.gone\n"
+        "    enabled: false\n"
+        "  - wait_template: \"{{ is_state(lamp, 'on') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == []
+
+
+async def test_an_area_a_variable_gives_is_checked(
+    hass: HomeAssistant, area_registry: ar.AreaRegistry
+) -> None:
+    """Test an area handed through a variable is checked, like the repair does."""
+    area_registry.async_create("Attic")
+    text = (
+        "variables:\n"
+        "  room: Cellar\n"
+        "  other: Attic\n"
+        "actions:\n"
+        '  - wait_template: "{{ area_entities(room) and area_entities(other) }}"\n'
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == [
+        ("unknown_area", '"{{ area_entities(room) and area_entities(other) }}"')
+    ]
+
+
+async def test_an_attribute_of_a_variable_is_checked(hass: HomeAssistant) -> None:
+    """Test an attribute of an entity a variable gives is checked, like the repair."""
+    text = (
+        "variables:\n"
+        "  lamp: light.kitchen\n"
+        "actions:\n"
+        "  - wait_template: \"{{ state_attr(lamp, 'Brightness') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == [
+        ("unknown_attribute_suggestion", "Brightness")
+    ]
+
+
+@pytest.mark.parametrize(
+    "lookup", ["is_state('input_boolean.ghost', 'On')", "is_state(lamp, 'On')"]
+)
+async def test_a_state_of_a_variable_is_checked(
+    hass: HomeAssistant, lookup: str
+) -> None:
+    """Test a state of an entity a variable gives is checked, like the repair."""
+    assert await async_setup_component(
+        hass, "input_boolean", {"input_boolean": {"ghost": {}}}
+    )
+    text = (
+        "variables:\n"
+        "  lamp: input_boolean.ghost\n"
+        "actions:\n"
+        f'  - wait_template: "{{{{ {lookup} }}}}"\n'
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == [
+        ("unknown_state_suggestion", "On")
+    ]
+
+
+async def test_an_attribute_called_description_is_checked(hass: HomeAssistant) -> None:
+    """Test an attribute of a template entity is rendered, whatever it is called."""
+    text = (
+        "sensor:\n"
+        "  - name: Haunted\n"
+        "    description: \"{{ states('light.away') }}\"\n"
+        '    state: "{{ 1 }}"\n'
+        "    attributes:\n"
+        "      description: \"{{ states('light.gone') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="template")) == [
+        ("unknown_entity", "light.gone")
+    ]

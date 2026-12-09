@@ -6,7 +6,7 @@ When not to write one, how to read a state safely, what unavailable does to a nu
 
 Documentation: https://www.home-assistant.io/docs/templating/introduction/ and https://www.home-assistant.io/docs/templating/states/ and https://www.home-assistant.io/docs/templating/errors/
 
-Spook's tools for this: `spook__format_template`, `spook__get_states`, `spook__helper_candidates`, `spook__suggest_helper`, `spook__check_draft`.
+Spook's tools for this: `spook__format_template`, `spook__check_template`, `spook__get_states`, `spook__helper_candidates`, `spook__suggest_helper`, `spook__check_draft`.
 
 See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Template entities](guide-template_entities.md).
 

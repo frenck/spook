@@ -8332,6 +8332,27 @@
       },
       "format": {
         "label": "Format the template, 👻 Spook"
+      },
+      "check": {
+        "unknown_entity": "{entity_id} does not exist.",
+        "unknown_entity_renamed": "{entity_id} does not exist. Did you mean {did_you_mean}?",
+        "unknown_entity_deleted": "{entity_id} does not exist anymore. It came from {was_provided_by}, and was deleted on {deleted_on}.",
+        "not_entity_id": "{value} is no entity ID, so this finds nothing.",
+        "unknown_area": "No area has {value} as its ID, name or alias.",
+        "unknown_floor": "No floor has {value} as its ID, name or alias.",
+        "unknown_label": "No label has {value} as its ID or name.",
+        "unknown_device": "No device has the ID {value}.",
+        "unknown_attribute": "{entity_id} never has the attribute {attribute}.",
+        "unknown_attribute_suggestion": "{entity_id} never has the attribute {attribute}. Did you mean {suggestion}?",
+        "unknown_state": "{entity_id} is never {state}.",
+        "unknown_state_suggestion": "{entity_id} is never {state}. Did you mean {suggestion}?",
+        "unknown_action": "Home Assistant has no action {action}.",
+        "unknown_function": "Home Assistant has no function {name}. This fails every time it gets here.",
+        "state_used_as_number": "A state is text, so {comparison} fails every time. Make it a number first, like with float(0).",
+        "state_compared_with_number": "A state is text, never a number, so {comparison} never holds the way it reads. Compare it with text, or make it a number first.",
+        "never_true": "This can never pass: it never renders true.",
+        "never_fires": "This never fires: it never changes from false to true.",
+        "never_rendered": "Home Assistant never renders a template here: it compares this text itself with the state, and no state is ever this text. Use a template trigger or condition instead."
       }
     },
     "icon_picker": {
