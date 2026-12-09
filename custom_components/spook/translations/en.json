@@ -8708,7 +8708,12 @@
         "label": "The picture of your home. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
         "zoom_in": "Zoom in",
         "zoom_out": "Zoom out",
-        "fit": "Fit your home on the screen"
+        "fit": "Fit your home on the screen",
+        "show_whole": "Show the whole picture, also when the text gets small",
+        "back_to_readable": "Back to a size you can read",
+        "back_to_start": "Back to where the picture opened",
+        "shown_whole": "The whole picture is shown. The text is smaller.",
+        "shown_readable": "Back to a size you can read."
       },
       "legend": {
         "label": "What the squares mean",

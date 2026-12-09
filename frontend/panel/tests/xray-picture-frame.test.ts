@@ -11,7 +11,9 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const framed = (zoom = { canZoomIn: true, canZoomOut: true }) => {
+const framed = (
+  zoom: Record<string, boolean> = { canZoomIn: true, canZoomOut: true },
+) => {
   const handlers = {
     keydown: vi.fn(),
     pointerup: vi.fn(),
@@ -21,6 +23,8 @@ const framed = (zoom = { canZoomIn: true, canZoomOut: true }) => {
     zoomIn: vi.fn(),
     zoomOut: vi.fn(),
     fit: vi.fn(),
+    canZoomIn: true,
+    canZoomOut: true,
     ...zoom,
   };
   const wrapper = mount(XrayPictureFrame, {
@@ -84,5 +88,34 @@ describe("the frame of a picture", () => {
     }
 
     expect(reached).toEqual([]);
+  });
+});
+
+describe("what Fit says it does", () => {
+  const fitLabel = (picture: Record<string, boolean>) =>
+    framed(picture)
+      .wrapper.find("[data-xray-frame-fit]")
+      .attributes("aria-label");
+
+  it("fits a picture without a readable rest, and one that rests whole", () => {
+    expect(fitLabel({})).toContain("xray.picture.fit");
+    expect(fitLabel({ canShowWhole: false, restsWhole: true })).toContain(
+      "xray.picture.fit",
+    );
+  });
+
+  it("goes back to where it opened when it cannot show whole", () => {
+    expect(fitLabel({ canShowWhole: false, restsWhole: false })).toContain(
+      "xray.picture.back_to_start",
+    );
+  });
+
+  it("shows whole, or goes back to a size that reads", () => {
+    expect(fitLabel({ canShowWhole: true, fitShowsWhole: true })).toContain(
+      "xray.picture.show_whole",
+    );
+    expect(fitLabel({ canShowWhole: true, fitShowsWhole: false })).toContain(
+      "xray.picture.back_to_readable",
+    );
   });
 });
