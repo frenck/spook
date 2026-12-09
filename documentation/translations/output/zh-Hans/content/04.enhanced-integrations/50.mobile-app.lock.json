@@ -38,8 +38,8 @@
     },
     {
       "id": "ask",
-      "hash": "2ea885be7baa4df5",
-      "source": "7bdcb8053601166b",
+      "hash": "8de98df73863df1a",
+      "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "添加动作",
         "Devices": "设备",
@@ -79,7 +79,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

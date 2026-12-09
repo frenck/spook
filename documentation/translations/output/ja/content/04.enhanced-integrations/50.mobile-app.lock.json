@@ -38,8 +38,8 @@
     },
     {
       "id": "ask",
-      "hash": "45c86d720823934c",
-      "source": "7bdcb8053601166b",
+      "hash": "351b0f9ef636bfb7",
+      "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "アクションを追加",
         "Devices": "デバイス",
@@ -79,7 +79,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

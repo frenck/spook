@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "d27fe2373cb21c57",
-      "source": "f37a360e2bcbe01d",
+      "hash": "f1434fbe1cf9f1a5",
+      "source": "c8218d6f69a47d6c",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-09"
     },
     {
       "id": "increase-position",
