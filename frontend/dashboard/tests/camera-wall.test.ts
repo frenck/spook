@@ -595,6 +595,39 @@ describe("the strategy", () => {
 });
 
 describe("the editor", () => {
+  it("keeps the strings of the language it switched to", async () => {
+    const editor = (await strategy.getConfigElement()) as HTMLElement & {
+      hass: HomeAssistant;
+      setConfig: (config: CameraWallConfig) => void;
+    };
+    editor.setConfig(config());
+
+    // Dutch is asked first, and arrives last.
+    let arriveInDutch: (localize: (key: string) => string) => void = () => {};
+    const dutch = makeHass({
+      language: "nl",
+      loadBackendTranslation: vi.fn(
+        () => new Promise((resolve) => (arriveInDutch = resolve)),
+      ),
+    } as Partial<HomeAssistant>);
+    const english = makeHass({
+      loadBackendTranslation: vi.fn(async () => () => "English"),
+    } as Partial<HomeAssistant>);
+
+    editor.hass = dutch;
+    editor.hass = english;
+    await vi.waitFor(() =>
+      expect(editor.querySelector("ha-form")).not.toBeNull(),
+    );
+    arriveInDutch(() => "Nederlands");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const form = editor.querySelector("ha-form") as HTMLElement & {
+      computeLabel: (field: { name: string }) => string;
+    };
+    expect(form.computeLabel({ name: "cameras" })).toBe("English");
+  });
+
   it("asks for its strings again after they failed to load", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     logged.mockClear();

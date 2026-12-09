@@ -169,17 +169,26 @@ export const defineCameraWallEditor = ({
       this._hass = hass;
 
       if (hass.language !== this._language) {
-        this._language = hass.language;
+        const language = hass.language;
+        this._language = language;
+
+        // A load for a language somebody already switched away from can
+        // finish last. It changes nothing then.
         loadTranslations(hass).then(
           (localize) => {
-            this._localize = localize;
-            this._render();
+            if (language === this._language) {
+              this._localize = localize;
+              this._render();
+            }
           },
           (error) => {
+            console.error("Spook could not load its strings", error);
+
             // Asked again with the next `hass`, so a moment offline does
             // not leave the editor empty until it opens again.
-            this._language = undefined;
-            console.error("Spook could not load its strings", error);
+            if (language === this._language) {
+              this._language = undefined;
+            }
           },
         );
       }
