@@ -52,18 +52,24 @@ const playwright = (home: Home, ...args: string[]) => [
   "test",
   "--config",
   join(here, home.config),
-  ...args,
   ...process.argv.slice(2),
+  ...args,
 ];
 
 /** Whether any shot of a home matches what was asked, without starting it. */
 function hasShots(home: Home, language: string): boolean {
-  const listed = spawnSync("npx", playwright(home, "--list"), {
-    encoding: "utf-8",
-    env: { ...process.env, ...home.env, SCREENSHOTS_LANGUAGE: language },
-  });
+  const listed = spawnSync(
+    "npx",
+    playwright(home, "--list", "--reporter=list"),
+    {
+      encoding: "utf-8",
+      env: { ...process.env, ...home.env, SCREENSHOTS_LANGUAGE: language },
+    },
+  );
   // Playwright exits with an error on no matching shots too, so the Total
-  // line tells them apart: without one, the listing itself broke.
+  // line tells them apart: without one, the listing itself broke. The list
+  // reporter goes last, over any other reporter that was asked for, as only
+  // it prints that line.
   const total = /^Total: (\d+)/m.exec(listed.stdout ?? "");
   if (!total) {
     throw new Error(
