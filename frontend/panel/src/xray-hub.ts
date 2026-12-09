@@ -421,27 +421,74 @@ export const blocksBelow = (
 
 /**
  * How far to move the picture up for the next block below: far enough to
- * show it whole, with `room` under it, but never past its top. A block
- * taller than the box shows its top first, its end on the next press.
+ * show it whole, with `room` under it, but never past its top, with
+ * `above` over it. A block taller than the box shows its top first, its
+ * end on the next press.
  */
 export const panToNext = (
   block: Block,
   view: Placed,
   boxHeight: number,
   room: number,
+  above = room,
 ): number => {
   const top = view.y + block.top * view.scale;
   const bottom = view.y + block.bottom * view.scale;
   const toItsEnd = boxHeight - room - bottom;
-  const toItsTop = room - top;
-  return top > room ? Math.max(toItsEnd, toItsTop) : toItsEnd;
+  const toItsTop = above - top;
+  // Half a pixel of slack: at a zoom like 12/13, a top already there can
+  // land a hair under it, and the press would move nothing.
+  return top > above + 0.5 ? Math.max(toItsEnd, toItsTop) : toItsEnd;
+};
+
+/**
+ * A block with what shares its row: what starts where it starts, like No
+ * room yet beside a taller room, is shown together, never cut through.
+ * Only while the row fits in `tallest`: a column that runs past several
+ * storeys, like No room yet beside a house, is no row, and each room
+ * still gets its own turn.
+ */
+export const rowOf = (
+  block: Block,
+  blocks: readonly Block[],
+  tallest: number,
+): Block => {
+  const row = blocks.filter((other) => Math.abs(other.top - block.top) < 1);
+  const highest = Math.min(
+    ...[block, ...row].map((other) => other.top - (other.rise ?? 0)),
+  );
+  const shared = {
+    top: block.top,
+    bottom: Math.max(block.bottom, ...row.map((other) => other.bottom)),
+    rise: block.top - highest > 0 ? block.top - highest : undefined,
+  };
+
+  return shared.bottom - highest <= tallest ? shared : block;
 };
 
 /** A block in the picture, top to bottom. */
 export interface Block {
   top: number;
   bottom: number;
+  /** How far something of it reaches over its top, like the flags of a room. */
+  rise?: number;
 }
+
+/**
+ * The room to keep under a block at a cut: `room`, unless what rises over
+ * a block below it would show in that. Then up to one pixel above it.
+ */
+export const roomUnder = (
+  block: Block,
+  blocks: readonly Block[],
+  view: Placed,
+  room: number,
+): number => {
+  const reaches = blocks
+    .filter((other) => other.rise && other.top >= block.bottom)
+    .map((other) => (other.top - other.rise! - block.bottom) * view.scale - 1);
+  return Math.max(0, Math.min(room, ...reaches));
+};
 
 /** A cut that leaves less than this share of the room is no cut at all. */
 const SMALLEST_CUT = 0.5;
@@ -460,15 +507,18 @@ export const wholeCut = (
   limit: number,
   room: number,
 ): number | undefined => {
-  const onScreen = ({ top, bottom }: Block) => ({
+  const onScreen = ({ top, bottom, rise }: Block) => ({
     top: view.y + top * view.scale,
     bottom: view.y + bottom * view.scale,
+    rise: rise === undefined ? undefined : rise * view.scale,
   });
   const cutAt = (blocks: Block[]) => {
     const fits = (cut: number) =>
       blocks.every((block) => block.bottom <= cut || block.top >= cut);
+    // The blocks are on the screen already.
+    const asShown = { y: 0, scale: 1 };
     const cuts = blocks
-      .map((block) => block.bottom + room)
+      .map((block) => block.bottom + roomUnder(block, blocks, asShown, room))
       .filter((cut) => cut <= limit && fits(cut));
     return cuts.length > 0 ? Math.max(...cuts) : undefined;
   };

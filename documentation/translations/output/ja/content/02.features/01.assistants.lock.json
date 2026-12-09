@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "104aefb27fbb2173",
-      "source": "f2b22598e56c2395",
+      "hash": "eb83e14cc28f70d0",
+      "source": "84f37e70e56d620c",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -78,6 +78,7 @@
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "restart": "再起動",
         "scene": "シーン",
         "script": "スクリプト",
         "sidebar": "サイドバー",

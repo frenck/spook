@@ -1,13 +1,14 @@
 /**
- * Where everything of the home goes through the Problems lens: the house
- * as wide as the page has room for, never wider. Rooms ask how wide they
- * want to be, and a row ends where the house does: what does not fit goes
- * to the next row, so the house reads down, like a page. More below leads
- * there; More to the right never has to.
+ * Where everything of the whole home goes when it reads at rest: Rooms,
+ * Problems and Connections. The house as wide as the page has room for,
+ * never wider. Rooms ask how wide they want to be, and a row ends where the
+ * house does: what does not fit goes to the next row, so the house reads
+ * down, like a page. More below leads there; More to the right never has
+ * to.
  *
- * Unlike Rooms, everything outside sits in one row under the house: the
- * areas on no floor, and No room yet. And the roof is a low one, the house
- * starts right at the top.
+ * Unlike the pictures that fit the whole house in, everything outside sits
+ * in one row under the house: the areas on no floor, and No room yet. And
+ * the roof is a low one, the house starts right at the top.
  *
  * On a narrow screen the name of a floor goes over its rooms, not beside
  * them: the rooms get all of the width.
@@ -25,6 +26,7 @@ import {
   type Line,
   type PlacedTile,
   type Rail,
+  type SayOf,
   type Sizes,
 } from "./xray";
 
@@ -54,9 +56,17 @@ const STOREY_GAP = 14;
 const EMPTY_HEIGHT = 72;
 /** The name of a floor over its rooms, on a narrow screen. */
 const RAIL_ABOVE = 40;
-/** The words over what is outside, under the house. */
-const OUTSIDE_HEAD = 22;
-const OUTSIDE_HEAD_COMPACT = 22 + 3 * 16;
+/**
+ * The words over what is outside, under the house: the title, and under it
+ * a sentence as long as it gets in any language, the five lines it takes in
+ * the column beside the house of Rooms. Room for all of it at any width, so
+ * it never runs into the first area under it.
+ */
+const OUTSIDE_TITLE = 22 + 4;
+const OUTSIDE_SENTENCE = 5 * 150;
+const OUTSIDE_LINE = 17;
+const outsideHead = (inner: number): number =>
+  OUTSIDE_TITLE + Math.ceil(OUTSIDE_SENTENCE / inner) * OUTSIDE_LINE;
 
 /** How wide a room would like to be, at most the room in the house. */
 const widthOf = (
@@ -125,15 +135,17 @@ const rowWidth = (row: readonly Placed[]): number => {
 };
 
 /**
- * The home through the Problems lens, for a picture `frame` pixels wide.
- * `wantsALook` says which rooms have something in them: they get the
- * width for their lines, a room where all is fine less.
+ * The whole home for a picture `frame` pixels wide. `wantsALook` says which
+ * rooms have something in them: they get the width for their lines or
+ * squares, the rest less. `sayOf` is what a tile says under its squares, in
+ * Rooms; the other lenses say nothing there.
  */
 export const layoutLook = (
   home: Home,
   sizes: Sizes,
   frame: number,
   wantsALook: (area: DrawnArea) => boolean,
+  sayOf: SayOf = () => undefined,
 ): Layout => {
   const compact = frame < COMPACT_WIDTH;
   const x0 = compact ? EAVES : HOUSE_X;
@@ -181,7 +193,9 @@ export const layoutLook = (
     for (const row of placed) {
       const height = Math.max(
         options.minHeight,
-        ...row.map((each) => sizes.tile(each.area, each.width, undefined)),
+        ...row.map((each) =>
+          sizes.tile(each.area, each.width, sayOf(each.area)),
+        ),
       );
       for (const each of row) {
         tiles.push({
@@ -191,7 +205,7 @@ export const layoutLook = (
           width: each.width,
           height,
           outside: options.outside,
-          say: undefined,
+          say: sayOf(each.area),
         });
       }
       y += height + GAP;
@@ -252,13 +266,13 @@ export const layoutLook = (
   if (outside.length > 0 || home.noRoom.length > 0) {
     let top = ground + 24;
     if (outside.length > 0) {
-      const headHeight = compact ? OUTSIDE_HEAD_COMPACT : OUTSIDE_HEAD;
+      const headHeight = outsideHead(inner);
       looseHead = {
         x: x0 + WALL_PADDING,
         y: top,
         width: inner,
         height: headHeight,
-        beside: compact,
+        beside: true,
       };
       top += headHeight + 8;
     }

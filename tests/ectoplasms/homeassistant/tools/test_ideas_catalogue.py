@@ -1,18 +1,20 @@
 """Tests for the ideas of the catalogue in spook__list_ideas and spook__start_idea.
 
-The drafted ideas are tested in `test_ideas`. These are the hundreds of
-ideas gathered from the Home Assistant community: found by what people ask,
-ranked by how well they fit the house, and told in full with where they
-were seen.
+The hundreds of ideas gathered from the Home Assistant community: found by
+what people ask, scored by how well they fit the house, and told in full
+with where they were seen. What Spook knows about the house is tested in
+`test_ideas`.
 """
 
-# pylint: disable=redefined-outer-name
+# pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import itertools
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook.ideas.finding import async_catalogue
 import pytest
 
 if TYPE_CHECKING:
@@ -26,7 +28,7 @@ if TYPE_CHECKING:
 _LIST = "spook__list_ideas"
 _START = "spook__start_idea"
 
-# A robot vacuum idea of the catalogue, not one Spook drafts.
+# A robot vacuum idea that needs nothing but the vacuum.
 _VACUUM_IDEA = "vacuum_stuck_or_in_error"
 
 # An idea about the whole house: nothing it needs is in a room.
@@ -36,7 +38,10 @@ _WHOLE_HOUSE_IDEA = "update_available"
 _RAIN_IDEA = "rain_alert"
 
 # An idea whose sensor Home Assistant cannot tell from any other.
-_GLUCOSE_IDEA = "glucose_or_insulin_pump_readings_with_alerts"
+_GLUCOSE_IDEA = "glucose_insulin_pump_readings"
+
+# A dashboard idea made with cards from HACS.
+_POPUPS = "room_pop_ups_phone_dashboard"
 
 
 @pytest.fixture(autouse=True)
@@ -61,12 +66,12 @@ async def test_a_query_finds_ideas_of_the_catalogue(
 
     row = result.data["ideas"][0]
     assert row["id"] == "garage_door_left_open"
-    assert row["draft"] is False
     assert row["category"] == "security"
     assert row["fit"] == "none"
     assert row["missing"]
     assert row["seen_in"] > 1
-    assert row["popularity"] in ("low", "medium", "high")
+    assert 0 <= row["popularity"] <= 100  # noqa: PLR2004
+    assert row["score_why"].startswith("match 100, fit none (0), popularity ")
     # Where it was seen is for the details, not for every row.
     assert "sources" not in row
     assert result.data["credit"]
@@ -79,7 +84,6 @@ async def test_a_query_takes_one_phrasing_as_text(
     result = await call(_LIST, hass_admin_user, query="wasmachine klaar")
 
     assert _ids(result)[0] == "appliance_done"
-    assert result.data["ideas"][0]["draft"] is True
 
 
 async def test_a_query_without_words_is_refused(
@@ -133,36 +137,35 @@ async def test_a_house_with_a_vacuum_ranks_vacuum_ideas_higher(
     assert _ids(with_vacuum).index(_VACUUM_IDEA) < without.index(_VACUUM_IDEA)
 
 
-async def test_without_a_query_the_full_fits_come_by_popularity(
+async def test_without_a_query_the_full_fits_come_by_score(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test a house hears what fits it in full, drafted ideas first."""
+    """Test a house hears what fits it in full, best first.
+
+    Without a question, the score is the fit and the popularity.
+    """
     hass.states.async_set("vacuum.robot", "docked", {"friendly_name": "Robot"})
 
     result = await call(_LIST, hass_admin_user, limit=50)
 
     rows = result.data["ideas"]
     assert {row["fit"] for row in rows} == {"full"}
-    assert rows[0]["id"] == "vacuum_maintenance"
-    assert rows[0]["draft"] is True
     assert _VACUUM_IDEA in _ids(result)
+    assert "vacuum_maintenance" in _ids(result)
 
-    inspiration = [row for row in rows if not row["draft"]]
-    order = {"high": 0, "medium": 1, "low": 2}
-    levels = [order[row["popularity"]] for row in inspiration]
-    assert levels == sorted(levels)
+    scores = [row["score"] for row in rows]
+    assert scores == sorted(scores, reverse=True)
+    for row in rows:
+        assert row["score"] == round(0.6 * 100 + 0.4 * row["popularity"])
 
-
-async def test_draft_lists_only_what_spook_drafts(
-    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
-) -> None:
-    """Test draft leaves out the ideas that are inspiration only."""
-    hass.states.async_set("vacuum.robot", "docked", {"friendly_name": "Robot"})
-
-    result = await call(_LIST, hass_admin_user, query="vacuum", draft=True)
-
-    assert result.data["ideas"]
-    assert {row["draft"] for row in result.data["ideas"]} == {True}
+    # The same score is no alphabetical accident: the more popular first,
+    # by its decimal, then the one seen in more places.
+    for before, after in itertools.pairwise(rows):
+        if before["score"] == after["score"]:
+            assert (before["popularity"], before["seen_in"]) >= (
+                after["popularity"],
+                after["seen_in"],
+            )
 
 
 async def test_limit_caps_the_list(hass_admin_user: MockUser, call: CallTool) -> None:
@@ -185,14 +188,12 @@ async def test_start_idea_tells_an_idea_of_the_catalogue_in_full(
     assert not result.error, result.data
     data = result.data
     assert data["idea"] == _VACUUM_IDEA
-    assert data["draft"] is False
     assert data["what"]
     assert data["why"]
     assert data["fit"] == "full"
     assert data["needs"][0]["entities"][0]["entity_id"] == "vacuum.robot"
     assert data["sources"][0]["url"].startswith("https://")
     assert "catalogue" in data["credit"]
-    assert "spook__save_config" in data["next"]
     assert "spook__save_config" in data["next"]
     assert "Spook brought the idea up" in data["next"]
 
@@ -218,18 +219,19 @@ async def test_start_idea_says_the_caution_first(
     assert result.data["next"].startswith("Tell the person the caution first.")
 
 
-async def test_start_idea_gives_a_drafted_idea_its_sources(
+async def test_a_former_drafted_idea_is_an_idea_like_any_other(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test a drafted idea says where else it was seen, next to its draft."""
+    """Test an idea Spook once drafted says where it was seen, and drafts nothing."""
     hass.states.async_set("vacuum.robot", "docked", {"friendly_name": "Robot"})
 
     result = await call(_START, hass_admin_user, idea="vacuum_maintenance")
 
     assert not result.error, result.data
-    assert result.data["options"]
     assert result.data["sources"]
-    assert "drafted by Spook" in result.data["credit"]
+    assert "catalogue" in result.data["credit"]
+    assert "draft" not in result.data
+    assert "options" not in result.data
 
 
 @pytest.mark.parametrize(
@@ -432,3 +434,113 @@ async def test_an_integration_without_entities_counts_once_set_up(
     assert before.data["fit"] == "none"
     assert after.data["fit"] == "full"
     assert after.data["needs"][0]["set_up"] is True
+
+
+async def test_a_kind_narrows_to_dashboards(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test dashboards come back with what they need from HACS.
+
+    How to build one, and its cards, is in spook__start_idea.
+    """
+    result = await call(_LIST, hass_admin_user, kind="dashboard", fit="any", limit=50)
+
+    rows = {row["id"]: row for row in result.data["ideas"]}
+    assert rows
+    assert {row["kind"] for row in rows.values()} == {"dashboard"}
+    assert result.data["credit"]
+
+    tablet = await _dashboard(hass_admin_user, call, "wall tablet overview")
+    tablet = tablet["home_overview_on_a_wall_tablet"]
+    assert "how_to_build" not in tablet
+    assert "cards" not in tablet
+    assert "from_hacs" not in tablet
+
+    popups = await _dashboard(hass_admin_user, call, "room pop-ups on the phone")
+    popups = popups[_POPUPS]
+    assert popups["from_hacs"] == ["Clooos/Bubble-Card"]
+
+    data = (await call(_START, hass_admin_user, idea=_POPUPS)).data
+    assert data["stock"] is False
+    assert "HACS" in data["hacs_note"]
+    # Spook has a guide of Bubble Card: the agent reads it before writing one.
+    assert data["card_guides"] == ["bubble_card"]
+    assert "spook__best_practices with card" in data["next"]
+    assert (
+        "tile card"
+        in (
+            await call(_START, hass_admin_user, idea="home_overview_on_a_wall_tablet")
+        ).data["cards"]
+    )
+
+
+async def _dashboard(
+    user: MockUser, call: CallTool, query: str
+) -> dict[str, dict[str, Any]]:
+    """Return the dashboard ideas a search finds, by ID."""
+    result = await call(_LIST, user, query=query, kind="dashboard", fit="any")
+    return {row["id"]: row for row in result.data["ideas"]}
+
+
+async def test_an_automation_of_the_first_round_says_how_and_claims_no_hacs(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an idea of the first round says how to build it, and nothing on HACS.
+
+    Its research said nothing on how: builds.yaml does, with Home
+    Assistant's trigger of the door and Spook's turn on for action.
+    """
+    result = await call(_START, hass_admin_user, idea="air_freshener_with_use")
+
+    assert not result.error, result.data
+    assert "door opened trigger" in result.data["how_to_build"]
+    assert "switch.turn_on_for" in result.data["spook"]
+    assert "stock" not in result.data
+    assert "from_hacs" not in result.data
+
+
+async def test_a_room_narrows_to_ideas_tagged_for_it(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test only ideas the research tagged for the room come back.
+
+    A row leaves the rooms out, to stay small: the catalogue has them.
+    """
+    result = await call(
+        _LIST, hass_admin_user, room="hallway", fit="any", query="wall tablet", limit=50
+    )
+
+    assert {
+        "home_overview_on_a_wall_tablet",
+        "wall_tablet_without_sidebar",
+    } <= {row["id"] for row in result.data["ideas"]}
+    catalogue = await async_catalogue(hass)
+    assert all(
+        "hallway" in catalogue.ideas[row["id"]].rooms for row in result.data["ideas"]
+    )
+
+
+async def test_a_dashboard_idea_in_full(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a dashboard idea is told as one: no automation category, made with views."""
+    result = await call(_START, hass_admin_user, idea="home_overview_on_a_wall_tablet")
+
+    assert not result.error, result.data
+    assert result.data["kind"] == "dashboard"
+    assert result.data["how_to_build"]
+    assert result.data["stock"] is True
+    assert "looks" not in result.data
+    assert "spook__save_view" in result.data["next"]
+    assert "HACS" not in result.data["next"]
+    assert result.data["credit"]
+
+    hacs = await call(_START, hass_admin_user, idea="wall_tablet_without_sidebar")
+    assert hacs.data["from_hacs"] == ["NemesisRE/kiosk-mode"]
+    assert "ask before installing" in hacs.data["next"]
+
+    # Stock, with a custom card named as the other way: said, and asked.
+    rain = await call(_START, hass_admin_user, idea="rain_in_the_next_two_hours_graph")
+    assert rain.data["stock"] is True
+    assert rain.data["hacs_cards"] == ["neerslag-card", "apexcharts-card"]
+    assert "ask before installing" in rain.data["next"]

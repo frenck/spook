@@ -540,6 +540,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__delete_note",
         "spook__list_ideas",
         "spook__start_idea",
+        "spook__ignore_idea",
+        "spook__unignore_idea",
         "spook__next_steps",
     }
     for tool in tools.values():
@@ -590,6 +592,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__delete_note",
         "spook__set_browser_tab",
         "spook__update_my_icon",
+        "spook__ignore_idea",
+        "spook__unignore_idea",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent
@@ -625,6 +629,11 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     assert not tools["spook__fire_event"].annotations.idempotent
     assert not tools["spook__ignore_discovery"].annotations.destructive
     assert not tools["spook__unignore_discovery"].annotations.destructive
+    # Ignoring an idea only hides it from what Spook suggests, and comes
+    # back with one call.
+    assert not tools["spook__ignore_idea"].annotations.destructive
+    assert tools["spook__ignore_idea"].annotations.idempotent
+    assert not tools["spook__unignore_idea"].annotations.destructive
 
 
 def test_every_tool_declares_its_annotations(hass: HomeAssistant) -> None:

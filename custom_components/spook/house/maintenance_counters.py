@@ -21,11 +21,10 @@ full means differs per device.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import split_entity_id
-from homeassistant.helpers import entity_registry as er
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
@@ -108,23 +107,6 @@ def is_counter(state: State) -> bool:
     return True
 
 
-def counters_of_device(hass: HomeAssistant, entity_id: str) -> list[State]:
-    """Return the counters on the device of an entity, by entity ID.
-
-    Diagnostic ones too: that is where most integrations put them.
-    """
-    registry = er.async_get(hass)
-    if (entry := registry.async_get(entity_id)) is None or entry.device_id is None:
-        return []
-
-    found = [
-        state
-        for other in er.async_entries_for_device(registry, entry.device_id)
-        if (state := hass.states.get(other.entity_id)) is not None and is_counter(state)
-    ]
-    return sorted(found, key=lambda state: state.entity_id)
-
-
 def counters_in_house(hass: HomeAssistant) -> list[State]:
     """Return the counters of the whole house, the first few by entity ID."""
     found = [
@@ -133,113 +115,3 @@ def counters_in_house(hass: HomeAssistant) -> list[State]:
         if is_counter(state)
     ]
     return sorted(found, key=lambda state: state.entity_id)[:_MAX_IN_HOUSE]
-
-
-def counters_draft(name: str, counters: list[State]) -> dict[str, Any]:
-    """Return an automation that raises a repair while a counter says it is due.
-
-    Idempotent: every time, it looks at every counter, raises a repair for
-    each that is due and removes the one of each that is not. A repair is
-    what needs fixing in Home Assistant, and stays until it is: no
-    notification that is swiped away and forgotten.
-    """
-    binaries = [
-        state.entity_id
-        for state in counters
-        if split_entity_id(state.entity_id)[0] == _BINARY_SENSOR
-    ]
-    down = [
-        state.entity_id
-        for state in counters
-        if split_entity_id(state.entity_id)[0] == _SENSOR
-    ]
-
-    triggers: list[dict[str, Any]] = []
-    if binaries:
-        # A change of state only, not of an attribute.
-        triggers.append({"trigger": "state", "entity_id": binaries, "to": None})
-    if down:
-        triggers += [
-            {"trigger": "numeric_state", "entity_id": down, "below": 1},
-            {"trigger": "numeric_state", "entity_id": down, "above": 1},
-        ]
-    triggers += [
-        {"trigger": "homeassistant", "event": "start"},
-        {"trigger": "event", "event_type": "automation_reloaded"},
-    ]
-
-    issue_id = "maintenance_{{ repeat.item | slugify }}"
-    return {
-        "alias": f"{name} needs maintenance",
-        "description": (
-            f"Idempotent. Raises a repair for each part of {name} its own "
-            "counters say is due, and removes it once the counter is reset. "
-            "Looks again after a restart or a reload."
-        ),
-        "mode": "queued",
-        "max_exceeded": "silent",
-        "triggers": triggers,
-        "actions": [
-            {
-                "repeat": {
-                    "for_each": [state.entity_id for state in counters],
-                    "sequence": [
-                        {
-                            "choose": [
-                                {
-                                    "alias": "Due: raise a repair",
-                                    "conditions": [
-                                        {
-                                            "condition": "template",
-                                            "value_template": (
-                                                "{{ is_state(repeat.item, 'on') "
-                                                "or (states(repeat.item) | is_number "
-                                                "and states(repeat.item) | float < 1) }}"
-                                            ),
-                                        }
-                                    ],
-                                    "sequence": [
-                                        {
-                                            "action": "repairs.create",
-                                            "data": {
-                                                "issue_id": issue_id,
-                                                "title": (
-                                                    "{{ state_attr(repeat.item, "
-                                                    "'friendly_name') }}: due"
-                                                ),
-                                                "description": (
-                                                    f"{name} says this part is "
-                                                    "due. Reset its counter once "
-                                                    "done, and this repair goes "
-                                                    "away by itself."
-                                                ),
-                                            },
-                                        }
-                                    ],
-                                },
-                                # One that is down is no part that is fine:
-                                # its repair stays until it says so.
-                                {
-                                    "alias": "Fine: remove the repair",
-                                    "conditions": [
-                                        {
-                                            "condition": "template",
-                                            "value_template": (
-                                                "{{ has_value(repeat.item) }}"
-                                            ),
-                                        }
-                                    ],
-                                    "sequence": [
-                                        {
-                                            "action": "repairs.remove",
-                                            "data": {"issue_id": issue_id},
-                                        }
-                                    ],
-                                },
-                            ]
-                        }
-                    ],
-                }
-            }
-        ],
-    }

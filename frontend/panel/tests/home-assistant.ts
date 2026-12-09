@@ -304,6 +304,13 @@ export const homeAssistant = (
     } as SpookSettings,
     /** Set to make `spook/settings/subscribe` fail with this error. */
     refuseSettings: undefined as { code: string; message: string } | undefined,
+    /**
+     * What Home Assistant's store of the user keeps under `spook`, as
+     * `frontend/subscribe_user_data` sends it. Nothing yet by default.
+     */
+    userData: null as Record<string, unknown> | null,
+    /** Set to make `frontend/set_user_data` fail with this error. */
+    refuseUserData: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/settings/update` fail with this error. */
     refuseSettingsUpdate: undefined as
       { code: string | number; message: string } | undefined,
@@ -547,6 +554,8 @@ export const homeAssistant = (
   let holdSettingsUpdate: Promise<void> | undefined;
   // Who follows Spook's settings.
   let onSettings: ((event: unknown) => void) | undefined;
+  // Who follows what is kept for the user.
+  const onUserData = new Set<(event: { value: unknown }) => void>();
   // Who follows X-ray.
   // Every follower of X-ray: a page can follow the home and its links both.
   const onXray = new Set<(event: XrayEvent) => void>();
@@ -575,6 +584,18 @@ export const homeAssistant = (
         if (found) {
           found.ignored = message.ignore as boolean;
           found.dismissed_version = found.ignored ? "2026.12.0" : null;
+        }
+        return null;
+      }
+      case "frontend/set_user_data": {
+        if (state.refuseUserData) {
+          throw state.refuseUserData;
+        }
+        state.userData = structuredClone(
+          message.value as Record<string, unknown>,
+        );
+        for (const callback of onUserData) {
+          callback({ value: structuredClone(state.userData) });
         }
         return null;
       }
@@ -1059,6 +1080,13 @@ export const homeAssistant = (
               }
             };
           }
+          if (message.type === "frontend/subscribe_user_data") {
+            onUserData.add(callback);
+            callback({ value: structuredClone(state.userData) });
+            return async () => {
+              onUserData.delete(callback);
+            };
+          }
           if (message.type === "spook/xray/subscribe") {
             if (state.refuseXraySubscribe) {
               throw state.refuseXraySubscribe;
@@ -1111,6 +1139,13 @@ export const homeAssistant = (
     changeSettings: (changes: Partial<SpookSettings>) => {
       state.settings = { ...state.settings, ...changes };
       onSettings?.({ settings: { ...state.settings } });
+    },
+    /** The user changed what is kept for them, like in another browser. */
+    changeUserData: (value: Record<string, unknown>) => {
+      state.userData = value;
+      for (const callback of onUserData) {
+        callback({ value: structuredClone(value) });
+      }
     },
     /** Holds every `spook/settings/update` until the returned call lets go. */
     holdSettingsUpdates: () => {

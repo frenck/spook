@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 import re
@@ -256,6 +256,11 @@ _ICON_UPLOADS = "browser_tab_icon_uploads"
 #: after the others in Always on.
 ALWAYS_ON_MEANT: Final = "always_on_meant"
 
+#: Forever once shipped, it is the key on disk: the ideas of Spook's idea
+#: catalogue somebody said they do not want, by the ID of the idea. Spook's
+#: AI tools leave them out of what they suggest.
+IDEAS_NOT_WANTED: Final = "ideas_not_wanted"
+
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
     """Return the settings per rule, read back from disk, minus what makes no sense.
@@ -446,6 +451,29 @@ def _read_always_on_meant(stored: object) -> set[str]:
     return read
 
 
+def _read_ideas_not_wanted(stored: object) -> set[str]:
+    """Return the ideas somebody does not want, read back from disk.
+
+    An ID that is not text is no idea, and is dropped. One the catalogue no
+    longer knows is kept: a later Spook may know it again.
+    """
+    idea_ids = stored.get(IDEAS_NOT_WANTED) if isinstance(stored, Mapping) else None
+    if idea_ids is None:
+        return set()
+
+    if not isinstance(idea_ids, list):
+        LOGGER.debug("Spook could not read the ideas nobody wants, forgetting them")
+        return set()
+
+    read = {idea_id for idea_id in idea_ids if isinstance(idea_id, str) and idea_id}
+    if dropped := sum(
+        not isinstance(idea_id, str) or not idea_id for idea_id in idea_ids
+    ):
+        LOGGER.debug("Spook dropped %s ideas nobody wants it could not read", dropped)
+
+    return read
+
+
 def _check_switches(values: Mapping[str, Any]) -> dict[str, bool]:
     """Return switch settings as Spook stores them, or refuse them all.
 
@@ -596,6 +624,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._texts = _read_texts(stored)
         self._icon_uploads = _read_icon_uploads(stored)
         self._always_on_meant = _read_always_on_meant(stored)
+        self._ideas_not_wanted = _read_ideas_not_wanted(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -837,6 +866,35 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._async_schedule_save()
         async_dispatcher_send(self._hass, SIGNAL_ALWAYS_ON_MEANT_CHANGED, device_id)
 
+    @property
+    def ideas_not_wanted(self) -> frozenset[str]:
+        """Return the ideas somebody said they do not want, by ID."""
+        return frozenset(self._ideas_not_wanted)
+
+    @callback
+    def async_set_ideas_wanted(self, idea_ids: Iterable[str], *, wanted: bool) -> bool:
+        """Say these ideas are wanted again, or not wanted, and return if that changed.
+
+        Several at once: an idea can be on the list by more than one ID, an
+        old one included, and taking it back takes all of them.
+        """
+        idea_ids = set(idea_ids)
+        changed = (
+            idea_ids & self._ideas_not_wanted
+            if wanted
+            else idea_ids - self._ideas_not_wanted
+        )
+        if not changed:
+            return False
+
+        if wanted:
+            self._ideas_not_wanted -= changed
+        else:
+            self._ideas_not_wanted |= changed
+
+        self._async_schedule_save()
+        return True
+
     @callback
     def is_enabled(self, rule_id: str) -> bool:
         """Return whether this rule is on."""
@@ -941,6 +999,9 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
 
         if self._always_on_meant:
             data[ALWAYS_ON_MEANT] = sorted(self._always_on_meant)
+
+        if self._ideas_not_wanted:
+            data[IDEAS_NOT_WANTED] = sorted(self._ideas_not_wanted)
 
         return data
 
