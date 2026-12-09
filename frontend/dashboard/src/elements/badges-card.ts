@@ -97,6 +97,13 @@ const conditionsOf = (config: BadgeConfig): unknown[] => {
 // badges changed. Not through JSON: it writes `.inf` and `-.inf` from YAML
 // both as `null`, and anything written in their place can be mistaken for
 // what a badge holds.
+/** The frontend's error badge, in the place of a badge that broke. */
+const errorBadge = (error: unknown, config: BadgeConfig): BadgeConfig => ({
+  type: "error",
+  error: error instanceof Error ? error.message : String(error),
+  origConfig: config,
+});
+
 const isPlainObject = (value: object): boolean => {
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
@@ -479,7 +486,13 @@ class SpookBadgesCard extends LitElement {
    * refuses, comes out as its own error badge instead of an exception.
    */
   private _makeElement(config: BadgeConfig): BadgeElement {
-    return this._helpers!.createBadgeElement(config);
+    try {
+      return this._helpers!.createBadgeElement(config);
+    } catch (error) {
+      // What the frontend lets through: a badge that throws something that
+      // is no error, like null, trips the frontend's own error handling.
+      return this._helpers!.createBadgeElement(errorBadge(error, config));
+    }
   }
 
   private _listen(slot: Slot): void {
@@ -551,11 +564,7 @@ class SpookBadgesCard extends LitElement {
       }
       slot.element.preview = this.preview;
     } catch (error) {
-      this._replace(slot, {
-        type: "error",
-        error: error instanceof Error ? error.message : String(error),
-        origConfig: slot.config,
-      });
+      this._replace(slot, errorBadge(error, slot.config));
     }
   }
 

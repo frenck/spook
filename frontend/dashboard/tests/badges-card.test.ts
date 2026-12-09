@@ -430,6 +430,31 @@ describe("its badges", () => {
     expect(made).toHaveLength(1);
   });
 
+  it("puts an error badge in the place of one the frontend cannot make", async () => {
+    window.loadCardHelpers = vi.fn(async () => ({
+      ...helpers(),
+      createBadgeElement: (config: BadgeConfig) => {
+        if (config.type === "custom:throws-null-badge") {
+          throw null;
+        }
+        return createBadgeElement(config);
+      },
+    }));
+
+    const element = await show({
+      badges: ["sensor.temperature", { type: "custom:throws-null-badge" }],
+    });
+
+    expect(onPage(element).map((badge) => badge.config?.type)).toEqual([
+      "entity",
+      "error",
+    ]);
+    expect(onPage(element)[1].config).toMatchObject({
+      error: "null",
+      origConfig: { type: "custom:throws-null-badge" },
+    });
+  });
+
   it("stops listening to the badges it dropped", async () => {
     const element = await show(TWO_BADGES);
     const late = onPage(element)[1];
