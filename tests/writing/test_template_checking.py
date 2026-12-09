@@ -6,10 +6,13 @@ the person wrote, so a place found wrong shows up as the wrong text.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+
+from homeassistant.setup import async_setup_component
 
 from custom_components.spook.base import configuration_cache
 from custom_components.spook.templates import reading
@@ -770,10 +773,30 @@ async def test_places_many_lookups_without_going_through_all_of_it_again(
 
     monkeypatch.setattr(template_checking, "_value", _counting_value)
 
+    # And how many lookups each finding goes through to place itself.
+    gone_through: list[int] = []
+    index = template_checking._index  # noqa: SLF001  # pylint: disable=protected-access
+
+    class _CountingNames(dict[str, list[int]]):
+        def get(self, *args: Any) -> Any:
+            found = super().get(*args)
+            gone_through.append(len(found or ()))
+            return found
+
+    def _counting_index(template: Any) -> Any:
+        built = index(template)
+        if not isinstance(built.names, _CountingNames):
+            built = replace(built, names=_CountingNames(built.names))
+            template.index = built
+        return built
+
+    monkeypatch.setattr(template_checking, "_index", _counting_index)
+
     found = await _marked(hass, text)
 
     assert len(found) == 3 * lookups
     assert len(looked_at) < 30 * lookups
+    assert sum(gone_through) < 30 * lookups
 
 
 async def test_what_has_to_pass_without_jinja_is_judged_like_the_repair(
@@ -1164,6 +1187,110 @@ async def test_an_entity_a_variable_gives_is_checked(hass: HomeAssistant) -> Non
 
     assert await _marked(hass, text, "yaml", Context(kind="automation")) == [
         ("unknown_entity", "\"{{ is_state(lamp, 'on') and is_state(other, 'on') }}\"")
+    ]
+
+
+async def test_a_step_that_merges_enabled_false_is_not_judged(
+    hass: HomeAssistant,
+) -> None:
+    """Test a step switched off by what it merges in with `<<` is left alone."""
+    text = (
+        "parked: &parked\n"
+        "  enabled: false\n"
+        "actions:\n"
+        "  - <<: *parked\n"
+        "    action: example.missing\n"
+        "    data:\n"
+        "      message: \"{{ states('light.gone') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+async def test_a_merged_action_its_step_gives_again_is_not_judged(
+    hass: HomeAssistant,
+) -> None:
+    """Test an action merged in with `<<` and given again is the one given."""
+    text = (
+        "variables:\n"
+        "  base: &base\n"
+        "    action: example.missing\n"
+        "actions:\n"
+        "  - <<: *base\n"
+        "    action: light.turn_on\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == []
+
+
+async def test_a_variable_a_step_switched_off_sets_is_not_given(
+    hass: HomeAssistant,
+) -> None:
+    """Test a variable set by a step that is switched off is never set."""
+    text = (
+        "variables:\n"
+        "  lamp: light.kitchen\n"
+        "actions:\n"
+        "  - variables:\n"
+        "      lamp: light.gone\n"
+        "    enabled: false\n"
+        "  - wait_template: \"{{ is_state(lamp, 'on') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == []
+
+
+async def test_an_area_a_variable_gives_is_checked(
+    hass: HomeAssistant, area_registry: ar.AreaRegistry
+) -> None:
+    """Test an area handed through a variable is checked, like the repair does."""
+    area_registry.async_create("Attic")
+    text = (
+        "variables:\n"
+        "  room: Cellar\n"
+        "  other: Attic\n"
+        "actions:\n"
+        '  - wait_template: "{{ area_entities(room) and area_entities(other) }}"\n'
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == [
+        ("unknown_area", '"{{ area_entities(room) and area_entities(other) }}"')
+    ]
+
+
+async def test_an_attribute_of_a_variable_is_checked(hass: HomeAssistant) -> None:
+    """Test an attribute of an entity a variable gives is checked, like the repair."""
+    text = (
+        "variables:\n"
+        "  lamp: light.kitchen\n"
+        "actions:\n"
+        "  - wait_template: \"{{ state_attr(lamp, 'Brightness') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == [
+        ("unknown_attribute_suggestion", "Brightness")
+    ]
+
+
+@pytest.mark.parametrize(
+    "lookup", ["is_state('input_boolean.ghost', 'On')", "is_state(lamp, 'On')"]
+)
+async def test_a_state_of_a_variable_is_checked(
+    hass: HomeAssistant, lookup: str
+) -> None:
+    """Test a state of an entity a variable gives is checked, like the repair."""
+    assert await async_setup_component(
+        hass, "input_boolean", {"input_boolean": {"ghost": {}}}
+    )
+    text = (
+        "variables:\n"
+        "  lamp: input_boolean.ghost\n"
+        "actions:\n"
+        f'  - wait_template: "{{{{ {lookup} }}}}"\n'
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="automation")) == [
+        ("unknown_state_suggestion", "On")
     ]
 
 

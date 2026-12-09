@@ -52,6 +52,10 @@ _KINDS: Final = {
         "or make it a number first."
     ),
     "never_true": "Can never render what it has to, to pass.",
+    "never_fires": (
+        "A trigger fires when its template changes from false to true, and "
+        "this one never does."
+    ),
 }
 
 
@@ -140,10 +144,13 @@ class SpookTool(AbstractSpookTool):
 
             findings = []
             for placed in await async_check_text(hass, template, "jinja2", context):
-                found_kinds.add(placed.kind)
+                # A trigger that never fires is a kind of its own: it is not
+                # that it can never render true.
+                kind = placed.key if placed.key in _KINDS else placed.kind
+                found_kinds.add(kind)
                 findings.append(
                     {
-                        "kind": placed.kind,
+                        "kind": kind,
                         "severity": placed.severity,
                         "written": template[placed.start : placed.end],
                         "line": template.count("\n", 0, placed.start) + 1,

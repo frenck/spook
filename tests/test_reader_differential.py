@@ -69,8 +69,9 @@ TEMPLATE = "{{ states('sensor.outside') | float > 20 }}"
 """
 
 # What the regression changes in that corpus: the loop with a template among
-# its items loses the kitchen. Only that loop, and only that.
-DIFFERENCES = 1
+# its items loses the kitchen. Only that loop, and only that: in the entities
+# it names, and in what it hands its templates.
+DIFFERENCES = 2
 
 
 # The modules the comparison reads. A version of its own holds a copy of

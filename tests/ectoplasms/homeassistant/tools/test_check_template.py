@@ -94,6 +94,19 @@ async def test_judges_a_condition_by_its_role(
     ] == ["never_true"]
 
 
+async def test_says_a_trigger_never_fires(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a trigger always true is said to never fire, not to never pass."""
+    result = await call(
+        _NAME, hass_admin_user, templates=["{{ true }}"], role="trigger"
+    )
+
+    [finding] = result.data["templates"][0]["findings"]
+    assert finding["kind"] == "never_fires"
+    assert "never_fires" in result.data["kinds"]
+
+
 async def test_says_a_template_that_does_not_parse_is_not_clean(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:

@@ -50,6 +50,7 @@ from ..references.entity_filtering import (
 from ..references.extraction import (
     VALUE_KEYS,
     is_switched_off,
+    without_disabled_steps,
     without_never_rendered,
 )
 from ..references.state_checking import async_unknown_states
@@ -225,6 +226,11 @@ class _Chain:
     dotted: int
 
 
+# The names that look up a state. Only a template with one of them, once,
+# gets a mark on a lookup.
+_STATE_LOOKUPS = ("states", "is_state")
+
+
 @dataclass(frozen=True, slots=True)
 class _Index:
     """Where things are among the tokens of a template, found in one go.
@@ -240,6 +246,8 @@ class _Index:
     strings: dict[str, list[int]]
     # Where each name is, as written.
     names: dict[str, list[int]]
+    # Where each lookup of a state is, see `_only_lookup`.
+    lookups: tuple[int, ...]
 
 
 def _index(template: _Template) -> _Index:
@@ -265,7 +273,8 @@ def _index(template: _Template) -> _Index:
                 entity_id = f"{chain.parts[0]}.{chain.parts[1]}".lower()
                 chains.setdefault(entity_id, []).append(chain)
 
-    template.index = _Index(chains, strings, names)
+    lookups = tuple(at for name in _STATE_LOOKUPS for at in names.get(name, []))
+    template.index = _Index(chains, strings, names, lookups)
     return template.index
 
 
@@ -512,6 +521,7 @@ def _read_yaml(text: str) -> tuple[_InYaml, Any]:
             return found, None
         if node is None or _too_large(node):
             return found, None
+        _merge(loader, node)
         _walk(node, text, found, in_payload=False)
         # After the walk: constructing merges `<<` keys into the nodes. A
         # value its tag cannot be, like `!!int ghost`, raises what Python
@@ -532,6 +542,40 @@ def _read_yaml(text: str) -> tuple[_InYaml, Any]:
         finally:
             roles_loader.dispose()
     return found, config
+
+
+def _merge(loader: _Loader, root: yaml.Node) -> None:
+    """Merge each `<<` key into its mapping, the way constructing the YAML does.
+
+    Before the walk, so it goes through what Home Assistant gets: a step
+    that takes `enabled: false` from what it merges is switched off. After
+    the size is known: merging writes every merged key out again.
+    """
+    seen: set[int] = set()
+    waiting = [root]
+    while waiting:
+        node = waiting.pop()
+        if id(node) in seen:
+            continue
+        seen.add(id(node))
+        if isinstance(node, yaml.MappingNode):
+            loader.flatten_mapping(node)
+            waiting.extend(part for pair in node.value for part in pair)
+        elif isinstance(node, yaml.SequenceNode):
+            waiting.extend(node.value)
+
+
+def _effective(node: yaml.MappingNode) -> list[tuple[yaml.Node, yaml.Node]]:
+    """Return the pairs of a mapping that count: of a key given twice, the last.
+
+    Like a key merged in with `<<` that the mapping gives itself too: its
+    own goes over the merged one, the way constructing the YAML takes it.
+    """
+    pairs: dict[Any, tuple[yaml.Node, yaml.Node]] = {}
+    for key, value in node.value:
+        name = key.value if isinstance(key, yaml.ScalarNode) else id(key)
+        pairs[name] = (key, value)
+    return list(pairs.values())
 
 
 def _walk(
@@ -563,7 +607,7 @@ def _walk(
     if not in_payload and _switched_off(node):
         return
 
-    for key, value in node.value:
+    for key, value in _effective(node):
         name = key.value if isinstance(key, yaml.ScalarNode) else None
         # A key can be a template too: Home Assistant renders those of data.
         # Which ones it renders, the reading of the configuration says.
@@ -602,7 +646,7 @@ def _switched_off(node: yaml.MappingNode) -> bool:
         and key.value == CONF_ENABLED
         and isinstance(value, yaml.ScalarNode)
         and is_switched_off({CONF_ENABLED: value.value})
-        for key, value in node.value
+        for key, value in _effective(node)
     )
 
 
@@ -711,7 +755,8 @@ def _rendered_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
     the keys of data, which are. And whether what one writes out is taken
     as a reference, like under `entity_id`.
     """
-    running = without_never_rendered(config)
+    # Like the repairs: a variable a step switched off sets is never set.
+    running = without_never_rendered(without_disabled_steps(config))
     rendered: dict[int, bool] = {}
     for template, reference in templates_in_configuration(running):
         if isinstance(template, _Written):
@@ -922,11 +967,6 @@ def _finding_place(template: _Template, finding: Finding) -> tuple[int, int]:
     return template.start, template.end
 
 
-# The names that look up a state. Only a template with one of them, once,
-# gets a mark on a lookup.
-_STATE_LOOKUPS = ("states", "is_state")
-
-
 def _only_lookup(template: _Template) -> int | None:
     """Return the token of the one lookup of a state in a template, None if not one.
 
@@ -936,9 +976,8 @@ def _only_lookup(template: _Template) -> int | None:
     like `states('light.' 'kitchen')`. Then the whole template is marked:
     less precise, where a mark in the wrong place is wrong.
     """
-    names = _index(template).names
-    found = [at for name in _STATE_LOOKUPS for at in names.get(name, [])]
-    return found[0] if len(found) == 1 else None
+    lookups = _index(template).lookups
+    return lookups[0] if len(lookups) == 1 else None
 
 
 def _only_chain(template: _Template, entity_id: str) -> _Chain | None:
@@ -1043,11 +1082,7 @@ async def _async_entities(
         elif "did_you_mean" in described:
             key = "unknown_entity_renamed"
         for template, finding in where[described["entity_id"]]:
-            start, end = (
-                (template.start, template.end)
-                if finding is None
-                else _finding_place(template, finding)
-            )
+            start, end = _place_of(template, finding)
             placed.append(
                 Placed(start, end, "warning", "unknown_entity", key, described)
             )
@@ -1071,12 +1106,15 @@ def _registry_lookups(hass: HomeAssistant, templates: list[_Template]) -> list[P
     placed: list[Placed] = []
     for kind, label, not_found in _REGISTRY_LOOKUPS:
         where = _per_value(
-            templates, lambda alone, kind=kind: registry_lookups_in_reading(alone, kind)
+            templates,
+            lambda alone, given, kind=kind: registry_lookups_in_reading(
+                alone, kind, given=given
+            ),
         )
         for value in not_found(hass, set(where)):
             placed.extend(
                 Placed(
-                    *_finding_place(template, finding),
+                    *_place_of(template, finding),
                     "warning",
                     label,
                     label,
@@ -1085,11 +1123,13 @@ def _registry_lookups(hass: HomeAssistant, templates: list[_Template]) -> list[P
                 for template, finding in where[value]
             )
 
-    where = _per_value(templates, device_ids_in_reading)
+    where = _per_value(
+        templates, lambda alone, given: device_ids_in_reading(alone, given=given)
+    )
     for device_id in async_filter_known_device_ids(hass, device_ids=set(where)):
         placed.extend(
             Placed(
-                *_finding_place(template, finding),
+                *_place_of(template, finding),
                 "warning",
                 "unknown_device",
                 "unknown_device",
@@ -1100,16 +1140,37 @@ def _registry_lookups(hass: HomeAssistant, templates: list[_Template]) -> list[P
     return placed
 
 
+type _View = Callable[
+    [TemplateReading, Mapping[str, Iterable[Any]] | None], frozenset[str]
+]
+
+
 def _per_value(
-    templates: list[_Template], view: Callable[[TemplateReading], frozenset[str]]
-) -> dict[str, list[tuple[_Template, Finding]]]:
-    """Return what a view of the readings finds, and in which finding."""
-    where: dict[str, list[tuple[_Template, Finding]]] = {}
+    templates: list[_Template], view: _View
+) -> dict[str, list[tuple[_Template, Finding | None]]]:
+    """Return what a view of the readings finds, and in which finding.
+
+    Also what a name the configuration gives is looked up as, the way the
+    repairs read it: that has no finding of its own, the value is written
+    where the variable is.
+    """
+    where: dict[str, list[tuple[_Template, Finding | None]]] = {}
     for template in templates:
         for finding in template.references.findings:
-            for value in view(TemplateReading(findings=(finding,))):
+            for value in view(TemplateReading(findings=(finding,)), None):
                 where.setdefault(value, []).append((template, finding))
+        if template.given:
+            names = TemplateReading(names=template.references.names)
+            for value in view(names, template.given):
+                where.setdefault(value, []).append((template, None))
     return where
+
+
+def _place_of(template: _Template, finding: Finding | None) -> tuple[int, int]:
+    """Return where a finding is, and the whole template for one without."""
+    if finding is None:
+        return template.start, template.end
+    return _finding_place(template, finding)
 
 
 def _pair_place(template: _Template, pair: Pair, last: str) -> tuple[int, int]:
@@ -1146,7 +1207,7 @@ async def _async_attributes(
     for template in templates:
         for pair in template.references.attributes:
             for named in attribute_pairs_in_reading(
-                TemplateReading(attributes=(pair,))
+                TemplateReading(attributes=(pair,)), given=template.given
             ):
                 where.setdefault(named, []).append((template, pair))
     if not where:
@@ -1222,11 +1283,11 @@ def _states_per_pair(
             named = {
                 (entity_id, _state_text(state)): (entity_id, state)
                 for entity_id, state in state_pairs_in_reading(
-                    TemplateReading(states=tuple(pairs))
+                    TemplateReading(states=tuple(pairs)), given=template.given
                 )
             }
             for pair in pairs:
-                for entity_id in _entity_ids_of(pair):
+                for entity_id in _entity_ids_of(pair, template.given):
                     where.setdefault(named[entity_id, pair.value], []).append(
                         (template, pair)
                     )
@@ -1238,7 +1299,7 @@ def _state_text(state: str | ComparedState) -> str:
     return state.state if isinstance(state, ComparedState) else state
 
 
-def _entity_ids_of(pair: Pair) -> set[str]:
+def _entity_ids_of(pair: Pair, given: Mapping[str, Iterable[Any]] | None) -> set[str]:
     """Return the entity IDs of a pair, the way the reader finds them.
 
     Asked with the pair holding the entity to only its own state, so no
@@ -1248,7 +1309,7 @@ def _entity_ids_of(pair: Pair) -> set[str]:
     return {
         entity_id
         for entity_id, _state in state_pairs_in_reading(
-            TemplateReading(states=(alone,))
+            TemplateReading(states=(alone,)), given=given
         )
     }
 
