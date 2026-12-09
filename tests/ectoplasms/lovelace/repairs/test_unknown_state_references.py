@@ -389,6 +389,44 @@ async def test_conditional_card_hands_nothing_to_its_conditions(
                 "state": "On",
             },
         },
+        # Home Assistant reads the visibility of a custom card like that of
+        # any card, with the card's own entity, wherever it puts one.
+        {
+            "type": "custom:button-card",
+            "entity": "light.kitchen",
+            "visibility": [{"condition": "state", "state": "On"}],
+        },
+        {
+            "type": "vertical-stack",
+            "cards": [
+                {
+                    "type": "custom:button-card",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
+        },
+        {
+            "type": "conditional",
+            "conditions": [],
+            "card": {
+                "type": "custom:button-card",
+                "visibility": [
+                    {"condition": "state", "entity": "light.kitchen", "state": "On"}
+                ],
+            },
+        },
+        # And that of a custom badge in a heading card.
+        {
+            "type": "heading",
+            "badges": [
+                {
+                    "type": "custom:mushroom-template-badge",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
+        },
     ],
 )
 async def test_every_place_a_state_is_compared_is_read(
@@ -405,14 +443,45 @@ async def test_every_place_a_state_is_compared_is_read(
 @pytest.mark.parametrize(
     "card",
     [
+        # Only the visibility of a custom card is read, nothing in it.
         {
             "type": "custom:button-card",
             "entity": "light.kitchen",
-            "visibility": [{"condition": "state", "state": "On"}],
+            "custom_fields": {
+                "lamp": {
+                    "card": {
+                        "type": "conditional",
+                        "conditions": [{"entity": "light.kitchen", "state": "On"}],
+                        "card": {"type": "tile", "entity": "light.kitchen"},
+                    }
+                }
+            },
         },
         {
             "type": "custom:stack-in-card",
             "cards": [_visible_when(condition="state", state="On")],
+        },
+        # A custom row or element is in no wrapper that reads its visibility.
+        {
+            "type": "entities",
+            "entities": [
+                {
+                    "type": "custom:slider-entity-row",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
+        },
+        {
+            "type": "picture-elements",
+            "image": "/local/floorplan.png",
+            "elements": [
+                {
+                    "type": "custom:hui-element",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
         },
         # A custom badge in Spook's badges card is still its author's, all
         # but its visibility.
@@ -432,6 +501,110 @@ async def test_custom_cards_are_left_alone(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry, card: dict[str, Any]
 ) -> None:
     """Test a custom card, and anything inside one, is never judged."""
+    _kitchen_light(hass)
+
+    assert await _states_found(hass, issue_registry, card) is None
+
+
+@pytest.mark.parametrize(
+    "badge",
+    [
+        {
+            "type": "entity",
+            "entity": "light.kitchen",
+            "visibility": [{"condition": "state", "state": "On"}],
+        },
+        # Home Assistant reads the visibility of a custom badge like that of
+        # any badge, with the badge's own entity (`hui-badge`).
+        {
+            "type": "custom:mushroom-template-badge",
+            "entity": "light.kitchen",
+            "visibility": [{"condition": "state", "state": "On"}],
+        },
+        # The entity filter badge in a view is known to be the badge.
+        {
+            "type": "entity-filter",
+            "conditions": [{"condition": "state", "state": "On"}],
+            "entities": [{"entity": "light.kitchen", "state_filter": ["on"]}],
+        },
+    ],
+)
+async def test_view_badges_are_read(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, badge: dict[str, Any]
+) -> None:
+    """Test the badges of a view are read as badges, custom ones too."""
+    _kitchen_light(hass)
+
+    assert await _states_found(hass, issue_registry, badges=[badge]) == (
+        "- `On` for `light.kitchen` (did you mean `on`?)"
+    )
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        # What an action hands on is no card, whatever it looks like.
+        {
+            "type": "button",
+            "entity": "light.kitchen",
+            "tap_action": {
+                "action": "perform-action",
+                "perform_action": "browser_mod.popup",
+                "data": {
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                },
+            },
+        },
+        {
+            "type": "tile",
+            "entity": "light.kitchen",
+            "icon_tap_action": {
+                "action": "fire-dom-event",
+                "browser_mod": {
+                    "service": "browser_mod.popup",
+                    "data": {
+                        "content": {
+                            "type": "conditional",
+                            "conditions": [{"entity": "light.kitchen", "state": "On"}],
+                            "card": {"type": "tile", "entity": "light.kitchen"},
+                        }
+                    },
+                },
+            },
+        },
+        # Nor what a row running an action hands on.
+        {
+            "type": "entities",
+            "entities": [
+                {
+                    "type": "call-service",
+                    "name": "Kitchen",
+                    "action": "light.turn_on",
+                    "data": {
+                        "entity": "light.kitchen",
+                        "visibility": [{"condition": "state", "state": "On"}],
+                    },
+                }
+            ],
+        },
+        # A heading card has no entity filter badge: it shows an error.
+        {
+            "type": "heading",
+            "badges": [
+                {
+                    "type": "entity-filter",
+                    "conditions": [{"condition": "state", "state": "On"}],
+                    "entities": ["light.kitchen"],
+                }
+            ],
+        },
+    ],
+)
+async def test_what_is_no_card_is_left_alone(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, card: dict[str, Any]
+) -> None:
+    """Test the settings of an action, or of a badge that is not there, are not read."""
     _kitchen_light(hass)
 
     assert await _states_found(hass, issue_registry, card) is None
