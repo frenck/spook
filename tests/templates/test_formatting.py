@@ -249,6 +249,47 @@ def test_left_alone(template: str) -> None:
                 "{%- endif %}"
             ),
         ),
+        # A long one after text wraps from the indentation of its line.
+        (
+            (
+                "  The doors are {{ states.binary_sensor | selectattr("
+                "'attributes.device_class', 'eq', 'door') | list | count }} open"
+            ),
+            (
+                "  The doors are {{\n"
+                "    states.binary_sensor\n"
+                "      | selectattr('attributes.device_class', 'eq', 'door')\n"
+                "      | list\n"
+                "      | count\n"
+                "  }} open"
+            ),
+        ),
+        # Nothing to break at, but it fits on a line of its own.
+        (
+            (
+                "{% set found.batteries = found.batteries + [battery.name ~ ' ('"
+                " ~ battery.state ~ '%)'] %}"
+            ),
+            (
+                "{% set found.batteries =\n"
+                "  found.batteries + [battery.name ~ ' (' ~ battery.state ~ '%)']\n"
+                "%}"
+            ),
+        ),
+        # The filter of a loop is where a loop breaks first.
+        (
+            (
+                "{% for battery in states.sensor if battery.attributes.device_class"
+                " == 'battery' and battery.state | float < 20 %}{% endfor %}"
+            ),
+            (
+                "{% for battery in\n"
+                "  states.sensor\n"
+                "  if battery.attributes.device_class == 'battery' and battery.state"
+                " | float < 20\n"
+                "%}{% endfor %}"
+            ),
+        ),
         # Wrapped inside a block, from the block's indentation.
         (
             (
@@ -277,10 +318,10 @@ def test_wraps_long_tags(template: str, formatted: str) -> None:
 @pytest.mark.parametrize(
     "template",
     [
-        # In the middle of a line of text.
+        # A short one after text on its line stays in the sentence.
         (
-            "The doors are {{ states.binary_sensor | selectattr('attributes.device_class',"
-            " 'eq', 'door') | list | count }} open"
+            "The sun is doing what it does best right now, which is being"
+            " {{ states('sun.sun') }} today"
         ),
         # A block tag without an expression to wrap.
         (
@@ -288,7 +329,7 @@ def test_wraps_long_tags(template: str, formatted: str) -> None:
             " fourth) %}{% endmacro %}"
         ),
         # Nothing to break at.
-        "{{ a_very_long_name_of_a_variable_that_nobody_should_ever_write_but_someone_will }}",
+        "{{ a_very_long_name_of_a_variable_that_nobody_should_ever_write_but_someone_will_anyway }}",
     ],
 )
 def test_does_not_wrap(template: str) -> None:

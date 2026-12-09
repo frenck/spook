@@ -38,8 +38,9 @@ The house style:
   indented one step.
   Still too long, the longest brackets get one item per line. A
   `{% if %}`, `{% elif %}`, `{% set x = %}` and `{% for x in %}` keep
-  their head on the first line. A tag in the middle of a line of text
-  is never wrapped.
+  their head on the first line. A tag after text on its line is only
+  wrapped when it would not fit on a line of its own either. One with
+  nowhere to break that would not fit on a line of its own stays put.
 - Comments, `{% raw %}` blocks and the text between tags stay as written.
 """
 
@@ -60,6 +61,9 @@ from jinja2.lexer import (
 )
 
 from homeassistant.helpers.template import TemplateEnvironment
+
+# The tool that formats a template, for what sends an assistant to it.
+FORMAT_TEMPLATE = "spook__format_template"
 
 INDENT = "  "
 WIDTH = 80
@@ -184,6 +188,15 @@ def renders_the_same(first: str, second: str) -> bool:
         return False
 
 
+def parse_error(template: str) -> str | None:
+    """Return why Home Assistant cannot parse a template, or None when it can."""
+    try:
+        _environment().parse(template)
+    except TemplateSyntaxError as err:
+        return f"line {err.lineno}: {err.message}"
+    return None
+
+
 def _format(template: str) -> str:
     """Return a template in house style, unchecked."""
     # A template that does not parse is not ours to touch.
@@ -274,23 +287,31 @@ def _format_tag(part: _Part, line: str) -> str:
         _spaces(lexed),
     )
     one_line = f"{begin} {tokens.joined(0, len(lexed), {})} {end}"
-    if line.strip() or len(line) + len(one_line) <= WIDTH:
+    if len(line) + len(one_line) <= WIDTH:
         return one_line
 
     head = _head(part.kind, lexed)
     if head is None or head == len(lexed):
         return one_line
 
-    indent = line + INDENT
+    # Wrapped, the tag is indented from the line it starts on.
+    margin = line[: len(line) - len(line.lstrip())]
+    indent = margin + INDENT
+
+    # A tag after text on its line, like a value in a sentence, stays in
+    # the sentence, unless it is too long for a line of its own anyway.
+    if line.strip() and len(indent) + len(tokens.joined(head, len(lexed), {})) <= WIDTH:
+        return one_line
+
     breaks = _breaks(tokens, (head, len(lexed)), indent, len(indent))
-    if not breaks:
-        # Nowhere to break: lines of their own for `{{` and `}}` alone
-        # make it longer, not easier to read.
+    body = tokens.joined(head, len(lexed), breaks)
+    if not breaks and len(indent) + len(body) > WIDTH:
+        # Nowhere to break, and too long for a line of its own: lines of
+        # their own for `{{` and `}}` alone make it longer, not easier to read.
         return one_line
 
     opening = f"{begin} {tokens.joined(0, head, {})}" if head else begin
-    body = tokens.joined(head, len(lexed), breaks)
-    return f"{opening}\n{indent}{body}\n{line}{end}"
+    return f"{opening}\n{indent}{body}\n{margin}{end}"
 
 
 def _head(kind: str, tokens: list[tuple[str, str]]) -> int | None:
