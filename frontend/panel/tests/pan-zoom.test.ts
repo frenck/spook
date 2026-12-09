@@ -483,14 +483,28 @@ describe("the whole picture on request", () => {
 });
 
 describe("focus in the picture", () => {
-  /** Something in the picture, where it is on the screen. */
+  /**
+   * Something in the picture, where it is on the screen, in a world drawn
+   * at `drawn`: where the picture is on the screen right now, which is not
+   * where it goes while it glides.
+   */
   const inBox = (
     box: HTMLElement,
     rect: { left: number; top: number; width: number; height: number },
+    drawn: { x: number; y: number; scale: number },
     keyboard = true,
   ) => {
+    const world = document.createElement("div");
+    box.append(world);
+    world.getBoundingClientRect = () =>
+      ({
+        left: drawn.x,
+        top: drawn.y,
+        width: 2000 * drawn.scale,
+        height: 1000 * drawn.scale,
+      }) as DOMRect;
     const element = document.createElement("button");
-    box.append(element);
+    world.append(element);
     element.getBoundingClientRect = () =>
       ({
         ...rect,
@@ -503,8 +517,14 @@ describe("focus in the picture", () => {
     );
     return element;
   };
-  const focusin = () =>
-    new FocusEvent("focusin", { bubbles: true, relatedTarget: null });
+  const focusOn = (
+    handlers: { focusin: (event: FocusEvent) => void },
+    element: HTMLElement,
+  ) => {
+    const event = new FocusEvent("focusin", { bubbles: true });
+    Object.defineProperty(event, "target", { value: element });
+    handlers.focusin(event);
+  };
 
   it("puts back what the browser scrolls", async () => {
     const { box, handlers, view, stop } = await panZoom();
@@ -522,12 +542,14 @@ describe("focus in the picture", () => {
 
   it("pans to what the keyboard went to, just far enough", async () => {
     const { box, handlers, view, stop } = await panZoom();
-    const below = inBox(box, { left: 100, top: 600, width: 80, height: 40 });
     const before = { ...view.value };
+    const below = inBox(
+      box,
+      { left: 100, top: 600, width: 80, height: 40 },
+      before,
+    );
 
-    const event = focusin();
-    Object.defineProperty(event, "target", { value: below });
-    handlers.focusin(event);
+    focusOn(handlers, below);
 
     // Its end comes in over the edge, with the fit's margin.
     expect(view.value.x).toBe(before.x);
@@ -537,20 +559,39 @@ describe("focus in the picture", () => {
 
   it("leaves the picture where it is for focus from a pointer", async () => {
     const { box, handlers, view, stop } = await panZoom();
+    const before = { ...view.value };
     const below = inBox(
       box,
       { left: 100, top: 520, width: 80, height: 40 },
+      before,
       false,
     );
-    const before = { ...view.value };
     box.scrollTop = 40;
 
-    const event = focusin();
-    Object.defineProperty(event, "target", { value: below });
-    handlers.focusin(event);
+    focusOn(handlers, below);
 
     expect(view.value).toEqual(before);
     expect(box.scrollTop).toBe(0);
+    stop();
+  });
+
+  it("pans from where the picture goes, also while it still glides there", async () => {
+    const { box, handlers, view, stop } = await panZoom();
+    handlers.keydown(key("ArrowUp"));
+    const going = { ...view.value };
+    // Halfway the glide, the picture is drawn 30 pixels short of it, and
+    // what got focus is drawn along with it.
+    const drawn = { ...going, y: going.y - 30 };
+    const below = inBox(
+      box,
+      { left: 100, top: 600 - 30, width: 80, height: 40 },
+      drawn,
+    );
+
+    focusOn(handlers, below);
+
+    // As if it had arrived: its end comes in over the edge, no further.
+    expect(view.value.y).toBe(going.y - (640 - (548 - FIT_MARGIN)));
     stop();
   });
 

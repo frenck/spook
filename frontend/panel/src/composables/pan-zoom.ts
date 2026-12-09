@@ -554,12 +554,28 @@ export const usePanZoom = (
       return;
     }
 
-    const boxRect = element.getBoundingClientRect();
+    // Where it is in the picture, measured against the picture as it is
+    // drawn now: while it glides, that is not yet where `view` says it
+    // goes. Only what moves along with the picture: what floats over it
+    // stays where it is.
+    let world: HTMLElement = target;
+    while (world.parentElement && world.parentElement !== element) {
+      world = world.parentElement;
+    }
+    if (world === target || world.parentElement !== element) {
+      return;
+    }
+
+    const drawn = world.getBoundingClientRect();
+    const scale = drawn.width / picture.value.width;
+    if (!(scale > 0)) {
+      return;
+    }
+
     const rect = target.getBoundingClientRect();
-    const { x, y, scale } = view.value;
     const spot = {
-      x: (rect.left - boxRect.left - x) / scale,
-      y: (rect.top - boxRect.top - y) / scale,
+      x: (rect.left - drawn.left) / scale,
+      y: (rect.top - drawn.top) / scale,
       width: rect.width / scale,
       height: rect.height / scale,
     };

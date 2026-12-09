@@ -34,6 +34,12 @@ import {
   XRAY_PLACE_KINDS,
   type XrayPlaceKind,
 } from "@spook/shared/websocket/xray-usage-counts";
+import {
+  revealSpot,
+  type Size,
+  type Spot,
+  type View,
+} from "./composables/pan-zoom";
 import { groupOf, IMPACT_GROUPS, type ImpactGroupKey } from "./xray-impact";
 import { readNotRead, type NotReadHome } from "./xray-uses";
 
@@ -464,6 +470,52 @@ export const rowOf = (
   };
 
   return shared.bottom - highest <= tallest ? shared : block;
+};
+
+/**
+ * How far to pan to something the keyboard went to in a room, `spot`,
+ * with what shares the room's row, its flags in view: like More below.
+ * A room larger than the box cannot show whole, so only `spot` comes in,
+ * just far enough: lining up the room would push it out of view.
+ */
+export const revealCard = (
+  spot: Spot,
+  card: Block & { x: number; width: number },
+  blocks: readonly Block[],
+  at: View,
+  box: Size,
+  room: number,
+): { dx: number; dy: number } => {
+  const { scale } = at;
+  const tall = (card.bottom - card.top + (card.rise ?? 0)) * scale;
+  const wide = card.width * scale;
+  if (tall > box.height - 2 * room || wide > box.width + 0.5) {
+    return revealSpot(spot, at, box);
+  }
+
+  const { dx } = revealSpot(
+    { x: card.x, y: card.top, width: card.width, height: 0 },
+    at,
+    box,
+  );
+  const top = at.y + (card.top - (card.rise ?? 0)) * scale;
+  const bottom = at.y + card.bottom * scale;
+  if (top >= 0 && bottom <= box.height + 0.5) {
+    return { dx, dy: 0 };
+  }
+  if (top < 0) {
+    return { dx, dy: room - top };
+  }
+
+  const row = rowOf(card, blocks, (box.height - 2 * room) / scale);
+  const dy = panToNext(
+    row,
+    at,
+    box.height,
+    roomUnder(row, blocks, at, room),
+    room + (row.rise ?? 0) * scale,
+  );
+  return { dx, dy };
 };
 
 /** A block in the picture, top to bottom. */

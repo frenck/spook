@@ -75,7 +75,16 @@ const status = ref("");
 watch(
   () => [props.picture?.showingWhole, props.picture?.fitShowsWhole] as const,
   ([whole, next], [wasWhole, wasNext]) => {
-    if (!props.picture?.canShowWhole || wasWhole === undefined) {
+    if (wasWhole === undefined) {
+      return;
+    }
+    // Back, from Fit or because whole no longer fits, like on a phone
+    // turned on its side: said either way.
+    if (!whole && wasWhole) {
+      status.value = t("xray.picture.shown_readable");
+      return;
+    }
+    if (!props.picture?.canShowWhole) {
       return;
     }
     if (whole && !next && (!wasWhole || wasNext)) {
@@ -84,8 +93,6 @@ watch(
       // Moved: the next press says it again, and the same words would be
       // silent.
       status.value = "";
-    } else if (!whole && wasWhole) {
-      status.value = t("xray.picture.shown_readable");
     }
   },
 );

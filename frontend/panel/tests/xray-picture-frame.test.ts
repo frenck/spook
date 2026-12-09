@@ -119,3 +119,30 @@ describe("what Fit says it does", () => {
     );
   });
 });
+
+describe("what Fit says it did", () => {
+  it("says it is back to a size that reads when whole stops fitting", async () => {
+    const { wrapper, picture } = framed({
+      canShowWhole: true,
+      showingWhole: false,
+      fitShowsWhole: true,
+    });
+    const status = wrapper.find("[data-xray-frame-status]");
+    await wrapper.setProps({
+      picture: { ...picture, showingWhole: true, fitShowsWhole: false },
+    });
+    expect(status.text()).toContain("xray.picture.shown_whole");
+
+    // A phone turned on its side: whole no longer fits, and it went back.
+    await wrapper.setProps({
+      picture: {
+        ...picture,
+        canShowWhole: false,
+        showingWhole: false,
+        fitShowsWhole: false,
+      },
+    });
+
+    expect(status.text()).toContain("xray.picture.shown_readable");
+  });
+});

@@ -603,6 +603,12 @@ const roomsOnScreen = (wrapper: VueWrapper) => {
 
 /** Happy DOM lays nothing out: a room is where its place and the transform say. */
 const placeOnScreen = (wrapper: VueWrapper) => {
+  const world = wrapper.find("[data-xray-world]").element as HTMLElement;
+  const { x, y, scale } = transformOf(world);
+  const width = Number.parseFloat(world.style.width) * scale;
+  const height = Number.parseFloat(world.style.height) * scale;
+  world.getBoundingClientRect = () =>
+    ({ left: x, top: y, width, height }) as DOMRect;
   for (const room of roomsOnScreen(wrapper)) {
     room.element.getBoundingClientRect = () =>
       ({

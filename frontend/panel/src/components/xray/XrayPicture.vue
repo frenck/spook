@@ -54,6 +54,7 @@ import {
   blocksBelow,
   panToNext,
   restingHeight,
+  revealCard,
   roomUnder,
   rowOf,
   type Block,
@@ -302,34 +303,11 @@ const revealRoom = (spot: Spot, at: View, box: Size) => {
       one.top <= middle.y &&
       middle.y <= one.bottom,
   );
-  if (!card) {
-    return revealSpot(spot, at, box);
-  }
-
-  const { dx } = revealSpot(
-    { x: card.x, y: card.top, width: card.width, height: 0 },
-    at,
-    box,
-  );
-  const { scale } = at;
-  const top = at.y + (card.top - (card.rise ?? 0)) * scale;
-  const bottom = at.y + card.bottom * scale;
-  if (top >= 0 && bottom <= box.height + 0.5) {
-    return { dx, dy: 0 };
-  }
-  if (top < 0) {
-    return { dx, dy: CUT_ROOM - top };
-  }
-
-  const row = rowOf(card, blocks.value, (box.height - 2 * CUT_ROOM) / scale);
-  const dy = panToNext(
-    row,
-    at,
-    box.height,
-    roomUnder(row, blocks.value, at, CUT_ROOM),
-    CUT_ROOM + (row.rise ?? 0) * scale,
-  );
-  return { dx, dy };
+  // The box as it is cut, under the last whole room.
+  const shown = { ...box, height: boxHeight.value || box.height };
+  return card
+    ? revealCard(spot, card, blocks.value, at, shown, CUT_ROOM)
+    : revealSpot(spot, at, shown);
 };
 
 const {
