@@ -83,6 +83,7 @@
   "chart-threshold": ["threshold", "limit", "helper", "above", "below"],
   "chip-arrow-up": ["firmware", "ota", "flash", "upload", "update"],
   "code-braces-alert": ["template", "error", "jinja", "alert"],
+  "code-braces-format": ["template", "format", "jinja", "indent", "tidy"],
   "counter-minus": ["counter", "decrement", "minus", "helper"],
   "counter-plus": ["counter", "increment", "plus", "helper"],
   "counter-refresh": ["counter", "reset", "utility meter", "cycle"],

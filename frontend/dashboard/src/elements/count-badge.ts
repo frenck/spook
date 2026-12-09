@@ -13,7 +13,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
-import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import type { HomeAssistant } from "@spook/shared/hass";
 import {
   loadTranslations,
   localize,
@@ -37,14 +37,6 @@ export interface CountBadgeConfig {
   /** Shown at zero too, instead of gone. */
   show_zero?: boolean;
 }
-
-/** One field of the editor form, as much of it as Spook reads. */
-interface FormField {
-  name: string;
-}
-
-/** The options the entity badge of Home Assistant has words for itself. */
-const CORE_FIELDS = new Set(["entity", "name", "icon"]);
 
 class SpookCountBadge extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
@@ -73,46 +65,9 @@ class SpookCountBadge extends LitElement {
   }
 
   /** The editor, a form Home Assistant draws itself. */
-  public static getConfigForm() {
-    const key = (schema: FormField, part: "name" | "description") =>
-      `count_badge.editor.${schema.name}.${part}`;
-
-    return {
-      schema: [
-        {
-          name: "entity",
-          required: true,
-          // The sensor alone: the binary sensor of the helper has no number.
-          selector: {
-            entity: {
-              filter: { integration: "spook_count", domain: "sensor" },
-            },
-          },
-        },
-        {
-          name: "name",
-          selector: { entity_name: {} },
-          context: { entity: "entity" },
-        },
-        {
-          name: "icon",
-          selector: { icon: {} },
-          context: { icon_entity: "entity" },
-        },
-        { name: "show_zero", default: false, selector: { boolean: {} } },
-      ],
-      // The options the entity badge has too go by its words, translated
-      // in every language Home Assistant speaks.
-      computeLabel: (schema: FormField, localizeFunc: LocalizeFunc) =>
-        CORE_FIELDS.has(schema.name)
-          ? undefined
-          : localizeFunc(translationKey(key(schema, "name"))),
-      computeHelper: (schema: FormField, localizeFunc: LocalizeFunc) =>
-        CORE_FIELDS.has(schema.name)
-          ? undefined
-          : localizeFunc(translationKey(key(schema, "description"))) ||
-            undefined,
-    };
+  public static async getConfigForm() {
+    const { countBadgeForm } = await import("./count/form");
+    return countBadgeForm(translationKey);
   }
 
   public setConfig(config: CountBadgeConfig): void {

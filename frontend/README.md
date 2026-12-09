@@ -27,12 +27,14 @@ npm run test            # Vitest, all three packages
 npm run build           # both frontends, into the integration
 npm run build:release   # what a release ships: both frontends
 npm run size            # the dashboard bundle against its budget, after a build
+npm run canary          # what Spook leans on in Home Assistant's code editor, on its dev branch
 npm run home-assistant  # a Home Assistant with Spook from this checkout
 cd panel && npm run dev # the panel on its own, on http://localhost:5173, without hass
 ```
 
-CI runs all of them but the last two, on every pull request that touches
-`frontend/`.
+CI runs all of them but the canary and the last two, on every pull request
+that touches `frontend/`. The canary runs daily, and on every pull request that touches
+Spook's part of the code editor: see `scripts/check-code-editor.ts`.
 
 A build writes a `.br` and a `.gz` next to every script, stylesheet, SVG and
 JSON file. Home Assistant compresses nothing it serves for Spook: it sends
@@ -73,12 +75,13 @@ export default defineCardFeature({
   `elements/automation-actions/`.
 - The entry is in the bundle every user downloads on every page. What it
   imports statically comes along. `npm run size` adds it all up and fails
-  over 50 KB gzipped. Lit itself costs about 6 KB.
+  over 51 KB gzipped. Lit itself costs about 6 KB.
 - Element classes stay in that bundle: Home Assistant creates an element by
   its tag, and a tag defined late can show as a configuration error. Behind
   an `import()` goes what Home Assistant asks for through an async call (an
-  icon set, a strategy's `generate`), and any asset, data or dependency over
-  2 KB gzipped that the first render does not need. That puts it in a chunk
+  icon set, a strategy's `generate`, an editor form from `getConfigForm`),
+  and any asset, data or dependency over 2 KB gzipped that the first render
+  does not need. That puts it in a chunk
   of its own, which loads when the element needs it, like the ghost in
   `elements/common/`.
 - A chunk like that imports nothing the bundle has. If it does, Rolldown
@@ -105,6 +108,15 @@ new one. The Spook dashboard (`strategies/spook.ts`) and its sections
 never regenerate: the cards follow the home by themselves. What they hand out
 is in `strategies/spook/layouts.ts`.
 
+The camera wall (`strategies/camera-wall.ts`) is the other kind: it reads
+the home, so Home Assistant makes it again when an entity, a device, an area
+or a floor changes, and it has settings. A strategy's settings are an
+element of its own, from `getConfigElement`: Home Assistant never asks a
+strategy for `getConfigForm`. Its editor puts Home Assistant's `ha-form` in
+a plain element. Only the definition sits in the bundle; the wall and its
+editor load behind an `import()`, and get Spook's strings handed in, so the
+chunk imports nothing the bundle has.
+
 ### An icon set
 
 One file in `dashboard/src/icons/`, with a default export made by
@@ -115,7 +127,10 @@ not in the developer docs.
 
 - Nothing of a set loads with the bundle but its definition. The paths come
   from chunks behind `import()`, loaded the first time an icon of that chunk
-  shows. The list for the icon picker loads when the picker opens.
+  shows. The list for the icon picker loads when the picker opens. A big
+  set hands over where its chunks start behind an `import()` too, like
+  `spook:` does: that table grows with every icon drawn, and loads with the
+  first one shown.
 - A chunk holds the names from its `from` up to where the next one starts,
   compared the way JavaScript compares strings. A few icons are one chunk
   from `""`; a set of thousands is cut in several, and nothing else changes.
@@ -254,8 +269,11 @@ dashboards, settings and automations, and a rename breaks them.
   the frontend). The well-known cards do the same, like
   `mushroom-light-card` and `mushroom-template-badge`.
 - **Strategies** are named by their type, what a dashboard writes after
-  `custom:`. The Spook dashboard is `spook`, a section is `spook-` and the
-  card it holds without `-card`, like `spook-repairs`. Home Assistant makes
+  `custom:`. The Spook dashboard is `spook`, another dashboard is `spook-`
+  and what it shows, like `spook-camera-wall`, a section is `spook-` and the
+  card it holds without `-card`, like `spook-repairs`. The editor of a
+  strategy is that type with `-editor` behind it, like
+  `spook-camera-wall-editor`. Home Assistant makes
   the element's tag from that, `ll-strategy-<dashboard|section>-<type>`,
   like `ll-strategy-section-spook-repairs` (`getStrategyTag`,
   `src/panels/lovelace/strategies/get-strategy.ts` in the frontend). That
@@ -321,10 +339,11 @@ is. `KEEP=1 npm run screenshots` in `documentation/` leaves that one running.
 
 ## Things that are easy to trip over
 
-- The build minifies the `css` and `html` literals of the dashboard
+- The build minifies the `css`, `html` and `svg` literals of the dashboard
   (`scripts/minify-templates.ts`): a run of whitespace with a line break in
-  an `html` template becomes one space. Text that must keep its line breaks,
-  with `white-space: pre` or in a `<textarea>`, needs a change there first.
+  an `html` or `svg` template becomes one space. Text that must keep its
+  line breaks, with `white-space: pre` or in a `<textarea>`, needs a change
+  there first.
 - The repository's `.gitignore` is a Python one, and it hides more than it
   looks like: any file or directory named `build`, `dist`, `lib`, `env`,
   `output`, `parts`, `var` or `config`, anywhere. A `lib/` or `config/`

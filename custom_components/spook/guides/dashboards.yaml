@@ -25,6 +25,7 @@ tools:
   - spook__marketplace_search
   - spook__marketplace_install
   - spook__check_draft
+  - spook__format_template
 see_also:
   - scripts
   - templates

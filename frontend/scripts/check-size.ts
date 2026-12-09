@@ -19,7 +19,10 @@ import { fileURLToPath } from "node:url";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { parseAst } from "vite";
 
-const BUDGET_IN_KB = 50;
+// 51 since the camera wall: main was 10 bytes under 50, and a strategy
+// costs a few hundred bytes in the bundle even with all of it behind an
+// `import()`, for its name and description in the new dashboard dialog.
+const BUDGET_IN_KB = 51;
 
 const directory = fileURLToPath(
   new URL("../../custom_components/spook/static/dashboard", import.meta.url),

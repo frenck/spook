@@ -20,9 +20,10 @@ type BadgeTag = `spook-${string}-badge`;
 
 /**
  * What a strategy is written as in a dashboard, after `custom:`. The
- * dashboard is Spook itself, a section is a piece of it.
+ * dashboard is Spook itself, or `spook-` and what it shows, like
+ * `spook-camera-wall`. A section is a piece of the Spook dashboard.
  */
-type DashboardStrategyType = "spook";
+type DashboardStrategyType = "spook" | `spook-${string}`;
 type SectionStrategyType = `spook-${string}`;
 
 /** What the card picker and the badge picker offer for an entity. */

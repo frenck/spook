@@ -10,6 +10,8 @@
  *   around the pointer.
  * - The keyboard, on the box: + and - zoom, 0 fits, the arrows pan.
  * - The buttons zoom around the middle, and fit.
+ * - Tab to something in it that is out of view, and it pans there. The box
+ *   itself never scrolls: what the browser scrolls, it puts back.
  *
  * A zoom from a button or a key glides, unless the browser asks for less
  * motion. A drag never glides: it follows the hand.
@@ -208,7 +210,77 @@ export interface PanZoomOptions {
   top?: MaybeRefOrGetter<number | undefined>;
   /** How the picture fits instead, for one that reads better wide than whole. */
   fit?: (picture: Size, box: Size) => View;
+  /**
+   * The whole picture, on request, for one that rests larger than that so
+   * it reads. Undefined when it shows whole at rest already: then Fit
+   * only fits.
+   */
+  whole?: (picture: Size, box: Size) => View | undefined;
+  /**
+   * How far to pan to show `spot`, a part of the picture the keyboard went
+   * to, in the picture's own pixels. Without, just far enough to show it
+   * whole, see `revealSpot`.
+   */
+  reveal?: (
+    spot: Spot,
+    view: View,
+    box: Size,
+    top: number,
+  ) => { dx: number; dy: number };
 }
+
+/** A part of the picture, in its own pixels. */
+export interface Spot {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * How far to pan to show `spot` whole, with the fit's margin, or its start
+ * when it is larger than the box. Nothing when it is in view already.
+ * Never under what floats over the top, `top` pixels down the box.
+ */
+export const revealSpot = (
+  spot: Spot,
+  view: View,
+  box: Size,
+  top = 0,
+): { dx: number; dy: number } => {
+  const along = (start: number, length: number, room: number, lead = 0) => {
+    const from = start;
+    const to = start + length;
+    if (from >= lead && to <= room) {
+      return 0;
+    }
+
+    // The fit's margin around it, less when it only just fits: whole wins
+    // over the room around it. A spot larger than the box keeps the margin
+    // before its start. Under what floats over the top, that is the start.
+    const space = room - lead;
+    const margin =
+      length > space
+        ? FIT_MARGIN
+        : Math.min(FIT_MARGIN, Math.max(0, (space - length) / 2));
+    const first = lead > 0 ? lead : margin;
+
+    // Before the box, its start comes in. Past it, its end, unless that
+    // would push its start out: a spot larger than the box shows its start.
+    const toItsStart = first - from;
+    const toItsEnd = room - margin - to;
+    return from < lead || from + toItsEnd < first ? toItsStart : toItsEnd;
+  };
+  return {
+    dx: along(view.x + spot.x * view.scale, spot.width * view.scale, box.width),
+    dy: along(
+      view.y + spot.y * view.scale,
+      spot.height * view.scale,
+      box.height,
+      top,
+    ),
+  };
+};
 
 export const usePanZoom = (
   box: Readonly<ShallowRef<HTMLElement | null | undefined>>,
@@ -221,19 +293,42 @@ export const usePanZoom = (
   /** The next change glides. */
   const gliding = ref(false);
   const boxSize = ref<Size>({ width: 0, height: 0 });
+  /**
+   * True from a Fit that showed the whole picture until the Fit that goes
+   * back. A move in between leaves it: the picture keeps the room it got.
+   */
+  const showingWhole = ref(false);
+
+  const wholeView = () => options.whole?.(picture.value, boxSize.value);
 
   const fit = (glide = false) => {
     if (boxSize.value.width === 0 || picture.value.width === 0) {
       return;
     }
     gliding.value = glide && !prefersLessMotion();
+    const whole = showingWhole.value ? wholeView() : undefined;
+    if (whole) {
+      view.value = whole;
+      return;
+    }
+
     view.value = options.fit
       ? options.fit(picture.value, boxSize.value)
       : fitView(picture.value, boxSize.value, toValue(options.top));
   };
 
-  /** Fit, from a button or a key: the picture is back where it started. */
+  /** Whether Fit shows the whole picture now, rather than going back. */
+  const fitShowsWhole = computed(
+    () => wholeView() !== undefined && !(showingWhole.value && !moved.value),
+  );
+
+  /**
+   * Fit, from a button or a key. A picture that rests larger than whole
+   * shows whole, and the next Fit takes it back. Moved in between, Fit
+   * shows it whole again first: nobody is left in a picture moved away.
+   */
   const fitAgain = () => {
+    showingWhole.value = fitShowsWhole.value;
     moved.value = false;
     fit(true);
   };
@@ -254,6 +349,17 @@ export const usePanZoom = (
     gliding.value = glide && !prefersLessMotion();
     view.value = { ...view.value, x: view.value.x + dx, y: view.value.y + dy };
   };
+
+  // A whole picture that no longer fits, like on a phone turned on its
+  // side, goes back to rest: never a box kept for what it cannot show.
+  const canShowWhole = computed(() => wholeView() !== undefined);
+  watch(canShowWhole, (can) => {
+    if (!can && showingWhole.value) {
+      showingWhole.value = false;
+      moved.value = false;
+      fit();
+    }
+  });
 
   // Fits while nobody moved it: the first time, and when the box or the
   // picture changes size. Once moved, it stays.
@@ -438,6 +544,68 @@ export const usePanZoom = (
     }
   };
 
+  // A box that hides what overflows still scrolls, for the browser: to show
+  // what got focus, or what it found on the page. The picture pans
+  // instead, so the box goes back.
+  const onScroll = () => {
+    const element = box.value;
+    if (element && (element.scrollTop !== 0 || element.scrollLeft !== 0)) {
+      element.scrollTop = 0;
+      element.scrollLeft = 0;
+    }
+  };
+
+  /**
+   * Focus from the keyboard pans to what got it. Not from a pointer: what
+   * was pressed would move away under it, and the select would miss.
+   */
+  const onFocusin = (event: FocusEvent) => {
+    onScroll();
+    const target = event.target;
+    const element = box.value;
+    if (
+      !(target instanceof HTMLElement) ||
+      !element ||
+      target === element ||
+      !target.matches(":focus-visible")
+    ) {
+      return;
+    }
+
+    // Where it is in the picture, measured against the picture as it is
+    // drawn now: while it glides, that is not yet where `view` says it
+    // goes. Only what moves along with the picture, in its world: what
+    // floats over it, like the zoom in a corner, stays where it is.
+    const world =
+      target.parentElement?.closest<HTMLElement>("[data-xray-world]");
+    if (!world || !element.contains(world)) {
+      return;
+    }
+
+    const drawn = world.getBoundingClientRect();
+    const scale = drawn.width / picture.value.width;
+    if (!(scale > 0)) {
+      return;
+    }
+
+    const rect = target.getBoundingClientRect();
+    const spot = {
+      x: (rect.left - drawn.left) / scale,
+      y: (rect.top - drawn.top) / scale,
+      width: rect.width / scale,
+      height: rect.height / scale,
+    };
+    const { dx, dy } = (options.reveal ?? revealSpot)(
+      spot,
+      view.value,
+      boxSize.value,
+      toValue(options.top) ?? 0,
+    );
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+      panBy(dx, dy, true);
+    }
+  };
+
   const transform = computed(
     () =>
       `translate(${view.value.x}px, ${view.value.y}px) scale(${view.value.scale})`,
@@ -450,6 +618,11 @@ export const usePanZoom = (
     zoomIn: () => zoomBy(STEP),
     zoomOut: () => zoomBy(1 / STEP),
     fit: fitAgain,
+    /** Whether the box has room for the whole picture now. */
+    showingWhole,
+    fitShowsWhole,
+    /** Whether the picture can show whole on request at all. */
+    canShowWhole,
     /** Moves the picture this far, gliding, as a person would. */
     panBy: (dx: number, dy: number) => panBy(dx, dy, true),
     canZoomIn: computed(() => view.value.scale < MAX_SCALE),
@@ -462,6 +635,8 @@ export const usePanZoom = (
       dragstart: onDragStart,
       wheel: onWheel,
       keydown: onKeydown,
+      scroll: onScroll,
+      focusin: onFocusin,
     },
     onClickCapture,
   };

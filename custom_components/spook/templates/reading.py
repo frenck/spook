@@ -7047,6 +7047,59 @@ def template_tree(template: str) -> nodes.Template | None:
         return None
 
 
+@dataclass(frozen=True, slots=True)
+class Token:
+    """One token of a template, and where it sits in the template."""
+
+    # Jinja's name for the kind of token, like `name`, `string` or `dot`.
+    kind: str
+    # As written: a string with its quotes.
+    value: str
+    start: int
+    end: int
+
+
+def tokens_in_template(template: str) -> list[Token] | None:
+    """Return the tokens of a template, each with where it sits.
+
+    Lexed the way the reader lexes, so the places are those of the spans:
+    in code points of the template as the configuration holds it. Without
+    whitespace, comments and the text around the tags: what is left is the
+    code. For whoever has to point at a name, which the syntax tree only
+    places by its line. None for a template that does not lex, or one an
+    extension rewrites first.
+    """
+    environment = _environment()
+    try:
+        if environment.preprocess(template) != template:
+            return None
+        line_map = _LineMap(
+            template, keep_trailing_newline=environment.keep_trailing_newline
+        )
+        raw_tokens = list(environment.lex(template))
+        starts = _token_starts(line_map.lexed, raw_tokens)
+    except _CouldNotRead, RecursionError, TemplateError, ValueError:
+        return None
+
+    return [
+        Token(
+            kind,
+            value,
+            line_map(start),
+            line_map(start + len(value)),
+        )
+        for (_line, kind, value), start in zip(raw_tokens, starts, strict=True)
+        if kind not in _NOT_CODE
+    ]
+
+
+# The tokens `tokens_in_template` leaves out: no code.
+_NOT_CODE = frozenset(
+    {"whitespace", "data", "comment", "comment_begin", "comment_end", "linecomment"}
+    | {"linecomment_begin", "linecomment_end", "raw_begin", "raw_end"}
+)
+
+
 def _say_once(template: str, unread: Unread, detail: str) -> None:
     """Log at debug that a template could not be read, once per template."""
     key = hash(template)
@@ -8540,23 +8593,12 @@ def _read_one_by_one[T](
     """
     # A templated variable is read before the templates that use it, one
     # at a time like them, so that is a point to hand the loop back too.
-    # Then what the variables hold is put together from what is remembered.
     configuration_gives = _given(config)
     if configuration_gives.values is None:
         for template in configuration_gives.templated:
             yield
             _remembered_reading(template, frozenset())
-    given = configuration_gives.values_of(config)
-
-    # Each loop gives `repeat.item` to what it runs, and nothing else.
-    # And what a variable set from it holds, in that loop and the ones inside.
-    in_loops = _templates_in_loops(config)
-    given_in_loop = [
-        _given_in_loop(given, items, handed_on)
-        for items, handed_on in zip(
-            in_loops.loops, _handed_on_in_loop(in_loops), strict=True
-        )
-    ]
+    in_loops, given, given_in_loop = _given_per_loop(config)
 
     read: set[tuple[str, bool, int | None]] = set()
     for template, reference, loop in in_loops.found:
@@ -8586,6 +8628,45 @@ def _read_one_by_one[T](
             LOGGER.debug(
                 "Failed to read the template '%s...'", template[:50], exc_info=True
             )
+
+
+def _given_per_loop(
+    config: Any,
+) -> tuple[
+    _TemplatesInLoops, Mapping[str, Iterable[Any]], list[Mapping[str, Iterable[Any]]]
+]:
+    """Return the templates of a configuration, and what it gives them.
+
+    What it gives outside of a loop, and in each loop: `repeat.item`, and
+    what a variable set from it holds, in that loop and the ones inside.
+    What the variables hold is put together from what is remembered, so
+    a templated variable is read before.
+    """
+    given = _given(config).values_of(config)
+    in_loops = _templates_in_loops(config)
+    given_in_loop = [
+        _given_in_loop(given, items, handed_on)
+        for items, handed_on in zip(
+            in_loops.loops, _handed_on_in_loop(in_loops), strict=True
+        )
+    ]
+    return in_loops, given, given_in_loop
+
+
+def values_given_to_each_template(
+    config: Any,
+) -> list[tuple[str, Mapping[str, Iterable[Any]]]]:
+    """Return each template of a configuration with the values it is given.
+
+    What `async_entity_ids_in_configuration` hands its view as `given`, for
+    each template the configuration holds: the very text, for a caller that
+    knows where it read it, like the code editor.
+    """
+    in_loops, given, given_in_loop = _given_per_loop(config)
+    return [
+        (template, given if loop is None else given_in_loop[loop])
+        for template, _reference, loop in in_loops.found
+    ]
 
 
 @per_configuration

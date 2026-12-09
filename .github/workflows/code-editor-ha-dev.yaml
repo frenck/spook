@@ -1,0 +1,50 @@
+---
+name: Code editor (Home Assistant dev)
+
+# Daily canary for Spook in Home Assistant's code editor. Spook leans on
+# names of Home Assistant's frontend that are no public API, and stays out
+# of the editor without a word when one is gone. This says it out loud,
+# before a release does. See frontend/scripts/check-code-editor.ts.
+
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    - cron: "30 4 * * *"
+  pull_request:
+    paths:
+      - "frontend/dashboard/src/code-editor*"
+      - "frontend/dashboard/src/code-editor/**"
+      - "frontend/scripts/check-code-editor.ts"
+      - ".github/workflows/code-editor-ha-dev.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  canary:
+    name: Code editor against Home Assistant frontend dev
+    runs-on: ubuntu-latest
+    if: github.repository == 'frenck/spook'
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - name: ⤵️ Check out code from GitHub
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🏗 Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: "frontend/.nvmrc"
+
+      # Nothing to install: the script uses Node.js alone, and installs the
+      # CodeMirror the frontend pins into a directory of its own.
+      - name: 🐤 Check what Spook leans on is still there
+        run: npm run canary

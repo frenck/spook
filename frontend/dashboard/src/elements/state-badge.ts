@@ -15,7 +15,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { styleMap } from "lit/directives/style-map.js";
-import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import type { HomeAssistant } from "@spook/shared/hass";
 import { loadTranslations, translationKey } from "@spook/shared/localize";
 import { defineBadge } from "../registration";
 import { fireTapAction } from "./common/cards";
@@ -44,25 +44,6 @@ export interface StateBadgeConfig {
   tap_action?: ActionConfig;
   rules?: StateRule[];
 }
-
-/** One field of the editor form, as much of it as Spook reads. */
-interface FormField {
-  name: string;
-}
-
-/** The options the entity badge of Home Assistant has words for itself. */
-const CORE_FIELDS = new Set([
-  "entity",
-  "name",
-  "icon",
-  "color",
-  "show_name",
-  "show_state",
-  "show_icon",
-  "tap_action",
-  "content",
-  "interactions",
-]);
 
 /**
  * The `hass` the last of these badges was drawn with. See the action
@@ -140,131 +121,17 @@ class SpookStateBadge extends LitElement {
     // The `localize` this resolves with has Spook's strings in it. The one
     // on `hass` does not yet, the first time: Home Assistant hands out a
     // new `hass` for that later, and the labels of a rule are fixed now.
-    const localizeFunc = hass
-      ? ((await loadTranslations(hass).catch(() => undefined)) ?? hass.localize)
-      : undefined;
+    const [localizeFunc, { stateBadgeForm }] = await Promise.all([
+      hass
+        ? loadTranslations(hass).then(
+            (loaded) => loaded ?? hass.localize,
+            () => hass.localize,
+          )
+        : undefined,
+      import("./state-badge/form"),
+    ]);
 
-    const key = (name: string, part: "name" | "description") =>
-      `state_badge.editor.${name}.${part}`;
-    const text = (name: string, part: "name" | "description") =>
-      localizeFunc?.(translationKey(key(name, part))) || undefined;
-    const field = (name: string, selector: Record<string, unknown>) => ({
-      selector,
-      label: text(name, "name"),
-      description: text(name, "description"),
-    });
-
-    // Not Home Assistant's state picker: it needs an entity, and the dialog
-    // of a rule is not told the badge's. So a list to pick from, the states
-    // most rules are about, and any other typed in. On and off as Home
-    // Assistant stores them, since that is what a rule compares; the other
-    // two in Home Assistant's own words.
-    const states = {
-      select: {
-        multiple: true,
-        custom_value: true,
-        options: [
-          { value: "on", label: "on" },
-          { value: "off", label: "off" },
-          ...["unavailable", "unknown"].map((value) => ({
-            value,
-            label: localizeFunc?.(`state.default.${value}`) || value,
-          })),
-        ],
-      },
-    };
-
-    return {
-      schema: [
-        { name: "entity", required: true, selector: { entity: {} } },
-        {
-          name: "rules",
-          selector: {
-            object: {
-              multiple: true,
-              fields: {
-                state: field("state", states),
-                state_not: field("state_not", states),
-                above: field("above", { number: { mode: "box", step: "any" } }),
-                below: field("below", { number: { mode: "box", step: "any" } }),
-                icon: field("icon", { icon: {} }),
-                color: field("color", {
-                  ui_color: { default_color: "state", include_state: true },
-                }),
-                text: field("text", { text: {} }),
-              },
-            },
-          },
-        },
-        {
-          name: "content",
-          type: "expandable",
-          flatten: true,
-          schema: [
-            {
-              name: "name",
-              selector: { entity_name: {} },
-              context: { entity: "entity" },
-            },
-            {
-              name: "",
-              type: "grid",
-              schema: [
-                {
-                  name: "icon",
-                  selector: { icon: {} },
-                  context: { icon_entity: "entity" },
-                },
-                {
-                  name: "color",
-                  selector: {
-                    ui_color: { default_color: "state", include_state: true },
-                  },
-                },
-                // The switches show the default when the option is not
-                // set, the way the badge falls back to it below.
-                ...(
-                  [
-                    ["show_name", false],
-                    ["show_state", true],
-                    ["show_icon", true],
-                  ] as const
-                ).map(([name, shown]) => ({
-                  name,
-                  default: shown,
-                  selector: { boolean: {} },
-                })),
-              ],
-            },
-          ],
-        },
-        {
-          name: "interactions",
-          type: "expandable",
-          flatten: true,
-          schema: [
-            {
-              name: "tap_action",
-              selector: { ui_action: { default_action: "more-info" } },
-              // So the action picker leaves out what this entity cannot do,
-              // like toggling a sensor.
-              context: { entity_id: "entity" },
-            },
-          ],
-        },
-      ],
-      // The options the entity badge has too go by its words, translated
-      // in every language Home Assistant speaks.
-      computeLabel: (schema: FormField, localizeFunc: LocalizeFunc) =>
-        CORE_FIELDS.has(schema.name)
-          ? undefined
-          : localizeFunc(translationKey(key(schema.name, "name"))),
-      computeHelper: (schema: FormField, localizeFunc: LocalizeFunc) =>
-        CORE_FIELDS.has(schema.name)
-          ? undefined
-          : localizeFunc(translationKey(key(schema.name, "description"))) ||
-            undefined,
-    };
+    return stateBadgeForm(translationKey, localizeFunc);
   }
 
   public setConfig(config: StateBadgeConfig): void {

@@ -8131,6 +8131,56 @@
         }
       }
     },
+    "camera_wall": {
+      "title": "Camera wall",
+      "activity": "Activity now",
+      "events": "Events",
+      "no_place": "Other cameras",
+      "no_cameras": "No cameras yet. Once Home Assistant has a camera, it shows up here.",
+      "editor": {
+        "cameras": {
+          "name": "Cameras",
+          "description": "Empty shows every camera. Pick cameras to show only those, in this order."
+        },
+        "group_by": {
+          "name": "Group by",
+          "description": "A heading per floor or area, cameras without one last."
+        },
+        "group_by_options": {
+          "area": "Area",
+          "floor": "Floor",
+          "none": "Nothing"
+        },
+        "max_columns": {
+          "name": "Columns",
+          "description": "How many columns of cameras at most. A phone shows one."
+        },
+        "camera_view": {
+          "name": "Picture",
+          "description": "Live video on twenty cameras is a lot for a tablet. A tap on a camera always plays it live."
+        },
+        "camera_view_options": {
+          "auto": "Still image, refreshed every 10 seconds",
+          "live": "Live video"
+        },
+        "detection_classes": {
+          "name": "Sensors that mark activity",
+          "description": "Binary sensors on the same device as the camera, by what they detect."
+        },
+        "promote_activity": {
+          "name": "Activity at the top",
+          "description": "A camera that detects something shows big and live at the top, as long as it does."
+        },
+        "show_events": {
+          "name": "Events",
+          "description": "What the sensors detected the last 24 hours."
+        },
+        "hide_unavailable": {
+          "name": "Hide unavailable cameras",
+          "description": "A camera that is unavailable leaves the wall until it is back."
+        }
+      }
+    },
     "spook_dashboard": {
       "repairs": "Repairs",
       "failed_integrations": "Failed integrations",
@@ -8269,7 +8319,7 @@
         "title": "Code editor",
         "help": {
           "name": "Spook in the code editor",
-          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
+          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you, and a template gets a button that formats it in one tidy style. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
         },
         "refused": "I could not save that. The switch shows how it is now."
       },
@@ -8313,6 +8363,30 @@
       "states_hint": {
         "message": "Use {replacement} here: it keeps working while {entity_id} is missing.",
         "replace": "Replace"
+      },
+      "format": {
+        "label": "Format the template, 👻 Spook"
+      },
+      "check": {
+        "unknown_entity": "{entity_id} does not exist.",
+        "unknown_entity_renamed": "{entity_id} does not exist. Did you mean {did_you_mean}?",
+        "unknown_entity_deleted": "{entity_id} does not exist anymore. It came from {was_provided_by}, and was deleted on {deleted_on}.",
+        "not_entity_id": "{value} is no entity ID, so this finds nothing.",
+        "unknown_area": "No area has {value} as its ID, name or alias.",
+        "unknown_floor": "No floor has {value} as its ID, name or alias.",
+        "unknown_label": "No label has {value} as its ID or name.",
+        "unknown_device": "No device has the ID {value}.",
+        "unknown_attribute": "{entity_id} never has the attribute {attribute}.",
+        "unknown_attribute_suggestion": "{entity_id} never has the attribute {attribute}. Did you mean {suggestion}?",
+        "unknown_state": "{entity_id} is never {state}.",
+        "unknown_state_suggestion": "{entity_id} is never {state}. Did you mean {suggestion}?",
+        "unknown_action": "Home Assistant has no action {action}.",
+        "unknown_function": "Home Assistant has no function {name}. This fails every time it gets here.",
+        "state_used_as_number": "A state is text, so {comparison} fails every time. Make it a number first, like with float(0).",
+        "state_compared_with_number": "A state is text, never a number, so {comparison} never holds the way it reads. Compare it with text, or make it a number first.",
+        "never_true": "This can never pass: it never renders true.",
+        "never_fires": "This never fires: it never changes from false to true.",
+        "never_rendered": "Home Assistant never renders a template here: it compares this text itself with the state, and no state is ever this text. Use a template trigger or condition instead."
       }
     },
     "icon_picker": {
@@ -8742,7 +8816,12 @@
         "label": "The picture of your home. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
         "zoom_in": "Zoom in",
         "zoom_out": "Zoom out",
-        "fit": "Fit your home on the screen"
+        "fit": "Fit your home on the screen",
+        "show_whole": "Show the whole picture, also when the text gets small",
+        "back_to_readable": "Back to a size you can read",
+        "back_to_start": "Back to where the picture opened",
+        "shown_whole": "The whole picture is shown. The text is smaller.",
+        "shown_readable": "Back to a size you can read."
       },
       "legend": {
         "label": "What the squares mean",

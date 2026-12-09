@@ -12,6 +12,7 @@ import type {
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
+import { FIT_MARGIN } from "../src/composables/pan-zoom";
 import {
   blocksBelow,
   hasBehind,
@@ -20,6 +21,7 @@ import {
   panToNext,
   readHub,
   restingHeight,
+  revealCard,
   roomUnder,
   rowOf,
   SHARE_BANDS,
@@ -636,5 +638,65 @@ describe("the picture's geometry", () => {
     expect(overY).toBeLessThan(behind.top);
     expect(path.startsWith("M 76 24")).toBe(true);
     expect(path.endsWith(`${card.left} 78`)).toBe(true);
+  });
+});
+
+describe("tabbing to something in a room", () => {
+  const at = { scale: 1, x: 24, y: 0 };
+  const box = { width: 400, height: 300 };
+
+  it("pans to the whole row of a room that fits the box", () => {
+    const room = { x: 0, width: 200, top: 400, bottom: 500 };
+    const chip = { x: 10, y: 450, width: 20, height: 20 };
+
+    const { dy } = revealCard(chip, room, [room], at, box, 10);
+
+    // Its end over the cut, with the room kept under it.
+    expect(dy).toBe(300 - 10 - 500);
+  });
+
+  it("brings a room above the view down under what floats over the top", () => {
+    const room = { x: 0, width: 200, top: 40, bottom: 140, rise: 9 };
+    const chip = { x: 10, y: 60, width: 20, height: 20 };
+
+    // Its flags just under a bar 120 pixels tall, not under the bar.
+    const { dy } = revealCard(chip, room, [room], at, box, 10, 120);
+    expect(at.y + (room.top - 9) + dy).toBe(120);
+  });
+
+  it("leaves out of the row what would push the room under what floats over the top", () => {
+    const room = { x: 0, width: 150, top: 400, bottom: 500 };
+    const taller = { x: 160, width: 150, top: 400, bottom: 650 };
+    const chip = { x: 10, y: 420, width: 20, height: 20 };
+
+    // Under a bar 120 pixels tall the row does not fit: the room alone.
+    const { dy } = revealCard(chip, room, [room, taller], at, box, 10, 120);
+    expect(at.y + room.top + dy).toBeGreaterThanOrEqual(120);
+    expect(at.y + room.bottom + dy).toBeLessThanOrEqual(300);
+  });
+
+  it("pans only to the chip in a room taller than the box", () => {
+    const tall = { x: 0, width: 200, top: 10, bottom: 900 };
+    // In view already, near the top of the tall room: nothing moves.
+    const shown = { x: 10, y: 100, width: 20, height: 20 };
+    expect(revealCard(shown, tall, [tall], at, box, 10)).toEqual({
+      dx: 0,
+      dy: 0,
+    });
+
+    // Under the cut: just far enough to show it, not the end of the room.
+    const under = { x: 10, y: 400, width: 20, height: 20 };
+    expect(revealCard(under, tall, [tall], at, box, 10).dy).toBe(
+      300 - FIT_MARGIN - 420,
+    );
+  });
+
+  it("pans only to the chip in a room wider than the box", () => {
+    const wide = { x: 0, width: 900, top: 10, bottom: 100 };
+    const chip = { x: 600, y: 40, width: 20, height: 20 };
+
+    expect(revealCard(chip, wide, [wide], at, box, 10).dx).toBe(
+      400 - FIT_MARGIN - (24 + 620),
+    );
   });
 });

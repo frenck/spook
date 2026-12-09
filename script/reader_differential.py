@@ -98,6 +98,7 @@ OTHER_TEMPLATE_READERS = ("read_template", "whole_literal_lookups")
 # Readers of a whole configuration that do not end in `_in_configuration`.
 OTHER_CONFIGURATION_READERS = (
     "values_compared_as_text",
+    "values_given_to_each_template",
     "values_given_to_templates",
     "without_values_compared_as_text",
 )

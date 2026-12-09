@@ -35,7 +35,7 @@ const elementClass = () =>
       hass: HomeAssistant,
       entities?: string[],
     ): Record<string, unknown>;
-    getConfigForm(): ConfigForm;
+    getConfigForm(): Promise<ConfigForm>;
   };
 
 const entity = (
@@ -410,8 +410,8 @@ describe("the count badge", () => {
     expect(suggest(hass, "binary_sensor.living_room_lights_on")).toBeNull();
   });
 
-  it("offers only count helpers in the editor, and the zero switch", () => {
-    const form = elementClass().getConfigForm();
+  it("offers only count helpers in the editor, and the zero switch", async () => {
+    const form = await elementClass().getConfigForm();
 
     expect(form.schema.map((field) => field.name)).toEqual([
       "entity",
@@ -425,8 +425,8 @@ describe("the count badge", () => {
     expect(form.schema[3].default).toBe(false);
   });
 
-  it("leaves the words of core's options to Home Assistant", () => {
-    const form = elementClass().getConfigForm();
+  it("leaves the words of core's options to Home Assistant", async () => {
+    const form = await elementClass().getConfigForm();
     const localizeFunc = (key: string) => `<${key}>`;
 
     expect(form.computeLabel({ name: "entity" }, localizeFunc)).toBeUndefined();
