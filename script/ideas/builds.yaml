@@ -148,13 +148,15 @@ appliance_done:
     numeric state trigger with for: power.crossed_threshold trigger with for
 aquarium_dosing_pump_safety:
   how_to_build: >-
-    A script converts millilitres to seconds from the pump's flow rate and switches the
-    pump on for exactly that long with Spook's turn on for action, which switches it off
-    by itself, a restart of Home Assistant in between included. A switch turned on trigger
-    with a "for" of the longest dose turns it off and notifies, for a run started some
-    other way. That "for" is lost in a restart, so a Home Assistant start trigger, with
-    the pump on, turns it off and notifies as well: a dose cut short is the safe mistake.
-    All of it is software: it stops a bug, not a relay stuck closed.
+    A script converts millilitres to seconds from the pump's flow rate, turns the pump off
+    and then switches it on for exactly that long with Spook's turn on for action, which
+    switches it off by itself, a restart of Home Assistant in between included. Off first,
+    because the action leaves a pump alone that was already running, and that one would
+    get no time limit. A switch turned on trigger with a "for" of the longest dose turns
+    it off and notifies, for a run started some other way. That "for" is lost in a
+    restart, so a Home Assistant start trigger, with the pump on, turns it off and
+    notifies as well: a dose cut short is the safe mistake. All of it is software: it
+    stops a bug, not a relay stuck closed.
   building_blocks:
     - switch.turn_on_for
 aquarium_lights:
