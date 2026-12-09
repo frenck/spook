@@ -20,6 +20,7 @@
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "lit/directives/style-map.js";
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import {
@@ -283,6 +284,9 @@ class SpookTemplateBadge extends LitElement {
     const name = label || content || this._entityName();
     const pressable =
       !this.preview && (this._tapAction() !== undefined || this._holdAction());
+    // Home Assistant's badge names only a button that is just an icon. One
+    // that is no button, the icon names itself.
+    const iconName = !content && !pressable ? name : undefined;
 
     return html`
       <ha-badge
@@ -305,9 +309,14 @@ class SpookTemplateBadge extends LitElement {
       >
         ${
           picture
-            ? html`<img slot="icon" src=${picture} alt="" />`
+            ? html`<img slot="icon" src=${picture} alt=${iconName ?? ""} />`
             : icon
-              ? html`<ha-icon slot="icon" .icon=${icon}></ha-icon>`
+              ? html`<ha-icon
+                  slot="icon"
+                  .icon=${icon}
+                  role=${ifDefined(iconName ? "img" : undefined)}
+                  aria-label=${ifDefined(iconName)}
+                ></ha-icon>`
               : nothing
         }
         ${content || nothing}

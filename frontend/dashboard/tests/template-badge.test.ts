@@ -221,6 +221,31 @@ describe("the template badge", () => {
     expect(badgeOf(element)!.accessibleLabel).toBe("Never shown");
   });
 
+  it("names its icon when it is only an icon and no button", async () => {
+    const { element } = await show({ icon: "mdi:sofa", label: "Sofa" });
+
+    expect(badgeOf(element)!.type).toBe("badge");
+    expect(iconOf(element)!.getAttribute("role")).toBe("img");
+    expect(iconOf(element)!.getAttribute("aria-label")).toBe("Sofa");
+
+    document.body.replaceChildren();
+    const picture = await show({ picture: "/local/sofa.png", label: "Sofa" });
+    expect(
+      picture.element.shadowRoot!.querySelector("img")!.getAttribute("alt"),
+    ).toBe("Sofa");
+  });
+
+  it("leaves naming a button to Home Assistant's badge", async () => {
+    const { element } = await show({
+      entity: TEMPERATURE,
+      icon: "mdi:sofa",
+      label: "Sofa",
+    });
+
+    expect(badgeOf(element)!.accessibleLabel).toBe("Sofa");
+    expect(iconOf(element)!.hasAttribute("aria-label")).toBe(false);
+  });
+
   it("shows a picture in place of the icon", async () => {
     const { element } = await show({
       icon: "mdi:sofa",
