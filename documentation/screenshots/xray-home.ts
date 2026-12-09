@@ -140,9 +140,12 @@ export async function setUpXray(language: string): Promise<void> {
   await connection.call("energy/save_prefs", energySettings(entityOf));
 
   await addSpook(tokens.access_token);
+  // The repairs of the example blueprints too, or they could come after
+  // leaveOutWhatIsNotThisHome() looked, and end up in the pictures.
   await waitForRepairs(connection, [
     "automation_unknown_entity_references",
     "unknown_area_sensors_temperature",
+    "unused_blueprints",
   ]);
   await ignoreOthers(connection);
   await leaveOutWhatIsNotThisHome(connection);
