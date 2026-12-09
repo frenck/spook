@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     BrowserSettings: typeof import('./src/components/BrowserSettings.vue')['default']
+    CodeEditorSettings: typeof import('./src/components/CodeEditorSettings.vue')['default']
     ExclusionList: typeof import('./src/components/ExclusionList.vue')['default']
     ExclusionRow: typeof import('./src/components/ExclusionRow.vue')['default']
     HappinessChart: typeof import('./src/components/HappinessChart.vue')['default']

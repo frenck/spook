@@ -1,0 +1,307 @@
+/**
+ * What Spook adds to Home Assistant's code editor. Loaded on the first
+ * editor of a page, and called after every update of every editor.
+ *
+ * For now one thing: `states.light.kitchen.state` flagged, with a button
+ * that rewrites it to `states('light.kitchen')`. See `states-hints.ts`.
+ *
+ * CodeMirror comes from the editor itself, never from Spook's bundle: a
+ * second copy of `@codemirror/state` is refused by the first. Most of it is
+ * reachable through the public view; `setDiagnostics` only through the
+ * private `_loadedCodeMirror` of the editor. Every name of Home Assistant's
+ * is checked before it is used. One missing, and the editor stays Home
+ * Assistant's own.
+ *
+ * Each user can switch it off for themselves, on Spook's Settings page:
+ * see `@spook/shared/user-data`.
+ */
+import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import { codeEditorOn, subscribeSpookUserData } from "@spook/shared/user-data";
+import { findStatesHints, knownDomains } from "./states-hints";
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
+   Assistant's copy, and its types are not ours to import. */
+
+export interface Diagnostic {
+  from: number;
+  to: number;
+  severity: "error" | "warning" | "info" | "hint";
+  message: string;
+  source?: string;
+  /** Buttons in the tooltip of the diagnostic. CodeMirror draws them. */
+  actions?: {
+    name: string;
+    apply: (view: any, from: number, to: number) => void;
+  }[];
+}
+
+export interface CodeEditorElement extends HTMLElement {
+  codemirror?: any;
+  mode?: string;
+  readOnly?: boolean;
+  _loadedCodeMirror?: any;
+}
+
+// Under every message of Spook's, so people see where it came from. Always
+// with the ghost.
+export const SOURCE = "👻 Spook";
+
+const LINT_DELAY_IN_MS = 300;
+
+// The full key of a string, written out rather than taken from
+// `@spook/shared/localize`: the bundle has that one, and sharing it would
+// put a third file on every page.
+const stringKey = (key: string) =>
+  `component.spook.config_panel.code_editor.${key}`;
+
+const enrichedViews = new WeakSet<object>();
+
+// Whether the user has Spook in the code editor: unknown until Home
+// Assistant answers, and nothing is said before that.
+let switchedOn: boolean | undefined;
+let followingSwitch = false;
+let strings: Promise<LocalizeFunc> | undefined;
+
+// What every enriched editor does when the switch flips.
+const switchListeners = new Set<() => void>();
+
+function getHass(): HomeAssistant | undefined {
+  return (document.querySelector("home-assistant") as any)?.hass;
+}
+
+/** Called after every update of every code editor: cheap when done before. */
+export function enrich(editor: CodeEditorElement): void {
+  try {
+    enrichEditor(editor);
+  } catch {
+    // Something of Home Assistant's was not what Spook expected: the
+    // editor stays Home Assistant's own.
+  }
+}
+
+function enrichEditor(editor: CodeEditorElement): void {
+  const view = editor.codemirror;
+  if (!view || enrichedViews.has(view) || editor.readOnly) {
+    return;
+  }
+
+  const codemirror = editor._loadedCodeMirror;
+  const hass = getHass();
+  if (typeof codemirror?.setDiagnostics !== "function" || !hass) {
+    return;
+  }
+
+  enrichedViews.add(view);
+  followSwitch(hass);
+  strings ??= hass.loadBackendTranslation("config_panel", "spook");
+  installLinter(editor, view, codemirror);
+}
+
+/** Follows the switch of the user, once a page. */
+function followSwitch(hass: HomeAssistant): void {
+  if (followingSwitch) {
+    return;
+  }
+  followingSwitch = true;
+
+  const flip = (on: boolean) => {
+    if (on === switchedOn) {
+      return;
+    }
+    switchedOn = on;
+    for (const listener of switchListeners) {
+      listener();
+    }
+  };
+
+  subscribeSpookUserData(hass, (data) => flip(codeEditorOn(data))).catch(() => {
+    // A Home Assistant without the store, or a connection that went:
+    // the switch is on by default.
+    flip(true);
+  });
+}
+
+/**
+ * Keeps Spook's diagnostics in the editor up to date, next to whatever
+ * somebody else sets there.
+ */
+function installLinter(
+  editor: CodeEditorElement,
+  view: any,
+  codemirror: any,
+): void {
+  // Neither is exported by Home Assistant, both are public CodeMirror: the
+  // view's class, and the class of the effect `scrollIntoView` makes.
+  const EditorView = view.constructor;
+  const StateEffect = EditorView?.scrollIntoView?.(0)?.constructor;
+  if (
+    typeof EditorView?.updateListener?.of !== "function" ||
+    typeof StateEffect?.appendConfig?.of !== "function"
+  ) {
+    return;
+  }
+
+  // The effect `setDiagnostics` sends, to tell it apart from others. Its
+  // first one, the way `@codemirror/lint` builds it.
+  const setDiagnosticsType = codemirror.setDiagnostics(view.state, [])
+    .effects?.[0]?.type;
+  if (!setDiagnosticsType) {
+    return;
+  }
+
+  // `setDiagnostics` replaces every diagnostic in the editor, and Home
+  // Assistant sets its own for a YAML error (`setYamlError`). Whatever
+  // somebody else sets is kept here, and sent along with Spook's. Each list
+  // remembers the text its positions belong to.
+  let others: Diagnostic[] = [];
+  let othersDoc = view.state.doc;
+  let ours: Diagnostic[] = [];
+  let oursDoc = view.state.doc;
+  let sending = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const send = () => {
+    // A list about other text than the editor holds now waits for the next
+    // round: its positions could point past the end.
+    const doc = view.state.doc;
+    const diagnostics = [
+      ...(othersDoc === doc ? others : []),
+      ...(oursDoc === doc ? ours : []),
+    ];
+    sending = true;
+    try {
+      view.dispatch(codemirror.setDiagnostics(view.state, diagnostics));
+    } finally {
+      sending = false;
+    }
+  };
+
+  const lint = async () => {
+    timer = undefined;
+    if (!view.dom?.isConnected) {
+      switchListeners.delete(schedule);
+      return;
+    }
+
+    const hass = getHass();
+    const yaml = editor.mode === "yaml";
+    let next: Diagnostic[] = [];
+    if (switchedOn && hass && (yaml || editor.mode === "jinja2")) {
+      const localize = await strings!;
+      next = hintDiagnostics(view.state.doc.toString(), hass, yaml, localize);
+    }
+
+    if (!next.length && !ours.length) {
+      return;
+    }
+    ours = next;
+    oursDoc = view.state.doc;
+    send();
+  };
+
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      lint().catch(() => {
+        // The strings did not load: nothing to say then.
+      });
+    }, LINT_DELAY_IN_MS);
+  };
+
+  const listener = EditorView.updateListener.of((update: any) => {
+    if (update.docChanged) {
+      // Both lists are copies, so they move with the text like the ones
+      // CodeMirror holds. Only a list of the text before this change: Home
+      // Assistant sets its YAML error from inside the update of the change,
+      // so this listener can hear that one first, already about the new
+      // text.
+      if (othersDoc === update.startState.doc) {
+        others = mapDiagnostics(others, update.changes);
+        othersDoc = update.state.doc;
+      }
+      if (oursDoc === update.startState.doc) {
+        ours = mapDiagnostics(ours, update.changes);
+        oursDoc = update.state.doc;
+      }
+      schedule();
+    }
+
+    if (sending) {
+      return;
+    }
+    for (const transaction of update.transactions) {
+      for (const effect of transaction.effects) {
+        if (effect.is(setDiagnosticsType) && isDiagnosticList(effect.value)) {
+          others = effect.value.filter(
+            (diagnostic: Diagnostic) => diagnostic.source !== SOURCE,
+          );
+          othersDoc = update.state.doc;
+          if (ours.length) {
+            // Not from inside an update: CodeMirror refuses that.
+            queueMicrotask(send);
+          }
+        }
+      }
+    }
+  });
+
+  view.dispatch({ effects: StateEffect.appendConfig.of(listener) });
+  switchListeners.add(schedule);
+  schedule();
+}
+
+/** Spook's diagnostics for the text of an editor. */
+export function hintDiagnostics(
+  text: string,
+  hass: HomeAssistant,
+  yaml: boolean,
+  localize: LocalizeFunc,
+): Diagnostic[] {
+  return findStatesHints(text, knownDomains(hass), yaml).map(
+    ({ from, to, entityId, replacement }) => ({
+      from,
+      to,
+      severity: "info",
+      source: SOURCE,
+      message: localize(stringKey("states_hint.message"), {
+        replacement,
+        entity_id: entityId,
+      }),
+      actions: [
+        {
+          name: localize(stringKey("states_hint.replace")),
+          apply: (view, actionFrom, actionTo) =>
+            view.dispatch({
+              changes: { from: actionFrom, to: actionTo, insert: replacement },
+            }),
+        },
+      ],
+    }),
+  );
+}
+
+function mapDiagnostics(diagnostics: Diagnostic[], changes: any): Diagnostic[] {
+  return diagnostics.map((diagnostic) => {
+    const from = changes.mapPos(diagnostic.from, 1);
+    return {
+      ...diagnostic,
+      from,
+      to: Math.max(from, changes.mapPos(diagnostic.to, -1)),
+    };
+  });
+}
+
+function isDiagnosticList(value: unknown): value is Diagnostic[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof item.from === "number" &&
+        typeof item.to === "number" &&
+        typeof item.message === "string" &&
+        typeof item.severity === "string",
+    )
+  );
+}
