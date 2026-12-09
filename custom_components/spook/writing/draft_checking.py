@@ -24,6 +24,7 @@ from homeassistant.helpers.script import Script
 from ..base.configuration_cache import read_once, reading_for
 from ..const import LOGGER
 from ..dashboards.extraction import (
+    cards_of_type,
     extract_actions_from_dashboard_node,
     extract_areas_from_dashboard_node,
     extract_devices_from_dashboard_node,
@@ -122,7 +123,7 @@ from ..references.users import (
 )
 from ..repairs import AbstractSpookUnknownEntityNamesRepair, CouldNotLook
 from ..templates.formatting import FORMAT_TEMPLATE, format_template
-from ..templates.reading import templates_in_configuration
+from ..templates.reading import is_template_string, templates_in_configuration
 from .config_views import async_validate_config, draft_key
 from .guide import best_practices_for
 from .lint_rules import Family, lint, lint_rows
@@ -601,7 +602,7 @@ async def async_review_draft(
     # draft in again, so remembering what was read only keeps it around.
     with read_once():
         found = lint(hass, kind, config)
-        to_format = templates_to_format(config)
+        to_format = templates_to_format(kind, config)
 
     invalid = await async_invalid_draft(hass, kind, config)
 
@@ -650,22 +651,39 @@ async def async_review_draft(
     return review
 
 
-def templates_to_format(config: dict[str, Any]) -> list[dict[str, str]]:
+def templates_to_format(
+    kind: DraftKind, config: dict[str, Any]
+) -> list[dict[str, str]]:
     """Return each template of a draft not in house style, and how it reads formatted.
 
-    Not of a draft made from a blueprint: it only holds the inputs, and
-    how the blueprint is written is for its author. Not what is never
-    rendered either, like an alias or a description of it or of a step:
-    Home Assistant shows those as they are written.
+    Only what Home Assistant renders. A scene sets its values as written,
+    and of a dashboard only a markdown card renders its content. Not of a
+    draft made from a blueprint either: it only holds the inputs, and how
+    the blueprint is written is for its author. Not what is never rendered,
+    like an alias or a description of it or of a step: Home Assistant
+    shows those as they are written.
     """
-    if "use_blueprint" in config:
+    if kind == "scene" or "use_blueprint" in config:
         return []
+
+    if kind == "dashboard":
+        templates = [
+            card["content"]
+            for card in cards_of_type(config, "markdown")
+            if isinstance(card.get("content"), str)
+            and is_template_string(card["content"])
+        ]
+    else:
+        templates = [
+            template
+            for template, _reference in templates_in_configuration(
+                without_never_rendered(config)
+            )
+        ]
 
     seen: set[str] = set()
     to_format = []
-    for template, _reference in templates_in_configuration(
-        without_never_rendered(config)
-    ):
+    for template in templates:
         if template in seen:
             continue
         seen.add(template)
