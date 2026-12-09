@@ -509,11 +509,16 @@ def without_disabled_steps(config: Any) -> Any:
 
     A step, trigger or condition carrying ``enabled: false`` is left out of
     the copy, whether it sits in a list or is written on its own. Nothing
-    under a payload key is touched: service data, variables and event data
-    are arbitrary, and a dict in there with an ``enabled`` key of its own is
-    not a step.
+    under a payload key is touched: service data, variables, event data and
+    the attributes of a template entity are arbitrary, and a dict in there
+    with an ``enabled`` key of its own is not a step.
     """
     return _without_disabled_steps(config)
+
+
+# Where nothing is a step: the payloads, and the attributes of a template
+# entity, which can have any name, `enabled` too.
+_NO_STEPS_KEYS = _PAYLOAD_KEYS | TEMPLATE_ENTITY_DATA_KEYS
 
 
 def _without_disabled_steps(config: Any, *, in_payload: bool = False) -> Any:
@@ -529,10 +534,11 @@ def _without_disabled_steps(config: Any, *, in_payload: bool = False) -> Any:
         # a key like `actions` or `then`. Parked like that, the key goes.
         return {
             key: _without_disabled_steps(
-                value, in_payload=in_payload or key in VALUE_KEYS
+                value,
+                in_payload=in_payload or key in VALUE_KEYS or key in _NO_STEPS_KEYS,
             )
             for key, value in config.items()
-            if in_payload or key in _PAYLOAD_KEYS or not is_switched_off(value)
+            if in_payload or key in _NO_STEPS_KEYS or not is_switched_off(value)
         }
     return config
 

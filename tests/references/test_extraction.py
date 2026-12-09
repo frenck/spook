@@ -406,6 +406,23 @@ def test_without_disabled_steps_leaves_trigger_variables_alone() -> None:
     assert without_disabled_steps(config) == config
 
 
+def test_without_disabled_steps_leaves_attributes_alone() -> None:
+    """Attributes of a template entity are data: one called `enabled` too."""
+    config = {
+        "sensor": [
+            {
+                "state": "{{ 1 }}",
+                "attributes": {
+                    "enabled": "off",
+                    "other": "{{ states('light.gone') }}",
+                },
+            }
+        ],
+    }
+
+    assert without_disabled_steps(config) == config
+
+
 def test_only_in_disabled_steps() -> None:
     """What only a parked step names, and nothing a running one names too."""
     config = [

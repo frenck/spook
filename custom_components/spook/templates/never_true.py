@@ -433,14 +433,14 @@ def _template_text(value: Any) -> str | None:
     return str(value)
 
 
-def _templates_compared_as_text(config: Any) -> list[str]:
-    """Return the templates a trigger or condition compares as text, with their key.
+def _templates_compared_as_text(config: Any) -> list[tuple[str, str]]:
+    """Return the templates a trigger or condition compares as text, by their key.
 
     Home Assistant never renders these, so nothing ever is that text. With
     a `not_` in front, nothing is ever left out.
     """
     return [
-        f"{key}: {value}"
+        (key, value)
         for key, value in values_compared_as_text(config)
         if isinstance(value, str) and is_written_as_template(value)
     ]
@@ -473,8 +473,9 @@ class _Collector:
     def __init__(self) -> None:
         """Start with nothing found."""
         self.found: list[tuple[TemplateRole, str]] = []
-        # Templates where Home Assistant takes text, so they never render.
-        self.compared_as_text: list[str] = []
+        # Templates where Home Assistant takes text, so they never render,
+        # by their key.
+        self.compared_as_text: list[tuple[str, str]] = []
 
     def _add(self, role: TemplateRole, value: Any) -> None:
         if (text := _template_text(value)) is not None:
@@ -634,7 +635,9 @@ def never_true_templates(hass: HomeAssistant, domain: str, config: Any) -> set[s
         for role, template_str in collector.found
         if never_passes(hass, role, template_str)
     }
-    return never_passing | {_one_line(found) for found in collector.compared_as_text}
+    return never_passing | {
+        _one_line(f"{key}: {value}") for key, value in collector.compared_as_text
+    }
 
 
 def templates_that_have_to_pass(config: Any) -> list[tuple[TemplateRole, str]]:
@@ -646,6 +649,21 @@ def templates_that_have_to_pass(config: Any) -> list[tuple[TemplateRole, str]]:
     left out, as is a `repeat` told to go on `until` false. Each template
     is the very text the configuration holds.
     """
+    return _collected(config).found
+
+
+def templates_compared_as_text(config: Any) -> list[tuple[str, str]]:
+    """Return the templates in a configuration that are compared as text, by key.
+
+    Like `to: "{{ ... }}"` of a state trigger: Home Assistant never renders
+    it. Read the way `templates_that_have_to_pass` reads a configuration,
+    and each is the very text the configuration holds.
+    """
+    return _collected(config).compared_as_text
+
+
+def _collected(config: Any) -> _Collector:
+    """Return what an automation, a script or a part of one has to pass."""
     running = without_never_rendered(without_disabled_steps(config))
 
     collector = _Collector()
@@ -656,4 +674,4 @@ def templates_that_have_to_pass(config: Any) -> list[tuple[TemplateRole, str]]:
             collector.part(part)
     else:
         collector.part(running)
-    return collector.found
+    return collector
