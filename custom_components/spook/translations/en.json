@@ -8097,6 +8097,56 @@
         }
       }
     },
+    "camera_wall": {
+      "title": "Camera wall",
+      "activity": "Activity now",
+      "events": "Events",
+      "no_place": "Other cameras",
+      "no_cameras": "No cameras yet. Once Home Assistant has a camera, it shows up here.",
+      "editor": {
+        "cameras": {
+          "name": "Cameras",
+          "description": "Empty shows every camera. Pick cameras to show only those, in this order."
+        },
+        "group_by": {
+          "name": "Group by",
+          "description": "A heading per floor or area, cameras without one last."
+        },
+        "group_by_options": {
+          "area": "Area",
+          "floor": "Floor",
+          "none": "Nothing"
+        },
+        "max_columns": {
+          "name": "Columns",
+          "description": "How many columns of cameras at most. A phone shows one."
+        },
+        "camera_view": {
+          "name": "Picture",
+          "description": "Live video on twenty cameras is a lot for a tablet. A tap on a camera always plays it live."
+        },
+        "camera_view_options": {
+          "auto": "Still image, refreshed every 10 seconds",
+          "live": "Live video"
+        },
+        "detection_classes": {
+          "name": "Sensors that mark activity",
+          "description": "Binary sensors on the same device as the camera, by what they detect."
+        },
+        "promote_activity": {
+          "name": "Activity at the top",
+          "description": "A camera that detects something shows big and live at the top, as long as it does."
+        },
+        "show_events": {
+          "name": "Events",
+          "description": "What the sensors detected the last 24 hours."
+        },
+        "hide_unavailable": {
+          "name": "Hide unavailable cameras",
+          "description": "A camera that is unavailable leaves the wall until it is back."
+        }
+      }
+    },
     "spook_dashboard": {
       "repairs": "Repairs",
       "failed_integrations": "Failed integrations",

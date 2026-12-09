@@ -59,8 +59,18 @@ export interface HassDeviceRegistryEntry {
 export interface HassAreaRegistryEntry {
   area_id: string;
   name: string;
+  /** The floor it is on, if somebody put it on one. */
+  floor_id?: string | null;
+  icon?: string | null;
   /** The IDs of the labels it carries itself. */
   labels?: string[];
+}
+
+/** A floor, as much of the floor registry as Spook reads. */
+export interface HassFloorRegistryEntry {
+  floor_id: string;
+  name: string;
+  icon?: string | null;
 }
 
 /**
@@ -99,8 +109,11 @@ export interface HomeAssistant {
   /** The device registry, by device ID. */
   devices: Record<string, HassDeviceRegistryEntry>;
 
-  /** The area registry, by area ID. */
+  /** The area registry, by area ID, in the order somebody sorted them. */
   areas: Record<string, HassAreaRegistryEntry>;
+
+  /** The floor registry, by floor ID, in the order somebody sorted them. */
+  floors: Record<string, HassFloorRegistryEntry>;
 
   /** Every panel who is looking may open, by its URL path. */
   panels: Record<string, HassPanel>;
