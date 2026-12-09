@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from custom_components.spook.references.extraction import (
+    event_payload_keys_to_leave_alone,
     extract_platform_keys_from_config,
     extract_targets_from_config,
     mentioned_only_in_disabled_steps,
@@ -649,3 +650,21 @@ def test_without_never_rendered_keeps_attributes_of_any_name() -> None:
         },
         "actions": [{"action": "x.y"}],
     }
+
+
+@pytest.mark.parametrize("event_type", [42, 4.2, True, {"half": "way"}])
+def test_an_event_type_of_another_shape_names_no_integration(event_type: Any) -> None:
+    """Test an event type that is no text or list is somebody's own, not an error.
+
+    A draft somebody is still typing can hold anything there. It names no
+    integration, so its payload is left alone, like any other own event.
+    """
+    config = {
+        "trigger": "event",
+        "event_type": event_type,
+        "event_data": {"entity_id": "light.gone"},
+    }
+
+    assert event_payload_keys_to_leave_alone(config) == frozenset(
+        {"event_data", "event_data_template"}
+    )

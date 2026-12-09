@@ -32,9 +32,11 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 import yaml
 
-from homeassistant.const import CONF_ENABLED
+from homeassistant.const import CONF_ENABLED, CONF_SCENE
+from homeassistant.helpers import config_validation as cv
 
 from ..base.configuration_cache import read_once
+from ..const import LOGGER
 from ..dashboards.extraction import (
     _MARKDOWN_CARD,
     _MARKDOWN_CONTENT,
@@ -55,6 +57,8 @@ from ..references.entity_filtering import (
 from ..references.extraction import (
     VALUE_KEYS,
     is_switched_off,
+    numeric_threshold_values,
+    state_condition_values,
     without_disabled_steps,
     without_never_rendered,
 )
@@ -1746,11 +1750,11 @@ async def _async_references(
     refuses itself when it loads the draft: the repairs only say that of
     action data and templates, so it is not marked here.
     """
-    if not found.references or (draft := _draft_of(kind, config)) is None:
+    references = [*found.references, *_compared_references(config)]
+    if not references or (draft := _draft_of(kind, config)) is None:
         return []
 
-    unknown = await async_unknown_references(hass, kind, draft)
-    if not unknown:
+    if not (unknown := await _async_unknown_in_draft(hass, kind, draft)):
         return []
 
     placed: list[Placed] = []
@@ -1758,7 +1762,7 @@ async def _async_references(
     # An alias is the node it points at: written once, marked once for each
     # kind of reference it is used as, like an area and a label.
     for label, node in {
-        (label, id(node)): (label, node) for label, node in found.references
+        (label, id(node)): (label, node) for label, node in references
     }.values():
         if label == "entities":
             for entity_id, place in _entity_items(node, text):
@@ -1780,6 +1784,64 @@ async def _async_references(
             for start, end in entities[described["entity_id"]]
         )
     return placed
+
+
+async def _async_unknown_in_draft(
+    hass: HomeAssistant, kind: str, draft: dict[str, Any]
+) -> dict[str, list[str]]:
+    """Return what the reference repairs find unknown in a draft, by label.
+
+    A draft being typed can hold any shape, and the repairs read saved
+    configuration that Home Assistant took. One a reader still trips over
+    gets nothing said of its references, and its templates checked all
+    the same.
+    """
+    try:
+        return await async_unknown_references(hass, kind, draft)
+    except (AttributeError, KeyError, TypeError, ValueError) as err:
+        LOGGER.debug("Spook could not check the references of a draft: %s", err)
+        return {}
+
+
+def _compared_references(config: Any) -> list[tuple[str, yaml.ScalarNode]]:
+    """Return the entities named by what a part is, not by the key they are under.
+
+    The entity of a threshold, like `options.threshold.value.entity` of a
+    brightness trigger, the input helper a state condition compares with,
+    and the scene a `scene` step turns on. Taken from the YAML as a
+    configuration, by the repairs' own readers of each, or Home Assistant's
+    own idea of a step. Not in what is switched off, and not in data, like
+    the repairs read them.
+    """
+    found: list[tuple[str, yaml.ScalarNode]] = []
+    _collect_compared(without_disabled_steps(config), found)
+    return found
+
+
+def _collect_compared(config: Any, found: list[tuple[str, yaml.ScalarNode]]) -> None:
+    """Collect what a part of a configuration names by what it is."""
+    if isinstance(config, list):
+        for item in config:
+            _collect_compared(item, found)
+        return
+    if not isinstance(config, dict):
+        return
+
+    named = [*numeric_threshold_values(config), *state_condition_values(config)]
+    # Only a step that turns a scene on: Home Assistant lists that scene as
+    # an entity the script references.
+    if (
+        CONF_SCENE in config
+        and cv.determine_script_action(config) == cv.SCRIPT_ACTION_ACTIVATE_SCENE
+    ):
+        named.append(config[CONF_SCENE])
+    found.extend(
+        ("entities", value.node) for value in named if isinstance(value, _Written)
+    )
+
+    for key, value in config.items():
+        if key not in _DATA_KEYS:
+            _collect_compared(value, found)
 
 
 def _unknown_id(node: yaml.ScalarNode, text: str, label: str) -> Placed:
@@ -1850,8 +1912,9 @@ def _draft_of(kind: str, config: Any) -> dict[str, Any] | None:
 def _draft_around(kind: str, parts: list[Any]) -> dict[str, Any]:
     """Return an automation or script of its own around triggers, conditions or steps.
 
-    Each part is told apart by what it says it is. A condition is a step
-    in a script, and a script waits for a trigger in one.
+    Each part is told apart by what it says it is: `triggers` is a group of
+    them, written in a list of triggers. A condition is a step in a
+    script, and a script waits for a trigger in one.
     """
     triggers: list[dict[str, Any]] = []
     conditions: list[dict[str, Any]] = []
@@ -1859,7 +1922,7 @@ def _draft_around(kind: str, parts: list[Any]) -> dict[str, Any]:
     for part in parts:
         if not isinstance(part, dict):
             continue
-        if "trigger" in part or "platform" in part:
+        if part.keys() & {"trigger", "triggers", "platform"}:
             triggers.append(part)
         elif kind == "automation" and "condition" in part:
             conditions.append(part)

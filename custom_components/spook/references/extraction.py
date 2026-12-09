@@ -127,7 +127,10 @@ def event_payload_keys_to_leave_alone(config: dict[str, Any]) -> frozenset[str]:
     if event_types is None:
         return frozenset()
 
-    if isinstance(event_types, str):
+    # Home Assistant takes one event type or a list of them. Anything else,
+    # like a number in a draft somebody is still typing, is one that names
+    # no integration.
+    if not isinstance(event_types, list):
         event_types = [event_types]
 
     for event_type in event_types:
@@ -298,7 +301,7 @@ _THRESHOLD_ENTRY_KEYS = frozenset(
 
 
 def _threshold_entry_entity(entry: Any) -> str | None:
-    """Return the entity a threshold entry compares against, if it uses one.
+    """Return the entity a threshold entry compares against, as written.
 
     The editor keeps both a number and an entity around, and `active_choice`
     says which one counts. Home Assistant drops the other before it runs.
@@ -317,13 +320,24 @@ def _threshold_entry_entity(entry: Any) -> str | None:
     entity_id = entry.get("entity")
     if not uses_entity or not isinstance(entity_id, str):
         return None
-
-    entity_id = entity_id.lower()
-    return entity_id if valid_entity_id(entity_id) else None
+    return entity_id
 
 
 def numeric_threshold_entities(config: dict[str, Any]) -> set[str]:
     """Return the entities a new style trigger or condition compares against.
+
+    Home Assistant lower cases each one first, and takes only a valid
+    entity ID. See `numeric_threshold_values` for which ones count.
+    """
+    return {
+        entity_id
+        for value in numeric_threshold_values(config)
+        if valid_entity_id(entity_id := value.lower())
+    }
+
+
+def numeric_threshold_values(config: dict[str, Any]) -> list[str]:
+    """Return the entities a new style trigger or condition compares against, as written.
 
     `light.brightness_crossed_threshold` and its kind take their threshold
     from `options.threshold`, and that can be an entity instead of a number.
@@ -341,29 +355,37 @@ def numeric_threshold_entities(config: dict[str, Any]) -> set[str]:
     """
     kind = config.get("condition", config.get("trigger", config.get("platform")))
     if not isinstance(kind, str) or "." not in kind:
-        return set()
+        return []
 
     if not isinstance(options := config.get("options"), dict):
-        return set()
+        return []
 
     threshold = options.get("threshold")
     if not isinstance(threshold, dict) or not threshold.keys() <= _THRESHOLD_KEYS:
-        return set()
+        return []
 
     # Checked for text first: a list or a dict cannot be looked up.
     if not isinstance(threshold_type := threshold.get("type"), str):
-        return set()
+        return []
 
     entry_keys = _THRESHOLD_ENTRIES_BY_TYPE.get(threshold_type, ())
-    return {
+    return [
         entity_id
         for key in entry_keys
         if (entity_id := _threshold_entry_entity(threshold.get(key))) is not None
-    }
+    ]
 
 
 def state_condition_entities(config: dict[str, Any]) -> set[str]:
     """Return the input helpers a state condition compares with.
+
+    See `state_condition_values` for which ones count.
+    """
+    return set(state_condition_values(config))
+
+
+def state_condition_values(config: dict[str, Any]) -> list[str]:
+    """Return the input helpers a state condition compares with, each as written.
 
     `state: input_select.mode` compares with that helper's state. Remove it
     and the condition errors every time, yet it is no `entity_id`, and Home
@@ -375,15 +397,15 @@ def state_condition_entities(config: dict[str, Any]) -> set[str]:
     This trusts the shape, so a walker only asks it outside `VALUE_KEYS`.
     """
     if config.get("condition") != "state":
-        return set()
+        return []
 
     wanted = config.get("state")
     states = wanted if isinstance(wanted, list) else [wanted]
-    return {
+    return [
         state
         for state in states
         if isinstance(state, str) and cv.INPUT_ENTITY_ID.match(state)
-    }
+    ]
 
 
 def threshold_entities(config: dict[str, Any]) -> set[str]:

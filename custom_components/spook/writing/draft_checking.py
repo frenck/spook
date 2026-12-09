@@ -283,27 +283,46 @@ class _DraftEntity:
     @property
     def referenced_areas(self) -> set[str]:
         """Return the areas Home Assistant says the steps reference."""
-        return self.script.referenced_areas if self.script is not None else set()
+        return self._referenced("areas")
 
     @property
     def referenced_devices(self) -> set[str]:
         """Return the devices Home Assistant says the steps reference."""
-        return self.script.referenced_devices if self.script is not None else set()
+        return self._referenced("devices")
 
     @property
     def referenced_entities(self) -> set[str]:
         """Return the entities Home Assistant says the steps reference."""
-        return self.script.referenced_entities if self.script is not None else set()
+        return self._referenced("entities")
 
     @property
     def referenced_floors(self) -> set[str]:
         """Return the floors Home Assistant says the steps reference."""
-        return self.script.referenced_floors if self.script is not None else set()
+        return self._referenced("floors")
 
     @property
     def referenced_labels(self) -> set[str]:
         """Return the labels Home Assistant says the steps reference."""
-        return self.script.referenced_labels if self.script is not None else set()
+        return self._referenced("labels")
+
+    def _referenced(self, kind: str) -> set[str]:
+        """Return what Home Assistant says the steps reference, of one kind.
+
+        The steps pass Home Assistant's schema, but the triggers a step
+        waits for are only checked when the script loads, and a draft never
+        does. Home Assistant reading one still being typed, like a trigger
+        that is only text, raises: then the repairs go by what Spook's own
+        readers find, the same as without a script.
+        """
+        if self.script is None:
+            return set()
+        try:
+            return getattr(self.script, f"referenced_{kind}")
+        except (AttributeError, KeyError, TypeError, ValueError) as err:
+            LOGGER.debug(
+                "Home Assistant could not list the %s of a draft: %s", kind, err
+            )
+            return set()
 
 
 async def _async_check_with_repairs(

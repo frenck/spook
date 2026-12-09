@@ -1763,3 +1763,268 @@ async def test_an_alias_used_as_two_kinds_is_marked_as_both(
         ("unknown_area_id", "cellar"),
         ("unknown_label_id", "cellar"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("trigger", "context"),
+    [
+        ("  - trigger: event\n    event_type: 42\n", _AUTOMATION),
+        ("  - trigger: event\n    event_type: {half: way}\n", _AUTOMATION),
+        ("  - trigger: light.x\n    options: soon\n", _AUTOMATION),
+        ("  - wait_for_trigger: state\n", _SCRIPT),
+        ("  - wait_for_trigger:\n      - trigger: zone\n        zone: {}\n", _SCRIPT),
+    ],
+    ids=["event type number", "event type mapping", "options text", "text", "zone"],
+)
+async def test_a_draft_halfway_through_still_has_its_references_marked(
+    hass: HomeAssistant, trigger: str, context: Context
+) -> None:
+    """Test a trigger still being typed does not take the other findings down."""
+    key = "triggers" if context is _AUTOMATION else "sequence"
+    text = (
+        f"{key}:\n"
+        f"{trigger}"
+        f"{'actions:' if context is _AUTOMATION else ''}\n"
+        "  - action: light.turn_on\n"
+        "    target:\n"
+        "      entity_id: light.gone\n"
+    )
+
+    assert await _marked(hass, text, "yaml", context) == [
+        ("unknown_entity", "light.gone")
+    ]
+
+
+async def test_a_reader_that_trips_leaves_the_templates_checked(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a reference repair raising on a draft only silences its own part."""
+
+    async def trips(*_args: Any) -> dict[str, list[str]]:
+        raise TypeError
+
+    monkeypatch.setattr(template_checking, "async_unknown_references", trips)
+    text = (
+        "- action: light.turn_on\n"
+        "  target:\n"
+        "    entity_id: light.gone\n"
+        "  data:\n"
+        "    brightness: \"{{ states('light.away') | int }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _AUTOMATION) == [
+        ("unknown_entity", "light.away")
+    ]
+
+
+def _brightness(threshold: str) -> str:
+    """Return an automation with a brightness trigger comparing against this."""
+    return (
+        "triggers:\n"
+        "  - trigger: light.brightness_crossed_threshold\n"
+        "    target:\n"
+        "      entity_id: light.kitchen\n"
+        "    options:\n"
+        "      threshold:\n"
+        f"{threshold}"
+        "actions: []\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("threshold", "marked"),
+    [
+        (
+            (
+                "        type: above\n"
+                "        value:\n"
+                "          entity: input_number.gone\n"
+            ),
+            ["input_number.gone"],
+        ),
+        (
+            (
+                "        type: between\n"
+                "        value_min:\n"
+                "          active_choice: entity\n"
+                "          entity: input_number.gone\n"
+                "          number: 5\n"
+                "        value_max:\n"
+                "          number: 80\n"
+            ),
+            ["input_number.gone"],
+        ),
+        (
+            (
+                "        type: above\n"
+                "        value:\n"
+                "          active_choice: number\n"
+                "          entity: input_number.gone\n"
+                "          number: 5\n"
+            ),
+            [],
+        ),
+        (
+            (
+                "        type: above\n"
+                "        value:\n"
+                "          entity: input_number.gone\n"
+                "          number: 5\n"
+            ),
+            [],
+        ),
+        (
+            (
+                "        type: below\n"
+                "        value_min:\n"
+                "          entity: input_number.gone\n"
+            ),
+            [],
+        ),
+    ],
+    ids=["entity", "chosen", "number chosen", "number wins", "entry of no type"],
+)
+async def test_marks_the_entity_a_threshold_compares_against(
+    hass: HomeAssistant, threshold: str, marked: list[str]
+) -> None:
+    """Test a threshold entity is marked only where the repair counts it."""
+    hass.states.async_set("light.kitchen", "on")
+
+    assert await _marked(hass, _brightness(threshold), "yaml", _AUTOMATION) == [
+        ("unknown_entity", entity_id) for entity_id in marked
+    ]
+
+
+async def test_a_threshold_in_data_or_switched_off_is_not_marked(
+    hass: HomeAssistant,
+) -> None:
+    """Test a threshold handed over as data, or in a disabled step, is left alone."""
+    threshold = (
+        "          type: above\n"
+        "          value:\n"
+        "            entity: input_number.gone\n"
+    )
+    text = (
+        "actions:\n"
+        "  - action: script.haunt\n"
+        "    data:\n"
+        "      condition: light.is_brightness\n"
+        "      options:\n"
+        "        threshold:\n"
+        f"  {threshold}"
+        "  - wait_for_trigger:\n"
+        "      - trigger: light.brightness_crossed_threshold\n"
+        "        enabled: false\n"
+        "        options:\n"
+        "          threshold:\n"
+        f"  {threshold}"
+    )
+
+    assert await _marked(hass, text, "yaml", _AUTOMATION) == [
+        ("unknown_action", "script.haunt")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "context"),
+    [
+        ("actions:\n  - scene: scene.gone\n  - scene: scene.cozy\n", _AUTOMATION),
+        ("sequence:\n  - scene: scene.gone\n  - scene: scene.cozy\n", _SCRIPT),
+        ("- scene: scene.gone\n", _AUTOMATION),
+    ],
+    ids=["automation", "script", "a step on its own"],
+)
+async def test_marks_the_scene_a_step_turns_on(
+    hass: HomeAssistant, text: str, context: Context
+) -> None:
+    """Test the scene of a `scene` step is marked, like Home Assistant lists it."""
+    hass.states.async_set("scene.cozy", "scening")
+
+    assert await _marked(hass, text, "yaml", context) == [
+        ("unknown_entity", "scene.gone")
+    ]
+
+
+async def test_a_scene_that_is_no_step_is_not_marked(hass: HomeAssistant) -> None:
+    """Test `scene` in what an action is handed is a value, not a step."""
+    text = (
+        "actions:\n"
+        "  - action: script.turn_on\n"
+        "    target:\n"
+        "      entity_id: script.haunt\n"
+        "    data:\n"
+        "      variables:\n"
+        "        scene: scene.gone\n"
+    )
+    hass.states.async_set("script.haunt", "off")
+    hass.services.async_register("script", "turn_on", lambda _call: None)
+
+    assert not await _marked(hass, text, "yaml", _AUTOMATION)
+
+
+@pytest.mark.parametrize(
+    ("state", "marked"),
+    [
+        ("input_select.gone", ["input_select.gone"]),
+        ("[input_select.mode, input_select.gone]", ["input_select.gone"]),
+        ("light.gone", []),
+        ("Input_Select.Gone", []),
+    ],
+    ids=["helper", "list", "not a helper", "not as Home Assistant matches it"],
+)
+async def test_marks_the_helper_a_state_condition_compares_with(
+    hass: HomeAssistant, state: str, marked: list[str]
+) -> None:
+    """Test only an input helper a state condition compares with is marked."""
+    hass.states.async_set("input_select.house", "home")
+    hass.states.async_set("input_select.mode", "home")
+    text = (
+        "conditions:\n"
+        "  - condition: state\n"
+        "    entity_id: input_select.house\n"
+        f"    state: {state}\n"
+        "actions: []\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _AUTOMATION) == [
+        ("unknown_entity", entity_id) for entity_id in marked
+    ]
+
+
+async def test_a_state_trigger_takes_its_states_as_written(
+    hass: HomeAssistant,
+) -> None:
+    """Test a state trigger's `to` is a state, never a helper to compare with."""
+    hass.states.async_set("input_select.house", "home")
+    text = (
+        "triggers:\n"
+        "  - trigger: state\n"
+        "    entity_id: input_select.house\n"
+        "    to: input_select.gone\n"
+        "actions: []\n"
+    )
+
+    assert not await _marked(hass, text, "yaml", _AUTOMATION)
+
+
+async def test_a_group_of_triggers_on_its_own_is_read_as_triggers(
+    hass: HomeAssistant,
+) -> None:
+    """Test a `triggers` group in a list of triggers has its zone marked.
+
+    In an automation: the script repair reads no zone of a trigger it waits
+    for, so there it is not marked either.
+    """
+    hass.states.async_set("person.casper", "home")
+    text = (
+        "- triggers:\n"
+        "    - trigger: zone\n"
+        "      entity_id: person.casper\n"
+        "      zone: zone.gone\n"
+        "      event: enter\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _AUTOMATION) == [
+        ("unknown_entity", "zone.gone")
+    ]
+    assert not await _marked(hass, text, "yaml", _SCRIPT)
