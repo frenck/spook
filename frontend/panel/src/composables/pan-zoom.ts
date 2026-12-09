@@ -556,13 +556,11 @@ export const usePanZoom = (
 
     // Where it is in the picture, measured against the picture as it is
     // drawn now: while it glides, that is not yet where `view` says it
-    // goes. Only what moves along with the picture: what floats over it
-    // stays where it is.
-    let world: HTMLElement = target;
-    while (world.parentElement && world.parentElement !== element) {
-      world = world.parentElement;
-    }
-    if (world === target || world.parentElement !== element) {
+    // goes. Only what moves along with the picture, in its world: what
+    // floats over it, like the zoom in a corner, stays where it is.
+    const world =
+      target.parentElement?.closest<HTMLElement>("[data-xray-world]");
+    if (!world || !element.contains(world)) {
       return;
     }
 

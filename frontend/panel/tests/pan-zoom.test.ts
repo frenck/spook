@@ -495,6 +495,7 @@ describe("focus in the picture", () => {
     keyboard = true,
   ) => {
     const world = document.createElement("div");
+    world.dataset.xrayWorld = "";
     box.append(world);
     world.getBoundingClientRect = () =>
       ({
@@ -572,6 +573,29 @@ describe("focus in the picture", () => {
 
     expect(view.value).toEqual(before);
     expect(box.scrollTop).toBe(0);
+    stop();
+  });
+
+  it("leaves the picture where it is for a control that floats over it", async () => {
+    const { box, handlers, view, stop } = await panZoom();
+    handlers.keydown(key("ArrowUp"));
+    const before = { ...view.value };
+    // Zoom buttons in a corner of the box: they do not move along.
+    const corner = document.createElement("div");
+    box.append(corner);
+    const zoom = document.createElement("button");
+    corner.append(zoom);
+    // As wide as the picture is drawn, so its zoom button would read as a
+    // spot near the bottom of the picture, out of view.
+    corner.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 1000, height: 500 }) as DOMRect;
+    zoom.getBoundingClientRect = () =>
+      ({ left: 900, top: 480, width: 40, height: 40 }) as DOMRect;
+    vi.spyOn(zoom, "matches").mockReturnValue(true);
+
+    focusOn(handlers, zoom);
+
+    expect(view.value).toEqual(before);
     stop();
   });
 
