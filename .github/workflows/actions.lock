@@ -54,7 +54,7 @@ workflows:
         - 'astral-sh/setup-uv@v10.4.2'
     '.github/workflows/scorecard.yml':
         - 'actions/checkout@v7.0.1'
-        - 'github/codeql-action@v4.39.5'
+        - 'github/codeql-action@v4.39.6'
         - 'ossf/scorecard-action@v2.6.0'
     '.github/workflows/tests-ha-dev.yml':
         - 'actions/checkout@v7.0.1'
@@ -133,9 +133,9 @@ dependencies:
         repo_id: 200299178
         uses:
             - 'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd'
-    'github/codeql-action@v4.39.5':
-        ref: 'v4.39.5'
-        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
+    'github/codeql-action@v4.39.6':
+        ref: 'v4.39.6'
+        commit: 'sha1-819595899d1cfe1cc8699600736abce75d59edb3'
         owner_id: 9919
         repo_id: 259445878
     'hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa':
