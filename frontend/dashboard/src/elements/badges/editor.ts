@@ -185,6 +185,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       _refused: { state: true },
       _localize: { state: true },
       _adding: { state: true },
+      _changingType: { state: true },
     };
 
     public hass?: HomeAssistant;
@@ -220,6 +221,10 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
 
     // The type typed in YAML, waiting to settle.
     private _typeTimer?: ReturnType<typeof setTimeout>;
+
+    // The YAML says another type than the editor is for, and the editor of
+    // that type is not in yet. Back to the visual editor waits for it.
+    private _changingType = false;
 
     public setConfig(config: BadgesCardConfig): void {
       this._config = config;
@@ -378,7 +383,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
           <ha-icon-button
             .label=${this._text(this._yaml ? "visual_editor" : "code_editor")}
             .path=${this._yaml ? ICON_VISUAL : ICON_CODE}
-            .disabled=${editor?.kind === "none"}
+            .disabled=${editor?.kind === "none" || this._changingType}
             @click=${this._toggleYaml}
           ></ha-icon-button>
         </div>
@@ -638,6 +643,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     /** Opens one badge in its own editor, in the place of the list. */
     private async _openBadge(index: number): Promise<void> {
       clearTimeout(this._typeTimer);
+      this._changingType = false;
       const badge = asBadgeConfig(this._config!.badges[index]);
       this._editing = index;
       this._badgeEditor = undefined;
@@ -781,8 +787,18 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       this._setBadge(value);
 
       clearTimeout(this._typeTimer);
+      const editor = this._badgeEditor;
+      if (!editor) {
+        return;
+      }
+
+      // An editor still loading is for a type the YAML no longer says,
+      // even when it says the type of the editor there again.
+      this._editorRequest++;
+
       const type = asBadgeConfig(value).type ?? "entity";
-      if (this._badgeEditor && this._badgeEditor.type !== type) {
+      this._changingType = editor.type !== type;
+      if (this._changingType) {
         this._typeTimer = setTimeout(
           () => this._changeType(value),
           TYPE_SETTLE_IN_MS,
@@ -802,6 +818,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       const editor = await this._requestEditor(asBadgeConfig(badge));
       if (editor) {
         this._badgeEditor = editor;
+        this._changingType = false;
       }
     }
 
@@ -822,6 +839,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     private _closeBadge(): void {
       clearTimeout(this._typeTimer);
       this._editorRequest++;
+      this._changingType = false;
       this._editing = undefined;
       this._badgeEditor = undefined;
       this._yaml = false;

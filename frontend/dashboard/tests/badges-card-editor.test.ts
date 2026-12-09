@@ -628,6 +628,47 @@ describe("one badge", () => {
     expect(root(editor).querySelector("ha-form")).not.toBeNull();
   });
 
+  it("drops an editor for a type the YAML no longer says", async () => {
+    const editor = await open({
+      badges: [{ type: "entity", entity: "light.a" }],
+    });
+
+    await press(editor, 0, "edit");
+    await pressHeader(editor, "code");
+    const yaml = root(editor).querySelector("ha-yaml-editor")!;
+    const codeButton = () =>
+      root(editor).querySelectorAll<HTMLElement & { disabled: boolean }>(
+        ".header ha-icon-button",
+      )[1];
+
+    // Another type, whose editor takes its time: back to the visual
+    // editor waits for it.
+    fire(yaml, "value-changed", {
+      value: { type: "custom:test-slow-badge", entity: "light.a" },
+      isValid: true,
+    });
+    await typeSettles(editor);
+    expect(slowEditors).toHaveLength(1);
+    expect(codeButton().disabled).toBe(true);
+
+    // Changed back before it came in: the editor there is right again.
+    fire(yaml, "value-changed", {
+      value: { type: "entity", entity: "light.a" },
+      isValid: true,
+    });
+    await settle(editor);
+    expect(codeButton().disabled).toBe(false);
+
+    slowEditors.shift()!("late");
+    await settle(editor);
+    await pressHeader(editor, "code");
+
+    expect(root(editor).querySelector("test-slow-badge-editor")).toBeNull();
+    expect(
+      root(editor).querySelector("test-entity-badge-editor"),
+    ).not.toBeNull();
+  });
+
   it("stays in YAML when the new type has no editor", async () => {
     const editor = await open({
       badges: [{ type: "entity", entity: "light.a" }],
