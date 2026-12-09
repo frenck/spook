@@ -137,7 +137,14 @@ export async function formatEditor(
   const answer = await formatTemplate(hass, text);
 
   // Typed on while Spook was asked: that text is not what was formatted.
-  if (!answer.changed || view.state.doc.toString() !== text) {
+  // Or the editor is no longer one to change, like while the form it sits
+  // in saves.
+  if (
+    !answer.changed ||
+    view.state.doc.toString() !== text ||
+    editor.codemirror !== view ||
+    !wantsFormatButton(editor)
+  ) {
     return;
   }
 

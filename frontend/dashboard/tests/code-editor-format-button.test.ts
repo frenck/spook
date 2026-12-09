@@ -213,6 +213,17 @@ describe("formatting the editor", () => {
 
     expect(view.dispatch).not.toHaveBeenCalled();
   });
+  it("changes nothing when the editor turned read only while Spook was asked", async () => {
+    const { formatEditor } = await loadButton();
+    const { editor, view } = fakeEditor();
+    const slow = answer("{{ x }}", true, () => {
+      editor.readOnly = true;
+    });
+
+    await formatEditor(editor, slow.hass);
+
+    expect(view.dispatch).not.toHaveBeenCalled();
+  });
 });
 
 describe("the part that changed", () => {
