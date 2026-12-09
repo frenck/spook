@@ -175,7 +175,12 @@ export const defineCameraWallEditor = ({
             this._localize = localize;
             this._render();
           },
-          (error) => console.error("Spook could not load its strings", error),
+          (error) => {
+            // Asked again with the next `hass`, so a moment offline does
+            // not leave the editor empty until it opens again.
+            this._language = undefined;
+            console.error("Spook could not load its strings", error);
+          },
         );
       }
 

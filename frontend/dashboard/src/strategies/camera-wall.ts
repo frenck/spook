@@ -10,9 +10,9 @@
  * Home Assistant asks for them, and get Spook's strings handed in: imported
  * there too, those would go in a file of their own that every page loads.
  *
- * No `shouldRegenerate`: Home Assistant then makes the wall again when an
- * entity, a device, an area or a floor changes, which is when a camera, its
- * sensors or its place can. What a sensor detects the cards follow live.
+ * Made again when an entity, a device, an area or a floor changes, which is
+ * when a camera, its sensors or its place can. What a sensor detects the
+ * cards follow live.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { loadTranslations, translationKey } from "@spook/shared/localize";
@@ -22,9 +22,47 @@ import type { CameraWallConfig } from "./camera-wall/config";
 const strings = { loadTranslations, translationKey };
 const load = () => import("./camera-wall/wall");
 
+/**
+ * The cameras Home Assistant has, as one string. A camera without a unique
+ * ID is in no registry, so only its state says it came or went.
+ */
+const cameraIds = (hass: HomeAssistant): string =>
+  Object.keys(hass.states)
+    .filter((entityId) => entityId.startsWith("camera."))
+    .join();
+
 class SpookCameraWallStrategy extends HTMLElement {
   static async generate(config: CameraWallConfig, hass: HomeAssistant) {
     return (await load()).cameraWallConfig(config, hass, strings);
+  }
+
+  /**
+   * Home Assistant's own check, which it skips once a strategy has this,
+   * and the cameras outside the registries. A state that changes leaves
+   * the number of entities as it is, so most updates stop at that.
+   */
+  static shouldRegenerate(
+    _config: CameraWallConfig,
+    oldHass: HomeAssistant,
+    newHass: HomeAssistant,
+  ): boolean {
+    if (
+      oldHass.entities !== newHass.entities ||
+      oldHass.devices !== newHass.devices ||
+      oldHass.areas !== newHass.areas ||
+      oldHass.floors !== newHass.floors
+    ) {
+      return true;
+    }
+
+    if (
+      oldHass.states === newHass.states ||
+      Object.keys(oldHass.states).length === Object.keys(newHass.states).length
+    ) {
+      return false;
+    }
+
+    return cameraIds(oldHass) !== cameraIds(newHass);
   }
 
   static async getConfigElement() {

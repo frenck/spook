@@ -184,6 +184,23 @@ describe("finding the cameras", () => {
     ]);
   });
 
+  it("puts a camera on a device that is part of another where that one is", () => {
+    const hass = makeHass();
+    hass.devices.doorbell = {
+      id: "doorbell",
+      area_id: null,
+      parent_device_id: "hub",
+    };
+    hass.devices.hub = { id: "hub", area_id: "porch" };
+
+    const [frontDoor] = findCameras(
+      hass,
+      config({ cameras: ["camera.front_door"] }),
+    );
+
+    expect(frontDoor).toMatchObject({ areaId: "porch", floorId: "ground" });
+  });
+
   it("puts a camera in its own area before its device's", () => {
     const cameras = findCameras(makeHass(), config());
     const place = (entityId: string) =>
@@ -425,6 +442,26 @@ describe("the wall", () => {
     ).toBe(false);
   });
 
+  it("keeps an unavailable camera out of the activity on top too", () => {
+    const [activity] = sectionsOf(
+      cameraWallLayout(
+        config({ hide_unavailable: true }),
+        makeHass(),
+        localize,
+      ),
+    );
+    const [, frontDoor] = activity.cards as Card[];
+
+    expect(frontDoor.visibility).toEqual([
+      {
+        condition: "state",
+        entity: "camera.front_door",
+        state_not: "unavailable",
+      },
+      expect.objectContaining({ condition: "or" }),
+    ]);
+  });
+
   it("hides unavailable cameras only when asked", () => {
     const visibility = (hide: boolean) =>
       cameraCards(
@@ -460,8 +497,11 @@ interface StrategyClass {
   getCreateSuggestions: (
     hass: HomeAssistant,
   ) => Promise<{ title: string; icon: string }>;
-  shouldRegenerate?: unknown;
-  registryDependencies?: unknown;
+  shouldRegenerate: (
+    config: CameraWallConfig,
+    oldHass: HomeAssistant,
+    newHass: HomeAssistant,
+  ) => boolean;
 }
 
 const strategy = cameraWall.element as unknown as StrategyClass;
@@ -484,9 +524,51 @@ describe("the strategy", () => {
     );
   });
 
-  it("is made again when the registries change, by Home Assistant's default", () => {
-    expect(strategy.shouldRegenerate).toBeUndefined();
-    expect(strategy.registryDependencies).toBeUndefined();
+  it("is made again when a registry changes", () => {
+    const hass = makeHass();
+
+    for (const key of ["entities", "devices", "areas", "floors"] as const) {
+      expect(
+        strategy.shouldRegenerate(config(), hass, {
+          ...hass,
+          [key]: { ...hass[key] },
+        }),
+      ).toBe(true);
+    }
+  });
+
+  it("is made again when a camera outside the registries comes or goes", () => {
+    const hass = makeHass();
+    const withCamera = {
+      ...hass,
+      states: { ...hass.states, "camera.new": state("camera.new") },
+    };
+
+    expect(strategy.shouldRegenerate(config(), hass, withCamera)).toBe(true);
+    expect(strategy.shouldRegenerate(config(), withCamera, hass)).toBe(true);
+  });
+
+  it("is not made again when a state changes, or another entity comes", () => {
+    const hass = makeHass();
+    const motion = {
+      ...hass,
+      states: {
+        ...hass.states,
+        "binary_sensor.front_door_motion": state(
+          "binary_sensor.front_door_motion",
+          { device_class: "motion" },
+          "on",
+        ),
+      },
+    };
+    const newLight = {
+      ...hass,
+      states: { ...hass.states, "light.new": state("light.new") },
+    };
+
+    expect(strategy.shouldRegenerate(config(), hass, hass)).toBe(false);
+    expect(strategy.shouldRegenerate(config(), hass, motion)).toBe(false);
+    expect(strategy.shouldRegenerate(config(), hass, newLight)).toBe(false);
   });
 
   it("titles the wall in the language of the frontend", async () => {
@@ -513,6 +595,27 @@ describe("the strategy", () => {
 });
 
 describe("the editor", () => {
+  it("asks for its strings again after they failed to load", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    logged.mockClear();
+    const editor = (await strategy.getConfigElement()) as HTMLElement & {
+      hass: HomeAssistant;
+      setConfig: (config: CameraWallConfig) => void;
+    };
+    editor.setConfig(config());
+
+    const offline = withStrings(false);
+    editor.hass = offline;
+    // The failure is handled before the next `hass` comes along.
+    await vi.waitFor(() => expect(logged).toHaveBeenCalled());
+    expect(editor.querySelector("ha-form")).toBeNull();
+
+    editor.hass = withStrings();
+    await vi.waitFor(() =>
+      expect(editor.querySelector("ha-form")).not.toBeNull(),
+    );
+  });
+
   it("keeps only what differs from the defaults", () => {
     expect(
       editedConfig(TYPE, {

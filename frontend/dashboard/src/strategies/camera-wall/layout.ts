@@ -73,7 +73,14 @@ export const findCameras = (
   const cameras = entityIds.map((entityId): Camera => {
     const entry = hass.entities[entityId];
     const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-    const areaId = entry?.area_id ?? device?.area_id ?? undefined;
+    // A device that is part of another sits where that one sits, the way
+    // Home Assistant counts it. The same as `deviceAreaId` of the cards,
+    // written out here: importing it would share a file with the bundle.
+    const parent = device?.parent_device_id
+      ? hass.devices[device.parent_device_id]
+      : undefined;
+    const areaId =
+      entry?.area_id ?? device?.area_id ?? parent?.area_id ?? undefined;
     const area = areaId ? hass.areas[areaId] : undefined;
 
     return {
@@ -285,12 +292,19 @@ const activitySection = (
         heading: localize("activity"),
         icon: "mdi:motion-sensor",
       },
-      ...watched.map((camera) => ({
-        ...cameraCard(config, camera),
-        camera_view: "live",
-        grid_options: { columns: "full" },
-        visibility: [activityCondition(camera.sensors)],
-      })),
+      ...watched.map((camera) => {
+        const card = cameraCard(config, camera);
+        // Added to what the card has, so an unavailable camera that is
+        // hidden on the wall stays hidden up here too.
+        const visibility = (card.visibility as Condition[] | undefined) ?? [];
+
+        return {
+          ...card,
+          camera_view: "live",
+          grid_options: { columns: "full" },
+          visibility: [...visibility, activityCondition(camera.sensors)],
+        };
+      }),
     ],
   };
 };
