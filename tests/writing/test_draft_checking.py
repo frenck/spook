@@ -2,7 +2,52 @@
 
 from __future__ import annotations
 
-from custom_components.spook.writing.draft_checking import templates_to_format
+from typing import TYPE_CHECKING
+
+import pytest
+
+from custom_components.spook.writing.draft_checking import (
+    DRAFT_REPAIRS,
+    REFERENCE_REPAIRS,
+    DraftError,
+    async_check_draft,
+    async_unknown_references,
+    templates_to_format,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+# A step Home Assistant does not take: no delay is `soon`.
+_HALFWAY = {
+    "actions": [
+        {"action": "light.turn_on", "target": {"entity_id": "light.gone"}},
+        {"delay": "soon"},
+    ]
+}
+
+
+def test_the_reference_repairs_are_draft_repairs() -> None:
+    """Test the code editor asks no repair the draft check does not ask."""
+    for domain, repairs in REFERENCE_REPAIRS.items():
+        assert set(repairs) <= set(DRAFT_REPAIRS[domain])
+
+
+async def test_unknown_references_of_a_draft_halfway_through(
+    hass: HomeAssistant,
+) -> None:
+    """Test steps that do not validate yet still have their references read."""
+    assert await async_unknown_references(hass, "automation", _HALFWAY) == {
+        "entities": ["light.gone"]
+    }
+
+
+async def test_the_draft_check_still_wants_steps_that_validate(
+    hass: HomeAssistant,
+) -> None:
+    """Test the draft check says the steps do not validate, rather than less."""
+    with pytest.raises(DraftError, match="do not validate"):
+        await async_check_draft(hass, "automation", _HALFWAY)
 
 
 def test_lists_each_unformatted_template_once() -> None:
