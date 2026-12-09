@@ -398,4 +398,26 @@ describe("Spook in the code editor", () => {
     await settle();
     expect(sent).toEqual([]);
   });
+
+  it("puts the Format button on a template, and takes it off when switched off", async () => {
+    window.customIcons = {
+      spook: { getIcon: async () => ({ path: "M0 0H24V24H0Z" }) },
+    };
+    const { enrich } = await loadEnrich();
+    const { editor } = fakeEditor();
+    const button = () =>
+      (
+        (editor as { toolbarItems?: { id?: string }[] }).toolbarItems ?? []
+      ).filter((item) => item.id === "spook-format-template");
+
+    enrich(editor);
+    await settle();
+    expect(button()).toHaveLength(1);
+
+    sendUserData?.({ value: { code_editor: false } });
+    await settle();
+    expect(button()).toEqual([]);
+
+    delete window.customIcons;
+  });
 });

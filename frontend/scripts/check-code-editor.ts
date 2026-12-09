@@ -229,6 +229,32 @@ const CHECKS: Check[] = [
     },
   },
   {
+    what: "`toolbarItems` and `hasToolbar` are properties, and the page's items go on the toolbar",
+    why: "Spook's Format button is an item of `toolbarItems`. Read once, on each update, and the button would not show.",
+    async check() {
+      const source = await frontendFile(EDITOR);
+      expect(
+        /^ {2}public toolbarItems\?: \(HaIconButtonToolbarItem \| string\)\[\];/m.test(
+          source,
+        ),
+        "no `toolbarItems?: (HaIconButtonToolbarItem | string)[]`",
+      );
+      expect(
+        /^ {2}public hasToolbar = true;/m.test(source),
+        "no `hasToolbar`, on by default",
+      );
+      const buttons = member(source, "_updateToolbarButtons");
+      expect(
+        buttons?.includes("...(this.toolbarItems ?? [])"),
+        "`_updateToolbarButtons` no longer puts `toolbarItems` on the toolbar",
+      );
+      expect(
+        /changedProps\.has\("toolbarItems"\)/.test(source),
+        "a change of `toolbarItems` no longer redraws the toolbar",
+      );
+    },
+  },
+  {
     what: "`setYamlError` sets its diagnostic with `setDiagnostics`",
     why: "Spook keeps what others set with `setDiagnostics` next to its own. Another way, and Spook would wipe the YAML error.",
     async check() {
