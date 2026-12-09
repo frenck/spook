@@ -140,12 +140,9 @@ export async function setUpXray(language: string): Promise<void> {
   await connection.call("energy/save_prefs", energySettings(entityOf));
 
   await addSpook(tokens.access_token);
-  // The repairs of the example blueprints too, or they could come after
-  // leaveOutWhatIsNotThisHome() looked, and end up in the pictures.
   await waitForRepairs(connection, [
     "automation_unknown_entity_references",
     "unknown_area_sensors_temperature",
-    "unused_blueprints",
   ]);
   await ignoreOthers(connection);
   await leaveOutWhatIsNotThisHome(connection);
@@ -160,58 +157,15 @@ export async function setUpXray(language: string): Promise<void> {
 }
 
 /**
- * The blueprints every new Home Assistant comes with, by `domain:path`, the
- * way Spook files its unused blueprint repairs. Nothing in this home uses
- * them. Named one by one: when Home Assistant ships another one, the run
- * stops and says so, instead of hiding it.
- */
-const EXAMPLE_BLUEPRINTS = [
-  "automation:homeassistant/motion_light.yaml",
-  "automation:homeassistant/notify_leaving_zone.yaml",
-  "script:homeassistant/confirmable_notification.yaml",
-  "template:homeassistant/inverted_binary_sensor.yaml",
-];
-
-/**
- * Leave out of the pictures what is not about this home: Spook's repairs of
- * Home Assistant's example blueprints, and Spook's device for Home Assistant
- * Cloud. This home is not signed in to Home Assistant Cloud, so the switches
- * of that device are unavailable, and X-ray counts it as a device it cannot
- * reach. That is a false alarm of X-ray itself, to be fixed on its own; the
- * device is disabled here so it stays out of the pictures until then.
+ * Leave Spook's device for Home Assistant Cloud out of the pictures. This
+ * home is not signed in to Home Assistant Cloud, so the switches of that
+ * device are unavailable, and X-ray counts it as a device it cannot reach.
+ * That is a false alarm of X-ray itself, to be fixed on its own; the device
+ * is disabled here so it stays out of the pictures until then.
  */
 async function leaveOutWhatIsNotThisHome(
   connection: Awaited<ReturnType<typeof connect>>,
 ): Promise<void> {
-  const { issues } = await connection.call("repairs/list_issues");
-  for (const issue of issues) {
-    if (
-      issue.domain !== "spook" ||
-      issue.translation_key !== "unused_blueprints"
-    ) {
-      continue;
-    }
-
-    // The issue ID may carry a fingerprint after the blueprint.
-    const example = EXAMPLE_BLUEPRINTS.find((blueprint) => {
-      const issueId = `unused_blueprints_${blueprint}`;
-      return (
-        issue.issue_id === issueId || issue.issue_id.startsWith(`${issueId}_`)
-      );
-    });
-    if (!example) {
-      throw new Error(
-        `Spook says a blueprint is unused that is no example of Home Assistant: ${issue.issue_id}`,
-      );
-    }
-
-    await connection.call("repairs/ignore_issue", {
-      domain: issue.domain,
-      issue_id: issue.issue_id,
-      ignore: true,
-    });
-  }
-
   const devices: { id: string; identifiers: [string, string][] }[] =
     await connection.call("config/device_registry/list");
   const cloud = devices.find((device) =>
