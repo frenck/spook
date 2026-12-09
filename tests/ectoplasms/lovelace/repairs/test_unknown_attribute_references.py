@@ -289,6 +289,15 @@ async def test_every_place_an_attribute_is_named_is_read(
                 }
             ],
         },
+        # An empty list or mapping is a type to the frontend, though Python
+        # holds them false: no entity badge, and no badge it can make.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {"type": [], "entity": "light.kitchen", "state_content": "Brightness"},
+                {"type": {}, "entity": "light.kitchen", "state_content": "Brightness"},
+            ],
+        },
         # An entity badge shows its `state_content`, never an `attribute`.
         {
             "type": "custom:spook-badges-card",

@@ -365,6 +365,18 @@ _BADGES_WITH_ENTITY = frozenset({"entity", "state-label"})
 _BADGES_WITH_ENTITIES = frozenset({"entity-filter"})
 _ENTITY_BADGE = "entity"
 
+
+def badge_type(badge: dict[str, Any]) -> Any:
+    """Return the type the frontend makes of a badge.
+
+    A type that is nothing to JavaScript is an entity badge, like no type
+    at all (`ensureBadgeConfig`). An empty list or mapping is something to
+    JavaScript, even though Python holds them false: that stays as it is.
+    """
+    written = badge.get("type")
+    return _ENTITY_BADGE if written in _JAVASCRIPT_FALSY else written
+
+
 # The view types. Anything else handed over on its own is a card.
 # Spook's own badges card holds badges written the way a view writes them,
 # and hands them to the frontend as they are.
@@ -428,15 +440,14 @@ def _check_badges(badges: Any, found: set[str]) -> None:
         if not isinstance(badge, dict):
             continue
 
-        # A type of nothing is an entity badge too: the frontend only takes a
-        # type that is something (`ensureBadgeConfig`). Checked for a string
-        # first: a list or a dict cannot be looked up in a set.
-        if not isinstance(badge_type := badge.get("type") or _ENTITY_BADGE, str):
+        # Checked for a string first: a list or a dict cannot be looked up
+        # in a set.
+        if not isinstance(type_of_badge := badge_type(badge), str):
             continue
 
-        if badge_type in _BADGES_WITH_ENTITY:
+        if type_of_badge in _BADGES_WITH_ENTITY:
             _check_value(badge.get("entity"), found)
-        elif badge_type in _BADGES_WITH_ENTITIES:
+        elif type_of_badge in _BADGES_WITH_ENTITIES:
             _check_entity_list(badge.get("entities"), found)
 
 

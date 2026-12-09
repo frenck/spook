@@ -41,7 +41,12 @@ from ..templates.reading import (
     compared_states,
     state_pairs_in_reading,
 )
-from .extraction import javascript_number, javascript_trim, read_markdown_card
+from .extraction import (
+    badge_type,
+    javascript_number,
+    javascript_trim,
+    read_markdown_card,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -569,30 +574,28 @@ def _walk_card_badges(badges: Any, found: _Found) -> None:
         if not isinstance(badge, dict):
             continue
 
-        # A type of nothing is an entity badge, like no type at all: the
-        # frontend only takes a type that is something (`ensureBadgeConfig`).
-        badge_type = badge.get("type") or _ENTITY_BADGE
-        if not isinstance(badge_type, str):
+        type_of_badge = badge_type(badge)
+        if not isinstance(type_of_badge, str):
             continue
 
         own_entity = _entity(badge.get("entity"))
 
         # The card reads the conditions of every badge in it, with the
         # badge's entity. The rest of a custom badge is its author's.
-        if badge_type.startswith(_CUSTOM_PREFIX):
+        if type_of_badge.startswith(_CUSTOM_PREFIX):
             _add_visibility(found, badge, own_entity)
             continue
 
         # The entity badge shows its `state_content`, and has no `attribute`
         # to show, unlike the entity card of the same type (`hui-entity-badge`).
-        if badge_type == _ENTITY_BADGE:
+        if type_of_badge == _ENTITY_BADGE:
             _add_visibility(found, badge, own_entity)
             # As a node without a type: only its `state_content` is read.
             if own_entity is not None:
                 _add_own_entity_names(found, badge, None, own_entity)
             continue
 
-        if badge_type == _ENTITY_FILTER:
+        if type_of_badge == _ENTITY_FILTER:
             # Known to be the badge, which holds an entity to the conditions
             # before a state filter of its own (`hui-entity-filter-badge`).
             _add_visibility(found, badge, own_entity)
@@ -600,7 +603,7 @@ def _walk_card_badges(badges: Any, found: _Found) -> None:
             _walk_card_badges(badge.get("entities"), found)
             continue
 
-        _collect(badge, badge_type, found, is_section=False)
+        _collect(badge, type_of_badge, found, is_section=False)
 
 
 def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:

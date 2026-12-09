@@ -899,6 +899,10 @@ async def test_no_entity_id_in_a_view_badge_is_reported(
                         # A type of nothing makes an entity badge too.
                         {"type": None, "entity": "sensor.hall temperature"},
                         {"type": "", "entity": "sensor.attic temperature"},
+                        # An empty list or mapping is a type to the frontend,
+                        # though Python holds them false: no entity badge.
+                        {"type": [], "entity": "sensor.cellar temperature"},
+                        {"type": {}, "entity": "sensor.shed temperature"},
                     ],
                 }
             ]
