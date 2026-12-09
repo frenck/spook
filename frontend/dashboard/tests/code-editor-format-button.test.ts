@@ -124,6 +124,26 @@ describe("the Format button", () => {
     expect(editor.toolbarItems).toEqual([pages]);
   });
 
+  it("stays off when switched off while its strings loaded", async () => {
+    const { keepFormatButton } = await loadButton();
+    const { editor } = fakeEditor();
+    let loaded: (() => void) | undefined;
+    const slowStrings = async () => {
+      await new Promise<void>((resolve) => {
+        loaded = resolve;
+      });
+      return localize();
+    };
+
+    const on = keepFormatButton(editor, true, hass, slowStrings);
+    await vi.waitFor(() => expect(loaded).toBeDefined());
+    await keepFormatButton(editor, false, hass, localize);
+    loaded!();
+    await on;
+
+    expect(buttonOf(editor)).toBeUndefined();
+  });
+
   it.each([
     ["YAML", { mode: "yaml" }],
     ["a read only template", { readOnly: true }],

@@ -136,6 +136,26 @@ describe("the Problems button", () => {
     expect(buttonOf(editor)?.label).toBe(`${LABEL} 4`);
   });
 
+  it("stays off when switched off while its strings loaded", async () => {
+    const { keepProblemsButton } = await loadButton();
+    const { editor } = fakeEditor();
+    let loaded: (() => void) | undefined;
+    const slowStrings = async () => {
+      await new Promise<void>((resolve) => {
+        loaded = resolve;
+      });
+      return localize();
+    };
+
+    const on = keepProblemsButton(editor, true, () => 1, slowStrings);
+    await vi.waitFor(() => expect(loaded).toBeDefined());
+    await keepProblemsButton(editor, false, () => 1, localize);
+    loaded!();
+    await on;
+
+    expect(buttonOf(editor)).toBeUndefined();
+  });
+
   it("opens CodeMirror's lint panel when selected", async () => {
     const { keepProblemsButton } = await loadButton();
     const { editor, view, openLintPanel } = fakeEditor();

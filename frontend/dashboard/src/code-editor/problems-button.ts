@@ -37,6 +37,10 @@ const OPEN_LINT_PANEL_KEY = "Mod-Shift-m";
 // nothing is cheap: no strings to load, no new toolbar.
 const shownCounts = new WeakMap<ToolbarItem, number>();
 
+// The latest call for each editor. The icon and the strings load while the
+// switch can flip: only the latest call changes the toolbar after that.
+const latestCalls = new WeakMap<object, number>();
+
 // The icon, from Spook's own set. Loaded once a page, and tried again
 // after a failure.
 let iconPath: Promise<string> | undefined;
@@ -104,6 +108,9 @@ export async function keepProblemsButton(
   countProblems: () => number,
   localize: () => Promise<LocalizeFunc>,
 ): Promise<void> {
+  const call = (latestCalls.get(editor) ?? 0) + 1;
+  latestCalls.set(editor, call);
+
   const count = countProblems();
   const wanted = show && count > 0 && wantsProblemsButton(editor);
   const button = buttonOf(editor);
@@ -121,6 +128,13 @@ export async function keepProblemsButton(
   // The icon first: without it there is no button, and no strings to load.
   const path = await loadIconPath();
   const translate = await localize();
+
+  // A newer call knows better, like one made after the user switched Spook
+  // off: this one would put back what that one took off.
+  if (latestCalls.get(editor) !== call) {
+    return;
+  }
+
   // The editor, and its problems, can have changed while the icon and the
   // strings loaded. Counted again: an older call that ends last would put
   // back an old count. Down to zero, the change that took it there called
