@@ -207,8 +207,10 @@ export function minifyTemplates(
   let result = code;
   for (const { start, end, raw, minify } of pieces) {
     // The parser counts in what `slice` counts in, until it does not. Then
-    // the build stops here, not with a template cut in the wrong place.
-    if (code.slice(start, end) !== raw) {
+    // the build stops here, not with a template cut in the wrong place. The
+    // raw text of a template has its line breaks as `\n`, also in a checkout
+    // with `\r\n` (Windows with `core.autocrlf`): compared like that.
+    if (code.slice(start, end).replace(/\r\n?/g, "\n") !== raw) {
       throw new Error(`Could not find a template of ${filename} at ${start}.`);
     }
     result =

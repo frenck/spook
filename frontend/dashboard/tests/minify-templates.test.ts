@@ -111,6 +111,24 @@ describe("minifyTemplates", () => {
     expect(minifyTemplates(code, "element.ts")).toBeUndefined();
   });
 
+  it("minifies a file with Windows line endings", () => {
+    const code = [
+      'import { css } from "lit";',
+      "const styles = css`",
+      "  :host {",
+      "    display: block;",
+      "  }",
+      "`;",
+    ].join("\r\n");
+
+    expect(minifyTemplates(code, "element.ts")).toBe(
+      [
+        'import { css } from "lit";',
+        "const styles = css`:host{display:block}`;",
+      ].join("\r\n"),
+    );
+  });
+
   it("leaves a template alone that is not Lit's", () => {
     const code = [
       'import { css } from "somewhere-else";',
