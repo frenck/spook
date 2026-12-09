@@ -42,6 +42,7 @@ from homeassistant.util.hass_dict import HassKey
 from ..base.configuration_cache import per_configuration
 from ..const import LOGGER
 from ..templates.reading import (
+    TEMPLATE_ENTITY_DATA_KEYS,
     ComparedState,
     attribute_pairs_in_configuration,
     compared_states,
@@ -913,7 +914,9 @@ def without_never_rendered(config: Any) -> Any:
 
     Payloads are kept whole, whatever their keys are called: the data of an
     action can have a `description` too, like a calendar event. So are the
-    items a repeat goes over, which are rendered as a whole.
+    items a repeat goes over, which are rendered as a whole, and the
+    attributes of a template entity: each is named as its writer likes, an
+    attribute called `description` too, and rendered.
     """
     return _without_never_rendered(config)
 
@@ -923,7 +926,9 @@ def _without_never_rendered(config: Any) -> Any:
     if isinstance(config, dict):
         return {
             key: value
-            if key in _PAYLOAD_KEYS or key == "for_each"
+            if key in _PAYLOAD_KEYS
+            or key == "for_each"
+            or key in TEMPLATE_ENTITY_DATA_KEYS
             else _without_never_rendered(value)
             for key, value in config.items()
             if key not in _NEVER_RENDERED_KEYS

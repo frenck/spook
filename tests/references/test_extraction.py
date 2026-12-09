@@ -16,6 +16,7 @@ from custom_components.spook.references.extraction import (
     state_condition_entities,
     with_blueprint_switches_off,
     without_disabled_steps,
+    without_never_rendered,
 )
 from custom_components.spook.templates.reading import device_ids_in_configuration
 
@@ -607,3 +608,27 @@ def test_numeric_threshold_entities_with_a_type_that_is_no_text() -> None:
 def test_state_condition_entities(config: dict[str, Any], expected: set[str]) -> None:
     """Test only an input helper a state condition compares with is read."""
     assert state_condition_entities(config) == expected
+
+
+def test_without_never_rendered_keeps_attributes_of_any_name() -> None:
+    """The attributes of a template entity are named freely, and all rendered.
+
+    One called `description` is an attribute like any other. The entity's
+    own description, and a step's alias, are still never rendered.
+    """
+    config = {
+        "description": "{{ states('light.one') }}",
+        "attributes": {
+            "description": "{{ states('light.two') }}",
+            "alias": "{{ states('light.three') }}",
+        },
+        "actions": [{"alias": "{{ states('light.four') }}", "action": "x.y"}],
+    }
+
+    assert without_never_rendered(config) == {
+        "attributes": {
+            "description": "{{ states('light.two') }}",
+            "alias": "{{ states('light.three') }}",
+        },
+        "actions": [{"action": "x.y"}],
+    }

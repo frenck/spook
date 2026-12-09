@@ -837,3 +837,19 @@ async def test_a_comparison_written_twice_goes_on_the_whole_template(
     )
 
     assert await _marked(hass, text) == [("state_compared_with_number", text)]
+
+
+async def test_an_attribute_called_description_is_checked(hass: HomeAssistant) -> None:
+    """Test an attribute of a template entity is rendered, whatever it is called."""
+    text = (
+        "sensor:\n"
+        "  - name: Haunted\n"
+        "    description: \"{{ states('light.away') }}\"\n"
+        '    state: "{{ 1 }}"\n'
+        "    attributes:\n"
+        "      description: \"{{ states('light.gone') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", Context(kind="template")) == [
+        ("unknown_entity", "light.gone")
+    ]
