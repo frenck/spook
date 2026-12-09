@@ -11,6 +11,12 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from custom_components.spook.base import configuration_cache
+from custom_components.spook.templates import reading
+from custom_components.spook.templates.reading import (
+    TemplateReading,
+    read_template,
+    state_pairs_in_reading,
+)
 from custom_components.spook.writing import template_checking
 from custom_components.spook.writing.template_checking import (
     Context,
@@ -397,6 +403,61 @@ async def test_yaml_is_read_without_remembering(
     await _marked(hass, "a: \"{{ states('light.gone') }}\"\n", "yaml")
 
     assert remembering == [False]
+
+
+def _template(text: str) -> template_checking._Template:
+    """Return a template on its own, read the way the checker reads it."""
+    [template] = template_checking.templates_in_jinja(text, Context())
+    template.reading = template.references = read_template(text)
+    return template
+
+
+def test_names_each_state_of_a_list_as_one_pair_at_a_time() -> None:
+    """Test the states named together are what each pair names on its own.
+
+    Lists, a negative one, a single state, two comparisons of the same
+    entity, and an entity named twice: every pair is where its state is.
+    """
+    template = _template(
+        "{{ states('light.kitchen') in ['on', 'haunted'] }}"
+        " {{ states('light.kitchen') not in ['off', 'spooky'] }}"
+        " {{ is_state('light.kitchen', 'on') }}"
+        " {{ states('light.hall') == 'haunted' }}"
+        " {{ states('light.hall') in ['on', 'haunted'] }}"
+    )
+
+    one_at_a_time: dict[Any, list[Any]] = {}
+    for pair in template.references.states:
+        for named in state_pairs_in_reading(TemplateReading(states=(pair,))):
+            one_at_a_time.setdefault(named, []).append((template, pair))
+
+    # pylint: disable-next=protected-access
+    assert template_checking._states_per_pair([template]) == one_at_a_time  # noqa: SLF001
+
+
+def test_names_a_long_list_of_states_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test the states of one comparison are named once, not once per state.
+
+    Each state of the list is a pair of its own, and every pair shares the
+    list: named per pair, a list of thousands was thousands of lists.
+    """
+    states = [f"state_{number}" for number in range(200)]
+    template = _template(f"{{{{ states('light.kitchen') in {states!r} }}}}")
+    gone_through: list[int] = []
+    original = reading.compared_states
+
+    def _counting(listed: Any, *, negative: bool = False) -> Any:
+        listed = list(listed)
+        gone_through.append(len(listed))
+        return original(listed, negative=negative)
+
+    monkeypatch.setattr(reading, "compared_states", _counting)
+
+    # pylint: disable-next=protected-access
+    where = template_checking._states_per_pair([template])  # noqa: SLF001
+
+    assert len(where) == len(states)
+    assert sum(gone_through) < 3 * len(states)
 
 
 async def test_a_yaml_variable_shadows_a_lookup(hass: HomeAssistant) -> None:

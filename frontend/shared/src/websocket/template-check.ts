@@ -6,7 +6,7 @@
 import type { HomeAssistant } from "../hass";
 
 export interface TemplateCheckFinding {
-  /** Where it goes, in characters of the text. */
+  /** Where it goes, in UTF-16 code units of the text, like CodeMirror counts. */
   from: number;
   to: number;
   severity: "error" | "warning" | "info";

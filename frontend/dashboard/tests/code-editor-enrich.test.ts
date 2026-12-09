@@ -517,6 +517,70 @@ describe("Spook in the code editor", () => {
       expect(homeAssistant().callWS).toHaveBeenCalledTimes(1);
     });
 
+    it("asks again while Spook reloads, a few times, and the hints go out meanwhile", async () => {
+      homeAssistant()
+        .callWS.mockRejectedValueOnce({ code: "not_loaded" })
+        .mockRejectedValueOnce({ code: "not_loaded" })
+        .mockResolvedValue({ findings: [UNKNOWN] });
+      const { enrich } = await loadEnrich();
+      const { editor, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+      expect(sent[sent.length - 1]).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(homeAssistant().callWS).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(homeAssistant().callWS).toHaveBeenCalledTimes(3);
+      expect(sent[sent.length - 1]).toHaveLength(2);
+    });
+
+    it("stops asking again after a few tries", async () => {
+      homeAssistant().callWS.mockRejectedValue({ code: "not_loaded" });
+      const { enrich } = await loadEnrich();
+      const { editor } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      // The first ask, and five more.
+      expect(homeAssistant().callWS).toHaveBeenCalledTimes(6);
+    });
+
+    it("drops asking again once the text changed, or the editor is gone", async () => {
+      homeAssistant().callWS.mockRejectedValue({ code: "not_loaded" });
+      const { enrich } = await loadEnrich();
+      const { editor, view, homeAssistantSets } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+      // Typed on: the change asks anew, once, after its own short wait.
+      homeAssistantSets([], { text: `${TEXT} ` });
+      await settle();
+      expect(homeAssistant().callWS).toHaveBeenCalledTimes(2);
+
+      view.dom.remove();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(homeAssistant().callWS).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not ask again on any other failure", async () => {
+      homeAssistant().callWS.mockRejectedValue({ code: "unknown_error" });
+      const { enrich } = await loadEnrich();
+      const { editor, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(homeAssistant().callWS).toHaveBeenCalledTimes(1);
+      expect(sent[sent.length - 1]).toHaveLength(1);
+    });
+
     it("does not wait for an answer that never comes", async () => {
       homeAssistant().callWS.mockImplementation(() => new Promise(() => {}));
       const { enrich } = await loadEnrich();

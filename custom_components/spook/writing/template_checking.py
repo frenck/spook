@@ -21,7 +21,7 @@ where it is: see `Context`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
@@ -663,21 +663,13 @@ async def _async_states(
     hass: HomeAssistant, templates: list[_Template]
 ) -> list[Placed]:
     """Return the states the templates hold an entity to that it is never in."""
-    where: dict[tuple[str, str | ComparedState], list[tuple[_Template, Pair]]] = {}
-    for template in templates:
-        for pair in template.references.states:
-            for named in state_pairs_in_reading(TemplateReading(states=(pair,))):
-                where.setdefault(named, []).append((template, pair))
+    where = _states_per_pair(templates)
     if not where:
         return []
 
     placed: list[Placed] = []
     for unknown in await async_unknown_states(hass, where):
-        state = (
-            unknown.state.state
-            if isinstance(unknown.state, ComparedState)
-            else unknown.state
-        )
+        state = _state_text(unknown.state)
         placeholders = {"entity_id": unknown.entity_id, "state": state}
         key = "unknown_state"
         if unknown.suggestion:
@@ -694,6 +686,58 @@ async def _async_states(
             for template, pair in where[unknown.entity_id, unknown.state]
         )
     return placed
+
+
+def _states_per_pair(
+    templates: list[_Template],
+) -> dict[tuple[str, str | ComparedState], list[tuple[_Template, Pair]]]:
+    """Return each (entity ID, state) the templates name, and in which pair.
+
+    The pairs of one comparison share the list of states it names, and
+    naming them goes through all of that list. So the list is named once,
+    by one reading of all its pairs, and each pair finds its own state in
+    that. One pair at a time, a list of thousands is named thousands of
+    times over, all before anything is awaited.
+    """
+    where: dict[tuple[str, str | ComparedState], list[tuple[_Template, Pair]]] = {}
+    for template in templates:
+        comparisons: dict[tuple[int, bool], list[Pair]] = {}
+        for pair in template.references.states:
+            comparisons.setdefault((id(pair.listed), pair.negative), []).append(pair)
+
+        for pairs in comparisons.values():
+            named = {
+                (entity_id, _state_text(state)): (entity_id, state)
+                for entity_id, state in state_pairs_in_reading(
+                    TemplateReading(states=tuple(pairs))
+                )
+            }
+            for pair in pairs:
+                for entity_id in _entity_ids_of(pair):
+                    where.setdefault(named[entity_id, pair.value], []).append(
+                        (template, pair)
+                    )
+    return where
+
+
+def _state_text(state: str | ComparedState) -> str:
+    """Return the state a named state is about, as text."""
+    return state.state if isinstance(state, ComparedState) else state
+
+
+def _entity_ids_of(pair: Pair) -> set[str]:
+    """Return the entity IDs of a pair, the way the reader finds them.
+
+    Asked with the pair holding the entity to only its own state, so no
+    list is named for it.
+    """
+    alone = replace(pair, listed=(pair.value,), negative=False)
+    return {
+        entity_id
+        for entity_id, _state in state_pairs_in_reading(
+            TemplateReading(states=(alone,))
+        )
+    }
 
 
 def _functions(

@@ -5,7 +5,8 @@
  * repairs use, and says where each finding goes.
  *
  * A Home Assistant without the command, an older Spook, or an answer that
- * does not come: nothing is said, and the editor works as it did.
+ * does not come: nothing is said, and the editor works as it did. Spook
+ * reloading: the editor asks again in a while.
  */
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import {
@@ -32,6 +33,15 @@ const MOST_ANCESTORS = 30;
 // Once Home Assistant said it does not know the command, it is not asked
 // again on this page.
 let commandMissing = false;
+
+/** What `askChecks` answers while Spook reloads: ask again later. */
+export const NOT_LOADED = "not_loaded";
+
+// Spook reloads. Not with `isNotLoaded` of the shared code: the main bundle
+// has that, and this chunk importing it would split it off into one more
+// file every page loads.
+const isNotLoaded = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === NOT_LOADED;
 
 /** Where an editor sits: the page by its path, the role by its ancestors. */
 export function checkContext(
@@ -70,13 +80,16 @@ export function checkContext(
   return context;
 }
 
-/** Asks Home Assistant what is wrong with the text. Never rejects. */
+/**
+ * Asks Home Assistant what is wrong with the text. Never rejects.
+ * `NOT_LOADED` while Spook reloads: nothing to say yet, ask again later.
+ */
 export async function askChecks(
   hass: HomeAssistant,
   text: string,
   yaml: boolean,
   context: TemplateCheckContext,
-): Promise<TemplateCheckFinding[]> {
+): Promise<TemplateCheckFinding[] | typeof NOT_LOADED> {
   if (commandMissing) {
     return [];
   }
@@ -91,6 +104,9 @@ export async function askChecks(
     ]);
     return Array.isArray(answer?.findings) ? answer.findings : [];
   } catch (error) {
+    if (isNotLoaded(error)) {
+      return NOT_LOADED;
+    }
     if ((error as { code?: string } | undefined)?.code === "unknown_command") {
       commandMissing = true;
     }

@@ -22,7 +22,12 @@ import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { codeEditorOn, subscribeSpookUserData } from "@spook/shared/user-data";
 import { keepFormatButton } from "./format-button";
 import { findStatesHints, knownDomains } from "./states-hints";
-import { askChecks, checkContext, checkMessages } from "./template-checks";
+import {
+  askChecks,
+  checkContext,
+  checkMessages,
+  NOT_LOADED,
+} from "./template-checks";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
    Assistant's copy, and its types are not ours to import. */
@@ -52,6 +57,11 @@ export interface CodeEditorElement extends HTMLElement {
 export const SOURCE = "👻 Spook";
 
 const LINT_DELAY_IN_MS = 300;
+
+// While Spook reloads it answers nothing: the same text is asked again a
+// few times, a while apart. Typing asks anew anyway.
+const RELOAD_TRIES = 5;
+const RELOAD_WAIT_IN_MS = 2000;
 
 // The full key of a string, written out rather than taken from
 // `@spook/shared/localize`: the bundle has that one, and sharing it would
@@ -199,6 +209,8 @@ function installLinter(
   let oursDoc = view.state.doc;
   let sending = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // How often this text was asked again while Spook reloaded.
+  let reloadTries = 0;
 
   const send = () => {
     // A list about other text than the editor holds now waits for the next
@@ -229,6 +241,7 @@ function installLinter(
     const yaml = editor.mode === "yaml";
     let next: Diagnostic[] = [];
     let doc = view.state.doc;
+    let notLoaded = false;
     if (switchedOn && hass && (yaml || editor.mode === "jinja2")) {
       const localize = await loadStrings(hass);
       doc = view.state.doc;
@@ -242,15 +255,23 @@ function installLinter(
           yaml,
           checkContext(editor),
         );
-        next = [
-          ...hintDiagnostics(text, hass, yaml, localize),
-          ...checkDiagnostics(findings, text.length, localize),
-        ];
+        notLoaded = findings === NOT_LOADED;
+        next = hintDiagnostics(text, hass, yaml, localize);
+        if (findings !== NOT_LOADED) {
+          next.push(...checkDiagnostics(findings, text.length, localize));
+        }
       }
       // Typed on while Home Assistant answered: the next round has it.
       if (!switchedOn || view.state.doc !== doc) {
         return;
       }
+    }
+
+    // The hints go out now, the checks once Spook is back. A change of the
+    // text clears this timer, and starts counting again.
+    if (notLoaded && reloadTries < RELOAD_TRIES) {
+      reloadTries++;
+      timer = setTimeout(run, RELOAD_WAIT_IN_MS);
     }
 
     if (!next.length && !ours.length) {
@@ -261,13 +282,16 @@ function installLinter(
     send();
   };
 
+  const run = () => {
+    lint().catch(() => {
+      // The strings did not load: nothing to say then.
+    });
+  };
+
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      lint().catch(() => {
-        // The strings did not load: nothing to say then.
-      });
-    }, LINT_DELAY_IN_MS);
+    reloadTries = 0;
+    timer = setTimeout(run, LINT_DELAY_IN_MS);
   };
 
   const listener = EditorView.updateListener.of((update: any) => {
