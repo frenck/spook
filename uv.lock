@@ -3100,18 +3100,17 @@ wheels = [
 
 [[package]]
 name = "python-otbr-api"
-version = "3.1.0"
+version = "3.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "bitstruct" },
     { name = "cryptography" },
-    { name = "typing-extensions" },
     { name = "voluptuous" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f9/2f/762dee9eea391205acbe0ec0d56cace1353adf6ce96d04aa20a8374ca269/python_otbr_api-3.1.0.tar.gz", hash = "sha256:76b338b80b5ab0ca40149dd97ab8f3b98e0aa76d8f27eb814b7ffe2d2a1ebf89", size = 25352, upload-time = "2026-10-06T20:29:33.122Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9f/bf/a7d2af43e411b571913495762c0577b9014be51e4d912fa98efc2294a784/python_otbr_api-3.2.0.tar.gz", hash = "sha256:6c1f24551f7e8ceaf03dfb867efd9d162610c6b54ce5ccd09a799ac4b5181704", size = 29289, upload-time = "2026-12-09T14:32:49.276Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bf/3e/7f84ab30423e4ca0db9b6e4bb502e1c04a0449ee0ac4a614197e71b550a6/python_otbr_api-3.1.0-py3-none-any.whl", hash = "sha256:ad7c7e29a695d8909a10de6191843d23ddcc12e5856575100561014237f6847b", size = 15393, upload-time = "2026-10-06T20:29:32.224Z" },
+    { url = "https://files.pythonhosted.org/packages/54/99/5dfd16e34c86be0903ee87358c92b8a635bd20fc23a5cd42cb24437b68bb/python_otbr_api-3.2.0-py3-none-any.whl", hash = "sha256:36c69a206332b3beb72ae947aead23d17763e1e7fe82434e1f8e5432f2c72ebb", size = 17105, upload-time = "2026-12-09T14:32:48.411Z" },
 ]
 
 [[package]]
@@ -3619,7 +3618,7 @@ dev = [
     { name = "pyspeex-noise", specifier = "==2.0.1" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-homeassistant", specifier = "==2026.12.1" },
-    { name = "python-otbr-api", specifier = "==3.1.0" },
+    { name = "python-otbr-api", specifier = "==3.2.0" },
     { name = "pyturbojpeg", specifier = "==2.6.1" },
     { name = "ruff", specifier = "==0.17.6" },
     { name = "serialx", specifier = "==1.15.1" },
