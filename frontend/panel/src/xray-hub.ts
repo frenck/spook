@@ -441,7 +441,25 @@ export const panToNext = (
 export interface Block {
   top: number;
   bottom: number;
+  /** How far something of it reaches over its top, like the flags of a room. */
+  rise?: number;
 }
+
+/**
+ * The room to keep under a block at a cut: `room`, unless what rises over
+ * a block below it would show in that. Then up to one pixel above it.
+ */
+export const roomUnder = (
+  block: Block,
+  blocks: readonly Block[],
+  view: Placed,
+  room: number,
+): number => {
+  const reaches = blocks
+    .filter((other) => other.rise && other.top >= block.bottom)
+    .map((other) => (other.top - other.rise! - block.bottom) * view.scale - 1);
+  return Math.max(0, Math.min(room, ...reaches));
+};
 
 /** A cut that leaves less than this share of the room is no cut at all. */
 const SMALLEST_CUT = 0.5;
@@ -460,15 +478,18 @@ export const wholeCut = (
   limit: number,
   room: number,
 ): number | undefined => {
-  const onScreen = ({ top, bottom }: Block) => ({
+  const onScreen = ({ top, bottom, rise }: Block) => ({
     top: view.y + top * view.scale,
     bottom: view.y + bottom * view.scale,
+    rise: rise === undefined ? undefined : rise * view.scale,
   });
   const cutAt = (blocks: Block[]) => {
     const fits = (cut: number) =>
       blocks.every((block) => block.bottom <= cut || block.top >= cut);
+    // The blocks are on the screen already.
+    const asShown = { y: 0, scale: 1 };
     const cuts = blocks
-      .map((block) => block.bottom + room)
+      .map((block) => block.bottom + roomUnder(block, blocks, asShown, room))
       .filter((cut) => cut <= limit && fits(cut));
     return cuts.length > 0 ? Math.max(...cuts) : undefined;
   };

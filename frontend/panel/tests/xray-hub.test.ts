@@ -20,6 +20,7 @@ import {
   panToNext,
   readHub,
   restingHeight,
+  roomUnder,
   SHARE_BANDS,
   shareBand,
   wholeCut,
@@ -483,6 +484,39 @@ describe("the picture's geometry", () => {
     expect(
       wholeCut(at(24, 280), [at(24, 300), at(324, 600)], rest, 448, 16),
     ).toBeCloseTo(300 * (12 / 13) + 16);
+  });
+
+  it("keeps what rises above the next room out of the cut, at rest and after More below", () => {
+    // Rooms in a column, 12 apart. The third has flags 9 over its top: room
+    // of 10 under the second would show 7 of them.
+    const blocks = [
+      { top: 0, bottom: 100 },
+      { top: 112, bottom: 212 },
+      { top: 224, bottom: 324, rise: 9 },
+      { top: 336, bottom: 436, rise: 9 },
+    ];
+    const atRest = { scale: 1, y: 0 };
+
+    const cut = restingHeight(436, blocks, atRest, 300, 10);
+    expect(cut).toBeGreaterThan(212);
+    expect(cut).toBeLessThanOrEqual(224 - 9);
+    expect(roomUnder(blocks[1]!, blocks, atRest, 10)).toBe(224 - 9 - 212 - 1);
+
+    // More below shows the third room, and stops over the flags of the
+    // fourth, not 10 under the third.
+    const dy = panToNext(
+      blocks[2]!,
+      atRest,
+      cut,
+      roomUnder(blocks[2]!, blocks, atRest, 10),
+    );
+    expect(dy + 324).toBeLessThanOrEqual(cut);
+    expect(dy + 336 - 9).toBeGreaterThanOrEqual(cut);
+
+    // Without anything that rises, the room is what was asked.
+    const plain = blocks.map(({ top, bottom }) => ({ top, bottom }));
+    expect(roomUnder(plain[1]!, plain, atRest, 10)).toBe(10);
+    expect(restingHeight(436, plain, atRest, 300, 10)).toBe(222);
   });
 
   it("cuts nothing when the whole picture fits, and counts an empty floor it hides", () => {
