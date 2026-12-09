@@ -18,6 +18,7 @@
     "build": "npm run build --workspaces --if-present",
     "build:release": "npm run build:release --workspaces --if-present",
     "size": "node scripts/check-size.ts",
+    "canary": "node scripts/check-code-editor.ts",
     "home-assistant": "sh scripts/home-assistant.sh"
   },
   "devDependencies": {
