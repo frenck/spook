@@ -548,6 +548,20 @@ describe("the strategy", () => {
     expect(strategy.shouldRegenerate(config(), withCamera, hass)).toBe(true);
   });
 
+  it("is made again when one camera outside the registries replaces another", () => {
+    const hass = makeHass();
+    const before = {
+      ...hass,
+      states: { ...hass.states, "camera.old": state("camera.old") },
+    };
+    const after = {
+      ...hass,
+      states: { ...hass.states, "camera.new": state("camera.new") },
+    };
+
+    expect(strategy.shouldRegenerate(config(), before, after)).toBe(true);
+  });
+
   it("is not made again when a state changes, or another entity comes", () => {
     const hass = makeHass();
     const motion = {
@@ -735,5 +749,31 @@ describe("the editor", () => {
     );
 
     expect(changed).toHaveBeenCalledWith({ type: TYPE, group_by: "floor" });
+  });
+});
+
+// Last, as `ha-form` stays defined for the rest of the file once it is.
+describe("the editor's form", () => {
+  it("has Home Assistant define ha-form before the editor shows", async () => {
+    const getConfigElement = vi.fn(async () => {
+      customElements.define("ha-form", class extends HTMLElement {});
+    });
+    class ButtonCard extends HTMLElement {
+      static getConfigElement = getConfigElement;
+    }
+    customElements.define("test-button-card", ButtonCard);
+    const createCardElement = vi.fn(() => new ButtonCard());
+    vi.stubGlobal("loadCardHelpers", async () => ({ createCardElement }));
+
+    try {
+      await strategy.getConfigElement();
+      await strategy.getConfigElement();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(createCardElement).toHaveBeenCalledWith({ type: "button" });
+    expect(getConfigElement).toHaveBeenCalledTimes(1);
+    expect(customElements.get("ha-form")).toBeDefined();
   });
 });

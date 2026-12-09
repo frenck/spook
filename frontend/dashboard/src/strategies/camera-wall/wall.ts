@@ -15,8 +15,35 @@ export const cameraWallConfig = async (
   strings: SpookStrings,
 ) => cameraWallLayout(config, hass, await cameraWallStrings(hass, strings));
 
-export const cameraWallEditor = (strings: SpookStrings) =>
-  document.createElement(defineCameraWallEditor(strings));
+interface CardHelpers {
+  createCardElement: (config: { type: string }) => HTMLElement;
+}
+
+type CardClass = { getConfigElement?: () => Promise<unknown> };
+
+/**
+ * Home Assistant defines `ha-form` only with one of its own editors, and
+ * opens a dashboard's editor without one. The button card's editor is
+ * small and has it, so that one is asked for.
+ */
+const loadHaForm = async (): Promise<void> => {
+  if (customElements.get("ha-form")) {
+    return;
+  }
+
+  const helpers = (await (
+    window as Window & { loadCardHelpers?: () => Promise<CardHelpers> }
+  ).loadCardHelpers?.()) as CardHelpers | undefined;
+  const card = helpers?.createCardElement({ type: "button" });
+
+  await (card?.constructor as CardClass | undefined)?.getConfigElement?.();
+};
+
+export const cameraWallEditor = async (strings: SpookStrings) => {
+  await loadHaForm();
+
+  return document.createElement(defineCameraWallEditor(strings));
+};
 
 export const createSuggestions = async (
   hass: HomeAssistant,

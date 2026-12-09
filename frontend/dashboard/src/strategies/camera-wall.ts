@@ -38,8 +38,8 @@ class SpookCameraWallStrategy extends HTMLElement {
 
   /**
    * Home Assistant's own check, which it skips once a strategy has this,
-   * and the cameras outside the registries. A state that changes leaves
-   * the number of entities as it is, so most updates stop at that.
+   * and the cameras outside the registries. One camera can replace another
+   * in a single update, so their IDs are compared, not counted.
    */
   static shouldRegenerate(
     _config: CameraWallConfig,
@@ -55,10 +55,7 @@ class SpookCameraWallStrategy extends HTMLElement {
       return true;
     }
 
-    if (
-      oldHass.states === newHass.states ||
-      Object.keys(oldHass.states).length === Object.keys(newHass.states).length
-    ) {
+    if (oldHass.states === newHass.states) {
       return false;
     }
 
