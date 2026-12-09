@@ -19,8 +19,14 @@ from functools import cache
 
 import pytest
 
-from custom_components.spook.ideas.house_ideas import load_ideas
-from custom_components.spook.ideas.finding import Catalogue, load_catalogue, ranked
+from custom_components.spook.ideas.finding import (
+    Catalogue,
+    CatalogueIdea,
+    CatalogueMatch,
+    load_catalogue,
+)
+from custom_components.spook.ideas.overlap import HouseThings
+from custom_components.spook.ideas.tools import _best_first, _candidate, _strengths
 
 _WITHIN = 5
 
@@ -168,16 +174,33 @@ CASES = (
 @cache
 def _catalogue() -> Catalogue:
     """Return the catalogue, read once for every question."""
-    return load_catalogue(load_ideas())
+    return load_catalogue()
+
+
+def _empty_house(idea: CatalogueIdea) -> CatalogueMatch:
+    """Return how an idea fits a house that has none of what it needs.
+
+    An idea that needs nothing fits any house, the way the tool sees it.
+    """
+    needed = [need.what for need in idea.needs if not need.optional]
+    return CatalogueMatch(
+        idea, "none" if needed else "nothing_needed", {}, [], {}, needed
+    )
 
 
 def _top(queries: tuple[str, ...]) -> list[str]:
-    """Return the IDs of the best ideas for the phrasings, as the tool ranks them."""
-    hits = sorted(
-        _catalogue().search(queries),
-        key=lambda hit: (-ranked(hit[1], "none", hit[0]), hit[0].title),
-    )
-    return [idea.id for idea, _score in hits[:_WITHIN]]
+    """Return the IDs of the best ideas for the phrasings, as the tool ranks them.
+
+    With the tool's own strength, score and order, in a house that has
+    nothing they need, so the benchmark cannot drift from what the tool does.
+    """
+    house = HouseThings()
+    candidates = [
+        _candidate(idea, _empty_house(idea), house, strength, not_wanted=False)
+        for idea, strength in _strengths(_catalogue().search(queries), asked=True)
+    ]
+    candidates.sort(key=_best_first)
+    return [candidate.idea.id for candidate in candidates[:_WITHIN]]
 
 
 def test_there_are_enough_questions() -> None:

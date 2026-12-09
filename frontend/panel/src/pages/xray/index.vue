@@ -14,7 +14,7 @@
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
-import { computed, shallowRef } from "vue";
+import { computed, shallowRef, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
 import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
@@ -24,15 +24,19 @@ import XrayUses from "../../components/xray/XrayUses.vue";
 import XrayList from "../../components/xray/XrayList.vue";
 import XrayNoRoomHero from "../../components/xray/XrayNoRoomHero.vue";
 import XrayPicture from "../../components/xray/XrayPicture.vue";
+import XrayPictureFrame from "../../components/xray/XrayPictureFrame.vue";
 import XrayProblem from "../../components/xray/XrayProblem.vue";
+import XrayRoomsLegend from "../../components/xray/XrayRoomsLegend.vue";
 import XraySide from "../../components/xray/XraySide.vue";
 import SpookGhost from "../../components/SpookGhost.vue";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { keptQuery, useXrayLens } from "../../composables/xray-lens";
+import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayView } from "../../composables/xray-view";
 import { navigateInHomeAssistant, useHass } from "../../hass";
-import { layoutHome, readHome, squaresSaid, type DrawnArea } from "../../xray";
+import { readHome, squaresSaid, type DrawnArea } from "../../xray";
+import { layoutLook } from "../../xray-look-layout";
 
 const t = useStrings();
 const route = useRoute();
@@ -86,9 +90,33 @@ const sayOf = (area: DrawnArea): string | undefined => heardOf(area)[0];
 // height changes.
 const said = shallowRef<ReadonlyMap<string, number>>(new Map());
 
+/** The smallest text in the house is 12 pixels: at rest, never smaller. */
+const SMALLEST_TEXT = 12;
+// As wide as the pane, so it reads down, never across. Until the pane is
+// measured, about a desktop's.
+const FIRST_WIDTH = 1000;
+
+const pane = useTemplateRef<HTMLElement>("pane");
+const framed = useTemplateRef<InstanceType<typeof XrayPictureFrame>>("frame");
+// The frame's own element: the picture gets the room above it.
+const frame = computed(
+  () => (framed.value?.$el as HTMLElement | undefined) ?? null,
+);
+const drawn = useTemplateRef<InstanceType<typeof XrayPicture>>("drawn");
+const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
+
+// A room with things in it gets the width for its squares, an empty one
+// less.
+const hasDevices = (area: DrawnArea) => area.devices.length > 0;
 const layout = computed(() =>
   home.value
-    ? layoutHome(home.value, sayOf, squaresSaid(said.value))
+    ? layoutLook(
+        home.value,
+        squaresSaid(said.value),
+        readable.value.width || FIRST_WIDTH,
+        hasDevices,
+        sayOf,
+      )
     : undefined,
 );
 
@@ -222,22 +250,77 @@ const openAreas = (event: MouseEvent) => {
         :overview="overview"
       >
         <div
-          class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+          ref="pane"
+          class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
         >
           <XrayPicture
+            ref="drawn"
             class="min-w-0 flex-1"
             :home="home"
             v-model:said="said"
             :layout="layout"
             :heard-of="heardOf"
-          />
-          <XrayBar
-            lens="rooms"
-            :view="view"
-            floating
-            class="absolute top-4 right-4 left-4"
-            @choose="remember"
-          />
+            :readable="readable"
+          >
+            <template #top>
+              <div
+                class="pointer-events-none absolute top-4 right-4 left-4"
+                data-xray-over
+              >
+                <XrayBar lens="rooms" :view="view" floating @choose="remember">
+                  <!--
+                    The root needs no crumb: one step says nothing the lenses
+                    do not. Only a screen reader still hears where it is, so
+                    the bar measures nothing for it and keeps one row.
+                  -->
+                  <template #crumb>
+                    <h2 class="sr-only" data-xray-whole-home>
+                      {{ t("xray.whole_home") }}
+                    </h2>
+                  </template>
+                </XrayBar>
+              </div>
+            </template>
+          </XrayPicture>
+          <!-- Under the picture, never on it: at the cut, nothing on a room. -->
+          <XrayPictureFrame
+            ref="frame"
+            class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
+            data-xray-rooms-frame
+            :picture="drawn"
+            :handlers="drawn?.handlers"
+            zoom="shrink-0"
+          >
+            <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+              <UButton
+                v-if="(drawn?.belowCount ?? 0) > 0"
+                class="xray-float shrink-0"
+                icon="i-mdi-chevron-down"
+                color="neutral"
+                variant="ghost"
+                data-xray-picture-more-below
+                @click="drawn?.showNext()"
+              >
+                {{
+                  t("xray.look.more_below", { count: drawn?.belowCount ?? 0 })
+                }}
+              </UButton>
+              <UButton
+                v-if="(drawn?.rightCount ?? 0) > 0"
+                class="xray-float shrink-0"
+                icon="i-mdi-chevron-right"
+                color="neutral"
+                variant="ghost"
+                data-xray-picture-more-right
+                @click="drawn?.showRight()"
+              >
+                {{
+                  t("xray.look.more_right", { count: drawn?.rightCount ?? 0 })
+                }}
+              </UButton>
+              <XrayRoomsLegend class="min-w-0" />
+            </div>
+          </XrayPictureFrame>
         </div>
       </XrayNoRoomHero>
       <XraySide

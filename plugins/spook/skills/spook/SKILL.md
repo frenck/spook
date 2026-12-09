@@ -42,7 +42,7 @@ Call them like any core action: `domain.action`, fields under `data`, entities u
   - To-do lists: `spook__add_todo_items`, `spook__copy_todo_items`, `spook__set_todo_items_status` and `spook__shift_todo_due`.
   - Diagnostics and the database: `spook__get_diagnostics`, `spook__database_usage` and `spook__statistics_problems`.
   - Home Assistant Labs: `spook__list_preview_features` and `spook__set_preview_feature`.
-  - Ideas and notes: `spook__list_ideas`, `spook__start_idea`, `spook__notes`, `spook__add_note` and `spook__delete_note`.
+  - Ideas and notes: `spook__list_ideas`, `spook__start_idea`, `spook__ignore_idea`, `spook__unignore_idea`, `spook__notes`, `spook__add_note` and `spook__delete_note`.
   - Sidebar and browser tab: `spook__list_sidebar`, `spook__update_sidebar_item`, `spook__create_sidebar_shortcut`, `spook__update_sidebar_shortcut`, `spook__delete_sidebar_shortcut`, `spook__get_browser_tab` and `spook__set_browser_tab`.
 - Through an MCP endpoint that serves several APIs at once, the tools keep their names: Home Assistant only puts the API's name in front of a tool whose name another API uses too, and no other API has a `spook__` tool.
 

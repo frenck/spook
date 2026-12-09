@@ -450,7 +450,51 @@ describe("where the house puts each room", () => {
     expect(garden.outside).toBe(true);
     expect(garden.y).toBeGreaterThan(ground);
     expect(layout.corner!.y).toBeGreaterThan(ground);
-    expect(layout.looseHead?.beside).toBe(false);
+  });
+
+  it("gives the words over what is outside room to wrap, at every width", () => {
+    // The sentence as long as it gets in any language: five lines of the
+    // column beside the house of Rooms. One line at 768 ran into the garden.
+    const SENTENCE = 5 * 150;
+    const LINE = 17;
+    for (const frame of [390, 640, 768, 900, 1000, 1400]) {
+      const layout = layoutLook(HOME, SIZES, frame, wantsALook);
+      const head = layout.looseHead!;
+      expect(head.beside).toBe(true);
+      const lines = Math.ceil(SENTENCE / head.width);
+      expect(head.height).toBeGreaterThanOrEqual(22 + 4 + lines * LINE);
+      expect(tileOf(layout, "garden").y).toBeGreaterThanOrEqual(
+        head.y + head.height,
+      );
+    }
+  });
+
+  it("says something under the squares only when the page asks", () => {
+    const asked: (string | undefined)[] = [];
+    const sizes = {
+      tile: (_area: DrawnArea, _width: number, say: string | undefined) => {
+        asked.push(say);
+        return 120;
+      },
+      corner: () => 90,
+    };
+
+    // Problems and Connections ask nothing: the same house as before.
+    const silent = layoutLook(HOME, sizes, 1000, wantsALook);
+    expect(asked.every((say) => say === undefined)).toBe(true);
+    expect(silent.tiles.every((tile) => tile.say === undefined)).toBe(true);
+    expect(layoutLook(HOME, SIZES, 1000, wantsALook)).toEqual(
+      layoutLook(HOME, SIZES, 1000, wantsALook, () => undefined),
+    );
+
+    // Rooms says the first thing that needs a look, and sizes the tile for it.
+    asked.length = 0;
+    const said = layoutLook(HOME, sizes, 1000, wantsALook, (area) =>
+      area.id === "garden" ? "Not reachable: 2." : undefined,
+    );
+    expect(asked).toContain("Not reachable: 2.");
+    expect(tileOf(said, "garden").say).toBe("Not reachable: 2.");
+    expect(tileOf(said, "living").say).toBeUndefined();
   });
 
   it("names a floor beside its rooms on a desktop, over them on a phone", () => {

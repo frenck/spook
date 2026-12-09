@@ -17,7 +17,13 @@
  * are then the page's to put in a frame under it, see `defineExpose`:
  * nothing floats over a room at rest.
  */
-import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  useSlots,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { useRoute, type RouteLocationRaw } from "vue-router";
 import { useHass } from "../../hass";
 import {
@@ -38,17 +44,19 @@ import {
   type DrawnFloor,
   type Home,
   type Layout,
-  type Mark,
   type Rail,
 } from "../../xray";
 import {
   blocksBelow,
   panToNext,
   restingHeight,
+  roomUnder,
+  rowOf,
   type Block,
 } from "../../xray-hub";
 import type { Icon } from "../../spook-icons";
 import SpookGhost from "../SpookGhost.vue";
+import XrayRoomsLegend from "./XrayRoomsLegend.vue";
 import XrayTile from "./XrayTile.vue";
 
 const props = defineProps<{
@@ -160,21 +168,36 @@ interface Card {
   width: number;
   top: number;
   bottom: number;
+  rise?: number;
 }
+
+/**
+ * How far the flags of a room reach over its top, in the tiles of Rooms
+ * (`-top-2.25` in `XrayTile`): a cut keeps them out, like the room itself.
+ */
+const FLAG_RISE = 9;
+const slots = useSlots();
+const flagged = (area: DrawnArea) =>
+  !slots.tile && (area.unreachable.length > 0 || area.low.length > 0);
 
 /** Every room and No room yet, where it is in the picture. */
 const cards = computed((): Card[] =>
   [
-    ...props.layout.tiles.map((tile) => ({ key: tile.area.id, box: tile })),
+    ...props.layout.tiles.map((tile) => ({
+      key: tile.area.id,
+      box: tile,
+      rise: flagged(tile.area) ? FLAG_RISE : undefined,
+    })),
     ...(props.layout.corner ? [{ key: CORNER, box: props.layout.corner }] : []),
     ...(props.more ?? []).map((box, index) => ({ key: `more:${index}`, box })),
   ]
-    .map(({ key, box }) => ({
+    .map(({ key, box, rise }: { key: string; box: Box; rise?: number }) => ({
       key,
       x: box.x,
       width: box.width,
       top: box.y,
       bottom: box.y + (box.height ?? 0),
+      rise,
     }))
     .sort((one, other) => one.x - other.x),
 );
@@ -317,7 +340,7 @@ const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
       .filter(across)
       .map((empty) => ({ top: empty.y, bottom: empty.y + empty.height })),
   ]
-    .map(({ top, bottom }) => ({ top, bottom }))
+    .map(({ top, bottom, rise }: Block) => ({ top, bottom, rise }))
     .sort((one, other) => one.bottom - other.bottom);
 };
 
@@ -383,15 +406,32 @@ const showRight = () => {
   panBy(-(toItsStart > 0.5 ? Math.min(toItsEnd, toItsStart) : toItsEnd), 0);
 };
 
-/** Moves the picture up just far enough to show the next room whole. */
+/**
+ * Moves the picture up just far enough to show the next room whole, with
+ * what shares its row while that fits. A room taller than the box keeps
+ * its own flags in view over its top.
+ */
 const showNext = () => {
   const next = below.value[0];
   if (next === undefined) {
     return;
   }
+
+  const { scale } = view.value;
+  const row = rowOf(
+    blocks.value[next]!,
+    blocks.value,
+    (boxHeight.value - 2 * CUT_ROOM) / scale,
+  );
   panBy(
     0,
-    panToNext(blocks.value[next]!, view.value, boxHeight.value, CUT_ROOM),
+    panToNext(
+      row,
+      view.value,
+      boxHeight.value,
+      roomUnder(row, blocks.value, view.value, CUT_ROOM),
+      CUT_ROOM + (row.rise ?? 0) * scale,
+    ),
   );
 };
 
@@ -424,18 +464,6 @@ const floorOf = computed(
       ),
     ),
 );
-
-const legend = computed((): { mark: Mark; label: string; text?: string }[] => [
-  { mark: "device", label: t("xray.legend.device") },
-  {
-    mark: "hub",
-    label: t("xray.legend.hub"),
-    text: t("xray.legend.hub_text"),
-  },
-  { mark: "unreachable", label: t("xray.legend.unreachable") },
-  { mark: "low", label: t("xray.legend.low") },
-  { mark: "off", label: t("xray.legend.off") },
-]);
 
 // What a tile says wraps, never cut off: measured as drawn, in whatever
 // language, and handed to the page. Only a change is handed on, so laying
@@ -768,27 +796,9 @@ const place = (box: {
     </div>
 
     <slot v-if="!readable" name="legend">
-      <ul
-        class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px] font-semibold text-(--xray-text)"
-        :aria-label="t('xray.legend.label')"
-        @pointerdown.stop
-        @wheel.stop
-      >
-        <li
-          v-for="item in legend"
-          :key="item.mark"
-          class="flex items-center gap-2"
-        >
-          <span class="xray-square" :data-mark="item.mark" aria-hidden="true" />
-          {{ item.label }}
-          <span
-            v-if="item.text"
-            class="font-normal text-(--xray-dimmed) max-sm:hidden"
-          >
-            {{ item.text }}
-          </span>
-        </li>
-      </ul>
+      <XrayRoomsLegend
+        class="absolute bottom-4 left-4 max-w-[calc(100%-6rem)]"
+      />
     </slot>
   </div>
 </template>

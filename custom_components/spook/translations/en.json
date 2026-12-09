@@ -8179,6 +8179,10 @@
         "sidebar": {
           "title": "Sidebar"
         },
+        "code_editor": {
+          "title": "Code editor",
+          "intro": "How I help in the code editor of Home Assistant, for you alone. Everybody else who signs in keeps their own."
+        },
         "browser": {
           "title": "This browser"
         }
@@ -8227,6 +8231,14 @@
           "description": "I listen on your network, over Bluetooth and to your infrared receivers, for devices that need an integration you do not have yet. What I find shows up as discovered under Settings, Devices & services. I only know the devices on my own reviewed list, and nothing is installed until you select Install. Switched off, I stop listening and take down what I found. Integrations you installed stay installed."
         }
       },
+      "code_editor": {
+        "title": "Code editor",
+        "help": {
+          "name": "Spook in the code editor",
+          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
+        },
+        "refused": "I could not save that. The switch shows how it is now."
+      },
       "browser_tab": {
         "title": "Browser tab",
         "intro": "Your own name and icon for this Home Assistant, in place of its own. Handy with several of them in as many tabs, or a tablet on the wall. Open tabs show them right away. Home Assistant installed as an app picks them up the next time it checks.",
@@ -8261,6 +8273,12 @@
           "not_loaded": "Spook is not loaded right now. I show my settings again once it is back.",
           "failed": "Spook could not ask Home Assistant for its settings. Reload this page to try again."
         }
+      }
+    },
+    "code_editor": {
+      "states_hint": {
+        "message": "Use {replacement} here: it keeps working while {entity_id} is missing.",
+        "replace": "Replace"
       }
     },
     "icon_picker": {

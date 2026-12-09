@@ -111,27 +111,37 @@ def _helper_candidates(monkeypatch: pytest.MonkeyPatch, found: int) -> None:
     monkeypatch.setattr(helper_tools, "async_find_candidates", _async_find)
 
 
-def _ideas(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Have two ideas fit fully, one drafted by Spook, and one only in part."""
+def _ideas(
+    monkeypatch: pytest.MonkeyPatch, *, fitting: bool = True, not_wanted: int = 0
+) -> None:
+    """Have two ideas fit fully, best first, one of them maybe there already.
 
-    def _candidate(idea_id: str, fit: str, *, drafted: bool) -> SimpleNamespace:
+    The ideas the person does not want are left out where they are found,
+    so they never get here: only how many there are.
+    """
+
+    def _candidate(idea_id: str, score: int, *, covered: bool) -> SimpleNamespace:
         return SimpleNamespace(
-            fit=fit,
+            fit="full",
             idea=SimpleNamespace(
-                id=idea_id,
-                title=idea_id.replace("_", " ").capitalize(),
-                drafted=drafted,
+                id=idea_id, title=idea_id.replace("_", " ").capitalize()
             ),
+            score=SimpleNamespace(value=score),
+            covered=[object()] if covered else [],
         )
 
     async def _async_candidates(
-        _hass: HomeAssistant, _queries: list[str]
-    ) -> list[SimpleNamespace]:
-        return [
-            _candidate("laundry_done", "full", drafted=True),
-            _candidate("porch_light", "full", drafted=False),
-            _candidate("garden_watering", "partial", drafted=False),
-        ]
+        _hass: HomeAssistant, _queries: list[str], **_kwargs: Any
+    ) -> SimpleNamespace:
+        return SimpleNamespace(
+            ideas=[
+                _candidate("porch_light", 81, covered=False),
+                _candidate("laundry_done", 74, covered=True),
+            ]
+            if fitting
+            else [],
+            not_wanted=not_wanted,
+        )
 
     monkeypatch.setattr(idea_tools, "async_idea_candidates", _async_candidates)
 
@@ -268,17 +278,88 @@ async def test_grow_holds_ideas_and_helpers(
         },
         {
             "group": "grow",
-            "fact": "Ideas that fit this house fully, 1 of them drafted by Spook",
+            "fact": "Ideas that fit this house fully, 1 of them maybe there already",
             "count": 2,
             "unit": "ideas",
             "ideas": [
-                {"id": "laundry_done", "title": "Laundry done", "draft": True},
-                {"id": "porch_light", "title": "Porch light", "draft": False},
+                {"id": "porch_light", "title": "Porch light", "score": 81},
+                {
+                    "id": "laundry_done",
+                    "title": "Laundry done",
+                    "score": 74,
+                    "maybe_there_already": True,
+                },
             ],
             "next": {"tool": "spook__list_ideas", "arguments": {"fit": "full"}},
         },
     ]
     assert result.data["credit"] == f"{CREDIT} {CREDIT_ASK}"
+
+
+async def test_grow_says_the_ideas_not_wanted(
+    call: CallTool,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test grow says how many ideas it left out because they are not wanted.
+
+    spook__ignore_idea promises it.
+    """
+    _ideas(monkeypatch, not_wanted=1)
+
+    result = await call(_NAME, hass_admin_user, group="grow")
+
+    assert [step["unit"] for step in _steps(result)] == ["ideas"]
+    assert result.data["left_out"] == [
+        {
+            "source": "ideas",
+            "note": (
+                "1 idea that fits this house fully left out: the person said "
+                "they do not want it. spook__list_ideas with not_wanted true "
+                "shows them."
+            ),
+        }
+    ]
+
+
+async def test_grow_says_why_when_every_idea_is_not_wanted(
+    call: CallTool,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test grow says why it has no ideas when the person said no to all.
+
+    Otherwise that reads as a house nothing fits.
+    """
+    _ideas(monkeypatch, fitting=False, not_wanted=3)
+
+    result = await call(_NAME, hass_admin_user, group="grow")
+
+    assert _steps(result) == []
+    assert result.data["left_out"] == [
+        {
+            "source": "ideas",
+            "note": (
+                "3 ideas that fit this house fully left out: the person said "
+                "they do not want them. spook__list_ideas with not_wanted true "
+                "shows them."
+            ),
+        }
+    ]
+
+
+async def test_grow_without_ideas_not_wanted_says_nothing_left_out(
+    call: CallTool,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test there is no left_out when the person said no to nothing."""
+    _ideas(monkeypatch)
+
+    result = await call(_NAME, hass_admin_user, group="grow")
+
+    assert _steps(result)
+    assert "left_out" not in result.data
 
 
 async def test_grow_points_to_more_ideas(

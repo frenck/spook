@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Settings: what you can switch about Spook, in four parts. Spook's own
- * settings and what it skips hold for everybody, This browser for the
- * browser the panel is open in alone.
+ * Settings: what you can switch about Spook, in five parts. Spook's own
+ * settings, what it skips and the sidebar hold for everybody, the code
+ * editor for the signed in user alone, This browser for the browser the
+ * panel is open in alone.
  *
  * A link can open on a part, like `/settings?section=skipped`. The old
  * Exclusions and This browser tabs land there too.
@@ -16,6 +17,7 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import BrowserSettings from "../components/BrowserSettings.vue";
+import CodeEditorSettings from "../components/CodeEditorSettings.vue";
 import ExclusionList from "../components/ExclusionList.vue";
 import OwnSettings from "../components/OwnSettings.vue";
 import SidebarSettings from "../components/SidebarSettings.vue";
@@ -33,6 +35,7 @@ const SECTIONS = [
   { key: "spook", icon: "i-mdi-cog-outline" },
   { key: "skipped", icon: "i-mdi-ghost-off-outline" },
   { key: "sidebar", icon: "i-mdi-page-layout-sidebar-left" },
+  { key: "code_editor", icon: "i-mdi-code-braces" },
   { key: "browser", icon: "i-mdi-tablet-dashboard" },
 ] as const;
 
@@ -164,6 +167,14 @@ const jump = (section: Section, event: MouseEvent) => {
         :intro="t('sidebar_page.intro')"
       >
         <SidebarSettings />
+      </SettingsSection>
+
+      <SettingsSection
+        section="code_editor"
+        :title="t('settings_page.sections.code_editor.title')"
+        :intro="t('settings_page.sections.code_editor.intro')"
+      >
+        <CodeEditorSettings />
       </SettingsSection>
 
       <SettingsSection
