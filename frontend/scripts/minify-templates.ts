@@ -43,9 +43,11 @@ interface Found {
 
 // A quoted string is text people see, like `content: "a; b"`, and a comment
 // can hold a quote: both are found in one go, left to right. Comments go,
-// strings are put aside and come back as they were.
+// strings are put aside and come back as they were. So does a hex escape
+// with the whitespace that ends it, like `\31 ` in `.\31 0`: that space is
+// part of the escape, and the one after it a combinator.
 const CSS_COMMENT_OR_STRING =
-  /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'/g;
+  /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|\\[0-9a-fA-F]{1,6}(?:\r\n|\s)?/g;
 // A character of private use marks where a string was: CSS has none.
 const PUT_ASIDE = /\uE000(\d+)\uE000/g;
 

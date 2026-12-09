@@ -44,6 +44,12 @@ describe("minifyCss", () => {
     ).toBe(false);
   });
 
+  it("keeps the whitespace that ends a hex escape, and the combinator after it", () => {
+    expect(
+      minifyCss(".\\31  .b { color: red; }\n.\\31 0 { color: blue; }"),
+    ).toBe(".\\31  .b{color:red}.\\31 0{color:blue}");
+  });
+
   it("keeps the space of a descendant combinator", () => {
     expect(minifyCss(".a   .b { top: 0 }")).toBe(".a .b{top:0}");
   });
