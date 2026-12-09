@@ -838,6 +838,15 @@ async def test_no_entity_id_in_a_core_card_entity_field_is_reported(
             "type": "custom:spook-badges-card",
             "badges": [{"type": "entity", "entity": "sensor.inside temperature"}],
         },
+        # A type of nothing makes an entity badge, like no type at all.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [{"type": None, "entity": "sensor.inside temperature"}],
+        },
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [{"type": "", "entity": "sensor.inside temperature"}],
+        },
         {
             "type": "vertical-stack",
             "cards": [
@@ -858,6 +867,8 @@ async def test_no_entity_id_in_a_core_card_entity_field_is_reported(
         "picture element",
         "badges card, an entity ID on its own",
         "badges card, an entity badge",
+        "badges card, a type of null",
+        "badges card, an empty type",
         "nested card",
     ],
 )
@@ -885,6 +896,9 @@ async def test_no_entity_id_in_a_view_badge_is_reported(
                     "badges": [
                         "sensor.outside.temperature",
                         {"entity": "sensor.inside temperature"},
+                        # A type of nothing makes an entity badge too.
+                        {"type": None, "entity": "sensor.hall temperature"},
+                        {"type": "", "entity": "sensor.attic temperature"},
                     ],
                 }
             ]
@@ -904,7 +918,14 @@ async def test_no_entity_id_in_a_view_badge_is_reported(
 
     await repair.async_inspect()
 
-    assert reported == [{"sensor.outside.temperature", "sensor.inside temperature"}]
+    assert reported == [
+        {
+            "sensor.outside.temperature",
+            "sensor.inside temperature",
+            "sensor.hall temperature",
+            "sensor.attic temperature",
+        }
+    ]
 
 
 async def test_the_edit_link_opens_the_view_with_the_core_card(

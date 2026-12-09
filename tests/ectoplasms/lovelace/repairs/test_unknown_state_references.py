@@ -359,6 +359,18 @@ async def test_conditional_card_hands_nothing_to_its_conditions(
                 }
             ],
         },
+        # An entity filter badge in the card is a badge: its conditions go
+        # before a state filter an entity has of its own.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "entity-filter",
+                    "conditions": [{"condition": "state", "state": "On"}],
+                    "entities": [{"entity": "light.kitchen", "state_filter": ["on"]}],
+                }
+            ],
+        },
         # The badges card's own conditions, which Home Assistant reads like
         # those of any card.
         {

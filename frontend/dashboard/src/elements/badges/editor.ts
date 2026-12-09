@@ -203,6 +203,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       _localize: { state: true },
       _adding: { state: true },
       _changingType: { state: true },
+      _notABadge: { state: true },
     };
 
     public hass?: HomeAssistant;
@@ -246,6 +247,9 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     // The YAML says another type than the editor is for, and the editor of
     // that type is not in yet. Back to the visual editor waits for it.
     private _changingType = false;
+
+    // What is in the YAML of the open badge is no badge.
+    private _notABadge = false;
 
     public setConfig(config: BadgesCardConfig): void {
       // What the card refuses, this cannot edit either. Thrown, Home
@@ -447,6 +451,11 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
             @value-changed=${this._yamlChanged}
             @keydown=${keepInside}
           ></ha-yaml-editor>
+          ${
+            this._notABadge
+              ? html`<p class="error">${this._text("not_a_badge")}</p>`
+              : nothing
+          }
         `;
       }
 
@@ -667,6 +676,12 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
         console.error("Spook could not ask a badge how it starts", error);
       }
 
+      // The card went to YAML meanwhile: nobody listens to this editor any
+      // more, and what it would add would only put its list out of step.
+      if (!this.isConnected) {
+        return;
+      }
+
       // Meanwhile, another badge may have been opened, or the list changed.
       // Added all the same, but opening it would take the person away from
       // what they are doing.
@@ -705,6 +720,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       this._badgeEditor = undefined;
       this._yaml = false;
       this._refused = false;
+      this._notABadge = false;
 
       const editor = await this._requestEditor(badge);
       if (!editor) {
@@ -743,12 +759,14 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
 
           // A badge's editor hands back the badge it made. That one is the
           // badge's, not the card's: kept from the dialog. One that is no
-          // longer the open editor has nothing to say.
+          // longer the open editor has nothing to say, nor one left behind
+          // while the badge is in YAML.
           element.addEventListener("config-changed", (event) => {
             keepInside(event);
             const open = this._badgeEditor;
             if (
               !this._feeding &&
+              !this._yaml &&
               open?.kind === "element" &&
               open.element === element
             ) {
@@ -829,17 +847,27 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
 
     private _yamlChanged(event: CustomEvent): void {
       keepInside(event);
-      const { value, isValid } = event.detail;
+      const { value: written, isValid } = event.detail;
 
-      if (
-        !isValid ||
-        !value ||
-        typeof value !== "object" ||
-        Array.isArray(value)
-      ) {
+      // YAML that does not read yet is half typed: the YAML editor says so.
+      if (!isValid) {
         return;
       }
 
+      // An entity ID on its own is a badge, like in the card's own list.
+      const isEntityId = typeof written === "string" && written.trim() !== "";
+      const isBadge =
+        isEntityId ||
+        (Boolean(written) &&
+          typeof written === "object" &&
+          !Array.isArray(written));
+
+      this._notABadge = !isBadge;
+      if (!isBadge) {
+        return;
+      }
+
+      const value: BadgeConfig = isEntityId ? asBadgeConfig(written) : written;
       this._setBadge(value);
 
       clearTimeout(this._typeTimer);
@@ -890,6 +918,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
 
       this._yaml = !this._yaml;
       this._refused = false;
+      this._notABadge = false;
     }
 
     private _closeBadge(): void {
@@ -898,6 +927,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       this._changingType = false;
       this._editing = undefined;
       this._editingSeen = undefined;
+      this._notABadge = false;
       this._badgeEditor = undefined;
       this._yaml = false;
       this._refused = false;
@@ -915,6 +945,11 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       .hint {
         margin: 0 0 var(--ha-space-2, 8px);
         color: var(--secondary-text-color);
+        font-size: var(--ha-font-size-s, 12px);
+      }
+      .error {
+        margin: var(--ha-space-2, 8px) 0 0;
+        color: var(--error-color);
         font-size: var(--ha-font-size-s, 12px);
       }
       ha-sortable {

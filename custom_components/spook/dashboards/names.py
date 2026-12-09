@@ -97,6 +97,8 @@ _CUSTOM_PREFIX = "custom:"
 # a view writes them, and hands them to the frontend as they are. A custom
 # badge in it is still left alone, all but the visibility the card reads.
 _SPOOK_BADGES_CARD = "custom:spook-badges-card"
+_ENTITY_BADGE = "entity"
+_ENTITY_FILTER = "entity-filter"
 
 # Templates of any kind: Jinja's, button-card's `[[[ ]]]` and the `${ }` of
 # the cards that run JavaScript. What they end up as is not known up front.
@@ -373,12 +375,14 @@ def _javascript_truthy(value: Any) -> bool:
     return value not in _JAVASCRIPT_FALSY
 
 
-def _add_entity_filter(found: _Found, node: dict[str, Any]) -> None:
+def _add_entity_filter(
+    found: _Found, node: dict[str, Any], *, is_badge: bool | None = None
+) -> None:
     """Add what an entity filter card or badge holds its entities against.
 
     Each entity gets its own filter, or the one the card has for all of them.
-    When the card and the badge would filter an entity differently, neither
-    filter is judged: which one applies depends on which of the two this is.
+    Not told whether this is the card or the badge, a filter the two would
+    apply differently is not judged.
     """
     if not isinstance(entities := node.get("entities"), list):
         return
@@ -394,6 +398,8 @@ def _add_entity_filter(found: _Found, node: dict[str, Any]) -> None:
 
         as_card = _filters_applied(entity_config, node, conditions_first=False)
         as_badge = _filters_applied(entity_config, node, conditions_first=True)
+        if is_badge is not None:
+            as_card = as_badge = as_badge if is_badge else as_card
         if as_card != as_badge:
             unjudged.update(id(chosen[1]) for chosen in (as_card, as_badge) if chosen)
             continue
@@ -563,20 +569,38 @@ def _walk_card_badges(badges: Any, found: _Found) -> None:
         if not isinstance(badge, dict):
             continue
 
-        badge_type = badge.get("type")
-        if badge_type is not None and not isinstance(badge_type, str):
+        # A type of nothing is an entity badge, like no type at all: the
+        # frontend only takes a type that is something (`ensureBadgeConfig`).
+        badge_type = badge.get("type") or _ENTITY_BADGE
+        if not isinstance(badge_type, str):
             continue
+
+        own_entity = _entity(badge.get("entity"))
 
         # The card reads the conditions of every badge in it, with the
         # badge's entity. The rest of a custom badge is its author's.
-        if badge_type is not None and badge_type.startswith(_CUSTOM_PREFIX):
-            _add_visibility(found, badge, _entity(badge.get("entity")))
+        if badge_type.startswith(_CUSTOM_PREFIX):
+            _add_visibility(found, badge, own_entity)
+            continue
+
+        # The entity badge shows its `state_content`, and has no `attribute`
+        # to show, unlike the entity card of the same type (`hui-entity-badge`).
+        if badge_type == _ENTITY_BADGE:
+            _add_visibility(found, badge, own_entity)
+            # As a node without a type: only its `state_content` is read.
+            if own_entity is not None:
+                _add_own_entity_names(found, badge, None, own_entity)
+            continue
+
+        if badge_type == _ENTITY_FILTER:
+            # Known to be the badge, which holds an entity to the conditions
+            # before a state filter of its own (`hui-entity-filter-badge`).
+            _add_visibility(found, badge, own_entity)
+            _add_entity_filter(found, badge, is_badge=True)
+            _walk_card_badges(badge.get("entities"), found)
             continue
 
         _collect(badge, badge_type, found, is_section=False)
-
-        if badge_type == "entity-filter":
-            _walk_card_badges(badge.get("entities"), found)
 
 
 def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:

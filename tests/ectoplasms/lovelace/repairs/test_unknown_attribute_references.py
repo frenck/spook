@@ -174,6 +174,19 @@ async def test_visibility_condition_is_reported(
             "type": "custom:spook-badges-card",
             "badges": [{"entity": "light.kitchen", "state_content": "Brightness"}],
         },
+        # A type of nothing makes an entity badge, like no type at all.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {"type": None, "entity": "light.kitchen", "state_content": "Brightness"}
+            ],
+        },
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {"type": "", "entity": "light.kitchen", "state_content": "Brightness"}
+            ],
+        },
         # The entity filter badge makes an entity badge of each entity.
         {
             "type": "custom:spook-badges-card",
@@ -274,6 +287,13 @@ async def test_every_place_an_attribute_is_named_is_read(
                     "entity": "light.kitchen",
                     "state_content": "Brightness",
                 }
+            ],
+        },
+        # An entity badge shows its `state_content`, never an `attribute`.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {"type": "entity", "entity": "light.kitchen", "attribute": "Brightness"}
             ],
         },
         # Templates and placeholders.

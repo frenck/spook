@@ -428,9 +428,10 @@ def _check_badges(badges: Any, found: set[str]) -> None:
         if not isinstance(badge, dict):
             continue
 
-        # Checked for a string first: a list or a dict cannot be looked up in
-        # a set.
-        if not isinstance(badge_type := badge.get("type", _ENTITY_BADGE), str):
+        # A type of nothing is an entity badge too: the frontend only takes a
+        # type that is something (`ensureBadgeConfig`). Checked for a string
+        # first: a list or a dict cannot be looked up in a set.
+        if not isinstance(badge_type := badge.get("type") or _ENTITY_BADGE, str):
             continue
 
         if badge_type in _BADGES_WITH_ENTITY:

@@ -460,6 +460,21 @@ describe("adding", () => {
     expect(root(editor).querySelector(".header")).toBeNull();
   });
 
+  it("adds nothing once the editor is gone, the card in YAML meanwhile", async () => {
+    const editor = await open({ badges: ["light.ceiling"] });
+
+    fire(root(editor).querySelector("ha-form.add")!, "value-changed", {
+      value: { add_other: "custom:test-held-badge" },
+    });
+    await settle(editor);
+    editor.remove();
+
+    heldStubs.shift()!();
+    await settle(editor);
+
+    expect(changes).toEqual([]);
+  });
+
   it("offers every badge listed for the badge picker", async () => {
     const editor = await open({ badges: [] });
     const form = root(editor).querySelector("ha-form.add") as HTMLElement & {
@@ -659,7 +674,7 @@ describe("one badge", () => {
     const yaml = root(editor).querySelector("ha-yaml-editor")!;
     expect(yaml).not.toBeNull();
 
-    fire(yaml, "value-changed", { value: "not a badge", isValid: true });
+    fire(yaml, "value-changed", { value: 42, isValid: true });
     fire(yaml, "value-changed", { value: {}, isValid: false });
     expect(changes).toEqual([]);
 
@@ -669,6 +684,71 @@ describe("one badge", () => {
     });
     expect(lastConfig().badges).toEqual([
       { type: "custom:test-plain-badge", text: "Hi" },
+    ]);
+  });
+
+  it("takes an entity ID on its own in YAML, the way the card does", async () => {
+    const editor = await open({
+      badges: [{ type: "custom:test-plain-badge" }],
+    });
+
+    await press(editor, 0, "edit");
+    fire(root(editor).querySelector("ha-yaml-editor")!, "value-changed", {
+      value: "light.kitchen",
+      isValid: true,
+    });
+
+    expect(lastConfig().badges).toEqual([
+      { type: "entity", entity: "light.kitchen", show_name: true },
+    ]);
+  });
+
+  it("says so under the YAML when it is no badge, until it is one", async () => {
+    const editor = await open({
+      badges: [{ type: "custom:test-plain-badge" }],
+    });
+
+    await press(editor, 0, "edit");
+    const yaml = root(editor).querySelector("ha-yaml-editor")!;
+    for (const value of [42, ["light.kitchen"], null, "  "]) {
+      fire(yaml, "value-changed", { value, isValid: true });
+      await settle(editor);
+      expect(root(editor).textContent).toContain(
+        "badges_card.editor.not_a_badge",
+      );
+    }
+    expect(changes).toEqual([]);
+
+    fire(yaml, "value-changed", {
+      value: { type: "custom:test-plain-badge" },
+      isValid: true,
+    });
+    await settle(editor);
+    expect(root(editor).textContent).not.toContain(
+      "badges_card.editor.not_a_badge",
+    );
+  });
+
+  it("ignores the visual editor left behind once in YAML", async () => {
+    const editor = await open({
+      badges: [{ type: "entity", entity: "light.a" }],
+    });
+
+    await press(editor, 0, "edit");
+    const visual = root(editor).querySelector(
+      "test-entity-badge-editor",
+    ) as FakeEntityBadgeEditor;
+    await pressHeader(editor, "code");
+    fire(root(editor).querySelector("ha-yaml-editor")!, "value-changed", {
+      value: { type: "entity", entity: "light.b" },
+      isValid: true,
+    });
+
+    // Late, from the editor no longer shown.
+    visual.edit({ entity: "light.c" });
+
+    expect(lastConfig().badges).toEqual([
+      { type: "entity", entity: "light.b" },
     ]);
   });
 

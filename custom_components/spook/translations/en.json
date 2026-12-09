@@ -7627,6 +7627,7 @@
         "no_options": "This badge has no options.",
         "no_visual_editor": "This badge has no visual editor. Edit it in YAML.",
         "refused": "The visual editor of this badge does not take its configuration. Edit it in YAML.",
+        "not_a_badge": "This is no badge. Write the options of a badge, or an entity ID on its own.",
         "visibility": {
           "name": "Visibility",
           "description": "Show the badge only when all of these conditions hold. Without any, it always shows.",
