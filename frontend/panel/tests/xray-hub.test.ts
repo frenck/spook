@@ -592,6 +592,15 @@ describe("the picture's geometry", () => {
     const dy = panToNext(tall, atRest, box, under, 10 + 9);
     expect(dy + 112 - 9).toBeGreaterThanOrEqual(0);
     expect(dy + 112 - 9).toBeLessThanOrEqual(10);
+    // At a zoom that leaves its top a hair under where it went, the next
+    // press still goes on to its end, never moves by nothing.
+    const scale = 12 / 13;
+    const above = 10 + 9 * scale;
+    const there = { scale, y: above + 1e-9 - 112 * scale };
+    const onwards = panToNext(tall, there, box, under, above);
+    expect(onwards).toBeCloseTo(box - under - (there.y + 712 * scale));
+    expect(onwards).toBeLessThan(-100);
+
     // With the room under it as the room over it, they were cut.
     expect(panToNext(tall, atRest, box, under) + 112 - 9).toBeLessThan(0);
   });

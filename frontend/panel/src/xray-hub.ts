@@ -436,7 +436,9 @@ export const panToNext = (
   const bottom = view.y + block.bottom * view.scale;
   const toItsEnd = boxHeight - room - bottom;
   const toItsTop = above - top;
-  return top > above ? Math.max(toItsEnd, toItsTop) : toItsEnd;
+  // Half a pixel of slack: at a zoom like 12/13, a top already there can
+  // land a hair under it, and the press would move nothing.
+  return top > above + 0.5 ? Math.max(toItsEnd, toItsTop) : toItsEnd;
 };
 
 /**
