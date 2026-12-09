@@ -538,6 +538,36 @@ describe("the template badge", () => {
     }
   });
 
+  it("drops a hold that is under way when the editor opens", async () => {
+    vi.useFakeTimers();
+    try {
+      const element = document.createElement(TAG) as BadgeElement;
+      element.setConfig({
+        type: `custom:${TAG}`,
+        content: "Sofa",
+        hold_action: { action: "toggle" },
+      });
+      element.hass = fakeHass({ states: { [TEMPERATURE]: sensor } });
+      document.body.append(element);
+      await element.updateComplete;
+
+      const actions: string[] = [];
+      element.addEventListener("hass-action", (event) => {
+        actions.push((event as CustomEvent).detail.action);
+      });
+
+      badgeOf(element)!.dispatchEvent(
+        new PointerEvent("pointerdown", { button: 0 }),
+      );
+      element.preview = true;
+      await element.updateComplete;
+      vi.advanceTimersByTime(600);
+      expect(actions).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("taps by keyboard after a hold that ended off the badge", async () => {
     vi.useFakeTimers();
     try {

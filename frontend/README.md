@@ -341,9 +341,10 @@ is. `KEEP=1 npm run screenshots` in `documentation/` leaves that one running.
 
 - The build minifies the `css`, `html` and `svg` literals of the dashboard
   (`scripts/minify-templates.ts`): a run of whitespace with a line break in
-  an `html` or `svg` template becomes one space. Text that must keep its
-  line breaks, with `white-space: pre` or in a `<textarea>`, needs a change
-  there first.
+  an `html` or `svg` template becomes one space. What goes in through a
+  `${}` is left alone: text that must keep its line breaks, shown with
+  `white-space: pre` or in a `<textarea>`, goes in that way, like
+  `${"one\ntwo"}`.
 - The repository's `.gitignore` is a Python one, and it hides more than it
   looks like: any file or directory named `build`, `dist`, `lib`, `env`,
   `output`, `parts`, `var` or `config`, anywhere. A `lib/` or `config/`

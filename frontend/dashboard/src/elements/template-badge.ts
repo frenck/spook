@@ -244,6 +244,12 @@ class SpookTemplateBadge extends LitElement {
       this._loadTranslations();
     }
 
+    // A preview does nothing when pressed, not even a hold that started
+    // just before the editor opened.
+    if (changed.has("preview") && this.preview) {
+      this._cancelHold();
+    }
+
     setShown(this, "badge", this._shown());
   }
 
