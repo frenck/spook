@@ -530,7 +530,7 @@ describe("the picture's geometry", () => {
     const atRest = { scale: 1, y: 0 };
     const box = 150;
 
-    const row = rowOf(corner, blocks);
+    const row = rowOf(corner, blocks, box - 20);
     expect(row).toEqual({ top: 112, bottom: 212, rise: 9 });
     const dy = panToNext(row, atRest, box, roomUnder(row, blocks, atRest, 10));
     // The garden shows whole, not only No room yet.
@@ -538,7 +538,40 @@ describe("the picture's geometry", () => {
     expect(dy + garden.top - 9).toBeGreaterThanOrEqual(0);
 
     // A block alone in its row is its own row.
-    expect(rowOf(room, blocks)).toEqual({ ...room, rise: undefined });
+    expect(rowOf(room, blocks, box - 20)).toEqual({ ...room, rise: undefined });
+  });
+
+  it("gives each room its own turn beside a column that runs past several storeys", () => {
+    // No room yet beside the house in an automation's picture: a column
+    // from the top floor down past the ground floor, rooms of 100 beside it.
+    const column = { top: 0, bottom: 600 };
+    const top = { top: 0, bottom: 100 };
+    const middle = { top: 200, bottom: 300 };
+    const bottom = { top: 400, bottom: 500 };
+    const blocks = [top, middle, bottom, column];
+    const atRest = { scale: 1, y: 0 };
+    const box = 250;
+
+    // Only what starts where it starts shares its row: never the column
+    // for a room lower down.
+    expect(rowOf(middle, blocks, box - 20)).toEqual({
+      ...middle,
+      rise: undefined,
+    });
+    // Also not where the column would fit: it is no row of the middle room.
+    expect(rowOf(middle, blocks, 1000)).toEqual({ ...middle, rise: undefined });
+    // Nor for the room it starts beside, when the two do not fit the box.
+    expect(rowOf(top, blocks, box - 20)).toEqual(top);
+
+    // So More below goes to the middle room, and shows it whole.
+    const dy = panToNext(
+      rowOf(middle, blocks, box - 20),
+      atRest,
+      box,
+      roomUnder(middle, blocks, atRest, 10),
+    );
+    expect(dy + middle.top).toBeGreaterThanOrEqual(0);
+    expect(dy + middle.bottom).toBeLessThanOrEqual(box);
   });
 
   it("keeps the flags of a room taller than the box in view over its top", () => {
@@ -550,7 +583,7 @@ describe("the picture's geometry", () => {
     ];
     const atRest = { scale: 1, y: 0 };
     const box = 400;
-    const tall = rowOf(blocks[1]!, blocks);
+    const tall = rowOf(blocks[1]!, blocks, box - 20);
     const under = roomUnder(tall, blocks, atRest, 10);
     // Under it, only 2 before the flags of the next room.
     expect(under).toBe(724 - 9 - 712 - 1);

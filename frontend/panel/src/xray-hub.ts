@@ -440,22 +440,28 @@ export const panToNext = (
 };
 
 /**
- * A block with every block beside it: what shares a row, like No room yet
- * beside a taller room, is shown together, never cut through.
+ * A block with what shares its row: what starts where it starts, like No
+ * room yet beside a taller room, is shown together, never cut through.
+ * Only while the row fits in `tallest`: a column that runs past several
+ * storeys, like No room yet beside a house, is no row, and each room
+ * still gets its own turn.
  */
-export const rowOf = (block: Block, blocks: readonly Block[]): Block => {
-  const row = blocks.filter(
-    (other) => other.top < block.bottom && other.bottom > block.top,
-  );
-  const top = Math.min(block.top, ...row.map((other) => other.top));
+export const rowOf = (
+  block: Block,
+  blocks: readonly Block[],
+  tallest: number,
+): Block => {
+  const row = blocks.filter((other) => Math.abs(other.top - block.top) < 1);
   const highest = Math.min(
     ...[block, ...row].map((other) => other.top - (other.rise ?? 0)),
   );
-  return {
-    top,
+  const shared = {
+    top: block.top,
     bottom: Math.max(block.bottom, ...row.map((other) => other.bottom)),
-    rise: top - highest > 0 ? top - highest : undefined,
+    rise: block.top - highest > 0 ? block.top - highest : undefined,
   };
+
+  return shared.bottom - highest <= tallest ? shared : block;
 };
 
 /** A block in the picture, top to bottom. */

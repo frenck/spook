@@ -408,8 +408,8 @@ const showRight = () => {
 
 /**
  * Moves the picture up just far enough to show the next room whole, with
- * what shares its row. A room taller than the box keeps its own flags in
- * view over its top.
+ * what shares its row while that fits. A room taller than the box keeps
+ * its own flags in view over its top.
  */
 const showNext = () => {
   const next = below.value[0];
@@ -417,7 +417,12 @@ const showNext = () => {
     return;
   }
 
-  const row = rowOf(blocks.value[next]!, blocks.value);
+  const { scale } = view.value;
+  const row = rowOf(
+    blocks.value[next]!,
+    blocks.value,
+    (boxHeight.value - 2 * CUT_ROOM) / scale,
+  );
   panBy(
     0,
     panToNext(
@@ -425,7 +430,7 @@ const showNext = () => {
       view.value,
       boxHeight.value,
       roomUnder(row, blocks.value, view.value, CUT_ROOM),
-      CUT_ROOM + (row.rise ?? 0) * view.value.scale,
+      CUT_ROOM + (row.rise ?? 0) * scale,
     ),
   );
 };
