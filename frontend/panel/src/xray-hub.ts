@@ -421,20 +421,41 @@ export const blocksBelow = (
 
 /**
  * How far to move the picture up for the next block below: far enough to
- * show it whole, with `room` under it, but never past its top. A block
- * taller than the box shows its top first, its end on the next press.
+ * show it whole, with `room` under it, but never past its top, with
+ * `above` over it. A block taller than the box shows its top first, its
+ * end on the next press.
  */
 export const panToNext = (
   block: Block,
   view: Placed,
   boxHeight: number,
   room: number,
+  above = room,
 ): number => {
   const top = view.y + block.top * view.scale;
   const bottom = view.y + block.bottom * view.scale;
   const toItsEnd = boxHeight - room - bottom;
-  const toItsTop = room - top;
-  return top > room ? Math.max(toItsEnd, toItsTop) : toItsEnd;
+  const toItsTop = above - top;
+  return top > above ? Math.max(toItsEnd, toItsTop) : toItsEnd;
+};
+
+/**
+ * A block with every block beside it: what shares a row, like No room yet
+ * beside a taller room, is shown together, never cut through.
+ */
+export const rowOf = (block: Block, blocks: readonly Block[]): Block => {
+  const row = blocks.filter(
+    (other) => other.top < block.bottom && other.bottom > block.top,
+  );
+  const top = Math.min(block.top, ...row.map((other) => other.top));
+  const highest = Math.min(
+    ...[block, ...row].map((other) => other.top - (other.rise ?? 0)),
+  );
+  return {
+    top,
+    bottom: Math.max(block.bottom, ...row.map((other) => other.bottom)),
+    rise: top - highest > 0 ? top - highest : undefined,
+  };
 };
 
 /** A block in the picture, top to bottom. */

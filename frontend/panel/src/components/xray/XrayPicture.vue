@@ -51,6 +51,7 @@ import {
   panToNext,
   restingHeight,
   roomUnder,
+  rowOf,
   type Block,
 } from "../../xray-hub";
 import type { Icon } from "../../spook-icons";
@@ -405,20 +406,26 @@ const showRight = () => {
   panBy(-(toItsStart > 0.5 ? Math.min(toItsEnd, toItsStart) : toItsEnd), 0);
 };
 
-/** Moves the picture up just far enough to show the next room whole. */
+/**
+ * Moves the picture up just far enough to show the next room whole, with
+ * what shares its row. A room taller than the box keeps its own flags in
+ * view over its top.
+ */
 const showNext = () => {
   const next = below.value[0];
   if (next === undefined) {
     return;
   }
-  const block = blocks.value[next]!;
+
+  const row = rowOf(blocks.value[next]!, blocks.value);
   panBy(
     0,
     panToNext(
-      block,
+      row,
       view.value,
       boxHeight.value,
-      roomUnder(block, blocks.value, view.value, CUT_ROOM),
+      roomUnder(row, blocks.value, view.value, CUT_ROOM),
+      CUT_ROOM + (row.rise ?? 0) * view.value.scale,
     ),
   );
 };
