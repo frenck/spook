@@ -118,6 +118,41 @@ describe("the states hint of the code editor", () => {
     ).toEqual(["states('light.kitchen')", 'states("light.kitchen")']);
   });
 
+  it("knows where a block scalar of a list item ends", () => {
+    expect(
+      replacements(
+        "- content: |\n    it's {{ states.light.kitchen.state }}\n  title: '{{ states.light.kitchen.state }}'\n- |\n  it's\n- '{{ states.light.kitchen.state }}'",
+        true,
+      ),
+    ).toEqual([
+      "states('light.kitchen')",
+      'states("light.kitchen")',
+      'states("light.kitchen")',
+    ]);
+  });
+
+  it("reads quoted strings in a flow collection", () => {
+    expect(
+      replacements(
+        "values: ['{{ states.light.kitchen.state }}', \"{{ states.light.kitchen.state }}\"]\nmap: {a: b, c: '{{\n  states.light.kitchen.state }}'}\nplain: [it's {{ states.light.kitchen.state }}]",
+        true,
+      ),
+    ).toEqual([
+      'states("light.kitchen")',
+      "states('light.kitchen')",
+      'states("light.kitchen")',
+      "states('light.kitchen')",
+    ]);
+  });
+
+  it("leaves what Jinja prints as it is alone", () => {
+    expect(
+      written(
+        "{% raw %}{{ states.light.a.state }}{% endraw %} {{ states.light.kitchen.state }} {%- raw -%}{{ states.light.b.state }}",
+      ),
+    ).toEqual(["states.light.kitchen.state"]);
+  });
+
   it("reads a Jinja string written inside a double quoted YAML string", () => {
     expect(
       written(
@@ -157,6 +192,8 @@ describe("the states hint of the code editor", () => {
       "{% for states, label in pairs %}{% endfor %}",
       "{% for (label, states) in pairs %}{% endfor %}",
       "{% set states, label = pair %}",
+      "{% set state_attr = {} %}",
+      "{% macro state_attr(entity, name) %}{% endmacro %}",
       "{% macro show(entity, states) %}{% endmacro %}",
       "{% with states = {} %}{% endwith %}",
     ]) {

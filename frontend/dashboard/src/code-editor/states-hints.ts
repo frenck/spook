@@ -30,13 +30,20 @@ const JINJA_BLOCK = /\{\{[\s\S]*?(?:\}\}|$)|\{%[\s\S]*?(?:%\}|$)/g;
 const STATES_OBJECT_VALUE =
   /(^|[^\w.])states\.([a-z0-9_]+)\.([a-z0-9_]+)\.(?:(state)|attributes\.([a-z0-9_]+))(?!\w|\s*\()/g;
 
-// A template that makes its own `states`: a variable, a loop, an argument of
-// a macro, or a variable of the YAML around it. Then `states.` is that one,
-// and there is nothing to say. Also as one of several names, like
+// A template that makes its own `states` or `state_attr`: a variable, a
+// loop, a macro or an argument of one, or a variable of the YAML around it.
+// Then `states.` is that one, or the replacement would call that one, and
+// there is nothing to say. Also as one of several names, like
 // `{% for states, label in pairs %}`.
-const OWN_STATES =
-  /\{%[-+]?\s*(?:(?:set|with)\s+\(?(?:\w+\s*,\s*)*states\s*(?:,\s*\w+\s*)*\)?\s*=|for\s+\(?(?:\w+\s*,\s*)*states\s*(?:,\s*\w+\s*)*\)?\s+in\b|(?:macro\s+\w+|call)\s*\([^)]*\bstates\b)/;
-const OWN_STATES_YAML = /^\s*(?:-\s+)?states\s*:/m;
+const OWN_NAME = String.raw`(?:states|state_attr)`;
+const OWN_STATES = new RegExp(
+  String.raw`\{%[-+]?\s*(?:(?:set|with)\s+\(?(?:\w+\s*,\s*)*${OWN_NAME}\s*(?:,\s*\w+\s*)*\)?\s*=|for\s+\(?(?:\w+\s*,\s*)*${OWN_NAME}\s*(?:,\s*\w+\s*)*\)?\s+in\b|macro\s+${OWN_NAME}\b|(?:macro\s+\w+|call)\s*\([^)]*\b${OWN_NAME}\b)`,
+);
+const OWN_STATES_YAML = /^\s*(?:-\s+)?(?:states|state_attr)\s*:/m;
+
+// What Jinja prints as it is: `{% raw %}` up to `{% endraw %}`.
+const RAW_BLOCK =
+  /\{%[-+]?\s*raw\s*[-+]?%\}[\s\S]*?(?:\{%[-+]?\s*endraw\s*[-+]?%\}|$)/g;
 
 type Quote = "'" | '"';
 
@@ -64,14 +71,88 @@ export function knownDomains(
 }
 
 /**
+ * Where the quoted YAML string opening at `start` closes, or -1 when
+ * `position` sits inside it. In a single quoted string `''` is a quote, in a
+ * double quoted one `\"` is.
+ */
+function quotedEnd(text: string, start: number, position: number): number {
+  const quote = text[start];
+
+  for (let at = start + 1; at < text.length; at++) {
+    if (at >= position) {
+      return -1;
+    }
+    if (quote === '"' && text[at] === "\\") {
+      at++;
+    } else if (text[at] === quote) {
+      if (quote !== "'" || text[at + 1] !== "'") {
+        return at;
+      }
+      at++;
+    }
+  }
+
+  return text.length;
+}
+
+/**
+ * Where the flow collection (`[a, 'b']` or `{a: 'b'}`) opening at `start`
+ * closes. A quote it holds opens only where a value starts: after the
+ * bracket, a comma or a colon. -1 when `position` sits in a quoted string of
+ * it, and that quote in `inside`.
+ */
+function flowEnd(
+  text: string,
+  start: number,
+  position: number,
+  inside: { quote?: Quote },
+): number {
+  let depth = 0;
+  let valueCanStart = true;
+
+  for (let at = start; at < text.length; at++) {
+    if (at >= position) {
+      return -1;
+    }
+
+    const character = text[at];
+    if ((character === "'" || character === '"') && valueCanStart) {
+      const end = quotedEnd(text, at, position);
+      if (end < 0) {
+        inside.quote = character;
+        return -1;
+      }
+      at = end;
+      valueCanStart = false;
+      continue;
+    }
+
+    if (character === "[" || character === "{") {
+      depth++;
+    } else if (character === "]" || character === "}") {
+      depth--;
+      if (depth === 0) {
+        return at;
+      }
+    }
+
+    if (/\S/.test(character)) {
+      valueCanStart = "[{,:".includes(character);
+    }
+  }
+
+  return text.length;
+}
+
+/**
  * The quote of the YAML string a place sits in, if it sits in one. Read from
  * the top: a quoted string opens only where a value starts, so a `'` in
  * plain text, or a `- ` on a line inside a string, are just text. Block
- * scalars (`|` and `>`) are skipped whole. Flow collections, like
- * `[a, 'b']`, are not read, and count as plain.
+ * scalars (`|` and `>`) are skipped whole.
  */
 function yamlQuoteAt(text: string, position: number): Quote | undefined {
-  // The indentation of the key of a block scalar the lines are in.
+  // The column the lines of a block scalar are deeper than: its key, or
+  // the `-` of the list item it is.
   let blockIndent = -1;
 
   for (let lineStart = 0; lineStart < position;) {
@@ -86,40 +167,34 @@ function yamlQuoteAt(text: string, position: number): Quote | undefined {
     }
     blockIndent = -1;
 
-    const valueStart = lineStart + YAML_BEFORE_VALUE.exec(line)![0].length;
-    const first = text[valueStart];
+    const [beforeValue] = YAML_BEFORE_VALUE.exec(line)!;
+    const valueStart = lineStart + beforeValue.length;
     if (valueStart >= position) {
       return undefined;
     }
 
+    const first = text[valueStart];
+    let end = lineEnd;
     if (first === "|" || first === ">") {
-      blockIndent = indent;
-    }
-
-    if (first !== "'" && first !== '"') {
-      lineStart = lineEnd + 1;
-      continue;
-    }
-
-    // In a single quoted string `''` is a quote, in a double quoted one
-    // `\"` is.
-    let at = valueStart + 1;
-    for (; at < text.length; at++) {
-      if (at >= position) {
+      const [markers] = /^ *(?:-\s+)*/.exec(line)!;
+      blockIndent =
+        beforeValue.length > markers.length
+          ? markers.length
+          : markers.trimEnd().length - 1;
+    } else if (first === "'" || first === '"') {
+      end = quotedEnd(text, valueStart, position);
+      if (end < 0) {
         return first;
       }
-      if (first === '"' && text[at] === "\\") {
-        at++;
-      } else if (text[at] === first) {
-        if (first === "'" && text[at + 1] === "'") {
-          at++;
-        } else {
-          break;
-        }
+    } else if (first === "[" || first === "{") {
+      const inside: { quote?: Quote } = {};
+      end = flowEnd(text, valueStart, position, inside);
+      if (end < 0) {
+        return inside.quote;
       }
     }
 
-    const nextNewline = text.indexOf("\n", at);
+    const nextNewline = text.indexOf("\n", end);
     if (nextNewline < 0) {
       return undefined;
     }
@@ -178,7 +253,10 @@ export function findStatesHints(
     return hints;
   }
 
-  for (const block of text.matchAll(JINJA_BLOCK)) {
+  // The text of `{% raw %}` is blanked, keeping every position.
+  const code = text.replace(RAW_BLOCK, (raw) => " ".repeat(raw.length));
+
+  for (const block of code.matchAll(JINJA_BLOCK)) {
     const blockStart = block.index ?? 0;
     const yamlQuote = yaml ? yamlQuoteAt(text, blockStart) : undefined;
 
