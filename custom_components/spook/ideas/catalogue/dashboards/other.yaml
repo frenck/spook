@@ -994,7 +994,10 @@ guest_kiosk_with_only_the_basics:
     the TV and the wifi details, and none of the cameras, locks or settings.
   why: Guests need a few controls, not the whole house in front of them.
   caution: 'A dashboard decides what a guest sees, not what a guest can do: any
-    account reaches every entity. Give guests a kiosk tablet, never a login.'
+    account reaches every entity. Give guests a kiosk tablet, never a login. That
+    tablet is still logged in: a guest who gets out of the kiosk reaches the rest.
+    For guests you do not trust, a kiosk browser that locks the tablet to this one
+    page comes first.'
   rooms:
   - living_room
   needs: []

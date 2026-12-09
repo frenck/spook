@@ -2741,7 +2741,9 @@ fix:
     caution: >-
       A dashboard decides what a guest sees, not what a guest can do: any
       account reaches every entity. Give guests a kiosk tablet, never a
-      login.
+      login. That tablet is still logged in: a guest who gets out of the
+      kiosk reaches the rest. For guests you do not trust, a kiosk browser
+      that locks the tablet to this one page comes first.
   aquarium_top_off_level_sensor:
     caution: >-
       The time limit is software: a relay that sticks closed keeps pumping.
