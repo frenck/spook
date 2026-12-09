@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "174171c7d7088b51",
-      "source": "6e5d4909bc91bc04",
+      "hash": "940b8c6d91264ab0",
+      "source": "2e41117532427d74",
       "glossary": {
         "Add action": "Añadir acción",
         "Save": "Guardar",
@@ -80,7 +80,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "repairs",
@@ -98,9 +98,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "9d610fc08d2eec61",
-      "source": "660924f4790d972c",
+      "hash": "7865658e5fd2cc3a",
+      "source": "d7e3a5da801aabaa",
       "glossary": {
+        "Remove this helper": "Quitar este ayudante",
+        "Let me fix it myself": "Lo arreglo yo mismo",
+        "Keep it, stop telling me": "Conservarlo, no me avises más",
         "Helpers": "Ayudantes",
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -114,7 +117,7 @@
         "how spook checks this": "cómo lo comprueba Spook"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-09"
     }
   ]
 }

@@ -37,10 +37,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "cefe38994ea0aa60",
-      "source": "759131ee2a4dd82c",
+      "hash": "305851056e05ca31",
+      "source": "414da9f5c3c03954",
       "glossary": {
+        "Remove this helper": "Rimuovi questo aiutante",
         "Let me fix it myself": "Lo sistemo da solo",
+        "Keep it, stop telling me": "Tienilo e non dirmelo più",
         "Helpers": "Aiutanti",
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -56,7 +58,7 @@
         "made in the UI": "creato nell'interfaccia"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-09"
     }
   ]
 }

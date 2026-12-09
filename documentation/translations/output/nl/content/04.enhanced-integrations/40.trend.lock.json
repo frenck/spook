@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "4d4ae0f75d9b230f",
-      "source": "6e5d4909bc91bc04",
+      "hash": "28c4b39257a291fb",
+      "source": "2e41117532427d74",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",
@@ -61,7 +61,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "repairs",
@@ -79,9 +79,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "2b7a0b682f3f31b2",
-      "source": "660924f4790d972c",
+      "hash": "5f239e89d6a0a0c9",
+      "source": "d7e3a5da801aabaa",
       "glossary": {
+        "Remove this helper": "Verwijder deze helper",
+        "Let me fix it myself": "Ik los het zelf op",
+        "Keep it, stop telling me": "Houden, zeg er niets meer over",
         "Helpers": "Helpers",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -93,7 +96,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-09"
     }
   ]
 }

@@ -37,10 +37,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "17558a6264702c26",
-      "source": "759131ee2a4dd82c",
+      "hash": "c26bb51ded92bd41",
+      "source": "414da9f5c3c03954",
       "glossary": {
+        "Remove this helper": "Quitar este ayudante",
         "Let me fix it myself": "Lo arreglo yo mismo",
+        "Keep it, stop telling me": "Conservarlo, no me avises más",
         "Helpers": "Ayudantes",
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -55,7 +57,7 @@
         "how spook checks this": "cómo lo comprueba Spook"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-09"
     }
   ]
 }
