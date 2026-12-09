@@ -71,6 +71,12 @@ describe("the result", () => {
     expect(parseResult('{"content": "👻"}')).toEqual({ content: "👻" });
   });
 
+  it("has no icon or picture where a template rendered None", () => {
+    expect(
+      parseResult({ icon: "None", picture: " None\n", content: "None" }),
+    ).toEqual({ content: "None" });
+  });
+
   it("is nothing when it is not a mapping", () => {
     expect(parseResult("mdi:fire")).toBeUndefined();
     expect(parseResult(["mdi:fire"])).toBeUndefined();

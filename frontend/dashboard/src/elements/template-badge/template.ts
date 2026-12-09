@@ -83,6 +83,9 @@ export const combinedTemplate = (config: FieldSource): string | undefined => {
   return `${blocks}{{ {${mapping}} | to_json }}`;
 };
 
+/** The fields where a rendered `None` can only mean nothing. */
+const NOTHING_FOR = new Set<TemplateField>(["icon", "picture"]);
+
 /**
  * What came back from Home Assistant, as values. Undefined for anything
  * that is not a mapping, which only a template that broke out of its block
@@ -108,9 +111,19 @@ export const parseResult = (result: unknown): TemplateValues | undefined => {
   const values: TemplateValues = {};
   for (const field of TEMPLATE_FIELDS) {
     const value = (parsed as Record<string, unknown>)[field];
-    if (value !== undefined && value !== null) {
-      values[field] = String(value).trim();
+    if (value === undefined || value === null) {
+      continue;
     }
+
+    const text = String(value).trim();
+
+    // A block renders nothing as `None`, like a person without a picture.
+    // No icon and no image has that name, so it is not there.
+    if (NOTHING_FOR.has(field) && text === "None") {
+      continue;
+    }
+
+    values[field] = text;
   }
 
   return values;
