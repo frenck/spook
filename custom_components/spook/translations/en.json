@@ -8285,7 +8285,7 @@
         "title": "Code editor",
         "help": {
           "name": "Spook in the code editor",
-          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you, and a template gets a button that formats it in one tidy style. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
+          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
         },
         "refused": "I could not save that. The switch shows how it is now."
       },
@@ -8331,7 +8331,10 @@
         "replace": "Replace"
       },
       "format": {
-        "label": "Format the template, 👻 Spook"
+        "label": "👻 Format the template"
+      },
+      "problems": {
+        "label": "👻 Show {count} found problems"
       },
       "check": {
         "unknown_entity": "{entity_id} does not exist.",

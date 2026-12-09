@@ -90,6 +90,7 @@
   "devices-alert": ["device", "problem", "unavailable", "alert"],
   "devices-off": ["device", "disabled", "off"],
   "devices-plus": ["device", "add device", "pair", "plus"],
+  "format-list-bulleted-alert": ["problems", "errors", "warnings", "lint", "diagnostics", "list", "alert"],
   "forum-star-four-points": ["ai", "llm", "conversation agent", "chat"],
   "home-account-check": ["home", "arrived", "present", "thuis"],
   "home-account-clock": ["arriving", "eta", "on the way home", "onderweg"],
