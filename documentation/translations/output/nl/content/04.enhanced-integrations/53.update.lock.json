@@ -17,19 +17,20 @@
     },
     {
       "id": "intro",
-      "hash": "26aed8ee5df0c708",
-      "source": "f3f8b743319fc313",
+      "hash": "3bf78aad24b5d358",
+      "source": "2c59b69be00d5202",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
         "device": "apparaat",
+        "diagnostics": "diagnostische gegevens",
         "entity": "entiteit",
         "integration": "integratie",
         "label": "label"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "actions",
@@ -44,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "6d4238977269c90a",
-      "source": "8f3076d662793739",
+      "hash": "18aeccf5f0e47ce3",
+      "source": "c20c3d16811c5403",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -65,15 +66,16 @@
         "integration": "integratie",
         "label": "label",
         "restart": "herstarten",
-        "script": "script"
+        "script": "script",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "get-release-notes",
-      "hash": "af501d7b7b36d9c7",
-      "source": "9aa88e58c34e205f",
+      "hash": "8365aeb3f78446ec",
+      "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -88,10 +90,11 @@
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
         "label": "label",
-        "script": "script"
+        "script": "script",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

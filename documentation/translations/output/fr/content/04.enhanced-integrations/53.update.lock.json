@@ -17,19 +17,20 @@
     },
     {
       "id": "intro",
-      "hash": "613b9f0917ab6666",
-      "source": "f3f8b743319fc313",
+      "hash": "f0e082475e208f6c",
+      "source": "2c59b69be00d5202",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "automation": "automatisation",
         "device": "appareil",
+        "diagnostics": "diagnostics",
         "entity": "entité",
         "integration": "intégration",
         "label": "étiquette"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "actions",
@@ -44,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "9c9fdbc2526b8506",
-      "source": "8f3076d662793739",
+      "hash": "73d63e93ed27cb73",
+      "source": "c20c3d16811c5403",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -66,6 +67,7 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
+        "state": "état",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",
@@ -85,12 +87,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "get-release-notes",
-      "hash": "b58afc626eb22e14",
-      "source": "9aa88e58c34e205f",
+      "hash": "10067b5e2383ce6c",
+      "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -106,6 +108,7 @@
         "entity ID": "ID d'entité",
         "label": "étiquette",
         "script": "script",
+        "state": "état",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "example actions in YAML": "exemples d'actions en YAML",
@@ -121,7 +124,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

@@ -70,8 +70,8 @@
     },
     {
       "id": "update-a-zone",
-      "hash": "a7ba0f0745c33276",
-      "source": "1916f92892629fd4",
+      "hash": "39231df4608d3d4e",
+      "source": "745bc50f98baac46",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Zone: Update a zone 👻": "Zone: Zone aktualisieren 👻",
@@ -93,7 +93,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-09"
     },
     {
       "id": "delete-a-zone",

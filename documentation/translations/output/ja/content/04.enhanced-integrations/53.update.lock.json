@@ -17,19 +17,20 @@
     },
     {
       "id": "intro",
-      "hash": "ccc01137ad86c3e5",
-      "source": "f3f8b743319fc313",
+      "hash": "ec54092648f93839",
+      "source": "2c59b69be00d5202",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
         "device": "デバイス",
+        "diagnostics": "診断",
         "entity": "エンティティ",
         "integration": "統合",
         "label": "ラベル"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "actions",
@@ -44,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "35cdff514857e7e6",
-      "source": "8f3076d662793739",
+      "hash": "ed53d88489d31210",
+      "source": "c20c3d16811c5403",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -66,6 +67,7 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
+        "state": "状態",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",
@@ -86,12 +88,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "get-release-notes",
-      "hash": "726c55fa1c7163a5",
-      "source": "9aa88e58c34e205f",
+      "hash": "645f0888c4850a99",
+      "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -107,6 +109,7 @@
         "entity ID": "エンティティ ID",
         "label": "ラベル",
         "script": "スクリプト",
+        "state": "状態",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "example actions in YAML": "YAMLでのアクションの例",
@@ -122,7 +125,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }
