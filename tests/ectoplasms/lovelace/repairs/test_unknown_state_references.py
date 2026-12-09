@@ -347,6 +347,24 @@ async def test_conditional_card_hands_nothing_to_its_conditions(
                 }
             ],
         },
+        # The badges card's own conditions, which Home Assistant reads like
+        # those of any card.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": ["sun.sun"],
+            "visibility": [
+                {"condition": "state", "entity": "light.kitchen", "state": "On"}
+            ],
+        },
+        {
+            "type": "custom:spook-badges-card",
+            "badges": ["sun.sun"],
+            "visibility": {
+                "condition": "state",
+                "entity": "light.kitchen",
+                "state": "On",
+            },
+        },
     ],
 )
 async def test_every_place_a_state_is_compared_is_read(

@@ -53,6 +53,10 @@ const ICON_EDIT =
   "M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z";
 const ICON_REMOVE =
   "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z";
+const ICON_UP =
+  "M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z";
+const ICON_DOWN =
+  "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z";
 const ICON_BACK =
   "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";
 const ICON_CODE =
@@ -62,6 +66,14 @@ const ICON_VISUAL =
 
 /** How long a badge's code gets to load before its editor gives up on it. */
 const LOAD_TIMEOUT_IN_MS = 2000;
+
+/**
+ * How long a type typed in YAML has to stay before its editor is looked
+ * up. Every key typed is a type of its own, and looking one up makes a
+ * badge of it, which the frontend complains about when it knows no such
+ * type.
+ */
+export const TYPE_SETTLE_IN_MS = 400;
 
 /** An editor Home Assistant draws itself, the way a badge describes it. */
 interface ConfigForm {
@@ -91,14 +103,15 @@ interface BadgeClass {
     hass: HomeAssistant,
     entities: string[],
     entitiesFallback: string[],
-  ) => Record<string, unknown>;
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>;
 }
 
-/** What edits the open badge, once it is known. */
-type BadgeEditor =
+/** What edits the open badge, once it is known, and the type it is for. */
+type BadgeEditor = { type: string } & (
   | { kind: "element"; element: ConfigElement }
   | { kind: "form"; form: ConfigForm }
-  | { kind: "none" };
+  | { kind: "none" }
+);
 
 /** A field of a form, as much of it as this reads. */
 interface FormField {
@@ -197,6 +210,17 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
 
     private _translationsLanguage?: string;
 
+    // Counts every request for a badge's editor. An editor that comes in
+    // for an older one, after going back or opening another, is dropped.
+    private _editorRequest = 0;
+
+    // Set while a badge's editor element is handed a badge. What it says
+    // then is about the badge it was handed, not a change.
+    private _feeding = false;
+
+    // The type typed in YAML, waiting to settle.
+    private _typeTimer?: ReturnType<typeof setTimeout>;
+
     public setConfig(config: BadgesCardConfig): void {
       this._config = config;
 
@@ -294,6 +318,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
 
     private _renderRow(badge: BadgeConfig, index: number, sortable: boolean) {
       const { primary, secondary, missing } = this._describe(badge);
+      const last = this._config!.badges.length - 1;
 
       return html`
         <div class="badge ${missing ? "missing" : ""}">
@@ -309,11 +334,27 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
             ${secondary ? html`<span class="secondary">${secondary}</span>` : nothing}
           </div>
           <ha-icon-button
+            class="up"
+            .label=${this._text("move_up")}
+            .path=${ICON_UP}
+            .disabled=${index === 0}
+            @click=${() => this._step(index, -1)}
+          ></ha-icon-button>
+          <ha-icon-button
+            class="down"
+            .label=${this._text("move_down")}
+            .path=${ICON_DOWN}
+            .disabled=${index === last}
+            @click=${() => this._step(index, 1)}
+          ></ha-icon-button>
+          <ha-icon-button
+            class="edit"
             .label=${this._text("edit")}
             .path=${ICON_EDIT}
             @click=${() => this._openBadge(index)}
           ></ha-icon-button>
           <ha-icon-button
+            class="remove"
             .label=${this._text("remove")}
             .path=${ICON_REMOVE}
             @click=${() => this._remove(index)}
@@ -348,7 +389,13 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
             : nothing
         }
         ${this._renderBadgeEditor(badge, editor)}
-        ${this._yaml ? nothing : this._renderVisibility(badge)}
+        ${
+          // In YAML, the conditions are in the YAML. A second place to
+          // edit them would be overwritten by the next edit of the first.
+          !editor || editor.kind === "none" || this._yaml
+            ? nothing
+            : this._renderVisibility(badge)
+        }
       `;
     }
 
@@ -517,12 +564,35 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       this._changed(config);
     }
 
-    private _badgeMoved(event: CustomEvent): void {
-      keepInside(event);
-      const { oldIndex, newIndex } = event.detail;
+    private _move(oldIndex: number, newIndex: number): void {
       const badges = [...this._config!.badges];
       badges.splice(newIndex, 0, badges.splice(oldIndex, 1)[0]);
       this._setBadges(badges);
+    }
+
+    private _badgeMoved(event: CustomEvent): void {
+      keepInside(event);
+      this._move(event.detail.oldIndex, event.detail.newIndex);
+    }
+
+    /**
+     * Moves a badge one place up or down, for whoever does not drag. The
+     * focus follows the badge, on the same button while it can still go
+     * that way, on the other one once it is at the end.
+     */
+    private async _step(index: number, offset: -1 | 1): Promise<void> {
+      const target = index + offset;
+      this._move(index, target);
+      await this.updateComplete;
+
+      const row = this.renderRoot.querySelectorAll(".badge")[target];
+      const same = row?.querySelector<HTMLElement & { disabled: boolean }>(
+        offset < 0 ? ".up" : ".down",
+      );
+      const other = row?.querySelector<HTMLElement>(
+        offset < 0 ? ".down" : ".up",
+      );
+      (same && !same.disabled ? same : other)?.focus();
     }
 
     private _remove(index: number): void {
@@ -551,11 +621,10 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       const hass = this.hass!;
       let badge: BadgeConfig = { type };
       try {
-        const stub = (await badgeClass(type, loadHelpers))?.getStubConfig?.(
-          hass,
-          [],
-          Object.keys(hass.states),
-        );
+        // The badge picker of the frontend waits for it too.
+        const stub = await (
+          await badgeClass(type, loadHelpers)
+        )?.getStubConfig?.(hass, [], Object.keys(hass.states));
         badge = { type, ...stub };
         badge.type = type;
       } catch (error) {
@@ -568,16 +637,15 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
 
     /** Opens one badge in its own editor, in the place of the list. */
     private async _openBadge(index: number): Promise<void> {
+      clearTimeout(this._typeTimer);
       const badge = asBadgeConfig(this._config!.badges[index]);
       this._editing = index;
       this._badgeEditor = undefined;
       this._yaml = false;
       this._refused = false;
 
-      const editor = await this._makeBadgeEditor(badge);
-
-      // Gone back, or another badge opened, while it loaded.
-      if (this._editing !== index || this._badgeEditor) {
+      const editor = await this._requestEditor(badge);
+      if (!editor) {
         return;
       }
 
@@ -588,31 +656,54 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       }
     }
 
+    /**
+     * The editor of a badge, or nothing when it is no longer wanted by the
+     * time it is loaded: gone back, another badge opened, or another type.
+     */
+    private async _requestEditor(
+      badge: BadgeConfig,
+    ): Promise<BadgeEditor | undefined> {
+      const request = ++this._editorRequest;
+      const editor = await this._makeBadgeEditor(badge);
+
+      return request === this._editorRequest ? editor : undefined;
+    }
+
     private async _makeBadgeEditor(badge: BadgeConfig): Promise<BadgeEditor> {
+      const type = badge.type ?? "entity";
+
       try {
-        const badgeType = await badgeClass(badge.type ?? "entity", loadHelpers);
+        const badgeType = await badgeClass(type, loadHelpers);
 
         if (badgeType?.getConfigElement) {
           const element = await badgeType.getConfigElement();
           element.hass = this.hass;
 
           // A badge's editor hands back the badge it made. That one is the
-          // badge's, not the card's: kept from the dialog.
+          // badge's, not the card's: kept from the dialog. One that is no
+          // longer the open editor has nothing to say.
           element.addEventListener("config-changed", (event) => {
             keepInside(event);
-            this._badgeEdited((event as CustomEvent).detail.config);
+            const open = this._badgeEditor;
+            if (
+              !this._feeding &&
+              open?.kind === "element" &&
+              open.element === element
+            ) {
+              this._badgeEdited((event as CustomEvent).detail.config);
+            }
           });
-          return { kind: "element", element };
+          return { type, kind: "element", element };
         }
 
         if (badgeType?.getConfigForm) {
-          return { kind: "form", form: await badgeType.getConfigForm() };
+          return { type, kind: "form", form: await badgeType.getConfigForm() };
         }
       } catch (error) {
         console.error("Spook could not load the editor of a badge", error);
       }
 
-      return { kind: "none" };
+      return { type, kind: "none" };
     }
 
     /**
@@ -624,11 +715,14 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
         return true;
       }
 
+      this._feeding = true;
       try {
         this._badgeEditor.element.setConfig(badge);
         return true;
       } catch {
         return false;
+      } finally {
+        this._feeding = false;
       }
     }
 
@@ -642,6 +736,11 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       }
 
       this._setBadge(badge);
+
+      // Home Assistant's own editors say what changed, and wait to be handed
+      // the badge back before they show it: the options of a timestamp
+      // only once a timestamp is picked. The dialog does the same.
+      this._feed(badge);
     }
 
     private _formChanged(event: CustomEvent): void {
@@ -671,12 +770,38 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       const { value, isValid } = event.detail;
 
       if (
-        isValid &&
-        value &&
-        typeof value === "object" &&
-        !Array.isArray(value)
+        !isValid ||
+        !value ||
+        typeof value !== "object" ||
+        Array.isArray(value)
       ) {
-        this._setBadge(value);
+        return;
+      }
+
+      this._setBadge(value);
+
+      clearTimeout(this._typeTimer);
+      const type = asBadgeConfig(value).type ?? "entity";
+      if (this._badgeEditor && this._badgeEditor.type !== type) {
+        this._typeTimer = setTimeout(
+          () => this._changeType(value),
+          TYPE_SETTLE_IN_MS,
+        );
+      }
+    }
+
+    /**
+     * Finds the editor of the type the YAML now says. The YAML stays, as
+     * written: back to the visual editor is the person's choice, and only
+     * when the new type has one.
+     */
+    private async _changeType(badge: BadgeConfig): Promise<void> {
+      this._yaml = true;
+      this._refused = false;
+
+      const editor = await this._requestEditor(asBadgeConfig(badge));
+      if (editor) {
+        this._badgeEditor = editor;
       }
     }
 
@@ -695,6 +820,8 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     }
 
     private _closeBadge(): void {
+      clearTimeout(this._typeTimer);
+      this._editorRequest++;
       this._editing = undefined;
       this._badgeEditor = undefined;
       this._yaml = false;

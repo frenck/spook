@@ -39,14 +39,25 @@ export interface BadgesCardConfig {
 }
 
 /**
- * A badge as the card shows it. An entity ID on its own shows its name too,
- * the way the frontend fills it in for a view: `ensureBadgeConfig` in
- * `src/data/lovelace/config/badge.ts`.
+ * A badge as the card shows it, the way the frontend fills one in for a
+ * view: `ensureBadgeConfig` in `src/data/lovelace/config/badge.ts`. An
+ * entity ID on its own is an entity badge that shows its name too. A badge
+ * without a type is an entity badge, without that default.
  */
-export const asBadgeConfig = (badge: BadgeConfig | string): BadgeConfig =>
-  typeof badge === "string"
-    ? { type: "entity", entity: badge, show_name: true }
-    : badge;
+export const asBadgeConfig = (badge: BadgeConfig | string): BadgeConfig => {
+  if (typeof badge === "string") {
+    return { type: "entity", entity: badge, show_name: true };
+  }
+
+  if (badge.type) {
+    return badge;
+  }
+
+  // The type first, the way it is written, and set even over an empty one.
+  const config: BadgeConfig = { type: "entity", ...badge };
+  config.type = "entity";
+  return config;
+};
 
 /**
  * The visibility conditions of a badge. One condition written on its own

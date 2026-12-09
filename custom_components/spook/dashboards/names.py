@@ -492,6 +492,19 @@ def _add_listed_attributes(found: _Found, node: dict[str, Any], node_type: Any) 
             found.add(_ATTRIBUTES, [(entity_id, attribute)])
 
 
+def _add_visibility(
+    found: _Found, node: dict[str, Any], own_entity: str | None
+) -> None:
+    """Collect what the visibility conditions of one dashboard node name."""
+    # One condition written on its own counts too: the frontend wraps it in
+    # a list (`dropInvalidConditions` in `src/common/condition/sanitize.ts`).
+    visibility = node.get("visibility")
+    if isinstance(visibility, dict):
+        visibility = [visibility]
+    if isinstance(visibility, list):
+        _add_conditions(found, visibility, [own_entity])
+
+
 def _collect(
     node: dict[str, Any], node_type: Any, found: _Found, *, is_section: bool
 ) -> None:
@@ -500,13 +513,7 @@ def _collect(
     # section has none to hand, whatever it says.
     own_entity = None if is_section else _entity(node.get("entity"))
 
-    # One condition written on its own counts too: the frontend wraps it in
-    # a list (`dropInvalidConditions` in `src/common/condition/sanitize.ts`).
-    visibility = node.get("visibility")
-    if isinstance(visibility, dict):
-        visibility = [visibility]
-    if isinstance(visibility, list):
-        _add_conditions(found, visibility, [own_entity])
+    _add_visibility(found, node, own_entity)
 
     # The conditional card, row and element hand nothing to theirs.
     if node_type == "conditional":
@@ -559,7 +566,11 @@ def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
     if node_type is not None and not isinstance(node_type, str):
         return
 
+    # Custom, but Spook's own: Home Assistant reads the visibility of the
+    # card around it like any card's, and the card makes its badges the way
+    # a view does.
     if node_type == _SPOOK_BADGES_CARD:
+        _add_visibility(found, node, _entity(node.get("entity")))
         _walk(node.get("badges"), found)
         return
 

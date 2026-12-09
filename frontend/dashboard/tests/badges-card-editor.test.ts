@@ -13,7 +13,9 @@ import definition from "../src/elements/badges-card";
 import {
   forgetHelpers,
   type BadgeConfig,
+  type CardHelpers,
 } from "../src/elements/badges/helpers";
+import { TYPE_SETTLE_IN_MS } from "../src/elements/badges/editor";
 import { register } from "../src/registration";
 import { settle } from "./repairs-hass";
 
@@ -36,10 +38,22 @@ class FakeEntityBadgeEditor extends HTMLElement {
   public config?: BadgeConfig;
 
   public setConfig(config: BadgeConfig): void {
-    if (config.refuse) {
+    // Home Assistant's own check: a badge has a type.
+    if (config.refuse || !config.type) {
       throw new Error("Not a key this editor knows");
     }
     this.config = config;
+
+    // Some editors say something while they are handed a badge.
+    if (config.echo) {
+      this.dispatchEvent(
+        new CustomEvent("config-changed", {
+          detail: { config: { ...config, echoed: true } },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
   }
 
   /** What the person does in the editor: drops visibility, like some do. */
@@ -80,6 +94,51 @@ class FakeFormBadge extends HTMLElement {
 /** A badge with no editor at all. */
 class FakePlainBadge extends HTMLElement {}
 
+/** A badge whose first config the badge picker has to wait for. */
+class FakeWaitingBadge extends HTMLElement {
+  public static async getStubConfig() {
+    return { entity: "light.ceiling" };
+  }
+}
+
+/** A badge whose first config fails. */
+class FakeFailingBadge extends HTMLElement {
+  public static async getStubConfig() {
+    throw new Error("No sensor to show");
+  }
+}
+
+/**
+ * A badge whose editor takes as long as the test says: each one asked for
+ * waits until `slowEditors` hands it out.
+ */
+const slowEditors: ((name: string) => void)[] = [];
+
+class FakeSlowBadge extends HTMLElement {
+  public static getConfigElement() {
+    return new Promise<HTMLElement>((resolve) => {
+      slowEditors.push((name) => {
+        const element = document.createElement("test-slow-badge-editor");
+        element.dataset.name = name;
+        resolve(element);
+      });
+    });
+  }
+}
+
+class FakeSlowBadgeEditor extends HTMLElement {
+  public setConfig(): void {}
+}
+
+/** Home Assistant's icon button, as far as focus and `disabled` go. */
+class FakeIconButton extends HTMLElement {
+  public disabled = false;
+
+  public connectedCallback(): void {
+    this.tabIndex = 0;
+  }
+}
+
 const HASS = () =>
   fakeHass({
     states: {
@@ -117,6 +176,12 @@ const open = async (
   return editor;
 };
 
+/** Waits for a type typed in YAML to settle, and its editor to load. */
+const typeSettles = async (editor: EditorElement) => {
+  await new Promise((resolve) => setTimeout(resolve, TYPE_SETTLE_IN_MS + 10));
+  await settle(editor);
+};
+
 const lastConfig = () => changes[changes.length - 1];
 
 const root = (editor: EditorElement) => editor.shadowRoot!;
@@ -136,14 +201,30 @@ const fire = (target: Element, type: string, detail: unknown) =>
     new CustomEvent(type, { detail, bubbles: true, composed: true }),
   );
 
-/** Selects the edit or remove button of a row. */
+type RowButton = HTMLElement & { disabled: boolean };
+
+const button = (
+  editor: EditorElement,
+  index: number,
+  name: "up" | "down" | "edit" | "remove",
+) => rows(editor)[index].querySelector<RowButton>(`.${name}`)!;
+
+/** Selects a button of a row. */
 const press = async (
   editor: EditorElement,
   index: number,
-  button: "edit" | "remove",
+  name: "up" | "down" | "edit" | "remove",
 ) => {
-  const buttons = rows(editor)[index].querySelectorAll("ha-icon-button");
-  (buttons[button === "edit" ? 0 : 1] as HTMLElement).click();
+  button(editor, index, name).click();
+  await settle(editor);
+};
+
+/** Selects a button in the header of one badge's editor. */
+const pressHeader = async (editor: EditorElement, name: "back" | "code") => {
+  const buttons = root(editor).querySelectorAll<HTMLElement>(
+    ".header ha-icon-button",
+  );
+  buttons[name === "back" ? 0 : 1].click();
   await settle(editor);
 };
 
@@ -152,6 +233,11 @@ beforeAll(() => {
   customElements.define("hui-entity-badge", FakeEntityBadge);
   customElements.define("test-form-badge", FakeFormBadge);
   customElements.define("test-plain-badge", FakePlainBadge);
+  customElements.define("test-waiting-badge", FakeWaitingBadge);
+  customElements.define("test-failing-badge", FakeFailingBadge);
+  customElements.define("test-slow-badge", FakeSlowBadge);
+  customElements.define("test-slow-badge-editor", FakeSlowBadgeEditor);
+  customElements.define("ha-icon-button", FakeIconButton);
   // Something has to be listed for the sortable list to have its handles.
   customElements.define("ha-sortable", class extends HTMLElement {});
   register(definition);
@@ -163,6 +249,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   changes = [];
+  slowEditors.length = 0;
   forgetHelpers();
 });
 
@@ -254,6 +341,35 @@ describe("adding", () => {
     expect(root(editor).querySelector(".header")).not.toBeNull();
   });
 
+  it("waits for a first config the badge has to look up", async () => {
+    const editor = await open({ badges: [] });
+
+    fire(root(editor).querySelector("ha-form.add")!, "value-changed", {
+      value: { add_other: "custom:test-waiting-badge" },
+    });
+    await settle(editor);
+
+    expect(lastConfig().badges).toEqual([
+      { type: "custom:test-waiting-badge", entity: "light.ceiling" },
+    ]);
+  });
+
+  it("adds the bare badge when its first config fails", async () => {
+    const failed = vi.spyOn(console, "error").mockImplementation(() => {});
+    const editor = await open({ badges: [] });
+
+    fire(root(editor).querySelector("ha-form.add")!, "value-changed", {
+      value: { add_other: "custom:test-failing-badge" },
+    });
+    await settle(editor);
+
+    expect(lastConfig().badges).toEqual([
+      { type: "custom:test-failing-badge" },
+    ]);
+    expect(failed).toHaveBeenCalled();
+    failed.mockRestore();
+  });
+
   it("offers every badge listed for the badge picker", async () => {
     const editor = await open({ badges: [] });
     const form = root(editor).querySelector("ha-form.add") as HTMLElement & {
@@ -289,6 +405,31 @@ describe("changing the list", () => {
     });
 
     expect(lastConfig().badges).toEqual(["light.c", "light.a", "light.b"]);
+  });
+
+  it("moves a badge with the buttons, for whoever does not drag", async () => {
+    const editor = await open({ badges: ["light.a", "light.b", "light.c"] });
+
+    expect(button(editor, 0, "up").disabled).toBe(true);
+    expect(button(editor, 0, "down").disabled).toBe(false);
+    expect(button(editor, 2, "down").disabled).toBe(true);
+
+    await press(editor, 0, "down");
+    expect(lastConfig().badges).toEqual(["light.b", "light.a", "light.c"]);
+
+    await press(editor, 2, "up");
+    expect(lastConfig().badges).toEqual(["light.b", "light.c", "light.a"]);
+  });
+
+  it("keeps the focus on the badge that moved", async () => {
+    const editor = await open({ badges: ["light.a", "light.b", "light.c"] });
+
+    await press(editor, 0, "down");
+    expect(root(editor).activeElement).toBe(button(editor, 1, "down"));
+
+    // At the bottom it can go no further down: the focus goes to up.
+    await press(editor, 1, "down");
+    expect(root(editor).activeElement).toBe(button(editor, 2, "up"));
   });
 });
 
@@ -360,6 +501,43 @@ describe("one badge", () => {
     ]);
   });
 
+  it("hands the saved badge back to its editor after each change", async () => {
+    const editor = await open({
+      badges: [{ type: "entity", entity: "sun.sun", echo: true }],
+    });
+
+    await press(editor, 0, "edit");
+    const badgeEditor = root(editor).querySelector(
+      "test-entity-badge-editor",
+    ) as FakeEntityBadgeEditor;
+
+    // What it said while it was handed the badge is no change.
+    expect(changes).toEqual([]);
+
+    badgeEditor.edit({ entity: "sensor.next_alarm" });
+
+    expect(changes).toHaveLength(1);
+    expect(badgeEditor.config).toEqual(
+      (lastConfig().badges as BadgeConfig[])[0],
+    );
+    expect(badgeEditor.config).toMatchObject({ entity: "sensor.next_alarm" });
+  });
+
+  it("makes a badge without a type an entity badge, its name left as is", async () => {
+    const editor = await open({ badges: [{ entity: "light.ceiling" }] });
+
+    await press(editor, 0, "edit");
+    const badgeEditor = root(editor).querySelector(
+      "test-entity-badge-editor",
+    ) as FakeEntityBadgeEditor;
+
+    expect(badgeEditor.config).toEqual({
+      type: "entity",
+      entity: "light.ceiling",
+    });
+    expect(root(editor).querySelector("ha-yaml-editor")).toBeNull();
+  });
+
   it("edits a badge with a form through Home Assistant's form", async () => {
     const editor = await open({
       badges: [{ type: "custom:test-form-badge", entity: "light.a" }],
@@ -404,6 +582,97 @@ describe("one badge", () => {
     ]);
   });
 
+  it("shows only the YAML for a badge without an editor", async () => {
+    const editor = await open({
+      badges: [{ type: "custom:test-plain-badge" }],
+    });
+
+    await press(editor, 0, "edit");
+
+    expect(root(editor).querySelector("ha-yaml-editor")).not.toBeNull();
+    // No second place to edit its conditions: they are in the YAML.
+    expect(root(editor).querySelector("h3")).toBeNull();
+    expect(root(editor).textContent).not.toContain("visibility");
+  });
+
+  it("finds the editor of the type the YAML changes to, and stays in YAML", async () => {
+    const editor = await open({
+      badges: [{ type: "entity", entity: "light.a" }],
+    });
+
+    await press(editor, 0, "edit");
+    await pressHeader(editor, "code");
+    const yaml = root(editor).querySelector("ha-yaml-editor")!;
+    const createBadgeElement = vi.fn(() => document.createElement("div"));
+    window.loadCardHelpers = async () =>
+      ({
+        createBadgeElement,
+      }) as unknown as CardHelpers;
+
+    // Typed one key at a time: only the type it settles on is looked up.
+    for (const type of ["c", "cu", "custom:test-form-badge"]) {
+      fire(yaml, "value-changed", {
+        value: { type, entity: "light.a" },
+        isValid: true,
+      });
+    }
+    await typeSettles(editor);
+    delete window.loadCardHelpers;
+    expect(createBadgeElement).not.toHaveBeenCalled();
+
+    // The same YAML editor, with what was typed in it.
+    expect(root(editor).querySelector("ha-yaml-editor")).toBe(yaml);
+
+    await pressHeader(editor, "code");
+    expect(root(editor).querySelector("test-entity-badge-editor")).toBeNull();
+    expect(root(editor).querySelector("ha-form")).not.toBeNull();
+  });
+
+  it("stays in YAML when the new type has no editor", async () => {
+    const editor = await open({
+      badges: [{ type: "entity", entity: "light.a" }],
+    });
+
+    await press(editor, 0, "edit");
+    await pressHeader(editor, "code");
+    fire(root(editor).querySelector("ha-yaml-editor")!, "value-changed", {
+      value: { type: "custom:test-plain-badge" },
+      isValid: true,
+    });
+    await typeSettles(editor);
+    await pressHeader(editor, "code");
+
+    expect(root(editor).querySelector("ha-yaml-editor")).not.toBeNull();
+    expect(root(editor).querySelector("test-entity-badge-editor")).toBeNull();
+  });
+
+  it("drops an editor that comes in for a badge no longer open", async () => {
+    const editor = await open({
+      badges: [
+        { type: "custom:test-slow-badge", name: "first" },
+        { type: "custom:test-slow-badge", name: "second" },
+      ],
+    });
+
+    // Open the first, go back while it loads, remove it, open the next,
+    // which is now in the same place.
+    await press(editor, 0, "edit");
+    await pressHeader(editor, "back");
+    await press(editor, 0, "remove");
+    await press(editor, 0, "edit");
+
+    slowEditors[0]("first");
+    await settle(editor);
+    expect(root(editor).querySelector("test-slow-badge-editor")).toBeNull();
+
+    slowEditors[1]("second");
+    await settle(editor);
+    expect(
+      root(editor).querySelector<HTMLElement>("test-slow-badge-editor")?.dataset
+        .name,
+    ).toBe("second");
+  });
+
   it("goes to YAML when its own editor refuses the badge", async () => {
     const editor = await open({
       badges: [{ type: "entity", entity: "sun.sun", refuse: true }],
@@ -419,10 +688,7 @@ describe("one badge", () => {
     const editor = await open({ badges: ["light.ceiling"] });
 
     await press(editor, 0, "edit");
-    (
-      root(editor).querySelector(".header ha-icon-button") as HTMLElement
-    ).click();
-    await settle(editor);
+    await pressHeader(editor, "back");
 
     expect(rows(editor)).toHaveLength(1);
   });

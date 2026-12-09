@@ -254,6 +254,18 @@ describe("its badges", () => {
     });
   });
 
+  it("makes a badge without a type the entity badge, its name as written", async () => {
+    const element = await show({
+      badges: [{ entity: "sensor.temperature", name: "Outside" }],
+    });
+
+    expect(onPage(element)[0].config).toEqual({
+      type: "entity",
+      entity: "sensor.temperature",
+      name: "Outside",
+    });
+  });
+
   it("hands every badge hass and whether it is a preview", async () => {
     const hass = fakeHass();
     const element = await show(TWO_BADGES, { hass, preview: true });

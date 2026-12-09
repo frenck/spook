@@ -7616,6 +7616,8 @@
         },
         "edit": "Edit badge",
         "remove": "Remove badge",
+        "move_up": "Move badge up",
+        "move_down": "Move badge down",
         "back": "Back",
         "code_editor": "Show code editor",
         "visual_editor": "Show visual editor",
