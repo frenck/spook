@@ -74,3 +74,30 @@ export const expectCompactLegend = (
     expect(text.classes()).toContain("max-sm:hidden");
   }
 };
+
+/**
+ * A whole home that opens readable: the picture says so, its legend and
+ * zoom sit in the frame under it, and no crumb sits on it. Where you are
+ * is still said, once, as a heading only a screen reader hears.
+ */
+export const expectReadableWholeHome = (wrapper: VueWrapper, frame: string) => {
+  expect(wrapper.find("[data-readable]").exists()).toBe(true);
+
+  const framed = wrapper.find(frame);
+  expect(framed.find("[data-xray-frame-zoom]").exists()).toBe(true);
+  const world = wrapper.find("[data-xray-world]").element.parentElement!;
+  for (const legend of wrapper.findAll("ul[aria-label*='legend']")) {
+    expect(world.contains(legend.element)).toBe(false);
+  }
+
+  const over = wrapper.find("[data-xray-over]");
+  for (const chip of over.findAll(".xray-float")) {
+    expect(chip.text()).not.toContain("xray.whole_home");
+  }
+  const headings = wrapper
+    .findAll("[data-xray-whole-home]")
+    .filter((heading) => !heading.element.closest("[inert]"));
+  expect(headings).toHaveLength(1);
+  expect(headings[0]!.element.tagName).toBe("H2");
+  expect(headings[0]!.classes()).toContain("sr-only");
+};

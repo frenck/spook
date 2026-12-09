@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { DrawnArea } from "../src/xray";
-import { energyTileHeight } from "../src/xray-energy-fit";
+import { alwaysOnTileHeight, energyTileHeight } from "../src/xray-energy-fit";
 import type { EnergyRoom } from "../src/xray-energy-home";
 
 const area = (name: string): DrawnArea =>
@@ -65,5 +65,72 @@ describe("energyTileHeight", () => {
 
     expect(tight).toBe(roomy + 20);
     expect(enough).toBe(roomy);
+  });
+
+  it("keeps the height when a number is read again", () => {
+    // In a language where the share line only just fits: off right now,
+    // 5%, 31% and 100% each say it in a different length.
+    const t = (key: string, values?: Record<string, unknown>) =>
+      key.endsWith("share_now")
+        ? `${String(values?.share)}% of everything the home uses right now`
+        : key.slice(key.lastIndexOf(".") + 1);
+    const readings = [
+      room({ value: 0, share: 0 }),
+      room({ value: 38, share: 0.05 }),
+      room({ value: 1040, share: 0.31 }),
+      room({ value: 3380, share: 1 }),
+      room({ value: null, share: null }),
+    ];
+    for (const width of [250, 300]) {
+      const heights = readings.map((reading) =>
+        energyTileHeight(area("Kitchen"), width, reading, { ...options, t }),
+      );
+
+      expect(new Set(heights).size).toBe(1);
+    }
+  });
+
+  it("keeps no room for a bar or a line a room does not draw", () => {
+    const counted = energyTileHeight(area("Bedroom"), 300, room(), options);
+    // Not counted, a line of how many sensors nothing adds up: no bar.
+    const sensors = energyTileHeight(
+      area("Bedroom"),
+      300,
+      room({ counted: false, notCounted: 2 }),
+      options,
+    );
+    // Not counted, nothing measures: under the name, only the foot.
+    const nothing = energyTileHeight(
+      area("Bedroom"),
+      300,
+      room({ counted: false, nothing: true }),
+      options,
+    );
+
+    expect(counted - sensors).toBe(15 + 6 - 10);
+    expect(counted - nothing).toBe(10 + 5 + 6 + 15);
+  });
+
+  it("keeps no room for a bar or a line in Always on either", () => {
+    const texts = {
+      amount: true,
+      line: "0.5 kWh a day",
+      foot: "Measured: 2 of 4",
+      devices: 4,
+      language: "en",
+    };
+    const withBar = alwaysOnTileHeight(area("Bedroom"), 300, texts);
+    const lineOnly = alwaysOnTileHeight(area("Bedroom"), 300, {
+      ...texts,
+      amount: false,
+    });
+    const neither = alwaysOnTileHeight(area("Bedroom"), 300, {
+      ...texts,
+      amount: false,
+      line: undefined,
+    });
+
+    expect(withBar - lineOnly).toBe(10 + 5 + 6 - 10);
+    expect(lineOnly - neither).toBe(10 + 15);
   });
 });

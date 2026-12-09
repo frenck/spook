@@ -18,12 +18,7 @@ import {
   type DrawnArea,
 } from "./xray";
 import type { EnergyRoom, EnergyWhen } from "./xray-energy-home";
-import {
-  amountOf,
-  footSentence,
-  sensorsSentence,
-  shareSentence,
-} from "./xray-energy-words";
+import { amountOf, footSentence, sensorsSentence } from "./xray-energy-words";
 
 // The padding of a tile on both sides, and its border.
 const INSET = 12 + 12 + 2;
@@ -42,15 +37,32 @@ const linesOf = (text: string, size: number, width: number): number =>
   Math.max(1, Math.ceil(widthOf(text, size) / width));
 
 /**
+ * What a tile draws under its head: a line, with or without the bar above
+ * it. A room without either draws nothing there, and gets no room for it.
+ */
+interface Under {
+  bar: boolean;
+  line: string;
+}
+
+// The bar: its margin and its track. The line under it: its margin and
+// one line; without the bar, a wider margin.
+const BAR = 10 + 5;
+const LINE_UNDER_BAR = 6 + SENTENCE_LINE;
+const LINE_ALONE = 10 + SENTENCE_LINE;
+// Over the squares: their `pt-2`.
+const OVER_SQUARES = 8;
+
+/**
  * The height of a tile: its head, with the name and what is right of it,
- * the bar and the sentence under it, the squares, and the foot.
+ * the bar and the line under it, the squares, and the foot.
  */
 const heightOf = (
   area: DrawnArea,
   width: number,
   name: number,
   right: number,
-  sentence: string | undefined,
+  under: Under | undefined,
   foot: string,
 ): number => {
   const inner = width - INSET;
@@ -65,47 +77,47 @@ const heightOf = (
   const extra = (text: string | undefined, size: number) =>
     text === undefined ? 0 : (linesOf(text, size, inner) - 1) * SENTENCE_LINE;
 
-  const rows =
+  const underHeight =
+    under === undefined
+      ? 0
+      : (under.bar ? BAR + LINE_UNDER_BAR : LINE_ALONE) + extra(under.line, 12);
+
+  const squares =
     area.devices.length === 0
       ? 0
-      : Math.ceil(area.devices.length / columnsIn(width));
+      : OVER_SQUARES +
+        Math.ceil(area.devices.length / columnsIn(width)) * PITCH;
 
-  // Padding, the head, the bar and its line, the squares, the foot,
-  // padding and the border.
-  return (
-    11 +
-    head +
-    36 +
-    extra(sentence, 12) +
-    8 +
-    rows * PITCH +
-    21 +
-    extra(foot, 12) +
-    10 +
-    2
-  );
+  // Padding, the head, what is under it, the squares, the foot, padding
+  // and the border.
+  return 11 + head + underHeight + squares + 21 + extra(foot, 12) + 10 + 2;
 };
 
-/** What a tile says, as the tile draws it. */
+/** What a tile says that does not change with every number read. */
 const textsOf = (
   room: EnergyRoom,
   when: EnergyWhen,
   setUp: boolean,
-  language: string,
   t: Translate,
-) => {
-  const amount =
-    room.counted && room.value !== null
-      ? amountOf(room.value, when, language)
-      : undefined;
+) => ({
+  sensors: sensorsSentence(room, when, t),
+  foot: footSentence(room, when, setUp, t).text,
+});
 
-  return {
-    amount,
-    share: room.counted ? shareSentence(room, when, t) : undefined,
-    sensors: sensorsSentence(room, when, t),
-    foot: footSentence(room, when, setUp, t).text,
-  };
-};
+/**
+ * The line under the bar of a counted room by its widest form, not the one
+ * of this moment: from 100% to off right now, it changes with every number
+ * read, and a tile that grows a line moves the whole house.
+ */
+const widestShare = (when: EnergyWhen, t: Translate): string =>
+  [
+    t(`xray.energy.tile.share_${when}`, { share: 100 }),
+    t(`xray.energy.tile.under_one_${when}`),
+    t(`xray.energy.tile.zero_${when}`),
+    t(`xray.energy.tile.unknown_${when}`),
+  ].reduce((widest, text) =>
+    widthOf(text, 12) > widthOf(widest, 12) ? text : widest,
+  );
 
 /** The height of the tile of this area, at this width. */
 export const energyTileHeight = (
@@ -119,24 +131,19 @@ export const energyTileHeight = (
     t: Translate;
   },
 ): number => {
-  const texts = textsOf(
-    room,
-    options.when,
-    options.setUp,
-    options.language,
-    options.t,
-  );
+  const texts = textsOf(room, options.when, options.setUp, options.t);
 
   // The head: the icon, the name, and its number or its device count.
   const name = 18 + 7 + widthOf(area.name, 13.5, true);
   // The number by a wide one of its kind, not the one of this moment: a
   // tile that grows and shrinks every few seconds moves the whole house.
+  // Also when there is no number right now: it comes back.
   const wide = amountOf(
     options.when === "now" ? 99_990 : 999.9,
     options.when,
     options.language,
   );
-  const right = texts.amount
+  const right = room.counted
     ? widthOf(wide.number, 15, true) +
       2 +
       // The unit is drawn in medium, wider than plain text guesses.
@@ -148,7 +155,11 @@ export const energyTileHeight = (
     width,
     name,
     right,
-    texts.share ?? texts.sensors,
+    room.counted
+      ? { bar: true, line: widestShare(options.when, options.t) }
+      : texts.sensors === undefined
+        ? undefined
+        : { bar: false, line: texts.sensors },
     texts.foot,
   );
 };
@@ -176,7 +187,11 @@ export const alwaysOnTileHeight = (
   const right = texts.amount
     ? widthOf(wide.number, 15, true) + 2 + widthOf(wide.unit, 12, true)
     : widthOf(String(texts.devices), 12);
-  return heightOf(area, width, name, right, texts.line, texts.foot);
+  const under =
+    texts.line === undefined
+      ? undefined
+      : { bar: texts.amount, line: texts.line };
+  return heightOf(area, width, name, right, under, texts.foot);
 };
 
 /**
