@@ -726,10 +726,27 @@ def _walk_children(node: dict[str, Any], node_type: Any, found: _Found) -> None:
 def extract_names_from_dashboard_node(node: Any) -> DashboardNames:
     """Return the attributes and states named anywhere in a dashboard node.
 
-    Takes any part of a dashboard: a whole one, a view, a card.
+    Takes any part of a dashboard: a whole one, a view, a card. A node handed
+    over on its own is taken as a card. See `extract_names_from_dashboard_view`
+    for one known to be a view.
     """
+    return _names_in(node, is_wrapped=True)
+
+
+@per_dashboard_node
+def extract_names_from_dashboard_view(view: Any) -> DashboardNames:
+    """Return the attributes and states named anywhere in a dashboard view.
+
+    Unlike a card, a view sits in no wrapper that reads its visibility, so
+    the `visibility` of a custom view is its author's.
+    """
+    return _names_in(view, is_wrapped=False)
+
+
+def _names_in(node: Any, *, is_wrapped: bool) -> DashboardNames:
+    """Return the attributes and states named in a node and under it."""
     found = _Found()
-    _walk(node, found)
+    _walk(node, found, is_wrapped=is_wrapped)
     return DashboardNames(
         attributes=frozenset(found.attributes), states=frozenset(found.states)
     )

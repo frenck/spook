@@ -506,6 +506,29 @@ async def test_custom_cards_are_left_alone(
     assert await _states_found(hass, issue_registry, card) is None
 
 
+async def test_custom_view_visibility_is_left_alone(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test the visibility of a custom view is not read as that of a card.
+
+    No wrapper reads the visibility of a view, so it is its author's. The
+    same condition on a custom card is read, see above.
+    """
+    _kitchen_light(hass)
+
+    assert (
+        await _states_found(
+            hass,
+            issue_registry,
+            type="custom:grid-layout",
+            visibility=[
+                {"condition": "state", "entity": "light.kitchen", "state": "On"}
+            ],
+        )
+        is None
+    )
+
+
 @pytest.mark.parametrize(
     "badge",
     [
