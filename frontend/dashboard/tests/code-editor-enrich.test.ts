@@ -103,6 +103,7 @@ const fakeEditor = ({
     readOnly,
     _loadedCodeMirror: loaded
       ? {
+          lintKeymap: [{ key: "Mod-Shift-m", run: vi.fn(() => true) }],
           setDiagnostics: (state: EditorState, diagnostics: Diagnostic[]) => ({
             effects: [
               { type: DIAGNOSTICS, ...effect(diagnostics) },
@@ -419,6 +420,47 @@ describe("Spook in the code editor", () => {
     sendUserData?.({ value: { code_editor: false } });
     await settle();
     expect(button()).toEqual([]);
+
+    delete window.customIcons;
+  });
+
+  it("counts every problem in the editor on the Problems button, after Format", async () => {
+    window.customIcons = {
+      spook: { getIcon: async () => ({ path: "M0 0H24V24H0Z" }) },
+    };
+    const { enrich } = await loadEnrich();
+    // What the editor holds: Home Assistant's YAML error to start with.
+    const held: Diagnostic[] = [YAML_ERROR];
+    const { editor, homeAssistantSets } = fakeEditor({ held });
+    const toolbar = () =>
+      (
+        (editor as { toolbarItems?: { id?: string; label?: string }[] })
+          .toolbarItems ?? []
+      ).map(({ id, label }) => `${id} ${label}`);
+
+    enrich(editor);
+    await settle();
+    expect(toolbar()).toEqual([
+      "spook-format-template component.spook.config_panel.code_editor.format.label",
+      'spook-problems component.spook.config_panel.code_editor.problems.label {"count":1}',
+    ]);
+
+    held.push({ ...YAML_ERROR, from: 2, to: 3, message: "another" });
+    homeAssistantSets([...held]);
+    await settle();
+    expect(toolbar()[1]).toContain('{"count":2}');
+
+    held.length = 0;
+    homeAssistantSets([]);
+    await settle();
+    expect(toolbar()).toHaveLength(1);
+
+    held.push(YAML_ERROR);
+    homeAssistantSets([YAML_ERROR]);
+    await settle();
+    sendUserData?.({ value: { code_editor: false } });
+    await settle();
+    expect(toolbar()).toEqual([]);
 
     delete window.customIcons;
   });

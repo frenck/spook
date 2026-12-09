@@ -2,11 +2,12 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * Three things. `states.light.kitchen.state` flagged, with a button that
+ * Four things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
- * Assistant: see `template-checks.ts`. And a Format button on the toolbar
- * of an editor that holds a template: see `format-button.ts`.
+ * Assistant: see `template-checks.ts`. A Format button on the toolbar of an
+ * editor that holds a template: see `format-button.ts`. And a Problems
+ * button that opens the list of them all: see `problems-button.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -21,6 +22,7 @@
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { codeEditorOn, subscribeSpookUserData } from "@spook/shared/user-data";
 import { keepFormatButton } from "./format-button";
+import { keepProblemsButton } from "./problems-button";
 import { findStatesHints, knownDomains } from "./states-hints";
 import {
   askChecks,
@@ -71,6 +73,10 @@ const stringKey = (key: string) =>
 
 const enrichedViews = new WeakSet<object>();
 
+// How many diagnostics each enriched view holds, everybody's: read from
+// CodeMirror's lint field, found once the view is enriched.
+const problemCounters = new WeakMap<object, () => number>();
+
 // Whether the user has Spook in the code editor: unknown until Home
 // Assistant answers, and nothing is said before that.
 let switchedOn: boolean | undefined;
@@ -101,17 +107,27 @@ export function enrich(editor: CodeEditorElement): void {
   }
 }
 
-/** Keeps the Format button as the editor and the switch of the user say. */
+/** Keeps the buttons as the editor and the switch of the user say. */
 function keepButtons(editor: CodeEditorElement): void {
   const hass = getHass();
   if (!hass || switchedOn === undefined) {
     return;
   }
-  keepFormatButton(editor, switchedOn, hass, () => loadStrings(hass)).catch(
-    () => {
-      // No icon, or no strings: no button then.
-    },
-  );
+
+  const show = switchedOn;
+  const localize = () => loadStrings(hass);
+  const countProblems = () => problemCounters.get(editor.codemirror)?.() ?? 0;
+
+  // One after the other, so the two land on the toolbar in the same order
+  // on every editor: Format, then Problems.
+  keepFormatButton(editor, show, hass, localize)
+    .catch(() => {
+      // No icon, or no strings: no Format button then.
+    })
+    .then(() => keepProblemsButton(editor, show, countProblems, localize))
+    .catch(() => {
+      // No icon, or no strings: no Problems button then.
+    });
 }
 
 function enrichEditor(editor: CodeEditorElement): void {
@@ -203,7 +219,10 @@ function installLinter(
   // Assistant sets its own for a YAML error (`setYamlError`). Whatever
   // somebody else sets is kept here, and sent along with Spook's. Each list
   // remembers the text its positions belong to.
-  let others = diagnosticsInEditor(view, codemirror, StateEffect);
+  const lintField = findLintField(codemirror, view, StateEffect);
+  let others = heldDiagnostics(view.state, lintField).filter(
+    (diagnostic) => diagnostic.source !== SOURCE,
+  );
   let othersDoc = view.state.doc;
   let ours: Diagnostic[] = [];
   let oursDoc = view.state.doc;
@@ -238,7 +257,7 @@ function installLinter(
       return;
     }
 
-    // The switch can have flipped: the button follows it.
+    // The switch can have flipped: the buttons follow it.
     keepButtons(editor);
 
     const hass = getHass();
@@ -301,6 +320,20 @@ function installLinter(
   };
 
   const listener = EditorView.updateListener.of((update: any) => {
+    // The count of the Problems button follows the diagnostics: anybody's
+    // new list, or a change of the text that took one along. Not from
+    // inside the update: the toolbar is a property of the editor.
+    if (
+      update.docChanged ||
+      update.transactions.some((transaction: any) =>
+        transaction.effects.some((effect: any) =>
+          effect.is(setDiagnosticsType),
+        ),
+      )
+    ) {
+      queueMicrotask(() => keepButtons(editor));
+    }
+
     if (update.docChanged) {
       // Both lists are copies, so they move with the text like the ones
       // CodeMirror holds. Only a list of the text before this change: Home
@@ -338,29 +371,39 @@ function installLinter(
   });
 
   view.dispatch({ effects: StateEffect.appendConfig.of(listener) });
+  problemCounters.set(
+    view,
+    () => heldDiagnostics(view.state, lintField).length,
+  );
   switchListeners.add(new WeakRef(schedule));
   schedule();
 }
 
 /**
- * The diagnostics an editor holds already, from before Spook was there:
- * what `forEachDiagnostic` of `@codemirror/lint` reads, which Home Assistant
- * does not export. `setDiagnostics` on a state without lint adds the lint
- * extension, and its first part is the field holding them. Anything not as
- * expected, and there are none.
+ * The state field of `@codemirror/lint` that holds the diagnostics, which
+ * Home Assistant does not export. `setDiagnostics` on a state without lint
+ * adds the lint extension, and its first part is that field.
  */
-function diagnosticsInEditor(
-  view: any,
-  codemirror: any,
-  StateEffect: any,
-): Diagnostic[] {
+function findLintField(codemirror: any, view: any, StateEffect: any): any {
   try {
     const blank = view.state.constructor.create();
-    const lintField = codemirror
+    return codemirror
       .setDiagnostics(blank, [])
       .effects?.find((effect: any) => effect.is(StateEffect.appendConfig))
       ?.value?.[0];
-    const held = lintField && view.state.field(lintField, false)?.diagnostics;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The diagnostics a state holds, everybody's: what `forEachDiagnostic` of
+ * `@codemirror/lint` reads, which Home Assistant does not export. Anything
+ * not as expected, and there are none.
+ */
+function heldDiagnostics(state: any, lintField: any): Diagnostic[] {
+  try {
+    const held = lintField && state.field(lintField, false)?.diagnostics;
     if (typeof held?.between !== "function") {
       return [];
     }
@@ -369,7 +412,7 @@ function diagnosticsInEditor(
     const found = new Map<Diagnostic, { from: number; to: number }>();
     held.between(
       0,
-      view.state.doc.length,
+      state.doc.length,
       (from: number, to: number, decoration: any) => {
         for (const diagnostic of decoration.spec?.diagnostics ?? []) {
           const seen = found.get(diagnostic);
@@ -385,9 +428,7 @@ function diagnosticsInEditor(
       ...diagnostic,
       ...range,
     }));
-    return isDiagnosticList(diagnostics)
-      ? diagnostics.filter((diagnostic) => diagnostic.source !== SOURCE)
-      : [];
+    return isDiagnosticList(diagnostics) ? diagnostics : [];
   } catch {
     return [];
   }
