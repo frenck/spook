@@ -8104,6 +8104,27 @@
       "batteries": "Batteries",
       "held_automations": "Held automations"
     },
+    "labels_dashboard": {
+      "title": "Labels",
+      "no_labels": "No labels yet. Make one under [Settings, Areas, labels and zones, Labels](/config/labels), and put it on an entity, a device or an area.",
+      "nothing_labelled": "Nothing carries a label yet. Put one on an entity, a device or an area, and it shows up here.",
+      "editor": {
+        "labels": "Labels",
+        "labels_helper": "Only these labels, in this order. Drag to change the order. None picked: every label, by name.",
+        "hidden_labels": "Hidden labels",
+        "hidden_labels_helper": "Left out while every label shows.",
+        "group_by": "Group by",
+        "group_by_options": {
+          "area": "Area",
+          "floor": "Floor",
+          "type": "Type",
+          "none": "Nothing"
+        },
+        "hide_empty": "Hide labels without entities",
+        "hide_empty_helper": "A label nothing carries yet gets no section.",
+        "include_config_and_diagnostic": "Show configuration and diagnostic entities"
+      }
+    },
     "rule_filter": {
       "only": "Only: {name}",
       "all_rules": "Show all checks",

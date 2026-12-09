@@ -205,16 +205,17 @@ describe("the sections", () => {
 });
 
 describe("registering them", () => {
-  it("lists one dashboard and the sections", () => {
+  it("lists the dashboards and the sections", () => {
     for (const definition of Object.values(strategies)) {
       register(definition);
     }
 
     expect(
-      window.customStrategies?.filter(
-        (entry) => entry.strategyType === "dashboard",
-      ),
-    ).toEqual([expect.objectContaining({ type: "spook", name: "Spook" })]);
+      window.customStrategies
+        ?.filter((entry) => entry.strategyType === "dashboard")
+        .map((entry) => entry.type)
+        .sort(),
+    ).toEqual(["spook", "spook-labels"]);
     expect(
       window.customStrategies
         ?.filter((entry) => entry.strategyType === "section")

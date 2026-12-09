@@ -105,6 +105,14 @@ new one. The Spook dashboard (`strategies/spook.ts`) and its sections
 never regenerate: the cards follow the home by themselves. What they hand out
 is in `strategies/spook/layouts.ts`.
 
+The labels dashboard (`strategies/labels.ts`) is the other kind: made from
+the home, a section of Home Assistant's own `entities` strategy per label.
+Only its class is in the bundle. What it is made of and its editor are
+chunks behind `import()` (`strategies/labels/`), and the editor is plain DOM
+around Home Assistant's `ha-form`: a strategy gets no `getConfigForm`, and a
+chunk that imported Lit would load the bundle again. `hass` carries no
+labels, so it follows the label registry itself.
+
 ### An icon set
 
 One file in `dashboard/src/icons/`, with a default export made by
@@ -254,7 +262,8 @@ dashboards, settings and automations, and a rename breaks them.
   the frontend). The well-known cards do the same, like
   `mushroom-light-card` and `mushroom-template-badge`.
 - **Strategies** are named by their type, what a dashboard writes after
-  `custom:`. The Spook dashboard is `spook`, a section is `spook-` and the
+  `custom:`. The Spook dashboard is `spook`, another dashboard is `spook-`
+  and what it shows, like `spook-labels`. A section is `spook-` and the
   card it holds without `-card`, like `spook-repairs`. Home Assistant makes
   the element's tag from that, `ll-strategy-<dashboard|section>-<type>`,
   like `ll-strategy-section-spook-repairs` (`getStrategyTag`,

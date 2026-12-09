@@ -3644,6 +3644,7 @@
   "vibration-sensor-off": "vibration sensor, still, off",
   "video-input-hdmi-off": "hdmi, video input, hdmi input, source, cec, ingang, eingang, no signal, off, disabled",
   "view-badges": "badges, view badges, dashboard, chips",
+  "view-dashboard-label": "labels dashboard, label, labels, tag, dashboard, overview",
   "view-dashboard-lock": "dashboard, admin only, require admin, lock",
   "view-dashboard-off": "dashboard, hidden, not in sidebar, off",
   "view-dashboard-plus": "dashboard, add dashboard, new, plus",
