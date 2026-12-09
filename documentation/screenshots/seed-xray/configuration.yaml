@@ -9,6 +9,14 @@
 # `xray`.
 default_config:
 
+# The dishwasher dropped off the network last night: it has statistics up to
+# then, imported by the setup, and none today. Recorded, its sensor would get
+# five minutes of statistics every five minutes, and a today of 0 kWh.
+recorder:
+  exclude:
+    entity_globs:
+      - sensor.*dishwasher*energy*
+
 # The devices of the home, handed to the stand-ins.
 screenshots_home:
 
