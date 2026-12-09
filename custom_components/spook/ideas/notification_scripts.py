@@ -1,9 +1,11 @@
-"""Spook - Your homie. The person's own script that sends their notifications.
+"""Spook - Your homie. How a house sends its notifications.
 
 Plenty of houses send every notification through one script of their own:
-it picks the phones, adds a sound, says it on a speaker too. A draft that
-calls notify.mobile_app_* directly goes around all of that. So a script
-whose name says it notifies, and that takes a message, comes first.
+it picks the phones, adds a sound, says it on a speaker too. An automation
+that calls notify.mobile_app_* directly goes around all of that. So a
+script whose name says it notifies, and that takes a message, comes first.
+Without one, the phones of the people of the house, and without those,
+Home Assistant's own notifications in its sidebar.
 
 Kept simple on purpose: the name says notify, notification or melding, in
 whole words, and it has a field called message. Nothing is guessed from
@@ -16,7 +18,9 @@ from dataclasses import dataclass
 import re
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.util import slugify
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -24,9 +28,21 @@ if TYPE_CHECKING:
 _SCRIPT_DOMAIN: Final = "script"
 MESSAGE: Final = "message"
 
-# What a draft hands a notification script. One that requires anything
-# else would run without it.
+# What an automation hands a notification script, as a rule. One that
+# requires anything else would run without it.
 _HANDED: Final = frozenset({MESSAGE, "title"})
+
+# What sends a notification when no phone has the companion app: the
+# notification in Home Assistant's own sidebar, which every house has.
+FALLBACK_NOTIFY: Final = "persistent_notification.create"
+
+_MOBILE_APP_PREFIX: Final = "mobile_app_"
+
+# Where the companion app keeps the name of the phone, which names its
+# notify action. Not imported: that would set up the companion app's
+# integration in a house that has none.
+_MOBILE_APP: Final = "mobile_app"
+_DEVICE_NAME: Final = "device_name"
 
 # What a notification script is called, in whole words. In English, Dutch
 # and German, like the rest of the ideas.
@@ -79,7 +95,7 @@ def _fields(entity: Any) -> dict[str, Any]:
 
 
 def _requires_more(fields: dict[str, Any]) -> bool:
-    """Return whether a script requires a field a draft does not hand it."""
+    """Return whether a script requires more than a message and a title."""
     return any(
         isinstance(field, dict) and field.get("required") is True
         for name, field in fields.items()
@@ -116,3 +132,50 @@ def notification_script(hass: HomeAssistant) -> NotificationScript | None:
         )
 
     return min(found, key=lambda script: script.entity_id, default=None)
+
+
+def notify_actions(hass: HomeAssistant) -> list[str]:
+    """Return the actions that notify a phone, or the one every house has.
+
+    The phones of people first. The companion app runs on a wall tablet or
+    a display at a desk too, and a warning on one of those reaches nobody
+    who is out. A phone that follows a person goes where that person goes.
+    """
+    of_people = notify_actions_of_people(hass)
+    phones = sorted(
+        (
+            f"notify.{service}"
+            for service in hass.services.async_services_for_domain("notify")
+            if service.startswith(_MOBILE_APP_PREFIX)
+        ),
+        key=lambda action: (action not in of_people, action),
+    )
+    return phones or [FALLBACK_NOTIFY]
+
+
+def notify_actions_of_people(hass: HomeAssistant) -> set[str]:
+    """Return the notify actions of the companion apps that follow a person.
+
+    A person follows device trackers. One of the companion app belongs to
+    the entry of that app, whose device name names its notify action.
+    """
+    entity_registry = er.async_get(hass)
+    actions = set()
+    for person in hass.states.async_all("person"):
+        for tracker in person.attributes.get("device_trackers") or ():
+            entry = entity_registry.async_get(tracker)
+            if (
+                entry is None
+                or entry.platform != _MOBILE_APP
+                or entry.config_entry_id is None
+                or (
+                    config_entry := hass.config_entries.async_get_entry(
+                        entry.config_entry_id
+                    )
+                )
+                is None
+                or not (device_name := config_entry.data.get(_DEVICE_NAME))
+            ):
+                continue
+            actions.add(f"notify.{slugify(f'{_MOBILE_APP_PREFIX}{device_name}')}")
+    return actions

@@ -37,6 +37,8 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
+    from ..ideas.tools import IdeaCandidate
+
 FIX: Final = "fix"
 MAINTAIN: Final = "maintain"
 GROW: Final = "grow"
@@ -716,46 +718,63 @@ def _battery_step(devices: dict[str, str], says_low: set[str], level: int) -> St
 # Grow.
 
 
-async def _async_ideas(hass: HomeAssistant, _llm_context: LLMContext) -> list[Step]:
+async def _async_ideas(
+    hass: HomeAssistant, _llm_context: LLMContext
+) -> list[Step] | LeftOut:
     """Return the ideas that fit this house fully, as one step.
 
-    In the order spook__list_ideas shows them without a query: what Spook
-    drafts for this house first, then the most popular.
+    In the order spook__list_ideas shows them without a query: best score
+    first, so one the house seems to have already comes after the fresh
+    ones. Not the ones the person said they do not want, but how many
+    those are is said: also when they are every idea that fits, so grow
+    without ideas is not read as a house nothing fits.
     """
     # pylint: disable-next=import-outside-toplevel
     from ..ideas.tools import async_idea_candidates  # noqa: PLC0415
 
-    fitting = [
-        candidate
-        for candidate in await async_idea_candidates(hass, [])
-        if candidate.fit == "full"
-    ]
-    if not fitting:
-        return []
+    found = await async_idea_candidates(hass, [], fits=("full",))
+    fitting = found.ideas
+    steps = [_ideas_step(fitting)] if fitting else []
 
-    drafted = sum(candidate.idea.drafted for candidate in fitting)
-    return [
-        Step(
-            group=GROW,
-            fact=(
-                f"Ideas that fit this house fully, {drafted} of them drafted by Spook"
-            ),
-            count=len(fitting),
-            unit="ideas",
-            tool="spook__list_ideas",
-            arguments={"fit": "full"},
-            extra={
-                "ideas": [
-                    {
-                        "id": candidate.idea.id,
-                        "title": candidate.idea.title,
-                        "draft": candidate.idea.drafted,
-                    }
-                    for candidate in fitting[:_EXAMPLES]
-                ]
-            },
+    if found.not_wanted:
+        ideas, fit, them = (
+            ("idea", "fits", "it")
+            if found.not_wanted == 1
+            else ("ideas", "fit", "them")
         )
-    ]
+        return LeftOut(
+            steps,
+            f"{found.not_wanted} {ideas} that {fit} this house fully left "
+            f"out: the person said they do not want {them}. spook__list_ideas "
+            "with not_wanted true shows them.",
+        )
+    return steps
+
+
+def _ideas_step(fitting: list[IdeaCandidate]) -> Step:
+    """Return the step for the ideas that fit this house fully."""
+    fact = "Ideas that fit this house fully"
+    if there := sum(bool(candidate.covered) for candidate in fitting):
+        fact += f", {there} of them maybe there already"
+    return Step(
+        group=GROW,
+        fact=fact,
+        count=len(fitting),
+        unit="ideas",
+        tool="spook__list_ideas",
+        arguments={"fit": "full"},
+        extra={
+            "ideas": [
+                {
+                    "id": candidate.idea.id,
+                    "title": candidate.idea.title,
+                    "score": candidate.score.value,
+                }
+                | ({"maybe_there_already": True} if candidate.covered else {})
+                for candidate in fitting[:_EXAMPLES]
+            ]
+        },
+    )
 
 
 async def _async_energy_gaps(
@@ -819,6 +838,18 @@ class PartlyRead:
     reason: str
 
 
+@dataclass(slots=True)
+class LeftOut:
+    """What a source found, and what it left out because the person said no.
+
+    Read in full, so no failure: said next to the steps, so a group with
+    less in it, or nothing, is not read as all there is.
+    """
+
+    steps: list[Step]
+    note: str
+
+
 @dataclass(frozen=True, slots=True)
 class Source:
     """Where steps come from, and the tools they send a model to."""
@@ -828,7 +859,9 @@ class Source:
     #: The tool its steps send a model to. The source is only read while
     #: that tool is on offer: a step must never name a tool a model lacks.
     tool: str
-    read: Callable[[HomeAssistant, LLMContext], Awaitable[list[Step] | PartlyRead]]
+    read: Callable[
+        [HomeAssistant, LLMContext], Awaitable[list[Step] | PartlyRead | LeftOut]
+    ]
 
 
 # In the order steps that rank the same are shown in.
@@ -881,6 +914,7 @@ class NextSteps:
     steps: list[Step]
     could_not_read: list[JsonObjectType]
     skipped: list[JsonObjectType]
+    left_out: list[JsonObjectType] = field(default_factory=list)
 
 
 def _why_not(source: Source, failure: BaseException) -> str:
@@ -964,6 +998,7 @@ async def async_next_steps(
 
     steps: list[Step] = []
     could_not_read: list[JsonObjectType] = []
+    left_out: list[JsonObjectType] = []
     for source, result in zip(sources, results, strict=True):
         if isinstance(result, NotSetUpError):
             skipped.append(
@@ -988,8 +1023,12 @@ async def async_next_steps(
             )
             found = result.steps
 
+        if isinstance(result, LeftOut):
+            left_out.append({"source": source.name, "note": result.note})
+            found = result.steps
+
         steps.extend(step for step in found if step.group in groups)
 
     # Sorted is stable: steps that rank the same keep the order of SOURCES.
     steps.sort(key=lambda step: (GROUPS.index(step.group), step.rank()))
-    return NextSteps(steps, could_not_read, skipped)
+    return NextSteps(steps, could_not_read, skipped, left_out)

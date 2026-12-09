@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "66743d2ad2dcecdb",
-      "source": "f2b22598e56c2395",
+      "hash": "79f96cbed5485dde",
+      "source": "84f37e70e56d620c",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -75,6 +75,7 @@
         "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos",
+        "restart": "reiniciar",
         "scene": "cena",
         "script": "script",
         "sidebar": "barra lateral",

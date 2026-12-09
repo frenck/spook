@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "68d8fa95fcec0c23",
-      "source": "f2b22598e56c2395",
+      "hash": "a664bcdedaa2db82",
+      "source": "84f37e70e56d620c",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -75,6 +75,7 @@
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
+        "restart": "herstarten",
         "scene": "scène",
         "script": "script",
         "sidebar": "zijbalk",

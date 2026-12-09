@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "b398d38ddf4e026d",
-      "source": "f2b22598e56c2395",
+      "hash": "84589fa4c05681a9",
+      "source": "84f37e70e56d620c",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -74,6 +74,7 @@
         "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
+        "restart": "neu starten",
         "scene": "Szene",
         "script": "Skript",
         "sidebar": "Seitenleiste",

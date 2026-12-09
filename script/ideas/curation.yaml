@@ -2,16 +2,34 @@
 # are one and the same, which go, and what gets fixed. Read by
 # script/build_ideas.py, which writes the catalogue from both.
 #
-# merge: an idea ID, and the research titles that are that one idea. An ID
-#   of one of the drafted ideas in custom_components/spook/ideas/ gives
-#   that idea the sources, instead of a second entry in the catalogue.
+# merge: an idea ID, and the research titles that are that one idea.
 #   Research with the same title is one idea without being listed here.
 # fix: an idea ID, and what to say instead of what the research says:
 #   title, what, why, category, caution, needs, or keywords to add.
+#   kind says what it makes, when the research disagrees; rooms adds rooms;
+#   how_to_build, cards and custom replace how the research says to build
+#   it, with custom the repositories it needs from HACS.
 #   drop_spook lists names of Spook the research gave the idea that do
 #   not do what it says. building_blocks go before those of the research.
 #   narrow takes a need by its what, and says what it is about that its
 #   device class cannot prove: that need is unverified.
+#   why_spook says why the names of Spook it uses make it better than Home
+#   Assistant's own. aliases adds other words people use for it, on top of
+#   the titles of the research merged into it. covered_when_watching lists
+#   whole words in what another automation triggers on, or the type of the
+#   event it waits for, that say it does this already by another way, like
+#   the operation state of a washing machine.
+#   A need in needs can say more about which entities of a house count:
+#   named, the whole words a name, device, entity ID or name on the energy
+#   dashboard shows it by (an unverified one named so counts as found);
+#   not_named, the whole words in its name, device, ID, area or floor that
+#   say it is no such thing; of_the_building, that one on an appliance or a
+#   car does not count; diagnostic, that a diagnostic one does, like a
+#   battery level.
+#   A fix names an idea by its ID, or by what its research is known by.
+# moved: an idea ID that is no more, and the idea it is part of now, or ~
+#   when it is gone for good. Somebody may have said they do not want it:
+#   that goes along. script/ideas/ids.yaml holds every ID there ever was.
 # drop: a research title, and why it is no idea for the catalogue.
 # notes: what a note on a need of the research means, by "domain, note".
 #   A need with a note is unverified: Home Assistant cannot tell a sensor
@@ -20,7 +38,7 @@
 #   nothing, or a device_class, alternatives (or) and a what to say.
 
 merge:
-  # Drafted ideas, with the research that says the same.
+  # Ideas Spook once drafted itself, with the research that says the same.
   appliance_done:
     - Washing machine finished
     - Dryer finished
@@ -28,12 +46,18 @@ merge:
     - Washing machine, dryer and dishwasher finished alert
     - Appliance done that ignores pauses
     - Vibration sensor appliance alert
+    - Washer done from a vibration sensor
+    - Vibration sensors for an old washer and dryer
+    - Hear when the washing machine is done
+  calibrate_temperature:
+    - Correct a temperature sensor that reads off
   door_left_open:
     - Door or window left open
     - Door or window left open alert
     - Door or window left open reminder
     - Entrance door left open reminder for kids
     - Shed or garden room door left open
+    - A reminder when a door is left open
   everyone_left:
     - Everything off when the house empties
     - Everything off when the last person leaves
@@ -41,6 +65,9 @@ merge:
   humid_room_fan:
     - Bathroom fan on humidity
     - Bathroom fan on humidity rise
+    - Bathroom fan by humidity rise, not a fixed number
+    - Bathroom fan compares humidity to the rest of the house
+    - Run the fan when a room gets humid
   leak_alert:
     - Water leak alert
     - Water leak alarm
@@ -49,39 +76,55 @@ merge:
   lights_off_when_empty:
     - Lights off when the room is empty
     - Manual light control with automatic off
+    - "Vacancy mode: lights on by hand, off by themselves"
   low_battery_digest:
     - Low battery report
     - Low battery report for every device
     - Weekly battery list in a message
     - Battery overview and replacement plan
     - Battery replacement log
+    - A weekly list of batteries running low
   sensor_fell_silent:
     - Sensor gone silent
     - Sensor went silent
     - Stale sensor watchdog
     - Data collection watchdog
+    - "Energy monitor stopped reporting: alert once, then recovery"
   vacuum_maintenance:
     - Vacuum maintenance reminders
     - Robot vacuum maintenance and dock alerts
+    - A reminder to clean the robot vacuum
+    - "Robot vacuum part worn: reset counter from the notification"
   vacuum_when_away:
     - Robot vacuum cleans when nobody is home
     - Robot vacuum when everyone is out
     - Robot vacuum when nobody is home
     - Vacuum checks the car is gone first
+    - Vacuum once a day when the house empties
+    - Robot vacuum runs during the dog walk
+    - Vacuum checks the camera before it runs
+    - "Everyone left: chat asks whether to start the vacuum"
   window_open_heating:
     - Heating off when a window opens
     - Heating off while a window is open
     - Window open, heating off
     - Window open, valve shut
+    - A reminder when a window is open while the heating is on
+    - Snapshot and restore climate around an open window
+    - Window opened, thermostat to eco and back
+    - Thermostat off when the house is open, except one window
 
   # Appliances.
   laundry_handoff:
     - Laundry handoff reminders
     - Washer reminder when the dryer is done
     - Laundry day pipeline
+    - Washer done but the dryer never started
   laundry_not_emptied:
     - Laundry not emptied reminder
     - Nag until the laundry is emptied
+    - Laundry status machine with a door sensor
+    - Wall switch LED chases blue while wet laundry waits
   printer_3d_done:
     - 3D printer finished
     - 3D printer finished and cooled
@@ -92,21 +135,25 @@ merge:
     - Espresso machine on with the phone alarm
     - Morning coffee switch
     - Kettle on from bed
+    - Coffee machine ends sleep mode
   coffee_counter:
     - Coffee counter
     - Coffee cup counter
   appliance_not_started:
     - Dishwasher not started by bedtime
     - Appliance loaded but not started
+    - Washer ready but nobody pressed start
   fridge_temperature_alarm:
     - Freezer or fridge temperature alarm
     - Freezer temperature monitor
     - Fridge and freezer watch
     - Fridge monitoring pays off
     - Freezer motor running too long
+    - Freezer too warm
   fridge_door_open:
     - Fridge door left open
     - Fridge and freezer door open alarm
+    - Fridge door open flashes a lamp
   vacuum_to_the_bin:
     - Vacuum drives to the bin when full
     - Vacuum to the bin for emptying
@@ -143,6 +190,7 @@ merge:
   outdoor_lights_dim_late:
     - Landscape lights dim late at night
     - Exterior lights dim late, bright on motion
+    - Late night garden lights come back on motion
   night_path_light:
     - Dim night light on motion
     - Dim night-time path lighting
@@ -150,6 +198,7 @@ merge:
     - Under-bed light when getting up at night
     - Corridor night dimming
     - Stair lights dim after 2 AM
+    - Night guide light for passages
   brightness_by_time_of_day:
     - Default brightness by time of day
     - Lights by the time of day profile
@@ -185,6 +234,7 @@ merge:
     - Holiday light colours by date
     - Holiday light displays by date
     - Holiday light presets on schedule
+    - Rotating holiday colours by date
   halloween_show:
     - Halloween flicker lights
     - Halloween show
@@ -199,6 +249,7 @@ merge:
   nightly_all_off:
     - Midnight lights-out sweep
     - Late night everything off
+    - Left-on light dims at ten and is off after midnight
   flash_lights_as_alert:
     - Flash lights as an alert
     - Blinking alert light
@@ -207,6 +258,7 @@ merge:
   status_lamp:
     - Status colour on a lamp
     - Color status lamps
+    - Color coded status lamp
   switch_led_status:
     - Switch LEDs show house status
     - Inovelli switch LED notifications
@@ -218,6 +270,8 @@ merge:
     - Movie and media lights
     - TV room lights follow playback
     - Cinema mode prompt
+    - Lights come up when the movie pauses
+    - Lights come up at the credits
   remote_buttons:
     - Wireless remotes and dimmer buttons
     - Scroll wheel and dial remotes for lights and volume
@@ -232,6 +286,7 @@ merge:
   manual_override:
     - Pause lighting automation after manual changes
     - Manual override pauses the motion light
+    - Manual off pauses the motion light until morning
   party_mode:
     - Party mode
     - Party lights color loop
@@ -239,6 +294,8 @@ merge:
     - Presence simulation while on holiday
     - Presence simulation while away
     - Vacation lights that replay real usage
+    - Vacation lights at slightly random times
+    - Replay last week's lighting while away
   aquarium_lights:
     - Aquarium light and CO2 schedule
     - Aquarium lights and temperature
@@ -247,10 +304,16 @@ merge:
   on_air_light:
     - Video call lighting
     - Office on-air light during calls
+    - On-air light from the work calendar
+    - Red light outside the office during calls
+    - On-air light when the computer camera is in use
+    - Do not disturb on the office door light and clock
+    - "Hallway status light: on a call or listening"
   bathroom_door_occupancy:
     - Bathroom lights stay on while the door is closed
     - Bathroom occupancy light
     - Toilet light by door with occupancy logic
+    - Toilet light by door logic
   linked_devices:
     - Keep two devices in sync
     - Accent lights follow the main lights
@@ -270,6 +333,7 @@ merge:
     - Zone arrival and leaving alerts
     - Family zone notifications
     - Leaving work notification to family
+    - Know when someone arrived at work
   vacation_mode:
     - Vacation mode after a day away
     - Vacation mode switch
@@ -287,6 +351,7 @@ merge:
     - Personal greeting after arrival
     - Spoken greeting on arrival
     - Partner arrival announcement
+    - Personal welcome home message
   preheat_on_the_way_home:
     - Pre-actions on the way home
     - Pre-heat before arrival
@@ -300,14 +365,19 @@ merge:
     - Phone charging means everyone is asleep
     - Phone on the bedside charger means bedtime
     - Sleep tracking arms the night mode
+    - Bedtime when the phones go on the chargers
+    - Bedtime from the phone's sleep confidence
   check_before_leaving:
     - Ask before leaving with things on
     - Window open when leaving
+    - Window left open when you leave the office
+    - You left with your bedroom window open
   garage_opens_on_arrival:
     - Garage door opens on arrival and closes itself
     - Open the garage on arrival
     - Open the garage when the car arrives
     - Motorbike or car Bluetooth opens the garage
+    - Approach on the motorbike opens the garage
   gate_opens_on_arrival:
     - Automatic gate on arrival
     - Gate opens on arrival
@@ -316,9 +386,12 @@ merge:
     - Not-so-binary presence
     - Use existing devices as presence hints
     - Wi-Fi connection as presence
+    - Presence with just arrived and just left
+    - Faster arrival from the door, Wi-Fi and GPS together
   work_from_home:
     - Work from home detection
     - Work from home mode
+    - Work profile on means working from home
   room_occupancy:
     - Room occupancy from several sensors
     - Occupancy state per room
@@ -339,6 +412,7 @@ merge:
     - Arm at bedtime
     - Night arming with a bathroom pass
     - Check windows before arming
+    - Arm the alarm when the last light goes off
   nightly_lockdown:
     - Nightly lockdown
     - Lock everything at night
@@ -347,16 +421,21 @@ merge:
     - Auto-lock after the door closes
     - Auto-lock the front door
     - Door unlocked too long
+    - Front door still unlocked at bedtime
+    - Lamp on when a door stays unlocked after sunset
+    - Front door relocks unless 'leave unlocked' is on
   camera_person_alert:
     - Camera person alerts with snapshot from Frigate
     - Camera person detection with snapshot
     - Camera snapshot to phone on motion
     - Person detected on camera
     - Blue Iris motion alerts with image
+    - Camera notification with actions and a clip
   ai_camera_description:
     - AI described camera alerts
     - AI description of the visitor
     - Motion snapshots to an AI for alerts
+    - Doorbell notification updated with an AI description
   doorbell_notification:
     - Doorbell press sends a snapshot
     - Doorbell press with snapshot and speaker chime
@@ -369,6 +448,7 @@ merge:
   doorbell_pauses_media:
     - Doorbell pauses media and announces
     - Doorbell sound on speakers and paused TV
+    - Pause the TV when the doorbell rings
   doorbell_light_flash:
     - Lights flash when the doorbell rings
     - Exterior door opens, lights flash in the bathroom
@@ -376,15 +456,18 @@ merge:
     - Garage door left open
     - Garage door guard
     - Close the garage at night or when leaving
+    - "Garage left open: close both from the notification"
   package_delivered:
     - Package delivered
     - Package delivered alert
     - Delivery truck detection
+    - Parcel letterbox delivery and mute button
   mail_delivered:
     - Mailbox opened
     - Mail delivered notification
     - Smart mailbox
     - Long-range mailbox sensor
+    - Mail delivery from the camera
   motion_while_away:
     - Motion while away alert
     - Motion while nobody is home
@@ -394,14 +477,22 @@ merge:
     - Smoke and CO response
     - "Smoke or CO detected: siren, notify, shut down HVAC"
     - Smoke alarm integration
+    - Fire alarm unlocks the exits and lights the way
+    - "Carbon monoxide: all fans on"
+    - Smoke alert that sounds like a fire truck
+    - Smoke alarms sound together
+    - "Fire alarm: fans off and room by room heat and motion reports"
+    - Ventilation off when smoke is detected
   gas_leak_alert:
     - Gas leak alert
     - Gas leak detector
+    - Gas leak waiting for you at home
   guest_lock_codes:
     - Door code expires for guests
     - Guest door code for a time window
     - Lock codes for guests on a schedule
     - Temporary guest codes
+    - One time door code that expires in a minute
   who_unlocked_the_door:
     - Who unlocked the door
     - Notify when someone with their own code enters
@@ -422,9 +513,11 @@ merge:
     - Iron in use too long, actionable off
     - Space heater safety shutoff
     - Space heater safety off
+    - Ironing room powers down when empty
   new_device_on_the_network:
     - "Network: new device joined"
     - New device on the network
+    - Tell me about every new device on the network
   failed_sign_in_alert:
     - Failed login alerts
     - Who failed to sign in
@@ -440,6 +533,7 @@ merge:
     - Per-room radiator control
     - Tado-like room heating
     - Heat only occupied rooms
+    - Complete radiator heating per room
   away_heating:
     - Away mode heating setback
     - Eco temperature when away
@@ -460,16 +554,21 @@ merge:
     - Fan on when it gets hot
     - Fan on when it gets warm
     - Ceiling fan by temperature
+    - Fan speed steps up with room temperature
+    - Office fan speed follows the temperature
   air_purifier_on_bad_air:
     - Air purifier follows air quality
     - Air purifier on bad air
     - Air purifier on poor air quality
+    - Air purifier speed from the air quality category
   ventilate_on_high_co2:
     - CO2 high, open a window
     - Ventilate on high CO2
+    - Ventilate a stuffy bedroom at night
   ventilation_on_demand:
     - Mechanical ventilation on humidity and CO2
     - Central ventilation demand control
+    - Mechanical ventilation boost with one boost per humid spell
   cool_with_outside_air:
     - Open the windows when outside is cooler
     - Open windows when it is cooler outside
@@ -495,6 +594,7 @@ merge:
     - Bathroom fan by light time
     - Toilet fan with a delay
     - Bathroom fan with the door
+    - Toilet fan while occupied, off when the humidity is back
   shower_mode:
     - Shower detection from humidity rise
     - Shower mode for the bathroom
@@ -508,14 +608,18 @@ merge:
   heating_season:
     - Heating season switch
     - Seasonal thermostat switch
+    - Heating season from the 24 hour house average
+    - Suggest switching the heating season on or off
   warm_bed:
     - Heated or cooled bed before sleep
     - Warm the bed when the bedroom is cold
     - Electric blanket before bedtime
+    - Electric blanket on when the TV goes off late
   thermostat_external_sensor:
     - External sensor for radiator valves
     - Thermostat follows an external sensor
     - Climate targets from a second sensor
+    - Room sensors report temperature to the radiator valves
   adaptive_comfort_temperature:
     - Adaptive comfort temperature
     - Climate comfort by ASHRAE model
@@ -526,6 +630,7 @@ merge:
   filter_change_reminder:
     - HVAC filter change reminder
     - HVAC filter replacement reminder
+    - "Thermostat reminder reset asks: did you change the filter?"
 
   # Energy.
   run_in_cheap_hours:
@@ -534,18 +639,25 @@ merge:
     - Cheapest hours for appliances
     - Overnight dishwasher start
     - Start the washer at a cheap hour with a cube
+    - Cheapest hours to run the dishwasher
+    - Run the heavy load at the cheapest hour
+    - Tibber 'very cheap' starts the dishwasher
   run_on_solar_surplus:
     - Run appliances on excess solar
     - Run loads on solar surplus
+    - Dryer waits for solar surplus after remote start
   water_heater_on_solar_or_cheap_power:
     - Solar surplus to the water heater
     - Dumb water heater as a solar battery
     - Electric water heater on solar or cheap window
     - Water heater reheat in cheap hours
     - Boiler or water heater timing
+    - Store solar in the hot water tank on sunny days
   ev_charging_on_solar:
     - Charge the car on solar
     - EV charging on solar surplus
+    - Car charging current follows solar excess
+    - EV charger on solar surplus or the hourly net balance
   ev_charging_by_house_load:
     - EV charger load balancing
     - EV charging rate from house load
@@ -553,6 +665,7 @@ merge:
     - Cheap power alert
     - Electricity price spike warning
     - Peak price morning warning
+    - Tomorrow is an expensive tariff day
   expensive_power_turn_down:
     - "Expensive power: turn things down"
     - Peak event manager
@@ -569,6 +682,7 @@ merge:
     - Home battery modes on dynamic prices
     - Home battery price arbitrage
     - Export battery at the end of the day
+    - Home battery reserve from tomorrow's solar forecast
   cost_per_appliance_run:
     - Appliance energy cost per cycle
     - Cost of each appliance run
@@ -588,6 +702,9 @@ merge:
     - Wall tablet charging between 20 and 80 percent
     - Wall tablet battery management
     - Charge the phone safely by temperature
+    - Keep the wall tablet between 20 and 80 percent
+    - Wall tablet battery kept between 20 and 80 percent
+    - Tablet charging between 20 and 80 percent with a failsafe
   energy_report:
     - Energy report
     - Weekly energy report by AI
@@ -595,6 +712,11 @@ merge:
     - Power outage alert
     - UPS on battery alert and safe shutdown
     - UPS status and outage alerts
+    - UPS on battery
+    - UPS on battery countdown
+    - UPS runtime countdown alerts
+    - Running on UPS battery
+    - Power outage detected by a mains powered chime
   load_shedding:
     - Power outage load shedding
     - Shed load when the battery runs the house
@@ -613,6 +735,8 @@ merge:
     - Rain gauge skips the sprinklers
     - Extra watering on hot days
     - Seasonal sprinkler programs
+    - Suspend irrigation when it rains
+    - Water the lawn at sunrise on hot days
   plants_need_water:
     - Plant needs water reminder
     - Plants need water
@@ -636,23 +760,33 @@ merge:
   hot_tub_ready:
     - Hot tub ready by a set time
     - One-button hot tub evening
+    - Hot tub heat-up countdown
   pool_pump:
     - Pool pump and heater schedule
     - Pool pump protection and heat control
     - Pool pump schedule by temperature
     - Pool solar heater pump control
+    - Pool pump runtime by water temperature
+    - Pool pump hours follow the water temperature
+    - Pool pump runtime from pool volume
+    - Pool filtering hours run on sunshine first
+    - Pool solar heater only when it helps
   robot_mower:
     - Robot mower rules
     - Mower stuck alert
   insects_at_dusk:
     - Bug zapper by sunset
     - Insect repellent plug on a schedule
+    - Bug zapper pauses in the rain
 
   # Health.
   medication_reminder:
     - Medication reminder that waits for confirmation
     - Medication reminder until taken
     - Medication reminder with confirmation
+    - Medication announcement that asks again
+    - Medication lamp that flashes until pressed
+    - Medicine drawer not opened today
   move_reminder:
     - Get up and move reminder
     - Inactivity walk prompt
@@ -665,6 +799,9 @@ merge:
     - No activity check-in for elderly relatives
     - Dead man's switch
     - Daily-use drawer not opened
+    - Daily check-in for someone living alone
+    - Dead man's switch for someone living alone
+    - Parent did not get up this morning
   sleep_tracking:
     - Sleep tracking from bed sensor
     - Sleep tracking hooks
@@ -717,6 +854,9 @@ merge:
     - TV curfew for kids
     - Goodnight warning for kids' TVs
     - Turn off the game console at bedtime
+    - Kids' Wi-Fi off at bedtime
+    - Kids' social media blocked in the evening
+    - Teen's gaming time is up
   ok_to_wake_light:
     - Kids' OK to wake light
     - Child sleep trainer light
@@ -736,6 +876,7 @@ merge:
     - Baby night light on motion
     - Nursery fairy lights at bedtime
     - Nursery helpers
+    - Gentle nursery light for night feeds
   baby_care_log:
     - Baby care log
     - Breastfeeding and bottle tracker
@@ -754,12 +895,14 @@ merge:
     - Scheduled automatic updates
     - Auto-update Home Assistant on a schedule
     - Backup then update
+    - Install updates in the evening
   device_offline:
     - Device offline alert
     - Unavailable devices report
     - Unavailable entity alert
     - Zigbee device offline detection
     - ESPHome device dropped off
+    - Zigbee devices not seen for hours
   internet_down:
     - Internet down alert
     - Internet down and back
@@ -769,6 +912,12 @@ merge:
     - Restart a frozen device
     - Auto-reboot a stuck device
     - Sensor watchdog that power-cycles hubs
+    - Restart the router when the internet stays down
+    - Modem reboot that backs off
+    - Power cycle a network device that drops off
+    - Frozen smart speaker gets a power cycle
+    - Power cycle a Wi-Fi bulb that dropped off
+    - Power cycle a cloud bulb that stays offline
   self_healing_integrations:
     - Restart Zigbee when devices drop
     - Reload an integration that froze
@@ -776,6 +925,7 @@ merge:
   certificate_expiry:
     - Certificate expiry
     - Certificate expiry warning
+    - Renew the Let's Encrypt certificate on time
   home_assistant_started:
     - Home Assistant started or shut down
     - Restart and shutdown notifications
@@ -799,6 +949,7 @@ merge:
   database_housekeeping:
     - Database housekeeping
     - Recorder kept small
+    - Purge a noisy sensor's history every night
 
   # Media.
   pause_media_for_a_call:
@@ -806,6 +957,7 @@ merge:
     - Pause media on phone call
     - Pause the TV for a phone call
     - Mute music on incoming call with TTS ring
+    - Pause the TV when a phone rings
   music_follows_you:
     - Music follows arrival or room
     - Music follows you
@@ -845,6 +997,8 @@ merge:
     - Trash reminder on the way out
     - Bins are out confirmation
     - Bin colour on an LED strip
+    - Bin day nag stops once the bin is out
+    - Check the bin actually went out
   actionable_notifications:
     - Act on notifications
     - Actionable phone notifications
@@ -852,6 +1006,7 @@ merge:
     - Nagging alert until resolved
     - Repeat critical alerts until acknowledged
     - Notifications with escalation
+    - Acknowledge an alert from the notification
   notify_who_is_home:
     - Notify only people at home
     - Notify whoever is home, or the right person
@@ -874,9 +1029,11 @@ merge:
     - Rain alert before leaving
     - Rain warning light
     - Rain within the hour alert
+    - Rain in the next 30 minutes
   morning_briefing:
     - Morning briefing
     - Morning briefing on first kitchen visit
+    - AI written morning briefing with a fallback
   calendar_reminders:
     - Appointment reminders
     - Calendar reminders on speakers
@@ -894,9 +1051,11 @@ merge:
   led_matrix_messages:
     - Messages on an LED matrix clock
     - Text app on an LED matrix clock
+    - Show a sensor value on a pixel clock
   price_drop_alerts:
     - Price and stock alerts
     - Fuel price jump alert
+    - Fuel price cycle turned up
   dinner_call:
     - Dinner bell button
     - Dinner call
@@ -908,17 +1067,21 @@ merge:
   wall_display_wakes_on_motion:
     - Wall display wakes on motion
     - Wall tablet wakes on motion
+    - Kitchen status display wakes on the first motion of the day
   good_morning_routine:
     - Good morning routine
     - Phone alarm triggers the morning
     - Wake up to configurable actions at next alarm
     - Alarm clock from the phone
+    - Start the house relative to the phone alarm
   good_night_routine:
     - Good night routine
     - Bedtime button for the whole house
+    - Bedtime tag on the nightstand
   holiday_aware_alarm:
     - Bank holiday alarm skip
     - Extra holidays for workday
+    - Sleep in on public holidays
   seasonal_mode:
     - Disable seasonal automations until spring
     - Seasonal mode by date
@@ -927,16 +1090,21 @@ merge:
   ev_not_plugged_in:
     - EV not plugged in at night
     - E-bike or car charger not plugged in
+    - E-bike not on the charger by evening
   car_charging_done:
     - Car charging started and finished
     - Car finished charging
   charger_done:
     - Battery charger done notification
     - E-bike charging monitor
+    - E-bike charger plug off when the battery is full
+    - E-bike charger off after six hours
   car_preheat:
     - Car preconditioning before departure
     - Car preheat before departure
     - Pre-heat the car on the way home
+    - Pre-heat the car on weekday mornings
+    - Warm the car at the station when you leave work
   traffic_warning:
     - Bad traffic warning
     - Traffic warning before leaving work
@@ -957,6 +1125,7 @@ merge:
   voice_lists:
     - Shopping list by voice
     - Voice lists
+    - Read the shopping or to-do list by voice
   custom_voice_commands:
     - Custom voice commands
     - Voice scenes
@@ -964,21 +1133,28 @@ merge:
   quiet_while_talking:
     - Mute media when the voice assistant listens
     - Silence background noise while talking to the assistant
+    - Mute the soundbar while the voice assistant listens
+    - Fans and vacuum go quiet while you talk to the voice assistant
+    - Pause the TV when you talk to Assist
   chat_with_the_house:
     - Chat with the house over a messenger
     - Telegram bot for the house
+    - Chat bot answers ping with pong
 
   # Water.
   shut_off_water_on_leak:
     - "Leak detected: shut off the water"
     - Shut off the main water valve on a leak
     - Close the water valve when away
+    - Shut off the main water on a leak
   unusual_water_flow:
     - Abnormal water flow detection
     - Unusual water flow
+    - Water flow alert tuned on your own history
   hot_water_recirculation:
     - Hot water circulation pump in short bursts
     - Hot water recirculation on demand
+    - Hot water circulation off while away
   sump_pump:
     - Sump pump monitor
     - Tank and sump level
@@ -986,7 +1162,620 @@ merge:
     - Shower too long
     - Shower time warning
 
+  # Round two of the research.
+  kids_chores_and_rewards_board:
+    - Kids chores and rewards board
+    - Chores and rewards board for the family
+  phone_not_on_the_charger_at_bedtime:
+    - Phone not on the charger at bedtime
+    - Phone not charging at bedtime
+    - Charge the watch reminder at bedtime
+  solar_battery_and_grid_power_flow:
+    - Solar, battery and grid power flow
+    - "Live power flow view: solar, grid, battery, home"
+    - Energy flow with what the house is made of
+  utility_peak_event_pre_heat_then_shed_load:
+    - "Utility peak event: pre-heat, then shed load"
+    - Pre-heat before a utility peak event
+  basement_fan_for_damp_and_radon:
+    - Basement fan for damp and radon
+    - Basement fan at night when radon is high
+  water_heater_boost_only_when_the_house_uses_little_power:
+    - Water heater boost only when the house uses little power
+    - Boost water heater only if the house is quiet
+  phone_switches_to_high_accuracy_gps_near_home:
+    - Phone switches to high accuracy GPS near home
+    - High accuracy location when getting close to home
+  parcels_on_the_way_card:
+    - Parcels on the way card
+    - Parcel tracking card
+  latest_podcast_episode_with_the_morning_alarm:
+    - Latest podcast episode with the morning alarm
+    - Morning news podcast on the kitchen speaker
+  wall_tablet_without_the_sidebar_and_header:
+    - Wall tablet without the sidebar and header
+    - Hide the header and sidebar on a wall panel user
+  time_to_go_shopping_when_the_list_gets_long:
+    - Time to go shopping when the list gets long
+    - Shopping list getting long
+    - Shopping list is long enough for a trip
+  consumables_stock_counter:
+    - Consumables stock counter
+    - Dishwasher tablets countdown
+  low_battery_puts_batteries_on_the_shopping_list:
+    - Low battery puts batteries on the shopping list
+    - Low battery adds batteries to the shopping list
+    - Batteries to replace go on a to-do list
+  z_wave_health:
+    - Z-Wave health
+    - Ping dead Z-Wave nodes
+  lock_jammed_alert:
+    - Lock jammed alert
+    - Jammed lock gets your attention
+  movie_night_scene:
+    - Movie night scene
+    - Cinema scene only on the movie input
+  ask_when_the_next_train_leaves:
+    - Ask when the next train leaves
+    - Ask the speaker when the next bus leaves
+  phone_on_silent_at_bedtime_or_in_meetings:
+    - Phone on silent at bedtime or in meetings
+    - Phone goes to Do Not Disturb at bedtime
+  network_map_card:
+    - Network map card
+    - Network map view
+    - Network health map
+  grow_light_tops_up_dim_days:
+    - Grow light tops up dim days
+    - Grow light tops up a dim shelf
+  siren_stops_after_15_minutes:
+    - Siren stops after 15 minutes
+    - Siren off after five minutes
+  food_delivery_updates_to_the_family:
+    - Food delivery updates to the family
+    - Food delivery updates announced
+  stop_exporting_solar_when_the_feed_in_price_is_negative:
+    - Stop exporting solar when the feed-in price is negative
+    - Solar inverter export off at negative prices
+  garden_lights_when_the_back_door_opens_after_dark:
+    - Garden lights when the back door opens after dark
+    - Garden lights when the back door opens after dusk
+    - Garden lights go bright when the back door opens
+    - Backyard mood lights switch to work light
+  pollen_and_allergy_card:
+    - Pollen and allergy card
+    - Pollen and weather together for allergy days
+  announce_a_message_from_the_dashboard:
+    - Announce a message from the dashboard
+    - Type a message for the house speakers
+  auto_built_room_dashboard_from_areas:
+    - Auto-built room dashboard from areas
+    - Generated dashboard with smart sections
+  conservatory_heater_with_motion:
+    - Conservatory heater with motion
+    - Conservatory heater with a night cut-off
+  aquarium_top_off_from_a_level_sensor:
+    - Aquarium top-off from a level sensor
+    - Aquarium auto top off
+  emergency_incident_near_home:
+    - Emergency incident near home
+    - Bush fire or emergency near home
+  one_volume_for_all_room_speakers:
+    - One volume for all room speakers
+    - TV and speaker volume in sync
+  reset_speaker_volume_when_the_tv_turns_on:
+    - Reset speaker volume when the TV turns on
+    - Reset speaker volume after the music stops
+  announce_my_eta_at_home:
+    - Announce my ETA at home
+    - Ask to tell the family when you leave work
+    - "Partner left work: how long until home"
+  pets_home_alone_mode:
+    - Pets home alone mode
+    - Music for the dog while you are away
+  uv_and_tide_alerts:
+    - UV and tide alerts
+    - When is high tide?
+  bedroom_speaker_still_playing_at_bedtime:
+    - Bedroom speaker still playing at bedtime
+    - Alarm music left playing in an empty bedroom
+  wall_tablet_health_popup:
+    - Wall tablet health popup
+    - Control the wall tablet itself
+  robot_vacuum_map_with_room_selection:
+    - Robot vacuum map with room selection
+    - Robot vacuum page with room buttons
+    - Tap a room on the floorplan to vacuum it
+  shut_down_the_nas_after_the_nightly_backup:
+    - Shut down the NAS after the nightly backup
+    - Power off the backup NAS after the weekly backup
+  school_day_wake_up:
+    - School-day wake up
+    - School-day wake up by week rota
+  new_year_countdown_on_the_speakers:
+    - New Year countdown on the speakers
+    - "New Year at midnight: mute the TV, play the song"
+  lights_view_by_floor_with_group_switches:
+    - Lights view by floor with group switches
+    - Lighting dashboard by floor with photos
+  pool_chemistry_dashboard:
+    - Pool chemistry dashboard
+    - Pool monitoring view
+  keep_the_monthly_peak_under_the_capacity_tariff:
+    - Keep the monthly peak under the capacity tariff
+    - Stay under the monthly peak for the capacity tariff
+  unlock_on_arrival:
+    - Unlock on arrival
+    - Unlock only when your phone reaches the door
+  kitchen_vacuum_after_cooking:
+    - Kitchen vacuum after cooking
+    - Clean the kitchen and dining room after dinner
+  family_wall_calendar_like_a_skylight:
+    - Family wall calendar like a Skylight
+    - Fridge family board like a Skylight calendar
+  alarm_modes_cascade_to_outbuildings:
+    - Alarm modes cascade to outbuildings
+    - Arming the house arms the workshop
+  allergy_and_pollen_nudges:
+    - Allergy and pollen nudges
+    - High grass pollen warning
+  plants_that_need_attention:
+    - Plants that need attention
+    - Plant overview with moisture and light
+    - Plant card that says how the plant is doing
+  security_overview_with_doors_locks_and_alarm:
+    - Security overview with doors, locks and alarm
+    - Window and door security board
+  night_guard_for_the_bedroom_ac:
+    - Night guard for the bedroom AC
+    - Kids' air conditioning setpoint kept between limits
+  your_train_is_delayed:
+    - Your train is delayed
+    - Train home status before leaving work
+  stop_ev_charging_before_the_peak_tariff:
+    - Stop EV charging before the peak tariff
+    - EV charge rate lowered during peak hours
+  today_card_one_day_all_calendars:
+    - "Today card: one day, all calendars"
+    - Today agenda with events and tasks together
+  send_the_mower_home_when_it_rains:
+    - Send the mower home when it rains
+    - Mower docks when rain starts
+  keep_lights_off_after_a_power_cut:
+    - Keep lights off after a power cut
+    - Lights back as they should be after a power cut
+    - Lamp that comes back after a power cut goes off again
+  backups_stopped_changing:
+    - Backups stopped changing
+    - Backups have gone stale
+  printer_light_follows_the_printer_s_power:
+    - Printer light follows the printer's power
+    - 3D printer chamber light follows the print
+  hallway_kiosk_for_a_family_with_kids:
+    - Hallway kiosk for a family with kids
+    - Hallway wall tablet with big touch targets
+  status_card_of_the_whole_house_by_area:
+    - Status card of the whole house by area
+    - Room card grid with live room status
+  room_climate_comparison_card_with_comfort_zones:
+    - Room climate comparison card with comfort zones
+    - Indoor climate with comfort perception
+  guest_wi_fi_qr_and_controls:
+    - Guest Wi-Fi QR and controls
+    - Guest Wi-Fi password on the phone
+  tv_off_when_the_console_turns_off:
+    - TV off when the console turns off
+    - Streaming box idle turns the TV off
+  host_reboot_needed_reminder:
+    - Host reboot needed reminder
+    - Restart at night when Home Assistant asks for it
+  one_sentence_of_everything_that_is_on:
+    - One sentence of everything that is on
+    - House summary in one sentence card
+  bin_day_card_that_lights_up_the_evening_before:
+    - Bin day card that lights up the evening before
+    - Next waste pickup with the right bin pictures
+  person_card_with_zone_battery_and_travel_time:
+    - Person card with zone, battery and travel time
+    - Person card that unfolds tracking detail
+  tablet_sidebar_column_with_clock_and_navigation:
+    - Tablet sidebar column with clock and navigation
+    - Sidebar with views as big buttons and a media button that knows
+  now_playing_card_that_lists_only_active_players:
+    - Now playing card that lists only active players
+    - Media card follows whatever is playing
+    - Now playing card that hides when idle
+  amplifier_wakes_when_music_is_sent_to_the_room:
+    - Amplifier wakes when music is sent to the room
+    - Amplifier follows the streamer
+  shut_down_the_3d_printer_host_after_printing:
+    - Shut down the 3D printer host after printing
+    - 3D printer power off an hour after it finishes
+  electric_water_heater_between_temperature_bounds:
+    - Electric water heater between temperature bounds
+    - Hot water topped up when the tank cools below 30 °C
+  irrigation_zones_and_schedule_view:
+    - Irrigation zones and schedule view
+    - Irrigation by rain and soil moisture
+  clear_notifications_once_handled:
+    - Clear notifications once handled
+    - Dismiss a notification once, gone on every phone
+  battery_levels_at_a_glance:
+    - Battery levels at a glance
+    - Battery health view of every device
+  3d_floorplan_with_light_colours_synced:
+    - 3D floorplan with light colours synced
+    - 3D floorplan where every lamp glows at its real brightness
+  phone_dashboard_that_follows_you_around_the_house:
+    - Phone dashboard that follows you around the house
+    - Context aware home view that reorders itself
+  backup_failed_alert:
+    - Backup failed alert
+    - Warn when the nightly backup did not finish
+  ask_which_robot_vacuum_should_clean_today:
+    - Ask which robot vacuum should clean today
+    - Ask each morning which rooms the vacuum should do
+  civil_and_air_raid_alerts:
+    - Civil and air raid alerts
+    - Rocket alert per city
+  family_calendar_on_a_battery_e_ink_frame:
+    - Family calendar on a battery e-ink frame
+    - Kindle or e-ink status board by the door
+  slow_colour_cycle_on_accent_lights:
+    - Slow colour cycle on accent lights
+    - Accent light changes colour every half hour
+
+  # Round two of the research.
+  fountain_or_pond_pump_by_weather:
+    - Fountain or pond pump by weather
+    - Fountain stays off in winter
+  dishwasher_clean_or_dirty:
+    - Dishwasher clean or dirty
+    - Kitchen cabinet strip shows whether the dishes are clean
+    - Dishwasher status on the kitchen LED strip
+  motion_direction_color_lamp:
+    - Motion direction color lamp
+    - Outside motion shown as a compass color
+  exercise_the_water_valves:
+    - Exercise the water valves
+    - Exercise radiator valves in summer
+
+  # Round two of the research.
+  raspberry_pi_touch_display_kiosk_on_the_wall:
+    - Raspberry Pi touch display kiosk on the wall
+    - Raspberry Pi Zero touchscreen panel
+  reload_an_integration_when_its_entity_freezes:
+    - Reload an integration when its entity freezes
+    - Reload an integration whose sensor went unknown
+  home_assistant_health_view_for_the_admin:
+    - Home Assistant health view for the admin
+    - Home Assistant host health card
+  disaster_watch_view:
+    - Disaster watch view
+    - Disasters and emergency alerts near home
+  heating_override_that_sticks:
+    - Heating override that sticks
+    - "Someone turned the heating way up: keep it or reset?"
+
+  # Round two of the research.
+  leaving_home_routine:
+    - Leaving home routine
+    - Leave-home tag by the door
+
+  # Round two of the research.
+  room_pop_ups_on_the_phone_dashboard:
+    - Room pop-ups on the phone dashboard
+    - Per-room pop-up instead of a page per room
+
 fix:
+  # Ideas Spook once drafted itself: what it knew about the house, as advice.
+  appliance_done:
+    title: Hear when the washing machine is done
+    what: >-
+      A notification once a washing machine, dryer or dishwasher has
+      finished: its power use was up for a while, then dropped and stayed
+      low. A machine that reports its own program state says so directly.
+    why: >-
+      Wet laundry does not sit and smell, and the next load goes in while
+      somebody still remembers it.
+    why_spook: >-
+      Spook's "triggers in order" trigger only fires on low power after
+      high power, so a machine that sits idle never reports itself done.
+    how_to_build: >-
+      Use Spook's triggers in order trigger: the power above a running level
+      for a few minutes, then below a low level for a few minutes, and send
+      the notification then. Pick both levels from the plug's history graph,
+      so a pause inside a program does not count as done. Without a plug, a
+      vibration sensor works the same way. A machine that reports its own
+      operation or program state says it is done directly: trigger on that
+      instead.
+    building_blocks:
+      - spook.sequence trigger, low power after high power
+    needs:
+      - what: a power sensor on a washing machine, dryer or dishwasher
+        domain: sensor
+        device_class: [power]
+        unverified: true
+        named:
+          - washing machine
+          - washer
+          - dryer
+          - tumble
+          - dishwasher
+          - wasmachine
+          - droger
+          - vaatwasser
+          - waschmaschine
+          - trockner
+          - spülmaschine
+    covered_when_watching:
+      - operation state
+      - program finished
+      - programme finished
+      - program progress
+      - remaining program time
+      - machine state
+      - washer state
+      - dryer state
+      - dishwasher state
+      - run state
+      - cycle state
+      - cycle finished
+      - washdata
+      - wash data
+  calibrate_temperature:
+    why_spook: >-
+      Spook's calibration helper corrects a sensor without a template, and
+      keeps its device class and unit.
+    needs:
+      - what: two temperature sensors in one room
+        domain: sensor
+        device_class: [temperature]
+  door_left_open:
+    title: A reminder when a door is left open
+    what: >-
+      A notification when a door or garage door has been open for ten
+      minutes, and again while it stays open.
+    why_spook: >-
+      Spook's state trigger has a blip tolerance: a door sensor that drops
+      off the network for a moment does not start the ten minutes over.
+    building_blocks:
+      - spook.state_changed trigger with a blip tolerance
+    needs:
+      - what: a door or garage door sensor
+        domain: binary_sensor
+        device_class: [door, garage_door]
+        of_the_building: true
+        # A door class on what only says something about a door or a
+        # window, like whether airing at night is possible, is no door.
+        not_named: [possible, mogelijk, möglich, advice, advies]
+  everyone_left:
+    title: Lights off when everybody has left
+    what: >-
+      Turns every light off once all people of the house have been away for
+      five minutes, wherever they are: at work counts as away too. Somebody
+      Home Assistant has lost track of is not away.
+    why_spook: >-
+      Spook's state trigger fires once all of them are away, which Home
+      Assistant's own state trigger cannot wait for.
+    building_blocks:
+      - spook.state_changed trigger on every person
+    needs:
+      - what: a person of the house
+        domain: person
+      - what: a light
+        domain: light
+  humid_room_fan:
+    title: Run the fan when a room gets humid
+    what: >-
+      Turns the fan of a room on when the humidity there rises fast, like a
+      bathroom after a shower, and off again by itself.
+    why_spook: >-
+      Spook's "turn on for" action turns the fan back off by itself, also
+      after a restart of Home Assistant, so no second automation is needed.
+    needs:
+      - what: a humidity sensor
+        domain: sensor
+        device_class: [humidity]
+      - what: a fan
+        domain: fan
+  leak_alert:
+    title: An alert the moment a leak sensor gets wet
+    what: >-
+      A notification as soon as any leak sensor in the house detects water,
+      naming the ones that do, and again after a restart while one still
+      does. Cleared once every one is dry.
+    why_spook: >-
+      Spook's state trigger picks the sensors by their device class, so a
+      leak sensor added later is watched too, without editing the
+      automation.
+    building_blocks:
+      - spook.state_changed trigger by device class
+    needs:
+      - what: a moisture or leak sensor
+        domain: binary_sensor
+        device_class: [moisture]
+        # A moisture sensor outside tells rain, not a leak.
+        not_named:
+          - rain
+          - outdoor
+          - outdoors
+          - outside
+          - garden
+          - yard
+          - backyard
+          - patio
+          - terrace
+          - balcony
+          - roof
+          - gutter
+          - weather
+          - regen
+          - buiten
+          - tuin
+          - dak
+          - balkon
+  lights_off_when_empty:
+    title: Turn the lights off when a room is empty
+    what: >-
+      Turns the lights of a room off once every motion, occupancy or
+      presence sensor in it has seen nobody for ten minutes.
+    why_spook: >-
+      Spook's state trigger waits for all sensors of the room to be clear,
+      where Home Assistant's own fires for each sensor on its own. It picks
+      them by area and device class, so a sensor added later counts too.
+    needs:
+      - what: a sensor of motion or presence
+        domain: binary_sensor
+        device_class: [motion, occupancy, presence]
+      - what: a light
+        domain: light
+    keywords: [lights left on, leave the lights on, kids, every room]
+  low_battery_digest:
+    title: A weekly list of batteries running low
+    what: >-
+      Once a week, one notification with every battery below 20 percent,
+      and none at all when they are fine.
+    why_spook: >-
+      Spook's cron trigger runs it on Sunday evening, a schedule Home
+      Assistant's own time trigger cannot say.
+    needs:
+      - what: a battery level sensor
+        domain: sensor
+        device_class: [battery]
+        diagnostic: true
+    keywords: [dead battery, battery ran out, sensor died]
+  sensor_fell_silent:
+    title: Hear when a sensor stops reporting
+    what: >-
+      A notification when a sensor has not reported anything for hours
+      while it still says it is available, which is how a battery sensor
+      dies quietly.
+    why_spook: >-
+      Spook's "entity fell silent" trigger catches a sensor that keeps its
+      last value and never goes unavailable, which no trigger of Home
+      Assistant sees.
+    needs:
+      - what: a temperature or humidity sensor
+        domain: sensor
+        device_class: [humidity, temperature]
+  vacuum_maintenance:
+    title: A reminder to clean the robot vacuum
+    kind: helper
+    what: >-
+      A reminder to clean the brushes and the filter of the robot vacuum.
+      A vacuum that counts the hours its filter and brushes have left gets
+      a repair raised when one is due; any other a recurring task every 30
+      days, with a button to press when done.
+    why_spook: >-
+      Spook's recurring task helper keeps track of when it is due, with no
+      automation or date helper to keep up. For a vacuum that counts its
+      own wear, Spook's repairs.create puts the part that is due in Home
+      Assistant's repairs until it is done, and repairs.remove takes it
+      away once the counter is reset.
+    how_to_build: >-
+      When the vacuum has its own counters, like filter or brush time left
+      or a maintenance needed sensor, an automation on those raises a repair
+      with repairs.create while one is used up, and removes it with
+      repairs.remove once the counter is reset. A fixed interval nags while
+      a part is fine, and is quiet while it is worn. Without them, make a
+      recurring task helper of 30 days that starts again once it is marked
+      done.
+    building_blocks:
+      - spook_recurring_task helper
+      - repairs.create
+      - repairs.remove
+    needs:
+      - what: a robot vacuum
+        domain: vacuum
+        # A self-cleaning litter box can show up as a vacuum.
+        not_named: [litter, kattenbak, katzenklo]
+  vacuum_when_away:
+    title: Vacuum when everybody has left
+    why_spook: >-
+      Spook's cooldown condition keeps it to one run a day, however often
+      the house empties.
+    needs:
+      - what: a robot vacuum
+        domain: vacuum
+        # A self-cleaning litter box can show up as a vacuum.
+        not_named: [litter, kattenbak, katzenklo]
+      - what: a person of the house
+        domain: person
+  window_open_heating:
+    why_spook: >-
+      Spook's "while a condition holds" trigger keeps reminding for as long
+      as the window is open and the heating is on, without a loop in the
+      actions.
+    building_blocks:
+      - spook.while trigger, window open and heating on
+    needs:
+      - what: a window sensor
+        domain: binary_sensor
+        device_class: [window]
+        # The window of a car is no window of the house.
+        of_the_building: true
+      - what: a thermostat
+        domain: climate
+  ask_for_confirmation_before_running_an_action:
+    caution: >-
+      The confirm button runs the action from wherever the phone is. Offer
+      it only to people who may open the door anyway, and only for actions
+      that are safe to run unseen.
+  badge_in_at_the_gate:
+    caution: >-
+      One tag opens the gate, unlocks the door and disarms the alarm: a
+      lost or copied tag is a key to the house. Switch a lost tag off at
+      once, and know that cheap NFC tags are easy to copy.
+  dog_door_locks_itself_after_a_power_cut_and_when_you_are_out:
+    caution: >-
+      It also unlocks the pet door when you arrive. A phone that wrongly
+      says you are home opens it, for your pets and for whatever else
+      wants in.
+  driveway_gate_open_at_sunset:
+    caution: >-
+      Close a gate from Home Assistant only when it has its own working
+      obstruction safety: nobody watches it close, in the dark.
+  floating_quick_action_menu:
+    caution: >-
+      One tap opens the gate or unlocks, a stray tap too. Ask for a
+      confirmation on every action that opens or unlocks.
+  garage_closes_on_a_windy_arrival:
+    caution: >-
+      Close a garage door from Home Assistant only with an opener that has
+      its own working obstruction sensor: nobody watches the door come
+      down.
+  gate_opens_for_known_number_plates:
+    caution: >-
+      A number plate is easy to copy, and a model can misread one: a
+      matching plate gets in. Keep it to the gate, never the front door,
+      and keep a log of every opening.
+  leaving_with_the_ev_opens_the_garage_for_the_cable:
+    caution: >-
+      The garage and the gate open as the car leaves. Check they close
+      again, and that a wrong departure does not leave the house open.
+  let_the_cleaner_arm_the_alarm_from_a_link:
+    caution: >-
+      Whoever has the link can disarm the alarm. Use a long random webhook
+      ID, keep it local where you can, and change it when the person stops
+      coming.
+  secret_button_sequence_unlocks_something:
+    caution: >-
+      A few plain buttons make a weak code: anybody who watches it once
+      can repeat it. Never let it unlock a door to the house.
+  watch_tiles_for_the_most_used_controls:
+    caution: >-
+      A tile opens the garage with one tap, also by accident. Ask for a
+      confirmation on the tiles that open or unlock.
+  which_garage_bay_arrival_prompt_on_the_lock_screen:
+    caution: >-
+      The notification opens a garage door from the lock screen: anybody
+      holding the locked phone can. Make the action ask for the phone to
+      be unlocked first.
+  motion_light:
+    keywords: [dark hallway]
+  device_offline:
+    keywords: [smart plug, dropped off the network, wifi]
   preheat_on_the_way_home:
     narrow:
       "sensor (distance)": to home
@@ -1001,12 +1790,10 @@ fix:
     keywords: [dishwasher, washing machine, dryer]
   # How people say it when it went wrong, not how a title says it.
   fridge_temperature_alarm:
-    drop_spook: [spook.stale, spook_time_in_state]
+    drop_spook: [spook_time_in_state]
     keywords: [freezer broke, food thawed, melted]
   doorbell_notification:
     keywords: [hear the doorbell anywhere, doorbell in the garden]
-  lights_off_when_empty:
-    keywords: [lights left on, leave the lights on]
   outdoor_lights_at_dusk:
     keywords: [carport, porch, driveway]
   light_left_on_too_long:
@@ -1105,6 +1892,8 @@ fix:
 
   # Needs where the research means one or the other, not both.
   garage_door_left_open:
+    keywords: [garagentor, forgot the garage]
+    aliases: [Forgot to close the garage]
     drop_spook: [spook.position_reached]
     caution: >-
       Close a garage door from Home Assistant only with an opener that has
@@ -1364,6 +2153,11 @@ fix:
   new_device_on_the_network:
     title: New device on the network
     drop_spook: [spook.device_added, spook.device_discovered]
+    how_to_build: >-
+      Trigger on a new device tracker entity of the router integration, or
+      on the entity registry updated event with the action create, for the
+      device_tracker domain. Send a notification with its name, and a link
+      to the entities page.
   calendar_reminders:
     drop_spook: [calendar.delete_event, calendar.update_event]
   arrival_notifications:
@@ -1523,6 +2317,7 @@ fix:
       "sensor (power)": of the washer or dryer
       "binary_sensor (vibration)": on the washer or dryer
   laundry_not_emptied:
+    keywords: [wet clothes, forgot the laundry, washer]
     narrow:
       "sensor (power)": of the washer
       "binary_sensor (door)": the washer door
@@ -1630,6 +2425,10 @@ fix:
     drop_spook: [spook.all_of]
   bedtime_detection:
     drop_spook: [spook.all_of]
+    how_to_build: >-
+      triggers: a phone starts charging. conditions: after 22:30, and the
+      phone of every person at home is charging, as a template condition.
+      actions: the bedtime script.
   high_power_alert:
     drop_spook: [spook.wait_for_condition]
   filter_change_reminder:
@@ -1762,9 +2561,6 @@ fix:
   switch_tariff_for_the_energy_meter:
     narrow:
       "select": the tariff of a utility meter
-  thermostat_external_sensor:
-    narrow:
-      "number": the temperature offset of the valve
   traffic_warning:
     narrow:
       "sensor (duration)": the travel time
@@ -1777,6 +2573,279 @@ fix:
   wall_display_wakes_on_motion:
     narrow:
       "light": the tablet screen
+
+  # Round two of the research.
+  price_light:
+    narrow:
+      "sensor (monetary)": the electricity price
+  cost_per_device_with_dynamic_prices:
+    narrow:
+      "sensor (monetary)": the electricity price
+  commute_travel_time_card:
+    narrow:
+      "sensor (duration)": the travel time
+  morning_view_that_shows_only_what_matters_before_leaving:
+    narrow:
+      "sensor (duration)": the travel time
+  irrigation_valve_open_too_long_safeguard:
+    narrow:
+      "valve": an irrigation zone
+  irrigation_zones_and_schedule_view:
+    narrow:
+      "valve": an irrigation zone
+  sprinklers_only_when_the_gate_is_closed:
+    narrow:
+      "valve": an irrigation zone
+  mosquito_trap_runs_at_dusk_and_dawn:
+    narrow:
+      "valve": the CO2 valve of the trap
+  room_by_room_heating:
+    what: >-
+      One automation per room that combines its schedule, who is home, its
+      window sensors and a boost for its smart radiator valves.
+  civil_and_air_raid_alerts:
+    how_to_build: >-
+      One automation, with a state trigger per alert sensor of the areas
+      you care about and the city as its trigger ID. It sends a critical
+      notification to every phone that names the city, with the city as
+      its tag, so a new alert of the same city replaces the old one. At
+      night it turns the hallway lights on as well.
+  alarm_keypad_for_a_wall_tablet:
+    caution: >-
+      Anybody at the tablet can disarm the alarm. Ask for a code, and keep
+      the tablet out of reach from a window.
+    how_to_build: >-
+      Stock: the alarm panel card with its keypad. Alarmo adds zones, entry
+      and exit delays, codes per person and its own card. An automation
+      keeps a physical Zigbee keypad in step with the alarm, so both show
+      the same state.
+  desk_fan_off_after_a_set_number_of_hours:
+    how_to_build: >-
+      A state trigger on the fan switch being on for the number of hours of
+      the number helper, and a second on the computer being off for 15
+      minutes: turn the fan off. Or switch the fan on with Spook's
+      switch.turn_on_for for that many hours, and it turns itself off.
+  hold_the_gate_automation_while_the_mower_is_paused:
+    how_to_build: >-
+      Trigger on the mower changing to paused, and on it changing to mowing
+      or docked. Paused turns the gate automation off, the others turn it
+      back on.
+  clear_notifications_once_handled:
+    how_to_build: >-
+      An event trigger on mobile_app_notification_cleared, with a tag that
+      does not start with ACK_. Send clear_notification with that tag to the
+      notify action of every phone of the family. mode: queued.
+  status_lamp:
+    how_to_build: >-
+      A template sensor returns the most important status that is active,
+      and an automation sets the colour of the lamp from it whenever it
+      changes, and turns the lamp off when nothing is.
+  help_buttons_at_floor_level:
+    caution: >-
+      Not an emergency alarm: it only reaches the family while Home
+      Assistant, the network and their phones work. For somebody at real
+      risk, a certified personal alarm comes first.
+    how_to_build: >-
+      Label all help buttons 'help button' and trigger on any of them being
+      pressed. Send a critical notification to the family, a text message
+      through a notify action for SMS, and say out loud in the room that
+      the family has been told. The notification has an "I am coming"
+      button: only when somebody presses it, say that help is on the way.
+  pool_equipment_schematic:
+    how_to_build: >-
+      Picture elements over a drawing of the equipment, with state icons
+      and buttons that run actions; the data from AqualinkD, Pentair or
+      ESPHome sensors.
+
+  # A dashboard the research filed under no topic, while it has one.
+  a_week_of_weather_as_a_colour_grid:
+    category: climate
+  battery_levels_at_a_glance:
+    category: maintenance
+  bin_day_card_that_lights_up_the_evening_before:
+    category: routines
+  blinds_page_with_sun_modes:
+    category: climate
+  disaster_watch_view:
+    category: security
+  energy_share_per_room_and_device:
+    category: energy
+  every_thermostat_zone_with_a_range_bar:
+    category: climate
+  hive_style_heating_view:
+    category: climate
+  homelab_rack_view:
+    category: maintenance
+  house_infrastructure_view:
+    category: maintenance
+  hours_each_light_was_on_last_week:
+    category: lighting
+  light_level_per_room_next_to_the_lights:
+    category: lighting
+  location_history_timeline_per_person:
+    category: presence
+  maintenance_page_for_consumables:
+    category: maintenance
+  network_map_card:
+    category: maintenance
+  now_playing_card_that_lists_only_active_players:
+    category: media
+  parcels_on_the_way_card:
+    category: security
+  peak_and_off_peak_energy_by_day_month_quarter_and_year:
+    category: energy
+  person_card_on_a_live_map_background:
+    category: presence
+  person_card_with_zone_battery_and_travel_time:
+    category: presence
+  personal_weather_station_dashboard:
+    category: climate
+  weather_history_and_forecast_in_one_chart:
+    category: climate
+  weather_view_like_a_weather_app:
+    category: climate
+  weather_warnings_card_that_only_shows_when_there_is_one:
+    category: climate
+  rain_in_the_next_two_hours_graph:
+    category: climate
+  plants_that_need_attention:
+    category: garden
+  pool_chemistry_dashboard:
+    category: garden
+  solar_battery_and_grid_power_flow:
+    category: energy
+  thermostat_card_your_partner_can_read:
+    category: climate
+  doorbell_camera_appears_in_the_header_on_motion:
+    category: security
+  a_child_s_room_view:
+    category: kids_pets
+
+  # What software cannot promise: a relay stuck closed, an account that
+  # reaches more than its dashboard shows, a sensor that misses.
+  aquarium_dosing_pump_safety:
+    title: >-
+      Aquarium dosing pump with a time limit
+    what: >-
+      Runs a dosing pump for the time that delivers the dose you asked for,
+      with a limit on how long it may run.
+    why: >-
+      An automation bug should not overdose the tank.
+    caution: >-
+      A relay that sticks closed keeps the pump running whatever Home
+      Assistant says: only a pump with its own dose limit, or a hardware
+      timer in front of it, stops that.
+  guest_kiosk_with_only_the_basics:
+    why: >-
+      Guests need a few controls, not the whole house in front of them.
+    caution: >-
+      A dashboard decides what a guest sees, not what a guest can do: any
+      account reaches every entity. Give guests a kiosk tablet, never a
+      login. That tablet is still logged in: a guest who gets out of the
+      kiosk reaches the rest. For guests you do not trust, a kiosk browser
+      that locks the tablet to this one page comes first.
+  aquarium_top_off_level_sensor:
+    caution: >-
+      The time limit is software: a relay that sticks closed keeps pumping.
+      A second float switch wired in line with the pump stops it without
+      Home Assistant.
+  coffee_ready_in_the_morning:
+    caution: >-
+      Only a coffee maker or kettle that switches itself off when it is done
+      or runs dry: nobody stands next to it.
+  kettle_on_when_partner_arrives:
+    caution: >-
+      Only a kettle that switches itself off when it boils and when it runs
+      dry: nobody stands next to it.
+  high_fire_risk_no_barbecue_today:
+    caution: >-
+      It switches a plug off, nothing more: a fire lit by hand is not
+      stopped, and an official fire ban comes first.
+  fire_warning_fast_temperature:
+    caution: >-
+      Never instead of a smoke detector: a temperature rise comes late,
+      after the smoke.
+  christmas_tree_plug:
+    why: >-
+      Festive without the nightly crawl behind the tree, and never on all
+      night.
+  escalating_alerts_long_night:
+    caution: >-
+      Not an emergency alarm: it only reaches the family while Home
+      Assistant, the network and their phones work. For somebody at real
+      risk, a certified personal alarm comes first.
+  possible_fall_no_motion_anywhere:
+    caution: >-
+      Not an emergency alarm: a fall where a sensor still sees movement, or
+      an alert nobody hears, goes unnoticed. For somebody at real risk, a
+      certified fall detector or personal alarm comes first.
+  night_wandering_guide_back_bed:
+    caution: >-
+      A help at night, not a guard: a bed sensor can miss somebody getting
+      up. For somebody who may wander into danger, the advice of their care
+      team comes first.
+  night_door_alarm_vulnerable:
+    caution: >-
+      An extra ear, not a guard: a door sensor with a flat battery, or a
+      phone out of reach, says nothing.
+  mower_stops_when_someone_walks:
+    caution: >-
+      A camera or motion sensor misses a crawling child or a hedgehog: the
+      mower's own blade stop comes first, and nobody plays on the lawn while
+      it mows.
+  cameras_private_when_home:
+    caution: >-
+      Privacy mode is what the camera says it is: one that still uploads to
+      its maker's cloud is not private, and a tracker glitch switches it off
+      while you are away. A lens cover, or a plug that cuts its power, is
+      private for certain.
+  pin_locked_card_for_kids:
+    caution: >-
+      A PIN on a card only hides the button: the account behind the tablet
+      can still do it another way. Only a code the alarm or the device
+      checks itself keeps kids out.
+  fingerprint_reader_remote_starts:
+    caution: >-
+      A cheap fingerprint reader is easier to fool than a car key, and it
+      unlocks the car. Never remote start a car in a closed garage: the
+      exhaust fills it, and the house behind it.
+  garage_door_lock_during_vacation:
+    caution: >-
+      A disabled opener stays shut for everybody, also in an emergency: keep
+      a way to open it by hand.
+  leaving_home_routine:
+    caution: >-
+      A tag works for anybody with a phone: the outside tag disarms the
+      alarm for whoever holds one to it. Disarm on a second signal too, like
+      the phone on the home Wi-Fi.
+  who_unlocked_the_door:
+    caution: >-
+      A code that unlocks the door also disarms the alarm this way: a shared
+      or overlooked code is a key to both. Disarm only for the code slots of
+      people who may disarm anyway.
+  alarm_modes_cascade_outbuildings:
+    caution: >-
+      Disarming the house disarms the workshop too: whoever can disarm one
+      can disarm both.
+  turn_off_momentary_switch:
+    caution: >-
+      The button opens the gate with one tap, a stray tap too. Ask for a
+      confirmation, and only for a gate with its own obstruction safety.
+  renter_friendly_garage_opener:
+    caution: >-
+      Close a garage door from Home Assistant only with an opener that has
+      its own working obstruction sensor: nobody watches the door come down.
+  doorbell_pop_up_two_way_talk:
+    caution: >-
+      The open-door button opens it for anybody at the tablet, a stray tap
+      too. Ask for a confirmation, and keep the tablets out of reach from a
+      window.
+  area_dimmer_card_whole_room:
+    what: >-
+      One slider per room that dims every light that is on in the room to
+      the same level, and leaves the ones that are off alone.
+
+moved: {}
 
 drop:
   Everything light: a pattern for any automation, not an idea
@@ -1806,6 +2875,10 @@ drop:
   Learn-based energy saving: too vague to start from
   Personal folder access alert: about a computer, not the home
   Gardener attendance log: tracks a person who works there, by face
+  Gardener attendance and pay: tracks a person who works there
+  Reload automations when a blueprint file changes: about blueprints, which are a source, never the product
+  Blueprint update check: about blueprints, which are a source, never the product
+  E-paper display with the day's essentials: a display to build, not something to make in Home Assistant
 
 notes:
   # Notes that narrow nothing: any of these will do.

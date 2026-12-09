@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "43ee87e5cc703d11",
-      "source": "f2b22598e56c2395",
+      "hash": "eb987547933ecd5f",
+      "source": "84f37e70e56d620c",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -78,6 +78,7 @@
         "label": "étiquette",
         "repair": "correction",
         "repairs dashboard": "page des corrections",
+        "restart": "redémarrer",
         "scene": "scène",
         "script": "script",
         "sidebar": "barre latérale",
