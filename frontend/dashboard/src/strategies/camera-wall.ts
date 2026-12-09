@@ -24,9 +24,9 @@ const load = () => import("./camera-wall/wall");
 
 /**
  * What the wall is made from that only states say, as one string: the
- * cameras, since one without a unique ID is in no registry, and what each
- * binary sensor detects. At a start, a camera can be there before the
- * sensors of its device are.
+ * cameras and their names, since one without a unique ID is in no registry
+ * and a name can come from YAML, and what each binary sensor detects. At a
+ * start, a camera can be there before the sensors of its device are.
  */
 const fingerprints = new WeakMap<HomeAssistant["states"], string>();
 
@@ -39,7 +39,7 @@ const statesFingerprint = (hass: HomeAssistant): string => {
   const parts: string[] = [];
   for (const [entityId, state] of Object.entries(hass.states)) {
     if (entityId.startsWith("camera.")) {
-      parts.push(entityId);
+      parts.push(`${entityId}=${state.attributes.friendly_name ?? ""}`);
     } else if (entityId.startsWith("binary_sensor.")) {
       parts.push(`${entityId}=${state.attributes.device_class ?? ""}`);
     }

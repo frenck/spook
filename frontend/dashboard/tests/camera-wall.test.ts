@@ -578,6 +578,19 @@ describe("the strategy", () => {
     expect(strategy.shouldRegenerate(config(), starting, hass)).toBe(true);
   });
 
+  it("is made again when a camera gets another name", () => {
+    const hass = makeHass();
+    const renamed = {
+      ...hass,
+      states: {
+        ...hass.states,
+        "camera.garden": state("camera.garden", { friendly_name: "Backyard" }),
+      },
+    };
+
+    expect(strategy.shouldRegenerate(config(), hass, renamed)).toBe(true);
+  });
+
   it("is not made again when a state changes, or another entity comes", () => {
     const hass = makeHass();
     const motion = {
