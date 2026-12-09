@@ -57,6 +57,7 @@ const AROUND_PUNCTUATION = /(?<!\\) ?([{};,]) ?/g;
 const AFTER_COLON = /(?<!\\): /g;
 const LAST_SEMICOLON = /(?<!\\);}/g;
 // A `${` that is no escaped `\${`: an even number of backslashes before it.
+const WORD_CHARACTER = /[\w-]/;
 // An odd number of backslashes at the end.
 const ESCAPING_END = /(?:^|[^\\])\\(?:\\\\)*$/;
 const OPEN_INTERPOLATION = /(?:^|[^\\])(?:\\\\)*\$\{/;
@@ -69,9 +70,13 @@ const LINE_BREAK = /(?<!\\)[^\S\n]*\n\s*/g;
 export function minifyCss(text: string, first = true, last = true): string {
   const strings: string[] = [];
   let minified = text
-    .replace(CSS_COMMENT_OR_STRING, (found) => {
+    .replace(CSS_COMMENT_OR_STRING, (found, at: number, whole: string) => {
+      // A comment between two words keeps them two: `@media/**/screen`.
       if (found.startsWith("/*")) {
-        return "";
+        return WORD_CHARACTER.test(whole[at - 1] ?? "") &&
+          WORD_CHARACTER.test(whole[at + found.length] ?? "")
+          ? " "
+          : "";
       }
       strings.push(found);
       return `\uE000${strings.length - 1}\uE000`;
@@ -109,6 +114,13 @@ export function minifyCss(text: string, first = true, last = true): string {
  * than text changed.
  */
 export function cssCrossesExpressions(pieces: string[]): boolean {
+  // The pieces are the raw source: `\\` there is one backslash to CSS. A
+  // backslash means reading CSS through JavaScript's escapes, and that is
+  // not worth the bytes. Spook's CSS has none.
+  if (pieces.some((piece) => piece.includes("\\"))) {
+    return true;
+  }
+
   const joined = pieces.join("\uE001");
   let crosses = false;
   const rest = joined.replace(CSS_COMMENT_OR_STRING, (found) => {
@@ -159,6 +171,104 @@ function litTags(body: Body): Set<Tag> {
   return tags;
 }
 
+/** What of a node of the syntax tree is read for the names it declares. */
+interface SyntaxNode {
+  type?: string;
+  name?: string;
+  id?: SyntaxNode | null;
+  params?: SyntaxNode[];
+  param?: SyntaxNode | null;
+  properties?: SyntaxNode[];
+  argument?: SyntaxNode;
+  value?: SyntaxNode;
+  elements?: (SyntaxNode | null)[];
+  left?: SyntaxNode;
+  parameter?: SyntaxNode;
+}
+
+/**
+ * Every name the file declares itself, anywhere: a variable, a parameter, a
+ * function, a class. One of them called like a tag of `lit`, and that tag
+ * is not Lit's everywhere in the file: it is left alone in all of it.
+ */
+function declaredNames(node: unknown, names: Set<string>): void {
+  if (!node || typeof node !== "object") {
+    return;
+  }
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      declaredNames(child, names);
+    }
+    return;
+  }
+
+  const current = node as SyntaxNode;
+  switch (current.type) {
+    case "ImportDeclaration":
+      return;
+    case "VariableDeclarator":
+      patternNames(current.id, names);
+      break;
+    case "FunctionDeclaration":
+    case "FunctionExpression":
+    case "ArrowFunctionExpression":
+      patternNames(current.id, names);
+      for (const parameter of current.params ?? []) {
+        patternNames(parameter, names);
+      }
+      break;
+    case "ClassDeclaration":
+    case "ClassExpression":
+      patternNames(current.id, names);
+      break;
+    case "CatchClause":
+      patternNames(current.param, names);
+      break;
+  }
+
+  for (const [key, value] of Object.entries(current)) {
+    if (key !== "type" && value && typeof value === "object") {
+      declaredNames(value, names);
+    }
+  }
+}
+
+/** The names a pattern binds, like `{ a, b: [c] }` or `d = 1`. */
+function patternNames(
+  pattern: SyntaxNode | null | undefined,
+  names: Set<string>,
+): void {
+  switch (pattern?.type) {
+    case "Identifier":
+      if (pattern.name) {
+        names.add(pattern.name);
+      }
+      break;
+    case "ObjectPattern":
+      for (const property of pattern.properties ?? []) {
+        patternNames(
+          property.type === "RestElement" ? property.argument : property.value,
+          names,
+        );
+      }
+      break;
+    case "ArrayPattern":
+      for (const element of pattern.elements ?? []) {
+        patternNames(element, names);
+      }
+      break;
+    case "AssignmentPattern":
+      patternNames(pattern.left, names);
+      break;
+    case "RestElement":
+      patternNames(pattern.argument, names);
+      break;
+    case "TSParameterProperty":
+      patternNames(pattern.parameter, names);
+      break;
+  }
+}
+
 /** Every template with one of those tags, nested ones too. */
 function findTemplates(node: unknown, tags: Set<Tag>, found: Found[]): void {
   if (!node || typeof node !== "object") {
@@ -194,6 +304,13 @@ export function minifyTemplates(
 
   const { body } = parseAst(code, { lang: "ts" }, filename);
   const tags = litTags(body);
+  const declared = new Set<string>();
+  declaredNames(body, declared);
+  for (const tag of tags) {
+    if (declared.has(tag)) {
+      tags.delete(tag);
+    }
+  }
   if (!tags.size) {
     return undefined;
   }

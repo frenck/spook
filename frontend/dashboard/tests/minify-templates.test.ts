@@ -69,6 +69,12 @@ describe("minifyCss", () => {
     expect(minifyCss(".a\\\\ /* */", true, false)).toBe(".a\\\\ ");
   });
 
+  it("keeps two words two where a comment stood between them", () => {
+    expect(minifyCss("@media/**/screen { .a/* x */.b { top: 0 } }")).toBe(
+      "@media screen{.a.b{top:0}}",
+    );
+  });
+
   it("keeps the space of a descendant combinator", () => {
     expect(minifyCss(".a   .b { top: 0 }")).toBe(".a .b{top:0}");
   });
@@ -151,6 +157,41 @@ describe("minifyTemplates", () => {
         'import { css } from "lit";',
         "const styles = css`:host{display:block}`;",
       ].join("\r\n"),
+    );
+  });
+
+  it("leaves a css template with a backslash alone", () => {
+    const code = [
+      'import { css } from "lit";',
+      "const styles = css`",
+      '  .a::before { content: "a\\\\"; }',
+      "`;",
+    ].join("\n");
+
+    expect(minifyTemplates(code, "element.ts")).toBeUndefined();
+  });
+
+  it("leaves a tag alone in a file that declares its own of that name", () => {
+    const code = [
+      'import { css, html } from "lit";',
+      "const styles = css`",
+      "  :host { top: 0; }",
+      "`;",
+      "function view(html = String.raw): string {",
+      "  return html`a",
+      "  b`;",
+      "}",
+    ].join("\n");
+
+    expect(minifyTemplates(code, "element.ts")).toBe(
+      [
+        'import { css, html } from "lit";',
+        "const styles = css`:host{top:0}`;",
+        "function view(html = String.raw): string {",
+        "  return html`a",
+        "  b`;",
+        "}",
+      ].join("\n"),
     );
   });
 
