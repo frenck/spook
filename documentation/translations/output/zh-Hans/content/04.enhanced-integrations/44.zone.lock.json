@@ -89,8 +89,8 @@
     },
     {
       "id": "update-a-zone",
-      "hash": "551832e1897fbc1e",
-      "source": "1916f92892629fd4",
+      "hash": "438d9afe681393d3",
+      "source": "745bc50f98baac46",
       "glossary": {
         "Add action": "添加动作",
         "Zone: Update a zone 👻": "Zone: 更新地点 👻",
@@ -131,7 +131,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-09"
     },
     {
       "id": "delete-a-zone",

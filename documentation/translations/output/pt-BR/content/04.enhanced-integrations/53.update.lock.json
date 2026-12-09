@@ -17,19 +17,20 @@
     },
     {
       "id": "intro",
-      "hash": "d85c27e5660b490a",
-      "source": "f3f8b743319fc313",
+      "hash": "70aed9667e9eda51",
+      "source": "2c59b69be00d5202",
       "glossary": {
         "action": "ação",
         "area": "área",
         "automation": "automação",
         "device": "dispositivo",
+        "diagnostics": "diagnósticos",
         "entity": "entidade",
         "integration": "integração",
         "label": "etiqueta"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "actions",
@@ -44,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "97bec4bf84633cd7",
-      "source": "8f3076d662793739",
+      "hash": "51749760d54f5fd3",
+      "source": "c20c3d16811c5403",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -66,16 +67,17 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
+        "state": "estado",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "get-release-notes",
-      "hash": "0d222e884376ed19",
-      "source": "9aa88e58c34e205f",
+      "hash": "9ce561e7a919145a",
+      "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -91,11 +93,12 @@
         "entity ID": "ID da entidade",
         "label": "etiqueta",
         "script": "script",
+        "state": "estado",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

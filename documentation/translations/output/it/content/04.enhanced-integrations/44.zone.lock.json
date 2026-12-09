@@ -89,8 +89,8 @@
     },
     {
       "id": "update-a-zone",
-      "hash": "cbc8a20a10b6c84e",
-      "source": "1916f92892629fd4",
+      "hash": "7eadf53683b2b3f1",
+      "source": "745bc50f98baac46",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Zone: Update a zone 👻": "Zone: Aggiorna una zona 👻",
@@ -128,10 +128,11 @@
         "string": "stringa",
         "float": "decimale",
         "boolean": "booleano",
+        "number": "numero",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-09"
     },
     {
       "id": "delete-a-zone",

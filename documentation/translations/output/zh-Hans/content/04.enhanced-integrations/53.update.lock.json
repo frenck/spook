@@ -17,19 +17,20 @@
     },
     {
       "id": "intro",
-      "hash": "3d95d657e0c2c3d5",
-      "source": "f3f8b743319fc313",
+      "hash": "e7b95443aa131e97",
+      "source": "2c59b69be00d5202",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
         "device": "设备",
+        "diagnostics": "诊断信息",
         "entity": "实体",
         "integration": "集成",
         "label": "标签"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "actions",
@@ -44,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "59262ed87a0693dd",
-      "source": "8f3076d662793739",
+      "hash": "d3d1d9afc179c77d",
+      "source": "c20c3d16811c5403",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -66,6 +67,7 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
+        "state": "状态",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
@@ -86,12 +88,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "get-release-notes",
-      "hash": "e36ac790a3bfe76e",
-      "source": "9aa88e58c34e205f",
+      "hash": "b6d26043891027c6",
+      "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -107,6 +109,7 @@
         "entity ID": "实体标识符",
         "label": "标签",
         "script": "脚本",
+        "state": "状态",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "example actions in YAML": "YAML 动作示例",
@@ -122,7 +125,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

@@ -17,19 +17,20 @@
     },
     {
       "id": "intro",
-      "hash": "68c933003150a9e5",
-      "source": "f3f8b743319fc313",
+      "hash": "14d262d4e6128744",
+      "source": "2c59b69be00d5202",
       "glossary": {
         "action": "acción",
         "area": "área",
         "automation": "automatización",
         "device": "dispositivo",
+        "diagnostics": "diagnósticos",
         "entity": "entidad",
         "integration": "integración",
         "label": "etiqueta"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "actions",
@@ -44,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "1da9d16307a7b599",
-      "source": "8f3076d662793739",
+      "hash": "9b08772bd66fd10d",
+      "source": "c20c3d16811c5403",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -66,6 +67,7 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
+        "state": "estado",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
@@ -84,12 +86,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "get-release-notes",
-      "hash": "20dbb7126725a153",
-      "source": "9aa88e58c34e205f",
+      "hash": "ae00e29aa140067e",
+      "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -105,6 +107,7 @@
         "entity ID": "ID de entidad",
         "label": "etiqueta",
         "script": "script",
+        "state": "estado",
         "technical details": "detalles técnicos",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
@@ -119,7 +122,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

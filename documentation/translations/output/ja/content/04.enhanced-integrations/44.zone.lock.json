@@ -93,8 +93,8 @@
     },
     {
       "id": "update-a-zone",
-      "hash": "0f010fb795fbb26d",
-      "source": "1916f92892629fd4",
+      "hash": "2e6c734711748104",
+      "source": "745bc50f98baac46",
       "glossary": {
         "Add action": "アクションを追加",
         "Zone: Update a zone 👻": "Zone: ゾーンを更新 👻",
@@ -136,7 +136,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-09"
     },
     {
       "id": "delete-a-zone",
