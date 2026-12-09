@@ -35,7 +35,7 @@ sections:
     title: Look through the walls.
     description: X-ray draws your home the way Home Assistant knows it. Floors, rooms, and a square for every device. Which room is full, which device has no room, what is not reachable or running low. It reads your setup and changes nothing.
     screenshot: panel-xray
-    alt: X-ray. A house with a first floor and a ground floor, a square for every device in each room, and the garden outside. Next to it, the counts of the home and what is worth a look, like a device that is not reachable and two low batteries.
+    alt: X-ray. A house with a first floor and a ground floor, a square for every device in each room, and the garden under the house. Next to it, the counts of the home and what is worth a look, like a device that is not reachable and two low batteries.
     features:
       - title: Who uses it
         description: Open a device, and see every automation, script, scene and dashboard that uses it.
