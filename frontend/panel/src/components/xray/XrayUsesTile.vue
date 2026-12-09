@@ -79,9 +79,10 @@ const label = computed(() =>
       :devices="area.devices"
       :reading="reading"
     />
+    <!-- One line of 15, as the layout counts it: 12 pixels, like all text at rest. -->
     <span
       v-else
-      class="mt-2 text-[11px] text-(--xray-dimmed)"
+      class="mt-2 text-xs leading-[15px] text-(--xray-dimmed)"
       aria-hidden="true"
     >
       {{ t("xray.area.no_devices") }}

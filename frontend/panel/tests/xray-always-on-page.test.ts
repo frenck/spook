@@ -13,7 +13,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALWAYS_ON_EVERY } from "../src/composables/xray-energy";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
-import { expectCompactLegend } from "./xray-frame-checks";
+import {
+  expectCompactLegend,
+  expectKeysFromTheFrame,
+  expectPanEndsOverTheFrame,
+  expectReadableWholeHome,
+} from "./xray-frame-checks";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -232,6 +237,18 @@ describe("the legend of the whole home", () => {
     );
     expectCompactLegend(legend);
     expect(legend.findAll("[data-xray-legend-text]")).toHaveLength(1);
+  });
+});
+
+describe("the picture of the whole home", () => {
+  it("opens readable, with the legend and the zoom under the house, and no crumb", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, HOME);
+    await flushPromises();
+
+    expectReadableWholeHome(wrapper, "[data-xray-always-on-frame]");
+    await expectKeysFromTheFrame(wrapper, "[data-xray-always-on-frame]");
+    await expectPanEndsOverTheFrame(wrapper, "[data-xray-always-on-frame]");
   });
 });
 
