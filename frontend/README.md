@@ -79,8 +79,9 @@ export default defineCardFeature({
 - Element classes stay in that bundle: Home Assistant creates an element by
   its tag, and a tag defined late can show as a configuration error. Behind
   an `import()` goes what Home Assistant asks for through an async call (an
-  icon set, a strategy's `generate`), and any asset, data or dependency over
-  2 KB gzipped that the first render does not need. That puts it in a chunk
+  icon set, a strategy's `generate`, an editor form from `getConfigForm`),
+  and any asset, data or dependency over 2 KB gzipped that the first render
+  does not need. That puts it in a chunk
   of its own, which loads when the element needs it, like the ghost in
   `elements/common/`.
 - A chunk like that imports nothing the bundle has. If it does, Rolldown
@@ -117,7 +118,10 @@ not in the developer docs.
 
 - Nothing of a set loads with the bundle but its definition. The paths come
   from chunks behind `import()`, loaded the first time an icon of that chunk
-  shows. The list for the icon picker loads when the picker opens.
+  shows. The list for the icon picker loads when the picker opens. A big
+  set hands over where its chunks start behind an `import()` too, like
+  `spook:` does: that table grows with every icon drawn, and loads with the
+  first one shown.
 - A chunk holds the names from its `from` up to where the next one starts,
   compared the way JavaScript compares strings. A few icons are one chunk
   from `""`; a set of thousands is cut in several, and nothing else changes.

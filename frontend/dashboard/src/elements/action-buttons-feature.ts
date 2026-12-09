@@ -13,12 +13,8 @@
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
-import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
-import {
-  loadTranslations,
-  localize,
-  translationKey,
-} from "@spook/shared/localize";
+import type { HomeAssistant } from "@spook/shared/hass";
+import { loadTranslations, translationKey } from "@spook/shared/localize";
 import { defineCardFeature, type CardFeatureContext } from "../registration";
 import { activeColour } from "./action-buttons/state";
 
@@ -66,11 +62,6 @@ export interface ActionButtonsFeatureConfig {
   buttons?: ActionButton[];
 }
 
-/** One field of the editor form, as much of it as Spook reads. */
-interface FormField {
-  name: string;
-}
-
 /**
  * The `hass` the last of these buttons was drawn with.
  *
@@ -114,49 +105,16 @@ class SpookActionButtonsFeature extends LitElement {
   /** The editor, a form Home Assistant draws itself. */
   public static async getConfigForm() {
     const hass = latestHass;
-    if (hass) {
-      await loadTranslations(hass).catch(() => {
-        // Without them, the fields go by their names.
-      });
-    }
+    const [{ actionButtonsForm }] = await Promise.all([
+      import("./action-buttons/form"),
+      hass
+        ? loadTranslations(hass).catch(() => {
+            // Without them, the fields go by their names.
+          })
+        : undefined,
+    ]);
 
-    const key = (name: string, part: "name" | "description") =>
-      `action_buttons_feature.editor.${name}.${part}`;
-    const text = (name: string, part: "name" | "description") =>
-      hass ? localize(hass, key(name, part)) || undefined : undefined;
-    const field = (name: string, selector: Record<string, unknown>) => ({
-      selector,
-      label: text(name, "name"),
-      description: text(name, "description"),
-    });
-
-    return {
-      schema: [
-        {
-          name: "buttons",
-          selector: {
-            object: {
-              multiple: true,
-              label_field: "label",
-              description_field: "icon",
-              fields: {
-                label: field("label", { text: {} }),
-                icon: field("icon", { icon: {} }),
-                entity: field("entity", { entity: {} }),
-                tap_action: field("tap_action", {
-                  ui_action: { default_action: "none" },
-                }),
-                confirmation: field("confirmation", { boolean: {} }),
-              },
-            },
-          },
-        },
-      ],
-      computeLabel: (schema: FormField, localizeFunc: LocalizeFunc) =>
-        localizeFunc(translationKey(key(schema.name, "name"))),
-      computeHelper: (schema: FormField, localizeFunc: LocalizeFunc) =>
-        localizeFunc(translationKey(key(schema.name, "description"))),
-    };
+    return actionButtonsForm(translationKey, hass?.localize);
   }
 
   public setConfig(config: ActionButtonsFeatureConfig): void {

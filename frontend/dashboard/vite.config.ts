@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 // With its extension, the way Node and Vite's native config loader want a
 // relative import: `allowImportingTsExtensions` in tsconfig.base.json.
 import { compress } from "../scripts/compress.ts";
+import { minifyLitTemplates } from "../scripts/minify-templates.ts";
 import { spookIcons } from "../scripts/spook-icons.ts";
 
 // Into the integration, which serves it. Not in git: a release builds it.
@@ -11,7 +12,7 @@ const outDir = fileURLToPath(
 );
 
 export default defineConfig({
-  plugins: [spookIcons(), compress()],
+  plugins: [minifyLitTemplates(), spookIcons(), compress()],
   build: {
     outDir,
     emptyOutDir: true,
