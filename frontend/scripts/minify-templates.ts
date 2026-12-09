@@ -84,6 +84,23 @@ export function minifyCss(text: string, first = true, last = true): string {
   return minified.replace(PUT_ASIDE, (_, index) => strings[Number(index)]);
 }
 
+/**
+ * Whether a string or a comment of a `css` template runs across a `${}`,
+ * like `content: "${label}; b"`. Each piece is minified on its own, and
+ * would not know it is inside one. Such a template is left as it is. So is
+ * one with a quote or a comment that never closes: better a few bytes more
+ * than text changed.
+ */
+export function cssCrossesExpressions(pieces: string[]): boolean {
+  const joined = pieces.join("\uE001");
+  let crosses = false;
+  const rest = joined.replace(CSS_COMMENT_OR_STRING, (found) => {
+    crosses ||= found.includes("\uE001");
+    return "";
+  });
+  return crosses || /["']|\/\*/.test(rest);
+}
+
 /** One piece of an `html` or `svg` template, smaller. */
 export function minifyMarkup(text: string): string {
   return text.replace(LINE_BREAK, " ");
@@ -168,6 +185,11 @@ export function minifyTemplates(
   findTemplates(body, tags, found);
 
   const pieces = found
+    .filter(
+      ({ tag, quasis }) =>
+        tag !== "css" ||
+        !cssCrossesExpressions(quasis.map((quasi) => quasi.value.raw)),
+    )
     .flatMap(({ tag, quasis }) =>
       quasis.map((quasi, index) => ({
         start: quasi.start + 1,

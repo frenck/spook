@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cssCrossesExpressions,
   minifyCss,
   minifyMarkup,
   minifyTemplates,
@@ -32,6 +33,15 @@ describe("minifyCss", () => {
     ).toBe(
       ".a::before{content:\"a; b, c: d\"}.b::after{content:'/*keep*/  {x}'}",
     );
+  });
+
+  it("knows a string or a comment that runs across an expression", () => {
+    expect(cssCrossesExpressions(['.a { content: "', '; b"; }'])).toBe(true);
+    expect(cssCrossesExpressions([".a { /* ", " */ }"])).toBe(true);
+    expect(cssCrossesExpressions(['.a { content: "x', ""])).toBe(true);
+    expect(
+      cssCrossesExpressions(['.a { content: "x; y"; color: ', "; }"]),
+    ).toBe(false);
   });
 
   it("keeps the space of a descendant combinator", () => {
@@ -86,6 +96,19 @@ describe("minifyTemplates", () => {
         "const view = (name: string): unknown => html` <p> ${html` <b>${name}</b> `} </p> `;",
       ].join("\n"),
     );
+  });
+
+  it("leaves a css template alone where a string runs across an expression", () => {
+    const code = [
+      'import { css, unsafeCSS } from "lit";',
+      "const styles = css`",
+      "  .a::before {",
+      '    content: "${unsafeCSS("a")}; b";',
+      "  }",
+      "`;",
+    ].join("\n");
+
+    expect(minifyTemplates(code, "element.ts")).toBeUndefined();
   });
 
   it("leaves a template alone that is not Lit's", () => {
