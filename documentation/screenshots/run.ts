@@ -62,7 +62,16 @@ function hasShots(home: Home, language: string): boolean {
     encoding: "utf-8",
     env: { ...process.env, ...home.env, SCREENSHOTS_LANGUAGE: language },
   });
-  return /^Total: [1-9]/m.test(listed.stdout);
+  // Playwright exits with an error on no matching shots too, so the Total
+  // line tells them apart: without one, the listing itself broke.
+  const total = /^Total: (\d+)/m.exec(listed.stdout ?? "");
+  if (!total) {
+    throw new Error(
+      `Could not list the shots of ${home.name} in ${language}:\n${listed.stderr || listed.error}`,
+    );
+  }
+
+  return Number(total[1]) > 0;
 }
 
 const runs = languages.flatMap((language) =>
