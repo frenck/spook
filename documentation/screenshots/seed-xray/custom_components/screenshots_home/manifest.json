@@ -1,0 +1,8 @@
+{
+  "domain": "screenshots_home",
+  "name": "The X-ray home for the screenshots",
+  "codeowners": [],
+  "documentation": "https://spook.boo",
+  "iot_class": "calculated",
+  "version": "1.0.0"
+}

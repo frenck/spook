@@ -6,12 +6,15 @@
  * next to the names of the home in seed/names/<language>.yml. One at a
  * time: they all use the same container and port.
  *
+ * The X-ray shots come from a home of their own, in English only, in a
+ * container and on a port of its own (xray-home.ts).
+ *
  *   npm run screenshots                     # English
  *   LANGUAGES=en,nl,de npm run screenshots  # one after the other
  *   KEEP=1 npm run screenshots              # leave the last one running
  *
  * Anything after `--` goes to Playwright, like `-- -g repair` for only
- * the repair shots.
+ * the repair shots. A home without a shot that matches is not started.
  */
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -24,42 +27,79 @@ const languages = (process.env.LANGUAGES ?? "en")
   .map((language) => language.trim())
   .filter(Boolean);
 
+interface Home {
+  name: string;
+  config: string;
+  languages?: string[];
+  env?: Record<string, string>;
+}
+
+const homes: Home[] = [
+  { name: "home", config: "playwright.config.ts" },
+  {
+    name: "X-ray",
+    config: "playwright.xray.config.ts",
+    languages: ["en"],
+    env: {
+      HA_CONTAINER: process.env.HA_XRAY_CONTAINER ?? "spook-screenshots-xray",
+      HA_PORT: process.env.HA_XRAY_PORT ?? "18124",
+    },
+  },
+];
+
+const playwright = (home: Home, ...args: string[]) => [
+  "playwright",
+  "test",
+  "--config",
+  join(here, home.config),
+  ...args,
+  ...process.argv.slice(2),
+];
+
+/** Whether any shot of a home matches what was asked, without starting it. */
+function hasShots(home: Home, language: string): boolean {
+  const listed = spawnSync("npx", playwright(home, "--list"), {
+    encoding: "utf-8",
+    env: { ...process.env, ...home.env, SCREENSHOTS_LANGUAGE: language },
+  });
+  return /^Total: [1-9]/m.test(listed.stdout);
+}
+
+const runs = languages.flatMap((language) =>
+  homes
+    .filter((home) => !home.languages || home.languages.includes(language))
+    .filter((home) => hasShots(home, language))
+    .map((home) => ({ home, language })),
+);
+
 const failed: string[] = [];
 
-for (const [index, language] of languages.entries()) {
-  const last = index === languages.length - 1;
+for (const [index, { home, language }] of runs.entries()) {
+  const last = index === runs.length - 1;
   const started = Date.now();
-  console.log(`\n👻 ${language}: ${index + 1} of ${languages.length}\n`);
+  const what = `${language}, ${home.name}`;
+  console.log(`\n👻 ${what}: ${index + 1} of ${runs.length}\n`);
 
-  const run = spawnSync(
-    "npx",
-    [
-      "playwright",
-      "test",
-      "--config",
-      join(here, "playwright.config.ts"),
-      ...process.argv.slice(2),
-    ],
-    {
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        SCREENSHOTS_LANGUAGE: language,
-        // Only the last one stays, the next language replaces the others.
-        KEEP: last ? (process.env.KEEP ?? "") : "",
-      },
+  const run = spawnSync("npx", playwright(home), {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      ...home.env,
+      SCREENSHOTS_LANGUAGE: language,
+      // Only the last one stays, the next one replaces the others.
+      KEEP: last ? (process.env.KEEP ?? "") : "",
     },
-  );
+  });
 
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);
-  console.log(`\n👻 ${language}: done in ${minutes} minutes\n`);
+  console.log(`\n👻 ${what}: done in ${minutes} minutes\n`);
   // One shot that fails in one language is no reason to skip the others.
   if (run.status !== 0) {
-    failed.push(language);
+    failed.push(what);
   }
 }
 
 if (failed.length) {
-  console.error(`👻 Shots failed in: ${failed.join(", ")}`);
+  console.error(`👻 Shots failed in: ${failed.join("; ")}`);
   process.exit(1);
 }

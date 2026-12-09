@@ -350,3 +350,24 @@ search:
   person: device tracker
   zone: zone
   repairs: repair
+
+# The X-ray home, in seed-xray: a home of its own, only shot in English.
+xray:
+  home: Spook's home
+  floor:
+    first_floor: First floor
+    ground_floor: Ground floor
+    basement: Basement
+  area:
+    # The three Home Assistant creates itself when it is onboarded, by the
+    # exact names it gives them, like above.
+    living_room: Living Room
+    kitchen: Kitchen
+    bedroom: Bedroom
+    hallway: Hallway
+    meter_cupboard: Meter cupboard
+    landing: Landing
+    office: Office
+    bathroom: Bathroom
+    basement: Basement
+    garden: Garden

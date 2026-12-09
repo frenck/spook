@@ -15,7 +15,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, extname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { areaIds, entityIds, names } from "./names";
@@ -46,8 +46,11 @@ const STATE_FILE = join(here, ".state", "home-assistant.json");
 
 const SEED = join(here, "seed");
 const NAMES = join(SEED, "names");
-// The seed with the names of one language filled in, never committed.
-const FILLED_SEED = join(here, ".state", "seed");
+
+/** The seed with the names of one language filled in, never committed. */
+function filled(seed: string): string {
+  return join(here, ".state", basename(seed));
+}
 
 // The seed files Home Assistant can reload while it runs, so the entities in
 // them can get the names of the language after their IDs are set.
@@ -86,16 +89,20 @@ function docker(...args: string[]): string {
  * Fill the names of a language into a copy of the seed. The names files
  * themselves stay out: Home Assistant has no use for them.
  */
-function fillSeed(language: string, options: { asIds: boolean }): void {
+function fillSeed(
+  language: string,
+  options: { asIds: boolean },
+  seed = SEED,
+): void {
   const { fill } = names(language);
-  rmSync(FILLED_SEED, { recursive: true, force: true });
-  cpSync(SEED, FILLED_SEED, {
+  rmSync(filled(seed), { recursive: true, force: true });
+  cpSync(seed, filled(seed), {
     recursive: true,
     filter: (source) => !source.startsWith(NAMES),
   });
 
-  for (const file of readdirSync(FILLED_SEED, { recursive: true })) {
-    const path = join(FILLED_SEED, String(file));
+  for (const file of readdirSync(filled(seed), { recursive: true })) {
+    const path = join(filled(seed), String(file));
     // Images stay as they are: read as text, they come out broken. A list of
     // what to skip, not of what to fill: the files in `.storage` have no
     // extension at all.
@@ -112,7 +119,7 @@ function fillSeed(language: string, options: { asIds: boolean }): void {
  * integration in the language it has when that integration sets up, and
  * never again after.
  */
-export function startContainer(language: string): void {
+export function startContainer(language: string, seed = SEED): void {
   docker("rm", "--force", CONTAINER);
   docker("pull", "--quiet", IMAGE);
   docker(
@@ -135,8 +142,8 @@ export function startContainer(language: string): void {
   // to delete afterwards. Its config, with the language in it, is part of
   // the seed. The entities in the YAML start out named after their IDs, see
   // nameEverything().
-  fillSeed(language, { asIds: true });
-  docker("cp", `${FILLED_SEED}/.`, `${CONTAINER}:/config/`);
+  fillSeed(language, { asIds: true }, seed);
+  docker("cp", `${filled(seed)}/.`, `${CONTAINER}:/config/`);
   // Into the folder the seed may already have made, next to the small
   // integrations of its own.
   docker(
@@ -188,7 +195,7 @@ export function homeAssistantVersion(): string {
   );
 }
 
-async function waitFor<T>(
+export async function waitFor<T>(
   what: string,
   check: () => Promise<T | undefined>,
   timeout = 180_000,
@@ -208,7 +215,11 @@ async function waitFor<T>(
   throw new Error(`Gave up waiting for ${what}`);
 }
 
-async function post(path: string, body: unknown, token?: string): Promise<any> {
+export async function post(
+  path: string,
+  body: unknown,
+  token?: string,
+): Promise<any> {
   const response = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: {
@@ -275,7 +286,7 @@ export async function connect(accessToken: string) {
  * Walk through onboarding in a language, and hand back tokens for the owner.
  * Home Assistant creates its first rooms in that language here.
  */
-async function onboard(language: string): Promise<Tokens> {
+export async function onboard(language: string): Promise<Tokens> {
   const clientId = `${BASE_URL}/`;
 
   await waitFor("Home Assistant to start", async () => {
@@ -373,7 +384,7 @@ async function nameEverything(
 
   fillSeed(language, { asIds: false });
   for (const file of RELOADABLE) {
-    docker("cp", join(FILLED_SEED, file), `${CONTAINER}:/config/${file}`);
+    docker("cp", join(filled(SEED), file), `${CONTAINER}:/config/${file}`);
   }
   for (const domain of RELOAD_DOMAINS) {
     await connection.call("call_service", { domain, service: "reload" });
@@ -700,7 +711,7 @@ async function waitForBlueprintUpdate(
 }
 
 /** Add Spook the way a user does: through its setup flow. */
-async function addSpook(accessToken: string): Promise<void> {
+export async function addSpook(accessToken: string): Promise<void> {
   const flow = await post(
     "/api/config/config_entries/flow",
     { handler: "spook", show_advanced_options: false },
@@ -760,7 +771,7 @@ async function setBrowserTab(
  * Wait until Spook raised the repairs the seed config is built to cause,
  * so no screenshot is taken of a repairs dashboard that is still filling up.
  */
-async function waitForRepairs(
+export async function waitForRepairs(
   connection: Awaited<ReturnType<typeof connect>>,
   expected: string[],
 ): Promise<void> {
@@ -779,7 +790,7 @@ async function waitForRepairs(
  * Ignore every repair that is not Spook's, like Home Assistant pointing out
  * the old way the seed makes its phone. The pictures are about Spook.
  */
-async function ignoreOthers(
+export async function ignoreOthers(
   connection: Awaited<ReturnType<typeof connect>>,
 ): Promise<void> {
   const { issues } = await connection.call("repairs/list_issues");
@@ -798,7 +809,7 @@ async function ignoreOthers(
  * Spook signs everything with a 👻. Without a color emoji font, Chrome on
  * Linux draws an empty box instead, in every screenshot.
  */
-function checkEmojiFont(): void {
+export function checkEmojiFont(): void {
   let families: string;
   try {
     families = execFileSync("fc-list", [":", "family"], { encoding: "utf-8" });

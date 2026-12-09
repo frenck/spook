@@ -44,6 +44,16 @@ Every shot lands in
 `public/images/screenshots/<language>/<light|dark>/<name>.webp`,
 as lossless WebP.
 
+The X-ray shots come from a home of their own, in `seed-xray/`: three
+floors, ten rooms, a Zigbee mesh, a UniFi network and an energy dashboard.
+X-ray draws a whole house, so it needs a house full of devices, and the
+seed of the other shots is kept small on purpose. Its `zha` and `unifi` are
+stand-ins for screenshots: they put the shape Spook's link readers read in
+memory, so the readers run unchanged. `npm run screenshots -- -g xray` runs
+only these shots, in English, on port 18124 in `spook-screenshots-xray`
+(`HA_XRAY_PORT` and `HA_XRAY_CONTAINER` change them). A plain run makes them
+after the English shots of the other home.
+
 ## What you need
 
 - Docker.
