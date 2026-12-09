@@ -460,6 +460,14 @@ describe("the wall", () => {
       },
       expect.objectContaining({ condition: "or" }),
     ]);
+    expect(activity.visibility).toEqual([
+      {
+        condition: "or",
+        conditions: (activity.cards as Card[])
+          .slice(1)
+          .map((card) => ({ condition: "and", conditions: card.visibility })),
+      },
+    ]);
   });
 
   it("hides unavailable cameras only when asked", () => {

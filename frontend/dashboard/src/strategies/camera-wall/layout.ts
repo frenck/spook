@@ -279,32 +279,44 @@ const activitySection = (
     return undefined;
   }
 
+  const cards = watched.map((camera) => {
+    const card = cameraCard(config, camera);
+    // Added to what the card has, so an unavailable camera that is hidden
+    // on the wall stays hidden up here too.
+    const visibility = (card.visibility as Condition[] | undefined) ?? [];
+
+    return {
+      ...card,
+      camera_view: "live",
+      grid_options: { columns: "full" },
+      visibility: [...visibility, activityCondition(camera.sensors)],
+    };
+  });
+
+  // With unavailable cameras hidden, the section asks what its cards ask:
+  // a hidden camera that detects would leave it a heading and nothing else.
+  const visibility: Condition = config.hide_unavailable
+    ? {
+        condition: "or",
+        conditions: cards.map((card) => ({
+          condition: "and",
+          conditions: card.visibility,
+        })),
+      }
+    : activityCondition(watched.flatMap((camera) => camera.sensors));
+
   return {
     type: "grid",
     column_span: Math.min(2, maxColumns),
     background: { color: "red" },
-    visibility: [
-      activityCondition(watched.flatMap((camera) => camera.sensors)),
-    ],
+    visibility: [visibility],
     cards: [
       {
         type: "heading",
         heading: localize("activity"),
         icon: "mdi:motion-sensor",
       },
-      ...watched.map((camera) => {
-        const card = cameraCard(config, camera);
-        // Added to what the card has, so an unavailable camera that is
-        // hidden on the wall stays hidden up here too.
-        const visibility = (card.visibility as Condition[] | undefined) ?? [];
-
-        return {
-          ...card,
-          camera_view: "live",
-          grid_options: { columns: "full" },
-          visibility: [...visibility, activityCondition(camera.sensors)],
-        };
-      }),
+      ...cards,
     ],
   };
 };
