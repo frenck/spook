@@ -619,6 +619,20 @@ describe("focus in the picture", () => {
     stop();
   });
 
+  it("shows something that only just fits the box whole, with less room around it", () => {
+    const view = { scale: 1, x: 0, y: 0 };
+    const box = { width: 400, height: 300 };
+
+    // 380 pixels in a 400-pixel box: 10 pixels on either side, not 24.
+    const { dx } = revealSpot(
+      { x: 500, y: 10, width: 380, height: 10 },
+      view,
+      box,
+    );
+    expect(500 + dx).toBe(10);
+    expect(500 + dx + 380).toBe(390);
+  });
+
   it("shows the start of something larger than the box, and what is before it", () => {
     const view = { scale: 1, x: 0, y: 0 };
     const box = { width: 400, height: 300 };

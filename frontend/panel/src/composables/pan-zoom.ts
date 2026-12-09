@@ -248,11 +248,19 @@ export const revealSpot = (
       return 0;
     }
 
+    // The fit's margin around it, less when it only just fits: whole wins
+    // over the room around it. A spot larger than the box keeps the margin
+    // before its start.
+    const margin =
+      length > room
+        ? FIT_MARGIN
+        : Math.min(FIT_MARGIN, Math.max(0, (room - length) / 2));
+
     // Before the box, its start comes in. Past it, its end, unless that
     // would push its start out: a spot larger than the box shows its start.
-    const toItsStart = FIT_MARGIN - from;
-    const toItsEnd = room - FIT_MARGIN - to;
-    return from < 0 || from + toItsEnd < FIT_MARGIN ? toItsStart : toItsEnd;
+    const toItsStart = margin - from;
+    const toItsEnd = room - margin - to;
+    return from < 0 || from + toItsEnd < margin ? toItsStart : toItsEnd;
   };
   return {
     dx: along(view.x + spot.x * view.scale, spot.width * view.scale, box.width),
