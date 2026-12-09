@@ -83,7 +83,16 @@ export function minifyCss(text: string, first = true, last = true): string {
   if (last) {
     minified = minified.trimEnd();
   }
-  return minified.replace(PUT_ASIDE, (_, index) => strings[Number(index)]);
+  minified = minified.replace(PUT_ASIDE, (_, index) => strings[Number(index)]);
+
+  // This is the raw text of a JavaScript template. Taking out a space or a
+  // comment can bring a `$` next to a `{`, like `.price$ {`, and open a `${`
+  // that was not there. Then this piece stays as it was.
+  return count(minified, "${") > count(text, "${") ? text : minified;
+}
+
+function count(text: string, part: string): number {
+  return text.split(part).length - 1;
 }
 
 /**

@@ -50,6 +50,16 @@ describe("minifyCss", () => {
     ).toBe(".\\31  .b{color:red}.\\31 0{color:blue}");
   });
 
+  it("never opens a ${ that was not there", () => {
+    for (const text of [
+      ".price\\\\$ { color: red; }",
+      ".a$ { color: red; }",
+      ".a$/* x */{ color: red; }",
+    ]) {
+      expect(minifyCss(text)).toBe(text);
+    }
+  });
+
   it("keeps the space of a descendant combinator", () => {
     expect(minifyCss(".a   .b { top: 0 }")).toBe(".a .b{top:0}");
   });
