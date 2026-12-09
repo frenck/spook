@@ -23,8 +23,10 @@ import type {
   BadgeConfig,
   BadgesCardConfig,
   asBadgeConfig,
+  assertConfig,
   conditionsOf,
   loadHelpers,
+  sameConfig,
 } from "./helpers";
 
 /**
@@ -44,6 +46,8 @@ export interface EditorParts {
   loadHelpers: typeof loadHelpers;
   asBadgeConfig: typeof asBadgeConfig;
   conditionsOf: typeof conditionsOf;
+  assertConfig: typeof assertConfig;
+  sameConfig: typeof sameConfig;
   ALIGNMENTS: typeof ALIGNMENTS;
 }
 
@@ -160,6 +164,17 @@ const formLabel = (field: FormField, localize: LocalizeFunc): string =>
 /** Stops an event of an editor inside this one from reaching the dialog. */
 const keepInside = (event: Event): void => event.stopPropagation();
 
+/**
+ * Focuses a button just drawn. Home Assistant's icon button hands its focus
+ * to the button inside it, which is only there once it drew itself.
+ */
+const focusDrawn = async (
+  button: (HTMLElement & { updateComplete?: Promise<unknown> }) | null,
+): Promise<void> => {
+  await button?.updateComplete;
+  button?.focus();
+};
+
 /** Makes the editor's class, out of what the bundle hands in. */
 export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
   const {
@@ -172,6 +187,8 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     loadHelpers,
     asBadgeConfig,
     conditionsOf,
+    assertConfig,
+    sameConfig,
     ALIGNMENTS,
   } = parts;
 
@@ -196,6 +213,10 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     private _editing?: number;
 
     private _badgeEditor?: BadgeEditor;
+
+    // The open badge as it was opened or last edited here. Anything else in
+    // its place came from the card's code editor.
+    private _editingSeen?: BadgeConfig | string;
 
     /** The open badge is edited in YAML. */
     private _yaml = false;
@@ -227,10 +248,17 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     private _changingType = false;
 
     public setConfig(config: BadgesCardConfig): void {
+      // What the card refuses, this cannot edit either. Thrown, Home
+      // Assistant shows its code editor instead.
+      assertConfig(config);
       this._config = config;
 
-      // Changed in the code editor of the card, the open badge may be gone.
-      if (this._editing !== undefined && !config.badges?.[this._editing]) {
+      // Changed in the code editor of the card, the open badge is gone or
+      // another one. Its editor would hand back what it had before.
+      if (
+        this._editing !== undefined &&
+        !sameConfig(config.badges[this._editing], this._editingSeen)
+      ) {
         this._closeBadge();
       }
     }
@@ -267,7 +295,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     }
 
     private _renderList() {
-      const badges = this._config!.badges ?? [];
+      const badges = this._config!.badges;
       const sortable = Boolean(customElements.get("ha-sortable"));
 
       return html`
@@ -356,7 +384,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
             class="edit"
             .label=${this._text("edit")}
             .path=${ICON_EDIT}
-            @click=${() => this._openBadge(index)}
+            @click=${() => this._editBadge(index)}
           ></ha-icon-button>
           <ha-icon-button
             class="remove"
@@ -375,15 +403,16 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       return html`
         <div class="header">
           <ha-icon-button
+            class="back"
             .label=${this._text("back")}
             .path=${ICON_BACK}
-            @click=${this._closeBadge}
+            @click=${this._back}
           ></ha-icon-button>
           <span class="title">${this._describe(badge).primary}</span>
           <ha-icon-button
             .label=${this._text(this._yaml ? "visual_editor" : "code_editor")}
             .path=${this._yaml ? ICON_VISUAL : ICON_CODE}
-            .disabled=${editor?.kind === "none" || this._changingType}
+            .disabled=${!editor || editor.kind === "none" || this._changingType}
             @click=${this._toggleYaml}
           ></ha-icon-button>
         </div>
@@ -553,6 +582,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
     private _setBadge(badge: BadgeConfig): void {
       const badges = [...this._config!.badges];
       badges[this._editing!] = badge;
+      this._editingSeen = badge;
       this._setBadges(badges);
     }
 
@@ -624,6 +654,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       // Starts the way the badge picker starts one: with what the badge
       // suggests for itself, an entity it can show, like a sensor.
       const hass = this.hass!;
+      const before = this._config;
       let badge: BadgeConfig = { type };
       try {
         // The badge picker of the frontend waits for it too.
@@ -636,15 +667,40 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
         console.error("Spook could not ask a badge how it starts", error);
       }
 
+      // Meanwhile, another badge may have been opened, or the list changed.
+      // Added all the same, but opening it would take the person away from
+      // what they are doing.
+      const untouched =
+        this._editing === undefined && sameConfig(this._config, before);
+
       this._setBadges([...this._config!.badges, badge]);
-      this._openBadge(this._config!.badges.length - 1);
+      if (untouched) {
+        this._openBadge(this._config!.badges.length - 1);
+      }
+    }
+
+    /** Opens a badge from its edit button, the focus on the way back. */
+    private async _editBadge(index: number): Promise<void> {
+      this._openBadge(index);
+      await this.updateComplete;
+      await focusDrawn(this.renderRoot.querySelector<HTMLElement>(".back"));
+    }
+
+    /** Back to the list, the focus on the edit button of that badge. */
+    private async _back(): Promise<void> {
+      const index = this._editing;
+      this._closeBadge();
+      await this.updateComplete;
+      const row = this.renderRoot.querySelectorAll(".badge")[index!];
+      await focusDrawn(row?.querySelector<HTMLElement>(".edit") ?? null);
     }
 
     /** Opens one badge in its own editor, in the place of the list. */
     private async _openBadge(index: number): Promise<void> {
       clearTimeout(this._typeTimer);
       this._changingType = false;
-      const badge = asBadgeConfig(this._config!.badges[index]);
+      this._editingSeen = this._config!.badges[index];
+      const badge = asBadgeConfig(this._editingSeen);
       this._editing = index;
       this._badgeEditor = undefined;
       this._yaml = false;
@@ -841,6 +897,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       this._editorRequest++;
       this._changingType = false;
       this._editing = undefined;
+      this._editingSeen = undefined;
       this._badgeEditor = undefined;
       this._yaml = false;
       this._refused = false;

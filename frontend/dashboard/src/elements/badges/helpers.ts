@@ -73,6 +73,94 @@ export const conditionsOf = (config: BadgeConfig): unknown[] => {
   return visibility && typeof visibility === "object" ? [visibility] : [];
 };
 
+/**
+ * Throws on a config the card cannot show. The editor throws on the same,
+ * so Home Assistant shows its code editor in place of the visual one.
+ */
+export const assertConfig = (config: BadgesCardConfig): void => {
+  if (!config) {
+    throw new Error("Invalid configuration");
+  }
+  if (!Array.isArray(config.badges)) {
+    throw new Error("badges must be a list of badges");
+  }
+  for (const badge of config.badges) {
+    if (
+      typeof badge !== "string" &&
+      (typeof badge !== "object" || badge === null || Array.isArray(badge))
+    ) {
+      throw new Error("Each badge is a badge config or an entity ID");
+    }
+  }
+  if (
+    config.alignment !== undefined &&
+    !ALIGNMENTS.includes(config.alignment)
+  ) {
+    throw new Error("alignment must be start, center or end");
+  }
+};
+
+const isPlainObject = (value: object): boolean => {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
+
+// Whether two configs are the same, value by value, to tell whether the
+// badges changed. Not through JSON: it writes `.inf` and `-.inf` from YAML
+// both as `null`, and anything written in their place can be mistaken for
+// what a badge holds.
+export const sameConfig = (one: unknown, other: unknown): boolean => {
+  if (Object.is(one, other)) {
+    return true;
+  }
+
+  if (Array.isArray(one) && Array.isArray(other)) {
+    return (
+      one.length === other.length &&
+      one.every((item, index) => sameConfig(item, other[index]))
+    );
+  }
+
+  if (
+    typeof one !== "object" ||
+    typeof other !== "object" ||
+    one === null ||
+    other === null ||
+    Array.isArray(one) ||
+    Array.isArray(other)
+  ) {
+    return false;
+  }
+
+  // YAML makes a date or a timestamp a `Date`, which has no keys to compare.
+  if (one instanceof Date || other instanceof Date) {
+    return (
+      one instanceof Date &&
+      other instanceof Date &&
+      Object.is(one.getTime(), other.getTime())
+    );
+  }
+
+  // Anything else that is no plain mapping is not compared by its keys:
+  // taken as changed, which only makes the badges again.
+  if (!isPlainObject(one) || !isPlainObject(other)) {
+    return false;
+  }
+
+  const keys = Object.keys(one);
+  return (
+    keys.length === Object.keys(other).length &&
+    keys.every(
+      (key) =>
+        Object.prototype.hasOwnProperty.call(other, key) &&
+        sameConfig(
+          (one as Record<string, unknown>)[key],
+          (other as Record<string, unknown>)[key],
+        ),
+    )
+  );
+};
+
 /** A badge element, as much of it as this card talks to. */
 export interface BadgeElement extends HTMLElement {
   hass?: HomeAssistant;

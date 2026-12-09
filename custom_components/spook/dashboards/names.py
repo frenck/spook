@@ -95,7 +95,7 @@ _CUSTOM_PREFIX = "custom:"
 
 # Spook's own badges card is the exception: it holds badges written the way
 # a view writes them, and hands them to the frontend as they are. A custom
-# badge in it is still left alone.
+# badge in it is still left alone, all but the visibility the card reads.
 _SPOOK_BADGES_CARD = "custom:spook-badges-card"
 
 # Templates of any kind: Jinja's, button-card's `[[[ ]]]` and the `${ }` of
@@ -549,6 +549,36 @@ def _add_markdown_names(found: _Found, node: dict[str, Any]) -> None:
             found.add(_STATES, [(entity_id, state)])
 
 
+def _walk_card_badges(badges: Any, found: _Found) -> None:
+    """Collect what the badges of Spook's badges card name.
+
+    Only the badge itself is read: a mapping under it, like the data an
+    action hands on, is no badge. The entity filter badge is the one that
+    holds more: it makes an entity badge of each of its entities.
+    """
+    if not isinstance(badges, list):
+        return
+
+    for badge in badges:
+        if not isinstance(badge, dict):
+            continue
+
+        badge_type = badge.get("type")
+        if badge_type is not None and not isinstance(badge_type, str):
+            continue
+
+        # The card reads the conditions of every badge in it, with the
+        # badge's entity. The rest of a custom badge is its author's.
+        if badge_type is not None and badge_type.startswith(_CUSTOM_PREFIX):
+            _add_visibility(found, badge, _entity(badge.get("entity")))
+            continue
+
+        _collect(badge, badge_type, found, is_section=False)
+
+        if badge_type == "entity-filter":
+            _walk_card_badges(badge.get("entities"), found)
+
+
 def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
     """Collect what a dashboard node names, and everything under it."""
     if isinstance(node, list):
@@ -571,7 +601,7 @@ def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
     # a view does.
     if node_type == _SPOOK_BADGES_CARD:
         _add_visibility(found, node, _entity(node.get("entity")))
-        _walk(node.get("badges"), found)
+        _walk_card_badges(node.get("badges"), found)
         return
 
     if node_type is not None and node_type.startswith(_CUSTOM_PREFIX):

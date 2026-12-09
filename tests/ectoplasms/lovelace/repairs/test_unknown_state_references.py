@@ -347,6 +347,18 @@ async def test_conditional_card_hands_nothing_to_its_conditions(
                 }
             ],
         },
+        # The card reads the visibility of a custom badge in it too, with
+        # the badge's entity.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "custom:mushroom-template-badge",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
+        },
         # The badges card's own conditions, which Home Assistant reads like
         # those of any card.
         {
@@ -390,14 +402,15 @@ async def test_every_place_a_state_is_compared_is_read(
             "type": "custom:stack-in-card",
             "cards": [_visible_when(condition="state", state="On")],
         },
-        # A custom badge in Spook's badges card is still its author's.
+        # A custom badge in Spook's badges card is still its author's, all
+        # but its visibility.
         {
             "type": "custom:spook-badges-card",
             "badges": [
                 {
                     "type": "custom:mushroom-template-badge",
                     "entity": "light.kitchen",
-                    "visibility": [{"condition": "state", "state": "On"}],
+                    "state_image": {"On": "/local/on.png"},
                 }
             ],
         },
