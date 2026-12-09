@@ -33,8 +33,8 @@ adaptive_lighting_control_card:
   popularity: 63.1
 area_dimmer_card_whole_room:
   title: Area dimmer card for a whole room
-  what: One slider per room that dims every light in the room together, keeping
-    their relative brightness.
+  what: One slider per room that dims every light that is on in the room to the
+    same level, and leaves the ones that are off alone.
   why: Dimming lights one by one is tedious; a room dimmer is how wall dimmers work.
   rooms:
   - living_room

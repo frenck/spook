@@ -2840,6 +2840,10 @@ fix:
       The open-door button opens it for anybody at the tablet, a stray tap
       too. Ask for a confirmation, and keep the tablets out of reach from a
       window.
+  area_dimmer_card_whole_room:
+    what: >-
+      One slider per room that dims every light that is on in the room to
+      the same level, and leaves the ones that are off alone.
 
 moved: {}
 
