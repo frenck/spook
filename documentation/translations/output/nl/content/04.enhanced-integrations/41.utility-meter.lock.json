@@ -37,10 +37,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "026ab87552a74bfc",
-      "source": "759131ee2a4dd82c",
+      "hash": "ece367b9bd615844",
+      "source": "414da9f5c3c03954",
       "glossary": {
+        "Remove this helper": "Verwijder deze helper",
         "Let me fix it myself": "Ik los het zelf op",
+        "Keep it, stop telling me": "Houden, zeg er niets meer over",
         "Helpers": "Helpers",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -53,7 +55,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-09"
     }
   ]
 }

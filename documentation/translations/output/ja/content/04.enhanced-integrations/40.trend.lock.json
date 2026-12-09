@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "763e35326c77fc32",
-      "source": "6e5d4909bc91bc04",
+      "hash": "35bf1a96aa0bb27c",
+      "source": "2e41117532427d74",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -80,7 +80,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "repairs",
@@ -98,9 +98,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "6de9c2b7820fe2e1",
-      "source": "660924f4790d972c",
+      "hash": "520a9723ddeedf7b",
+      "source": "d7e3a5da801aabaa",
       "glossary": {
+        "Remove this helper": "このヘルパーを削除する",
+        "Let me fix it myself": "自分で直す",
+        "Keep it, stop telling me": "残しておく、もう知らせないで",
         "Helpers": "ヘルパー",
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -114,7 +117,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-09"
     }
   ]
 }

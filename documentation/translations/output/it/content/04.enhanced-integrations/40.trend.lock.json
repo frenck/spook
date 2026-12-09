@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "579f068ac8aa3acd",
-      "source": "6e5d4909bc91bc04",
+      "hash": "b6be6ac22222dfac",
+      "source": "2e41117532427d74",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",
@@ -81,7 +81,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "repairs",
@@ -99,9 +99,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "b8f8bd3c232e4d3f",
-      "source": "660924f4790d972c",
+      "hash": "ed1fc3fc802b6e75",
+      "source": "d7e3a5da801aabaa",
       "glossary": {
+        "Remove this helper": "Rimuovi questo aiutante",
+        "Let me fix it myself": "Lo sistemo da solo",
+        "Keep it, stop telling me": "Tienilo e non dirmelo più",
         "Helpers": "Aiutanti",
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -116,7 +119,7 @@
         "made in the UI": "creato nell'interfaccia"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-09"
     }
   ]
 }
