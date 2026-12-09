@@ -209,7 +209,7 @@ const CHECKS: Check[] = [
     async check() {
       const source = await frontendFile(EDITOR);
       expect(
-        /_loadedCodeMirror \?\?= await import\("\.\.\/resources\/codemirror"\)/.test(
+        /\bthis\._loadedCodeMirror \?\?= await import\("\.\.\/resources\/codemirror"\)/.test(
           source,
         ),
         "`_loadedCodeMirror` is no longer the import of ../resources/codemirror",
@@ -235,7 +235,7 @@ const CHECKS: Check[] = [
       const body = member(await frontendFile(EDITOR), "setYamlError");
       expect(body, "no setYamlError()");
       expect(
-        body.includes("_loadedCodeMirror.setDiagnostics("),
+        /\bthis\._loadedCodeMirror\.setDiagnostics\(/.test(body),
         "setYamlError() no longer calls setDiagnostics()",
       );
     },
@@ -307,14 +307,32 @@ const CHECKS: Check[] = [
 
   // The rest of the frontend.
   {
-    what: "`home-assistant` is a custom element",
+    what: "`home-assistant` is a custom element with a public `hass`",
     why: "Spook takes `hass` from it, for the domains and its strings.",
     async check() {
+      const layout = await frontendFile("src/layouts/home-assistant.ts");
       expect(
-        (await frontendFile("src/layouts/home-assistant.ts")).includes(
-          '@customElement("home-assistant")',
-        ),
+        layout.includes('@customElement("home-assistant")'),
         'no @customElement("home-assistant")',
+      );
+
+      // The property comes from the base class, through the mixins of
+      // `HassElement`.
+      expect(
+        /\bextends\b[^{]*\bHassElement\b/.test(layout),
+        "`home-assistant` no longer extends HassElement",
+      );
+      expect(
+        /\bextends\s+ext\(HassBaseEl\b/.test(
+          await frontendFile("src/state/hass-element.ts"),
+        ),
+        "HassElement no longer builds on HassBaseEl",
+      );
+      expect(
+        /^ {2}@property\(\{ attribute: false \}\) public hass\?: HomeAssistant;/m.test(
+          await frontendFile("src/state/hass-base-mixin.ts"),
+        ),
+        "HassBaseEl has no `public hass?: HomeAssistant`",
       );
     },
   },
