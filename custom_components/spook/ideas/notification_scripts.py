@@ -141,7 +141,7 @@ def notify_actions(hass: HomeAssistant) -> list[str]:
     a display at a desk too, and a warning on one of those reaches nobody
     who is out. A phone that follows a person goes where that person goes.
     """
-    of_people = _notify_actions_of_people(hass)
+    of_people = notify_actions_of_people(hass)
     phones = sorted(
         (
             f"notify.{service}"
@@ -153,7 +153,7 @@ def notify_actions(hass: HomeAssistant) -> list[str]:
     return phones or [FALLBACK_NOTIFY]
 
 
-def _notify_actions_of_people(hass: HomeAssistant) -> set[str]:
+def notify_actions_of_people(hass: HomeAssistant) -> set[str]:
     """Return the notify actions of the companion apps that follow a person.
 
     A person follows device trackers. One of the companion app belongs to

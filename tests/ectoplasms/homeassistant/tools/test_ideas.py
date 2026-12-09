@@ -388,6 +388,35 @@ async def test_advice_sends_a_notification_through_the_persons_own_script(
     assert "message, title" in data["advice"][0]
 
 
+async def test_advice_says_a_phone_follows_a_person_only_when_one_does(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a companion app nobody is linked to is not said to follow a person.
+
+    It runs on a wall tablet too, and a warning there reaches nobody who is out.
+    """
+    hass.services.async_register("notify", "mobile_app_pixel", lambda _call: None)
+
+    data = await _start(call, hass_admin_user, "door_left_open")
+    assert any("none is linked to a person" in advice for advice in data["advice"])
+    assert not any("follows a person" in advice for advice in data["advice"])
+
+    entry = MockConfigEntry(domain="mobile_app", data={"device_name": "Pixel"})
+    entry.add_to_hass(hass)
+    tracker = entity_registry.async_get_or_create(
+        "device_tracker", "mobile_app", "pixel", config_entry=entry
+    )
+    hass.states.async_set(
+        "person.frenck", "home", {"device_trackers": [tracker.entity_id]}
+    )
+
+    data = await _start(call, hass_admin_user, "door_left_open")
+    assert any("the first follows a person" in advice for advice in data["advice"])
+
+
 async def test_advice_builds_on_a_vacuum_that_counts_its_own_maintenance(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:

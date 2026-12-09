@@ -22,6 +22,7 @@ from ....ideas.notification_scripts import (
     FALLBACK_NOTIFY,
     notification_script,
     notify_actions,
+    notify_actions_of_people,
 )
 from ....ideas.overlap import already_covered_by, async_house_things
 from ....ideas.tools import not_wanted_ids
@@ -191,9 +192,17 @@ def _notify_advice(hass: HomeAssistant, idea: CatalogueIdea) -> str | None:
             "goes to Home Assistant's own notifications in the sidebar, with "
             f"{FALLBACK_NOTIFY}. A phone would hear about it sooner: say so."
         )
+
+    # Said only of a phone a person is linked to: the companion app runs on
+    # a wall tablet too, and that one goes nowhere.
+    follows = (
+        "the first follows a person"
+        if phones[0] in notify_actions_of_people(hass)
+        else "none is linked to a person, so one may be a tablet on the wall"
+    )
     return (
-        f"This house notifies phones with {', '.join(phones[:3])}; the first "
-        "follows a person. Ask which phones should hear about it."
+        f"This house notifies phones with {', '.join(phones[:3])}; {follows}. "
+        "Ask which phones should hear about it."
     )
 
 
