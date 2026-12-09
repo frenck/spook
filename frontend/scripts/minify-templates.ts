@@ -56,6 +56,8 @@ const WHITESPACE = /(?<!\\)\s+/g;
 const AROUND_PUNCTUATION = /(?<!\\) ?([{};,]) ?/g;
 const AFTER_COLON = /(?<!\\): /g;
 const LAST_SEMICOLON = /(?<!\\);}/g;
+// A `${` that is no escaped `\${`: an even number of backslashes before it.
+const OPEN_INTERPOLATION = /(?:^|[^\\])(?:\\\\)*\$\{/;
 const LINE_BREAK = /(?<!\\)[^\S\n]*\n\s*/g;
 
 /**
@@ -87,12 +89,9 @@ export function minifyCss(text: string, first = true, last = true): string {
 
   // This is the raw text of a JavaScript template. Taking out a space or a
   // comment can bring a `$` next to a `{`, like `.price$ {`, and open a `${`
-  // that was not there. Then this piece stays as it was.
-  return count(minified, "${") > count(text, "${") ? text : minified;
-}
-
-function count(text: string, part: string): number {
-  return text.split(part).length - 1;
+  // that was not there. A piece never holds an open one, the parser cuts the
+  // template there: so any open one is new, and this piece stays as it was.
+  return OPEN_INTERPOLATION.test(minified) ? text : minified;
 }
 
 /**

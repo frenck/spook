@@ -55,9 +55,14 @@ describe("minifyCss", () => {
       ".price\\\\$ { color: red; }",
       ".a$ { color: red; }",
       ".a$/* x */{ color: red; }",
+      ".price\\\\$ { color: red; } /* \\${ */",
     ]) {
       expect(minifyCss(text)).toBe(text);
     }
+    expect(minifyCss(".a::before { content: '$'; } .b {}")).toBe(
+      ".a::before{content:'$'}.b{}",
+    );
+    expect(minifyCss(".a\\${ x }", true, true)).toBe(".a\\${x}");
   });
 
   it("keeps the space of a descendant combinator", () => {
