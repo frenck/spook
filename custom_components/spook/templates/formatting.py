@@ -170,7 +170,13 @@ def format_template(template: str) -> str:
     if formatted == template:
         return template
 
-    if not renders_the_same(template, formatted):
+    try:
+        same = renders_the_same(template, formatted)
+    # Comparing builds the repr of both trees, which can run too deep on a
+    # long chain, or refuse a huge number written in hex. Not sure, then.
+    except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        return template
+    if not same:
         return template
 
     return formatted
@@ -184,7 +190,9 @@ def renders_the_same(first: str, second: str) -> bool:
     environment = _environment()
     try:
         return repr(environment.parse(first)) == repr(environment.parse(second))
-    except TemplateSyntaxError:
+    # The lexer turns a number into an int, which Python refuses past 4300
+    # digits, and a deep enough template runs out of stack.
+    except RecursionError, TemplateSyntaxError, ValueError:
         return False
 
 
@@ -194,6 +202,10 @@ def parse_error(template: str) -> str | None:
         _environment().parse(template)
     except TemplateSyntaxError as err:
         return f"line {err.lineno}: {err.message}"
+    except RecursionError:
+        return "nested too deep to read"
+    except ValueError as err:
+        return str(err)
     return None
 
 
@@ -655,5 +667,19 @@ def _opens_a_block(name: str, source: str) -> bool:
     """Return whether a block tag opens a block that needs an end tag."""
     if name in _OPENING_TAGS:
         return True
-    # `{% set x %}...{% endset %}` is a block, `{% set x = 1 %}` is not.
-    return name == "set" and "=" not in re.sub(r"(['\"]).*?\1", "", source)
+    if name != "set":
+        return False
+
+    # `{% set x %}...{% endset %}` is a block, `{% set x = 1 %}` is not. The
+    # `=` of a keyword argument, like in `{% set x | replace(old='a') %}`,
+    # sits in brackets, so those go first.
+    outside = re.sub(r"(['\"]).*?\1", "", source[2:-2])
+    while (inner := _BRACKETED.sub("", outside)) != outside:
+        outside = inner
+    return _ASSIGNMENT.search(outside) is None
+
+
+# The innermost brackets of an expression, and an `=` that is not part of
+# a comparison like `==`, `!=`, `<=` or `>=`.
+_BRACKETED = re.compile(r"\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}")
+_ASSIGNMENT = re.compile(r"(?<![=!<>])=(?!=)")

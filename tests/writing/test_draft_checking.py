@@ -38,3 +38,27 @@ def test_leaves_a_draft_made_from_a_blueprint_alone() -> None:
     config = {"use_blueprint": {"path": "motion.yaml", "input": {"wait": "{{x>1}}"}}}
 
     assert not templates_to_format(config)
+
+
+def test_leaves_the_alias_of_a_step_alone() -> None:
+    """Test the alias of a step is text people read too, not a template."""
+    config = {
+        "triggers": [],
+        "actions": [{"alias": "Check {{x>1}}", "action": "light.turn_on"}],
+    }
+
+    assert not templates_to_format(config)
+
+
+def test_a_template_like_the_description_is_still_listed() -> None:
+    """Test a real template is listed, even when the description reads the same."""
+    config = {
+        "description": "{{x>1}}",
+        "triggers": [],
+        "conditions": [{"condition": "template", "value_template": "{{x>1}}"}],
+        "actions": [],
+    }
+
+    assert templates_to_format(config) == [
+        {"template": "{{x>1}}", "formatted": "{{ x > 1 }}"}
+    ]

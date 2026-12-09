@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import probatio
 
 from homeassistant.components import automation, script
-from homeassistant.const import CONF_ALIAS, CONF_DESCRIPTION, CONF_ICON
+from homeassistant.const import CONF_ICON
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script
 
@@ -114,6 +114,7 @@ from ..references.entity_suggestions import (
     async_is_said_to_be_no_entity_id,
     async_warm_rename_suggestions,
 )
+from ..references.extraction import without_never_rendered
 from ..references.users import (
     async_get_user_ids,
     extract_user_ids_from_dashboard_node,
@@ -653,17 +654,19 @@ def templates_to_format(config: dict[str, Any]) -> list[dict[str, str]]:
     """Return each template of a draft not in house style, and how it reads formatted.
 
     Not of a draft made from a blueprint: it only holds the inputs, and
-    how the blueprint is written is for its author. Not its alias or
-    description either: Home Assistant shows those as they are written.
+    how the blueprint is written is for its author. Not what is never
+    rendered either, like an alias or a description of it or of a step:
+    Home Assistant shows those as they are written.
     """
     if "use_blueprint" in config:
         return []
 
-    shown_as_written = {config.get(CONF_ALIAS), config.get(CONF_DESCRIPTION)}
     seen: set[str] = set()
     to_format = []
-    for template, _reference in templates_in_configuration(config):
-        if template in seen or template in shown_as_written:
+    for template, _reference in templates_in_configuration(
+        without_never_rendered(config)
+    ):
+        if template in seen:
             continue
         seen.add(template)
 

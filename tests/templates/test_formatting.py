@@ -11,6 +11,7 @@ import pytest
 from custom_components.spook.templates import formatting
 from custom_components.spook.templates.formatting import (
     format_template,
+    parse_error,
     renders_the_same,
 )
 
@@ -347,6 +348,42 @@ def test_never_raises() -> None:
     """Test a failure inside the formatter leaves the template alone."""
     with patch.object(formatting, "_format", side_effect=RuntimeError):
         assert format_template("{{x}}") == "{{x}}"
+
+
+def test_indents_a_capture_block_with_keyword_arguments() -> None:
+    """Test the `=` of a keyword argument does not make a capture block a set."""
+    template = (
+        "{%- set text | replace(old='a', new='b') -%}\n"
+        "{{x}}\n"
+        "{%- endset -%}\n"
+        "{%- if a -%}\n"
+        "{{b}}\n"
+        "{%- endif -%}"
+    )
+
+    assert format_template(template) == (
+        "{%- set text | replace(old='a', new='b') -%}\n"
+        "  {{ x }}\n"
+        "{%- endset -%}\n"
+        "{%- if a -%}\n"
+        "  {{ b }}\n"
+        "{%- endif -%}"
+    )
+
+
+def test_a_failing_check_leaves_the_template_alone() -> None:
+    """Test a check that cannot compare the two trees means: not sure."""
+    with patch.object(formatting, "renders_the_same", side_effect=RecursionError):
+        assert format_template("{{x}}") == "{{x}}"
+
+
+def test_a_number_python_refuses_is_a_parse_error() -> None:
+    """Test a number past Python's digit limit is said, not raised."""
+    template = "{{ " + "9" * 5000 + " }}"
+
+    assert parse_error(template) is not None
+    assert not renders_the_same(template, template)
+    assert format_template(template) == template
 
 
 def test_renders_the_same() -> None:

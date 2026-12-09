@@ -66,7 +66,7 @@ See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Templ
 
   Documentation: https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values
 
-- **Write:** Format every template you write or change with spook__format_template, and show and save what it gives back. Give it all the templates of the work in one call. Leave a template the person wrote as it is, unless they ask.
+- **Write:** Format every template you write or change with spook__format_template, and show and save what it gives back. Give it the templates of the work in as few calls as you can, at most 50 a call. One that comes back with an error does not parse: fix it first. Leave a template the person wrote as it is, unless they ask.
 
   **Not:** Templates spaced by hand, each a little differently: {{states('sensor.x')|float(0)>20}}, or a long filter chain on one line.
 
@@ -74,7 +74,7 @@ See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Templ
 
   Documentation: https://www.home-assistant.io/docs/templating/yaml/#multi-line-templates
 
-- **Write:** Quote a template that fits on one line with double quotes, and use single quotes inside it. Put a longer one in a > or | block, without quotes around it.
+- **Write:** Quote a template that fits on one line with double quotes, and use single quotes inside it. Put a longer one in a | block, without quotes around it: a > block joins its lines with spaces, and changes what text between tags renders.
 
   **Not:** An unquoted {{ at the start of a value, and a backslash inside a template in double quotes.
 
