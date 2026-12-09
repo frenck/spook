@@ -119,12 +119,16 @@ function keepButtons(editor: CodeEditorElement): void {
   const countProblems = () => problemCounters.get(editor.codemirror)?.() ?? 0;
 
   // One after the other, so the two land on the toolbar in the same order
-  // on every editor: Format, then Problems.
+  // on every editor: Format, then Problems. The switch is read again once
+  // Format is done: it can have flipped while Format loaded, and Problems
+  // would put back what a newer round took off.
   keepFormatButton(editor, show, hass, localize)
     .catch(() => {
       // No icon, or no strings: no Format button then.
     })
-    .then(() => keepProblemsButton(editor, show, countProblems, localize))
+    .then(() =>
+      keepProblemsButton(editor, switchedOn === true, countProblems, localize),
+    )
     .catch(() => {
       // No icon, or no strings: no Problems button then.
     });
