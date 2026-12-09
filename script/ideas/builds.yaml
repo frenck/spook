@@ -152,8 +152,10 @@ aquarium_dosing_pump_safety:
     and then switches it on for exactly that long with Spook's turn on for action, which
     switches it off by itself, a restart of Home Assistant in between included. Off first,
     because the action leaves a pump alone that was already running, and that one would
-    get no time limit. A switch turned on trigger with a "for" of the longest dose turns
-    it off and notifies, for a run started some other way. That "for" is lost in a
+    get no time limit. Wait for the pump to report off before turning it on, with a
+    timeout that stops the run: a pump slow to report would still count as running, and
+    the action would skip it. A switch turned on trigger with a "for" of the longest dose
+    turns it off and notifies, for a run started some other way. That "for" is lost in a
     restart, so a Home Assistant start trigger, with the pump on, turns it off and
     notifies as well: a dose cut short is the safe mistake. All of it is software: it
     stops a bug, not a relay stuck closed.
@@ -175,9 +177,11 @@ aquarium_top_off_level_sensor:
     runs it with Spook's turn on for action for the longest it may ever need, like three
     minutes, so it stops by itself even across a restart of Home Assistant. Off first,
     because the action leaves a pump alone that was already running, and that one would
-    get no time limit. A state trigger on the float reporting normal turns it off sooner.
-    A switch turned off trigger on the pump, with the float still reporting low, notifies:
-    the time ran out before the level came back.
+    get no time limit. Wait for the pump to report off before turning it on, with a
+    timeout that stops the run: a pump slow to report would still count as running, and
+    the action would skip it. A state trigger on the float reporting normal turns it off
+    sooner. A switch turned off trigger on the pump, with the float still reporting low,
+    notifies: the time ran out before the level came back.
   building_blocks:
     - switch.turn_on_for
 aquarium_water_temperature_alarm:
