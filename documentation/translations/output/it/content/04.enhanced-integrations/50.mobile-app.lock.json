@@ -38,8 +38,8 @@
     },
     {
       "id": "ask",
-      "hash": "0dbd20e81ae9c965",
-      "source": "7bdcb8053601166b",
+      "hash": "2e2fb85b32a27b40",
+      "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Devices": "Dispositivi",
@@ -80,7 +80,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }
