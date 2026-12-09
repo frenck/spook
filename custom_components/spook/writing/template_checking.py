@@ -27,6 +27,8 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 import yaml
 
+from homeassistant.const import CONF_ENABLED
+
 from ..base.configuration_cache import read_once
 from ..dashboards.extraction import (
     _MARKDOWN_CARD,
@@ -45,7 +47,11 @@ from ..references.entity_filtering import (
     async_template_floors_or_areas_not_found,
     async_template_labels_not_found,
 )
-from ..references.extraction import VALUE_KEYS, without_never_rendered
+from ..references.extraction import (
+    VALUE_KEYS,
+    is_switched_off,
+    without_never_rendered,
+)
 from ..references.state_checking import async_unknown_states
 from ..templates.never_true import (
     TemplateRole,
@@ -73,6 +79,7 @@ from ..templates.reading import (
     state_pairs_in_reading,
     templates_in_configuration,
     tokens_in_template,
+    values_given_to_each_template,
     whole_literal_lookups,
 )
 from ..templates.rendered_in_full import names_given_while_running
@@ -80,7 +87,7 @@ from ..templates.unknown_functions import template_globals
 from .draft_checking import async_describe_unknown_entities
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable, Mapping
 
     from homeassistant.core import HomeAssistant
 
@@ -170,6 +177,9 @@ class _Template:  # pylint: disable=too-many-instance-attributes
     node: yaml.ScalarNode | None = None
     # What it writes out is taken as a reference, like under `entity_id`.
     reference: bool = False
+    # What the configuration around it gives the names it leaves open, like
+    # a plain variable.
+    given: Mapping[str, Iterable[Any]] | None = None
     # All the reader says, and what of it counts as a reference here: on a
     # dashboard only what is sure to be looked up.
     reading: TemplateReading = field(default_factory=TemplateReading)
@@ -230,8 +240,6 @@ class _Index:
     strings: dict[str, list[int]]
     # Where each name is, as written.
     names: dict[str, list[int]]
-    # For each token, where the bracket it is in opens, -1 for none.
-    inside: list[int]
 
 
 def _index(template: _Template) -> _Index:
@@ -243,15 +251,7 @@ def _index(template: _Template) -> _Index:
     chains: dict[str, list[_Chain]] = {}
     strings: dict[str, list[int]] = {}
     names: dict[str, list[int]] = {}
-    inside: list[int] = []
-    open_brackets: list[int] = []
     for at, token in enumerate(tokens):
-        inside.append(open_brackets[-1] if open_brackets else -1)
-        if token.value in ("(", "[", "{"):
-            open_brackets.append(at)
-        elif token.value in (")", "]", "}") and open_brackets:
-            open_brackets.pop()
-
         if token.kind == "string":
             strings.setdefault(token.value[1:-1].lower(), []).append(at)
             continue
@@ -265,7 +265,7 @@ def _index(template: _Template) -> _Index:
                 entity_id = f"{chain.parts[0]}.{chain.parts[1]}".lower()
                 chains.setdefault(entity_id, []).append(chain)
 
-    template.index = _Index(chains, strings, names, inside)
+    template.index = _Index(chains, strings, names)
     return template.index
 
 
@@ -359,30 +359,38 @@ _Loader.add_constructor(_STRING_TAG, _construct_written)
 
 # Where a template has to pass, `cv.template` takes any value as its text:
 # `value_template: false` is the template `False`. YAML reads that value as
-# a boolean or a number, which knows no node. Under these keys, and only
-# there, it is read as the text Home Assistant makes of it, with its node.
+# a boolean or a number, which knows no node. Under these keys it is read
+# again as the text Home Assistant makes of it, with its node, for what has
+# to pass only (`_RoleLoader`): everywhere else it is what YAML reads.
 _TEMPLATE_KEYS = frozenset({"value_template", "wait_template"})
 _READ_AS_TEXT = frozenset(
     {"tag:yaml.org,2002:bool", "tag:yaml.org,2002:int", "tag:yaml.org,2002:float"}
 )
-_AS_TEXT_TAG = "tag:spook.boo,2026:as-text:"
 
 
-def _construct_as_text(loader: _Loader, tag: str, node: yaml.ScalarNode) -> _Written:
-    """Return a boolean or number as the text Home Assistant makes of it."""
-    value = loader.yaml_constructors[tag](loader, node)
-    written = _Written(str(value))
-    written.node = node
-    return written
+class _RoleLoader(_Loader):  # pylint: disable=too-many-ancestors
+    """YAML read again, with a boolean or a number under a template key as text."""
 
+    def __init__(self, as_text: set[int]) -> None:
+        """Start with the nodes to read as text."""
+        super().__init__("")
+        self.as_text = as_text
 
-_Loader.add_multi_constructor(_AS_TEXT_TAG, _construct_as_text)
+    def construct_object(self, node: yaml.Node, deep: bool = False) -> Any:  # noqa: FBT001, FBT002
+        """Construct a node, as text when it is one of those."""
+        value = super().construct_object(node, deep=deep)
+        if id(node) not in self.as_text:
+            return value
+        written = _Written(str(value))
+        written.node = node
+        return written
+
 
 # The keys that name an action, in automations, scripts and cards. Only a
 # value shaped like `domain.name` is one: a card also says `action: navigate`.
 # Not in what an action or an event is handed, or a variable: that is a
 # value of whatever gets it, and nothing is run by it.
-_ACTION_KEYS = frozenset({"action", "service", "perform_action"})
+_ACTION_KEYS = frozenset({"action", "service", "service_template", "perform_action"})
 _ACTION = re.compile(r"\A[a-z0-9_]+\.[a-z0-9_]+\Z", re.IGNORECASE)
 # Where what is written is a value, never a step: what an action is handed,
 # and the attributes of a template entity, which have names of any kind.
@@ -406,17 +414,21 @@ class _TooLargeError(Exception):
 def _too_large(root: yaml.Node) -> bool:
     """Return whether YAML is too large to go through, every alias written out.
 
-    Or holds itself: an alias inside what it points at. Each node is
-    counted once, with what it holds, so this itself stays as small as the
-    text.
+    Too many nodes, or nested too deep, or holds itself: an alias inside
+    what it points at. Each node is counted once, with what it holds and
+    how deep that goes, so this itself stays as small as the text.
     """
-    sizes: dict[int, int] = {}
+    # By node: how many nodes it is, and how deep what it holds goes.
+    sizes: dict[int, tuple[int, int]] = {}
     counting: set[int] = set()
 
-    def size(node: yaml.Node) -> int:
+    def size(node: yaml.Node, level: int) -> tuple[int, int]:
         if (known := sizes.get(id(node))) is not None:
+            # An alias deeper down holds all of it there again.
+            if level + known[1] > _DEEPEST:
+                raise _TooLargeError
             return known
-        if id(node) in counting:
+        if level > _DEEPEST or id(node) in counting:
             raise _TooLargeError
 
         counting.add(id(node))
@@ -426,18 +438,19 @@ def _too_large(root: yaml.Node) -> bool:
         elif isinstance(node, yaml.MappingNode):
             children = [part for pair in node.value for part in pair]
 
-        total = 1
+        total, below = 1, 0
         for child in children:
-            total += size(child)
+            child_total, child_below = size(child, level + 1)
+            total, below = total + child_total, max(below, child_below + 1)
             if total > _MOST_NODES:
                 raise _TooLargeError
 
         counting.discard(id(node))
-        sizes[id(node)] = total
-        return total
+        sizes[id(node)] = (total, below)
+        return total, below
 
     try:
-        size(root)
+        size(root, 1)
     except _TooLargeError, RecursionError:
         return True
     return False
@@ -457,6 +470,10 @@ class _InYaml:
     seen: set[tuple[int, bool]] = field(default_factory=set)
     # The nodes already taken as a template, wherever they are used.
     templated: set[int] = field(default_factory=set)
+    # A boolean or a number where a template has to pass, see `_RoleLoader`.
+    as_text: set[int] = field(default_factory=set)
+    # The YAML as a configuration for what has to pass: with those as text.
+    roles_config: Any = None
 
 
 def read_yaml(text: str) -> tuple[_InYaml, Any]:
@@ -496,10 +513,25 @@ def _read_yaml(text: str) -> tuple[_InYaml, Any]:
         if node is None or _too_large(node):
             return found, None
         _walk(node, text, found, in_payload=False)
-        # After the walk: constructing merges `<<` keys into the nodes.
-        return found, loader.construct_document(node)
+        # After the walk: constructing merges `<<` keys into the nodes. A
+        # value its tag cannot be, like `!!int ghost`, raises what Python
+        # raises, not a YAML error: nothing is read, like YAML that does
+        # not read.
+        try:
+            config = loader.construct_document(node)
+        except KeyError, OverflowError, TypeError, ValueError:
+            return _InYaml(), None
     finally:
         loader.dispose()
+
+    found.roles_config = config
+    if found.as_text:
+        roles_loader = _RoleLoader(found.as_text)
+        try:
+            found.roles_config = roles_loader.construct_document(node)
+        finally:
+            roles_loader.dispose()
+    return found, config
 
 
 def _walk(
@@ -516,9 +548,7 @@ def _walk(
     found.seen.add((id(node), in_payload))
 
     if isinstance(node, yaml.ScalarNode):
-        if _is_template_node(node) and id(node) not in found.templated:
-            found.templated.add(id(node))
-            found.templates.append(_template_in_yaml(node, text))
+        _take_template(node, text, found.templates, found)
         return
 
     if isinstance(node, yaml.SequenceNode):
@@ -528,17 +558,28 @@ def _walk(
 
     if not isinstance(node, yaml.MappingNode):
         return
+    # Switched off, a step never runs: nothing in it is judged, like the
+    # repairs leave it out.
+    if not in_payload and _switched_off(node):
+        return
 
     for key, value in node.value:
         name = key.value if isinstance(key, yaml.ScalarNode) else None
         # A key can be a template too: Home Assistant renders those of data.
         # Which ones it renders, the reading of the configuration says.
-        if _is_template_node(key) and id(key) not in found.templated:
-            found.templated.add(id(key))
-            found.keys.append(_template_in_yaml(key, text))
+        _take_template(key, text, found.keys, found)
         if not in_payload:
             _step_value(name, value, found)
         _walk(value, text, found, in_payload=in_payload or name in _DATA_KEYS)
+
+
+def _take_template(
+    node: yaml.Node, text: str, into: list[_Template], found: _InYaml
+) -> None:
+    """Take a node that is a template, once, wherever it is used."""
+    if _is_template_node(node) and id(node) not in found.templated:
+        found.templated.add(id(node))
+        into.append(_template_in_yaml(node, text))
 
 
 def _step_value(name: str | None, value: yaml.Node, found: _InYaml) -> None:
@@ -551,7 +592,18 @@ def _step_value(name: str | None, value: yaml.Node, found: _InYaml) -> None:
             (value.value, value.start_mark.index, value.end_mark.index)
         )
     elif name in _TEMPLATE_KEYS and value.tag in _READ_AS_TEXT:
-        value.tag = f"{_AS_TEXT_TAG}{value.tag}"
+        found.as_text.add(id(value))
+
+
+def _switched_off(node: yaml.MappingNode) -> bool:
+    """Return whether a step, trigger or condition in YAML says `enabled: false`."""
+    return any(
+        isinstance(key, yaml.ScalarNode)
+        and key.value == CONF_ENABLED
+        and isinstance(value, yaml.ScalarNode)
+        and is_switched_off({CONF_ENABLED: value.value})
+        for key, value in node.value
+    )
 
 
 def _is_template_node(node: yaml.Node) -> bool:
@@ -576,10 +628,10 @@ def _roles_in_yaml(
     Assistant takes that text as it is, and it never passes either.
     """
     roles: dict[int, list[TemplateRole]] = {}
-    nodes: dict[int, yaml.ScalarNode] = {}
+    values: dict[int, _Written] = {}
     for role, template in templates_that_have_to_pass(config):
         if isinstance(template, _Written):
-            nodes[id(template.node)] = template.node
+            values[id(template.node)] = template
             held = roles.setdefault(id(template.node), [])
             if role not in held:
                 held.append(role)
@@ -589,10 +641,34 @@ def _roles_in_yaml(
 
     plain: list[_Template] = []
     for node_id, left in roles.items():
-        template = _template_in_yaml(nodes[node_id], text)
+        template = _plain_in_yaml(values[node_id], text)
         template.roles = tuple(left)
         plain.append(template)
     return plain
+
+
+def _plain_in_yaml(value: _Written, text: str) -> _Template:
+    """Return text without Jinja in YAML, as Home Assistant reads it.
+
+    `value_template: yes` is the template `True`, and that is judged. It
+    is only ever marked as a whole, where it is written.
+    """
+    start, end = _place_in_yaml(value.node, text)
+    return _Template(
+        template=str(value),
+        start=start,
+        end=end,
+        # Nothing in it is found back: anything goes on all of it.
+        offsets=[],
+        text=text,
+        style=value.node.style,
+        node=value.node,
+    )
+
+
+def _place_in_yaml(node: yaml.ScalarNode, text: str) -> tuple[int, int]:
+    """Return where a value is in YAML, without an anchor, tag or whitespace."""
+    return _trimmed(text, _value_start(node, text), node.end_mark.index)
 
 
 def _compared_as_text(config: Any, text: str) -> list[Placed]:
@@ -601,20 +677,16 @@ def _compared_as_text(config: Any, text: str) -> list[Placed]:
     Like `to: "{{ 'on' }}"` of a state trigger: it is never rendered, so
     no state is ever that text. The same the repair reports.
     """
-    placed: list[Placed] = []
-    for _key, template in templates_compared_as_text(config):
-        if isinstance(template, _Written):
-            written = _template_in_yaml(template.node, text)
-            placed.append(
-                Placed(
-                    written.start,
-                    written.end,
-                    "warning",
-                    "never_true",
-                    "never_rendered",
-                )
-            )
-    return placed
+    # One alias used many times is one place, marked once.
+    nodes = {
+        id(template.node): template.node
+        for _key, template in templates_compared_as_text(config)
+        if isinstance(template, _Written)
+    }
+    return [
+        Placed(*_place_in_yaml(node, text), "warning", "never_true", "never_rendered")
+        for node in nodes.values()
+    ]
 
 
 def _markdown_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
@@ -639,26 +711,31 @@ def _rendered_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
     the keys of data, which are. And whether what one writes out is taken
     as a reference, like under `entity_id`.
     """
+    running = without_never_rendered(config)
     rendered: dict[int, bool] = {}
-    for template, reference in templates_in_configuration(
-        without_never_rendered(config)
-    ):
+    for template, reference in templates_in_configuration(running):
         if isinstance(template, _Written):
             rendered[id(template.node)] = rendered.get(id(template.node), False) or (
                 reference
             )
+    given = {
+        id(template.node): values
+        for template, values in values_given_to_each_template(running)
+        if isinstance(template, _Written)
+    }
 
     kept: list[_Template] = []
     for template in [*found.templates, *found.keys]:
         if (reference := rendered.get(id(template.node))) is not None:
             template.reference = reference
+            template.given = given.get(id(template.node))
             kept.append(template)
     return kept
 
 
 def _template_in_yaml(node: yaml.ScalarNode, text: str) -> _Template:
     """Return a template YAML holds, with where each of its characters is."""
-    start, end = _trimmed(text, _value_start(node, text), node.end_mark.index)
+    start, end = _place_in_yaml(node, text)
     return _Template(
         template=node.value,
         start=start,
@@ -779,13 +856,16 @@ async def async_check_text(
         # Read once: every round of typing is a new configuration, and
         # nobody hands this one in again.
         with read_once():
-            if isinstance(config, (dict, list)):
+            # A dashboard hands a markdown card none of these: a card's own
+            # `variables` are its own. A page not known gives them, as a
+            # name taken for one finds nothing rather than something wrong.
+            if context.kind != "dashboard" and isinstance(config, (dict, list)):
                 shadowed |= names_given_while_running(config)
             if context.kind == "dashboard":
                 templates = _markdown_in_yaml(found, config)
             else:
                 templates = _rendered_in_yaml(found, config)
-                templates += _roles_in_yaml(templates, config, text)
+                templates += _roles_in_yaml(templates, found.roles_config, text)
                 never_rendered = _compared_as_text(config, text)
     else:
         templates = templates_in_jinja(text, context)
@@ -831,43 +911,44 @@ def _finding_place(template: _Template, finding: Finding) -> tuple[int, int]:
             start, end = _unquoted(template, start, end)
         return template.place(start, end)
 
-    # Spelled out after `states.`: the domain and the object ID. Only when
-    # it is written once: the reader does not say which one it found, and
-    # one can be where the template never gets.
+    # Spelled out after `states.`: the domain and the object ID.
     if finding.lookup == "states.":
-        domain, _, object_id = finding.value.partition(".")
-        tokens = template.tokens or []
-        if (at := _only_chain(template, ["states", domain, object_id])) is not None:
-            return template.place(tokens[at + 2].start, tokens[at + 4].end)
+        chain = _only_chain(template, finding.value)
+        if chain is not None and chain.dotted >= 2:  # noqa: PLR2004
+            tokens = template.tokens or []
+            return template.place(
+                tokens[chain.start + 2].start, tokens[chain.start + 4].end
+            )
     return template.start, template.end
 
 
-def _only_chain(template: _Template, names: list[str]) -> int | None:
-    """Return where the one run of names joined by dots starts, None if not one."""
-    starts = _chain_starts(template, names)
-    return starts[0] if starts is not None and len(starts) == 1 else None
+# The names that look up a state. Only a template with one of them, once,
+# gets a mark on a lookup.
+_STATE_LOOKUPS = ("states", "is_state")
 
 
-def _chain_starts(template: _Template, names: list[str]) -> list[int] | None:
-    """Return where each run of names joined by dots starts, like `states.light.kitchen`.
+def _only_lookup(template: _Template) -> int | None:
+    """Return the token of the one lookup of a state in a template, None if not one.
 
-    The entity in any case, the way the state machine looks it up. What
-    comes after it, like `attributes` and the attribute, as written. Not
-    one that is a member of something else. None when one of them is
-    written with brackets, like `states['light'].kitchen`: the reader
-    finds that one the same, and the one with dots can be where the
-    template never gets.
+    Any `states` or `is_state`, of any entity, written any way. With more
+    than one, the reader does not say which one it found: one can be where
+    the template never gets, or written another way that finds the same,
+    like `states('light.' 'kitchen')`. Then the whole template is marked:
+    less precise, where a mark in the wrong place is wrong.
     """
-    entity_id = f"{names[1]}.{names[2]}".lower()
-    after = tuple(names[3:])
-    starts: list[int] = []
-    for chain in _index(template).chains.get(entity_id, []):
-        if chain.parts[2 : 2 + len(after)] != after:
-            continue
-        if chain.dotted < len(names) - 1:
-            return None
-        starts.append(chain.start)
-    return starts
+    names = _index(template).names
+    found = [at for name in _STATE_LOOKUPS for at in names.get(name, [])]
+    return found[0] if len(found) == 1 else None
+
+
+def _only_chain(template: _Template, entity_id: str) -> _Chain | None:
+    """Return the chain of an entity after `states`, when it is the one lookup."""
+    if (at := _only_lookup(template)) is None:
+        return None
+    for chain in _index(template).chains.get(entity_id.lower(), []):
+        if chain.start == at:
+            return chain
+    return None
 
 
 def _value(tokens: list[Token], at: int) -> str | None:
@@ -875,18 +956,41 @@ def _value(tokens: list[Token], at: int) -> str | None:
     return tokens[at].value if 0 <= at < len(tokens) else None
 
 
+def _named_entities(template: _Template) -> frozenset[str]:
+    """Return the entities a template looks up by a name the configuration gives.
+
+    Like `states(lamp)`, with `lamp: light.kitchen` under `variables`, the
+    way the repair follows it. Not where it is written: that is the value
+    of the variable, so the whole template is marked.
+    """
+    if not template.given:
+        return frozenset()
+    with_names = entity_ids_in_reading(
+        template.references,
+        written_is_reference=template.reference,
+        given=template.given,
+    )
+    return with_names - entity_ids_in_reading(
+        template.references, written_is_reference=template.reference
+    )
+
+
 def _written_entities(
     templates: list[_Template],
-) -> dict[str, list[tuple[_Template, Finding]]]:
+) -> dict[str, list[tuple[_Template, Finding | None]]]:
     """Return the entities templates write out where that is taken as one.
 
     Like under `entity_id`. Like the repair, only when each value is an
-    item of what is written out, not part of a sentence.
+    item of what is written out, not part of a sentence. And those looked
+    up by a name the configuration gives, without a finding of their own.
     """
-    where: dict[str, list[tuple[_Template, Finding]]] = {}
+    where: dict[str, list[tuple[_Template, Finding | None]]] = {}
     for template in templates:
+        for entity_id in _named_entities(template):
+            where.setdefault(entity_id, []).append((template, None))
         if not template.reference:
             continue
+
         for finding in template.references.written:
             written = TemplateReading(
                 written=(finding,), output=template.references.output
@@ -906,6 +1010,7 @@ async def _async_entities(
     looked up as an entity that is no entity ID at all.
     """
     where = _written_entities(templates)
+
     placed: list[Placed] = []
     for template in templates:
         for finding in template.references.findings:
@@ -938,7 +1043,11 @@ async def _async_entities(
         elif "did_you_mean" in described:
             key = "unknown_entity_renamed"
         for template, finding in where[described["entity_id"]]:
-            start, end = _finding_place(template, finding)
+            start, end = (
+                (template.start, template.end)
+                if finding is None
+                else _finding_place(template, finding)
+            )
             placed.append(
                 Placed(start, end, "warning", "unknown_entity", key, described)
             )
@@ -1016,11 +1125,16 @@ def _pair_place(template: _Template, pair: Pair, last: str) -> tuple[int, int]:
         return template.place(start, end)
 
     if not pair.named and pair.entity.lookup == "states.":
-        domain, _, object_id = pair.entity.value.partition(".")
-        tokens = template.tokens or []
-        names = ["states", domain, object_id, "attributes", last]
-        if (at := _only_chain(template, names)) is not None:
-            return template.place(tokens[at + 8].start, tokens[at + 8].end)
+        chain = _only_chain(template, pair.entity.value)
+        if (
+            chain is not None
+            and chain.dotted >= 4  # noqa: PLR2004
+            and chain.parts[2:4] == ("attributes", last)
+        ):
+            tokens = template.tokens or []
+            return template.place(
+                tokens[chain.start + 8].start, tokens[chain.start + 8].end
+            )
     return template.start, template.end
 
 
@@ -1146,19 +1260,17 @@ def _functions(
 
     What the template calls without giving it a value, as the reader says,
     less what Home Assistant's environment has and what the page hands the
-    template. The call is marked when it is written once. The reader does
-    not say which of several it found: one can be where the template never
-    gets, or a macro's own parameter. Then the whole template is marked,
-    like it is for a call written another way, like `(name)(1)`.
+    template. The call is marked when the name is written once, see
+    `_only_call`. Otherwise the whole template is.
     """
     known = template_globals(hass) | shadowed
     placed: list[Placed] = []
     for template in templates:
         for name in sorted(set(template.reading.called) - known):
-            calls = _calls_of(template, name)
+            call = _only_call(template, name)
             start, end = (
-                template.place(calls[0].start, calls[0].end)
-                if calls is not None and len(calls) == 1
+                template.place(call.start, call.end)
+                if call is not None
                 else (template.start, template.end)
             )
             placed.append(
@@ -1174,25 +1286,21 @@ def _functions(
     return placed
 
 
-def _calls_of(template: _Template, name: str) -> list[Token] | None:
-    """Return each token that calls a bare name: not a method, filter or test.
+def _only_call(template: _Template, name: str) -> Token | None:
+    """Return the token that calls a name, when the name is written once.
 
-    None when the name is called in brackets, like `(name)(1)`: the reader
-    finds that call the same, but not here.
+    As itself, that is: a method, filter or test of that name is something
+    else. Written more than once, the reader does not say which one it
+    calls: one can be where the template never gets, a macro's own
+    parameter, or a call written another way, like `(name)(1)`.
     """
     tokens = template.tokens or []
-    calls: list[Token] = []
-    for at in _index(template).names.get(name, []):
-        if not _is_bare(tokens, at):
-            continue
-
-        first, last = _unwrapped(tokens, at)
-        if _value(tokens, last + 1) != "(":
-            continue
-        if first != at:
-            return None
-        calls.append(tokens[at])
-    return calls
+    written = [
+        at for at in _index(template).names.get(name, []) if _is_bare(tokens, at)
+    ]
+    if len(written) != 1 or _value(tokens, written[0] + 1) != "(":
+        return None
+    return tokens[written[0]]
 
 
 def _is_bare(tokens: list[Token], at: int) -> bool:
@@ -1201,31 +1309,6 @@ def _is_bare(tokens: list[Token], at: int) -> bool:
     return before not in (".", "|", "is") and not (
         before == "not" and _value(tokens, at - 2) == "is"
     )
-
-
-# Names Jinja writes like a name, that a bracket after does not call.
-_NOT_CALLED = frozenset({"and", "elif", "else", "if", "in", "is", "not", "or"})
-
-
-def _unwrapped(tokens: list[Token], at: int) -> tuple[int, int]:
-    """Return the first and last token of a token in brackets that only group it.
-
-    Like `('light.kitchen')`: Jinja reads it as the token itself. Not the
-    brackets of a call, like `float('5')`.
-    """
-    first, last = at, at
-    while _value(tokens, first - 1) == "(" and _value(tokens, last + 1) == ")":
-        before = first - 2
-        if before >= 0 and (
-            tokens[before].value in (")", "]")
-            or (
-                tokens[before].kind == "name"
-                and tokens[before].value not in _NOT_CALLED
-            )
-        ):
-            break
-        first, last = first - 1, last + 1
-    return first, last
 
 
 def _numbers(templates: list[_Template], shadowed: frozenset[str]) -> list[Placed]:
@@ -1240,30 +1323,26 @@ def _numbers(templates: list[_Template], shadowed: frozenset[str]) -> list[Place
             ],
             shadowed,
         )
-        for used in sorted(template.reading.used_as_numbers, key=str):
-            placed.extend(
-                Placed(
-                    start,
-                    end,
-                    "error",
-                    "state_used_as_number",
-                    "state_used_as_number",
-                    {"comparison": str(used)},
-                )
-                for start, end in places[used]
+        placed.extend(
+            Placed(
+                *places[used],
+                "error",
+                "state_used_as_number",
+                "state_used_as_number",
+                {"comparison": str(used)},
             )
-        for compared in sorted(template.reading.compared_with_numbers, key=str):
-            placed.extend(
-                Placed(
-                    start,
-                    end,
-                    "warning",
-                    "state_compared_with_number",
-                    "state_compared_with_number",
-                    {"comparison": str(compared)},
-                )
-                for start, end in places[compared]
+            for used in sorted(template.reading.used_as_numbers, key=str)
+        )
+        placed.extend(
+            Placed(
+                *places[compared],
+                "warning",
+                "state_compared_with_number",
+                "state_compared_with_number",
+                {"comparison": str(compared)},
             )
+            for compared in sorted(template.reading.compared_with_numbers, key=str)
+        )
     return placed
 
 
@@ -1272,103 +1351,98 @@ type _Numeric = StateAsNumber | StateComparedWithNumber
 
 def _number_places(
     template: _Template, findings: list[_Numeric], shadowed: frozenset[str]
-) -> dict[_Numeric, list[tuple[int, int]]]:
+) -> dict[_Numeric, tuple[int, int]]:
     """Return where each state used as a number is written.
 
     The lookup of the state, the operator next to it on the side the reader
-    says, and what it is held to. Each place is read again on its own and
-    kept for what the reader finds in it: the same lookup held to text
-    elsewhere is not marked along. Each place is read once, whatever it is
-    held to, so a thousand comparisons are a thousand reads, not a million.
-    Only for an entity written out, and written once: the reader does not
-    say which of several it found, and one can be where the template never
-    gets. Anything else goes on the whole template, like a state looked up
-    another way too, or held to a number outside brackets.
-    """
-    read: dict[tuple[int, int], frozenset[_Numeric]] = {}
-    places: dict[_Numeric, list[tuple[int, int]]] = {}
-    unsure: set[_Numeric] = set()
-    for written_alike in _written_alike(findings):
-        wanted = set(written_alike)
-        if (comparisons := _comparisons_of(template, written_alike[0])) is None:
-            unsure |= wanted
-            continue
-
-        for start, end in comparisons:
-            if (start, end) not in read:
-                read[start, end] = _read_alone(template.template[start:end], shadowed)
-            for found in read[start, end] & wanted:
-                places.setdefault(found, []).append(template.place(start, end))
-
-    whole = (template.start, template.end)
-    return {
-        found: places[found]
-        if found not in unsure and len(places.get(found, ())) == 1
-        else [whole]
-        for found in findings
-    }
-
-
-def _comparisons_of(
-    template: _Template, found: _Numeric
-) -> list[tuple[int, int]] | None:
-    """Return where each lookup of the state is written with what it is held to.
-
-    None when one cannot be told apart from the others: written another
-    way, or held to a number outside brackets.
+    says, and what it is held to. That place is read again on its own and
+    kept only when the reader finds the same in it: the lookup held to text
+    is not marked. Each place is read once. Only for an entity written out,
+    once, the plain way, see `_lookup_of`. Anything else goes on the whole
+    template.
     """
     tokens = template.tokens or []
-    if (lookups := _lookups_of(template, found)) is None:
+    read: dict[tuple[int, int], frozenset[_Numeric]] = {}
+    places: dict[_Numeric, tuple[int, int]] = {}
+    for found in findings:
+        places[found] = (template.start, template.end)
+        if (lookup := _lookup_of(template, found)) is None:
+            continue
+        if (comparison := _comparison(tokens, found, *lookup)) is None:
+            continue
+
+        start, end = tokens[comparison[0]].start, tokens[comparison[1]].end
+        if (start, end) not in read:
+            read[start, end] = _read_alone(template.template[start:end], shadowed)
+        if found in read[start, end]:
+            places[found] = template.place(start, end)
+    return places
+
+
+# How each way of getting the state is written plainly, as the tokens it
+# takes. A `None` stands for the entity, as a string.
+_LOOKUP_TOKENS: Final[dict[StateLookup, tuple[str | None, ...]]] = {
+    StateLookup.CALLED: ("states", "(", None, ")"),
+    StateLookup.FILTERED: (None, "|", "states"),
+    StateLookup.SUBSCRIPT: ("states", "[", None, "]", ".", "state"),
+    StateLookup.IS_STATE: ("is_state", "(", None, ","),
+    StateLookup.IS_STATE_TESTED: (None, "is", "is_state"),
+}
+
+
+def _lookup_of(template: _Template, found: _Numeric) -> tuple[int, int] | None:
+    """Return the first and last token of the lookup of a state.
+
+    Only for the one lookup of the template, see `_only_lookup`, written
+    the plain way, like `states('sensor.x')`, with the entity written out.
+    """
+    if not found.literal or (at := _only_lookup(template)) is None:
         return None
 
-    comparisons: list[tuple[int, int]] = []
-    for lookup in lookups:
-        if (comparison := _comparison(tokens, found, *lookup)) is None:
-            if _in_brackets(tokens, found, *lookup):
-                return None
-            continue
-        comparisons.append((tokens[comparison[0]].start, tokens[comparison[1]].end))
-    return comparisons
-
-
-def _written_alike(findings: list[_Numeric]) -> list[list[_Numeric]]:
-    """Return the states used as a number that are written alike, together.
-
-    The same lookup of the same entity, with the same operator on the same
-    side: they are looked for once. Only those of an entity written out.
-    """
-    alike: dict[tuple[StateLookup, str, str, bool], list[_Numeric]] = {}
-    for found in findings:
-        if found.literal:
-            key = (found.lookup, found.entity, found.operator, _number_first(found))
-            alike.setdefault(key, []).append(found)
-    return list(alike.values())
-
-
-def _lookups_of(template: _Template, found: _Numeric) -> list[tuple[int, int]] | None:
-    """Return the first and last token of each lookup of the state as written.
-
-    None when one is written another way, so they cannot be told apart.
-    """
     if found.lookup is StateLookup.MEMBER:
-        names = ["states", *found.entity.split(".", 1), "state"]
-        if (starts := _chain_starts(template, names)) is None:
+        # `states.sensor.x.state`
+        chain = _only_chain(template, found.entity)
+        if (
+            chain is None
+            or chain.dotted < 3  # noqa: PLR2004
+            or chain.parts[2:3] != ("state",)
+        ):
             return None
-        return [(at, at + 6) for at in starts]
-    return _lookups_written(template, found)
+        return chain.start, chain.start + 6
+
+    return _plain_lookup(template.tokens or [], at, found)
 
 
-def _in_brackets(tokens: list[Token], found: _Numeric, first: int, last: int) -> bool:
-    """Return whether a lookup is in brackets on the side of the number.
+def _plain_lookup(
+    tokens: list[Token], at: int, found: _Numeric
+) -> tuple[int, int] | None:
+    """Return the lookup around its name, when it is written the plain way."""
+    pattern = _LOOKUP_TOKENS.get(found.lookup, ())
+    if tokens[at].value not in pattern:
+        return None
 
-    Like `(states('sensor.x')) == 5`: the reader reads through them, but
-    what it is held to is not next to the lookup.
-    """
-    if not found.operator:
-        return False
-    if _number_first(found):
-        return _value(tokens, first - 1) == "("
-    return _value(tokens, last + 1) == ")"
+    start = at - pattern.index(tokens[at].value)
+    end = start + len(pattern)
+    if start < 0 or end > len(tokens):
+        return None
+    if not all(
+        _is_entity(token, found.entity) if wanted is None else token.value == wanted
+        for token, wanted in zip(tokens[start:end], pattern, strict=True)
+    ):
+        return None
+    if pattern[0] is not None and not _is_bare(tokens, start):
+        return None
+
+    # `is_state('sensor.x', 20)` holds the state to what it is handed
+    # itself: all of the call is the comparison.
+    if found.lookup is StateLookup.IS_STATE:
+        return start, _closing(tokens, start + 1)
+    return start, end - 1
+
+
+def _is_entity(token: Token, entity_id: str) -> bool:
+    """Return whether a token is a string of an entity ID, in any case."""
+    return token.kind == "string" and token.value[1:-1].lower() == entity_id.lower()
 
 
 def _comparison(
@@ -1467,131 +1541,6 @@ def _number_first(found: StateAsNumber | StateComparedWithNumber) -> bool:
     if isinstance(found, StateAsNumber):
         return found.number_first
     return found.value_first
-
-
-def _lookups_written(
-    template: _Template, found: StateAsNumber | StateComparedWithNumber
-) -> list[tuple[int, int]] | None:
-    """Return the first and last token of each lookup of the state as written.
-
-    Looked for where the entity ID is written as a string, not everywhere.
-    None when one is written another way than the plain one, like
-    `states(entity_id='sensor.x')` or `states('sensor.x', rounded=True)`:
-    the reader finds that one the same, and the plain one can be where the
-    template never gets.
-    """
-    tokens = template.tokens or []
-    index = _index(template)
-    lookups: list[tuple[int, int]] = []
-    for at in index.strings.get(found.entity.lower(), []):
-        match _lookup_at(tokens, index.inside, at, found.lookup):
-            case None:
-                continue
-            case "other":
-                return None
-            case (first, last):
-                lookups.append((first, last))
-    return lookups
-
-
-type _Lookup = tuple[int, int] | Literal["other"] | None
-
-
-def _lookup_at(
-    tokens: list[Token], inside: list[int], at: int, lookup: StateLookup
-) -> _Lookup:
-    """Return the first and last token of the lookup a string is handed to.
-
-    `other` when it is handed to it another way than the plain one, so it
-    cannot be told apart. None when it is not handed to that lookup.
-    """
-    first, last = _unwrapped(tokens, at)
-    if lookup is StateLookup.CALLED:
-        return _called_at(tokens, inside, at, first, "states")
-    if lookup is StateLookup.IS_STATE:
-        return _called_at(tokens, inside, at, first, "is_state")
-    if lookup is StateLookup.SUBSCRIPT:
-        return _subscript_at(tokens, at, first, last)
-    if lookup is StateLookup.FILTERED:
-        return _after_at(tokens, at, ["|", "states"], ["|", "states", "("])
-    if lookup is StateLookup.IS_STATE_TESTED:
-        return _after_at(tokens, at, ["is", "is_state"], ["is", "not", "is_state"])
-    return None
-
-
-def _called_at(
-    tokens: list[Token], inside: list[int], at: int, first: int, name: str
-) -> _Lookup:
-    """Return the call of `states` or `is_state` a string is handed to.
-
-    Plain is the entity first, and for `states` nothing else.
-    """
-    opening = _call_handed_to(tokens, inside, first)
-    if opening is None or _value(tokens, opening - 1) != name:
-        return None
-    if not _is_bare(tokens, opening - 1):
-        return None
-
-    after = _value(tokens, at + 1)
-    if first != at or opening != at - 1 or after != (")" if name == "states" else ","):
-        return "other"
-    # `is_state('sensor.x', 20)` holds the state to what it is handed
-    # itself: all of the call is the comparison.
-    return at - 2, _closing(tokens, at - 1)
-
-
-def _subscript_at(tokens: list[Token], at: int, first: int, last: int) -> _Lookup:
-    """Return the `states['sensor.x'].state` a string is handed to."""
-    if _value(tokens, first - 1) != "[" or _value(tokens, last + 1) != "]":
-        return None
-    if _value(tokens, first - 2) != "states" or not _is_bare(tokens, first - 2):
-        return None
-
-    if _values(tokens, last + 2, last + 4) == [".", "state"]:
-        return (at - 2, at + 3) if first == at else "other"
-    # `states['sensor.x']['state']`
-    if _value(tokens, last + 2) == "[" and _is_text(tokens, last + 3, "state"):
-        return "other"
-    return None
-
-
-def _after_at(
-    tokens: list[Token], at: int, plain: list[str], other: list[str]
-) -> _Lookup:
-    """Return the filter or test a string is handed to, written after it.
-
-    Like `'sensor.x' | states`. Another way, like `| states(rounded=True)`
-    or `is not is_state`, starts with what is written after it too.
-    """
-    first, last = _unwrapped(tokens, at)
-    if _values(tokens, last + 1, last + 1 + len(other)) == other:
-        return "other"
-    if _values(tokens, last + 1, last + 1 + len(plain)) != plain:
-        return None
-    return (at, at + len(plain)) if first == at else "other"
-
-
-def _call_handed_to(tokens: list[Token], inside: list[int], at: int) -> int | None:
-    """Return the bracket of the call a value is handed to, by place or keyword."""
-    start = at
-    if _value(tokens, at - 1) == "=" and at >= 2 and tokens[at - 2].kind == "name":  # noqa: PLR2004
-        start = at - 2
-    if _value(tokens, start - 1) not in ("(", ","):
-        return None
-
-    opening = inside[start]
-    if opening < 0 or tokens[opening].value != "(":
-        return None
-    return opening
-
-
-def _is_text(tokens: list[Token], at: int, text: str) -> bool:
-    """Return whether a token is a string of this text."""
-    return (
-        at < len(tokens)
-        and tokens[at].kind == "string"
-        and tokens[at].value[1:-1] == text
-    )
 
 
 def _closing(tokens: list[Token], opening: int) -> int:

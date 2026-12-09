@@ -460,6 +460,12 @@ def _is_automation(config: Any) -> bool:
     """Return whether a configuration is an automation, rather than a part of one."""
     if not isinstance(config, dict):
         return False
+    # A condition that holds others, `condition: and` with `conditions`,
+    # names its kind as text. An automation holds no such thing.
+    if isinstance(config.get("condition"), str) and not (
+        {"triggers", "actions", "trigger", "action"} & config.keys()
+    ):
+        return False
     if _AUTOMATION_KEYS & config.keys():
         return True
     return any(
