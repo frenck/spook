@@ -221,7 +221,12 @@ export interface PanZoomOptions {
    * to, in the picture's own pixels. Without, just far enough to show it
    * whole, see `revealSpot`.
    */
-  reveal?: (spot: Spot, view: View, box: Size) => { dx: number; dy: number };
+  reveal?: (
+    spot: Spot,
+    view: View,
+    box: Size,
+    top: number,
+  ) => { dx: number; dy: number };
 }
 
 /** A part of the picture, in its own pixels. */
@@ -235,32 +240,36 @@ export interface Spot {
 /**
  * How far to pan to show `spot` whole, with the fit's margin, or its start
  * when it is larger than the box. Nothing when it is in view already.
+ * Never under what floats over the top, `top` pixels down the box.
  */
 export const revealSpot = (
   spot: Spot,
   view: View,
   box: Size,
+  top = 0,
 ): { dx: number; dy: number } => {
-  const along = (start: number, length: number, room: number) => {
+  const along = (start: number, length: number, room: number, lead = 0) => {
     const from = start;
     const to = start + length;
-    if (from >= 0 && to <= room) {
+    if (from >= lead && to <= room) {
       return 0;
     }
 
     // The fit's margin around it, less when it only just fits: whole wins
     // over the room around it. A spot larger than the box keeps the margin
-    // before its start.
+    // before its start. Under what floats over the top, that is the start.
+    const space = room - lead;
     const margin =
-      length > room
+      length > space
         ? FIT_MARGIN
-        : Math.min(FIT_MARGIN, Math.max(0, (room - length) / 2));
+        : Math.min(FIT_MARGIN, Math.max(0, (space - length) / 2));
+    const first = lead > 0 ? lead : margin;
 
     // Before the box, its start comes in. Past it, its end, unless that
     // would push its start out: a spot larger than the box shows its start.
-    const toItsStart = margin - from;
+    const toItsStart = first - from;
     const toItsEnd = room - margin - to;
-    return from < 0 || from + toItsEnd < margin ? toItsStart : toItsEnd;
+    return from < lead || from + toItsEnd < first ? toItsStart : toItsEnd;
   };
   return {
     dx: along(view.x + spot.x * view.scale, spot.width * view.scale, box.width),
@@ -268,6 +277,7 @@ export const revealSpot = (
       view.y + spot.y * view.scale,
       spot.height * view.scale,
       box.height,
+      top,
     ),
   };
 };
@@ -589,6 +599,7 @@ export const usePanZoom = (
       spot,
       view.value,
       boxSize.value,
+      toValue(options.top) ?? 0,
     );
     if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
       panBy(dx, dy, true);

@@ -576,6 +576,21 @@ describe("focus in the picture", () => {
     stop();
   });
 
+  it("pans what the keyboard went to out from under what floats over the top", async () => {
+    const { box, handlers, view, stop } = await panZoom({ top: 150 });
+    const before = { ...view.value };
+    const under = inBox(
+      box,
+      { left: 100, top: 100, width: 80, height: 40 },
+      before,
+    );
+
+    focusOn(handlers, under);
+
+    expect(view.value.y).toBe(before.y + 50);
+    stop();
+  });
+
   it("leaves the picture where it is for a control that floats over it", async () => {
     const { box, handlers, view, stop } = await panZoom();
     handlers.keydown(key("ArrowUp"));
@@ -631,6 +646,20 @@ describe("focus in the picture", () => {
     );
     expect(500 + dx).toBe(10);
     expect(500 + dx + 380).toBe(390);
+  });
+
+  it("keeps what it shows out from under what floats over the top", () => {
+    const view = { scale: 1, x: 0, y: 0 };
+    const box = { width: 400, height: 300 };
+
+    // Under a bar 120 pixels tall: it comes down to just under it.
+    expect(
+      revealSpot({ x: 10, y: 60, width: 20, height: 20 }, view, box, 120).dy,
+    ).toBe(60);
+    // Under it already: nothing moves.
+    expect(
+      revealSpot({ x: 10, y: 130, width: 20, height: 20 }, view, box, 120),
+    ).toEqual({ dx: 0, dy: 0 });
   });
 
   it("shows the start of something larger than the box, and what is before it", () => {

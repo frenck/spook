@@ -655,6 +655,15 @@ describe("tabbing to something in a room", () => {
     expect(dy).toBe(300 - 10 - 500);
   });
 
+  it("brings a room above the view down under what floats over the top", () => {
+    const room = { x: 0, width: 200, top: 40, bottom: 140, rise: 9 };
+    const chip = { x: 10, y: 60, width: 20, height: 20 };
+
+    // Its flags just under a bar 120 pixels tall, not under the bar.
+    const { dy } = revealCard(chip, room, [room], at, box, 10, 120);
+    expect(at.y + (room.top - 9) + dy).toBe(120);
+  });
+
   it("pans only to the chip in a room taller than the box", () => {
     const tall = { x: 0, width: 200, top: 10, bottom: 900 };
     // In view already, near the top of the tall room: nothing moves.

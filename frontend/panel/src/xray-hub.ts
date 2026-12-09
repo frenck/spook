@@ -476,7 +476,8 @@ export const rowOf = (
  * How far to pan to something the keyboard went to in a room, `spot`,
  * with what shares the room's row, its flags in view: like More below.
  * A room larger than the box cannot show whole, so only `spot` comes in,
- * just far enough: lining up the room would push it out of view.
+ * just far enough: lining up the room would push it out of view. Never
+ * under what floats over the top, `top` pixels down the box.
  */
 export const revealCard = (
   spot: Spot,
@@ -485,12 +486,13 @@ export const revealCard = (
   at: View,
   box: Size,
   room: number,
+  top = 0,
 ): { dx: number; dy: number } => {
   const { scale } = at;
   const tall = (card.bottom - card.top + (card.rise ?? 0)) * scale;
   const wide = card.width * scale;
-  if (tall > box.height - 2 * room || wide > box.width + 0.5) {
-    return revealSpot(spot, at, box);
+  if (tall > box.height - top - 2 * room || wide > box.width + 0.5) {
+    return revealSpot(spot, at, box, top);
   }
 
   const { dx } = revealSpot(
@@ -498,13 +500,13 @@ export const revealCard = (
     at,
     box,
   );
-  const top = at.y + (card.top - (card.rise ?? 0)) * scale;
+  const cardTop = at.y + (card.top - (card.rise ?? 0)) * scale;
   const bottom = at.y + card.bottom * scale;
-  if (top >= 0 && bottom <= box.height + 0.5) {
+  if (cardTop >= top && bottom <= box.height + 0.5) {
     return { dx, dy: 0 };
   }
-  if (top < 0) {
-    return { dx, dy: room - top };
+  if (cardTop < top) {
+    return { dx, dy: (top > 0 ? top : room) - cardTop };
   }
 
   const row = rowOf(card, blocks, (box.height - 2 * room) / scale);
