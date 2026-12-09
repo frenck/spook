@@ -12,7 +12,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test as base, type FrameLocator, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { readXrayState, type XrayState } from "./xray-home";
+import {
+  checkStillInTheHour,
+  readXrayState,
+  type XrayState,
+} from "./xray-home";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const output = join(here, "..", "public", "images", "screenshots");
@@ -245,6 +249,8 @@ for (const shot of shots) {
       animations: "disabled",
       caret: "hide",
     });
+    // Taken in the hour the home started in, or not saved at all.
+    checkStillInTheHour(readXrayState().hourEnds);
 
     // Lossless WebP, like every other shot.
     const folder = join(output, language, theme);

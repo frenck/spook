@@ -117,6 +117,8 @@ export interface XrayState {
   timeZone: string;
   // Device IDs, by the keys of DEVICE_SHOTS.
   devices: Record<keyof typeof DEVICE_SHOTS, string>;
+  // When the hour the home started in ends, as a timestamp.
+  hourEnds: number;
 }
 
 const HOUR = 3_600_000;
@@ -146,6 +148,22 @@ async function waitForAFreshHour(): Promise<void> {
   );
   await new Promise((resolve) =>
     setTimeout(resolve, until.getTime() - Date.now()),
+  );
+}
+
+/**
+ * Stop when the hour the home started in is over. The recorder compiled it
+ * then, on top of the import, and the energy numbers are off: a run that
+ * took longer than RUN_TAKES, like one with a slow image pull.
+ */
+export function checkStillInTheHour(hourEnds: number): void {
+  if (Date.now() < hourEnds) {
+    return;
+  }
+
+  throw new Error(
+    `The hour of the X-ray home ended at ${new Date(hourEnds).toISOString().slice(11, 16)} UTC, ` +
+      "and with it the statistics this run imported are off. Run it again.",
   );
 }
 
@@ -236,9 +254,15 @@ export async function setUpXray(language: string): Promise<void> {
     service: "dismiss_all",
   });
   connection.close();
+  checkStillInTheHour(startHour + HOUR);
 
   mkdirSync(dirname(STATE_FILE), { recursive: true });
-  const state: XrayState = { tokens, timeZone, devices };
+  const state: XrayState = {
+    tokens,
+    timeZone,
+    devices,
+    hourEnds: startHour + HOUR,
+  };
   writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 }
 
