@@ -42,8 +42,13 @@ describe("minifying styles", () => {
     );
   });
 
-  it("keeps two words apart across a comment", () => {
-    expect(minifyCss("a/* note */b{x: y}")).toBe("a b{x: y}");
+  it("adds no space where a comment had none around it", () => {
+    expect(minifyCss(".row/* note */:hover { color: red }")).toBe(
+      ".row:hover{color: red}",
+    );
+    expect(minifyCss(".row /* note */ :hover { color: red }")).toBe(
+      ".row :hover{color: red}",
+    );
   });
 
   it("leaves quoted text alone", () => {

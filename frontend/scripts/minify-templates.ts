@@ -51,20 +51,23 @@ export const minifyCss = (styles: string): string => {
       continue;
     }
 
-    // Whitespace and comments, however many in a row, are one gap.
+    // Whitespace and comments, however many in a row, are one gap. A
+    // comment alone is no whitespace: `.row/* */:hover` is `.row:hover`.
+    let spaced = false;
     while (index < styles.length && atGap()) {
       if (styles[index] === "/") {
         const end = styles.indexOf("*/", index + 2);
         index = end === -1 ? styles.length : end + 2;
       } else {
+        spaced = true;
         index++;
       }
     }
 
-    // The gap keeps two words apart, and goes where nothing needs it.
+    // The space keeps two words apart, and goes where nothing needs it.
     const before = out[out.length - 1];
     const after = styles[index];
-    if (before && after && !TIGHT.has(before) && !TIGHT.has(after)) {
+    if (spaced && before && after && !TIGHT.has(before) && !TIGHT.has(after)) {
       out += " ";
     }
   }
