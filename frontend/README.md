@@ -27,12 +27,14 @@ npm run test            # Vitest, all three packages
 npm run build           # both frontends, into the integration
 npm run build:release   # what a release ships: both frontends
 npm run size            # the dashboard bundle against its budget, after a build
+npm run canary          # what Spook leans on in Home Assistant's code editor, on its dev branch
 npm run home-assistant  # a Home Assistant with Spook from this checkout
 cd panel && npm run dev # the panel on its own, on http://localhost:5173, without hass
 ```
 
-CI runs all of them but the last two, on every pull request that touches
-`frontend/`.
+CI runs all of them but the canary and the last two, on every pull request
+that touches `frontend/`. The canary runs daily, and on every pull request that touches
+Spook's part of the code editor: see `scripts/check-code-editor.ts`.
 
 A build writes a `.br` and a `.gz` next to every script, stylesheet, SVG and
 JSON file. Home Assistant compresses nothing it serves for Spook: it sends
