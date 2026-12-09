@@ -195,6 +195,28 @@ DRAFT_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
 }
 
 
+# The repairs that say a reference written in an automation or a script
+# leads nowhere: what the code editor marks where it is written. Not the
+# ones about what an action, a trigger or a template does: those say more
+# than where a reference is.
+REFERENCE_REPAIRS: dict[str, tuple[ModuleType, ...]] = {
+    automation.DOMAIN: (
+        automation_areas,
+        automation_devices,
+        automation_entities,
+        automation_floors,
+        automation_labels,
+    ),
+    script.DOMAIN: (
+        script_areas,
+        script_devices,
+        script_entities,
+        script_floors,
+        script_labels,
+    ),
+}
+
+
 class DraftError(Exception):
     """A draft that cannot be read as what it says it is."""
 
@@ -218,20 +240,29 @@ class _DraftEntity:
         domain: str,
         config: dict[str, Any],
         blueprint: str | None = None,
+        *,
+        steps_must_validate: bool = True,
     ) -> None:
-        """Build the stand-in, validating the steps the way Home Assistant does."""
+        """Build the stand-in, validating the steps the way Home Assistant does.
+
+        Without `steps_must_validate`, steps that do not validate yet leave
+        it without Home Assistant's script: then only what Spook's own
+        readers find in the configuration counts, which is less, never more.
+        """
         steps_key = "sequence" if domain == script.DOMAIN else "actions"
         steps = config.get(steps_key, config.get("action", []))
 
+        loaded: Script | None = None
         try:
             sequence = cv.SCRIPT_SCHEMA(steps)
         except probatio.Invalid as err:
-            message = f"The steps of this {domain} do not validate: {err}"
-            raise DraftError(message) from err
-
-        # Not a top-level script, so Home Assistant does not count it among
-        # the scripts to stop at shutdown. It never runs anyway.
-        loaded = Script(hass, sequence, "draft", domain, top_level=False)
+            if steps_must_validate:
+                message = f"The steps of this {domain} do not validate: {err}"
+                raise DraftError(message) from err
+        else:
+            # Not a top-level script, so Home Assistant does not count it
+            # among the scripts to stop at shutdown. It never runs anyway.
+            loaded = Script(hass, sequence, "draft", domain, top_level=False)
 
         self.raw_config = config
         self.entity_id = f"{domain}.draft"
@@ -252,37 +283,55 @@ class _DraftEntity:
     @property
     def referenced_areas(self) -> set[str]:
         """Return the areas Home Assistant says the steps reference."""
-        return self.script.referenced_areas
+        return self._referenced("areas")
 
     @property
     def referenced_devices(self) -> set[str]:
         """Return the devices Home Assistant says the steps reference."""
-        return self.script.referenced_devices
+        return self._referenced("devices")
 
     @property
     def referenced_entities(self) -> set[str]:
         """Return the entities Home Assistant says the steps reference."""
-        return self.script.referenced_entities
+        return self._referenced("entities")
 
     @property
     def referenced_floors(self) -> set[str]:
         """Return the floors Home Assistant says the steps reference."""
-        return self.script.referenced_floors
+        return self._referenced("floors")
 
     @property
     def referenced_labels(self) -> set[str]:
         """Return the labels Home Assistant says the steps reference."""
-        return self.script.referenced_labels
+        return self._referenced("labels")
+
+    def _referenced(self, kind: str) -> set[str]:
+        """Return what Home Assistant says the steps reference, of one kind.
+
+        The steps pass Home Assistant's schema, but the triggers a step
+        waits for are only checked when the script loads, and a draft never
+        does. Home Assistant reading one still being typed, like a trigger
+        that is only text, raises: then the repairs go by what Spook's own
+        readers find, the same as without a script.
+        """
+        if self.script is None:
+            return set()
+        try:
+            return getattr(self.script, f"referenced_{kind}")
+        except (AttributeError, KeyError, TypeError, ValueError) as err:
+            LOGGER.debug(
+                "Home Assistant could not list the %s of a draft: %s", kind, err
+            )
+            return set()
 
 
 async def _async_check_with_repairs(
-    hass: HomeAssistant, domain: str, config: dict[str, Any], blueprint: str | None
+    hass: HomeAssistant, draft: _DraftEntity, repairs: tuple[ModuleType, ...]
 ) -> dict[str, list[str]]:
-    """Return what the repairs for this domain find unknown in the draft."""
-    draft = _DraftEntity(hass, domain, config, blueprint)
+    """Return what these repairs find unknown in the draft."""
     unknown: dict[str, list[str]] = {}
 
-    for module in DRAFT_REPAIRS[domain]:
+    for module in repairs:
         repair: AbstractSpookEntityComponentUnknownReferencesRepair = (
             module.SpookRepair(hass)
         )
@@ -551,7 +600,21 @@ async def async_check_draft(
         return _check_scene(hass, config)
     if kind == "dashboard":
         return await _async_check_dashboard(hass, config)
-    return await _async_check_with_repairs(hass, kind, config, blueprint)
+    draft = _DraftEntity(hass, kind, config, blueprint)
+    return await _async_check_with_repairs(hass, draft, DRAFT_REPAIRS[kind])
+
+
+async def async_unknown_references(
+    hass: HomeAssistant, domain: str, config: dict[str, Any]
+) -> dict[str, list[str]]:
+    """Return the references a draft automation or script names that lead nowhere.
+
+    Asked of the reference repairs (`REFERENCE_REPAIRS`), by label, like
+    `async_check_draft`. For a draft somebody is still typing: steps that do
+    not validate yet are no reason to say nothing, only to say less.
+    """
+    draft = _DraftEntity(hass, domain, config, steps_must_validate=False)
+    return await _async_check_with_repairs(hass, draft, REFERENCE_REPAIRS[domain])
 
 
 async def async_invalid_draft(

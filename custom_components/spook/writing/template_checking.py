@@ -12,6 +12,11 @@ in it (`yaml`). In YAML each template is found back as YAML reads it, and
 every place in it is mapped back into the text. A place that cannot be
 mapped back exactly goes on the whole template: never on a wrong spot.
 
+In an automation or a script, what YAML names outside of its templates is
+asked of the reference repairs too: an entity, area, device, floor or
+label written out, like in a target. Those repairs say what leads nowhere,
+this only finds where it is written.
+
 Left out for now, on purpose: unknown variables and limited functions.
 Both depend on what renders the template and on the draft around it, like
 the variables of the automation being edited. Spook judges the draft, never
@@ -27,9 +32,11 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 import yaml
 
-from homeassistant.const import CONF_ENABLED
+from homeassistant.const import CONF_ENABLED, CONF_SCENE
+from homeassistant.helpers import config_validation as cv
 
 from ..base.configuration_cache import read_once
+from ..const import LOGGER
 from ..dashboards.extraction import (
     _MARKDOWN_CARD,
     _MARKDOWN_CONTENT,
@@ -50,6 +57,8 @@ from ..references.entity_filtering import (
 from ..references.extraction import (
     VALUE_KEYS,
     is_switched_off,
+    numeric_threshold_values,
+    state_condition_values,
     without_disabled_steps,
     without_never_rendered,
 )
@@ -85,7 +94,7 @@ from ..templates.reading import (
 )
 from ..templates.rendered_in_full import names_given_while_running
 from ..templates.unknown_functions import template_globals
-from .draft_checking import async_describe_unknown_entities
+from .draft_checking import async_describe_unknown_entities, async_unknown_references
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -402,8 +411,31 @@ class _RoleLoader(_Loader):  # pylint: disable=too-many-ancestors
 _ACTION_KEYS = frozenset({"action", "service", "service_template", "perform_action"})
 _ACTION = re.compile(r"\A[a-z0-9_]+\.[a-z0-9_]+\Z", re.IGNORECASE)
 # Where what is written is a value, never a step: what an action is handed,
-# and the attributes of a template entity, which have names of any kind.
-_DATA_KEYS = VALUE_KEYS | TEMPLATE_ENTITY_DATA_KEYS
+# the attributes of a template entity, which have names of any kind, and the
+# fields of a script, whose `default` and `example` are what somebody might
+# hand it. Templates in there are still taken: which ones are rendered, the
+# reading of the configuration says.
+_DATA_KEYS = VALUE_KEYS | TEMPLATE_ENTITY_DATA_KEYS | {"fields"}
+
+# The keys an automation or a script names something by as it is, outside
+# of a template, and what the repairs call what they name: the entity of a
+# target, a trigger or a condition, the zone of a zone trigger, the entity
+# a numeric state trigger takes as its threshold, and so on.
+_REFERENCE_KEYS: Final = {
+    "above": "entities",
+    "area_id": "areas",
+    "below": "entities",
+    "device_id": "devices",
+    "entity_id": "entities",
+    "floor_id": "floors",
+    "label_id": "labels",
+    "zone": "entities",
+}
+
+# The pages where a reference written out is judged, by the repairs of the
+# same name. A template entity and a dashboard have repairs of their own,
+# that read other keys: not here, yet.
+_REFERENCE_PAGES: Final = ("automation", "script")
 
 
 # Past this many nodes, with every alias written out in full, YAML is not
@@ -466,13 +498,16 @@ def _too_large(root: yaml.Node) -> bool:
 
 
 @dataclass(slots=True)
-class _InYaml:
+class _InYaml:  # pylint: disable=too-many-instance-attributes
     """What a walk of the YAML finds."""
 
     templates: list[_Template] = field(default_factory=list)
     # The keys written as a template, if any of them is rendered.
     keys: list[_Template] = field(default_factory=list)
     actions: list[tuple[str, int, int]] = field(default_factory=list)
+    # Each value written out under a key of `_REFERENCE_KEYS`, outside of
+    # data, with what the repairs call what it names, like `areas`.
+    references: list[tuple[str, yaml.ScalarNode]] = field(default_factory=list)
     # Each node, and whether it was gone through in a payload. An alias can
     # be data in one place and a step in another: as a step, its actions
     # count.
@@ -627,7 +662,14 @@ def _take_template(
 
 
 def _step_value(name: str | None, value: yaml.Node, found: _InYaml) -> None:
-    """Take what a value outside of data says: an action, or a template."""
+    """Take what a value outside of data says: an action, a reference, or a template."""
+    if name in _REFERENCE_KEYS:
+        label = _REFERENCE_KEYS[name]
+        items = value.value if isinstance(value, yaml.SequenceNode) else [value]
+        found.references.extend(
+            (label, item) for item in items if _is_written_out(item)
+        )
+
     if not isinstance(value, yaml.ScalarNode):
         return
 
@@ -647,6 +689,15 @@ def _switched_off(node: yaml.MappingNode) -> bool:
         and isinstance(value, yaml.ScalarNode)
         and is_switched_off({CONF_ENABLED: value.value})
         for key, value in _effective(node)
+    )
+
+
+def _is_written_out(node: yaml.Node) -> bool:
+    """Return whether a node of YAML is text as it is: no template, no `!input`."""
+    return (
+        isinstance(node, yaml.ScalarNode)
+        and node.tag == _STRING_TAG
+        and not is_template_string(node.value)
     )
 
 
@@ -894,6 +945,7 @@ async def async_check_text(
     """Return what the template repairs would say about the text of an editor."""
     actions: list[tuple[str, int, int]] = []
     never_rendered: list[Placed] = []
+    written_out: list[Placed] = []
     shadowed = context.variables
     if mode == "yaml":
         found, config = read_yaml(text)
@@ -912,6 +964,10 @@ async def async_check_text(
                 templates = _rendered_in_yaml(found, config)
                 templates += _roles_in_yaml(templates, found.roles_config, text)
                 never_rendered = _compared_as_text(config, text)
+            if context.kind in _REFERENCE_PAGES:
+                written_out = await _async_references(
+                    hass, context.kind, found, config, text
+                )
     else:
         templates = templates_in_jinja(text, context)
 
@@ -937,6 +993,7 @@ async def async_check_text(
         *_never_true(hass, templates),
         *never_rendered,
         *_actions(hass, actions),
+        *written_out,
     ]
     return sorted(placed, key=lambda one: (one.start, one.end, one.key))
 
@@ -1076,17 +1133,22 @@ async def _async_entities(
         return placed
 
     for described in await async_describe_unknown_entities(hass, sorted(unknown)):
-        key = "unknown_entity"
-        if "deleted_on" in described:
-            key = "unknown_entity_deleted"
-        elif "did_you_mean" in described:
-            key = "unknown_entity_renamed"
+        key = _unknown_entity_key(described)
         for template, finding in where[described["entity_id"]]:
             start, end = _place_of(template, finding)
             placed.append(
                 Placed(start, end, "warning", "unknown_entity", key, described)
             )
     return placed
+
+
+def _unknown_entity_key(described: Mapping[str, str]) -> str:
+    """Return the string that says an entity does not exist, with what is known."""
+    if "deleted_on" in described:
+        return "unknown_entity_deleted"
+    if "did_you_mean" in described:
+        return "unknown_entity_renamed"
+    return "unknown_entity"
 
 
 # What the registry lookups are handed, by kind, and how the repairs find
@@ -1657,4 +1719,237 @@ def _actions(hass: HomeAssistant, actions: list[tuple[str, int, int]]) -> list[P
         )
         for action, start, end in actions
         if action.lower() in unknown
+    ]
+
+
+# What the repairs say of something other than an entity, by what they call
+# it: the kind of finding, and the string that says it. Written out, an
+# area, floor or label is an ID: only a template looks one up by its name.
+_UNKNOWN_IDS: Final = {
+    "areas": ("unknown_area", "unknown_area_id"),
+    "devices": ("unknown_device", "unknown_device"),
+    "floors": ("unknown_floor", "unknown_floor_id"),
+    "labels": ("unknown_label", "unknown_label_id"),
+}
+
+
+async def _async_references(
+    hass: HomeAssistant, kind: str, found: _InYaml, config: Any, text: str
+) -> list[Placed]:
+    """Return the references written out in YAML that lead nowhere.
+
+    The repairs of the automation or script decide, asked about the draft,
+    or about the automation or script the part in the editor goes into.
+    Here only where each one is written is found: the values under the keys
+    they read, outside of data, and not in what is switched off. A value
+    the repairs say nothing about is never marked. One they only read
+    somewhere else, like in action data, is missed rather than marked in a
+    place that might not be one.
+
+    What is no entity ID at all, written out where one goes, Home Assistant
+    refuses itself when it loads the draft: the repairs only say that of
+    action data and templates, so it is not marked here.
+    """
+    references = [*found.references, *_compared_references(config)]
+    if not references or (draft := _draft_of(kind, config)) is None:
+        return []
+
+    if not (unknown := await _async_unknown_in_draft(hass, kind, draft)):
+        return []
+
+    placed: list[Placed] = []
+    entities: dict[str, list[tuple[int, int]]] = {}
+    # An alias is the node it points at: written once, marked once for each
+    # kind of reference it is used as, like an area and a label.
+    for label, node in {
+        (label, id(node)): (label, node) for label, node in references
+    }.values():
+        if label == "entities":
+            for entity_id, place in _entity_items(node, text):
+                if entity_id in unknown.get("entities", ()):
+                    entities.setdefault(entity_id, []).append(place)
+        elif node.value in unknown.get(label, ()):
+            placed.append(_unknown_id(node, text, label))
+
+    for described in await async_describe_unknown_entities(hass, sorted(entities)):
+        placed.extend(
+            Placed(
+                start,
+                end,
+                "warning",
+                "unknown_entity",
+                _unknown_entity_key(described),
+                described,
+            )
+            for start, end in entities[described["entity_id"]]
+        )
+    return placed
+
+
+async def _async_unknown_in_draft(
+    hass: HomeAssistant, kind: str, draft: dict[str, Any]
+) -> dict[str, list[str]]:
+    """Return what the reference repairs find unknown in a draft, by label.
+
+    A draft being typed can hold any shape, and the repairs read saved
+    configuration that Home Assistant took. One a reader still trips over
+    gets nothing said of its references, and its templates checked all
+    the same.
+    """
+    try:
+        return await async_unknown_references(hass, kind, draft)
+    except (AttributeError, KeyError, TypeError, ValueError) as err:
+        LOGGER.debug("Spook could not check the references of a draft: %s", err)
+        return {}
+
+
+def _compared_references(config: Any) -> list[tuple[str, yaml.ScalarNode]]:
+    """Return the entities named by what a part is, not by the key they are under.
+
+    The entity of a threshold, like `options.threshold.value.entity` of a
+    brightness trigger, the input helper a state condition compares with,
+    and the scene a `scene` step turns on. Taken from the YAML as a
+    configuration, by the repairs' own readers of each, or Home Assistant's
+    own idea of a step. Not in what is switched off, the part in the editor
+    itself included, and not in data, like the repairs read them.
+    """
+    found: list[tuple[str, yaml.ScalarNode]] = []
+    _collect_compared(config, found)
+    return found
+
+
+def _collect_compared(config: Any, found: list[tuple[str, yaml.ScalarNode]]) -> None:
+    """Collect what a part of a configuration names by what it is."""
+    if isinstance(config, list):
+        for item in config:
+            _collect_compared(item, found)
+        return
+    # Switched off, a step, trigger or condition never runs: nothing in it
+    # is judged, the same rule `without_disabled_steps` leaves one out by.
+    if not isinstance(config, dict) or is_switched_off(config):
+        return
+
+    named = [*numeric_threshold_values(config), *state_condition_values(config)]
+    # Only a step that turns a scene on: Home Assistant lists that scene as
+    # an entity the script references.
+    if (
+        CONF_SCENE in config
+        and cv.determine_script_action(config) == cv.SCRIPT_ACTION_ACTIVATE_SCENE
+    ):
+        named.append(config[CONF_SCENE])
+    found.extend(
+        ("entities", value.node) for value in named if isinstance(value, _Written)
+    )
+
+    for key, value in config.items():
+        if key not in _DATA_KEYS:
+            _collect_compared(value, found)
+
+
+def _unknown_id(node: yaml.ScalarNode, text: str, label: str) -> Placed:
+    """Return the finding for an area, device, floor or label that leads nowhere."""
+    kind, key = _UNKNOWN_IDS[label]
+    return Placed(
+        *_template_in_yaml(node, text).place(0, len(node.value)),
+        "warning",
+        kind,
+        key,
+        {"value": node.value},
+    )
+
+
+def _entity_items(
+    node: yaml.ScalarNode, text: str
+) -> list[tuple[str, tuple[int, int]]]:
+    """Return each entity a value written out names, and where it is.
+
+    Home Assistant takes text with commas as a list of entities, and an
+    entity ID in any case: each item on its own, in lower case. Each place
+    is found back like a part of a template, on the whole value when it
+    cannot be found back exactly. Where each character sits is worked out
+    once for the value, not once for every item.
+    """
+    written = _template_in_yaml(node, text)
+    return [
+        (node.value[start:end].lower(), written.place(start, end))
+        for start, end in _items(node.value)
+    ]
+
+
+# The keys of a whole automation that hold its parts. With a list or a
+# mapping under one, the editor holds all of it. With text, it holds one
+# part, like a step that says `action: light.turn_on`.
+_AUTOMATION_PARTS = (
+    "action",
+    "actions",
+    "condition",
+    "conditions",
+    "trigger",
+    "triggers",
+)
+
+
+def _draft_of(kind: str, config: Any) -> dict[str, Any] | None:
+    """Return the automation or script the YAML is, or the one its part goes into.
+
+    The editor holds all of it, or one trigger, condition or step, or a
+    list of those. A part is judged in an automation or script of its own,
+    the way it is once saved in one. None for one made from a blueprint:
+    its inputs are values, and what they go into is the blueprint's.
+    """
+    if isinstance(config, list):
+        return _draft_around(kind, config)
+    if not isinstance(config, dict) or "use_blueprint" in config:
+        return None
+
+    if kind == "script" and "sequence" in config:
+        return config
+    if kind == "automation" and any(
+        isinstance(config.get(key), (dict, list)) for key in _AUTOMATION_PARTS
+    ):
+        return config
+    return _draft_around(kind, [config])
+
+
+def _draft_around(kind: str, parts: list[Any]) -> dict[str, Any]:
+    """Return an automation or script of its own around triggers, conditions or steps.
+
+    Each part is told apart by what it says it is: `triggers` is a group of
+    them, written in a list of triggers. A condition is a step in a
+    script, and a script waits for a trigger in one.
+    """
+    triggers: list[dict[str, Any]] = []
+    conditions: list[dict[str, Any]] = []
+    steps: list[dict[str, Any]] = []
+    for part in parts:
+        if not isinstance(part, dict):
+            continue
+        if part.keys() & {"trigger", "triggers", "platform"}:
+            triggers.append(part)
+        elif kind == "automation" and "condition" in part:
+            conditions.append(part)
+        else:
+            steps.append(part)
+
+    if kind == "script":
+        if triggers:
+            steps.append({"wait_for_trigger": triggers})
+        return {"sequence": steps}
+    return {"triggers": triggers, "conditions": conditions, "actions": steps}
+
+
+# An item of text with commas: anything but a comma.
+_ITEM = re.compile(r"[^,]+")
+
+
+def _items(value: str) -> list[tuple[int, int]]:
+    """Return where each item of text with commas is, the way Home Assistant splits it.
+
+    Without the spaces around it, and none that is only spaces. Text
+    without a comma is one item.
+    """
+    return [
+        _trimmed(value, match.start(), match.end())
+        for match in _ITEM.finditer(value)
+        if match.group().strip()
     ]

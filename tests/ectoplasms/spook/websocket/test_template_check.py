@@ -87,6 +87,41 @@ async def test_places_after_several_emoji(
     ] == ["light.gone", "light.away"]
 
 
+async def test_places_a_reference_written_out_in_utf16(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Test a reference outside of a template is counted the way the editor counts."""
+    text = (
+        "alias: 👻 Haunted\n"
+        "actions:\n"
+        "  - action: light.turn_on\n"
+        "    target:\n"
+        "      entity_id: light.kitchen, light.gone\n"
+    )
+    hass.states.async_set("light.kitchen", "on")
+    hass.services.async_register("light", "turn_on", lambda _call: None)
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {
+            "type": COMMAND,
+            "text": text,
+            "mode": "yaml",
+            "context": {"kind": "automation"},
+        }
+    )
+    response = await client.receive_json()
+
+    in_utf16 = text.encode("utf-16-le")
+    assert [
+        (
+            finding["key"],
+            in_utf16[finding["from"] * 2 : finding["to"] * 2].decode("utf-16-le"),
+        )
+        for finding in response["result"]["findings"]
+    ] == [("unknown_entity", "light.gone")]
+
+
 def test_counts_utf16_in_one_go() -> None:
     """Test the places are counted in one go, each one asked for once."""
     text = "a👻b🎃c"
