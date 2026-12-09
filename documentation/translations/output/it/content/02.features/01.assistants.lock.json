@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "7010330017d32733",
-      "source": "84f37e70e56d620c",
+      "hash": "68d7811554a6310c",
+      "source": "20ecb35c4fbdcff5",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
@@ -90,8 +90,8 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-09"
     },
     {
       "id": "notes",
