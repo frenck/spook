@@ -26,6 +26,7 @@
   "camera-ptz-off": ["ptz camera", "pan tilt zoom", "pan", "tilt", "cctv", "security camera", "off", "disabled"],
   "camera-turret": ["turret camera", "eyeball camera", "ball camera", "cctv", "security camera"],
   "camera-turret-off": ["turret camera", "eyeball camera", "ball camera", "cctv", "security camera", "off", "disabled"],
+  "camera-wall": ["camera wall", "cameras", "cctv", "surveillance", "security", "nvr", "video wall", "monitors", "camera grid"],
   "carbon-monoxide-detector": ["co detector", "carbon monoxide", "koolmonoxide", "co melder"],
   "carbon-monoxide-detector-alert": ["co detector", "carbon monoxide", "alarm", "alert"],
   "carbon-monoxide-detector-off": ["co detector", "off", "sensor"],

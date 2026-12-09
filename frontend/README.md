@@ -75,7 +75,7 @@ export default defineCardFeature({
   `elements/automation-actions/`.
 - The entry is in the bundle every user downloads on every page. What it
   imports statically comes along. `npm run size` adds it all up and fails
-  over 50 KB gzipped. Lit itself costs about 6 KB.
+  over 51 KB gzipped. Lit itself costs about 6 KB.
 - Element classes stay in that bundle: Home Assistant creates an element by
   its tag, and a tag defined late can show as a configuration error. Behind
   an `import()` goes what Home Assistant asks for through an async call (an
@@ -107,6 +107,15 @@ new one. The Spook dashboard (`strategies/spook.ts`) and its sections
 (`strategies/common/section.ts`) put Spook's cards on it as they are, and
 never regenerate: the cards follow the home by themselves. What they hand out
 is in `strategies/spook/layouts.ts`.
+
+The camera wall (`strategies/camera-wall.ts`) is the other kind: it reads
+the home, so Home Assistant makes it again when an entity, a device, an area
+or a floor changes, and it has settings. A strategy's settings are an
+element of its own, from `getConfigElement`: Home Assistant never asks a
+strategy for `getConfigForm`. Its editor puts Home Assistant's `ha-form` in
+a plain element. Only the definition sits in the bundle; the wall and its
+editor load behind an `import()`, and get Spook's strings handed in, so the
+chunk imports nothing the bundle has.
 
 ### An icon set
 
@@ -260,8 +269,11 @@ dashboards, settings and automations, and a rename breaks them.
   the frontend). The well-known cards do the same, like
   `mushroom-light-card` and `mushroom-template-badge`.
 - **Strategies** are named by their type, what a dashboard writes after
-  `custom:`. The Spook dashboard is `spook`, a section is `spook-` and the
-  card it holds without `-card`, like `spook-repairs`. Home Assistant makes
+  `custom:`. The Spook dashboard is `spook`, another dashboard is `spook-`
+  and what it shows, like `spook-camera-wall`, a section is `spook-` and the
+  card it holds without `-card`, like `spook-repairs`. The editor of a
+  strategy is that type with `-editor` behind it, like
+  `spook-camera-wall-editor`. Home Assistant makes
   the element's tag from that, `ll-strategy-<dashboard|section>-<type>`,
   like `ll-strategy-section-spook-repairs` (`getStrategyTag`,
   `src/panels/lovelace/strategies/get-strategy.ts` in the frontend). That
