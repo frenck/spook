@@ -325,6 +325,70 @@ async def test_conditional_card_hands_nothing_to_its_conditions(
                 }
             ],
         },
+        # Spook's badges card holds badges the way a view does.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "entity",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
+        },
+        # One condition on its own, which the frontend wraps in a list.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "entity",
+                    "entity": "light.kitchen",
+                    "visibility": {"condition": "state", "state": "On"},
+                }
+            ],
+        },
+        # The card reads the visibility of a custom badge in it too, with
+        # the badge's entity.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "custom:mushroom-template-badge",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
+        },
+        # An entity filter badge in the card is a badge: its conditions go
+        # before a state filter an entity has of its own.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "entity-filter",
+                    "conditions": [{"condition": "state", "state": "On"}],
+                    "entities": [{"entity": "light.kitchen", "state_filter": ["on"]}],
+                }
+            ],
+        },
+        # The badges card's own conditions, which Home Assistant reads like
+        # those of any card.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": ["sun.sun"],
+            "visibility": [
+                {"condition": "state", "entity": "light.kitchen", "state": "On"}
+            ],
+        },
+        {
+            "type": "custom:spook-badges-card",
+            "badges": ["sun.sun"],
+            "visibility": {
+                "condition": "state",
+                "entity": "light.kitchen",
+                "state": "On",
+            },
+        },
     ],
 )
 async def test_every_place_a_state_is_compared_is_read(
@@ -350,6 +414,18 @@ async def test_every_place_a_state_is_compared_is_read(
             "type": "custom:stack-in-card",
             "cards": [_visible_when(condition="state", state="On")],
         },
+        # A custom badge in Spook's badges card is still its author's, all
+        # but its visibility.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "custom:mushroom-template-badge",
+                    "entity": "light.kitchen",
+                    "state_image": {"On": "/local/on.png"},
+                }
+            ],
+        },
     ],
 )
 async def test_custom_cards_are_left_alone(
@@ -359,6 +435,28 @@ async def test_custom_cards_are_left_alone(
     _kitchen_light(hass)
 
     assert await _states_found(hass, issue_registry, card) is None
+
+
+async def test_a_badge_with_a_type_that_is_no_text_does_not_stop_the_look(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a broken badge is skipped, and the badge next to it still read."""
+    _kitchen_light(hass)
+
+    card = {
+        "type": "custom:spook-badges-card",
+        "badges": [
+            {"type": ["entity"], "entity": "light.kitchen", "state_content": "x"},
+            {
+                "entity": "light.kitchen",
+                "visibility": [{"condition": "state", "state": "On"}],
+            },
+        ],
+    }
+
+    assert await _states_found(hass, issue_registry, card) == (
+        "- `On` for `light.kitchen` (did you mean `on`?)"
+    )
 
 
 async def test_entity_that_does_not_exist_is_left_alone(

@@ -3,7 +3,12 @@ import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
-import { expectCompactLegend } from "./xray-frame-checks";
+import {
+  expectCompactLegend,
+  expectKeysFromTheFrame,
+  expectPanEndsOverTheFrame,
+  expectReadableWholeHome,
+} from "./xray-frame-checks";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -183,6 +188,18 @@ describe("the Who uses it lens", () => {
     const legend = wrapper.find('ul[aria-label*="uses.legend.label"]');
     expectCompactLegend(legend);
     expect(legend.findAll("[data-xray-legend-text]")).toHaveLength(2);
+  });
+
+  it("opens readable, with the legend and the zoom under the house, and no crumb", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=who_uses",
+    );
+
+    expectReadableWholeHome(wrapper, "[data-xray-uses-frame]");
+    await expectKeysFromTheFrame(wrapper, "[data-xray-uses-frame]");
+    await expectPanEndsOverTheFrame(wrapper, "[data-xray-uses-frame]");
   });
 
   it("says on hover which thing an icon is and what uses it: lights look alike", async () => {

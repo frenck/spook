@@ -8,6 +8,7 @@ import {
   expectCompactLegend,
   expectKeysFromTheFrame,
   expectPanEndsOverTheFrame,
+  expectReadableWholeHome,
 } from "./xray-frame-checks";
 import {
   homeAssistant,
@@ -355,6 +356,16 @@ describe("the whole home through Problems", () => {
     );
 
     expectCompactLegend(wrapper.find("[data-xray-look-legend]"));
+  });
+
+  it("puts no crumb on the whole home, only a heading a screen reader hears", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=problems",
+    );
+
+    expectReadableWholeHome(wrapper, "[data-xray-look-frame]");
   });
 
   it("asks again on a tick of the repairs, never on one of the links", async () => {

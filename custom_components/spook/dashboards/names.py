@@ -41,7 +41,12 @@ from ..templates.reading import (
     compared_states,
     state_pairs_in_reading,
 )
-from .extraction import javascript_number, javascript_trim, read_markdown_card
+from .extraction import (
+    badge_type,
+    javascript_number,
+    javascript_trim,
+    read_markdown_card,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -92,6 +97,13 @@ _STATES = "states"
 # A custom card is whatever its author made it. Its keys can look like the
 # frontend's and mean something else entirely, so nothing in it is judged.
 _CUSTOM_PREFIX = "custom:"
+
+# Spook's own badges card is the exception: it holds badges written the way
+# a view writes them, and hands them to the frontend as they are. A custom
+# badge in it is still left alone, all but the visibility the card reads.
+_SPOOK_BADGES_CARD = "custom:spook-badges-card"
+_ENTITY_BADGE = "entity"
+_ENTITY_FILTER = "entity-filter"
 
 # Templates of any kind: Jinja's, button-card's `[[[ ]]]` and the `${ }` of
 # the cards that run JavaScript. What they end up as is not known up front.
@@ -368,12 +380,14 @@ def _javascript_truthy(value: Any) -> bool:
     return value not in _JAVASCRIPT_FALSY
 
 
-def _add_entity_filter(found: _Found, node: dict[str, Any]) -> None:
+def _add_entity_filter(
+    found: _Found, node: dict[str, Any], *, is_badge: bool | None = None
+) -> None:
     """Add what an entity filter card or badge holds its entities against.
 
     Each entity gets its own filter, or the one the card has for all of them.
-    When the card and the badge would filter an entity differently, neither
-    filter is judged: which one applies depends on which of the two this is.
+    Not told whether this is the card or the badge, a filter the two would
+    apply differently is not judged.
     """
     if not isinstance(entities := node.get("entities"), list):
         return
@@ -389,6 +403,8 @@ def _add_entity_filter(found: _Found, node: dict[str, Any]) -> None:
 
         as_card = _filters_applied(entity_config, node, conditions_first=False)
         as_badge = _filters_applied(entity_config, node, conditions_first=True)
+        if is_badge is not None:
+            as_card = as_badge = as_badge if is_badge else as_card
         if as_card != as_badge:
             unjudged.update(id(chosen[1]) for chosen in (as_card, as_badge) if chosen)
             continue
@@ -487,6 +503,19 @@ def _add_listed_attributes(found: _Found, node: dict[str, Any], node_type: Any) 
             found.add(_ATTRIBUTES, [(entity_id, attribute)])
 
 
+def _add_visibility(
+    found: _Found, node: dict[str, Any], own_entity: str | None
+) -> None:
+    """Collect what the visibility conditions of one dashboard node name."""
+    # One condition written on its own counts too: the frontend wraps it in
+    # a list (`dropInvalidConditions` in `src/common/condition/sanitize.ts`).
+    visibility = node.get("visibility")
+    if isinstance(visibility, dict):
+        visibility = [visibility]
+    if isinstance(visibility, list):
+        _add_conditions(found, visibility, [own_entity])
+
+
 def _collect(
     node: dict[str, Any], node_type: Any, found: _Found, *, is_section: bool
 ) -> None:
@@ -495,8 +524,7 @@ def _collect(
     # section has none to hand, whatever it says.
     own_entity = None if is_section else _entity(node.get("entity"))
 
-    if isinstance(visibility := node.get("visibility"), list):
-        _add_conditions(found, visibility, [own_entity])
+    _add_visibility(found, node, own_entity)
 
     # The conditional card, row and element hand nothing to theirs.
     if node_type == "conditional":
@@ -532,6 +560,52 @@ def _add_markdown_names(found: _Found, node: dict[str, Any]) -> None:
             found.add(_STATES, [(entity_id, state)])
 
 
+def _walk_card_badges(badges: Any, found: _Found) -> None:
+    """Collect what the badges of Spook's badges card name.
+
+    Only the badge itself is read: a mapping under it, like the data an
+    action hands on, is no badge. The entity filter badge is the one that
+    holds more: it makes an entity badge of each of its entities.
+    """
+    if not isinstance(badges, list):
+        return
+
+    for badge in badges:
+        if not isinstance(badge, dict):
+            continue
+
+        type_of_badge = badge_type(badge)
+        if not isinstance(type_of_badge, str):
+            continue
+
+        own_entity = _entity(badge.get("entity"))
+
+        # The card reads the conditions of every badge in it, with the
+        # badge's entity. The rest of a custom badge is its author's.
+        if type_of_badge.startswith(_CUSTOM_PREFIX):
+            _add_visibility(found, badge, own_entity)
+            continue
+
+        # The entity badge shows its `state_content`, and has no `attribute`
+        # to show, unlike the entity card of the same type (`hui-entity-badge`).
+        if type_of_badge == _ENTITY_BADGE:
+            _add_visibility(found, badge, own_entity)
+            # As a node without a type: only its `state_content` is read.
+            if own_entity is not None:
+                _add_own_entity_names(found, badge, None, own_entity)
+            continue
+
+        if type_of_badge == _ENTITY_FILTER:
+            # Known to be the badge, which holds an entity to the conditions
+            # before a state filter of its own (`hui-entity-filter-badge`).
+            _add_visibility(found, badge, own_entity)
+            _add_entity_filter(found, badge, is_badge=True)
+            _walk_card_badges(badge.get("entities"), found)
+            continue
+
+        _collect(badge, type_of_badge, found, is_section=False)
+
+
 def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
     """Collect what a dashboard node names, and everything under it."""
     if isinstance(node, list):
@@ -543,7 +617,21 @@ def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
         return
 
     node_type = node.get("type")
-    if isinstance(node_type, str) and node_type.startswith(_CUSTOM_PREFIX):
+
+    # A type that is no text is no card or badge the frontend can make. It
+    # shows an error in its place, so nothing in it is judged.
+    if node_type is not None and not isinstance(node_type, str):
+        return
+
+    # Custom, but Spook's own: Home Assistant reads the visibility of the
+    # card around it like any card's, and the card makes its badges the way
+    # a view does.
+    if node_type == _SPOOK_BADGES_CARD:
+        _add_visibility(found, node, _entity(node.get("entity")))
+        _walk_card_badges(node.get("badges"), found)
+        return
+
+    if node_type is not None and node_type.startswith(_CUSTOM_PREFIX):
         return
 
     _collect(node, node_type, found, is_section=is_section)

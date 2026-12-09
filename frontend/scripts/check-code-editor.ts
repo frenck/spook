@@ -230,7 +230,7 @@ const CHECKS: Check[] = [
   },
   {
     what: "`toolbarItems` and `hasToolbar` are properties, and the page's items go on the toolbar",
-    why: "Spook's Format button is an item of `toolbarItems`. Read once, on each update, and the button would not show.",
+    why: "Spook's Format and Problems buttons are items of `toolbarItems`. Read once, on each update, and the buttons would not show.",
     async check() {
       const source = await frontendFile(EDITOR);
       expect(
@@ -263,6 +263,18 @@ const CHECKS: Check[] = [
       expect(
         /\bthis\._loadedCodeMirror\.setDiagnostics\(/.test(body),
         "setYamlError() no longer calls setDiagnostics()",
+      );
+    },
+  },
+  {
+    what: "The editor binds `lintKeymap` of its own CodeMirror",
+    why: "The Problems button opens the lint panel with the command of that keymap. Without it bound, the editor has no lint panel to open.",
+    async check() {
+      expect(
+        /\.\.\.this\._loadedCodeMirror\.lintKeymap\b/.test(
+          await frontendFile(EDITOR),
+        ),
+        "the keymap of the editor no longer has `lintKeymap`",
       );
     },
   },
@@ -302,6 +314,17 @@ const CHECKS: Check[] = [
         names.includes("setDiagnostics"),
         "setDiagnostics is not exported",
       );
+    },
+  },
+  {
+    what: "`lintKeymap` is exported, from `@codemirror/lint`",
+    why: "`openLintPanel` is not exported: the Problems button takes it from that keymap.",
+    async check() {
+      const names = reExports(
+        await frontendFile(RESOURCES),
+        "@codemirror/lint",
+      );
+      expect(names.includes("lintKeymap"), "lintKeymap is not exported");
     },
   },
   {
@@ -466,6 +489,45 @@ const CHECKS: Check[] = [
           `"${diagnostic.message}" reads back as ${range.from} to ${range.to}`,
         );
       }
+    },
+  },
+  {
+    what: "`lintKeymap` binds `openLintPanel` to Mod-Shift-m, and it opens the panel",
+    why: "The Problems button finds the command by that key, and runs it on the editor's view.",
+    async check() {
+      const { EditorState, StateEffect } = await pkg("@codemirror/state");
+      const { lintKeymap, openLintPanel, setDiagnostics } =
+        await pkg("@codemirror/lint");
+
+      // The way `lintPanelOpener` in problems-button.ts finds it.
+      const run = lintKeymap.find(
+        (binding: any) => binding?.key === "Mod-Shift-m",
+      )?.run;
+      expect(run === openLintPanel, "Mod-Shift-m runs another command");
+
+      // Opening one draws it, which takes a browser. What it dispatches is
+      // not: a state with the panel in its lint field.
+      let state = EditorState.create({ doc: "x" });
+      state = state.update(
+        setDiagnostics(state, [
+          { from: 0, to: 1, severity: "error", message: "x" },
+        ]),
+      ).state;
+      const view = {
+        state,
+        dispatch(transaction: any) {
+          this.state = this.state.update(transaction).state;
+        },
+        plugin: () => null,
+      };
+      run(view);
+      const field = setDiagnostics(EditorState.create(), []).effects.find(
+        (effect: any) => effect.is(StateEffect.appendConfig),
+      )?.value?.[0];
+      expect(
+        view.state.field(field, false)?.panel,
+        "the lint panel did not open",
+      );
     },
   },
   {

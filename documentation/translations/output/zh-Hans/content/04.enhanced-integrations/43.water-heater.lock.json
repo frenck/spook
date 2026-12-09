@@ -25,13 +25,15 @@
     },
     {
       "id": "actions",
-      "hash": "43d5b776285b4465",
-      "source": "bac48e422d5ad3fd",
+      "hash": "c22d55715f4a5f3b",
+      "source": "42011d7281a72197",
       "glossary": {
+        "Settings": "设置",
+        "System": "系统",
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "increase-temperature",

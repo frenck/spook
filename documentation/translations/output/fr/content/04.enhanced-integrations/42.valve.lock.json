@@ -26,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "0801a73ecfff796a",
-      "source": "f37a360e2bcbe01d",
+      "hash": "06cd611ed69bcfde",
+      "source": "c8218d6f69a47d6c",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-09"
     },
     {
       "id": "increase-position",

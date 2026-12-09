@@ -37,6 +37,10 @@ export interface FormattableEditor extends HTMLElement {
 export const BUTTON_ID = "spook-format-template";
 const ICON = "code-braces-format";
 
+// The latest call for each editor. The icon and the strings load while the
+// switch can flip: only the latest call changes the toolbar after that.
+const latestCalls = new WeakMap<object, number>();
+
 // The icon, from Spook's own set. Loaded once a page, and tried again
 // after a failure.
 let iconPath: Promise<string> | undefined;
@@ -84,6 +88,9 @@ export async function keepFormatButton(
   hass: Pick<HomeAssistant, "callWS">,
   localize: () => Promise<LocalizeFunc>,
 ): Promise<void> {
+  const call = (latestCalls.get(editor) ?? 0) + 1;
+  latestCalls.set(editor, call);
+
   const wanted = show && wantsFormatButton(editor);
   if (wanted === hasButton(editor)) {
     return;
@@ -99,8 +106,14 @@ export async function keepFormatButton(
   // The icon first: without it there is no button, and no strings to load.
   const path = await loadIconPath();
   const translate = await localize();
-  // The editor can have changed while the icon and the strings loaded.
-  if (hasButton(editor) || !wantsFormatButton(editor)) {
+  // The editor can have changed while the icon and the strings loaded. And
+  // a newer call knows better, like one made after the user switched Spook
+  // off: this one would put back what that one took off.
+  if (
+    latestCalls.get(editor) !== call ||
+    hasButton(editor) ||
+    !wantsFormatButton(editor)
+  ) {
     return;
   }
 

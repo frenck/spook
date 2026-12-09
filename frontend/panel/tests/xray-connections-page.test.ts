@@ -8,6 +8,7 @@ import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 import {
   expectKeysFromTheFrame,
   expectPanEndsOverTheFrame,
+  expectReadableWholeHome,
 } from "./xray-frame-checks";
 
 afterEach(() => {
@@ -1311,6 +1312,16 @@ describe("the whole home of Connections, readable", () => {
     expect(frame.element.closest(".xray-canvas")).toBeNull();
     expect(frame.find("ul").exists()).toBe(true);
     expect(wrapper.find(".xray-canvas[data-readable]").exists()).toBe(true);
+  });
+
+  it("puts no crumb on the whole home, only a heading a screen reader hears", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expectReadableWholeHome(wrapper, "[data-xray-connections-frame]");
   });
 
   it("passes the keyboard and a pan let go of over the frame on to the house", async () => {

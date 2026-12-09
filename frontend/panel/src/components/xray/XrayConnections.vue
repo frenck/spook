@@ -314,16 +314,11 @@ const dashOf = (strength: string | null, probably: boolean) =>
               floating
               @choose="emit('choose', $event)"
             >
+              <!-- The root needs no crumb, as in Rooms: only a screen reader hears it. -->
               <template #crumb>
-                <div
-                  class="xray-float pointer-events-auto flex h-11 items-center gap-1.5 px-3.5 text-sm font-semibold text-(--xray-highlighted)"
-                >
-                  <UIcon
-                    name="i-mdi-home-outline"
-                    class="size-4 text-(--xray-dimmed)"
-                  />
+                <h2 class="sr-only" data-xray-whole-home>
                   {{ t("xray.whole_home") }}
-                </div>
+                </h2>
               </template>
             </XrayBar>
 

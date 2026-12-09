@@ -8,22 +8,30 @@
  * The counts are asked for here, and only here: Rooms never pays for
  * them. Followed live, see `composables/xray-uses.ts`.
  *
+ * Opens readable, from the top: no text under 12 pixels at rest. What
+ * does not fit is a pan away, and More below and More to the right say
+ * how much. The legend and the zoom sit in a frame under the house, never
+ * on a room.
+ *
  * It only shows. Found nowhere is not the same as unused, so nothing here
  * leads to removing anything.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import { computed, shallowRef } from "vue";
+import { computed, shallowRef, useTemplateRef } from "vue";
 import { useStrings } from "../../composables/strings";
+import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayUses } from "../../composables/xray-uses";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
-import { layoutHome, type DrawnArea, type Home } from "../../xray";
+import type { DrawnArea, Home } from "../../xray";
+import { layoutLook } from "../../xray-look-layout";
 import { LOTS, readUses } from "../../xray-uses";
 import { usesSizes } from "../../xray-uses-layout";
 import { roomSentence } from "../../xray-uses-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayBar from "./XrayBar.vue";
 import XrayPicture from "./XrayPicture.vue";
+import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayUsesChips from "./XrayUsesChips.vue";
 import XrayUsesList from "./XrayUsesList.vue";
@@ -57,9 +65,33 @@ const sayOf = (area: DrawnArea): string | undefined => {
 // Rooms does it: a sentence wraps, never cut off.
 const said = shallowRef<ReadonlyMap<string, number>>(new Map());
 
+/** The smallest text in the house is 12 pixels: at rest, never smaller. */
+const SMALLEST_TEXT = 12;
+// As wide as the pane, so it reads down, never across. Until the pane is
+// measured, about a desktop's.
+const FIRST_WIDTH = 1000;
+
+const pane = useTemplateRef<HTMLElement>("pane");
+const framed = useTemplateRef<InstanceType<typeof XrayPictureFrame>>("frame");
+// The frame's own element: the picture gets the room above it.
+const frame = computed(
+  () => (framed.value?.$el as HTMLElement | undefined) ?? null,
+);
+const picture = useTemplateRef<InstanceType<typeof XrayPicture>>("picture");
+const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
+
+// A room with things in it gets the width for its chips, an empty one
+// less, as in Rooms.
+const hasDevices = (area: DrawnArea) => area.devices.length > 0;
 const layout = computed(() =>
   reading.value
-    ? layoutHome(props.home, sayOf, usesSizes(said.value))
+    ? layoutLook(
+        props.home,
+        usesSizes(said.value),
+        readable.value.width || FIRST_WIDTH,
+        hasDevices,
+        sayOf,
+      )
     : undefined,
 );
 
@@ -120,16 +152,40 @@ const cornerLabel = computed(() =>
 
   <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row" data-xray-uses>
     <div
-      class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+      ref="pane"
+      class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
     >
       <XrayPicture
+        ref="picture"
         class="min-w-0 flex-1"
         :home="home"
         v-model:said="said"
         :layout="layout"
         :heard-of="() => []"
         :corner-label="cornerLabel"
+        :readable="readable"
       >
+        <template #top>
+          <div
+            class="pointer-events-none absolute top-4 right-4 left-4"
+            data-xray-over
+          >
+            <XrayBar
+              lens="who_uses"
+              :view="view"
+              floating
+              @choose="emit('choose', $event)"
+            >
+              <!-- The root needs no crumb, as in Rooms: only a screen reader hears it. -->
+              <template #crumb>
+                <h2 class="sr-only" data-xray-whole-home>
+                  {{ t("xray.whole_home") }}
+                </h2>
+              </template>
+            </XrayBar>
+          </div>
+        </template>
+
         <template #tile="{ tile }">
           <XrayUsesTile
             :tile="tile"
@@ -145,13 +201,43 @@ const cornerLabel = computed(() =>
             :reading="reading"
           />
         </template>
+      </XrayPicture>
 
-        <template #legend>
+      <!-- Under the picture, never on it: at the cut, nothing on a room. -->
+      <XrayPictureFrame
+        ref="frame"
+        class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
+        data-xray-uses-frame
+        :picture="picture"
+        :handlers="picture?.handlers"
+        zoom="shrink-0"
+      >
+        <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+          <UButton
+            v-if="(picture?.belowCount ?? 0) > 0"
+            class="xray-float shrink-0"
+            icon="i-mdi-chevron-down"
+            color="neutral"
+            variant="ghost"
+            data-xray-picture-more-below
+            @click="picture?.showNext()"
+          >
+            {{ t("xray.look.more_below", { count: picture?.belowCount ?? 0 }) }}
+          </UButton>
+          <UButton
+            v-if="(picture?.rightCount ?? 0) > 0"
+            class="xray-float shrink-0"
+            icon="i-mdi-chevron-right"
+            color="neutral"
+            variant="ghost"
+            data-xray-picture-more-right
+            @click="picture?.showRight()"
+          >
+            {{ t("xray.look.more_right", { count: picture?.rightCount ?? 0 }) }}
+          </UButton>
           <ul
-            class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs font-medium text-(--xray-muted)"
+            class="xray-float flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs font-medium text-(--xray-muted)"
             :aria-label="t('xray.uses.legend.label')"
-            @pointerdown.stop
-            @wheel.stop
           >
             <li class="flex items-center gap-2">
               <span
@@ -197,16 +283,8 @@ const cornerLabel = computed(() =>
               </span>
             </li>
           </ul>
-        </template>
-      </XrayPicture>
-
-      <XrayBar
-        lens="who_uses"
-        :view="view"
-        floating
-        class="absolute top-4 right-4 left-4"
-        @choose="emit('choose', $event)"
-      />
+        </div>
+      </XrayPictureFrame>
     </div>
 
     <XrayUsesSide

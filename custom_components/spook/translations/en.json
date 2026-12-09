@@ -7626,6 +7626,49 @@
         }
       }
     },
+    "badges_card": {
+      "empty": "No badge shows right now. Outside the editor, the card is gone until one does.",
+      "no_helpers": "This version of Home Assistant cannot make badges for a card. Update Home Assistant to use the badges card.",
+      "load_failed": "Spook could not load what makes the badges. Reload the page to try again.",
+      "editor": {
+        "badges": {
+          "name": "Badges",
+          "empty": "No badges yet. Add one below."
+        },
+        "alignment": {
+          "name": "Alignment",
+          "description": "Where the row of badges sits in the card.",
+          "start": "Start",
+          "center": "Center",
+          "end": "End"
+        },
+        "add_entity": {
+          "name": "Add an entity badge"
+        },
+        "add_other": {
+          "name": "Add another badge"
+        },
+        "edit": "Edit badge",
+        "remove": "Remove badge",
+        "move_up": "Move badge up",
+        "move_down": "Move badge down",
+        "back": "Back",
+        "code_editor": "Show code editor",
+        "visual_editor": "Show visual editor",
+        "entity": "Entity",
+        "no_entity": "No entity picked",
+        "entity_not_found": "Entity not found",
+        "no_options": "This badge has no options.",
+        "no_visual_editor": "This badge has no visual editor. Edit it in YAML.",
+        "refused": "The visual editor of this badge does not take its configuration. Edit it in YAML.",
+        "not_a_badge": "This is no badge. Write the options of a badge, or an entity ID on its own.",
+        "visibility": {
+          "name": "Visibility",
+          "description": "Show the badge only when all of these conditions hold. Without any, it always shows.",
+          "unavailable": "This version of Home Assistant cannot edit the conditions here. Use the code editor."
+        }
+      }
+    },
     "rule_health": {
       "filter": "Need attention",
       "look": {
@@ -8319,7 +8362,7 @@
         "title": "Code editor",
         "help": {
           "name": "Spook in the code editor",
-          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you, and a template gets a button that formats it in one tidy style. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
+          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
         },
         "refused": "I could not save that. The switch shows how it is now."
       },
@@ -8365,7 +8408,10 @@
         "replace": "Replace"
       },
       "format": {
-        "label": "Format the template, 👻 Spook"
+        "label": "👻 Format the template"
+      },
+      "problems": {
+        "label": "👻 Show {count} found problems"
       },
       "check": {
         "unknown_entity": "{entity_id} does not exist.",

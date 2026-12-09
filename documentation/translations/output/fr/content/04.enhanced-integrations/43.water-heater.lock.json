@@ -25,13 +25,15 @@
     },
     {
       "id": "actions",
-      "hash": "85d8e022a39aca49",
-      "source": "bac48e422d5ad3fd",
+      "hash": "d82dd400850ed6a9",
+      "source": "42011d7281a72197",
       "glossary": {
+        "Settings": "Paramètres",
+        "System": "Système",
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "increase-temperature",

@@ -7,7 +7,12 @@ import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TODAY_EVERY } from "../src/composables/xray-energy";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
-import { expectCompactLegend } from "./xray-frame-checks";
+import {
+  expectCompactLegend,
+  expectKeysFromTheFrame,
+  expectPanEndsOverTheFrame,
+  expectReadableWholeHome,
+} from "./xray-frame-checks";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -284,6 +289,60 @@ describe("the legend of the whole home", () => {
     expectCompactLegend(legend);
     expect(legend.findAll("[data-xray-legend-text]")).toHaveLength(0);
     expect(legend.text()).toContain("xray.energy.legend.measures_text");
+  });
+});
+
+describe("the picture of the whole home", () => {
+  it("opens readable, with the legend and the zoom under the house, and no crumb", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    expectReadableWholeHome(wrapper, "[data-xray-energy-frame]");
+    await expectKeysFromTheFrame(wrapper, "[data-xray-energy-frame]");
+    await expectPanEndsOverTheFrame(wrapper, "[data-xray-energy-frame]");
+  });
+
+  it("puts Now and Today with the bar, over the house, never on a room", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    const over = wrapper.find("[data-xray-over]");
+    expect(over.find("[data-xray-bar]").exists()).toBe(true);
+    expect(over.find('a[href*="energy=today"]').exists()).toBe(true);
+  });
+
+  it("keeps every room where it is when the numbers are read again", async () => {
+    const { hass } = home();
+    const { wrapper, hassRef } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy",
+    );
+    const places = () =>
+      wrapper
+        .findAll("[data-xray-energy-room]")
+        .map((room) => room.attributes("style"));
+    const world = () =>
+      (wrapper.find("[data-xray-world]").element as HTMLElement).style.cssText;
+    const before = { places: places(), world: world() };
+
+    // From 400 W to 10.30 kW in the kitchen: a longer number, a new share.
+    changeStates(hassRef, {
+      "sensor.oven_power": power("sensor.oven_power", "10000"),
+    });
+    vi.advanceTimersByTime(5_000);
+    await flushPromises();
+
+    expect(
+      tile(wrapper, "kitchen").find("[data-xray-energy-value]").text(),
+    ).toBe("10.30kW");
+    expect(places()).toEqual(before.places);
+    expect(world()).toBe(before.world);
   });
 });
 

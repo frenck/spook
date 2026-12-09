@@ -38,8 +38,8 @@
     },
     {
       "id": "ask",
-      "hash": "17538389518cb5bd",
-      "source": "7bdcb8053601166b",
+      "hash": "37144736709dcdd3",
+      "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Devices": "Apparaten",
@@ -60,7 +60,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }
