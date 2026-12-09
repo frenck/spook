@@ -94,8 +94,18 @@ function enrichEditor(editor: CodeEditorElement): void {
 
   enrichedViews.add(view);
   followSwitch(hass);
-  strings ??= hass.loadBackendTranslation("config_panel", "spook");
   installLinter(editor, view, codemirror);
+}
+
+/** Spook's strings, loaded once a page. A failed load is tried again. */
+function loadStrings(hass: HomeAssistant): Promise<LocalizeFunc> {
+  strings ??= hass
+    .loadBackendTranslation("config_panel", "spook")
+    .catch((error: unknown) => {
+      strings = undefined;
+      throw error;
+    });
+  return strings;
 }
 
 /** Follows the switch of the user, once a page. */
@@ -192,7 +202,7 @@ function installLinter(
     const yaml = editor.mode === "yaml";
     let next: Diagnostic[] = [];
     if (switchedOn && hass && (yaml || editor.mode === "jinja2")) {
-      const localize = await strings!;
+      const localize = await loadStrings(hass);
       // The switch can flip while the strings load.
       if (switchedOn) {
         next = hintDiagnostics(view.state.doc.toString(), hass, yaml, localize);

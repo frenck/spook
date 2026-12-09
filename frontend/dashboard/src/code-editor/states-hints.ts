@@ -32,14 +32,18 @@ const STATES_OBJECT_VALUE =
 
 // A template that makes its own `states`: a variable, a loop, an argument of
 // a macro, or a variable of the YAML around it. Then `states.` is that one,
-// and there is nothing to say.
+// and there is nothing to say. Also as one of several names, like
+// `{% for states, label in pairs %}`.
 const OWN_STATES =
-  /\{%[-+]?\s*(?:(?:set|with)\s+(?:\w+\s*,\s*)*states\s*=|for\s+(?:\w+\s*,\s*)*states\s+in\b|(?:macro\s+\w+|call)\s*\([^)]*\bstates\b)/;
+  /\{%[-+]?\s*(?:(?:set|with)\s+\(?(?:\w+\s*,\s*)*states\s*(?:,\s*\w+\s*)*\)?\s*=|for\s+\(?(?:\w+\s*,\s*)*states\s*(?:,\s*\w+\s*)*\)?\s+in\b|(?:macro\s+\w+|call)\s*\([^)]*\bstates\b)/;
 const OWN_STATES_YAML = /^\s*(?:-\s+)?states\s*:/m;
 
-// Where an entry of YAML starts: `key:` or `- `. A plain key only, a line of
-// a template rarely starts like that.
-const YAML_ENTRY = /^\s*(?:-\s|[\w.-]+\s*:(?:\s|$))/;
+type Quote = "'" | '"';
+
+// What comes before the value on a line of YAML: the indentation, the `- `
+// of a list, and the key.
+const YAML_BEFORE_VALUE =
+  /^ *(?:-\s+)*(?:(?:[^\s#'"?:,[\]{}-][^#]*?|"[^"]*"|'[^']*')\s*:(?:\s+|$))?/;
 
 /**
  * A domain counts when something of it runs here: an entity, or an action.
@@ -60,63 +64,101 @@ export function knownDomains(
 }
 
 /**
- * Whether a place in YAML sits inside a single quoted string, like
- * `value: '{{ ... }}'`, also one over several lines. One `'` in there ends
- * the string: the replacement takes `"` instead. Read from the start of the
- * entry the place is in. A guess, but a cheap one that fails safe: `"` is
- * fine everywhere but in a double quoted string, and that one it sees.
+ * The quote of the YAML string a place sits in, if it sits in one. Read from
+ * the top: a quoted string opens only where a value starts, so a `'` in
+ * plain text, or a `- ` on a line inside a string, are just text. Block
+ * scalars (`|` and `>`) are skipped whole. Flow collections, like
+ * `[a, 'b']`, are not read, and count as plain.
  */
-function inSingleQuotedYaml(text: string, position: number): boolean {
-  let entryStart = text.lastIndexOf("\n", position - 1) + 1;
-  while (entryStart > 0) {
-    const lineEnd = text.indexOf("\n", entryStart);
-    const line = text.slice(entryStart, lineEnd < 0 ? undefined : lineEnd);
-    if (YAML_ENTRY.test(line)) {
-      break;
+function yamlQuoteAt(text: string, position: number): Quote | undefined {
+  // The indentation of the key of a block scalar the lines are in.
+  let blockIndent = -1;
+
+  for (let lineStart = 0; lineStart < position;) {
+    const newline = text.indexOf("\n", lineStart);
+    const lineEnd = newline < 0 ? text.length : newline;
+    const line = text.slice(lineStart, lineEnd);
+    const indent = line.length - line.trimStart().length;
+
+    if (blockIndent >= 0 && (!line.trim() || indent > blockIndent)) {
+      lineStart = lineEnd + 1;
+      continue;
     }
-    const previousLineEnd = entryStart - 1;
-    entryStart =
-      previousLineEnd === 0
-        ? 0
-        : text.lastIndexOf("\n", previousLineEnd - 1) + 1;
+    blockIndent = -1;
+
+    const valueStart = lineStart + YAML_BEFORE_VALUE.exec(line)![0].length;
+    const first = text[valueStart];
+    if (valueStart >= position) {
+      return undefined;
+    }
+
+    if (first === "|" || first === ">") {
+      blockIndent = indent;
+    }
+
+    if (first !== "'" && first !== '"') {
+      lineStart = lineEnd + 1;
+      continue;
+    }
+
+    // In a single quoted string `''` is a quote, in a double quoted one
+    // `\"` is.
+    let at = valueStart + 1;
+    for (; at < text.length; at++) {
+      if (at >= position) {
+        return first;
+      }
+      if (first === '"' && text[at] === "\\") {
+        at++;
+      } else if (text[at] === first) {
+        if (first === "'" && text[at + 1] === "'") {
+          at++;
+        } else {
+          break;
+        }
+      }
+    }
+
+    const nextNewline = text.indexOf("\n", at);
+    if (nextNewline < 0) {
+      return undefined;
+    }
+    lineStart = nextNewline + 1;
   }
 
-  let quote: string | undefined;
-  for (const character of text.slice(entryStart, position)) {
-    if (quote === undefined && (character === "'" || character === '"')) {
-      quote = character;
-    } else if (character === quote) {
-      // `''` inside a single quoted string is one quote: it closes and
-      // opens again, and ends up the same.
-      quote = undefined;
-    }
-  }
-
-  return quote === "'";
+  return undefined;
 }
 
 /**
  * Whether a place in a block of Jinja sits inside a string of Jinja, like
- * `{{ 'states.light.kitchen.state' }}`: text, not code. Inside a single
- * quoted YAML string, a `'` of Jinja is written `''`.
+ * `{{ 'states.light.kitchen.state' }}`: text, not code. Inside a quoted
+ * YAML string, a quote of Jinja is written `''` or `\"`.
  */
 function inJinjaString(
   block: string,
   index: number,
-  doubledSingleQuotes: boolean,
+  yamlQuote: Quote | undefined,
 ): boolean {
   let quote: string | undefined;
 
   for (let at = 0; at < index; at++) {
-    const character = block[at];
-    if (character === "'" && doubledSingleQuotes && block[at + 1] === "'") {
+    let character = block[at];
+    if (yamlQuote === "'" && character === "'" && block[at + 1] === "'") {
       at++;
+    } else if (
+      yamlQuote === '"' &&
+      character === "\\" &&
+      block[at + 1] === '"'
+    ) {
+      character = '"';
+      at++;
+    } else if (quote !== undefined && character === "\\") {
+      at++;
+      continue;
     }
 
     if (quote === undefined && (character === "'" || character === '"')) {
       quote = character;
-    } else if (quote !== undefined && character === "\\") {
-      at++;
     } else if (character === quote) {
       quote = undefined;
     }
@@ -138,20 +180,18 @@ export function findStatesHints(
 
   for (const block of text.matchAll(JINJA_BLOCK)) {
     const blockStart = block.index ?? 0;
-    const singleQuoted = yaml && inSingleQuotedYaml(text, blockStart);
+    const yamlQuote = yaml ? yamlQuoteAt(text, blockStart) : undefined;
 
     for (const match of block[0].matchAll(STATES_OBJECT_VALUE)) {
       const [found, before, domain, objectId, state, attribute] = match;
       const index = (match.index ?? 0) + before.length;
-      if (
-        !domains.has(domain) ||
-        inJinjaString(block[0], index, singleQuoted)
-      ) {
+      if (!domains.has(domain) || inJinjaString(block[0], index, yamlQuote)) {
         continue;
       }
 
       const from = blockStart + index;
-      const quote = singleQuoted ? '"' : "'";
+      // A `'` would end a single quoted YAML string.
+      const quote = yamlQuote === "'" ? '"' : "'";
       const entityId = `${domain}.${objectId}`;
       const replacement = state
         ? `states(${quote}${entityId}${quote})`

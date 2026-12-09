@@ -97,6 +97,36 @@ describe("the states hint of the code editor", () => {
     ]);
   });
 
+  it("reads a YAML string, not what looks like YAML inside it", () => {
+    expect(
+      replacements(
+        "content: 'Status:\n - {{ states.light.kitchen.state }}'\nnext: '{{\n  key: {{ states.light.kitchen.state }}'",
+        true,
+      ),
+    ).toEqual(['states("light.kitchen")', 'states("light.kitchen")']);
+    expect(
+      replacements(
+        'content: "6\\" cabinet\'s light: {{ states.light.kitchen.state }}"\nplain: it\'s {{ states.light.kitchen.state }}',
+        true,
+      ),
+    ).toEqual(["states('light.kitchen')", "states('light.kitchen')"]);
+    expect(
+      replacements(
+        "text: |\n  it's a 'start\n  {{ states.light.kitchen.state }}\nafter: '{{ states.light.kitchen.state }}'",
+        true,
+      ),
+    ).toEqual(["states('light.kitchen')", 'states("light.kitchen")']);
+  });
+
+  it("reads a Jinja string written inside a double quoted YAML string", () => {
+    expect(
+      written(
+        'value: "{{ is_state(\\"light.a\\", \\"on\\") and states.light.kitchen.state }} {{ \\"states.light.b.state\\" }}"',
+        true,
+      ),
+    ).toEqual(["states.light.kitchen.state"]);
+  });
+
   it("leaves a method of the attributes alone", () => {
     expect(
       written(
@@ -124,6 +154,9 @@ describe("the states hint of the code editor", () => {
       "{% set states = {} %}",
       "{%- set a, states = 1, {} %}",
       "{% for states in groups %}{% endfor %}",
+      "{% for states, label in pairs %}{% endfor %}",
+      "{% for (label, states) in pairs %}{% endfor %}",
+      "{% set states, label = pair %}",
       "{% macro show(entity, states) %}{% endmacro %}",
       "{% with states = {} %}{% endwith %}",
     ]) {

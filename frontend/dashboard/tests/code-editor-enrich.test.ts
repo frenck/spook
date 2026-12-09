@@ -314,6 +314,28 @@ describe("Spook in the code editor", () => {
     expect(TEXT.slice(last[1].from, last[1].to)).toBe(HINT);
   });
 
+  it("tries its strings again when they did not load", async () => {
+    const hass = (
+      document.querySelector("home-assistant") as unknown as {
+        hass: { loadBackendTranslation: ReturnType<typeof vi.fn> };
+      }
+    ).hass;
+    const working = hass.loadBackendTranslation.getMockImplementation()!;
+    hass.loadBackendTranslation.mockRejectedValueOnce(new Error("gone"));
+    hass.loadBackendTranslation.mockImplementation(working);
+    const { enrich } = await loadEnrich();
+    const first = fakeEditor();
+    const second = fakeEditor();
+
+    enrich(first.editor);
+    await settle();
+    expect(first.sent).toEqual([]);
+
+    enrich(second.editor);
+    await settle();
+    expect(second.sent).toHaveLength(1);
+  });
+
   it("says nothing when switched off while its strings load", async () => {
     const hass = (
       document.querySelector("home-assistant") as unknown as {
