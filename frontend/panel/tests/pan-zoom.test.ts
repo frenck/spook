@@ -1,5 +1,5 @@
 /** Panning and zooming X-ray's picture: it moves when asked, and only then. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref, shallowRef } from "vue";
 import {
   FIT_MARGIN,
@@ -10,6 +10,7 @@ import {
   MAX_SCALE,
   MIN_SCALE,
   PAN_STEP,
+  revealSpot,
   STEP,
   usePanZoom,
   zoomView,
@@ -222,7 +223,7 @@ describe("zooming", () => {
 });
 
 /** The composable on a box of this size, with a picture of that size. */
-const panZoom = async () => {
+const panZoom = async (options: Parameters<typeof usePanZoom>[2] = {}) => {
   const box = document.createElement("div");
   Object.defineProperty(box, "clientWidth", { value: 1048 });
   Object.defineProperty(box, "clientHeight", { value: 548 });
@@ -230,9 +231,9 @@ const panZoom = async () => {
   const picture = ref({ width: 2000, height: 1000 });
 
   const scope = effectScope();
-  const panZoom = scope.run(() => usePanZoom(boxRef, picture))!;
+  const panZoom = scope.run(() => usePanZoom(boxRef, picture, options))!;
   await nextTick();
-  return { ...panZoom, picture, stop: () => scope.stop() };
+  return { ...panZoom, box, picture, stop: () => scope.stop() };
 };
 
 const key = (name: string) => new KeyboardEvent("keydown", { key: name });
@@ -408,5 +409,271 @@ describe("the picture in its box", () => {
     handlers.wheel(wheel(WheelEvent.DOM_DELTA_PIXEL, 10));
     expect(view.value.y).toBe(start - 3 * LINE_HEIGHT - 548 - 10);
     stop();
+  });
+});
+
+describe("the whole picture on request", () => {
+  // A picture that rests at life size, wider than the box: whole, it halves.
+  const rest = { scale: 1, x: 24, y: 0 };
+  const whole = { scale: 0.5, x: 24, y: 0 };
+  const options = { fit: () => rest, whole: () => whole };
+
+  it("shows whole on Fit, and the next Fit takes it back", async () => {
+    const { view, fit, showingWhole, fitShowsWhole, stop } =
+      await panZoom(options);
+    expect(view.value).toEqual(rest);
+    expect(fitShowsWhole.value).toBe(true);
+
+    fit();
+    expect(view.value).toEqual(whole);
+    expect(showingWhole.value).toBe(true);
+    expect(fitShowsWhole.value).toBe(false);
+
+    fit();
+    expect(view.value).toEqual(rest);
+    expect(showingWhole.value).toBe(false);
+    stop();
+  });
+
+  it("keeps the room for the whole picture when it moves, and shows it whole again first", async () => {
+    const { view, fit, handlers, showingWhole, fitShowsWhole, stop } =
+      await panZoom(options);
+    fit();
+    handlers.keydown(key("ArrowUp"));
+
+    expect(showingWhole.value).toBe(true);
+    expect(fitShowsWhole.value).toBe(true);
+    handlers.keydown(key("0"));
+    expect(view.value).toEqual(whole);
+    handlers.keydown(key("0"));
+    expect(view.value).toEqual(rest);
+    stop();
+  });
+
+  it("goes back to rest when the whole picture stops fitting while it shows", async () => {
+    // A phone turned on its side: whole, it no longer fits.
+    const possible = ref(true);
+    const { view, fit, handlers, showingWhole, stop } = await panZoom({
+      fit: () => rest,
+      whole: () => (possible.value ? whole : undefined),
+    });
+    fit();
+    handlers.keydown(key("ArrowUp"));
+
+    possible.value = false;
+    await nextTick();
+
+    expect(showingWhole.value).toBe(false);
+    expect(view.value).toEqual(rest);
+    stop();
+  });
+
+  it("only fits a picture that shows whole at rest", async () => {
+    const { view, fit, handlers, canShowWhole, stop } = await panZoom({
+      fit: () => rest,
+      whole: () => undefined,
+    });
+    expect(canShowWhole.value).toBe(false);
+
+    handlers.keydown(key("ArrowUp"));
+    fit();
+    expect(view.value).toEqual(rest);
+    stop();
+  });
+});
+
+describe("focus in the picture", () => {
+  /**
+   * Something in the picture, where it is on the screen, in a world drawn
+   * at `drawn`: where the picture is on the screen right now, which is not
+   * where it goes while it glides.
+   */
+  const inBox = (
+    box: HTMLElement,
+    rect: { left: number; top: number; width: number; height: number },
+    drawn: { x: number; y: number; scale: number },
+    keyboard = true,
+  ) => {
+    const world = document.createElement("div");
+    world.dataset.xrayWorld = "";
+    box.append(world);
+    world.getBoundingClientRect = () =>
+      ({
+        left: drawn.x,
+        top: drawn.y,
+        width: 2000 * drawn.scale,
+        height: 1000 * drawn.scale,
+      }) as DOMRect;
+    const element = document.createElement("button");
+    world.append(element);
+    element.getBoundingClientRect = () =>
+      ({
+        ...rect,
+        right: rect.left + rect.width,
+        bottom: rect.top + rect.height,
+      }) as DOMRect;
+    const matches = element.matches.bind(element);
+    vi.spyOn(element, "matches").mockImplementation((selector: string) =>
+      selector === ":focus-visible" ? keyboard : matches(selector),
+    );
+    return element;
+  };
+  const focusOn = (
+    handlers: { focusin: (event: FocusEvent) => void },
+    element: HTMLElement,
+  ) => {
+    const event = new FocusEvent("focusin", { bubbles: true });
+    Object.defineProperty(event, "target", { value: element });
+    handlers.focusin(event);
+  };
+
+  it("puts back what the browser scrolls", async () => {
+    const { box, handlers, view, stop } = await panZoom();
+    const before = { ...view.value };
+    box.scrollTop = 120;
+    box.scrollLeft = 30;
+
+    handlers.scroll();
+
+    expect(box.scrollTop).toBe(0);
+    expect(box.scrollLeft).toBe(0);
+    expect(view.value).toEqual(before);
+    stop();
+  });
+
+  it("pans to what the keyboard went to, just far enough", async () => {
+    const { box, handlers, view, stop } = await panZoom();
+    const before = { ...view.value };
+    const below = inBox(
+      box,
+      { left: 100, top: 600, width: 80, height: 40 },
+      before,
+    );
+
+    focusOn(handlers, below);
+
+    // Its end comes in over the edge, with the fit's margin.
+    expect(view.value.x).toBe(before.x);
+    expect(view.value.y).toBe(before.y - (640 - (548 - FIT_MARGIN)));
+    stop();
+  });
+
+  it("leaves the picture where it is for focus from a pointer", async () => {
+    const { box, handlers, view, stop } = await panZoom();
+    const before = { ...view.value };
+    const below = inBox(
+      box,
+      { left: 100, top: 520, width: 80, height: 40 },
+      before,
+      false,
+    );
+    box.scrollTop = 40;
+
+    focusOn(handlers, below);
+
+    expect(view.value).toEqual(before);
+    expect(box.scrollTop).toBe(0);
+    stop();
+  });
+
+  it("pans what the keyboard went to out from under what floats over the top", async () => {
+    const { box, handlers, view, stop } = await panZoom({ top: 150 });
+    const before = { ...view.value };
+    const under = inBox(
+      box,
+      { left: 100, top: 100, width: 80, height: 40 },
+      before,
+    );
+
+    focusOn(handlers, under);
+
+    expect(view.value.y).toBe(before.y + 50);
+    stop();
+  });
+
+  it("leaves the picture where it is for a control that floats over it", async () => {
+    const { box, handlers, view, stop } = await panZoom();
+    handlers.keydown(key("ArrowUp"));
+    const before = { ...view.value };
+    // Zoom buttons in a corner of the box: they do not move along.
+    const corner = document.createElement("div");
+    box.append(corner);
+    const zoom = document.createElement("button");
+    corner.append(zoom);
+    // As wide as the picture is drawn, so its zoom button would read as a
+    // spot near the bottom of the picture, out of view.
+    corner.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 1000, height: 500 }) as DOMRect;
+    zoom.getBoundingClientRect = () =>
+      ({ left: 900, top: 480, width: 40, height: 40 }) as DOMRect;
+    vi.spyOn(zoom, "matches").mockReturnValue(true);
+
+    focusOn(handlers, zoom);
+
+    expect(view.value).toEqual(before);
+    stop();
+  });
+
+  it("pans from where the picture goes, also while it still glides there", async () => {
+    const { box, handlers, view, stop } = await panZoom();
+    handlers.keydown(key("ArrowUp"));
+    const going = { ...view.value };
+    // Halfway the glide, the picture is drawn 30 pixels short of it, and
+    // what got focus is drawn along with it.
+    const drawn = { ...going, y: going.y - 30 };
+    const below = inBox(
+      box,
+      { left: 100, top: 600 - 30, width: 80, height: 40 },
+      drawn,
+    );
+
+    focusOn(handlers, below);
+
+    // As if it had arrived: its end comes in over the edge, no further.
+    expect(view.value.y).toBe(going.y - (640 - (548 - FIT_MARGIN)));
+    stop();
+  });
+
+  it("shows something that only just fits the box whole, with less room around it", () => {
+    const view = { scale: 1, x: 0, y: 0 };
+    const box = { width: 400, height: 300 };
+
+    // 380 pixels in a 400-pixel box: 10 pixels on either side, not 24.
+    const { dx } = revealSpot(
+      { x: 500, y: 10, width: 380, height: 10 },
+      view,
+      box,
+    );
+    expect(500 + dx).toBe(10);
+    expect(500 + dx + 380).toBe(390);
+  });
+
+  it("keeps what it shows out from under what floats over the top", () => {
+    const view = { scale: 1, x: 0, y: 0 };
+    const box = { width: 400, height: 300 };
+
+    // Under a bar 120 pixels tall: it comes down to just under it.
+    expect(
+      revealSpot({ x: 10, y: 60, width: 20, height: 20 }, view, box, 120).dy,
+    ).toBe(60);
+    // Under it already: nothing moves.
+    expect(
+      revealSpot({ x: 10, y: 130, width: 20, height: 20 }, view, box, 120),
+    ).toEqual({ dx: 0, dy: 0 });
+  });
+
+  it("shows the start of something larger than the box, and what is before it", () => {
+    const view = { scale: 1, x: 0, y: 0 };
+    const box = { width: 400, height: 300 };
+
+    expect(
+      revealSpot({ x: 0, y: 500, width: 10, height: 900 }, view, box).dy,
+    ).toBe(FIT_MARGIN - 500);
+    expect(
+      revealSpot({ x: 0, y: -100, width: 10, height: 40 }, view, box).dy,
+    ).toBe(FIT_MARGIN + 100);
+    expect(
+      revealSpot({ x: 10, y: 10, width: 10, height: 40 }, view, box),
+    ).toEqual({ dx: 0, dy: 0 });
   });
 });

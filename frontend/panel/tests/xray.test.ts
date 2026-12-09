@@ -3,7 +3,11 @@ import type {
   XrayDevice,
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
-import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import XrayPicture from "../src/components/xray/XrayPicture.vue";
 import { RETRY_AFTER } from "../src/composables/rules";
@@ -417,9 +421,11 @@ const threeFloors = (): XrayOverview => {
 };
 
 /** The whole home on a phone's pane: Happy DOM measures nothing itself. */
-const onAPhone = async (overview: XrayOverview) => {
+const onAPhone = async (overview: XrayOverview, height = 600) => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(358);
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+    height,
+  );
   const { hass, state } = homeAssistant();
   state.xray = overview;
   const mounted = await mountPanel(hass, "/xray");
@@ -570,6 +576,192 @@ describe("the whole home at rest", () => {
     expect(wrapper.find("[data-xray-world]").attributes("data-shape")).toBe(
       "house",
     );
+  });
+});
+
+/** Every room where it is on the screen, from its place and the transform. */
+const roomsOnScreen = (wrapper: VueWrapper) => {
+  const { x, y, scale } = transformOf(
+    wrapper.find("[data-xray-world]").element,
+  );
+  return wrapper.findAll("[data-xray-area]").map((tile) => {
+    const style = (tile.element as HTMLElement).style;
+    const left = Number.parseFloat(style.left);
+    const top = Number.parseFloat(style.top);
+    const width = Number.parseFloat(style.width);
+    const height = Number.parseFloat(style.height);
+    return {
+      element: tile.element as HTMLElement,
+      left: x + left * scale,
+      top: y + top * scale,
+      width: width * scale,
+      height: height * scale,
+      bottom: y + (top + height) * scale,
+    };
+  });
+};
+
+/** Happy DOM lays nothing out: a room is where its place and the transform say. */
+const placeOnScreen = (wrapper: VueWrapper) => {
+  const world = wrapper.find("[data-xray-world]").element as HTMLElement;
+  const { x, y, scale } = transformOf(world);
+  const width = Number.parseFloat(world.style.width) * scale;
+  const height = Number.parseFloat(world.style.height) * scale;
+  world.getBoundingClientRect = () =>
+    ({ left: x, top: y, width, height }) as DOMRect;
+  for (const room of roomsOnScreen(wrapper)) {
+    room.element.getBoundingClientRect = () =>
+      ({
+        left: room.left,
+        top: room.top,
+        right: room.left + room.width,
+        bottom: room.bottom,
+        width: room.width,
+        height: room.height,
+        x: room.left,
+        y: room.top,
+      }) as DOMRect;
+  }
+};
+
+describe("the whole home on request", () => {
+  it("shows whole on Fit, with all the room, and the next Fit takes it back", async () => {
+    // A tall phone: 26 rooms, one under the other, fit at the smallest zoom.
+    const { wrapper } = await onAPhone(threeFloors(), 1000);
+    const canvas = wrapper.find(".xray-canvas").element as HTMLElement;
+    const world = wrapper.find("[data-xray-world]").element;
+    const fit = wrapper.find("[data-xray-frame-fit]");
+    const status = wrapper.find("[data-xray-frame-status]");
+    const rest = transformOf(world);
+    const cut = Number.parseFloat(canvas.style.height);
+
+    // Readable at rest: nothing said yet, Fit says what it will do.
+    expect(fit.attributes("aria-label")).toContain("xray.picture.show_whole");
+    expect(fit.attributes("aria-pressed")).toBeUndefined();
+    expect(status.attributes("role")).toBe("status");
+    expect(status.text()).toBe("");
+
+    await fit.trigger("click");
+    await flushPromises();
+
+    // Whole: smaller, never cut, every room in view, nothing more to see.
+    const whole = transformOf(world);
+    expect(whole.scale).toBeLessThan(rest.scale);
+    const room = Number.parseFloat(canvas.style.height);
+    expect(room).toBeGreaterThanOrEqual(cut);
+    for (const shown of roomsOnScreen(wrapper)) {
+      expect(shown.top).toBeGreaterThanOrEqual(0);
+      expect(shown.bottom).toBeLessThanOrEqual(room);
+    }
+    expect(wrapper.find("[data-xray-picture-more-below]").exists()).toBe(false);
+    expect(fit.attributes("aria-label")).toContain(
+      "xray.picture.back_to_readable",
+    );
+    expect(status.text()).toContain("xray.picture.shown_whole");
+
+    // Moved, it keeps its room: Fit shows it whole again first, and only
+    // then goes back.
+    canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "+" }));
+    await flushPromises();
+    expect(Number.parseFloat(canvas.style.height)).toBe(room);
+    expect(fit.attributes("aria-label")).toContain("xray.picture.show_whole");
+    // Said again on the next press: the same words would be silent.
+    expect(status.text()).toBe("");
+    await fit.trigger("click");
+    await flushPromises();
+    expect(transformOf(world)).toEqual(whole);
+    expect(status.text()).toContain("xray.picture.shown_whole");
+    expect(fit.attributes("aria-label")).toContain(
+      "xray.picture.back_to_readable",
+    );
+
+    // And back: readable and cut again, the 0 key like the button.
+    canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "0" }));
+    await flushPromises();
+    expect(transformOf(world)).toEqual(rest);
+    expect(Number.parseFloat(canvas.style.height)).toBe(cut);
+    expect(status.text()).toContain("xray.picture.shown_readable");
+    expect(fit.attributes("aria-label")).toContain("xray.picture.show_whole");
+  });
+
+  it("goes back to where it opened for a home that does not show whole at the smallest zoom", async () => {
+    // 26 rooms on a short phone: whole, they would need less than that.
+    const { wrapper } = await onAPhone(threeFloors());
+    const fit = wrapper.find("[data-xray-frame-fit]");
+
+    // Fit only goes back to where the picture opened: it says so.
+    expect(fit.attributes("aria-label")).toContain(
+      "xray.picture.back_to_start",
+    );
+  });
+
+  it("only fits a home that shows whole at rest already", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1400);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(900);
+    const { hass, state } = homeAssistant();
+    state.xray = twoFloors();
+    const { wrapper } = await mountPanel(hass, "/xray");
+    await flushPromises();
+    vi.restoreAllMocks();
+    const world = wrapper.find("[data-xray-world]").element;
+    const rest = transformOf(world);
+    const fit = wrapper.find("[data-xray-frame-fit]");
+
+    expect(fit.attributes("aria-label")).toContain("xray.picture.fit");
+    await fit.trigger("click");
+    await flushPromises();
+    expect(transformOf(world)).toEqual(rest);
+    expect(wrapper.find("[data-xray-frame-status]").text()).toBe("");
+  });
+});
+
+describe("tabbing to a room under the cut", () => {
+  it("pans the picture to its row and never scrolls the box", async () => {
+    const { wrapper } = await onAPhone(threeFloors());
+    const canvas = wrapper.find(".xray-canvas").element as HTMLElement;
+    const height = Number.parseFloat(canvas.style.height);
+    placeOnScreen(wrapper);
+    const under = roomsOnScreen(wrapper).find((room) => room.top >= height)!;
+
+    // What the browser does to a box that hides what overflows.
+    under.element.focus();
+    canvas.scrollTop = 200;
+    canvas.dispatchEvent(new Event("scroll"));
+    under.element.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await flushPromises();
+
+    expect(canvas.scrollTop).toBe(0);
+    const shown = roomsOnScreen(wrapper).find(
+      (room) => room.element === under.element,
+    )!;
+    expect(shown.top).toBeGreaterThanOrEqual(0);
+    expect(shown.bottom).toBeLessThanOrEqual(height);
+    // Where More below would have taken it: the same pan.
+    expect(wrapper.find("[data-xray-picture-more-below]").exists()).toBe(true);
+  });
+
+  it("moves nothing for a press, so the select lands on the room", async () => {
+    const { wrapper, router } = await onAPhone(threeFloors());
+    const canvas = wrapper.find(".xray-canvas").element as HTMLElement;
+    const world = wrapper.find("[data-xray-world]").element;
+    const height = Number.parseFloat(canvas.style.height);
+    placeOnScreen(wrapper);
+    const half = roomsOnScreen(wrapper).find((room) => room.top >= height)!;
+    const before = transformOf(world);
+
+    // A pointer focuses on its press: not :focus-visible.
+    const matches = half.element.matches.bind(half.element);
+    vi.spyOn(half.element, "matches").mockImplementation((selector: string) =>
+      selector === ":focus-visible" ? false : matches(selector),
+    );
+    half.element.focus();
+    half.element.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await flushPromises();
+
+    expect(transformOf(world)).toEqual(before);
+    half.element.click();
+    await flushPromises();
+    expect(router.currentRoute.value.path).toMatch(/^\/xray\/area\//);
   });
 });
 

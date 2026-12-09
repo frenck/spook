@@ -15,7 +15,8 @@
  * that its smallest text is under 12 px on the screen, and every room in
  * view whole or not at all, like a hub's page. Its zoom and "More below"
  * are then the page's to put in a frame under it, see `defineExpose`:
- * nothing floats over a room at rest.
+ * nothing floats over a room at rest. Fit shows it whole on request, also
+ * when the text gets small, and the next Fit takes it back.
  */
 import {
   computed,
@@ -30,8 +31,11 @@ import {
   FIT_MARGIN,
   fitCards,
   fitView,
+  MIN_SCALE,
+  revealSpot,
   usePanZoom,
   type Size,
+  type Spot,
   type View,
 } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
@@ -50,6 +54,7 @@ import {
   blocksBelow,
   panToNext,
   restingHeight,
+  revealCard,
   roomUnder,
   rowOf,
   type Block,
@@ -238,6 +243,73 @@ const readableView = (picture: Size, box: Size): View => {
   return { ...start, y: start.y - air * start.scale };
 };
 
+/**
+ * How the whole picture fits the room the page has, with `readable`: as
+ * large as fits, never larger than at rest. Whether it rests whole already,
+ * and whether it fits at all: at the smallest zoom a long home on a phone
+ * can still not show whole.
+ */
+const wholeFit = (picture: Size, box: Size) => {
+  const rest = readableView(picture, box);
+  const { top, room, width } = props.readable!;
+  const space = {
+    width: width > 0 ? width : box.width,
+    height: room > 0 ? room : box.height,
+  };
+  // From the roof to the ground line: the air over Spook may go under
+  // what floats over the top, the air under the ground is not drawn.
+  const air = Math.max(0, props.layout.ghost.y - GHOST_AIR);
+  const drawn = picture.height - AIR_UNDER + GROUND_LINE - air;
+  const scale = Math.max(
+    MIN_SCALE,
+    Math.min(
+      rest.scale,
+      (space.width - 2 * FIT_MARGIN) / picture.width,
+      (space.height - top - FIT_MARGIN) / drawn,
+    ),
+  );
+
+  const left = (space.width - picture.width * scale) / 2;
+  return {
+    view: { scale, x: Math.max(FIT_MARGIN, left), y: top - air * scale },
+    restsWhole: scale >= rest.scale - 0.001,
+    fits:
+      picture.width * scale <= space.width - 2 * FIT_MARGIN + 0.5 &&
+      top + drawn * scale <= space.height - FIT_MARGIN + 0.5,
+  };
+};
+
+/**
+ * The whole picture in the room the page has, on request with `readable`:
+ * as large as fits, so the text may get small. Nothing when it rests
+ * whole already, or does not fit even at the smallest zoom.
+ */
+const wholeView = (picture: Size, box: Size): View | undefined => {
+  const whole = wholeFit(picture, box);
+  return whole.restsWhole || !whole.fits ? undefined : whole.view;
+};
+
+/**
+ * How far to pan to a room the keyboard went to, with `readable`: like
+ * More below, with what shares its row, and its flags in view. Anything
+ * else, just far enough to show it whole.
+ */
+const revealRoom = (spot: Spot, at: View, box: Size, top: number) => {
+  const middle = { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 };
+  const card = cards.value.find(
+    (one) =>
+      one.x <= middle.x &&
+      middle.x <= one.x + one.width &&
+      one.top <= middle.y &&
+      middle.y <= one.bottom,
+  );
+  // The box as it is cut, under the last whole room.
+  const shown = { ...box, height: boxHeight.value || box.height };
+  return card
+    ? revealCard(spot, card, blocks.value, at, shown, CUT_ROOM, top)
+    : revealSpot(spot, at, shown, top);
+};
+
 const {
   view,
   transform,
@@ -248,13 +320,37 @@ const {
   panBy,
   canZoomIn,
   canZoomOut,
+  showingWhole,
+  fitShowsWhole,
+  canShowWhole,
   handlers,
   onClickCapture,
 } = usePanZoom(
   box,
   size,
   // The top goes along: when what floats over it grows, it refits.
-  props.readable ? { fit: readableView, top: () => props.readable?.top } : {},
+  props.readable
+    ? {
+        fit: readableView,
+        whole: wholeView,
+        reveal: revealRoom,
+        top: () => props.readable?.top,
+      }
+    : {},
+);
+
+/**
+ * Whether the picture shows whole at rest: always without `readable`.
+ * One that does not, and cannot show whole either, has a Fit that only
+ * goes back to where it opened, and says so.
+ */
+const restsWhole = computed(
+  () =>
+    !atRest.value ||
+    wholeFit(size.value, {
+      width: atRest.value.width,
+      height: atRest.value.room,
+    }).restsWhole,
 );
 
 /** The room the page has with `readable`, and how it shows at rest. */
@@ -350,7 +446,8 @@ const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
  * last room that shows whole, see `restingHeight`, and More below leads on.
  */
 const boxHeight = computed(() => {
-  if (!atRest.value) {
+  // Whole, it has all the room, also once moved: only Fit takes it back.
+  if (!atRest.value || showingWhole.value) {
     return props.readable?.room ?? 0;
   }
   const { room, width, rest } = atRest.value;
@@ -449,6 +546,12 @@ defineExpose({
   fit,
   canZoomIn,
   canZoomOut,
+  // What Fit does next, for its name: shows the picture whole, or takes
+  // it back to a size that reads. Neither: it only fits.
+  fitShowsWhole,
+  canShowWhole,
+  showingWhole,
+  restsWhole,
   // For the frame under the picture: it passes the keyboard and a
   // pointer that comes up over it on to the picture.
   handlers,

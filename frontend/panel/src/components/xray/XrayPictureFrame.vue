@@ -14,10 +14,17 @@
  * Whatever goes before the zoom, like the legend, is the default slot.
  * What sits right beside the zoom, like More to the right, is `beside`;
  * `controls` lays the two out, `zoom` the buttons themselves.
+ *
+ * Fit says what it does next: a picture that rests larger than whole, so
+ * it reads, shows whole on request, and the next press takes it back. Its
+ * name changes rather than a pressed state: after a move it is neither.
+ * A focused button is not always read again, so a status says what
+ * happened.
  */
+import { computed, ref, watch } from "vue";
 import { useStrings } from "../../composables/strings";
 
-defineProps<{
+const props = defineProps<{
   /** The picture it zooms; not there until the picture is drawn. */
   picture?: {
     zoomIn: () => void;
@@ -25,6 +32,14 @@ defineProps<{
     fit: () => void;
     canZoomIn: boolean;
     canZoomOut: boolean;
+    /** Whether the next Fit shows the whole picture, or goes back. */
+    fitShowsWhole?: boolean;
+    /** Whether the picture shows whole on request at all. */
+    canShowWhole?: boolean;
+    /** Whether it shows whole now, with the room for it. */
+    showingWhole?: boolean;
+    /** Whether it shows whole at rest; a picture without says nothing. */
+    restsWhole?: boolean;
   } | null;
   /** The picture's own pan and zoom handlers, see `usePanZoom`. */
   handlers?: {
@@ -38,6 +53,49 @@ defineProps<{
   zoom?: string;
 }>();
 const t = useStrings();
+
+const fitLabel = computed(() => {
+  if (!props.picture?.canShowWhole) {
+    // Too large to read whole and too large to show whole: Fit only goes
+    // back to where the picture opened.
+    return props.picture?.restsWhole === false
+      ? t("xray.picture.back_to_start")
+      : t("xray.picture.fit");
+  }
+  return props.picture.fitShowsWhole
+    ? t("xray.picture.show_whole")
+    : t("xray.picture.back_to_readable");
+});
+
+/**
+ * What the last Fit did, for a screen reader. Said once it happened, from
+ * the button or the 0 key, never when the picture first shows.
+ */
+const status = ref("");
+watch(
+  () => [props.picture?.showingWhole, props.picture?.fitShowsWhole] as const,
+  ([whole, next], [wasWhole, wasNext]) => {
+    if (wasWhole === undefined) {
+      return;
+    }
+    // Back, from Fit or because whole no longer fits, like on a phone
+    // turned on its side: said either way.
+    if (!whole && wasWhole) {
+      status.value = t("xray.picture.shown_readable");
+      return;
+    }
+    if (!props.picture?.canShowWhole) {
+      return;
+    }
+    if (whole && !next && (!wasWhole || wasNext)) {
+      status.value = t("xray.picture.shown_whole");
+    } else if (whole && next && !wasNext) {
+      // Moved: the next press says it again, and the same words would be
+      // silent.
+      status.value = "";
+    }
+  },
+);
 </script>
 
 <template>
@@ -76,10 +134,14 @@ const t = useStrings();
           icon="i-mdi-fit-to-screen-outline"
           color="neutral"
           variant="ghost"
-          :aria-label="t('xray.picture.fit')"
+          :aria-label="fitLabel"
+          data-xray-frame-fit
           @click="picture?.fit()"
         />
       </div>
     </div>
+    <span class="sr-only" role="status" data-xray-frame-status>{{
+      status
+    }}</span>
   </div>
 </template>
