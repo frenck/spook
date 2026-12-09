@@ -16,6 +16,7 @@ import {
   subscribeSpookSettings,
 } from "@spook/shared/websocket/settings-subscribe";
 import { openBrowserDashboard } from "./browser-dashboard";
+import { watchCodeEditors } from "./code-editor";
 import { registerIconSets, type IconSetDefinition } from "./icon-loader";
 import { registerAll, type SpookElementDefinition } from "./registration";
 
@@ -49,6 +50,10 @@ registerAll(
     import: "default",
   }),
 );
+
+// Spook in Home Assistant's code editor. Waits for the first editor, and
+// loads the rest only then.
+watchCodeEditors();
 
 // The title and icon of the browser tab, if somebody set them for Spook.
 // Last, and loaded on its own: the elements matter more to a page than its

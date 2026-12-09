@@ -1,4 +1,8 @@
-import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { homeAssistant, mountPanel } from "./home-assistant";
 
@@ -23,7 +27,7 @@ afterEach(() => {
 enableAutoUnmount(afterEach);
 
 describe("the Settings page", () => {
-  it("has my settings, what I skip, the sidebar and this browser, in that order", async () => {
+  it("has my settings, what I skip, the sidebar, the code editor and this browser, in that order", async () => {
     const { hass } = homeAssistant();
 
     const { wrapper } = await mountPanel(hass, "/settings");
@@ -32,12 +36,12 @@ describe("the Settings page", () => {
       wrapper
         .findAll("[data-section]")
         .map((s) => s.attributes("data-section")),
-    ).toEqual(["spook", "skipped", "sidebar", "browser"]);
+    ).toEqual(["spook", "skipped", "sidebar", "code_editor", "browser"]);
     expect(
       wrapper
         .findAll("[data-jump-to]")
         .map((j) => j.attributes("data-jump-to")),
-    ).toEqual(["spook", "skipped", "sidebar", "browser"]);
+    ).toEqual(["spook", "skipped", "sidebar", "code_editor", "browser"]);
   });
 
   it.each([
@@ -121,5 +125,75 @@ describe("the Settings page", () => {
 
     expect(wrapper.find("[data-section]").exists()).toBe(true);
     expect(scrolled).toEqual([]);
+  });
+});
+
+describe("the switch of the code editor", () => {
+  const codeEditor = (wrapper: VueWrapper) =>
+    wrapper.find('[data-user-setting="code_editor"] [role="switch"]');
+
+  const saves = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
+    callWS.mock.calls
+      .map(([message]) => message)
+      .filter((message) => message.type === "frontend/set_user_data");
+
+  it("is on unless the user switched it off", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(codeEditor(wrapper).attributes("aria-checked")).toBe("true");
+    expect(wrapper.find("[data-code-editor]").text()).toContain(
+      "<component.spook.config_panel.settings_page.code_editor.help.description>",
+    );
+  });
+
+  it("saves for the user alone, next to what is kept already", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.userData = { something_else: 1 };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await codeEditor(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(saves(callWS)).toEqual([
+      {
+        type: "frontend/set_user_data",
+        key: "spook",
+        value: { something_else: 1, code_editor: false },
+      },
+    ]);
+    expect(codeEditor(wrapper).attributes("aria-checked")).toBe("false");
+  });
+
+  it("follows a flip from another browser without a reload", async () => {
+    const { hass, changeUserData } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeUserData({ code_editor: false });
+    await flushPromises();
+
+    expect(codeEditor(wrapper).attributes("aria-checked")).toBe("false");
+  });
+
+  it("says when Home Assistant refuses, and the switch stays", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseUserData = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await codeEditor(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(
+      "<component.spook.config_panel.settings_page.code_editor.refused>",
+    );
+    expect(codeEditor(wrapper).attributes("aria-checked")).toBe("true");
+  });
+
+  it("reads something kept by hand that is no object as nothing kept", async () => {
+    const { hass, state } = homeAssistant();
+    state.userData = "nonsense" as never;
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(codeEditor(wrapper).attributes("aria-checked")).toBe("true");
   });
 });

@@ -15,17 +15,27 @@
  * that its smallest text is under 12 px on the screen, and every room in
  * view whole or not at all, like a hub's page. Its zoom and "More below"
  * are then the page's to put in a frame under it, see `defineExpose`:
- * nothing floats over a room at rest.
+ * nothing floats over a room at rest. Fit shows it whole on request, also
+ * when the text gets small, and the next Fit takes it back.
  */
-import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  useSlots,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { useRoute, type RouteLocationRaw } from "vue-router";
 import { useHass } from "../../hass";
 import {
   FIT_MARGIN,
   fitCards,
   fitView,
+  MIN_SCALE,
+  revealSpot,
   usePanZoom,
   type Size,
+  type Spot,
   type View,
 } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
@@ -38,17 +48,20 @@ import {
   type DrawnFloor,
   type Home,
   type Layout,
-  type Mark,
   type Rail,
 } from "../../xray";
 import {
   blocksBelow,
   panToNext,
   restingHeight,
+  revealCard,
+  roomUnder,
+  rowOf,
   type Block,
 } from "../../xray-hub";
 import type { Icon } from "../../spook-icons";
 import SpookGhost from "../SpookGhost.vue";
+import XrayRoomsLegend from "./XrayRoomsLegend.vue";
 import XrayTile from "./XrayTile.vue";
 
 const props = defineProps<{
@@ -160,21 +173,36 @@ interface Card {
   width: number;
   top: number;
   bottom: number;
+  rise?: number;
 }
+
+/**
+ * How far the flags of a room reach over its top, in the tiles of Rooms
+ * (`-top-2.25` in `XrayTile`): a cut keeps them out, like the room itself.
+ */
+const FLAG_RISE = 9;
+const slots = useSlots();
+const flagged = (area: DrawnArea) =>
+  !slots.tile && (area.unreachable.length > 0 || area.low.length > 0);
 
 /** Every room and No room yet, where it is in the picture. */
 const cards = computed((): Card[] =>
   [
-    ...props.layout.tiles.map((tile) => ({ key: tile.area.id, box: tile })),
+    ...props.layout.tiles.map((tile) => ({
+      key: tile.area.id,
+      box: tile,
+      rise: flagged(tile.area) ? FLAG_RISE : undefined,
+    })),
     ...(props.layout.corner ? [{ key: CORNER, box: props.layout.corner }] : []),
     ...(props.more ?? []).map((box, index) => ({ key: `more:${index}`, box })),
   ]
-    .map(({ key, box }) => ({
+    .map(({ key, box, rise }: { key: string; box: Box; rise?: number }) => ({
       key,
       x: box.x,
       width: box.width,
       top: box.y,
       bottom: box.y + (box.height ?? 0),
+      rise,
     }))
     .sort((one, other) => one.x - other.x),
 );
@@ -215,6 +243,73 @@ const readableView = (picture: Size, box: Size): View => {
   return { ...start, y: start.y - air * start.scale };
 };
 
+/**
+ * How the whole picture fits the room the page has, with `readable`: as
+ * large as fits, never larger than at rest. Whether it rests whole already,
+ * and whether it fits at all: at the smallest zoom a long home on a phone
+ * can still not show whole.
+ */
+const wholeFit = (picture: Size, box: Size) => {
+  const rest = readableView(picture, box);
+  const { top, room, width } = props.readable!;
+  const space = {
+    width: width > 0 ? width : box.width,
+    height: room > 0 ? room : box.height,
+  };
+  // From the roof to the ground line: the air over Spook may go under
+  // what floats over the top, the air under the ground is not drawn.
+  const air = Math.max(0, props.layout.ghost.y - GHOST_AIR);
+  const drawn = picture.height - AIR_UNDER + GROUND_LINE - air;
+  const scale = Math.max(
+    MIN_SCALE,
+    Math.min(
+      rest.scale,
+      (space.width - 2 * FIT_MARGIN) / picture.width,
+      (space.height - top - FIT_MARGIN) / drawn,
+    ),
+  );
+
+  const left = (space.width - picture.width * scale) / 2;
+  return {
+    view: { scale, x: Math.max(FIT_MARGIN, left), y: top - air * scale },
+    restsWhole: scale >= rest.scale - 0.001,
+    fits:
+      picture.width * scale <= space.width - 2 * FIT_MARGIN + 0.5 &&
+      top + drawn * scale <= space.height - FIT_MARGIN + 0.5,
+  };
+};
+
+/**
+ * The whole picture in the room the page has, on request with `readable`:
+ * as large as fits, so the text may get small. Nothing when it rests
+ * whole already, or does not fit even at the smallest zoom.
+ */
+const wholeView = (picture: Size, box: Size): View | undefined => {
+  const whole = wholeFit(picture, box);
+  return whole.restsWhole || !whole.fits ? undefined : whole.view;
+};
+
+/**
+ * How far to pan to a room the keyboard went to, with `readable`: like
+ * More below, with what shares its row, and its flags in view. Anything
+ * else, just far enough to show it whole.
+ */
+const revealRoom = (spot: Spot, at: View, box: Size, top: number) => {
+  const middle = { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 };
+  const card = cards.value.find(
+    (one) =>
+      one.x <= middle.x &&
+      middle.x <= one.x + one.width &&
+      one.top <= middle.y &&
+      middle.y <= one.bottom,
+  );
+  // The box as it is cut, under the last whole room.
+  const shown = { ...box, height: boxHeight.value || box.height };
+  return card
+    ? revealCard(spot, card, blocks.value, at, shown, CUT_ROOM, top)
+    : revealSpot(spot, at, shown, top);
+};
+
 const {
   view,
   transform,
@@ -225,13 +320,37 @@ const {
   panBy,
   canZoomIn,
   canZoomOut,
+  showingWhole,
+  fitShowsWhole,
+  canShowWhole,
   handlers,
   onClickCapture,
 } = usePanZoom(
   box,
   size,
   // The top goes along: when what floats over it grows, it refits.
-  props.readable ? { fit: readableView, top: () => props.readable?.top } : {},
+  props.readable
+    ? {
+        fit: readableView,
+        whole: wholeView,
+        reveal: revealRoom,
+        top: () => props.readable?.top,
+      }
+    : {},
+);
+
+/**
+ * Whether the picture shows whole at rest: always without `readable`.
+ * One that does not, and cannot show whole either, has a Fit that only
+ * goes back to where it opened, and says so.
+ */
+const restsWhole = computed(
+  () =>
+    !atRest.value ||
+    wholeFit(size.value, {
+      width: atRest.value.width,
+      height: atRest.value.room,
+    }).restsWhole,
 );
 
 /** The room the page has with `readable`, and how it shows at rest. */
@@ -317,7 +436,7 @@ const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
       .filter(across)
       .map((empty) => ({ top: empty.y, bottom: empty.y + empty.height })),
   ]
-    .map(({ top, bottom }) => ({ top, bottom }))
+    .map(({ top, bottom, rise }: Block) => ({ top, bottom, rise }))
     .sort((one, other) => one.bottom - other.bottom);
 };
 
@@ -327,7 +446,8 @@ const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
  * last room that shows whole, see `restingHeight`, and More below leads on.
  */
 const boxHeight = computed(() => {
-  if (!atRest.value) {
+  // Whole, it has all the room, also once moved: only Fit takes it back.
+  if (!atRest.value || showingWhole.value) {
     return props.readable?.room ?? 0;
   }
   const { room, width, rest } = atRest.value;
@@ -383,15 +503,32 @@ const showRight = () => {
   panBy(-(toItsStart > 0.5 ? Math.min(toItsEnd, toItsStart) : toItsEnd), 0);
 };
 
-/** Moves the picture up just far enough to show the next room whole. */
+/**
+ * Moves the picture up just far enough to show the next room whole, with
+ * what shares its row while that fits. A room taller than the box keeps
+ * its own flags in view over its top.
+ */
 const showNext = () => {
   const next = below.value[0];
   if (next === undefined) {
     return;
   }
+
+  const { scale } = view.value;
+  const row = rowOf(
+    blocks.value[next]!,
+    blocks.value,
+    (boxHeight.value - 2 * CUT_ROOM) / scale,
+  );
   panBy(
     0,
-    panToNext(blocks.value[next]!, view.value, boxHeight.value, CUT_ROOM),
+    panToNext(
+      row,
+      view.value,
+      boxHeight.value,
+      roomUnder(row, blocks.value, view.value, CUT_ROOM),
+      CUT_ROOM + (row.rise ?? 0) * scale,
+    ),
   );
 };
 
@@ -409,6 +546,12 @@ defineExpose({
   fit,
   canZoomIn,
   canZoomOut,
+  // What Fit does next, for its name: shows the picture whole, or takes
+  // it back to a size that reads. Neither: it only fits.
+  fitShowsWhole,
+  canShowWhole,
+  showingWhole,
+  restsWhole,
   // For the frame under the picture: it passes the keyboard and a
   // pointer that comes up over it on to the picture.
   handlers,
@@ -424,18 +567,6 @@ const floorOf = computed(
       ),
     ),
 );
-
-const legend = computed((): { mark: Mark; label: string; text?: string }[] => [
-  { mark: "device", label: t("xray.legend.device") },
-  {
-    mark: "hub",
-    label: t("xray.legend.hub"),
-    text: t("xray.legend.hub_text"),
-  },
-  { mark: "unreachable", label: t("xray.legend.unreachable") },
-  { mark: "low", label: t("xray.legend.low") },
-  { mark: "off", label: t("xray.legend.off") },
-]);
 
 // What a tile says wraps, never cut off: measured as drawn, in whatever
 // language, and handed to the page. Only a change is handed on, so laying
@@ -768,27 +899,9 @@ const place = (box: {
     </div>
 
     <slot v-if="!readable" name="legend">
-      <ul
-        class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px] font-semibold text-(--xray-text)"
-        :aria-label="t('xray.legend.label')"
-        @pointerdown.stop
-        @wheel.stop
-      >
-        <li
-          v-for="item in legend"
-          :key="item.mark"
-          class="flex items-center gap-2"
-        >
-          <span class="xray-square" :data-mark="item.mark" aria-hidden="true" />
-          {{ item.label }}
-          <span
-            v-if="item.text"
-            class="font-normal text-(--xray-dimmed) max-sm:hidden"
-          >
-            {{ item.text }}
-          </span>
-        </li>
-      </ul>
+      <XrayRoomsLegend
+        class="absolute bottom-4 left-4 max-w-[calc(100%-6rem)]"
+      />
     </slot>
   </div>
 </template>

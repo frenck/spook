@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "c7af04ec0e28a3e6",
-      "source": "f2b22598e56c2395",
+      "hash": "000d4903e256b58b",
+      "source": "208d4f7f196c1550",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
@@ -61,6 +61,7 @@
         "action": "azione",
         "AI agent": "agente IA",
         "area": "area",
+        "attribute": "attributo",
         "automation": "automazione",
         "blueprint": "progetto",
         "condition": "condizione",
@@ -78,9 +79,11 @@
         "label": "etichetta",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni",
+        "restart": "riavviare",
         "scene": "scena",
         "script": "script",
         "sidebar": "barra laterale",
+        "state": "stato",
         "template": "modello",
         "trigger": "attivazione",
         "tools": "strumenti",
@@ -89,8 +92,8 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-09"
     },
     {
       "id": "notes",

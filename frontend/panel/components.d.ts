@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     BrowserSettings: typeof import('./src/components/BrowserSettings.vue')['default']
+    CodeEditorSettings: typeof import('./src/components/CodeEditorSettings.vue')['default']
     ExclusionList: typeof import('./src/components/ExclusionList.vue')['default']
     ExclusionRow: typeof import('./src/components/ExclusionRow.vue')['default']
     HappinessChart: typeof import('./src/components/HappinessChart.vue')['default']
@@ -159,6 +160,7 @@ declare module 'vue' {
     XrayRoom: typeof import('./src/components/xray/XrayRoom.vue')['default']
     XrayRoomPicture: typeof import('./src/components/xray/XrayRoomPicture.vue')['default']
     XrayRoomSide: typeof import('./src/components/xray/XrayRoomSide.vue')['default']
+    XrayRoomsLegend: typeof import('./src/components/xray/XrayRoomsLegend.vue')['default']
     XrayRoomWays: typeof import('./src/components/xray/XrayRoomWays.vue')['default']
     XrayRoomWhere: typeof import('./src/components/xray/XrayRoomWhere.vue')['default']
     XrayRoute: typeof import('./src/components/xray/XrayRoute.vue')['default']

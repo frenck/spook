@@ -9,6 +9,7 @@ export const fakeHass = (overrides: Partial<HomeAssistant> = {}) => {
     entities: {},
     devices: {},
     areas: {},
+    floors: {},
     panels: {},
     locale: { language: "en", time_format: "24", time_zone: "server" },
     config: { time_zone: "Europe/Amsterdam" },

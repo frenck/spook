@@ -144,6 +144,34 @@ describe("iconHelpers", () => {
     expect(flaky.load).toHaveBeenCalledTimes(2);
   });
 
+  it("loads where the chunks start with the first icon, once", async () => {
+    const chunks = vi.fn(async () => [chunk("", { ghost: "M1 1Z" })]);
+    const helpers = iconHelpers(
+      defineIconSet({ prefix: "test", list: async () => [], chunks }),
+    );
+
+    // Not on every page: only once an icon of the set is asked for.
+    expect(chunks).not.toHaveBeenCalled();
+
+    expect(await helpers.getIcon("ghost")).toEqual({ path: "M1 1Z" });
+    expect(await helpers.getIcon("ghost")).toEqual({ path: "M1 1Z" });
+    expect(chunks).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries where the chunks start again after it failed to load", async () => {
+    const chunks = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue([chunk("", { ghost: "M1 1Z" })]);
+    const helpers = iconHelpers(
+      defineIconSet({ prefix: "test", list: async () => [], chunks }),
+    );
+
+    await expect(helpers.getIcon("ghost")).rejects.toThrow("offline");
+    expect(await helpers.getIcon("ghost")).toEqual({ path: "M1 1Z" });
+    expect(chunks).toHaveBeenCalledTimes(2);
+  });
+
   it("hands the list to the picker", async () => {
     const list = [{ name: "ghost", keywords: ["boo"] }];
     const helpers = iconHelpers(

@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "104aefb27fbb2173",
-      "source": "f2b22598e56c2395",
+      "hash": "9fe5257a1dcf3a30",
+      "source": "208d4f7f196c1550",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -61,6 +61,7 @@
         "action": "アクション",
         "AI agent": "AIエージェント",
         "area": "エリア",
+        "attribute": "属性",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "condition": "条件",
@@ -78,17 +79,19 @@
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "restart": "再起動",
         "scene": "シーン",
         "script": "スクリプト",
         "sidebar": "サイドバー",
+        "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー",
         "tools": "ツール",
         "optional": "任意",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-09"
     },
     {
       "id": "notes",

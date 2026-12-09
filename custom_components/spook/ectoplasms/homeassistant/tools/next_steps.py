@@ -83,8 +83,10 @@ class SpookTool(AbstractSpookTool):
         "the details or to act. Worst first within a group, then the biggest. "
         "could_not_read lists the sources that could not be looked at, "
         "skipped those with nothing to look at in this house, so an empty "
-        "group is not taken as all clear. Grow names only a few ideas: "
-        "more_ideas points to spook__list_ideas for more that fit this house."
+        "group is not taken as all clear. left_out says what was left out "
+        "because the person said no to it, like ideas they do not want. Grow "
+        "names only a few ideas: more_ideas points to spook__list_ideas for "
+        "more that fit this house."
     )
     prompt_hint = (
         "Use spook__next_steps for what to do next in a house: what to fix, "
@@ -154,6 +156,8 @@ class SpookTool(AbstractSpookTool):
             data["could_not_read"] = found.could_not_read
         if found.skipped:
             data["skipped"] = found.skipped
+        if found.left_out:
+            data["left_out"] = found.left_out
         if any(step.tool == "spook__list_ideas" for step in shown):
             data["credit"] = CREDIT
 

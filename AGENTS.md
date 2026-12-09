@@ -16,6 +16,7 @@ The integration uses [uv](https://docs.astral.sh/uv/). From the repository root:
 - `uv run prek run --all-files`: every hook in `.pre-commit-config.yaml`.
 - `uv run zizmor .github/workflows/`: check the workflows.
 - `uv run python script/reader_differential.py <base> .`: compare what the template readers say on another checkout (like one of main) and this one. CI runs it on every pull request that touches the template readers or what they lean on.
+- `uv run python script/formatter_differential.py --docs <home-assistant.io checkout>`: format every template of the tests (and the documentation) and render each before and after. After changing the template formatter, it must say zero failures.
 - `uv run python script/move_modules.py rewrite`: after rebasing a branch from before the move into packages, point its imports at where the modules are now. `check` lists what still names an old place; a test fails on it.
 - `uv run python script/generate_skill.py`: rebuild the agent skill references after adding or changing an action, trigger, condition or repair. A test fails when they are stale.
 - `python3 design/icons/icons.py`: rebuild the `spook:` icons after changing them. A test fails when they are stale, or a drawing breaks a rule. `icons.py have <name>...` says whether a name is taken, `icons.py sheet <batch>` writes the contact sheet of what a branch drew. See `design/icons/README.md`.
