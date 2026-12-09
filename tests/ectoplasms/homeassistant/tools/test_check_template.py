@@ -92,3 +92,31 @@ async def test_judges_a_condition_by_its_role(
     assert [
         finding["kind"] for finding in condition.data["templates"][0]["findings"]
     ] == ["never_true"]
+
+
+async def test_says_a_template_that_does_not_parse_is_not_clean(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a template Jinja cannot read is a syntax error, never clean."""
+    result = await call(_NAME, hass_admin_user, templates=["{{ states('sensor.x')"])
+
+    [answer] = result.data["templates"]
+    assert not answer["clean"]
+    [finding] = answer["findings"]
+    assert finding["kind"] == "syntax_error"
+    assert finding["severity"] == "error"
+    assert finding["error"].startswith("line 1:")
+    assert "syntax_error" in result.data["kinds"]
+
+
+async def test_says_where_after_whitespace_in_front(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test whitespace in front of a template does not shift what was written."""
+    result = await call(
+        _NAME, hass_admin_user, templates=["\n  {{ states('sensor.gone') }}"]
+    )
+
+    [finding] = result.data["templates"][0]["findings"]
+    assert finding["written"] == "sensor.gone"
+    assert finding["line"] == 2  # noqa: PLR2004

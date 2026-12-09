@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "cfa3ca4d6f1afb0c",
-      "source": "20ecb35c4fbdcff5",
+      "hash": "4ff5b6ecc9a1b1d0",
+      "source": "5057d8c7d7c4b6f3",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -58,6 +58,7 @@
         "action": "actie",
         "AI agent": "AI-agent",
         "area": "ruimte",
+        "attribute": "attribuut",
         "automation": "automatisering",
         "blueprint": "blueprint",
         "condition": "voorwaarde",
@@ -79,6 +80,7 @@
         "scene": "scène",
         "script": "script",
         "sidebar": "zijbalk",
+        "state": "status",
         "template": "template",
         "trigger": "trigger"
       },

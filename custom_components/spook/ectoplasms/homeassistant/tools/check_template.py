@@ -10,6 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....templates.formatting import parse_error
 from ....writing.template_checking import ROLES, Context, async_check_text
 
 if TYPE_CHECKING:
@@ -22,6 +23,10 @@ _MAX_TEMPLATES = 50
 # What each kind of finding means, said once per answer rather than once
 # per finding.
 _KINDS: Final = {
+    "syntax_error": (
+        "Jinja cannot read the template, so Home Assistant refuses it. "
+        "Nothing else in it was checked."
+    ),
     "unknown_entity": (
         "The entity does not exist. deleted_on and was_provided_by say when "
         "it was deleted and by what, did_you_mean what it was likely renamed to."
@@ -65,12 +70,13 @@ class SpookTool(AbstractSpookTool):
         "template does not work, to validate, debug, lint or find what is "
         "wrong with one. Finds entities, areas, floors, labels and devices "
         "that do not exist, attributes and states an entity never has, "
-        "functions Home Assistant does not have, a state used as a number "
-        "or compared with one as it is, and, given the role, a condition, "
-        "trigger or wait that can never pass. Each finding says what was "
-        "written and on which line. Give the templates themselves, not the "
-        "YAML around them, at most 50 a call. For a whole automation, "
-        "script or dashboard card, use spook__check_draft."
+        "functions Home Assistant does not have, syntax errors, a state "
+        "used as a number or compared with one as it is, and, given the "
+        "role, a condition, trigger or wait that can never pass. Each "
+        "finding says what was written and on which line. Give the "
+        "templates themselves, not the YAML around them, at most 50 a call. "
+        "For a whole automation, script or dashboard card, use "
+        "spook__check_draft."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -112,6 +118,25 @@ class SpookTool(AbstractSpookTool):
         answers = []
         found_kinds: set[str] = set()
         for template in args["templates"]:
+            # The checks say nothing of a template that does not parse:
+            # the code editor shows Home Assistant's own error for it. Here
+            # nothing else does, so it is said, rather than called clean.
+            if (error := parse_error(template)) is not None:
+                found_kinds.add("syntax_error")
+                answers.append(
+                    {
+                        "clean": False,
+                        "findings": [
+                            {
+                                "kind": "syntax_error",
+                                "severity": "error",
+                                "error": error,
+                            }
+                        ],
+                    }
+                )
+                continue
+
             findings = []
             for placed in await async_check_text(hass, template, "jinja2", context):
                 found_kinds.add(placed.kind)

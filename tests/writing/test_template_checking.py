@@ -6,10 +6,12 @@ the person wrote, so a place found wrong shows up as the wrong text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from custom_components.spook.base import configuration_cache
+from custom_components.spook.writing import template_checking
 from custom_components.spook.writing.template_checking import (
     Context,
     Placed,
@@ -123,6 +125,28 @@ async def test_marks_only_the_lookup_used_as_a_number(hass: HomeAssistant) -> No
     ]
 
 
+async def test_marks_only_the_lookup_held_to_a_number(hass: HomeAssistant) -> None:
+    """Test the same lookup held to text, with the same operator, is not marked."""
+    text = (
+        "{{ is_state('light.kitchen', 'on') }} {{ is_state('light.kitchen', 5) }}"
+        " {{ states('light.kitchen') == 'on' }} {{ states('light.kitchen') == 5 }}"
+    )
+
+    assert await _marked(hass, text) == [
+        ("state_compared_with_number", "is_state('light.kitchen', 5)"),
+        ("state_compared_with_number", "states('light.kitchen') == 5"),
+    ]
+
+
+async def test_marks_a_state_in_a_list_of_numbers(hass: HomeAssistant) -> None:
+    """Test a list after `in` is marked along with the lookup."""
+    text = "{{ states('light.kitchen') in [1, 2] }}"
+
+    assert await _marked(hass, text) == [
+        ("state_compared_with_number", "states('light.kitchen') in [1, 2]")
+    ]
+
+
 async def test_marks_is_state_handed_a_number_whole(hass: HomeAssistant) -> None:
     """Test `is_state` holds the state itself, so all of the call is marked."""
     text = "{{ is_state('light.kitchen', 5) }}"
@@ -195,6 +219,16 @@ async def test_says_nothing_about_a_template_that_does_not_parse(
     assert not await _marked(hass, "{{ states('light.gone') ")
 
 
+async def test_marks_after_whitespace_in_front(hass: HomeAssistant) -> None:
+    """Test whitespace in front of a template does not shift its places."""
+    text = "\n  {{ states('light.gone') }}\n"
+
+    assert await _marked(hass, text) == [("unknown_entity", "light.gone")]
+    assert await _marked(
+        hass, "\n  {{ 'on' }}\n", context=Context(role="condition")
+    ) == [("never_true", "{{ 'on' }}")]
+
+
 async def test_never_true_only_where_it_has_to_pass(hass: HomeAssistant) -> None:
     """Test a template that renders text never passes as a condition."""
     text = "{{ 'on' }}"
@@ -246,6 +280,123 @@ async def test_never_true_in_yaml_by_the_keys_around_it(hass: HomeAssistant) -> 
     )
 
     assert await _marked(hass, text, "yaml") == [("never_true", "\"{{ 'yes' }}\"")]
+
+
+async def test_a_trigger_never_fires(hass: HomeAssistant) -> None:
+    """Test a template trigger that is always true is said to never fire."""
+    text = 'triggers:\n  - trigger: template\n    value_template: "{{ true }}"\n'
+
+    assert await _marked(hass, text, "yaml") == [("never_fires", '"{{ true }}"')]
+
+
+async def test_never_true_where_the_repair_says_it_has_to_pass(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template has to pass where the repair says, not by a key's name.
+
+    A variable called `condition` is a value. A shorthand `and` holds
+    conditions. Nothing in a disabled step runs, however deep. A `repeat`
+    told to go on `until` false is meant to.
+    """
+    text = (
+        "variables:\n"
+        "  condition: \"{{ 'on' }}\"\n"
+        "conditions:\n"
+        "  - and:\n"
+        "      - \"{{ 'and' }}\"\n"
+        "actions:\n"
+        "  - enabled: false\n"
+        "    if:\n"
+        "      - condition: template\n"
+        "        value_template: \"{{ 'off' }}\"\n"
+        "    then: []\n"
+        "  - repeat:\n"
+        '      until: "{{ false }}"\n'
+        "      sequence: []\n"
+        "  - repeat:\n"
+        "      until: \"{{ 'done' }}\"\n"
+        "      sequence: []\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [
+        ("never_true", "\"{{ 'and' }}\""),
+        ("never_true", "\"{{ 'done' }}\""),
+    ]
+
+
+async def test_never_true_in_a_part_of_an_automation(hass: HomeAssistant) -> None:
+    """Test a step, a list of steps or a condition on its own is read too."""
+    condition = "condition: template\nvalue_template: \"{{ 'on' }}\"\n"
+    steps = "- wait_template: \"{{ 'on' }}\"\n- \"{{ 'no' }}\"\n"
+
+    assert await _marked(hass, condition, "yaml") == [("never_true", "\"{{ 'on' }}\"")]
+    assert await _marked(hass, steps, "yaml") == [
+        ("never_true", "\"{{ 'on' }}\""),
+        ("never_true", "\"{{ 'no' }}\""),
+    ]
+
+
+async def test_an_action_in_a_payload_is_no_action(hass: HomeAssistant) -> None:
+    """Test `action` in what an event or an action is handed is a value, not run.
+
+    The templates in there are still checked.
+    """
+    text = (
+        "actions:\n"
+        "  - event: haunted\n"
+        "    event_data:\n"
+        "      action: example.missing\n"
+        "      note: \"{{ states('light.gone') }}\"\n"
+        "  - action: light.turn_on\n"
+        "    data:\n"
+        "      action: example.other\n"
+        "  - action: example.gone\n"
+    )
+
+    assert await _marked(hass, text, "yaml") == [
+        ("unknown_entity", "light.gone"),
+        ("unknown_action", "example.gone"),
+    ]
+
+
+async def test_a_variable_of_a_list_of_steps_shadows_a_lookup(
+    hass: HomeAssistant,
+) -> None:
+    """Test a list of steps gives its templates names too."""
+    text = (
+        "- variables:\n"
+        "    states:\n"
+        "      light:\n"
+        "        gone: 1\n"
+        "- action: light.turn_on\n"
+        "  data:\n"
+        '    brightness: "{{ states.light.gone }}"\n'
+    )
+
+    assert not await _marked(hass, text, "yaml")
+
+
+async def test_yaml_is_read_without_remembering(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test every round of typing is read once, not kept in the cache.
+
+    Each round is a new configuration nobody hands in again: remembered,
+    every keystroke kept a whole draft around.
+    """
+    remembering: list[bool] = []
+    original = template_checking.names_given_while_running
+
+    def _reading(config: Any) -> frozenset[str]:
+        # pylint: disable-next=protected-access
+        remembering.append(configuration_cache._REMEMBERING.get())  # noqa: SLF001
+        return original(config)
+
+    monkeypatch.setattr(template_checking, "names_given_while_running", _reading)
+
+    await _marked(hass, "a: \"{{ states('light.gone') }}\"\n", "yaml")
+
+    assert remembering == [False]
 
 
 async def test_a_yaml_variable_shadows_a_lookup(hass: HomeAssistant) -> None:

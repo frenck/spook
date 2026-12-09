@@ -48,8 +48,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "bf5390aeb6cf6f7a",
-      "source": "20ecb35c4fbdcff5",
+      "hash": "3190247984fe8118",
+      "source": "5057d8c7d7c4b6f3",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -61,6 +61,7 @@
         "action": "动作",
         "AI agent": "AI 智能体",
         "area": "区域",
+        "attribute": "属性",
         "automation": "自动化",
         "blueprint": "蓝图",
         "condition": "条件",
@@ -82,6 +83,7 @@
         "scene": "场景",
         "script": "脚本",
         "sidebar": "侧边栏",
+        "state": "状态",
         "template": "模板",
         "trigger": "触发条件",
         "tools": "工具",

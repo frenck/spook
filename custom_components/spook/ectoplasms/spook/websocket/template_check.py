@@ -54,14 +54,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     ) -> None:
         """Answer with `findings`: what the template repairs would say, and where.
 
-        Each has `from` and `to`, in characters of the text, `severity`,
-        `kind`, and `key` and `placeholders` for the string under
+        Each has `from` and `to`, in UTF-16 code units of the text the way
+        the editor counts them, `severity`, `kind`, and `key` and
+        `placeholders` for the string under
         `component.spook.config_panel.code_editor.check` that says it.
         """
         context = msg["context"]
+        text = msg["text"]
         found = await async_check_text(
             hass,
-            msg["text"],
+            text,
             msg["mode"],
             Context(
                 kind=context.get("kind"),
@@ -69,6 +71,19 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 variables=frozenset(context["variables"]),
             ),
         )
-        connection.send_result(
-            msg["id"], {"findings": [placed.as_dict() for placed in found]}
-        )
+        findings = [placed.as_dict() for placed in found]
+
+        # Python counts characters, the editor (CodeMirror, like JavaScript)
+        # counts UTF-16 code units: a character past U+FFFF, like most
+        # emoji, is two of those. Without this, every mark after one sits off.
+        if not text.isascii():
+            for finding in findings:
+                finding["from"] = _in_utf16(text, finding["from"])
+                finding["to"] = _in_utf16(text, finding["to"])
+
+        connection.send_result(msg["id"], {"findings": findings})
+
+
+def _in_utf16(text: str, index: int) -> int:
+    """Return where a character of the text is, in UTF-16 code units."""
+    return len(text[:index].encode("utf-16-le")) // 2

@@ -53,6 +53,22 @@ async def test_answers_with_findings_and_where_they_are(
     }
 
 
+async def test_places_are_in_utf16_like_the_editor(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Test a place is counted the way the editor counts: an emoji is two."""
+    text = "👻 {{ states('light.gone') }}"
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": COMMAND, "text": text, "mode": "jinja2"})
+    response = await client.receive_json()
+
+    [finding] = response["result"]["findings"]
+    in_utf16 = text.encode("utf-16-le")
+    marked = in_utf16[finding["from"] * 2 : finding["to"] * 2].decode("utf-16-le")
+    assert marked == "light.gone"
+
+
 async def test_takes_what_the_page_knows(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator
 ) -> None:

@@ -8350,7 +8350,8 @@
         "unknown_function": "Home Assistant has no function {name}. This fails every time it gets here.",
         "state_used_as_number": "A state is text, so {comparison} fails every time. Make it a number first, like with float(0).",
         "state_compared_with_number": "A state is text, never a number, so {comparison} never holds the way it reads. Compare it with text, or make it a number first.",
-        "never_true": "This can never pass: it never renders true."
+        "never_true": "This can never pass: it never renders true.",
+        "never_fires": "This never fires: it never changes from false to true."
       }
     },
     "icon_picker": {

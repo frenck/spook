@@ -45,8 +45,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "6080e5cbd3d672ee",
-      "source": "20ecb35c4fbdcff5",
+      "hash": "70d45b71c09d59ec",
+      "source": "5057d8c7d7c4b6f3",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -58,6 +58,7 @@
         "action": "Aktion",
         "AI agent": "KI-Agent",
         "area": "Bereich",
+        "attribute": "Attribut",
         "automation": "Automation",
         "blueprint": "Blueprint",
         "condition": "Bedingung",
@@ -78,6 +79,7 @@
         "scene": "Szene",
         "script": "Skript",
         "sidebar": "Seitenleiste",
+        "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"
       },

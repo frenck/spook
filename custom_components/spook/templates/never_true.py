@@ -23,6 +23,7 @@ import unicodedata
 
 from jinja2 import Environment, TemplateSyntaxError, nodes
 
+from homeassistant.const import CONF_ENABLED
 from homeassistant.helpers.template import (
     Template,
     is_template_string,
@@ -418,10 +419,14 @@ def _template_text(value: Any) -> str | None:
     """Return a configured template as Home Assistant reads it.
 
     `cv.template` takes any value but a list or a mapping, as its text:
-    `value_template: true` in YAML is the template `True`.
+    `value_template: true` in YAML is the template `True`. Text is handed
+    back as it is, not as a copy: a caller that knows where it read that
+    very text, like the code editor, finds it back that way.
     """
     if value is None or isinstance(value, (dict, list)):
         return None
+    if isinstance(value, str):
+        return value
     return str(value)
 
 
@@ -436,6 +441,27 @@ def _templates_compared_as_text(config: Any) -> list[str]:
         for key, value in values_compared_as_text(config)
         if isinstance(value, str) and is_written_as_template(value)
     ]
+
+
+# The shorthand of a condition that holds other conditions.
+_LOGICAL_KEYS = frozenset({"and", "or", "not"})
+
+# What an automation has, and a step, trigger or condition does not have
+# like this: a step names its action, a trigger its kind, a condition its
+# kind, as text. An automation holds the steps, triggers and conditions.
+_AUTOMATION_KEYS = frozenset({"triggers", "conditions", "actions"})
+_OLD_AUTOMATION_KEYS = frozenset({"trigger", "condition", "action"})
+
+
+def _is_automation(config: Any) -> bool:
+    """Return whether a configuration is an automation, rather than a part of one."""
+    if not isinstance(config, dict):
+        return False
+    if _AUTOMATION_KEYS & config.keys():
+        return True
+    return any(
+        isinstance(config.get(key), (dict, list)) for key in _OLD_AUTOMATION_KEYS
+    )
 
 
 class _Collector:
@@ -501,9 +527,35 @@ class _Collector:
 
         self.compared_as_text.extend(_templates_compared_as_text(config))
 
-        for key in ("conditions", "and", "or", "not"):
+        for key in ("conditions", *_LOGICAL_KEYS):
             if key in config:
                 self.conditions(config[key])
+
+    def automation(self, config: dict[str, Any]) -> None:
+        """Collect from the triggers, conditions and actions of an automation."""
+        # Both the current keys and the old ones; Home Assistant takes either.
+        self.triggers(config.get("triggers", config.get("trigger")))
+        self.conditions(config.get("conditions", config.get("condition")))
+        self.actions(config.get("actions", config.get("action")))
+
+    def part(self, config: Any) -> None:
+        """Collect from a part of an automation or script, written on its own.
+
+        A step, a trigger or a condition, the way an editor holds one. A
+        template on its own in a list is a template condition: in a list
+        of steps it would not load.
+        """
+        if isinstance(config, str):
+            self.conditions(config)
+        elif not isinstance(config, dict) or config.get(CONF_ENABLED) is False:
+            return
+        elif isinstance(config.get("trigger", config.get("platform")), str):
+            self.triggers(config)
+        elif "condition" not in config and _LOGICAL_KEYS & config.keys():
+            # The shorthand of a condition: `and:`, `or:` or `not:` alone.
+            self.condition(config)
+        else:
+            self.step(config)
 
     def actions(self, actions: Any) -> None:
         """Collect from every step, however deeply nested."""
@@ -565,14 +617,11 @@ def never_true_templates(hass: HomeAssistant, domain: str, config: Any) -> set[s
 
     running = without_never_rendered(without_disabled_steps(config))
 
-    # Both the current keys and the old ones; Home Assistant takes either.
     collector = _Collector()
     if domain == "script":
         collector.actions(running.get("sequence"))
     else:
-        collector.triggers(running.get("triggers", running.get("trigger")))
-        collector.conditions(running.get("conditions", running.get("condition")))
-        collector.actions(running.get("actions", running.get("action")))
+        collector.automation(running)
 
     never_passing = {
         _one_line(template_str)
@@ -580,3 +629,25 @@ def never_true_templates(hass: HomeAssistant, domain: str, config: Any) -> set[s
         if never_passes(hass, role, template_str)
     }
     return never_passing | {_one_line(found) for found in collector.compared_as_text}
+
+
+def templates_that_have_to_pass(config: Any) -> list[tuple[TemplateRole, str]]:
+    """Return the templates in a configuration that have to pass, with their role.
+
+    An automation, a script, or a part of one the way an editor holds it:
+    a list of steps, one step, a trigger or a condition. Read the way
+    `never_true_templates` reads them, disabled ones and what never renders
+    left out, as is a `repeat` told to go on `until` false. Each template
+    is the very text the configuration holds.
+    """
+    running = without_never_rendered(without_disabled_steps(config))
+
+    collector = _Collector()
+    if _is_automation(running):
+        collector.automation(running)
+    elif isinstance(running, list):
+        for part in running:
+            collector.part(part)
+    else:
+        collector.part(running)
+    return collector.found

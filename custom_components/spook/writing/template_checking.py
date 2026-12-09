@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 import yaml
 
+from ..base.configuration_cache import read_once
 from ..dashboards.extraction import _MARKDOWN_VARIABLES
 from ..references.attribute_checking import async_unknown_attributes
 from ..references.entity_filtering import (
@@ -39,8 +40,13 @@ from ..references.entity_filtering import (
     async_template_floors_or_areas_not_found,
     async_template_labels_not_found,
 )
+from ..references.extraction import VALUE_KEYS
 from ..references.state_checking import async_unknown_states
-from ..templates.never_true import TemplateRole, never_passes
+from ..templates.never_true import (
+    TemplateRole,
+    never_passes,
+    templates_that_have_to_pass,
+)
 from ..templates.reading import (
     ComparedState,
     Finding,
@@ -142,13 +148,16 @@ class _Template:  # pylint: disable=too-many-instance-attributes
     start: int
     end: int
     # Where each character of `template` sits in the editor, -1 where that
-    # is not known. None when the template is the text itself, from `start`.
+    # is not known. None when the template is all of the text: then a place
+    # in one is the same place in the other.
     offsets: list[int] | None = None
     # The text of the editor, to check a mapped place against.
     text: str = ""
     # How YAML wrote the value: a quote, or nothing.
     style: str | None = None
     role: TemplateRole | None = None
+    # The YAML it was read from, to find out what it does there.
+    node: yaml.ScalarNode | None = None
     # All the reader says, and what of it counts as a reference here: on a
     # dashboard only what is sure to be looked up.
     reading: TemplateReading = field(default_factory=TemplateReading)
@@ -161,7 +170,7 @@ class _Template:  # pylint: disable=too-many-instance-attributes
         On the whole template when that part cannot be found back exactly.
         """
         if self.offsets is None:
-            return self.start + start, self.start + end
+            return start, end
 
         if not 0 <= start < end <= len(self.offsets):
             return self.start, self.end
@@ -182,7 +191,11 @@ class _Template:  # pylint: disable=too-many-instance-attributes
 
 
 def templates_in_jinja(text: str, context: Context) -> list[_Template]:
-    """Return the template an editor in Jinja mode holds: all of it."""
+    """Return the template an editor in Jinja mode holds: all of it.
+
+    Marked as a whole without the whitespace around it, but read from the
+    first character on, so its places are places in the text.
+    """
     start, end = _trimmed(text, 0, len(text))
     return [
         _Template(
@@ -199,17 +212,35 @@ class _Loader(yaml.SafeLoader):  # pylint: disable=too-many-ancestors
     """YAML as Home Assistant writes it: a tag of its own is just a value."""
 
 
-# `!secret`, `!input`, `!include` and friends: nothing of the template.
-_Loader.add_multi_constructor("!", lambda _loader, _suffix, _node: None)
+class _Written(str):
+    """Text read from the YAML, that knows the node it was read from.
+
+    So a template the configuration hands back, like one that has to pass,
+    is found back in the editor: by the node, as the same text can be in
+    more than one place.
+    """
+
+    __slots__ = ("node",)
+    node: yaml.ScalarNode
+
+
+def _construct_written(loader: _Loader, node: yaml.ScalarNode) -> _Written:
+    """Return text read from the YAML, with the node it was read from."""
+    written = _Written(loader.construct_scalar(node))
+    written.node = node
+    return written
+
 
 _STRING_TAG = "tag:yaml.org,2002:str"
 
-# Where a template is a condition: a list of conditions, or one written
-# as only the template.
-_CONDITION_KEYS = frozenset({"conditions", "condition", "if", "while", "until"})
+# `!secret`, `!input`, `!include` and friends: nothing of the template.
+_Loader.add_multi_constructor("!", lambda _loader, _suffix, _node: None)
+_Loader.add_constructor(_STRING_TAG, _construct_written)
 
 # The keys that name an action, in automations, scripts and cards. Only a
 # value shaped like `domain.name` is one: a card also says `action: navigate`.
+# Not in what an action or an event is handed, or a variable: that is a
+# value of whatever gets it, and nothing is run by it.
 _ACTION_KEYS = frozenset({"action", "service", "perform_action"})
 _ACTION = re.compile(r"\A[a-z0-9_]+\.[a-z0-9_]+\Z", re.IGNORECASE)
 
@@ -223,7 +254,7 @@ class _InYaml:
     seen: set[int] = field(default_factory=set)
 
 
-def read_yaml(text: str, context: Context) -> tuple[_InYaml, Any]:
+def read_yaml(text: str) -> tuple[_InYaml, Any]:
     """Return the templates and actions in YAML, and the YAML as a configuration.
 
     YAML that does not read is read up to the line Home Assistant points
@@ -232,7 +263,7 @@ def read_yaml(text: str, context: Context) -> tuple[_InYaml, Any]:
     when that does not read either.
     """
     try:
-        return _read_yaml(text, context)
+        return _read_yaml(text)
     except yaml.MarkedYAMLError as error:
         marks = [mark for mark in (error.context_mark, error.problem_mark) if mark]
         if not marks:
@@ -243,19 +274,19 @@ def read_yaml(text: str, context: Context) -> tuple[_InYaml, Any]:
         return _InYaml(), None
 
     try:
-        return _read_yaml(above, context)
+        return _read_yaml(above)
     except yaml.YAMLError:
         return _InYaml(), None
 
 
-def _read_yaml(text: str, context: Context) -> tuple[_InYaml, Any]:
+def _read_yaml(text: str) -> tuple[_InYaml, Any]:
     """Return the templates and actions in YAML, and the YAML as a configuration."""
     found = _InYaml()
     loader = _Loader(text)
     try:
         if (node := loader.get_single_node()) is None:
             return found, None
-        _walk(node, text, context, found, role=None)
+        _walk(node, text, found, in_payload=False)
         # After the walk: constructing merges `<<` keys into the nodes.
         return found, loader.construct_document(node)
     finally:
@@ -265,10 +296,9 @@ def _read_yaml(text: str, context: Context) -> tuple[_InYaml, Any]:
 def _walk(
     node: yaml.Node,
     text: str,
-    context: Context,
     found: _InYaml,
     *,
-    role: TemplateRole | None,
+    in_payload: bool,
 ) -> None:
     """Go through a node of YAML for its templates, and the actions it names."""
     # An alias is the node it points at, again.
@@ -278,26 +308,22 @@ def _walk(
 
     if isinstance(node, yaml.ScalarNode):
         if node.tag == _STRING_TAG and is_template_string(node.value):
-            found.templates.append(_template_in_yaml(node, text, role))
+            found.templates.append(_template_in_yaml(node, text))
         return
 
     if isinstance(node, yaml.SequenceNode):
         for item in node.value:
-            _walk(item, text, context, found, role=role)
+            _walk(item, text, found, in_payload=in_payload)
         return
 
     if not isinstance(node, yaml.MappingNode):
         return
 
-    siblings = {
-        key.value: value.value
-        for key, value in node.value
-        if isinstance(key, yaml.ScalarNode) and isinstance(value, yaml.ScalarNode)
-    }
     for key, value in node.value:
         name = key.value if isinstance(key, yaml.ScalarNode) else None
         if (
-            name in _ACTION_KEYS
+            not in_payload
+            and name in _ACTION_KEYS
             and isinstance(value, yaml.ScalarNode)
             and value.tag == _STRING_TAG
             and _ACTION.match(value.value)
@@ -305,43 +331,27 @@ def _walk(
             found.actions.append(
                 (value.value, value.start_mark.index, value.end_mark.index)
             )
-        _walk(
-            value,
-            text,
-            context,
-            found,
-            role=_role_of(name, siblings, context),
-        )
+        _walk(value, text, found, in_payload=in_payload or name in VALUE_KEYS)
 
 
-def _role_of(
-    key: str | None, siblings: dict[str, Any], context: Context
-) -> TemplateRole | None:
-    """Return what a template under a key does, where the YAML says so.
+def _roles_in_yaml(templates: list[_Template], config: Any) -> None:
+    """Give each template in YAML what it does there, where it has to pass.
 
-    Only what never passes matters, and only where it has to pass: in a
-    condition, a template trigger, or a wait. Not on a dashboard, and not
-    in what is switched off.
+    Asked of the same reading the repair does, so a condition is one where
+    the repair says it is: not a variable that happens to be called
+    `condition`, not in what is switched off, and not a `repeat` told to
+    go on `until` false.
     """
-    if context.kind == "dashboard" or str(siblings.get("enabled")).lower() == "false":
-        return None
-
-    role: TemplateRole | None = None
-    if key == "wait_template":
-        role = TemplateRole.WAIT
-    elif key in _CONDITION_KEYS:
-        role = TemplateRole.CONDITION
-    elif key == "value_template":
-        if siblings.get("condition") == "template":
-            role = TemplateRole.CONDITION
-        elif "template" in (siblings.get("trigger"), siblings.get("platform")):
-            role = TemplateRole.TRIGGER
-    return role
+    roles = {
+        id(template.node): role
+        for role, template in templates_that_have_to_pass(config)
+        if isinstance(template, _Written)
+    }
+    for template in templates:
+        template.role = roles.get(id(template.node))
 
 
-def _template_in_yaml(
-    node: yaml.ScalarNode, text: str, role: TemplateRole | None
-) -> _Template:
+def _template_in_yaml(node: yaml.ScalarNode, text: str) -> _Template:
     """Return a template YAML holds, with where each of its characters is."""
     start, end = _trimmed(text, node.start_mark.index, node.end_mark.index)
     return _Template(
@@ -351,7 +361,7 @@ def _template_in_yaml(
         offsets=_offsets(node, text),
         text=text,
         style=node.style,
-        role=role,
+        node=node,
     )
 
 
@@ -405,10 +415,15 @@ async def async_check_text(
     actions: list[tuple[str, int, int]] = []
     shadowed = context.variables
     if mode == "yaml":
-        found, config = read_yaml(text, context)
+        found, config = read_yaml(text)
         templates, actions = found.templates, found.actions
-        if isinstance(config, dict):
-            shadowed |= names_given_while_running(config)
+        # Read once: every round of typing is a new configuration, and
+        # nobody hands this one in again.
+        with read_once():
+            if isinstance(config, (dict, list)):
+                shadowed |= names_given_while_running(config)
+            if context.kind != "dashboard":
+                _roles_in_yaml(templates, config)
     else:
         templates = templates_in_jinja(text, context)
 
@@ -430,7 +445,7 @@ async def async_check_text(
         *await _async_attributes(hass, templates),
         *await _async_states(hass, templates),
         *_functions(hass, templates, shadowed),
-        *_numbers(templates),
+        *_numbers(templates, shadowed),
         *_never_true(hass, templates),
         *_actions(hass, actions),
     ]
@@ -738,7 +753,7 @@ _LOOKUP_TOKENS: Final[dict[StateLookup, tuple[str | None, ...]]] = {
 }
 
 
-def _numbers(templates: list[_Template]) -> list[Placed]:
+def _numbers(templates: list[_Template], shadowed: frozenset[str]) -> list[Placed]:
     """Return the states used as a number, or held equal to one, as they are."""
     placed: list[Placed] = []
     for template in templates:
@@ -752,7 +767,7 @@ def _numbers(templates: list[_Template]) -> list[Placed]:
                     "state_used_as_number",
                     {"comparison": str(used)},
                 )
-                for start, end in _number_places(template, used)
+                for start, end in _number_places(template, used, shadowed)
             )
         for compared in sorted(template.reading.compared_with_numbers, key=str):
             placed.extend(
@@ -764,20 +779,23 @@ def _numbers(templates: list[_Template]) -> list[Placed]:
                     "state_compared_with_number",
                     {"comparison": str(compared)},
                 )
-                for start, end in _number_places(template, compared)
+                for start, end in _number_places(template, compared, shadowed)
             )
     return placed
 
 
 def _number_places(
-    template: _Template, found: StateAsNumber | StateComparedWithNumber
+    template: _Template,
+    found: StateAsNumber | StateComparedWithNumber,
+    shadowed: frozenset[str],
 ) -> list[tuple[int, int]]:
     """Return where a state used as a number is written.
 
-    The lookup of the state, and the operator next to it on the side the
-    reader says, so a second lookup of the same entity is not marked
-    along. Only for an entity written out; anything else goes on the whole
-    template.
+    The lookup of the state, the operator next to it on the side the reader
+    says, and what it is held to. Each place is read again on its own and
+    kept only when the reader finds the same in it: the same lookup held to
+    text elsewhere is not marked along. Only for an entity written out;
+    anything else goes on the whole template.
     """
     tokens = template.tokens or []
     if not found.literal:
@@ -789,22 +807,59 @@ def _number_places(
     else:
         lookups = list(_lookups_written(tokens, found))
 
-    # `not in` is two tokens.
-    operator = found.operator.split()
     places: list[tuple[int, int]] = []
-    for lookup_first, lookup_last in lookups:
-        first, last = lookup_first, lookup_last
-        if operator and _number_first(found):
-            if _values(tokens, first - len(operator), first) != operator:
-                continue
-            first = _operand_start(tokens, first - len(operator))
-        elif operator:
-            if _values(tokens, last + 1, last + 1 + len(operator)) != operator:
-                continue
-            last = _operand_end(tokens, last + len(operator))
-        places.append(template.place(tokens[first].start, tokens[last].end))
+    for lookup in lookups:
+        if (comparison := _comparison(tokens, found, *lookup)) is None:
+            continue
+
+        start, end = tokens[comparison[0]].start, tokens[comparison[1]].end
+        if _reads_as(template.template[start:end], found, shadowed):
+            places.append(template.place(start, end))
 
     return places or [(template.start, template.end)]
+
+
+def _comparison(
+    tokens: list[Token],
+    found: StateAsNumber | StateComparedWithNumber,
+    first: int,
+    last: int,
+) -> tuple[int, int] | None:
+    """Return the first and last token of a lookup with what it is held to.
+
+    The operator on the side the reader says, and the number, list or
+    arguments on the other side of it. None when that is not written there.
+    """
+    # `not in` is two tokens.
+    operator = found.operator.split()
+    if operator and _number_first(found):
+        if _values(tokens, first - len(operator), first) != operator:
+            return None
+        start = _operand_start(tokens, first - len(operator))
+        return None if start is None else (start, last)
+
+    if operator:
+        if _values(tokens, last + 1, last + 1 + len(operator)) != operator:
+            return None
+        end = _operand_end(tokens, last + len(operator))
+        return None if end is None else (first, end)
+
+    if found.lookup is StateLookup.IS_STATE_TESTED:
+        # `'sensor.x' is is_state(20)`: what it is held to comes after.
+        end = _operand_end(tokens, last)
+        return None if end is None else (first, end)
+
+    return first, last
+
+
+def _reads_as(
+    expression: str,
+    found: StateAsNumber | StateComparedWithNumber,
+    shadowed: frozenset[str],
+) -> bool:
+    """Return whether an expression, read on its own, is what the reader found."""
+    reading = read_template(f"{{{{ {expression} }}}}", shadowed)
+    return found in reading.used_as_numbers or found in reading.compared_with_numbers
 
 
 def _values(tokens: list[Token], start: int, end: int) -> list[str]:
@@ -818,24 +873,29 @@ def _values(tokens: list[Token], start: int, end: int) -> list[str]:
 _OPERAND_KINDS = frozenset({"integer", "float", "name"})
 
 
-def _operand_start(tokens: list[Token], operator: int) -> int:
-    """Return where the number before an operator starts, or the operator."""
+def _operand_start(tokens: list[Token], operator: int) -> int | None:
+    """Return where the number before an operator starts, or None."""
     before = operator - 1
     if before < 0 or tokens[before].kind not in _OPERAND_KINDS:
-        return operator
+        return None
     if _value(tokens, before - 1) == "-":
         return before - 1
     return before
 
 
-def _operand_end(tokens: list[Token], operator: int) -> int:
-    """Return where the number after an operator ends, or the operator."""
+def _operand_end(tokens: list[Token], operator: int) -> int | None:
+    """Return where what comes after an operator ends, or None.
+
+    A number, or a list or arguments in brackets, like `in [1, 2]`.
+    """
     after = operator + 1
+    if _value(tokens, after) in ("(", "["):
+        return _closing(tokens, after)
     if _value(tokens, after) == "-":
         after += 1
     if after < len(tokens) and tokens[after].kind in _OPERAND_KINDS:
         return after
-    return operator
+    return None
 
 
 def _number_first(found: StateAsNumber | StateComparedWithNumber) -> bool:
@@ -893,10 +953,17 @@ def _never_true(hass: HomeAssistant, templates: list[_Template]) -> list[Placed]
     """Return the templates that can never pass where they have to.
 
     Only where it is known that they have to: see `Context.role`, and the
-    keys of the YAML around them.
+    YAML around them. A trigger is said apart: one that always renders true
+    never fires either, as it never changes into true.
     """
     return [
-        Placed(template.start, template.end, "warning", "never_true", "never_true")
+        Placed(
+            template.start,
+            template.end,
+            "warning",
+            "never_true",
+            "never_fires" if template.role is TemplateRole.TRIGGER else "never_true",
+        )
         for template in templates
         if template.role is not None
         and never_passes(hass, template.role, template.template)
