@@ -505,17 +505,22 @@ export const revealCard = (
   if (cardTop >= top && bottom <= box.height + 0.5) {
     return { dx, dy: 0 };
   }
+  // Above the view: its flags come in under what floats over the top, or
+  // with the room kept at a cut when nothing does.
+  const lead = top > 0 ? top : room;
   if (cardTop < top) {
-    return { dx, dy: (top > 0 ? top : room) - cardTop };
+    return { dx, dy: lead - cardTop };
   }
 
-  const row = rowOf(card, blocks, (box.height - 2 * room) / scale);
+  // What shares its row comes along while it all fits under what floats
+  // over the top: a taller room beside it would push this one under that.
+  const row = rowOf(card, blocks, (box.height - lead - room) / scale);
   const dy = panToNext(
     row,
     at,
     box.height,
     roomUnder(row, blocks, at, room),
-    room + (row.rise ?? 0) * scale,
+    lead + (row.rise ?? 0) * scale,
   );
   return { dx, dy };
 };

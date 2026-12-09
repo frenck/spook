@@ -664,6 +664,17 @@ describe("tabbing to something in a room", () => {
     expect(at.y + (room.top - 9) + dy).toBe(120);
   });
 
+  it("leaves out of the row what would push the room under what floats over the top", () => {
+    const room = { x: 0, width: 150, top: 400, bottom: 500 };
+    const taller = { x: 160, width: 150, top: 400, bottom: 650 };
+    const chip = { x: 10, y: 420, width: 20, height: 20 };
+
+    // Under a bar 120 pixels tall the row does not fit: the room alone.
+    const { dy } = revealCard(chip, room, [room, taller], at, box, 10, 120);
+    expect(at.y + room.top + dy).toBeGreaterThanOrEqual(120);
+    expect(at.y + room.bottom + dy).toBeLessThanOrEqual(300);
+  });
+
   it("pans only to the chip in a room taller than the box", () => {
     const tall = { x: 0, width: 200, top: 10, bottom: 900 };
     // In view already, near the top of the tall room: nothing moves.
