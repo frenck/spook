@@ -2,9 +2,11 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * `states.light.kitchen.state` flagged, with a button that rewrites it to
- * `states('light.kitchen')`: see `states-hints.ts`. And a Format button on
- * the toolbar of an editor that holds a template: see `format-button.ts`.
+ * Three things. `states.light.kitchen.state` flagged, with a button that
+ * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
+ * Spook's template repairs would say about the text, asked of Home
+ * Assistant: see `template-checks.ts`. And a Format button on the toolbar
+ * of an editor that holds a template: see `format-button.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -20,6 +22,7 @@ import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { codeEditorOn, subscribeSpookUserData } from "@spook/shared/user-data";
 import { keepFormatButton } from "./format-button";
 import { findStatesHints, knownDomains } from "./states-hints";
+import { askChecks, checkContext, checkMessages } from "./template-checks";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
    Assistant's copy, and its types are not ours to import. */
@@ -225,11 +228,28 @@ function installLinter(
     const hass = getHass();
     const yaml = editor.mode === "yaml";
     let next: Diagnostic[] = [];
+    let doc = view.state.doc;
     if (switchedOn && hass && (yaml || editor.mode === "jinja2")) {
       const localize = await loadStrings(hass);
-      // The switch can flip while the strings load.
+      doc = view.state.doc;
+      const text = doc.toString();
+      // The switch can flip while the strings load, and while Home
+      // Assistant answers.
       if (switchedOn) {
-        next = hintDiagnostics(view.state.doc.toString(), hass, yaml, localize);
+        const findings = await askChecks(
+          hass,
+          text,
+          yaml,
+          checkContext(editor),
+        );
+        next = [
+          ...hintDiagnostics(text, hass, yaml, localize),
+          ...checkDiagnostics(findings, text.length, localize),
+        ];
+      }
+      // Typed on while Home Assistant answered: the next round has it.
+      if (!switchedOn || view.state.doc !== doc) {
+        return;
       }
     }
 
@@ -237,7 +257,7 @@ function installLinter(
       return;
     }
     ours = next;
-    oursDoc = view.state.doc;
+    oursDoc = doc;
     send();
   };
 
@@ -369,6 +389,23 @@ export function hintDiagnostics(
             }),
         },
       ],
+    }),
+  );
+}
+
+/** What Spook's template repairs would say, as diagnostics. */
+export function checkDiagnostics(
+  findings: Parameters<typeof checkMessages>[0],
+  length: number,
+  localize: LocalizeFunc,
+): Diagnostic[] {
+  return checkMessages(findings, length, localize, stringKey).map(
+    ({ from, to, severity, message }) => ({
+      from,
+      to,
+      severity,
+      message,
+      source: SOURCE,
     }),
   );
 }

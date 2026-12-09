@@ -8,6 +8,7 @@ docs:
   - https://www.home-assistant.io/docs/templating/errors/
 tools:
   - spook__format_template
+  - spook__check_template
   - spook__get_states
   - spook__helper_candidates
   - spook__suggest_helper

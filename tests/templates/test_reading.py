@@ -27,6 +27,7 @@ from homeassistant.helpers.template import TemplateEnvironment
 
 from custom_components.spook.templates import reading as template_reading
 from custom_components.spook.templates.reading import (
+    tokens_in_template,
     HANDING_ON,
     LOOKUPS,
     MAKES_SOMETHING_ELSE,
@@ -3235,3 +3236,26 @@ def test_the_reading_says_which_entities_only_rendering_tells(
 ) -> None:
     """An entity looked up by a value worked out when it renders is said, by lookup."""
     assert read_template(template).entities_worked_out == worked_out
+
+
+def test_tokens_say_where_they_are_written() -> None:
+    """Each token of code is placed in the template as written, line breaks too."""
+    template = "{# hi #}{{ states(\r\n'light.x') }}{% raw %}{{ x }}{% endraw %}"
+
+    tokens = tokens_in_template(template)
+
+    assert tokens is not None
+    assert [(token.kind, template[token.start : token.end]) for token in tokens] == [
+        ("variable_begin", "{{"),
+        ("name", "states"),
+        ("operator", "("),
+        ("string", "'light.x'"),
+        ("operator", ")"),
+        ("variable_end", "}}"),
+    ]
+    assert all(token.value == template[token.start : token.end] for token in tokens)
+
+
+def test_no_tokens_for_a_template_that_does_not_lex() -> None:
+    """A string that is never closed is still being typed."""
+    assert tokens_in_template("{{ 'open }}") is None

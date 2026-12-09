@@ -175,6 +175,8 @@ beforeEach(() => {
       async () => (key: string, values?: Record<string, unknown>) =>
         values ? `${key} ${JSON.stringify(values)}` : key,
     ),
+    // Spook's template checks: nothing to say, unless a test says so.
+    callWS: vi.fn(async () => ({ findings: [] })),
   };
   document.body.appendChild(
     Object.assign(document.createElement("home-assistant"), { hass }),
@@ -419,5 +421,113 @@ describe("Spook in the code editor", () => {
     expect(button()).toEqual([]);
 
     delete window.customIcons;
+  });
+
+  describe("with what the template repairs would say", () => {
+    const UNKNOWN = {
+      from: 10,
+      to: 23,
+      severity: "warning",
+      kind: "unknown_entity",
+      key: "unknown_entity",
+      placeholders: { entity_id: "light.kitchen" },
+    };
+
+    const homeAssistant = () =>
+      (
+        document.querySelector("home-assistant") as unknown as {
+          hass: { callWS: ReturnType<typeof vi.fn> };
+        }
+      ).hass;
+
+    it("asks Home Assistant, and shows the answer next to the hints", async () => {
+      homeAssistant().callWS.mockResolvedValue({ findings: [UNKNOWN] });
+      const { enrich, SOURCE } = await loadEnrich();
+      const { editor, sent } = fakeEditor({ mode: "yaml" });
+
+      enrich(editor);
+      await settle();
+
+      expect(homeAssistant().callWS).toHaveBeenCalledWith({
+        type: "spook/template/check",
+        text: TEXT,
+        mode: "yaml",
+        context: expect.any(Object),
+      });
+      const last = sent[sent.length - 1];
+      expect(last).toHaveLength(2);
+      expect(TEXT.slice(last[0].from, last[0].to)).toBe(HINT);
+      expect(last[1]).toEqual({
+        from: 10,
+        to: 23,
+        severity: "warning",
+        source: SOURCE,
+        message: `component.spook.config_panel.code_editor.check.unknown_entity ${JSON.stringify(
+          { entity_id: "light.kitchen" },
+        )}`,
+      });
+    });
+
+    it("drops an answer about text that changed since", async () => {
+      let answer: (value: unknown) => void = () => {};
+      homeAssistant().callWS.mockImplementation(
+        () => new Promise((resolve) => (answer = resolve)),
+      );
+      const { enrich } = await loadEnrich();
+      const { editor, view, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+      view.state = new (view.state.constructor as new (doc: unknown) => never)(
+        doc(`${TEXT} `),
+      );
+      answer({ findings: [UNKNOWN] });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(sent).toEqual([]);
+    });
+
+    it("leaves out what points past the text, or has no string", async () => {
+      homeAssistant().callWS.mockResolvedValue({
+        findings: [
+          { ...UNKNOWN, to: TEXT.length + 1 },
+          { ...UNKNOWN, from: 5, to: 2 },
+        ],
+      });
+      const { enrich } = await loadEnrich();
+      const { editor, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+
+      expect(sent[sent.length - 1]).toHaveLength(1);
+    });
+
+    it("keeps the hints when Home Assistant does not know the command, and stops asking", async () => {
+      homeAssistant().callWS.mockRejectedValue({ code: "unknown_command" });
+      const { enrich } = await loadEnrich();
+      const { editor, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+      enrich(fakeEditor().editor);
+      await settle();
+
+      expect(sent[sent.length - 1]).toHaveLength(1);
+      expect(homeAssistant().callWS).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not wait for an answer that never comes", async () => {
+      homeAssistant().callWS.mockImplementation(() => new Promise(() => {}));
+      const { enrich } = await loadEnrich();
+      const { editor, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+      expect(sent).toEqual([]);
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(sent[sent.length - 1]).toHaveLength(1);
+    });
   });
 });

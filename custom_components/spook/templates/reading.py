@@ -7047,6 +7047,59 @@ def template_tree(template: str) -> nodes.Template | None:
         return None
 
 
+@dataclass(frozen=True, slots=True)
+class Token:
+    """One token of a template, and where it sits in the template."""
+
+    # Jinja's name for the kind of token, like `name`, `string` or `dot`.
+    kind: str
+    # As written: a string with its quotes.
+    value: str
+    start: int
+    end: int
+
+
+def tokens_in_template(template: str) -> list[Token] | None:
+    """Return the tokens of a template, each with where it sits.
+
+    Lexed the way the reader lexes, so the places are those of the spans:
+    in code points of the template as the configuration holds it. Without
+    whitespace, comments and the text around the tags: what is left is the
+    code. For whoever has to point at a name, which the syntax tree only
+    places by its line. None for a template that does not lex, or one an
+    extension rewrites first.
+    """
+    environment = _environment()
+    try:
+        if environment.preprocess(template) != template:
+            return None
+        line_map = _LineMap(
+            template, keep_trailing_newline=environment.keep_trailing_newline
+        )
+        raw_tokens = list(environment.lex(template))
+        starts = _token_starts(line_map.lexed, raw_tokens)
+    except _CouldNotRead, RecursionError, TemplateError, ValueError:
+        return None
+
+    return [
+        Token(
+            kind,
+            value,
+            line_map(start),
+            line_map(start + len(value)),
+        )
+        for (_line, kind, value), start in zip(raw_tokens, starts, strict=True)
+        if kind not in _NOT_CODE
+    ]
+
+
+# The tokens `tokens_in_template` leaves out: no code.
+_NOT_CODE = frozenset(
+    {"whitespace", "data", "comment", "comment_begin", "comment_end", "linecomment"}
+    | {"linecomment_begin", "linecomment_end", "raw_begin", "raw_end"}
+)
+
+
 def _say_once(template: str, unread: Unread, detail: str) -> None:
     """Log at debug that a template could not be read, once per template."""
     key = hash(template)
