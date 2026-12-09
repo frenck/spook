@@ -270,9 +270,7 @@ schedule_editor_for_any_device:
   cards:
   - scheduler-card
   - tile (schedule)
-  custom:
-  - nielsfaber/scheduler-card
-  - nielsfaber/scheduler-component
+  custom: []
   hacs_cards:
   - scheduler-card
   keywords:

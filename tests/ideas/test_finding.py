@@ -1052,3 +1052,36 @@ def test_a_folder_of_no_kind_is_refused(tmp_path: Path) -> None:
 
     with pytest.raises(CatalogueFileError, match="no kind"):
         load_catalogue(tmp_path)
+
+
+def test_a_sketch_with_a_stock_way_needs_nothing_from_hacs() -> None:
+    """Test an idea whose sketch gives the stock way is not said to need HACS.
+
+    The research lists the repository of the other way it tells. Taken for a
+    need, the answer says nobody showed it with Home Assistant alone, right
+    above a sketch that starts with how.
+    """
+    way = _builder().with_hacs_said(
+        {
+            "how_to_build": "Stock: a logbook card. Home Feed card adds more.",
+            "cards": ["logbook", "home-feed-card"],
+            "custom": ["gadgetchnnel/lovelace-home-feed-card"],
+        }
+    )
+
+    assert way["custom"] == []
+    assert way["hacs_cards"] == ["home-feed-card"]
+
+    # No stock way in the sketch: the repository is what it needs.
+    needs = _builder().with_hacs_said(
+        {
+            "how_to_build": "Home Feed card combines notifications.",
+            "cards": ["home-feed-card"],
+            "custom": ["gadgetchnnel/lovelace-home-feed-card"],
+        }
+    )
+    assert needs["custom"] == ["gadgetchnnel/lovelace-home-feed-card"]
+
+    feed = how_to_build(load_catalogue().ideas["home_feed_events_notifications"])
+    assert feed["stock"] is True
+    assert feed["hacs_cards"] == ["home-feed-card"]

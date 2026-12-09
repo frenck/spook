@@ -280,8 +280,7 @@ energy_this_period_versus_last:
   cards:
   - energy-date-selection (compare)
   - energy-horizon-card
-  custom:
-  - hello-sebastian/Energy-Horizon
+  custom: []
   hacs_cards:
   - energy-horizon-card
   keywords:
@@ -538,8 +537,7 @@ solar_forecast_versus_actual:
   - energy-solar-graph
   - apexcharts-card
   - pv-forecast-card
-  custom:
-  - RomRider/apexcharts-card
+  custom: []
   hacs_cards:
   - apexcharts-card
   - pv-forecast-card
@@ -702,8 +700,7 @@ where_does_my_power_go_sankey:
   cards:
   - energy-sankey
   - sankey-chart
-  custom:
-  - MindFreeze/ha-sankey-chart
+  custom: []
   hacs_cards:
   - sankey-chart
   keywords:

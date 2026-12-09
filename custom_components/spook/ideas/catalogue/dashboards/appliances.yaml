@@ -25,8 +25,7 @@
   - picture-entity
   - tile (bar-gauge, trend-graph)
   - button
-  custom:
-  - greghesp/ha-bambulab
+  custom: []
   keywords:
   - 3d printer
   - bambu
@@ -362,8 +361,7 @@ washer_dryer_card_time_left:
   - tile
   - visibility condition
   - timer-bar-card
-  custom:
-  - rianadon/timer-bar-card
+  custom: []
   hacs_cards:
   - timer-bar-card
   keywords:

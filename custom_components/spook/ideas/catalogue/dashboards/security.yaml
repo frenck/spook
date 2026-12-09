@@ -21,8 +21,7 @@ alarm_keypad_for_a_wall_tablet:
   cards:
   - alarm-panel
   - alarmo-card
-  custom:
-  - nielsfaber/alarmo
+  custom: []
   hacs_cards:
   - alarmo-card
   keywords:
@@ -58,8 +57,7 @@ camera_screen_spare_monitor:
   - picture-entity (live)
   - conditional
   - advanced-camera-card
-  custom:
-  - dermotduffy/advanced-camera-card
+  custom: []
   hacs_cards:
   - advanced-camera-card
   keywords:
@@ -122,9 +120,7 @@ camera_wall_with_live_grid:
   - picture-glance
   - advanced-camera-card
   - grid
-  custom:
-  - dermotduffy/advanced-camera-card
-  - AlexxIT/WebRTC
+  custom: []
   hacs_cards:
   - advanced-camera-card
   keywords:

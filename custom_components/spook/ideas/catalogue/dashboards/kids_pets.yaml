@@ -324,8 +324,7 @@ pin_locked_card_for_kids:
   - restriction-card
   - alarm-panel
   - visibility condition (user)
-  custom:
-  - iantrich/restriction-card
+  custom: []
   hacs_cards:
   - restriction-card
   keywords:

@@ -28,8 +28,7 @@ car_view_range_charge_location:
   - tile (bar-gauge, lock-commands)
   - map
   - ultra-vehicle-card
-  custom:
-  - WJDDesigns/Ultra-Vehicle-Card
+  custom: []
   hacs_cards:
   - ultra-vehicle-card
   keywords:
@@ -70,8 +69,7 @@ ev_charger_card:
   cards:
   - charger-card
   - tile (numeric-input, toggle)
-  custom:
-  - tmjo/charger-card
+  custom: []
   hacs_cards:
   - charger-card
   keywords:

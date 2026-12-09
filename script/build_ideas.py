@@ -1318,6 +1318,9 @@ _APPS = frozenset(
 )
 _APP_PREFIXES = ("companion app", "ESPHome ")
 
+# How a sketch starts the way that needs Home Assistant's own cards only.
+_STOCK_WAY = "Stock:"
+
 # What a card is said with, after its type: "tile (bar-gauge)" is a tile,
 # "history graph card" a history graph.
 _CARD_DETAIL = re.compile(r"\s*\(.*\)$")
@@ -1356,6 +1359,22 @@ def _rooms_of(pieces: list[Research], fix: dict[str, Any]) -> list[str]:
     return [room for room in ROOMS if room in rooms]
 
 
+def with_hacs_said(way: dict[str, Any]) -> dict[str, Any]:
+    """Return a way to build an idea, with what of it is from HACS.
+
+    A sketch that gives the way with Home Assistant's own, by "Stock:",
+    needs nothing from HACS: the repositories the research lists are for
+    the other way it tells, and `hacs_cards` names those cards.
+    """
+    if hacs_cards := hacs_cards_of(way.get("cards", [])):
+        way["hacs_cards"] = hacs_cards
+
+    if way.get("custom") and _STOCK_WAY in way.get("how_to_build", ""):
+        way["custom"] = []
+
+    return way
+
+
 def build_of(pieces: list[Research], fix: dict[str, Any]) -> dict[str, Any]:
     """Return how to build an idea today, with its cards and what is from HACS.
 
@@ -1391,9 +1410,7 @@ def build_of(pieces: list[Research], fix: dict[str, Any]) -> dict[str, Any]:
             raise ResearchError(message)
         way["how_to_build"] = way["how_to_build"].replace(said, instead)
 
-    if hacs_cards := hacs_cards_of(way.get("cards", [])):
-        way["hacs_cards"] = hacs_cards
-    return way
+    return with_hacs_said(way)
 
 
 def aliases_of(title: str, pieces: list[Research], fix: dict[str, Any]) -> list[str]:

@@ -187,8 +187,7 @@ formula_one_race_weekend_card:
   cards:
   - formulaone-card
   - calendar
-  custom:
-  - marcokreeft87/formulaone-card
+  custom: []
   hacs_cards:
   - formulaone-card
   keywords:
@@ -285,8 +284,7 @@ media_server_stack_card:
   - arr-stack-card
   - calendar
   - tile
-  custom:
-  - martinargalas/ha-arr-stack-card
+  custom: []
   hacs_cards:
   - arr-stack-card
   keywords:
@@ -420,9 +418,7 @@ sports_scores_card_for_your_team:
   cards:
   - teamtracker-card
   - tile
-  custom:
-  - vasqued2/ha-teamtracker
-  - vasqued2/ha-teamtracker-card
+  custom: []
   hacs_cards:
   - teamtracker-card
   keywords:
@@ -573,8 +569,7 @@ whole_home_speakers_view:
   - custom-sonos-card
   - maxi-media-player
   - media-control
-  custom:
-  - punxaphil/custom-sonos-card
+  custom: []
   hacs_cards:
   - custom-sonos-card
   - maxi-media-player

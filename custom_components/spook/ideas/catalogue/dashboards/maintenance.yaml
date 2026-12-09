@@ -532,8 +532,7 @@ tank_levels_with_animated_liquid:
   - fluid-level-background-card
   - tile (bar-gauge)
   - gauge
-  custom:
-  - swingerman/lovelace-fluid-level-background-card
+  custom: []
   hacs_cards:
   - fluid-level-background-card
   keywords:
@@ -600,8 +599,7 @@ updates_waiting_card_by_category:
   - tile (update-actions)
   - heading
   - auto-entities
-  custom:
-  - thomasloven/lovelace-auto-entities
+  custom: []
   hacs_cards:
   - auto-entities
   keywords:
@@ -663,8 +661,7 @@ vacuum_parts_maintenance_view:
   cards:
   - tile (bar-gauge feature)
   - vacuum-card
-  custom:
-  - denysdovhan/vacuum-card
+  custom: []
   hacs_cards:
   - vacuum-card
   keywords:

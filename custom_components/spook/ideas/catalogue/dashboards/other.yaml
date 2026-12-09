@@ -442,8 +442,7 @@ card_templates_so_every_room:
   - decluttering-card
   - streamline-card
   - button-card templates
-  custom:
-  - custom-cards/decluttering-card
+  custom: []
   hacs_cards:
   - decluttering-card
   - streamline-card
@@ -503,8 +502,7 @@ dashboard_kit_built_on_pop_ups:
     subviews and more info dialogs.'
   cards:
   - bubble-card
-  custom:
-  - Clooos/Bubble-Card
+  custom: []
   hacs_cards:
   - bubble-card
   keywords:
@@ -885,8 +883,7 @@ floorplan_clickable_rooms_live:
   - picture-elements
   - ha-floorplan
   - floor3d-card
-  custom:
-  - ExperienceLovelace/ha-floorplan
+  custom: []
   hacs_cards:
   - ha-floorplan
   - floor3d-card
@@ -920,8 +917,7 @@ gauge_badges_in_the_view_header:
   - entity badge
   - modern-circular-gauge
   - gauge
-  custom:
-  - selvalt7/modern-circular-gauge
+  custom: []
   hacs_cards:
   - modern-circular-gauge
   keywords:
@@ -1213,8 +1209,7 @@ home_feed_events_notifications:
   - home-feed-card
   - logbook
   - calendar
-  custom:
-  - gadgetchnnel/lovelace-home-feed-card
+  custom: []
   hacs_cards:
   - home-feed-card
   keywords:
@@ -1318,8 +1313,7 @@ interactive_history_explorer:
   - history-graph
   - plotly-graph
   - history-explorer-card
-  custom:
-  - dbuezas/lovelace-plotly-graph-card
+  custom: []
   hacs_cards:
   - plotly-graph
   - history-explorer-card
@@ -1516,8 +1510,7 @@ locked_controls_against:
   cards:
   - tile (confirmation)
   - restriction-card
-  custom:
-  - iantrich/restriction-card
+  custom: []
   hacs_cards:
   - restriction-card
   keywords:
@@ -1548,8 +1541,7 @@ mobile_dashboard_redesign:
   - heading (badges)
   - tile
   - navbar-card
-  custom:
-  - joseluis9595/lovelace-navbar-card
+  custom: []
   hacs_cards:
   - navbar-card
   keywords:
@@ -1716,8 +1708,7 @@ notification_stack_home_view:
   - alert
   - visibility condition
   - button-card
-  custom:
-  - custom-cards/button-card
+  custom: []
   hacs_cards:
   - button-card
   keywords:
@@ -2050,8 +2041,7 @@ photo_first_dashboard:
   - photoframe-card
   - wallpanel
   - picture
-  custom:
-  - j-a-n/lovelace-wallpanel
+  custom: []
   hacs_cards:
   - photoframe-card
   - wallpanel
@@ -2335,8 +2325,7 @@ screensaver_clock_weather:
   - wallpanel
   - clock (large)
   - weather-forecast
-  custom:
-  - j-a-n/lovelace-wallpanel
+  custom: []
   hacs_cards:
   - wallpanel
   keywords:
@@ -2390,8 +2379,7 @@ self_hosted_picture_frame_family:
   cards:
   - magic-frame
   - wallpanel
-  custom:
-  - j-a-n/lovelace-wallpanel
+  custom: []
   hacs_cards:
   - wallpanel
   keywords:
@@ -2420,8 +2408,7 @@ sensor_sparkline_strip:
   - tile (trend-graph)
   - sensor (graph)
   - mini-graph-card
-  custom:
-  - kalkih/mini-graph-card
+  custom: []
   hacs_cards:
   - mini-graph-card
   keywords:
@@ -2794,8 +2781,7 @@ swipe_through_rooms_on_the_phone:
   - swipe-card
   - simple-swipe-card
   - subview
-  custom:
-  - bramkragten/swipe-card
+  custom: []
   hacs_cards:
   - swipe-card
   - simple-swipe-card
@@ -3066,8 +3052,7 @@ wall_tablet_with_dedicated_modes:
   - navbar-card
   - panel view
   - browser_mod
-  custom:
-  - joseluis9595/lovelace-navbar-card
+  custom: []
   hacs_cards:
   - navbar-card
   - browser_mod
@@ -3166,8 +3151,7 @@ what_is_on_right_now_view:
   - auto-entities
   - Spook count badge
   - overview summaries
-  custom:
-  - thomasloven/lovelace-auto-entities
+  custom: []
   hacs_cards:
   - auto-entities
   keywords:

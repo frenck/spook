@@ -47,8 +47,7 @@ air_conditioner_control_without:
   cards:
   - thermostat
   - tile (climate-fan-modes, climate-swing-modes)
-  custom:
-  - smartHomeHub/SmartIR
+  custom: []
   keywords:
   - air conditioner
   - ac
@@ -110,8 +109,7 @@ animated_rain_radar_map:
   cards:
   - weather-radar-card
   - iframe
-  custom:
-  - Makin-Things/weather-radar-card
+  custom: []
   hacs_cards:
   - weather-radar-card
   keywords:
@@ -414,8 +412,7 @@ hive_style_heating_view:
   - thermostat
   - tile (climate-preset-modes)
   - schedule
-  custom:
-  - xtrendmaster/hive-style-thermostat-cards
+  custom: []
   keywords:
   - heating
   - hive
@@ -453,8 +450,7 @@ indoor_air_quality_card_plain:
   - air-quality-card
   - tile (trend-graph)
   - markdown
-  custom:
-  - KadenThomp36/air-quality-card
+  custom: []
   hacs_cards:
   - air-quality-card
   keywords:
@@ -522,10 +518,7 @@ personal_weather_station:
   - compass-card
   - apexcharts-card
   - statistics-graph
-  custom:
-  - aukedejong/lovelace-windrose-card
-  - tomvanswam/compass-card
-  - RomRider/apexcharts-card
+  custom: []
   hacs_cards:
   - windrose-card
   - compass-card
@@ -643,8 +636,7 @@ room_readings_as_donut_gauges:
   cards:
   - flex-horseshoe-card
   - gauge
-  custom:
-  - AmoebeLabs/flex-horseshoe-card
+  custom: []
   hacs_cards:
   - flex-horseshoe-card
   keywords:
@@ -708,9 +700,7 @@ sortable_table_all_thermostats:
   cards:
   - flex-table-card
   - auto-entities
-  custom:
-  - custom-cards/flex-table-card
-  - thomasloven/lovelace-auto-entities
+  custom: []
   hacs_cards:
   - flex-table-card
   - auto-entities
@@ -912,9 +902,7 @@ weather_view_like_a_weather_app:
   - weather-forecast
   - tile (temperature-forecast, precipitation-forecast)
   - clock-weather-card
-  custom:
-  - pkissling/clock-weather-card
-  - Makin-Things/weather-radar-card
+  custom: []
   hacs_cards:
   - clock-weather-card
   keywords:
