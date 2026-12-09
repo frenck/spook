@@ -30,7 +30,7 @@ class SpookTool(AbstractSpookTool):
         "Take back that the person does not want an idea, so Spook suggests "
         "it again. Use it when someone wants a hidden or ignored idea back, "
         "changed their mind about one, or wants to undo spook__ignore_idea. "
-        "spook__list_ideas with not_wanted true shows the ones they said no "
+        "spook__list_ideas with not_wanted true and fit any shows the ones they said no "
         "to, marked not_wanted."
     )
     # Undone with spook__ignore_idea, and an idea wanted is wanted.

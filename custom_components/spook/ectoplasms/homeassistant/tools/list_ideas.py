@@ -129,7 +129,8 @@ def _not_wanted_note(found: Candidates) -> str:
     ideas = "idea" if found.not_wanted == 1 else "ideas"
     return (
         f" {found.not_wanted} {ideas} left out: the person said they do not want "
-        "them. Ask with not_wanted true to see them too."
+        "them. Ask with not_wanted true and fit any to see them too: one "
+        "may fit this house only in part, or not at all."
     )
 
 
