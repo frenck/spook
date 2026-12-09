@@ -63,6 +63,10 @@ describe("minifyCss", () => {
       ".a::before{content:'$'}.b{}",
     );
     expect(minifyCss(".a\\${ x }", true, true)).toBe(".a\\${x}");
+    // A backslash left at the end would escape what comes next.
+    expect(minifyCss(".a\\/* */", true, false)).toBe(".a\\/* */");
+    expect(minifyCss(".a\\ ", true, true)).toBe(".a\\ ");
+    expect(minifyCss(".a\\\\ /* */", true, false)).toBe(".a\\\\ ");
   });
 
   it("keeps the space of a descendant combinator", () => {

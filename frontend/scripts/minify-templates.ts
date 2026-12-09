@@ -57,6 +57,8 @@ const AROUND_PUNCTUATION = /(?<!\\) ?([{};,]) ?/g;
 const AFTER_COLON = /(?<!\\): /g;
 const LAST_SEMICOLON = /(?<!\\);}/g;
 // A `${` that is no escaped `\${`: an even number of backslashes before it.
+// An odd number of backslashes at the end.
+const ESCAPING_END = /(?:^|[^\\])\\(?:\\\\)*$/;
 const OPEN_INTERPOLATION = /(?:^|[^\\])(?:\\\\)*\$\{/;
 const LINE_BREAK = /(?<!\\)[^\S\n]*\n\s*/g;
 
@@ -91,7 +93,12 @@ export function minifyCss(text: string, first = true, last = true): string {
   // comment can bring a `$` next to a `{`, like `.price$ {`, and open a `${`
   // that was not there. A piece never holds an open one, the parser cuts the
   // template there: so any open one is new, and this piece stays as it was.
-  return OPEN_INTERPOLATION.test(minified) ? text : minified;
+  // The same goes for a backslash left at the end, like `.a\/* */` once
+  // the comment is gone: it would escape the `${` or the closing backtick
+  // that comes next. A piece never ends in one of its own.
+  return OPEN_INTERPOLATION.test(minified) || ESCAPING_END.test(minified)
+    ? text
+    : minified;
 }
 
 /**
