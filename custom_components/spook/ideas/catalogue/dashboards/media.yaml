@@ -393,7 +393,6 @@ request_film_dashboard:
   how_to_build: Seerr request card with the Overseerr or Jellyseerr integration.
   cards:
   - seerr-request-card
-  custom: []
   hacs_cards:
   - seerr-request-card
   keywords:

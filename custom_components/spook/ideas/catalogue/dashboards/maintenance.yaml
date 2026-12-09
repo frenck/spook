@@ -719,7 +719,6 @@ zigbee_mesh_map_on_a_floorplan:
   cards:
   - zigbee-floorplan-card
   - zha-network-card
-  custom: []
   hacs_cards:
   - zigbee-floorplan-card
   - zha-network-card
