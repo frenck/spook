@@ -94,11 +94,12 @@ const conditionsOf = (config: BadgeConfig): unknown[] => {
 };
 
 // What the badges are, to tell whether they changed. YAML's `.inf` and
-// `-.inf` are numbers JSON has no words for: kept apart, not both `null`.
+// `-.inf` are numbers JSON has no words for, so they get words of their own:
+// apart from each other, from `null`, and from the text "Infinity".
 const badgesKey = (badges: unknown): string =>
   JSON.stringify(badges, (_key, value: unknown) =>
     typeof value === "number" && !Number.isFinite(value)
-      ? String(value)
+      ? { nonFinite: String(value) }
       : value,
   );
 

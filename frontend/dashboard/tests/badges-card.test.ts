@@ -368,6 +368,20 @@ describe("its badges", () => {
     expect(made).toHaveLength(2);
   });
 
+  it("tells .inf apart from the text Infinity", async () => {
+    const element = await show({
+      badges: [{ type: "custom:x-badge", limit: Infinity }],
+    });
+
+    element.setConfig({
+      type: TAG,
+      badges: [{ type: "custom:x-badge", limit: "Infinity" }],
+    });
+    await settle(element);
+
+    expect(made).toHaveLength(2);
+  });
+
   it("stops listening to the badges it dropped", async () => {
     const element = await show(TWO_BADGES);
     const late = onPage(element)[1];

@@ -500,7 +500,12 @@ def _collect(
     # section has none to hand, whatever it says.
     own_entity = None if is_section else _entity(node.get("entity"))
 
-    if isinstance(visibility := node.get("visibility"), list):
+    # One condition written on its own counts too: the frontend wraps it in
+    # a list (`dropInvalidConditions` in `src/common/condition/sanitize.ts`).
+    visibility = node.get("visibility")
+    if isinstance(visibility, dict):
+        visibility = [visibility]
+    if isinstance(visibility, list):
         _add_conditions(found, visibility, [own_entity])
 
     # The conditional card, row and element hand nothing to theirs.
@@ -548,11 +553,17 @@ def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
         return
 
     node_type = node.get("type")
+
+    # A type that is no text is no card or badge the frontend can make. It
+    # shows an error in its place, so nothing in it is judged.
+    if node_type is not None and not isinstance(node_type, str):
+        return
+
     if node_type == _SPOOK_BADGES_CARD:
         _walk(node.get("badges"), found)
         return
 
-    if isinstance(node_type, str) and node_type.startswith(_CUSTOM_PREFIX):
+    if node_type is not None and node_type.startswith(_CUSTOM_PREFIX):
         return
 
     _collect(node, node_type, found, is_section=is_section)

@@ -336,6 +336,17 @@ async def test_conditional_card_hands_nothing_to_its_conditions(
                 }
             ],
         },
+        # One condition on its own, which the frontend wraps in a list.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "entity",
+                    "entity": "light.kitchen",
+                    "visibility": {"condition": "state", "state": "On"},
+                }
+            ],
+        },
     ],
 )
 async def test_every_place_a_state_is_compared_is_read(
@@ -381,6 +392,28 @@ async def test_custom_cards_are_left_alone(
     _kitchen_light(hass)
 
     assert await _states_found(hass, issue_registry, card) is None
+
+
+async def test_a_badge_with_a_type_that_is_no_text_does_not_stop_the_look(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a broken badge is skipped, and the badge next to it still read."""
+    _kitchen_light(hass)
+
+    card = {
+        "type": "custom:spook-badges-card",
+        "badges": [
+            {"type": ["entity"], "entity": "light.kitchen", "state_content": "x"},
+            {
+                "entity": "light.kitchen",
+                "visibility": [{"condition": "state", "state": "On"}],
+            },
+        ],
+    }
+
+    assert await _states_found(hass, issue_registry, card) == (
+        "- `On` for `light.kitchen` (did you mean `on`?)"
+    )
 
 
 async def test_entity_that_does_not_exist_is_left_alone(
