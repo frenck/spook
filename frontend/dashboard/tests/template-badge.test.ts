@@ -258,6 +258,22 @@ describe("the template badge", () => {
     expect(iconOf(element)).toBeNull();
   });
 
+  it("shows its icon for a person without a picture", async () => {
+    const { element, connection } = await show({
+      entity: "person.frenck",
+      icon: "mdi:account",
+      picture: "{{ state_attr(entity, 'entity_picture') }}",
+    });
+
+    // A block renders a missing attribute as None.
+    await send(element, connection, {
+      result: { icon: "mdi:account", picture: "None" },
+    });
+
+    expect(element.shadowRoot!.querySelector("img")).toBeNull();
+    expect(iconOf(element)?.icon).toBe("mdi:account");
+  });
+
   it("is gone while visible renders a no, and comes back", async () => {
     const { element, connection } = await show({
       content: "Open",
