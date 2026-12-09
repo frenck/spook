@@ -1766,7 +1766,7 @@
             "title": "Vaša podešavanja koriste ikone koje se neće prikazati"
         },
         "template_unknown_service_references_yaml": {
-            "description": "{name} (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u sistemu Home Assistant:\n\n{services}\n\nŠablon ne može da pokrene ove akcije.\n\nU odeljku `template:` vaše YAML konfiguracije izaberite zamenske akcije, ili vratite integraciju koja ih je pružala. Zatim ponovo učitajte entitete šablona.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "{name} (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u Home Assistant-u:\n\n{services}\n\nŠablon ne može da pokrene ove akcije.\n\nU odeljku `template:` vaše YAML konfiguracije izaberite zamenske akcije, ili vratite integraciju koja ih je pružala. Zatim ponovo učitajte entitete šablona.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{name} poziva akcije koje više ne postoje"
         },
         "template_unknown_entity_references_yaml": {
@@ -3799,7 +3799,7 @@
         },
         "input_select_reverse": {
             "name": "Obrni opcije",
-            "description": "Obrće redosled opcija za izbor kod entiteta padajuće liste, od kraja ka početku. Ova izmena nije trajna i biće poništena nakon ponovnog učitavanja ili ponovnog pokretanja sistema Home Assistant."
+            "description": "Obrće redosled opcija koje se mogu izabrati za entitet `input_select`, od kraja ka početku. Ova promena nije trajna i biće poništena nakon ponovnog učitavanja ili ponovnog pokretanja Home Assistant-a."
         },
         "homeassistant_update_area": {
             "fields": {
@@ -6941,7 +6941,8 @@
             "keep_out": "Izostavi „{name}“",
             "kept_out": "Izostavljeno. Nestaje nakon moje sledeće provere.",
             "kept_out_toast": "Izostavljeno: {name}",
-            "www_root": "datoteke direktno u www"
+            "www_root": "datoteke direktno u www",
+            "show_in_xray": "Prikaži u X-ray-u"
         },
         "automation_actions_feature": {
             "run": "Pokreni",
@@ -7939,7 +7940,7 @@
                 },
                 "low_batteries": {
                     "name": "Slabe baterije",
-                    "description": "Uređaj koji sam javlja da mu je baterija slaba. Uređaj koji to sam ne javlja smatra se slabim na 20 posto ili niže. Udeo od svih uređaja na baterije. Telefoni, usisivači, kosilice i ono što se samo puni su izostavljeni."
+                    "description": "Uređaj koji sam prijavljuje da mu je baterija slaba. Uređaj koji to ne prijavljuje sam smatra se da ima slabu bateriju na 20 posto ili manje. Udeo od svih uređaja na baterije. Telefoni, usisivači, kosilice, uređaji koji se sami pune i kućne baterije sa kontrolne table energije su izuzeti."
                 },
                 "home_assistant_age": {
                     "name": "Zastarelost Home Assistant-a",
@@ -8082,7 +8083,7 @@
         "settings_page": {
             "batteries": {
                 "level": {
-                    "description": "Baterija na ovom procentu ili ispod njega smatra se slabom. Moje zadovoljstvo zavisi od toga, kao i moja kartica i bedž za baterije, osim ako neko od njih ne kaže drugačije.",
+                    "description": "Baterija na ovom procentu ili ispod njega smatra se slabom. Prema tome se ravna moje zadovoljstvo, kao i moja kartica i bedž za baterije, osim ako ne navedu sopstveni prag. Kućna baterija sa kontrolne table energije nikada nije slaba: ona se prazni s namerom.",
                     "name": "Slaba na"
                 },
                 "title": "Baterije"
@@ -8583,6 +8584,10 @@
                     "part_of_no_area": "Deo onoga što meri {meter}, pa ga računam jednom.",
                     "today": "Danas",
                     "today_until": "Danas, do {time}"
+                },
+                "look": {
+                    "failed": "Nisam mogao da pročitam šta u vezi s tim treba pogledati.",
+                    "title": "Treba pogledati"
                 }
             },
             "room": {
@@ -8935,10 +8940,10 @@
                     "tried_at": "Poslednja poruka uređaja {device} nije stigla dotle. Prekinula se kod {at}.",
                     "tried_unknown": "Poslednja poruka uređaja {device} nije stigla dotle. Niko ne javlja gde se prekinula.",
                     "status_one_way": "{by} čuje uređaj {device}, ali {device} ne čuje njega.",
-                    "passes_home_none": "Na svom putu do doma, {device} ide preko {via}, koji jedva dopire do sistema Home Assistant.",
+                    "passes_home_none": "Na svom putu do doma, {device} ide preko {via}, koji jedva dopire do Home Assistant-a.",
                     "passes_unnamed_none": "Na svom putu do doma, {device} ide preko {via}, koji jedva dopire do sledećeg koraka.",
                     "passes_none": "Na svom putu do doma, {device} ide preko {via}, koji jedva dopire do {to}.",
-                    "passes_home": "Na svom putu do doma, {device} ide preko {via}, koji tek dopire do sistema Home Assistant.",
+                    "passes_home": "Na svom putu do doma, {device} ide preko {via}, koji jedva dopire do Home Assistant-a.",
                     "passes_unnamed": "Na svom putu do doma, {device} ide preko {via}, koji tek dopire do sledećeg koraka.",
                     "passes": "Na svom putu do doma, {device} ide preko {via}, koji tek dopire do {to}.",
                     "signal_between_none": "Signal između {by} i uređaja {device} je previše slab da bi se na njega moglo osloniti.",
@@ -9012,7 +9017,7 @@
                     "say_none": "Ništa na ovom spratu ne prenosi saobraćaj drugih do doma. Svaki uređaj ovde ide svojim putem.",
                     "not_on_floor": "Nije na spratu",
                     "say_none_known": "Od onoga što navodi putanju, ništa na ovom spratu ne prenosi saobraćaj drugih do doma.",
-                    "node": "Na mreži {network}. Nema uređaj u sistemu Home Assistant, tako da ne mogu da mu dodelim prostoriju.",
+                    "node": "Na mreži {network}. Nema uređaj u Home Assistant-u, tako da ne mogu da mu dodelim prostoriju.",
                     "no_trunks": "Mreže na ovom spratu navode koliko se dobro svaki uređaj čuje, a ne kojom putanjom idu njegove poruke. Zato ne mogu da utvrdim ko se na koga oslanja.",
                     "through": "Preko uređaja {device}: {count}.",
                     "upstairs": "gore",
@@ -9723,6 +9728,23 @@
                 "floor_repairs": "Popravke: {count}",
                 "spook_repair": "Spook-ova popravka",
                 "corner": "Treba pogledati: {count}"
+            },
+            "from_repair": {
+                "gone_device": "Uređaj. Ništa u vašem domu više nema ovaj ID.",
+                "gone_floor": "Sprat. Nijedan sprat u vašem domu više nema ovaj naziv ili ID.",
+                "gone_label": "Oznaka. Nijedna oznaka u vašem domu više nema ovaj naziv ili ID.",
+                "gone_area": "Prostorija. Nijedna prostorija u vašem domu više nema ovaj naziv ili ID.",
+                "gone_entity": "Entitet. Ništa u vašem domu više nema ovaj ID entiteta.",
+                "back": "Nazad na popravku",
+                "strip_gone": "Više ne postoji: {count}",
+                "failed": "Nisam mogao da pročitam popravku sa koje ste došli.",
+                "paths_failed": "Nisam mogao da pročitam kuda vodi Prikaži u X-ray-u. Sve popravke su ovde.",
+                "only_here_title": "Ovde ga samo prikazujem.",
+                "legend_gone": "Navodi nešto što više ne postoji",
+                "only_here": "Rešenje se nalazi u samoj popravci, odakle ste i došli.",
+                "gone_title": "Šta više ne postoji",
+                "came_from": "Došli ste sa popravke: {title}.",
+                "this_one": "Došli ste sa ove popravke"
             }
         },
         "icons_page": {
@@ -9844,7 +9866,7 @@
                 "save": "Sačuvaj kao {icon}",
                 "saved": "Sačuvano kao {icon}",
                 "saving": "Čuvanje…",
-                "fit_help": "Skalira crtež da popuni mrežu, uz unutrašnju marginu koju ima svaka ikona u sistemu Home Assistant. Kada je isključeno, zadržava veličinu i marginu vaše datoteke.",
+                "fit_help": "Skalira crtež tako da ispuni mrežu, uz unutrašnju marginu koju ima svaka ikona u Home Assistant-u. Kada je isključeno, zadržava veličinu i marginu vaše datoteke.",
                 "limits": "SVG datoteke do {size} KB, slike do {picture_size} MB, najviše {count} odjednom.",
                 "too_many_files": "To je više od {count} datoteka odjednom. Uzeo sam prvih {count}.",
                 "name_invalid": "To nije naziv koji ikona može da ima: dozvoljena su mala slova, cifre i crtice između reči.",
@@ -9967,7 +9989,7 @@
                     "alert_shrunk": "Smanjio sam je na {scale}, da bi bilo mesta za upozorenje."
                 },
                 "failed": "Nisam mogao da sastavim ovu ikonu. Ponovo učitajte stranicu i pokušajte ponovo.",
-                "intro": "Napravite novu ikonu od bilo koje ikone: precrtajte je, dodajte bedž u ugao, okrenite je ili spojite dve. Sve postavljam na način na koji to radi Material Design Icons, tako da se savršeno uklapa uz sopstvene ikone sistema Home Assistant.",
+                "intro": "Napravite novu ikonu od bilo koje ikone: precrtajte je, dodajte bedž u ugao, okrenite je ili spojite dve. Sve postavljam na način na koji to radi Material Design Icons, tako da se savršeno uklapa uz sopstvene ikone Home Assistant-a.",
                 "move_down": "Pomeri nadole",
                 "move_up": "Pomeri nagore",
                 "no_steps": "Još nema koraka. Dodajte neki ili sačuvajte ikonu ovakvu kakva jeste.",
