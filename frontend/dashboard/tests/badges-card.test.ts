@@ -348,6 +348,26 @@ describe("its badges", () => {
     expect(count.hass).toBe(newer);
   });
 
+  it("tells .inf and -.inf apart, so changing one makes the badges again", async () => {
+    const above = (value: number) => ({
+      badges: [
+        {
+          type: "entity",
+          entity: "sensor.temperature",
+          visibility: [
+            { condition: "numeric_state", entity: "x.y", above: value },
+          ],
+        },
+      ],
+    });
+    const element = await show(above(Infinity));
+
+    element.setConfig({ type: TAG, ...above(-Infinity) });
+    await settle(element);
+
+    expect(made).toHaveLength(2);
+  });
+
   it("stops listening to the badges it dropped", async () => {
     const element = await show(TWO_BADGES);
     const late = onPage(element)[1];
@@ -401,6 +421,24 @@ describe("hiding", () => {
     expect(changes).toEqual([false, true]);
   });
 
+  it("leaves out a badge that hid itself through its style, like the entity filter badge", async () => {
+    const element = await show({ badges: ["sensor.temperature"] });
+    const [badge] = onPage(element);
+
+    badge.style.display = "none";
+    await settle(element);
+
+    expect(showing(element)).toEqual([]);
+    expect(element.hidden).toBe(true);
+    expect(onPage(element)).toContain(badge);
+
+    badge.style.display = "";
+    await settle(element);
+
+    expect(showing(element)).toEqual([badge]);
+    expect(element.hidden).toBe(false);
+  });
+
   it("keeps the event of a badge to itself", async () => {
     const element = await show(TWO_BADGES);
     const outside = vi.fn();
@@ -418,6 +456,24 @@ describe("hiding", () => {
 
     expect(element.hidden).toBe(false);
     expect(element.shadowRoot!.querySelector(".empty")).not.toBeNull();
+  });
+
+  it("keeps the badges out of reach while edited, but not what it says", async () => {
+    const element = await show(TWO_BADGES, { preview: true });
+    const wrappers = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>(".badge"),
+    ];
+
+    expect(wrappers.every((wrapper) => wrapper.inert)).toBe(true);
+
+    for (const badge of onPage(element)) {
+      badge.hideItself(true);
+    }
+    await settle(element);
+
+    expect(
+      element.shadowRoot!.querySelector(".empty")?.closest("[inert]"),
+    ).toBeNull();
   });
 
   it("is gone with no badges at all", async () => {

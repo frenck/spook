@@ -93,6 +93,15 @@ const conditionsOf = (config: BadgeConfig): unknown[] => {
   return visibility && typeof visibility === "object" ? [visibility] : [];
 };
 
+// What the badges are, to tell whether they changed. YAML's `.inf` and
+// `-.inf` are numbers JSON has no words for: kept apart, not both `null`.
+const badgesKey = (badges: unknown): string =>
+  JSON.stringify(badges, (_key, value: unknown) =>
+    typeof value === "number" && !Number.isFinite(value)
+      ? String(value)
+      : value,
+  );
+
 const hasConditions = (config: BadgeConfig): boolean =>
   conditionsOf(config).length > 0;
 
@@ -206,7 +215,7 @@ class SpookBadgesCard extends LitElement {
     // The editor hands over a new config on every change, the alignment
     // too. The badges are only made again when they changed.
     const badgesChanged =
-      JSON.stringify(config.badges) !== JSON.stringify(this._config?.badges);
+      badgesKey(config.badges) !== badgesKey(this._config?.badges);
 
     this._config = config;
 
@@ -286,10 +295,14 @@ class SpookBadgesCard extends LitElement {
     const nothingShown = !slots.some((slot) => this._shown(slot));
 
     return html`
-      <div class="badges ${alignment}" ?inert=${this.preview}>
+      <div class="badges ${alignment}">
         ${slots.map(
           (slot) =>
-            html`<div class="badge" ?hidden=${!this._shown(slot)}>
+            html`<div
+              class="badge"
+              ?hidden=${!this._shown(slot)}
+              ?inert=${this.preview}
+            >
               ${this._kept(slot) ? slot.element : nothing}
             </div>`,
         )}
@@ -309,7 +322,7 @@ class SpookBadgesCard extends LitElement {
    * every other one does, the way the view shows them while it is edited.
    */
   private _shown(slot: Slot): boolean {
-    if (slot.element.hidden) {
+    if (this._hidItself(slot)) {
       return false;
     }
 
@@ -328,8 +341,19 @@ class SpookBadgesCard extends LitElement {
   private _kept(slot: Slot): boolean {
     return (
       this._shown(slot) ||
-      Boolean(slot.element.hidden) ||
+      this._hidItself(slot) ||
       slot.element.connectedWhileHidden === true
+    );
+  }
+
+  /**
+   * Whether a badge hid itself. Most set `hidden`. The frontend's entity
+   * filter badge sets `display: none` on itself instead, when nothing
+   * passes its filter.
+   */
+  private _hidItself(slot: Slot): boolean {
+    return (
+      Boolean(slot.element.hidden) || slot.element.style.display === "none"
     );
   }
 
@@ -413,6 +437,12 @@ class SpookBadgesCard extends LitElement {
     // The frontend holds on to an element of a custom badge that is not
     // defined yet, until it is. Dropped, the card stops listening to it.
     const signal = slot.listening.signal;
+
+    // The entity filter badge hides itself without a word, through its own
+    // style. Watched, so the row closes up, and opens again when it shows.
+    const styleWatcher = new MutationObserver(() => this.requestUpdate());
+    styleWatcher.observe(element, { attributeFilter: ["style", "hidden"] });
+    signal.addEventListener("abort", () => styleWatcher.disconnect());
 
     // A badge that hides itself, or shows again, says so. The card draws
     // the row again, and goes when no badge is left.

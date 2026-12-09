@@ -93,6 +93,11 @@ _STATES = "states"
 # frontend's and mean something else entirely, so nothing in it is judged.
 _CUSTOM_PREFIX = "custom:"
 
+# Spook's own badges card is the exception: it holds badges written the way
+# a view writes them, and hands them to the frontend as they are. A custom
+# badge in it is still left alone.
+_SPOOK_BADGES_CARD = "custom:spook-badges-card"
+
 # Templates of any kind: Jinja's, button-card's `[[[ ]]]` and the `${ }` of
 # the cards that run JavaScript. What they end up as is not known up front.
 _PLACEHOLDERS = ("{", "[[", "${")
@@ -543,6 +548,10 @@ def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
         return
 
     node_type = node.get("type")
+    if node_type == _SPOOK_BADGES_CARD:
+        _walk(node.get("badges"), found)
+        return
+
     if isinstance(node_type, str) and node_type.startswith(_CUSTOM_PREFIX):
         return
 

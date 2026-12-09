@@ -325,6 +325,17 @@ async def test_conditional_card_hands_nothing_to_its_conditions(
                 }
             ],
         },
+        # Spook's badges card holds badges the way a view does.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "entity",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
+        },
     ],
 )
 async def test_every_place_a_state_is_compared_is_read(
@@ -349,6 +360,17 @@ async def test_every_place_a_state_is_compared_is_read(
         {
             "type": "custom:stack-in-card",
             "cards": [_visible_when(condition="state", state="On")],
+        },
+        # A custom badge in Spook's badges card is still its author's.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "custom:mushroom-template-badge",
+                    "entity": "light.kitchen",
+                    "visibility": [{"condition": "state", "state": "On"}],
+                }
+            ],
         },
     ],
 )
