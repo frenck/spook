@@ -12,6 +12,7 @@
  * page's, and comes back when the page hands the editor new ones.
  */
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import { formatTemplate } from "@spook/shared/websocket/template-format";
 import type { CustomIcon } from "../icon-loader";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
@@ -31,11 +32,6 @@ export interface FormattableEditor extends HTMLElement {
   readOnly?: boolean;
   hasToolbar?: boolean;
   toolbarItems?: (ToolbarItem | string)[];
-}
-
-interface Formatted {
-  formatted: string;
-  changed: boolean;
 }
 
 export const BUTTON_ID = "spook-format-template";
@@ -138,10 +134,7 @@ export async function formatEditor(
   }
 
   const text: string = view.state.doc.toString();
-  const answer = await hass.callWS<Formatted>({
-    type: "spook/template/format",
-    template: text,
-  });
+  const answer = await formatTemplate(hass, text);
 
   // Typed on while Spook was asked: that text is not what was formatted.
   if (!answer.changed || view.state.doc.toString() !== text) {
