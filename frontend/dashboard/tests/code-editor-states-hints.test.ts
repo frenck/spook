@@ -148,7 +148,7 @@ describe("the states hint of the code editor", () => {
   it("leaves what Jinja prints as it is alone", () => {
     expect(
       written(
-        "{% raw %}{{ states.light.a.state }}{% endraw %} {{ states.light.kitchen.state }} {%- raw -%}{{ states.light.b.state }}",
+        "{% raw %}{{ states.light.a.state }}{% endraw %} {# {{ states.light.c.state }} #} {{ states.light.kitchen.state }} {%- raw -%}{{ states.light.b.state }}",
       ),
     ).toEqual(["states.light.kitchen.state"]);
   });
@@ -193,6 +193,7 @@ describe("the states hint of the code editor", () => {
       "{% for (label, states) in pairs %}{% endfor %}",
       "{% set states, label = pair %}",
       "{% set state_attr = {} %}",
+      "{% with x = 1, states = {} %}{% endwith %}",
       "{% macro state_attr(entity, name) %}{% endmacro %}",
       "{% macro show(entity, states) %}{% endmacro %}",
       "{% with states = {} %}{% endwith %}",
