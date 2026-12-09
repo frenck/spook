@@ -22,6 +22,9 @@ if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
+# The last character UTF-16 writes as one unit; past it, two.
+_LAST_IN_ONE_UNIT = 0xFFFF
+
 
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
@@ -77,13 +80,30 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         # counts UTF-16 code units: a character past U+FFFF, like most
         # emoji, is two of those. Without this, every mark after one sits off.
         if not text.isascii():
+            in_utf16 = _in_utf16(
+                text, {finding[side] for finding in findings for side in ("from", "to")}
+            )
             for finding in findings:
-                finding["from"] = _in_utf16(text, finding["from"])
-                finding["to"] = _in_utf16(text, finding["to"])
+                finding["from"] = in_utf16[finding["from"]]
+                finding["to"] = in_utf16[finding["to"]]
 
         connection.send_result(msg["id"], {"findings": findings})
 
 
-def _in_utf16(text: str, index: int) -> int:
-    """Return where a character of the text is, in UTF-16 code units."""
-    return len(text[:index].encode("utf-16-le")) // 2
+def _in_utf16(text: str, indexes: set[int]) -> dict[int, int]:
+    """Return where characters of the text are, in UTF-16 code units.
+
+    In one go through the text, however many there are: a character past
+    U+FFFF is two units, any other one.
+    """
+    in_utf16: dict[int, int] = {}
+    units = 0
+    at = 0
+    for index in sorted(indexes):
+        units += sum(
+            2 if ord(character) > _LAST_IN_ONE_UNIT else 1
+            for character in text[at:index]
+        )
+        at = index
+        in_utf16[index] = units
+    return in_utf16

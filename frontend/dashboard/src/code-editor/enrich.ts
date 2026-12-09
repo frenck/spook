@@ -211,6 +211,9 @@ function installLinter(
   let timer: ReturnType<typeof setTimeout> | undefined;
   // How often this text was asked again while Spook reloaded.
   let reloadTries = 0;
+  // Which round of linting is the latest. Answers can come back in another
+  // order than they were asked: one of an older round is never used.
+  let round = 0;
 
   const send = () => {
     // A list about other text than the editor holds now waits for the next
@@ -230,6 +233,7 @@ function installLinter(
 
   const lint = async () => {
     timer = undefined;
+    const mine = round;
     if (!view.dom?.isConnected) {
       return;
     }
@@ -261,8 +265,9 @@ function installLinter(
           next.push(...checkDiagnostics(findings, text.length, localize));
         }
       }
-      // Typed on while Home Assistant answered: the next round has it.
-      if (!switchedOn || view.state.doc !== doc) {
+      // Typed on, or switched, while Home Assistant answered: the next
+      // round has it.
+      if (mine !== round || !switchedOn || view.state.doc !== doc) {
         return;
       }
     }
@@ -290,6 +295,7 @@ function installLinter(
 
   const schedule = () => {
     clearTimeout(timer);
+    round++;
     reloadTries = 0;
     timer = setTimeout(run, LINT_DELAY_IN_MS);
   };

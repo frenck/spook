@@ -581,6 +581,31 @@ describe("Spook in the code editor", () => {
       expect(sent[sent.length - 1]).toHaveLength(1);
     });
 
+    it("drops an answer of an older round that comes back after a newer one", async () => {
+      const answers: ((value: unknown) => void)[] = [];
+      homeAssistant().callWS.mockImplementation(
+        () => new Promise((resolve) => answers.push(resolve)),
+      );
+      const { enrich } = await loadEnrich();
+      const { editor, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+      // Switched off and on again while the first round waits: the same
+      // text, asked again.
+      sendUserData?.({ value: { code_editor: false } });
+      sendUserData?.({ value: { code_editor: true } });
+      await settle();
+      expect(answers).toHaveLength(2);
+
+      answers[1]({ findings: [] });
+      await vi.advanceTimersByTimeAsync(0);
+      answers[0]({ findings: [UNKNOWN] });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(sent[sent.length - 1]).toHaveLength(1);
+    });
+
     it("does not wait for an answer that never comes", async () => {
       homeAssistant().callWS.mockImplementation(() => new Promise(() => {}));
       const { enrich } = await loadEnrich();

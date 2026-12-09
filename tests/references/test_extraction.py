@@ -463,6 +463,29 @@ def test_mentioned_only_in_disabled_steps_reads_running_steps_like_core() -> Non
     assert "scene.parked" not in mentioned_only_in_disabled_steps(config)
 
 
+def test_without_disabled_steps_takes_off_as_home_assistant_does() -> None:
+    """`enabled` is a boolean the way Home Assistant reads one: text and 0 too.
+
+    A template there decides while running, so its step stays.
+    """
+    config = {
+        "actions": [
+            {"action": "light.turn_on", "enabled": "false"},
+            {"action": "light.turn_on", "enabled": "Off"},
+            {"action": "light.turn_on", "enabled": 0},
+            {"action": "light.toggle", "enabled": "{{ is_state('x', 'on') }}"},
+            {"action": "light.turn_off", "enabled": "on"},
+        ],
+    }
+
+    assert without_disabled_steps(config) == {
+        "actions": [
+            {"action": "light.toggle", "enabled": "{{ is_state('x', 'on') }}"},
+            {"action": "light.turn_off", "enabled": "on"},
+        ],
+    }
+
+
 def test_without_disabled_steps_leaves_out_a_single_parked_step() -> None:
     """One step written without a list is parked all the same."""
     config = {

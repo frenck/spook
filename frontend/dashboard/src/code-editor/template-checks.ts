@@ -19,12 +19,23 @@ import {
 // out without it.
 const ANSWER_TIMEOUT_IN_MS = 5000;
 
-// The editors of Home Assistant that hold one template that has to pass,
-// by the element around them.
-const ROLES: Record<string, string> = {
-  "ha-automation-condition-template": "condition",
-  "ha-automation-trigger-template": "trigger",
-  "ha-automation-action-wait_template": "wait",
+// The editors of Home Assistant that hold a template that has to pass, by
+// the element around them, and the field of their form that holds it. The
+// same form holds a duration as a template too, like the `timeout` of a
+// wait and the `for` of a trigger: those do not have to pass.
+const ROLES: Record<string, { role: string; field: string }> = {
+  "ha-automation-condition-template": {
+    role: "condition",
+    field: "value_template",
+  },
+  "ha-automation-trigger-template": {
+    role: "trigger",
+    field: "value_template",
+  },
+  "ha-automation-action-wait_template": {
+    role: "wait",
+    field: "wait_template",
+  },
 };
 
 // How far up the page to look for one of those.
@@ -60,18 +71,27 @@ export function checkContext(
     path.startsWith("/config/tools") ||
     path.startsWith("/developer-tools")
   ) {
-    context.kind = "developer_tools";
+    context.kind = "tools";
   } else if (!path.startsWith("/config/")) {
     context.kind = "dashboard";
   }
 
   // Up through the shadow roots: each element sits in the one of the
-  // element around it.
+  // element around it. A field of a form is a `ha-selector` with its name;
+  // one inside another, like the choice of the `for` of a trigger, is part
+  // of the outer one, so the outermost decides.
+  let field: unknown;
   let node: Node | null = editor;
   for (let depth = 0; node && depth < MOST_ANCESTORS; depth++) {
-    const role = node instanceof Element ? ROLES[node.localName] : undefined;
-    if (role) {
-      context.role = role;
+    if (node instanceof Element && node.localName === "ha-selector") {
+      field = (node as Element & { name?: unknown }).name;
+    }
+    const host = node instanceof Element ? ROLES[node.localName] : undefined;
+    if (host) {
+      // An editor straight in the element, without a form, is its template.
+      if (field === undefined || field === host.field) {
+        context.role = host.role;
+      }
       break;
     }
     node = node instanceof ShadowRoot ? node.host : node.parentNode;

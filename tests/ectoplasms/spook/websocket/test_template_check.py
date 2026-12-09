@@ -12,6 +12,7 @@ from homeassistant.setup import async_setup_component
 import pytest
 
 from custom_components.spook.base.websocket import async_setup_websocket_commands
+from custom_components.spook.ectoplasms.spook.websocket import template_check
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import WebSocketGenerator
@@ -67,6 +68,54 @@ async def test_places_are_in_utf16_like_the_editor(
     in_utf16 = text.encode("utf-16-le")
     marked = in_utf16[finding["from"] * 2 : finding["to"] * 2].decode("utf-16-le")
     assert marked == "light.gone"
+
+
+async def test_places_after_several_emoji(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Test every place is counted the way the editor counts, however many."""
+    text = "👻 {{ states('light.gone') }} 🎃 {{ states('light.away') }}"
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": COMMAND, "text": text, "mode": "jinja2"})
+    response = await client.receive_json()
+
+    in_utf16 = text.encode("utf-16-le")
+    assert [
+        in_utf16[finding["from"] * 2 : finding["to"] * 2].decode("utf-16-le")
+        for finding in response["result"]["findings"]
+    ] == ["light.gone", "light.away"]
+
+
+def test_counts_utf16_in_one_go() -> None:
+    """Test the places are counted in one go, each one asked for once."""
+    text = "a👻b🎃c"
+
+    # pylint: disable-next=protected-access
+    assert template_check._in_utf16(text, {0, 1, 2, 4, 5}) == {  # noqa: SLF001
+        0: 0,
+        1: 1,
+        2: 3,
+        4: 6,
+        5: 7,
+    }
+
+
+async def test_knows_the_tools_page(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Test the tools in the settings are a page it knows, by their new name."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {
+            "type": COMMAND,
+            "text": "{{ 1 }}",
+            "mode": "jinja2",
+            "context": {"kind": "tools"},
+        }
+    )
+
+    assert (await client.receive_json())["success"]
 
 
 async def test_takes_what_the_page_knows(

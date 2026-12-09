@@ -18,7 +18,7 @@ export interface TemplateCheckFinding {
 
 /** What the page knows about where the text sits. */
 export interface TemplateCheckContext {
-  /** Like `automation`, `script`, `template` or `dashboard`. */
+  /** `automation`, `script`, `template`, `dashboard` or `tools`. */
   kind?: string;
   /** Like `condition`: a template that has to pass. */
   role?: string;

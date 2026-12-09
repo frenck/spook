@@ -20,6 +20,8 @@ from functools import partial
 import re
 from typing import TYPE_CHECKING, Any, Literal
 
+import probatio
+
 from homeassistant.components.automation import EVENT_AUTOMATION_TRIGGERED
 from homeassistant.components.script import EVENT_SCRIPT_STARTED
 from homeassistant.const import (
@@ -519,8 +521,7 @@ def _without_disabled_steps(config: Any, *, in_payload: bool = False) -> Any:
         return [
             _without_disabled_steps(item, in_payload=in_payload)
             for item in config
-            if in_payload
-            or not (isinstance(item, dict) and item.get(CONF_ENABLED) is False)
+            if in_payload or not is_switched_off(item)
         ]
     if isinstance(config, dict):
         # A single step can also be written without a list, as the value of
@@ -530,11 +531,24 @@ def _without_disabled_steps(config: Any, *, in_payload: bool = False) -> Any:
                 value, in_payload=in_payload or key in VALUE_KEYS
             )
             for key, value in config.items()
-            if in_payload
-            or key in _PAYLOAD_KEYS
-            or not (isinstance(value, dict) and value.get(CONF_ENABLED) is False)
+            if in_payload or key in _PAYLOAD_KEYS or not is_switched_off(value)
         }
     return config
+
+
+def is_switched_off(config: Any) -> bool:
+    """Return whether a step, trigger or condition is switched off with `enabled`.
+
+    Home Assistant takes there what `cv.boolean` takes: `false`, but also
+    text like `"false"` or `"off"`, and `0`. A template is not off: it
+    decides while running.
+    """
+    if not isinstance(config, dict) or CONF_ENABLED not in config:
+        return False
+    try:
+        return not cv.boolean(config[CONF_ENABLED])
+    except probatio.Invalid:
+        return False
 
 
 def _is_switched_by_a_template(step: Any) -> bool:

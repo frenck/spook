@@ -15,6 +15,23 @@ const inside = (tag: string) => {
   return editor;
 };
 
+// Inside a field of the form of an element, as Home Assistant's `ha-form`
+// renders one: a `ha-selector` with the name of the field, maybe in another.
+const inField = (tag: string, ...fields: string[]) => {
+  const host = document.createElement(tag);
+  let parent: Node = host.attachShadow({ mode: "open" });
+  for (const field of fields) {
+    const selector = Object.assign(document.createElement("ha-selector"), {
+      name: field,
+    });
+    parent.appendChild(selector);
+    parent = selector.attachShadow({ mode: "open" });
+  }
+  const editor = parent.appendChild(document.createElement("ha-code-editor"));
+  document.body.appendChild(host);
+  return editor as HTMLElement;
+};
+
 describe("where the code editor is", () => {
   it("knows the page by its path", () => {
     const editor = document.createElement("ha-code-editor");
@@ -29,10 +46,10 @@ describe("where the code editor is", () => {
       kind: "template",
     });
     expect(checkContext(editor, "/developer-tools/template")).toEqual({
-      kind: "developer_tools",
+      kind: "tools",
     });
     expect(checkContext(editor, "/config/tools/template")).toEqual({
-      kind: "developer_tools",
+      kind: "tools",
     });
     expect(checkContext(editor, "/lovelace/0")).toEqual({ kind: "dashboard" });
     expect(checkContext(editor, "/config/areas")).toEqual({});
@@ -49,5 +66,33 @@ describe("where the code editor is", () => {
       checkContext(inside("ha-automation-action-wait_template"), "/config/x"),
     ).toEqual({ role: "wait" });
     expect(checkContext(inside("ha-card"), "/config/x")).toEqual({});
+  });
+
+  it("gives a role to the field of the template only, not to a duration", () => {
+    expect(
+      checkContext(
+        inField("ha-automation-action-wait_template", "wait_template"),
+        "/config/x",
+      ),
+    ).toEqual({ role: "wait" });
+    expect(
+      checkContext(
+        inField("ha-automation-trigger-template", "value_template"),
+        "/config/x",
+      ),
+    ).toEqual({ role: "trigger" });
+    expect(
+      checkContext(
+        inField("ha-automation-action-wait_template", "timeout"),
+        "/config/x",
+      ),
+    ).toEqual({});
+    // The `for` of a trigger is a choice, with a selector of its own inside.
+    expect(
+      checkContext(
+        inField("ha-automation-trigger-template", "for", "template"),
+        "/config/x",
+      ),
+    ).toEqual({});
   });
 });

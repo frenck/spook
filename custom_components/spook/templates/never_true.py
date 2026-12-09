@@ -23,7 +23,6 @@ import unicodedata
 
 from jinja2 import Environment, TemplateSyntaxError, nodes
 
-from homeassistant.const import CONF_ENABLED
 from homeassistant.helpers.template import (
     Template,
     is_template_string,
@@ -31,7 +30,11 @@ from homeassistant.helpers.template import (
 )
 
 from ..base.configuration_cache import CACHE_SIZE
-from ..references.extraction import without_disabled_steps, without_never_rendered
+from ..references.extraction import (
+    is_switched_off,
+    without_disabled_steps,
+    without_never_rendered,
+)
 
 # Both delimiters, like the state readers ask for before they skip a value as
 # a template. What they skip, this reports, and the other way around.
@@ -547,9 +550,12 @@ class _Collector:
         """
         if isinstance(config, str):
             self.conditions(config)
-        elif not isinstance(config, dict) or config.get(CONF_ENABLED) is False:
+        elif not isinstance(config, dict) or is_switched_off(config):
             return
-        elif isinstance(config.get("trigger", config.get("platform")), str):
+        elif isinstance(config.get("trigger", config.get("platform")), str) or (
+            "triggers" in config and len(config) == 1
+        ):
+            # A trigger, or a group of them, on its own.
             self.triggers(config)
         elif "condition" not in config and _LOGICAL_KEYS & config.keys():
             # The shorthand of a condition: `and:`, `or:` or `not:` alone.
