@@ -93,15 +93,46 @@ const conditionsOf = (config: BadgeConfig): unknown[] => {
   return visibility && typeof visibility === "object" ? [visibility] : [];
 };
 
-// What the badges are, to tell whether they changed. YAML's `.inf` and
-// `-.inf` are numbers JSON has no words for, so they get words of their own:
-// apart from each other, from `null`, and from the text "Infinity".
-const badgesKey = (badges: unknown): string =>
-  JSON.stringify(badges, (_key, value: unknown) =>
-    typeof value === "number" && !Number.isFinite(value)
-      ? { nonFinite: String(value) }
-      : value,
+// Whether two configs are the same, value by value, to tell whether the
+// badges changed. Not through JSON: it writes `.inf` and `-.inf` from YAML
+// both as `null`, and anything written in their place can be mistaken for
+// what a badge holds.
+const sameConfig = (one: unknown, other: unknown): boolean => {
+  if (Object.is(one, other)) {
+    return true;
+  }
+
+  if (Array.isArray(one) && Array.isArray(other)) {
+    return (
+      one.length === other.length &&
+      one.every((item, index) => sameConfig(item, other[index]))
+    );
+  }
+
+  if (
+    typeof one !== "object" ||
+    typeof other !== "object" ||
+    one === null ||
+    other === null ||
+    Array.isArray(one) ||
+    Array.isArray(other)
+  ) {
+    return false;
+  }
+
+  const keys = Object.keys(one);
+  return (
+    keys.length === Object.keys(other).length &&
+    keys.every(
+      (key) =>
+        Object.prototype.hasOwnProperty.call(other, key) &&
+        sameConfig(
+          (one as Record<string, unknown>)[key],
+          (other as Record<string, unknown>)[key],
+        ),
+    )
   );
+};
 
 const hasConditions = (config: BadgeConfig): boolean =>
   conditionsOf(config).length > 0;
@@ -215,8 +246,7 @@ class SpookBadgesCard extends LitElement {
 
     // The editor hands over a new config on every change, the alignment
     // too. The badges are only made again when they changed.
-    const badgesChanged =
-      badgesKey(config.badges) !== badgesKey(this._config?.badges);
+    const badgesChanged = !sameConfig(config.badges, this._config?.badges);
 
     this._config = config;
 

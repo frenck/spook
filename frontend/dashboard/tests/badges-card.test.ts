@@ -382,6 +382,34 @@ describe("its badges", () => {
     expect(made).toHaveLength(2);
   });
 
+  it("tells .inf apart from whatever could stand in for it", async () => {
+    const element = await show({
+      badges: [{ type: "custom:x-badge", limit: Infinity }],
+    });
+
+    element.setConfig({
+      type: TAG,
+      badges: [{ type: "custom:x-badge", limit: { nonFinite: "Infinity" } }],
+    });
+    await settle(element);
+
+    expect(made).toHaveLength(2);
+  });
+
+  it("keeps its badges when the same config comes again with keys in another order", async () => {
+    const element = await show({
+      badges: [{ type: "entity", entity: "light.ceiling" }],
+    });
+
+    element.setConfig({
+      type: TAG,
+      badges: [{ entity: "light.ceiling", type: "entity" }],
+    });
+    await settle(element);
+
+    expect(made).toHaveLength(1);
+  });
+
   it("stops listening to the badges it dropped", async () => {
     const element = await show(TWO_BADGES);
     const late = onPage(element)[1];
