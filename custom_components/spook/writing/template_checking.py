@@ -407,8 +407,11 @@ class _RoleLoader(_Loader):  # pylint: disable=too-many-ancestors
 _ACTION_KEYS = frozenset({"action", "service", "service_template", "perform_action"})
 _ACTION = re.compile(r"\A[a-z0-9_]+\.[a-z0-9_]+\Z", re.IGNORECASE)
 # Where what is written is a value, never a step: what an action is handed,
-# and the attributes of a template entity, which have names of any kind.
-_DATA_KEYS = VALUE_KEYS | TEMPLATE_ENTITY_DATA_KEYS
+# the attributes of a template entity, which have names of any kind, and the
+# fields of a script, whose `default` and `example` are what somebody might
+# hand it. Templates in there are still taken: which ones are rendered, the
+# reading of the configuration says.
+_DATA_KEYS = VALUE_KEYS | TEMPLATE_ENTITY_DATA_KEYS | {"fields"}
 
 # The keys an automation or a script names something by as it is, outside
 # of a template, and what the repairs call what they name: the entity of a
@@ -1752,9 +1755,11 @@ async def _async_references(
 
     placed: list[Placed] = []
     entities: dict[str, list[tuple[int, int]]] = {}
-    # An alias is the node it points at: written once, marked once.
-    nodes = {id(node): (label, node) for label, node in found.references}
-    for label, node in nodes.values():
+    # An alias is the node it points at: written once, marked once for each
+    # kind of reference it is used as, like an area and a label.
+    for label, node in {
+        (label, id(node)): (label, node) for label, node in found.references
+    }.values():
         if label == "entities":
             for entity_id, place in _entity_items(node, text):
                 if entity_id in unknown.get("entities", ()):
@@ -1781,7 +1786,7 @@ def _unknown_id(node: yaml.ScalarNode, text: str, label: str) -> Placed:
     """Return the finding for an area, device, floor or label that leads nowhere."""
     kind, key = _UNKNOWN_IDS[label]
     return Placed(
-        *_written_place(node, text, 0, len(node.value)),
+        *_template_in_yaml(node, text).place(0, len(node.value)),
         "warning",
         kind,
         key,
@@ -1795,10 +1800,14 @@ def _entity_items(
     """Return each entity a value written out names, and where it is.
 
     Home Assistant takes text with commas as a list of entities, and an
-    entity ID in any case: each item on its own, in lower case.
+    entity ID in any case: each item on its own, in lower case. Each place
+    is found back like a part of a template, on the whole value when it
+    cannot be found back exactly. Where each character sits is worked out
+    once for the value, not once for every item.
     """
+    written = _template_in_yaml(node, text)
     return [
-        (node.value[start:end].lower(), _written_place(node, text, start, end))
+        (node.value[start:end].lower(), written.place(start, end))
         for start, end in _items(node.value)
     ]
 
@@ -1879,14 +1888,3 @@ def _items(value: str) -> list[tuple[int, int]]:
         for match in _ITEM.finditer(value)
         if match.group().strip()
     ]
-
-
-def _written_place(
-    node: yaml.ScalarNode, text: str, start: int, end: int
-) -> tuple[int, int]:
-    """Return where a part of a value written out in YAML is in the text.
-
-    Found back like a part of a template: on the whole value when it
-    cannot be found back exactly.
-    """
-    return _template_in_yaml(node, text).place(start, end)

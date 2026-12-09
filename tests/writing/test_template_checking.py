@@ -1691,3 +1691,75 @@ async def test_a_reference_is_marked_after_an_escape(hass: HomeAssistant) -> Non
     assert await _marked(hass, text, "yaml", _AUTOMATION) == [
         ("unknown_entity", "light.gone")
     ]
+
+
+async def test_marks_items_of_a_long_list_with_commas(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test each item of a long list with commas is placed, the value mapped once."""
+    hass.states.async_set("light.lamp_0", "on")
+    known = ", ".join(["light.lamp_0"] * 500)
+    text = (
+        "- action: light.turn_on\n"
+        "  target:\n"
+        f'    entity_id: "{known}, light.gone_1, light.gone_2"\n'
+    )
+    mapped = template_checking._template_in_yaml  # noqa: SLF001  # pylint: disable=protected-access
+    calls: list[str] = []
+
+    def counted(node: yaml.ScalarNode, text: str) -> Any:
+        calls.append(node.value)
+        return mapped(node, text)
+
+    monkeypatch.setattr(template_checking, "_template_in_yaml", counted)
+
+    assert await _marked(hass, text, "yaml", _AUTOMATION) == [
+        ("unknown_entity", "light.gone_1"),
+        ("unknown_entity", "light.gone_2"),
+    ]
+    assert len(calls) == 1
+
+
+async def test_the_fields_of_a_script_are_values(hass: HomeAssistant) -> None:
+    """Test a field's default or example is not marked, nor an action in there.
+
+    Only the target names the entity as the repair reads it. What a field
+    holds is what somebody might hand the script, never a reference of its own.
+    """
+    text = (
+        "fields:\n"
+        "  lamp:\n"
+        "    example: light.gone\n"
+        "    default:\n"
+        "      entity_id: light.gone\n"
+        "      action: light.turn_onn\n"
+        "    selector:\n"
+        "      entity:\n"
+        "sequence:\n"
+        "  - action: light.turn_on\n"
+        "    target:\n"
+        "      entity_id: light.gone\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _SCRIPT) == [
+        ("unknown_entity", "light.gone")
+    ]
+    [placed] = await _found(hass, text, "yaml", _SCRIPT)
+    assert placed.start == text.rindex("light.gone")
+
+
+async def test_an_alias_used_as_two_kinds_is_marked_as_both(
+    hass: HomeAssistant,
+) -> None:
+    """Test an anchor used as an area and as a label gets both marks."""
+    text = (
+        "- action: light.turn_on\n"
+        "  target:\n"
+        "    area_id: &place cellar\n"
+        "    label_id: *place\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _AUTOMATION) == [
+        ("unknown_area_id", "cellar"),
+        ("unknown_label_id", "cellar"),
+    ]
