@@ -1,0 +1,201 @@
+/**
+ * Takes the indentation and the comments out of Lit's templates.
+ *
+ * The minifier leaves the inside of a template literal alone: it cannot know
+ * what the text means. So every `css`, `html` and `svg` template reached the
+ * bundle the way it is written, every line indented, every comment in. That
+ * is a good part of what every page downloads, for nothing a browser shows.
+ *
+ * What changes is only what makes no difference where it ends up:
+ *
+ * - In `css`: comments go, whitespace shrinks to one space, and none is left
+ *   next to `{`, `}`, `;` or `,`, after a `:`, or at either end of the
+ *   template. A space anywhere else can be a descendant combinator, so it
+ *   stays. The `;` before a `}` goes too.
+ * - In `html` and `svg`: whitespace with a line break in it becomes one
+ *   space. A browser draws the two the same, unless something is shown with
+ *   `white-space: pre` and its kin, and nothing in the bundle is.
+ *
+ * One piece of a template at a time, the text between two `${}`, so what an
+ * expression puts in never meets the text around it. Only tags imported
+ * from `lit`, under their own name.
+ */
+import { parseAst, type Plugin } from "vite";
+
+const TAGS = ["css", "html", "svg"] as const;
+type Tag = (typeof TAGS)[number];
+
+/**
+ * A piece of a template as the parser has it. Its span takes in what is
+ * around it: the backtick or `}` before, the backtick or `${` after.
+ */
+interface Quasi {
+  start: number;
+  end: number;
+  tail: boolean;
+  value: { raw: string };
+}
+
+interface Found {
+  tag: Tag;
+  quasis: Quasi[];
+}
+
+// No whitespace after a backslash is touched: there it is part of an escape.
+const CSS_COMMENT = /\/\*[\s\S]*?\*\//g;
+const WHITESPACE = /(?<!\\)\s+/g;
+const AROUND_PUNCTUATION = /(?<!\\) ?([{};,]) ?/g;
+const AFTER_COLON = /(?<!\\): /g;
+const LAST_SEMICOLON = /(?<!\\);}/g;
+const LINE_BREAK = /(?<!\\)[^\S\n]*\n\s*/g;
+
+/**
+ * One piece of a `css` template, smaller. The first piece starts the
+ * template, the last one ends it.
+ */
+export function minifyCss(text: string, first = true, last = true): string {
+  let minified = text
+    .replace(CSS_COMMENT, "")
+    .replace(WHITESPACE, " ")
+    .replace(AROUND_PUNCTUATION, "$1")
+    .replace(AFTER_COLON, ":")
+    .replace(LAST_SEMICOLON, "}");
+
+  if (first) {
+    minified = minified.trimStart();
+  }
+  if (last) {
+    minified = minified.trimEnd();
+  }
+  return minified;
+}
+
+/** One piece of an `html` or `svg` template, smaller. */
+export function minifyMarkup(text: string): string {
+  return text.replace(LINE_BREAK, " ");
+}
+
+type Body = ReturnType<typeof parseAst>["body"];
+
+/** What of a tagged template is read here. */
+interface TaggedTemplate {
+  type: "TaggedTemplateExpression";
+  tag: { type: string; name?: string };
+  quasi: { quasis: Quasi[] };
+}
+
+const isTag = (name: string): name is Tag =>
+  (TAGS as readonly string[]).includes(name);
+
+/** The tags of `lit` this file imports, under their own name. */
+function litTags(body: Body): Set<Tag> {
+  const tags = new Set<Tag>();
+
+  for (const node of body) {
+    if (node.type !== "ImportDeclaration" || node.source.value !== "lit") {
+      continue;
+    }
+
+    for (const specifier of node.specifiers) {
+      if (
+        specifier.type === "ImportSpecifier" &&
+        specifier.imported.type === "Identifier" &&
+        isTag(specifier.imported.name) &&
+        specifier.local.name === specifier.imported.name
+      ) {
+        tags.add(specifier.imported.name);
+      }
+    }
+  }
+
+  return tags;
+}
+
+/** Every template with one of those tags, nested ones too. */
+function findTemplates(node: unknown, tags: Set<Tag>, found: Found[]): void {
+  if (!node || typeof node !== "object") {
+    return;
+  }
+
+  const { type } = node as { type?: unknown };
+  if (type === "TaggedTemplateExpression") {
+    const { tag, quasi } = node as TaggedTemplate;
+    if (
+      tag.type === "Identifier" &&
+      tag.name &&
+      isTag(tag.name) &&
+      tags.has(tag.name)
+    ) {
+      found.push({ tag: tag.name, quasis: quasi.quasis });
+    }
+  }
+
+  for (const value of Object.values(node)) {
+    findTemplates(value, tags, found);
+  }
+}
+
+/** The source with its Lit templates made smaller, or nothing to change. */
+export function minifyTemplates(
+  code: string,
+  filename: string,
+): string | undefined {
+  if (!/\b(css|html|svg)`/.test(code)) {
+    return undefined;
+  }
+
+  const { body } = parseAst(code, { lang: "ts" }, filename);
+  const tags = litTags(body);
+  if (!tags.size) {
+    return undefined;
+  }
+
+  const found: Found[] = [];
+  findTemplates(body, tags, found);
+
+  const pieces = found
+    .flatMap(({ tag, quasis }) =>
+      quasis.map((quasi, index) => ({
+        start: quasi.start + 1,
+        end: quasi.end - (quasi.tail ? 1 : 2),
+        raw: quasi.value.raw,
+        minify: (text: string) =>
+          tag === "css"
+            ? minifyCss(text, index === 0, quasi.tail)
+            : minifyMarkup(text),
+      })),
+    )
+    .sort((first, second) => second.start - first.start);
+
+  // From the end of the file back, so the offsets still ahead stay right.
+  let result = code;
+  for (const { start, end, raw, minify } of pieces) {
+    // The parser counts in what `slice` counts in, until it does not. Then
+    // the build stops here, not with a template cut in the wrong place.
+    if (code.slice(start, end) !== raw) {
+      throw new Error(`Could not find a template of ${filename} at ${start}.`);
+    }
+    result =
+      result.slice(0, start) +
+      minify(code.slice(start, end)) +
+      result.slice(end);
+  }
+  return result === code ? undefined : result;
+}
+
+export function minifyLitTemplates(): Plugin {
+  return {
+    name: "spook-minify-templates",
+    apply: "build",
+    // Before TypeScript is taken out, so the tags still have their names.
+    enforce: "pre",
+    transform(code, id) {
+      if (!/\.ts$/.test(id) || id.includes("/node_modules/")) {
+        return undefined;
+      }
+
+      const minified = minifyTemplates(code, id);
+      return minified === undefined ? undefined : { code: minified, map: null };
+    },
+  };
+}

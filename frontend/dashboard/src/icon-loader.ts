@@ -16,7 +16,8 @@
  * every page; the paths come from a chunk the first time an icon of it
  * shows, and the list for the picker when the picker opens. A set of a
  * dozen icons is one chunk, a set of thousands is cut by the alphabet, and
- * the loader is the same for both.
+ * the loader is the same for both. For thousands, where each chunk starts
+ * is a few KB itself: that loads with the first icon too.
  */
 
 /** An icon as the frontend draws it: one path, filled. */
@@ -62,8 +63,11 @@ export interface IconSetDefinition {
   viewBox?: string;
   /** Every icon in the set, for the picker. */
   list: () => Promise<IconListItem[]>;
-  /** Sorted by `from`, the first from the empty string. */
-  chunks: IconChunk[];
+  /**
+   * Sorted by `from`, the first from the empty string. Or what loads them,
+   * the first time an icon of the set is asked for.
+   */
+  chunks: IconChunk[] | (() => Promise<IconChunk[]>);
 }
 
 export const defineIconSet = (
@@ -92,6 +96,22 @@ export const chunkFor = (
 export const iconHelpers = (set: IconSetDefinition): CustomIconHelpers => {
   const loading = new Map<IconChunk, Promise<IconPaths>>();
   const warned = new Set<string>();
+  let chunks: Promise<IconChunk[]> | undefined;
+
+  const loadChunks = (): Promise<IconChunk[]> => {
+    if (!chunks) {
+      const loaded =
+        typeof set.chunks === "function"
+          ? set.chunks()
+          : Promise.resolve(set.chunks);
+      chunks = loaded;
+      // Forgotten when it fails, like a chunk below.
+      loaded.catch(() => {
+        chunks = undefined;
+      });
+    }
+    return chunks;
+  };
 
   const load = (chunk: IconChunk): Promise<IconPaths> => {
     let paths = loading.get(chunk);
@@ -107,7 +127,7 @@ export const iconHelpers = (set: IconSetDefinition): CustomIconHelpers => {
 
   return {
     getIcon: async (name) => {
-      const chunk = chunkFor(set.chunks, name);
+      const chunk = chunkFor(await loadChunks(), name);
       const paths = chunk ? await load(chunk) : {};
 
       // Own names only: `constructor` is not an icon.
