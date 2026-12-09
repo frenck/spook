@@ -610,9 +610,11 @@ help_buttons_at_floor_level:
   - notify
   - tts.speak
   spook: []
-  how_to_build: Label all help buttons 'help button' and trigger on any of them
+  how_to_build: 'Label all help buttons ''help button'' and trigger on any of them
     being pressed. Send a critical notification to the family, a text message through
-    a notify action for SMS, and say out loud in the room that help is on the way.
+    a notify action for SMS, and say out loud in the room that the family has been
+    told. The notification has an "I am coming" button: only when somebody presses
+    it, say that help is on the way.'
   custom: []
   keywords:
   - panic button
@@ -1444,12 +1446,12 @@ stove_left_on_warning:
   - motion.is_not_detected condition with for
   - critical notification
   - temperature.crossed_threshold trigger
-  - occupancy.cleared trigger
+  - motion.cleared trigger
   spook: []
   how_to_build: 'Two triggers: a temperature crossed threshold trigger on the stove
-    above 60 degrees, and an occupancy cleared trigger on the kitchen with a "for"
-    of 20 minutes. Both check that the stove is above 60 degrees and the kitchen
-    has been empty for 20 minutes, so it fires whichever comes last: a stove heating
+    above 60 degrees, and a motion cleared trigger on the kitchen with a "for" of
+    20 minutes. Both check that the stove is above 60 degrees and the kitchen has
+    seen no motion for 20 minutes, so it fires whichever comes last: a stove heating
     up in an empty kitchen, or the cook walking away from a hot one. It announces
     "the stove is still on" in the house, and after another ten minutes sends a
     critical notification.'

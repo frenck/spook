@@ -2649,7 +2649,8 @@ fix:
       Label all help buttons 'help button' and trigger on any of them being
       pressed. Send a critical notification to the family, a text message
       through a notify action for SMS, and say out loud in the room that
-      help is on the way.
+      the family has been told. The notification has an "I am coming"
+      button: only when somebody presses it, say that help is on the way.
   pool_equipment_schematic:
     how_to_build: >-
       Picture elements over a drawing of the equipment, with state icons

@@ -154,12 +154,14 @@ aquarium_top_off_level_sensor:
   - switch.turned_off trigger
   spook:
   - switch.turn_on_for
-  how_to_build: 'A state trigger on the float switch reporting low runs the pump
-    with Spook''s turn on for action for the longest it may ever need, like three
-    minutes, so it stops by itself even across a restart of Home Assistant. A state
-    trigger on the float reporting normal turns it off sooner. A switch turned off
-    trigger on the pump, with the float still reporting low, notifies: the time
-    ran out before the level came back.'
+  how_to_build: 'A state trigger on the float switch reporting low first turns the
+    pump off and then runs it with Spook''s turn on for action for the longest it
+    may ever need, like three minutes, so it stops by itself even across a restart
+    of Home Assistant. Off first, because the action leaves a pump alone that was
+    already running, and that one would get no time limit. A state trigger on the
+    float reporting normal turns it off sooner. A switch turned off trigger on the
+    pump, with the float still reporting low, notifies: the time ran out before
+    the level came back.'
   custom: []
   aliases:
   - Aquarium auto top off

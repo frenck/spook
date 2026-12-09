@@ -240,12 +240,15 @@ fountain_while_people_are_deck:
   - sun and time conditions
   - wait_for_trigger
   - occupancy.cleared trigger
+  - occupancy.is_not_detected condition
   spook: []
   how_to_build: An occupancy detected trigger on the deck zone of an mmWave sensor
     for two minutes, with conditions that someone is home, the sun is up and it
     is before 21:00, turns the fountain on. An occupancy cleared trigger on the
-    same zone for 30 minutes turns it off. Two triggers instead of a wait, so a
-    restart of Home Assistant in between does not leave the pump running all night.
+    same zone for 30 minutes turns it off. A restart of Home Assistant loses those
+    30 minutes while they count, so a Home Assistant start trigger and a time trigger
+    at 21:00, each with an occupancy is not detected condition, turn it off too.
+    That way the pump never runs all night.
   custom: []
   keywords:
   - fountain
@@ -690,13 +693,16 @@ irrigation_by_weather:
   - statistics helper
   - numeric_state condition
   spook:
+  - script.run_in
   - switch.turn_on_for
   how_to_build: 'At the watering time, skip zones whose soil is moist or rain is
     forecast, and run the others one after another: each zone''s switch on for its
     time with Spook''s turn on for action, then a delay of that time before the
-    next. A restart of Home Assistant in the middle ends the round, but the zone
-    that was running still switches off by itself. One zone at a time keeps the
-    water pressure up.'
+    next. A zone that is a valve entity gets valve.open_valve, and Spook''s run
+    in action starts a script with valve.close_valve after its time, which survives
+    a restart where a delay does not. A restart of Home Assistant in the middle
+    ends the round, but the zone that was running still closes by itself. One zone
+    at a time keeps the water pressure up.'
   custom: []
   aliases:
   - Evapotranspiration based irrigation

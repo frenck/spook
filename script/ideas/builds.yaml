@@ -40,9 +40,11 @@ adaptive_lighting_scene_buttons:
 air_conditioner_off_reason:
   how_to_build: >-
     A door opened trigger held for a minute, with the AC on, records it with Spook's
-    snapshot action, turns it off and calls a script that announces a random phrase
-    from a list. A door closed trigger puts it back with Spook's restore action, so it
-    only comes back on when it was running.
+    snapshot action, turns on a toggle helper "the door stopped the AC", turns the AC off
+    and calls a script that announces a random phrase from a list. A door closed trigger,
+    with that helper on, puts the AC back with Spook's restore action and turns the helper
+    off. The snapshot stays after a restore, so without the helper the next
+    cycle would turn on an AC somebody switched off themselves.
   building_blocks:
     - scene.snapshot
     - scene.restore
@@ -146,12 +148,13 @@ appliance_done:
     numeric state trigger with for: power.crossed_threshold trigger with for
 aquarium_dosing_pump_safety:
   how_to_build: >-
-    A script converts millilitres to seconds from the pump's flow rate and switches
-    the pump on for exactly that long with Spook's turn on for action, which switches
-    it off by itself, a restart of Home Assistant in between included. A switch turned
-    on trigger with a "for" of the longest dose turns it off and notifies, for a run
-    started some other way. Both are software: they stop a bug, not a relay stuck
-    closed.
+    A script converts millilitres to seconds from the pump's flow rate and switches the
+    pump on for exactly that long with Spook's turn on for action, which switches it off
+    by itself, a restart of Home Assistant in between included. A switch turned on trigger
+    with a "for" of the longest dose turns it off and notifies, for a run started some
+    other way. That "for" is lost in a restart, so a Home Assistant start trigger, with
+    the pump on, turns it off and notifies as well: a dose cut short is the safe mistake.
+    All of it is software: it stops a bug, not a relay stuck closed.
   building_blocks:
     - switch.turn_on_for
 aquarium_lights:
@@ -166,12 +169,13 @@ aquarium_lights:
     numeric_state trigger: temperature.crossed_threshold trigger
 aquarium_top_off_level_sensor:
   how_to_build: >-
-    A state trigger on the float switch reporting low runs the pump with Spook's turn
-    on for action for the longest it may ever need, like three minutes, so it stops by
-    itself even across a restart of Home Assistant. A state trigger on the float
-    reporting normal turns it off sooner. A switch turned off trigger on the pump,
-    with the float still reporting low, notifies: the time ran out before the level
-    came back.
+    A state trigger on the float switch reporting low first turns the pump off and then
+    runs it with Spook's turn on for action for the longest it may ever need, like three
+    minutes, so it stops by itself even across a restart of Home Assistant. Off first,
+    because the action leaves a pump alone that was already running, and that one would
+    get no time limit. A state trigger on the float reporting normal turns it off sooner.
+    A switch turned off trigger on the pump, with the float still reporting low, notifies:
+    the time ran out before the level came back.
   building_blocks:
     - switch.turn_on_for
 aquarium_water_temperature_alarm:
@@ -1245,11 +1249,12 @@ fountain_or_pond_pump_by_weather:
     A numeric_state trigger: A temperature crossed threshold trigger
 fountain_while_people_are_deck:
   how_to_build: >-
-    An occupancy detected trigger on the deck zone of an mmWave sensor for two
-    minutes, with conditions that someone is home, the sun is up and it is before
-    21:00, turns the fountain on. An occupancy cleared trigger on the same zone for 30
-    minutes turns it off. Two triggers instead of a wait, so a restart of Home
-    Assistant in between does not leave the pump running all night.
+    An occupancy detected trigger on the deck zone of an mmWave sensor for two minutes,
+    with conditions that someone is home, the sun is up and it is before 21:00, turns the
+    fountain on. An occupancy cleared trigger on the same zone for 30 minutes turns it
+    off. A restart of Home Assistant loses those 30 minutes while they count, so a Home
+    Assistant start trigger and a time trigger at 21:00, each with an occupancy is not
+    detected condition, turn it off too. That way the pump never runs all night.
 freezer_and_pantry_inventory:
   how_to_build: >-
     A to-do list per freezer or pantry, with the date in each item's due date. Adding
@@ -1733,13 +1738,16 @@ intruder_turns_light_off_comes:
       conditions
 irrigation_by_weather:
   how_to_build: >-
-    At the watering time, skip zones whose soil is moist or rain is forecast, and run
-    the others one after another: each zone's switch on for its time with Spook's turn
-    on for action, then a delay of that time before the next. A restart of Home
-    Assistant in the middle ends the round, but the zone that was running still
-    switches off by itself. One zone at a time keeps the water pressure up.
+    At the watering time, skip zones whose soil is moist or rain is forecast, and run the
+    others one after another: each zone's switch on for its time with Spook's turn on for
+    action, then a delay of that time before the next. A zone that is a valve entity gets
+    valve.open_valve, and Spook's run in action starts a script with valve.close_valve
+    after its time, which survives a restart where a delay does not. A restart of Home
+    Assistant in the middle ends the round, but the zone that was running still closes by
+    itself. One zone at a time keeps the water pressure up.
   building_blocks:
     - switch.turn_on_for
+    - script.run_in
 irrigation_freeze_protection:
   how_to_build: >-
     The watering automation gets a temperature condition that the outdoor temperature
@@ -2149,9 +2157,11 @@ medication_stock_prescription:
 meeting_starts_mute_voice:
   how_to_build: >-
     Calendar event start trigger and a state trigger on the PC's webcam-in-use sensor.
-    Record the satellite's mute switch and the humidifier with Spook's snapshot
-    action, then turn on the mute switch and set the humidifier number to 1. On event
-    end, Spook's restore action puts both back the way they were.
+    With a condition that the satellite's mute switch is still off, record that switch and
+    the humidifier with Spook's snapshot action, then turn on the mute switch and set the
+    humidifier number to 1. The condition keeps the second trigger of the same meeting
+    from recording the muted state over the first. On event end, Spook's restore action
+    puts both back the way they were.
   building_blocks:
     - scene.snapshot
     - scene.restore
@@ -3189,13 +3199,12 @@ stopwatch_for_chores:
     the elapsed time into an input number or a trigger based template sensor.
 stove_left_on_warning:
   how_to_build: >-
-    Two triggers: a temperature crossed threshold trigger on the stove above 60
-    degrees, and an occupancy cleared trigger on the kitchen with a "for" of 20
-    minutes. Both check that the stove is above 60 degrees and the kitchen has been
-    empty for 20 minutes, so it fires whichever comes last: a stove heating up in an
-    empty kitchen, or the cook walking away from a hot one. It announces "the stove is
-    still on" in the house, and after another ten minutes sends a critical
-    notification.
+    Two triggers: a temperature crossed threshold trigger on the stove above 60 degrees,
+    and a motion cleared trigger on the kitchen with a "for" of 20 minutes. Both check
+    that the stove is above 60 degrees and the kitchen has seen no motion for 20 minutes,
+    so it fires whichever comes last: a stove heating up in an empty kitchen, or the cook
+    walking away from a hot one. It announces "the stove is still on" in the house, and
+    after another ten minutes sends a critical notification.
   instead_of:
     state condition with for: motion.is_not_detected condition with for
 stream_radio_to_a_chosen_speaker:
@@ -3451,10 +3460,11 @@ update_available:
     - update.became_available trigger
 utility_peak_event_pre_heat_then:
   how_to_build: >-
-    Trigger an hour before the peak event: raise setpoints by 1 degree. At the start,
-    record the thermostats and the water heater with Spook's snapshot action, lower
-    the setpoints and turn off the water heater. At the end, Spook's restore action
-    puts back what each was, so a water heater that was off stays off.
+    Trigger an hour before the peak event: record the thermostats with Spook's snapshot
+    action, then raise their setpoints by 1 degree. Recorded first, or the restore would
+    put back the raised setpoint. At the start, record the water heater in a snapshot of
+    its own, lower the setpoints and turn off the water heater. At the end, Spook's
+    restore action puts back both, so a water heater that was off stays off.
   building_blocks:
     - scene.snapshot
     - scene.restore

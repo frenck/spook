@@ -2115,11 +2115,12 @@ utility_peak_event_pre_heat_then:
   - climate.increase_temperature
   - scene.restore
   - scene.snapshot
-  how_to_build: 'Trigger an hour before the peak event: raise setpoints by 1 degree.
-    At the start, record the thermostats and the water heater with Spook''s snapshot
-    action, lower the setpoints and turn off the water heater. At the end, Spook''s
-    restore action puts back what each was, so a water heater that was off stays
-    off.'
+  how_to_build: 'Trigger an hour before the peak event: record the thermostats with
+    Spook''s snapshot action, then raise their setpoints by 1 degree. Recorded first,
+    or the restore would put back the raised setpoint. At the start, record the
+    water heater in a snapshot of its own, lower the setpoints and turn off the
+    water heater. At the end, Spook''s restore action puts back both, so a water
+    heater that was off stays off.'
   custom: []
   aliases:
   - Pre-heat before a utility peak event

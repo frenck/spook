@@ -24,9 +24,12 @@ air_conditioner_off_reason:
   - scene.restore
   - scene.snapshot
   how_to_build: A door opened trigger held for a minute, with the AC on, records
-    it with Spook's snapshot action, turns it off and calls a script that announces
-    a random phrase from a list. A door closed trigger puts it back with Spook's
-    restore action, so it only comes back on when it was running.
+    it with Spook's snapshot action, turns on a toggle helper "the door stopped
+    the AC", turns the AC off and calls a script that announces a random phrase
+    from a list. A door closed trigger, with that helper on, puts the AC back with
+    Spook's restore action and turns the helper off. The snapshot stays after a
+    restore, so without the helper the next cycle would turn on an AC somebody switched
+    off themselves.
   custom: []
   keywords:
   - air conditioning

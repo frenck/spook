@@ -706,8 +706,10 @@ meeting_starts_mute_voice:
   - scene.restore
   - scene.snapshot
   how_to_build: Calendar event start trigger and a state trigger on the PC's webcam-in-use
-    sensor. Record the satellite's mute switch and the humidifier with Spook's snapshot
-    action, then turn on the mute switch and set the humidifier number to 1. On
+    sensor. With a condition that the satellite's mute switch is still off, record
+    that switch and the humidifier with Spook's snapshot action, then turn on the
+    mute switch and set the humidifier number to 1. The condition keeps the second
+    trigger of the same meeting from recording the muted state over the first. On
     event end, Spook's restore action puts both back the way they were.
   custom: []
   keywords:

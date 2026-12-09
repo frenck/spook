@@ -25,8 +25,10 @@ aquarium_dosing_pump_safety:
     rate and switches the pump on for exactly that long with Spook''s turn on for
     action, which switches it off by itself, a restart of Home Assistant in between
     included. A switch turned on trigger with a "for" of the longest dose turns
-    it off and notifies, for a run started some other way. Both are software: they
-    stop a bug, not a relay stuck closed.'
+    it off and notifies, for a run started some other way. That "for" is lost in
+    a restart, so a Home Assistant start trigger, with the pump on, turns it off
+    and notifies as well: a dose cut short is the safe mistake. All of it is software:
+    it stops a bug, not a relay stuck closed.'
   custom: []
   aliases:
   - Aquarium dosing pump with a safety limit
