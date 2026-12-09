@@ -964,10 +964,10 @@ async def async_check_text(
                 templates = _rendered_in_yaml(found, config)
                 templates += _roles_in_yaml(templates, found.roles_config, text)
                 never_rendered = _compared_as_text(config, text)
-        if context.kind in _REFERENCE_PAGES:
-            written_out = await _async_references(
-                hass, context.kind, found, config, text
-            )
+            if context.kind in _REFERENCE_PAGES:
+                written_out = await _async_references(
+                    hass, context.kind, found, config, text
+                )
     else:
         templates = templates_in_jinja(text, context)
 
@@ -1810,11 +1810,11 @@ def _compared_references(config: Any) -> list[tuple[str, yaml.ScalarNode]]:
     brightness trigger, the input helper a state condition compares with,
     and the scene a `scene` step turns on. Taken from the YAML as a
     configuration, by the repairs' own readers of each, or Home Assistant's
-    own idea of a step. Not in what is switched off, and not in data, like
-    the repairs read them.
+    own idea of a step. Not in what is switched off, the part in the editor
+    itself included, and not in data, like the repairs read them.
     """
     found: list[tuple[str, yaml.ScalarNode]] = []
-    _collect_compared(without_disabled_steps(config), found)
+    _collect_compared(config, found)
     return found
 
 
@@ -1824,7 +1824,9 @@ def _collect_compared(config: Any, found: list[tuple[str, yaml.ScalarNode]]) -> 
         for item in config:
             _collect_compared(item, found)
         return
-    if not isinstance(config, dict):
+    # Switched off, a step, trigger or condition never runs: nothing in it
+    # is judged, the same rule `without_disabled_steps` leaves one out by.
+    if not isinstance(config, dict) or is_switched_off(config):
         return
 
     named = [*numeric_threshold_values(config), *state_condition_values(config)]
