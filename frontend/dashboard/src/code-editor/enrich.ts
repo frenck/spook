@@ -2,8 +2,9 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * For now one thing: `states.light.kitchen.state` flagged, with a button
- * that rewrites it to `states('light.kitchen')`. See `states-hints.ts`.
+ * `states.light.kitchen.state` flagged, with a button that rewrites it to
+ * `states('light.kitchen')`: see `states-hints.ts`. And a Format button on
+ * the toolbar of an editor that holds a template: see `format-button.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -17,6 +18,7 @@
  */
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { codeEditorOn, subscribeSpookUserData } from "@spook/shared/user-data";
+import { keepFormatButton } from "./format-button";
 import { findStatesHints, knownDomains } from "./states-hints";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
@@ -78,6 +80,25 @@ export function enrich(editor: CodeEditorElement): void {
     // Something of Home Assistant's was not what Spook expected: the
     // editor stays Home Assistant's own.
   }
+
+  // After the update, not inside it: the toolbar is a property of the
+  // editor, and setting one starts the next update.
+  if (enrichedViews.has(editor.codemirror)) {
+    queueMicrotask(() => keepButtons(editor));
+  }
+}
+
+/** Keeps the Format button as the editor and the switch of the user say. */
+function keepButtons(editor: CodeEditorElement): void {
+  const hass = getHass();
+  if (!hass || switchedOn === undefined) {
+    return;
+  }
+  keepFormatButton(editor, switchedOn, hass, () => loadStrings(hass)).catch(
+    () => {
+      // No icon, or no strings: no button then.
+    },
+  );
 }
 
 function enrichEditor(editor: CodeEditorElement): void {
@@ -197,6 +218,9 @@ function installLinter(
     if (!view.dom?.isConnected) {
       return;
     }
+
+    // The switch can have flipped: the button follows it.
+    keepButtons(editor);
 
     const hass = getHass();
     const yaml = editor.mode === "yaml";

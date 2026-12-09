@@ -656,6 +656,7 @@
   "coax-plug": "coax, f connector, coax plug, cable tv, antenna",
   "coax-wall-plate": "coax, wall outlet, antenna socket, tv socket, cable tv",
   "code-braces-alert": "template, error, jinja, alert",
+  "code-braces-format": "template, format, jinja, indent, tidy",
   "coffee-americano": "coffee, drink, americano, long black, coffee with water",
   "coffee-bean": "coffee bean, coffee beans, beans, bean hopper, refill, coffee machine, espresso, koffiebonen, kaffeebohnen",
   "coffee-bean-alert": "coffee beans, beans empty, refill beans, bean container, bonen bijvullen, bohnen nachfüllen",
