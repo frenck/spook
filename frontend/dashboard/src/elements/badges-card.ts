@@ -97,6 +97,11 @@ const conditionsOf = (config: BadgeConfig): unknown[] => {
 // badges changed. Not through JSON: it writes `.inf` and `-.inf` from YAML
 // both as `null`, and anything written in their place can be mistaken for
 // what a badge holds.
+const isPlainObject = (value: object): boolean => {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
+
 const sameConfig = (one: unknown, other: unknown): boolean => {
   if (Object.is(one, other)) {
     return true;
@@ -117,6 +122,21 @@ const sameConfig = (one: unknown, other: unknown): boolean => {
     Array.isArray(one) ||
     Array.isArray(other)
   ) {
+    return false;
+  }
+
+  // YAML makes a date or a timestamp a `Date`, which has no keys to compare.
+  if (one instanceof Date || other instanceof Date) {
+    return (
+      one instanceof Date &&
+      other instanceof Date &&
+      Object.is(one.getTime(), other.getTime())
+    );
+  }
+
+  // Anything else that is no plain mapping is not compared by its keys:
+  // taken as changed, which only makes the badges again.
+  if (!isPlainObject(one) || !isPlainObject(other)) {
     return false;
   }
 

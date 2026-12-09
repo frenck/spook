@@ -396,6 +396,26 @@ describe("its badges", () => {
     expect(made).toHaveLength(2);
   });
 
+  it("makes the badges again when a date in them changes", async () => {
+    const element = await show({
+      badges: [{ type: "custom:x-badge", at: new Date("2026-12-09") }],
+    });
+
+    element.setConfig({
+      type: TAG,
+      badges: [{ type: "custom:x-badge", at: new Date("2026-12-10") }],
+    });
+    await settle(element);
+    expect(made).toHaveLength(2);
+
+    element.setConfig({
+      type: TAG,
+      badges: [{ type: "custom:x-badge", at: new Date("2026-12-10") }],
+    });
+    await settle(element);
+    expect(made).toHaveLength(2);
+  });
+
   it("keeps its badges when the same config comes again with keys in another order", async () => {
     const element = await show({
       badges: [{ type: "entity", entity: "light.ceiling" }],
