@@ -6,7 +6,7 @@ When not to write one, how to read a state safely, what unavailable does to a nu
 
 Documentation: https://www.home-assistant.io/docs/templating/introduction/ and https://www.home-assistant.io/docs/templating/states/ and https://www.home-assistant.io/docs/templating/errors/
 
-Spook's tools for this: `spook__get_states`, `spook__helper_candidates`, `spook__suggest_helper`, `spook__check_draft`.
+Spook's tools for this: `spook__format_template`, `spook__get_states`, `spook__helper_candidates`, `spook__suggest_helper`, `spook__check_draft`.
 
 See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Template entities](guide-template_entities.md).
 
@@ -66,7 +66,15 @@ See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Templ
 
   Documentation: https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values
 
-- **Write:** Quote a template that fits on one line with double quotes, and use single quotes inside it. Put a longer one in a > or | block, without quotes around it.
+- **Write:** Format every template you write or change with spook__format_template, and show and save what it gives back. Give it the templates of the work in as few calls as you can, at most 50 a call. One that comes back with an error does not parse: fix it first. Leave a template the person wrote as it is, unless they ask.
+
+  **Not:** Templates spaced by hand, each a little differently: {{states('sensor.x')|float(0)>20}}, or a long filter chain on one line.
+
+  **Why:** A template is read far more often than it is written, and one style reads the same everywhere: spaces around operators and filters, single quotes inside, a long one wrapped one condition or one filter per line. The formatter never changes what a template renders: it checks every result against Home Assistant's own parser, and leaves a template it is not sure of as it was.
+
+  Documentation: https://www.home-assistant.io/docs/templating/yaml/#multi-line-templates
+
+- **Write:** Quote a template that fits on one line with double quotes, and use single quotes inside it. Put a longer one in a | block, without quotes around it: a > block joins its lines with spaces, and changes what text between tags renders.
 
   **Not:** An unquoted {{ at the start of a value, and a backslash inside a template in double quotes.
 

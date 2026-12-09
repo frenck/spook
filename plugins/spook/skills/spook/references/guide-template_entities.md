@@ -6,7 +6,7 @@ For advising a person on a template sensor or binary sensor: the format of today
 
 Documentation: https://www.home-assistant.io/integrations/template/
 
-Spook's tools for this: `spook__suggest_helper`, `spook__create_helper`, `spook__helper_candidates`.
+Spook's tools for this: `spook__suggest_helper`, `spook__format_template`, `spook__create_helper`, `spook__helper_candidates`.
 
 See also: [Templates](guide-templates.md), [Helpers](guide-helpers.md).
 

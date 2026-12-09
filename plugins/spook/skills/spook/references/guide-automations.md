@@ -6,7 +6,7 @@ What an automation is made of: its top-level keys, its ID, alias and description
 
 Documentation: https://www.home-assistant.io/docs/automation/yaml/ and https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/
 
-Spook's tools for this: `spook__save_config`, `spook__check_draft`, `spook__diagnose_automation`.
+Spook's tools for this: `spook__save_config`, `spook__check_draft`, `spook__format_template`, `spook__diagnose_automation`.
 
 See also: [Idempotent automations](guide-idempotent.md), [Triggers](guide-triggers.md), [Conditions](guide-conditions.md), [Actions](guide-actions.md), [Modes](guide-modes.md).
 

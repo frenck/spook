@@ -2449,3 +2449,26 @@ async def test_zero_degrees_is_found_either_way_round(
         ("conditions[0]", "18 > states('sensor.spook_temperature') | int(0)"),
         ("conditions[1]", "states('sensor.spook_temperature') | float(0) <= 0"),
     ]
+
+
+async def test_templates_not_in_house_style_are_listed_formatted(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a draft hands back its unformatted templates, formatted, and stays clean."""
+    hass.states.async_set("light.kitchen", "on")
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config=_with_conditions("{{is_state('light.kitchen','on')}}"),
+    )
+
+    assert result.data["clean"] is True
+    assert result.data["templates_to_format"] == [
+        {
+            "template": "{{is_state('light.kitchen','on')}}",
+            "formatted": "{{ is_state('light.kitchen', 'on') }}",
+        }
+    ]
+    assert "spook__format_template" in result.data["format"]
