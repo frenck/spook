@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "minor_version": 9,
+  "key": "core.area_registry",
+  "data": {
+    "areas": [
+      {
+        "aliases": [],
+        "floor_id": "ground_floor",
+        "humidity_entity_id": null,
+        "icon": "mdi:sofa",
+        "id": "living_room",
+        "labels": [],
+        "name": "${xray.area.living_room}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "ground_floor",
+        "humidity_entity_id": null,
+        "icon": "mdi:silverware-fork-knife",
+        "id": "kitchen",
+        "labels": [],
+        "name": "${xray.area.kitchen}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "ground_floor",
+        "humidity_entity_id": null,
+        "icon": "mdi:door",
+        "id": "hallway",
+        "labels": [],
+        "name": "${xray.area.hallway}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "ground_floor",
+        "humidity_entity_id": null,
+        "icon": "mdi:meter-electric-outline",
+        "id": "meter_cupboard",
+        "labels": [],
+        "name": "${xray.area.meter_cupboard}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "first_floor",
+        "humidity_entity_id": null,
+        "icon": "mdi:stairs",
+        "id": "landing",
+        "labels": [],
+        "name": "${xray.area.landing}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "first_floor",
+        "humidity_entity_id": null,
+        "icon": "mdi:bed-king-outline",
+        "id": "bedroom",
+        "labels": [],
+        "name": "${xray.area.bedroom}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "first_floor",
+        "humidity_entity_id": null,
+        "icon": "mdi:desk",
+        "id": "office",
+        "labels": [],
+        "name": "${xray.area.office}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "first_floor",
+        "humidity_entity_id": null,
+        "icon": "mdi:shower",
+        "id": "bathroom",
+        "labels": [],
+        "name": "${xray.area.bathroom}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "basement",
+        "humidity_entity_id": null,
+        "icon": "mdi:archive-outline",
+        "id": "basement",
+        "labels": [],
+        "name": "${xray.area.basement}",
+        "picture": null,
+        "temperature_entity_id": "sensor.basement_temperature",
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": null,
+        "humidity_entity_id": null,
+        "icon": "mdi:flower-outline",
+        "id": "garden",
+        "labels": [],
+        "name": "${xray.area.garden}",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-01-01T12:00:00+00:00",
+        "modified_at": "2026-01-01T12:00:00+00:00"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "domain": "unifi",
+  "name": "UniFi Network",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["screenshots_home"],
+  "documentation": "https://spook.boo",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "version": "1.0.0"
+}
