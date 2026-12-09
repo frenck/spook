@@ -677,6 +677,21 @@ describe("visibility conditions", () => {
     expect(showing(element)).toHaveLength(2);
   });
 
+  it("shows a badge whose conditions cannot be read, and the rest of the row", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    window.loadCardHelpers = vi.fn(async () => ({
+      ...helpers(),
+      subscribeVisibility: () => {
+        throw new Error("no timer for you");
+      },
+    }));
+
+    const element = await show(conditional);
+
+    expect(showing(element)).toHaveLength(2);
+    error.mockRestore();
+  });
+
   it("shows the badge on a Home Assistant that cannot read them for a card", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     window.loadCardHelpers = vi.fn(async () => helpers(false));

@@ -329,7 +329,13 @@ class SpookBadgesCard extends LitElement {
       for (const slot of this._slots ?? []) {
         this._feed(slot);
         if (this.hass) {
-          slot.subscription?.update(this.hass);
+          try {
+            slot.subscription?.update(this.hass);
+          } catch (error) {
+            console.error("Spook could not read a badge's visibility", error);
+            this._unsubscribe(slot);
+            this._showRegardless(slot);
+          }
         }
       }
     }
@@ -592,24 +598,35 @@ class SpookBadgesCard extends LitElement {
           "Spook's badges card cannot read visibility conditions on this Home Assistant, so it shows those badges",
         );
       }
-      if (slot.conditions !== "visible") {
-        slot.conditions = "visible";
-        this.requestUpdate();
-      }
+      this._showRegardless(slot);
       return;
     }
 
-    slot.subscription = subscribeVisibility(
-      this.hass,
-      conditionsOf(slot.config),
-      (result) => {
-        slot.conditions = result;
-        this.requestUpdate();
-      },
-      typeof slot.config.entity === "string"
-        ? { entity_id: slot.config.entity }
-        : {},
-    );
+    try {
+      slot.subscription = subscribeVisibility(
+        this.hass,
+        conditionsOf(slot.config),
+        (result) => {
+          slot.conditions = result;
+          this.requestUpdate();
+        },
+        typeof slot.config.entity === "string"
+          ? { entity_id: slot.config.entity }
+          : {},
+      );
+    } catch (error) {
+      // One badge whose conditions cannot be read takes no other with it.
+      console.error("Spook could not read a badge's visibility", error);
+      this._showRegardless(slot);
+    }
+  }
+
+  /** Shows a badge whatever its visibility conditions say. */
+  private _showRegardless(slot: Slot): void {
+    if (slot.conditions !== "visible") {
+      slot.conditions = "visible";
+      this.requestUpdate();
+    }
   }
 
   private _unsubscribe(slot: Slot): void {
