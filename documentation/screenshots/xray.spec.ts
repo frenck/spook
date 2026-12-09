@@ -10,21 +10,34 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, type FrameLocator, type Page } from "@playwright/test";
+import { test as base, type FrameLocator, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { readXrayState } from "./xray-home";
+import { readXrayState, type XrayState } from "./xray-home";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const output = join(here, "..", "public", "images", "screenshots");
 
+type Locator = ReturnType<FrameLocator["locator"]>;
+
 interface Shot {
   name: string;
   // X-ray's address, with the lens and what else it looks at.
-  path: string;
+  path: string | ((state: XrayState) => string);
   // What to wait for in the panel, once it drew the home.
-  ready: (panel: FrameLocator) => ReturnType<FrameLocator["locator"]>;
+  ready: (panel: FrameLocator) => Locator;
   viewport: { width: number; height: number };
+  // What the shot starts at, when that is further down the page.
+  top?: (panel: FrameLocator) => Locator;
 }
+
+// The clock of the browser is the home's: the setup picks a time zone in
+// which the shots are taken a little after one in the afternoon. Read once
+// the setup ran, so per test, not in the config.
+const test = base.extend({
+  timezoneId: async ({}, use) => {
+    await use(readXrayState().timeZone);
+  },
+});
 
 // The prose column of the website is about 610 pixels wide on a desktop.
 // From 1024 pixels on, X-ray keeps the picture and the column next to it side
@@ -32,6 +45,11 @@ interface Shot {
 // its three floors fit: the text lands at a bit over half its size, still
 // readable next to the text of the page.
 const WINDOW = { width: 1100, height: 1150 };
+
+// The page of a device, from what is on it down to its block of power: the
+// end of the page. Lower, and the shot starts halfway the picture above
+// them; higher, and the button under What I know is cut in half.
+const DEVICE_WINDOW = { width: 1100, height: 830 };
 
 const shots: Shot[] = [
   {
@@ -55,7 +73,121 @@ const shots: Shot[] = [
     ready: (panel) => panel.locator("[data-xray-energy-frame]"),
     viewport: WINDOW,
   },
+  {
+    // Energy, on Today: what each room used since midnight.
+    name: "panel-xray-energy-today",
+    path: "/xray?lens=energy&energy=today",
+    ready: (panel) => panel.locator("[data-xray-energy-frame]"),
+    viewport: WINDOW,
+  },
+  {
+    // Energy, on Always on: what never goes off.
+    name: "panel-xray-energy-always-on",
+    path: "/xray?lens=energy&energy=always_on",
+    ready: (panel) => panel.locator("[data-xray-always-on-frame]"),
+    viewport: WINDOW,
+  },
+  {
+    // One room on Always on: the Meter cupboard, where a part is missing.
+    // One room needs less height than the whole home.
+    name: "panel-xray-energy-always-on-room",
+    path: "/xray/area/meter_cupboard?lens=energy&energy=always_on",
+    ready: (panel) => panel.locator("[data-xray-always-on-device]"),
+    viewport: { width: 1100, height: 850 },
+  },
+  {
+    // The page of a device that measures, from what is on it down to its
+    // block of power: a wash going on.
+    name: "panel-xray-device-power",
+    path: (state) => `/xray/device/${state.devices.washingMachine}`,
+    ready: (panel) => panel.locator("[data-xray-power-bars]"),
+    viewport: DEVICE_WINDOW,
+    top: (panel) => panel.locator("[data-xray-focus-entities]"),
+  },
+  {
+    // The same block of a device that is always on.
+    name: "panel-xray-device-always-on",
+    path: (state) => `/xray/device/${state.devices.homelab}`,
+    ready: (panel) => panel.locator("[data-xray-focus-always-on-week]"),
+    viewport: DEVICE_WINDOW,
+    top: (panel) => panel.locator("[data-xray-focus-entities]"),
+  },
 ];
+
+/**
+ * Scroll the panel so a block starts at the top of the shot, below X-ray's
+ * bar, with the gap the page has between its blocks.
+ */
+async function startAt(block: Locator): Promise<void> {
+  await block.first().evaluate((element) => {
+    let scroller = element.parentElement;
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight) {
+      scroller = scroller.parentElement;
+    }
+    if (!scroller) {
+      throw new Error("Nothing scrolls around the block");
+    }
+    const gap = 16;
+    const offset = () =>
+      element.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top;
+    scroller.scrollTop += offset() - gap;
+
+    // The page ends before the block reaches the top: the shot would start
+    // halfway whatever is above it. The window is too high for this page.
+    if (Math.abs(offset() - gap) > 2) {
+      throw new Error(`The block stops ${Math.round(offset())} pixels down`);
+    }
+  });
+  await block.page().waitForTimeout(500);
+}
+
+/**
+ * Wait for Home Assistant's frontend in the language and the look of the
+ * project. Now and then it draws the page without ever getting its themes,
+ * and X-ray, not knowing its look, comes out dark in a light shot. One
+ * reload fixes that; a shot that still has no themes fails, rather than
+ * being saved in the wrong look.
+ */
+async function waitForHomeAssistant(
+  page: Page,
+  language: string,
+  dark: boolean,
+): Promise<void> {
+  const ready = () =>
+    page
+      .waitForFunction(
+        ({ language, dark }) => {
+          const hass = (document.querySelector("home-assistant") as any)?.hass;
+          return (
+            hass?.connected &&
+            hass.localize &&
+            hass.language === language &&
+            hass.themes?.darkMode === dark
+          );
+        },
+        { language, dark },
+        { timeout: 15_000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+
+  if (await ready()) {
+    return;
+  }
+  await page.reload();
+  if (!(await ready())) {
+    const seen = await page.evaluate(() => {
+      const hass = (document.querySelector("home-assistant") as any)?.hass;
+      return { language: hass?.language, dark: hass?.themes?.darkMode };
+    });
+    throw new Error(
+      `Home Assistant is not ready as asked: ${JSON.stringify(seen)}`,
+    );
+  }
+}
 
 /** X-ray's panel: it runs in an iframe of its own. */
 function xray(page: Page): FrameLocator {
@@ -88,11 +220,10 @@ for (const shot of shots) {
     const { language, theme } = testInfo.project.metadata;
 
     await page.setViewportSize(shot.viewport);
-    await page.goto(shot.path);
-    await page.waitForFunction((expected) => {
-      const hass = (document.querySelector("home-assistant") as any)?.hass;
-      return hass?.connected && hass.language === expected && hass.localize;
-    }, language);
+    const path =
+      typeof shot.path === "string" ? shot.path : shot.path(readXrayState());
+    await page.goto(path);
+    await waitForHomeAssistant(page, language, theme === "dark");
     await shot.ready(xray(page)).first().waitFor();
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => document.fonts.ready);
@@ -101,6 +232,9 @@ for (const shot of shots) {
     // the picture to settle: X-ray lays the house out once it measured it.
     await page.mouse.move(0, 0);
     await page.waitForTimeout(2_000);
+    if (shot.top) {
+      await startAt(shot.top(xray(page)));
+    }
 
     const clip = await page.locator("ha-panel-custom iframe").boundingBox();
     if (!clip) {

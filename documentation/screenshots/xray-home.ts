@@ -11,6 +11,12 @@
  * hold their networks the way Spook's own readers read them. Everything
  * from there on is Spook's own code: the pictures show what X-ray makes of
  * this home, the way it would of any.
+ *
+ * Today and Always on read the recorder's statistics of the last week. Those
+ * are imported, from xray-history.ts, and only for the hours before the one
+ * the home started in: the recorder never compiles those. The run is over
+ * before the next full hour, when it would compile one next to them, see
+ * waitForAFreshHour().
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,6 +33,13 @@ import {
   waitForRepairs,
   type Tokens,
 } from "./home-assistant";
+import {
+  METERS,
+  SHOT_HOUR,
+  SOURCES,
+  type Hour,
+  type Meter,
+} from "./xray-history";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -92,8 +105,72 @@ const AUTOMATION_ROOMS = {
   "automation.coffee_in_the_morning": "kitchen",
 };
 
+// The devices the shots open on their own page, by name.
+const DEVICE_SHOTS = {
+  washingMachine: "Washing machine plug",
+  homelab: "Homelab plug",
+};
+
+export interface XrayState {
+  tokens: Tokens;
+  // The time zone of the home, for the browser to read the clock in.
+  timeZone: string;
+  // Device IDs, by the keys of DEVICE_SHOTS.
+  devices: Record<keyof typeof DEVICE_SHOTS, string>;
+}
+
+const HOUR = 3_600_000;
+
+// How long a run takes at most, setup and shots. A run must be over before
+// the next full hour: see waitForAFreshHour().
+const RUN_TAKES = 15 * 60_000;
+
+/**
+ * Wait for a fresh hour when this one ends before a run would. At the next
+ * full hour the recorder compiles the hour that just ended, right next to
+ * the imported ones: it runs into the import and drops that hour for every
+ * statistic, and the hours after it start their sum at 0.
+ */
+async function waitForAFreshHour(): Promise<void> {
+  const nextHour = Math.ceil(Date.now() / HOUR) * HOUR;
+  if (nextHour - Date.now() > RUN_TAKES) {
+    return;
+  }
+
+  const until = new Date(nextHour + 30_000);
+  const minutes = Math.ceil((until.getTime() - Date.now()) / 60_000);
+  console.log(
+    `👻 X-ray: the recorder compiles the hour at ${until.toISOString().slice(11, 16)} UTC, ` +
+      `right next to the statistics this run imports. Waiting until then, ${minutes} minutes, ` +
+      "so the pictures are not taken while it does.",
+  );
+  await new Promise((resolve) =>
+    setTimeout(resolve, until.getTime() - Date.now()),
+  );
+}
+
+/**
+ * The time zone in which it is a little after one in the afternoon now, as
+ * a whole number of hours from UTC. In the Etc zones the sign is turned
+ * around: Etc/GMT-2 is two hours ahead of UTC.
+ */
+function zoneOfTheShots(): { timeZone: string; offset: number } {
+  let offset = SHOT_HOUR - new Date().getUTCHours();
+  if (offset > 14) offset -= 24;
+  if (offset < -12) offset += 24;
+  if (offset === 0) return { timeZone: "UTC", offset };
+  return {
+    timeZone: `Etc/GMT${offset > 0 ? "-" : "+"}${Math.abs(offset)}`,
+    offset,
+  };
+}
+
 export async function setUpXray(language: string): Promise<void> {
   checkEmojiFont();
+  await waitForAFreshHour();
+  const { timeZone, offset } = zoneOfTheShots();
+  // The hour the home starts in: the import stops right before it.
+  const startHour = Math.floor(Date.now() / HOUR) * HOUR;
   startContainer(language, SEED);
   const tokens = await onboard(language);
   const connection = await connect(tokens.access_token);
@@ -138,6 +215,8 @@ export async function setUpXray(language: string): Promise<void> {
     });
   }
   await connection.call("energy/save_prefs", energySettings(entityOf));
+  await connection.call("config/core/update", { time_zone: timeZone });
+  await importHistory(connection, entityOf, startHour, offset);
 
   await addSpook(tokens.access_token);
   await waitForRepairs(connection, [
@@ -146,6 +225,12 @@ export async function setUpXray(language: string): Promise<void> {
   ]);
   await ignoreOthers(connection);
   await leaveOutWhatIsNotThisHome(connection);
+  const devices = await devicesOfTheShots(connection);
+  await connection.call("spook/xray/always_on_meant", {
+    device_id: await deviceNamed(connection, "Fridge plug"),
+    meant: true,
+  });
+  await checkTheStory(connection, entityOf);
   await connection.call("call_service", {
     domain: "persistent_notification",
     service: "dismiss_all",
@@ -153,7 +238,171 @@ export async function setUpXray(language: string): Promise<void> {
   connection.close();
 
   mkdirSync(dirname(STATE_FILE), { recursive: true });
-  writeFileSync(STATE_FILE, JSON.stringify({ tokens }, null, 2));
+  const state: XrayState = { tokens, timeZone, devices };
+  writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+}
+
+type Connection = Awaited<ReturnType<typeof connect>>;
+
+/**
+ * Import the hours of xray-history.ts, from nine days back up to the hour
+ * the home started in. Always on needs its week to start before the first
+ * of its seven days, or it calls a meter too new.
+ */
+async function importHistory(
+  connection: Connection,
+  entityOf: (uniqueId: string) => string,
+  startHour: number,
+  offset: number,
+): Promise<void> {
+  const today = Math.floor((startHour + offset * HOUR) / (24 * HOUR));
+  const hours: { start: string; at: Hour }[] = [];
+  for (
+    let start = startHour - 9 * 24 * HOUR;
+    start < startHour;
+    start += HOUR
+  ) {
+    const local = start + offset * HOUR;
+    hours.push({
+      start: new Date(start).toISOString(),
+      at: {
+        day: today - Math.floor(local / (24 * HOUR)),
+        hour: new Date(local).getUTCHours(),
+      },
+    });
+  }
+
+  const before = (at: Hour, stopped: Hour | undefined) =>
+    !stopped ||
+    at.day > stopped.day ||
+    (at.day === stopped.day && at.hour < stopped.hour);
+
+  for (const meter of [...METERS, ...SOURCES] as Meter[]) {
+    const rows = hours.filter(({ at }) => before(at, meter.stopped));
+
+    let sum = 0;
+    await importRows(
+      connection,
+      entityOf(`${meter.name}_energy`),
+      "energy",
+      "kWh",
+      rows.map(({ start, at }) => {
+        sum += meter.watts(at) / 1000;
+        return { start, sum: Math.round(sum * 1000) / 1000 };
+      }),
+    );
+    await importRows(
+      connection,
+      entityOf(`${meter.name}_power`),
+      "power",
+      "W",
+      rows.map(({ start, at }) => {
+        const mean = meter.watts(at);
+        return { start, mean, min: mean, max: meter.highest?.(at) ?? mean };
+      }),
+    );
+  }
+}
+
+async function importRows(
+  connection: Connection,
+  statisticId: string,
+  unitClass: "energy" | "power",
+  unit: string,
+  stats: object[],
+): Promise<void> {
+  const energy = unitClass === "energy";
+  await connection.call("recorder/import_statistics", {
+    metadata: {
+      statistic_id: statisticId,
+      source: "recorder",
+      name: null,
+      has_sum: energy,
+      has_mean: !energy,
+      // 0 is no mean, 1 the arithmetic mean.
+      mean_type: energy ? 0 : 1,
+      unit_class: unitClass,
+      unit_of_measurement: unit,
+    },
+    stats,
+  });
+}
+
+async function deviceNamed(
+  connection: Connection,
+  name: string,
+): Promise<string> {
+  const devices: { id: string; name: string }[] = await connection.call(
+    "config/device_registry/list",
+  );
+  const device = devices.find((device) => device.name === name);
+  if (!device) {
+    throw new Error(`The X-ray home has no device named ${name}`);
+  }
+  return device.id;
+}
+
+async function devicesOfTheShots(
+  connection: Connection,
+): Promise<XrayState["devices"]> {
+  const devices = {} as XrayState["devices"];
+  for (const [key, name] of Object.entries(DEVICE_SHOTS)) {
+    devices[key as keyof typeof DEVICE_SHOTS] = await deviceNamed(
+      connection,
+      name,
+    );
+  }
+  return devices;
+}
+
+/**
+ * Stop the run when Spook does not tell what the alt texts say: a run that
+ * shoots a wrong picture is worse than a run that fails. Asked until it
+ * holds, as Spook reads the statistics a moment after it starts.
+ */
+async function checkTheStory(
+  connection: Connection,
+  entityOf: (uniqueId: string) => string,
+): Promise<void> {
+  let wrong: string[] = [];
+  try {
+    await waitFor(
+      "Spook to tell the story of the X-ray home",
+      async () => {
+        const alwaysOn = await connection.call("spook/xray/always_on");
+        const today = await connection.call("spook/xray/energy_today");
+        wrong = [];
+
+        if (typeof alwaysOn.home?.watts !== "number") {
+          wrong.push(
+            `the home has no always on: ${JSON.stringify(alwaysOn.home)}`,
+          );
+        }
+        const heatPump = alwaysOn.without_number?.find(
+          (meter: { statistic: string }) =>
+            meter.statistic === entityOf("heat_pump_meter_energy"),
+        );
+        if (heatPump?.reason !== "unsteady") {
+          wrong.push(
+            `the heat pump meter is not unsteady: ${JSON.stringify(heatPump)}`,
+          );
+        }
+        const withoutToday = Object.entries(today.meters ?? {})
+          .filter(([, meter]) => (meter as { kwh: number | null }).kwh === null)
+          .map(([statistic]) => statistic);
+        if (withoutToday.join() !== entityOf("dishwasher_energy")) {
+          wrong.push(
+            `meters without statistics today: ${withoutToday.join(", ") || "none"}`,
+          );
+        }
+
+        return wrong.length ? undefined : true;
+      },
+      60_000,
+    );
+  } catch {
+    throw new Error(`The X-ray home tells another story: ${wrong.join("; ")}`);
+  }
 }
 
 /**
@@ -164,7 +413,7 @@ export async function setUpXray(language: string): Promise<void> {
  * is disabled here so it stays out of the pictures until then.
  */
 async function leaveOutWhatIsNotThisHome(
-  connection: Awaited<ReturnType<typeof connect>>,
+  connection: Connection,
 ): Promise<void> {
   const devices: { id: string; identifiers: [string, string][] }[] =
     await connection.call("config/device_registry/list");
@@ -183,6 +432,6 @@ async function leaveOutWhatIsNotThisHome(
   });
 }
 
-export function readXrayState(): { tokens: Tokens } {
+export function readXrayState(): XrayState {
   return JSON.parse(readFileSync(STATE_FILE, "utf-8"));
 }
