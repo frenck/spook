@@ -170,6 +170,36 @@ async def test_visibility_condition_is_reported(
             "type": "heading",
             "badges": [{"entity": "light.kitchen", "state_content": "Brightness"}],
         },
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [{"entity": "light.kitchen", "state_content": "Brightness"}],
+        },
+        # A type of nothing makes an entity badge, like no type at all.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {"type": None, "entity": "light.kitchen", "state_content": "Brightness"}
+            ],
+        },
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {"type": "", "entity": "light.kitchen", "state_content": "Brightness"}
+            ],
+        },
+        # The entity filter badge makes an entity badge of each entity.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "entity-filter",
+                    "entities": [
+                        {"entity": "light.kitchen", "state_content": "Brightness"}
+                    ],
+                    "state_filter": ["on"],
+                }
+            ],
+        },
         # A filter on an attribute.
         {
             "type": "entity-filter",
@@ -227,6 +257,51 @@ async def test_every_place_an_attribute_is_named_is_read(
         {
             "type": "custom:vertical-stack-in-card",
             "cards": [
+                {"type": "entity", "entity": "light.kitchen", "attribute": "Brightness"}
+            ],
+        },
+        # In Spook's badges card: what an action of a badge hands on is no
+        # setting of that badge, and a custom badge shows what its author
+        # made it show.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "entity",
+                    "entity": "light.kitchen",
+                    "tap_action": {
+                        "action": "fire-dom-event",
+                        "data": {
+                            "entity": "light.kitchen",
+                            "state_content": "Brightness",
+                        },
+                    },
+                }
+            ],
+        },
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {
+                    "type": "custom:mushroom-template-badge",
+                    "entity": "light.kitchen",
+                    "state_content": "Brightness",
+                }
+            ],
+        },
+        # An empty list or mapping is a type to the frontend, though Python
+        # holds them false: no entity badge, and no badge it can make.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
+                {"type": [], "entity": "light.kitchen", "state_content": "Brightness"},
+                {"type": {}, "entity": "light.kitchen", "state_content": "Brightness"},
+            ],
+        },
+        # An entity badge shows its `state_content`, never an `attribute`.
+        {
+            "type": "custom:spook-badges-card",
+            "badges": [
                 {"type": "entity", "entity": "light.kitchen", "attribute": "Brightness"}
             ],
         },
