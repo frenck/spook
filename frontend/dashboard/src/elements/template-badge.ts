@@ -402,7 +402,9 @@ class SpookTemplateBadge extends LitElement {
 
     const subscription = hass.connection.subscribeMessage<RenderMessage>(
       (event) => {
-        if (this._subscribedTo !== subscribedTo) {
+        // The same question can be asked twice: a badge that leaves and
+        // comes back before the old one is stopped. Only the newest answers.
+        if (this._subscription !== subscription) {
           return;
         }
 

@@ -359,6 +359,23 @@ describe("the template badge", () => {
     expect(connection.subscribeMessage).toHaveBeenCalledTimes(2);
   });
 
+  it("hears only the newest subscription of the same templates", async () => {
+    const { element, connection } = await show({ content: "{{ x }}" });
+
+    element.remove();
+    document.body.append(element);
+    await settle(element);
+    expect(connection.subscriptions).toHaveLength(2);
+
+    // The old one, not stopped yet, still says something.
+    connection.subscriptions[0].send({ result: { content: "old" } });
+    await settle(element);
+    expect(badgeOf(element)).toBeNull();
+
+    await send(element, connection, { result: { content: "new" } });
+    expect(textOf(element)).toBe("new");
+  });
+
   it("asks again for a changed template, and stops the old one", async () => {
     const { element, connection } = await show({ content: "{{ x }}" });
 
