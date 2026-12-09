@@ -359,8 +359,8 @@ const CHECKS: Check[] = [
     },
   },
   {
-    what: "The first effect of `setDiagnostics` carries the list as it was given",
-    why: "Spook picks Home Assistant's diagnostics out of that effect, to keep them.",
+    what: "The first effect of `setDiagnostics` carries the list as it was given, and its `type`",
+    why: "Spook picks Home Assistant's diagnostics out of that effect, to keep them. It tells that effect apart by its `type`, a field of CodeMirror's own: without it, Spook stays out.",
     async check() {
       const { EditorState } = await pkg("@codemirror/state");
       const { setDiagnostics, setDiagnosticsEffect } =
@@ -375,6 +375,10 @@ const CHECKS: Check[] = [
         "the first effect is another one",
       );
       expect(first.value === list, "the effect holds another list");
+      expect(
+        first.type === setDiagnosticsEffect && first.is(first.type),
+        "the effect no longer has its type in `.type`",
+      );
     },
   },
   {
