@@ -41,8 +41,15 @@ interface Found {
   quasis: Quasi[];
 }
 
+// A quoted string is text people see, like `content: "a; b"`, and a comment
+// can hold a quote: both are found in one go, left to right. Comments go,
+// strings are put aside and come back as they were.
+const CSS_COMMENT_OR_STRING =
+  /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'/g;
+// A character of private use marks where a string was: CSS has none.
+const PUT_ASIDE = /\uE000(\d+)\uE000/g;
+
 // No whitespace after a backslash is touched: there it is part of an escape.
-const CSS_COMMENT = /\/\*[\s\S]*?\*\//g;
 const WHITESPACE = /(?<!\\)\s+/g;
 const AROUND_PUNCTUATION = /(?<!\\) ?([{};,]) ?/g;
 const AFTER_COLON = /(?<!\\): /g;
@@ -54,8 +61,15 @@ const LINE_BREAK = /(?<!\\)[^\S\n]*\n\s*/g;
  * template, the last one ends it.
  */
 export function minifyCss(text: string, first = true, last = true): string {
+  const strings: string[] = [];
   let minified = text
-    .replace(CSS_COMMENT, "")
+    .replace(CSS_COMMENT_OR_STRING, (found) => {
+      if (found.startsWith("/*")) {
+        return "";
+      }
+      strings.push(found);
+      return `\uE000${strings.length - 1}\uE000`;
+    })
     .replace(WHITESPACE, " ")
     .replace(AROUND_PUNCTUATION, "$1")
     .replace(AFTER_COLON, ":")
@@ -67,7 +81,7 @@ export function minifyCss(text: string, first = true, last = true): string {
   if (last) {
     minified = minified.trimEnd();
   }
-  return minified;
+  return minified.replace(PUT_ASIDE, (_, index) => strings[Number(index)]);
 }
 
 /** One piece of an `html` or `svg` template, smaller. */

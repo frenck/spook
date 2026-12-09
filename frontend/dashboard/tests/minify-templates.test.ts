@@ -24,6 +24,16 @@ describe("minifyCss", () => {
     );
   });
 
+  it("leaves a quoted string as it is, and a quote in a comment alone", () => {
+    expect(
+      minifyCss(
+        ".a::before { content: \"a; b, c: d\"; }\n/* it's */ .b::after { content: '/*keep*/  {x}'; }",
+      ),
+    ).toBe(
+      ".a::before{content:\"a; b, c: d\"}.b::after{content:'/*keep*/  {x}'}",
+    );
+  });
+
   it("keeps the space of a descendant combinator", () => {
     expect(minifyCss(".a   .b { top: 0 }")).toBe(".a .b{top:0}");
   });
