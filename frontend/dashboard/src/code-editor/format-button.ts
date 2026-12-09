@@ -46,15 +46,19 @@ const ICON = "code-braces-format";
 let iconPath: Promise<string> | undefined;
 
 function loadIconPath(): Promise<string> {
-  iconPath ??= Promise.resolve(window.customIcons?.spook?.getIcon(ICON)).then(
-    (icon: CustomIcon | undefined) => {
+  iconPath ??= Promise.resolve(window.customIcons?.spook?.getIcon(ICON))
+    .then((icon: CustomIcon | undefined) => {
       if (typeof icon?.path !== "string") {
-        iconPath = undefined;
         throw new Error("No icon");
       }
       return icon.path;
-    },
-  );
+    })
+    .catch((error: unknown) => {
+      // No icon, or its chunk did not load, like while offline: the next
+      // update asks again.
+      iconPath = undefined;
+      throw error;
+    });
   return iconPath;
 }
 

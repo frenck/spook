@@ -147,6 +147,24 @@ describe("the Format button", () => {
     expect(buttonOf(editor)).toBeUndefined();
   });
 
+  it("asks for its icon again after it did not load", async () => {
+    const { keepFormatButton } = await loadButton();
+    const { editor } = fakeEditor();
+    const getIcon = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ path: PATH });
+    window.customIcons = { spook: { getIcon } };
+
+    await expect(
+      keepFormatButton(editor, true, hass, localize),
+    ).rejects.toThrow("offline");
+    await keepFormatButton(editor, true, hass, localize);
+
+    expect(getIcon).toHaveBeenCalledTimes(2);
+    expect(buttonOf(editor)).toBeDefined();
+  });
+
   it("formats the template when selected", async () => {
     const { keepFormatButton } = await loadButton();
     const { editor, view } = fakeEditor();
