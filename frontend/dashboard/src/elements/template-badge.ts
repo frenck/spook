@@ -305,7 +305,7 @@ class SpookTemplateBadge extends LitElement {
         })}
         @click=${pressable ? this._press : nothing}
         @keydown=${pressable ? this._pressByKey : nothing}
-        @pointerdown=${pressable && this._holdAction() ? this._startHold : nothing}
+        @pointerdown=${pressable ? this._startHold : nothing}
         @pointerup=${pressable ? this._cancelHold : nothing}
         @pointerleave=${pressable ? this._cancelHold : nothing}
         @pointercancel=${pressable ? this._cancelHold : nothing}
@@ -525,8 +525,14 @@ class SpookTemplateBadge extends LitElement {
       return;
     }
 
+    // A new press forgets the last hold, even one that ended off the badge
+    // on options that had a hold action then.
     this._cancelHold();
     this._held = false;
+    if (!this._holdAction()) {
+      return;
+    }
+
     this._holdTimer = window.setTimeout(() => {
       this._holdTimer = undefined;
       this._held = true;

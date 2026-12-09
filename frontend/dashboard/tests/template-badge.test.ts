@@ -538,6 +538,47 @@ describe("the template badge", () => {
     }
   });
 
+  it("taps after a hold off the badge, once its hold action is gone", async () => {
+    vi.useFakeTimers();
+    try {
+      const element = document.createElement(TAG) as BadgeElement;
+      element.setConfig({
+        type: `custom:${TAG}`,
+        content: "Sofa",
+        tap_action: { action: "toggle" },
+        hold_action: { action: "toggle" },
+      });
+      element.hass = fakeHass({ states: { [TEMPERATURE]: sensor } });
+      document.body.append(element);
+      await element.updateComplete;
+
+      const actions: string[] = [];
+      element.addEventListener("hass-action", (event) => {
+        actions.push((event as CustomEvent).detail.action);
+      });
+
+      // Held, and let go elsewhere: no click follows.
+      badgeOf(element)!.dispatchEvent(
+        new PointerEvent("pointerdown", { button: 0 }),
+      );
+      vi.advanceTimersByTime(600);
+      element.setConfig({
+        type: `custom:${TAG}`,
+        content: "Sofa",
+        tap_action: { action: "toggle" },
+      });
+      await element.updateComplete;
+
+      const badge = badgeOf(element)!;
+      badge.dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+      badge.dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
+      badge.click();
+      expect(actions).toEqual(["hold", "tap"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("drops a hold that is under way when the editor opens", async () => {
     vi.useFakeTimers();
     try {
