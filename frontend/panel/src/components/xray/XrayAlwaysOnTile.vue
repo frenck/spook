@@ -80,6 +80,7 @@ const words = computed(() =>
       <span
         v-if="words.amount"
         class="xray-energy-amount ms-auto"
+        data-tile
         data-always
         data-xray-always-on-value
       >

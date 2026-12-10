@@ -300,6 +300,7 @@ const noRoomFoot = computed(() =>
           <span
             v-if="noRoomAmount"
             class="xray-energy-amount mt-2"
+            data-tile
             aria-hidden="true"
           >
             <small v-if="noRoom.atLeast" class="xray-energy-at-least">
