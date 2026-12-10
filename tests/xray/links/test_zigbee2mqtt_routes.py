@@ -8,6 +8,7 @@ answer of Zigbee2MQTT is fired in by hand, the way it would arrive.
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 import json
 from typing import TYPE_CHECKING, Any
@@ -53,6 +54,8 @@ from custom_components.spook.xray.links.zigbee2mqtt_routes import (
     async_setup_zigbee2mqtt_routes,
 )
 from tests.xray.links.xray_zigbee2mqtt import (
+    async_ask,
+    async_confirm_subscriptions,
     NetworkMap,
     Zigbee2Mqtt,
     async_unload_mqtt,
@@ -211,7 +214,7 @@ async def test_asks_once_with_routes_and_its_own_transaction(
     home = await Home(hass).async_set_up()
     assert not _listening(hass)
 
-    network = await routes.async_ask(home.bridge)
+    network = await async_ask(hass, routes, home.bridge)
 
     (asked,) = _asked(mqtt_mock)
     assert asked["type"] == "raw"
@@ -244,7 +247,7 @@ async def test_the_worked_example(
 ) -> None:
     """Test a router chain becomes the route ZHA's rule would give."""
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
 
     await _answer(hass, freezer, _chain().answer(asked["transaction"]))
@@ -305,7 +308,7 @@ async def test_the_older_shape_gives_the_same_links(
     nodes, and whether it sleeps is not said.
     """
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
 
     await _answer(hass, freezer, _chain().answer(asked["transaction"], shape="old"))
@@ -336,7 +339,7 @@ async def test_a_route_not_in_use_is_no_route(
     straight there.
     """
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     network = (
         NetworkMap(COORDINATOR)
@@ -366,7 +369,7 @@ async def test_an_answer_to_anyone_else_is_never_kept(
     person asked X-ray for, and keeps waiting for its own.
     """
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
 
     await _answer(hass, freezer, _chain().answer("frontend_1"))
     await _answer(hass, freezer, _chain().answer(None))
@@ -413,7 +416,7 @@ async def test_another_network_on_the_same_topic_is_ignored(
     of this bridge is this network.
     """
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
 
     other = NetworkMap("0x00124b00000000ff").node(KITCHEN, 0x3C4D, "Router")
@@ -436,7 +439,7 @@ async def test_an_error_is_said_in_zigbee2mqtts_own_words(
 ) -> None:
     """Test an error answer ends the request, its text as Zigbee2MQTT gave it."""
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     error = "Type 'raw' not supported, allowed are: graphviz,plantuml"
 
@@ -461,7 +464,7 @@ async def test_an_answer_that_is_no_network_map(
 ) -> None:
     """Test an ok answer without a map in it ends as unreadable."""
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     answer = json.loads(_chain().answer(asked["transaction"]))
     answer["data"]["value"]["links"][0]["source"] = "nobody"
@@ -482,7 +485,7 @@ async def test_no_answer_in_time(
 ) -> None:
     """Test waiting ends after 10 minutes and one per device, and a late answer."""
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
 
     # Three devices: 13 minutes.
@@ -517,7 +520,7 @@ async def test_waiting_has_a_most(
     home = await Home(hass).async_set_up()
     for index in range(60):
         await home.zigbee2mqtt.async_device(f"0x00158d00000b{index:04x}", f"S {index}")
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     assert _asked(mqtt_mock)
 
     freezer.move_to(ASKED + timedelta(minutes=AT_MOST, seconds=1))
@@ -536,10 +539,10 @@ async def test_a_second_press_sends_nothing(
 ) -> None:
     """Test one request per network at a time: a second press joins the first."""
     home = await Home(hass).async_set_up()
-    first = await routes.async_ask(home.bridge)
+    first = await async_ask(hass, routes, home.bridge)
     freezer.tick(timedelta(seconds=20))
 
-    second = await routes.async_ask(home.bridge)
+    second = await async_ask(hass, routes, home.bridge)
 
     assert second == first
     assert len(_asked(mqtt_mock)) == 1
@@ -563,8 +566,8 @@ async def test_two_zigbee2mqtt_on_one_broker(
     second_bridge = await second.async_bridge()
     attic = await second.async_device("0x00158d0000000b01", "Attic sensor")
 
-    await routes.async_ask(first.bridge)
-    await routes.async_ask(second_bridge)
+    await async_ask(hass, routes, first.bridge)
+    await async_ask(hass, routes, second_bridge)
 
     asked = {
         call.args[0]: json.loads(call.args[1])["transaction"]
@@ -607,23 +610,23 @@ async def test_refused_before_anything_is_sent(
     home = await Home(hass).async_set_up()
 
     with pytest.raises(RefusedError) as refused:
-        await routes.async_ask("no_such_device")
+        await async_ask(hass, routes, "no_such_device")
     assert refused.value.reason == REFUSED_NOT_FOUND
     with pytest.raises(RefusedError) as refused:
-        await routes.async_ask(home.devices[KITCHEN])
+        await async_ask(hass, routes, home.devices[KITCHEN])
     assert refused.value.reason == REFUSED_NOT_FOUND
 
     async_fire_mqtt_message(hass, "zigbee2mqtt/bridge/state", '{"state":"offline"}')
     await hass.async_block_till_done()
     with pytest.raises(RefusedError) as refused:
-        await routes.async_ask(home.bridge)
+        await async_ask(hass, routes, home.bridge)
     assert refused.value.reason == REFUSED_OFFLINE
 
     async_fire_mqtt_message(hass, "zigbee2mqtt/bridge/state", '{"state":"online"}')
     await hass.async_block_till_done()
     mqtt_mock.connected = False
     with pytest.raises(RefusedError) as refused:
-        await routes.async_ask(home.bridge)
+        await async_ask(hass, routes, home.bridge)
     assert refused.value.reason == REFUSED_NOT_CONNECTED
     mqtt_mock.connected = True
 
@@ -648,7 +651,7 @@ async def test_no_topic_without_a_bridge_entity(
     )
 
     with pytest.raises(RefusedError) as refused:
-        await routes.async_ask(bridge.id)
+        await async_ask(hass, routes, bridge.id)
 
     assert refused.value.reason == REFUSED_NO_TOPIC
     assert not _asked(mqtt_mock)
@@ -668,7 +671,7 @@ async def test_a_device_that_left_takes_its_links_along(
     A device now on another bridge is no longer of this map either.
     """
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     await _answer(hass, freezer, _chain().answer(asked["transaction"]))
 
@@ -710,7 +713,7 @@ async def test_link_quality_off_is_no_problem_with_routes(
     assert found is not None
     assert [source.problem for source in found.sources] == ["link_quality_off"]
 
-    await routes.async_ask(bridge)
+    await async_ask(hass, routes, bridge)
     (asked,) = _asked(mqtt_mock)
     network = (
         NetworkMap(COORDINATOR)
@@ -735,7 +738,7 @@ async def test_routers_that_did_not_answer(
 ) -> None:
     """Test the routers that did not answer are counted, and give no route."""
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     network = (
         NetworkMap(COORDINATOR)
@@ -776,7 +779,7 @@ async def test_ticks_on_the_request_and_on_the_routes(
     await hass.async_block_till_done()
     links_ticks.clear()
 
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     assert ticks == ["tick"]
     (asked,) = _asked(mqtt_mock)
     await _answer(hass, freezer, _chain().answer(asked["transaction"]))
@@ -800,7 +803,7 @@ async def test_kept_over_a_restart(
 ) -> None:
     """Test the routes come back after a restart, trimmed, and as old."""
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     await _answer(hass, freezer, _chain().answer(asked["transaction"]))
     before = await async_read_links(hass)
@@ -835,7 +838,7 @@ async def test_a_removed_bridge_takes_its_routes_along(
 ) -> None:
     """Test the routes of a bridge that is removed are forgotten, kept ones too."""
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     await _answer(hass, freezer, _chain().answer(asked["transaction"]))
 
@@ -860,7 +863,7 @@ async def test_unloading_stops_listening(
     routes = async_get_zigbee2mqtt_routes(hass)
     assert routes is not None
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     assert _listening(hass)
 
     stop()
@@ -884,7 +887,7 @@ async def test_kept_over_a_reload_before_it_was_written(
     routes = async_get_zigbee2mqtt_routes(hass)
     assert routes is not None
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     await _answer(hass, freezer, _chain().answer(asked["transaction"]))
     entry = hass.config_entries.async_entries("mqtt")[0]
@@ -916,7 +919,7 @@ async def test_removing_spook_takes_the_routes_along(
     routes = async_get_zigbee2mqtt_routes(hass)
     assert routes is not None
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     await _answer(hass, freezer, _chain().answer(asked["transaction"]))
     stop()
@@ -947,7 +950,7 @@ async def test_a_failed_send_ticks(
     mqtt_mock.async_publish.side_effect = HomeAssistantError("Broker went away")
 
     with pytest.raises(RefusedError) as refused:
-        await routes.async_ask(home.bridge)
+        await async_ask(hass, routes, home.bridge)
     await hass.async_block_till_done()
 
     assert refused.value.reason == REFUSED_NOT_CONNECTED
@@ -964,7 +967,7 @@ async def test_a_bridge_removed_while_asking_ticks(
 ) -> None:
     """Test a request of a bridge that is removed says it runs no more."""
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     ticks: list[str] = []
     stop = async_dispatcher_connect(
         hass, SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED, lambda: ticks.append("tick")
@@ -990,7 +993,7 @@ async def test_a_bridge_removed_while_spook_was_away(
     routes = async_get_zigbee2mqtt_routes(hass)
     assert routes is not None
     home = await Home(hass).async_set_up()
-    await routes.async_ask(home.bridge)
+    await async_ask(hass, routes, home.bridge)
     (asked,) = _asked(mqtt_mock)
     await _answer(hass, freezer, _chain().answer(asked["transaction"]))
     freezer.tick(timedelta(seconds=11))
@@ -1010,3 +1013,36 @@ async def test_a_bridge_removed_while_spook_was_away(
 
     assert hass_storage[STORAGE_KEY]["data"]["maps"] == {}
     stop()
+
+
+async def test_asked_only_once_the_broker_has_the_subscription(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test the request waits for the broker to confirm, for a fast answer."""
+    home = await Home(hass).async_set_up()
+
+    asking = asyncio.ensure_future(routes.async_ask(home.bridge))
+    for _ in range(10):
+        await asyncio.sleep(0)
+    assert _listening(hass)
+    assert not _asked(mqtt_mock)
+
+    await async_confirm_subscriptions(hass, asking)
+    await asking
+    assert len(_asked(mqtt_mock)) == 1
+
+
+async def test_asked_all_the_same_when_the_broker_does_not_confirm(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test a confirmation that does not come only puts the request off."""
+    home = await Home(hass).async_set_up()
+
+    network = await async_ask(hass, routes, home.bridge, confirmed=False)
+
+    assert len(_asked(mqtt_mock)) == 1
+    assert network["asking_since"] == ASKED.isoformat()

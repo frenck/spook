@@ -9,18 +9,26 @@ Only the broker underneath is pytest-homeassistant's made-up paho client.
 
 from __future__ import annotations
 
+import asyncio
+from datetime import timedelta
 import json
 from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock
 
-from pytest_homeassistant.common import async_fire_mqtt_message
+from pytest_homeassistant.common import async_fire_mqtt_message, async_fire_time_changed
 
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import MqttMockPahoClient
 
     from homeassistant.core import HomeAssistant
+
+    from custom_components.spook.xray.links.zigbee2mqtt_routes import (
+        XrayZigbee2MqttRoutes,
+    )
 
 DISCOVERY = "homeassistant"
 ORIGIN = {"name": "Zigbee2MQTT", "sw": "2.7.1", "url": "https://www.zigbee2mqtt.io"}
@@ -231,6 +239,58 @@ class Zigbee2Mqtt:
         )
         assert device is not None
         return device.id
+
+
+# What Home Assistant's MQTT says once the broker confirmed subscriptions.
+MQTT_PROCESSED_SUBSCRIPTIONS = "mqtt_processed_subscriptions"
+
+
+async def async_ask(
+    hass: HomeAssistant,
+    routes: XrayZigbee2MqttRoutes,
+    bridge: str,
+    *,
+    confirmed: bool = True,
+) -> dict[str, Any]:
+    """Ask for a network map, the way a press does, and return its answer.
+
+    X-ray asks nothing before the broker confirmed it listens. Home
+    Assistant sends subscriptions on a timer that a frozen clock never
+    lets go, so the broker's confirmation is given here, the way Home
+    Assistant gives it.
+    """
+    asking = asyncio.ensure_future(routes.async_ask(bridge))
+    await async_confirm_subscriptions(hass, asking, confirmed=confirmed)
+    return await asking
+
+
+async def async_confirm_subscriptions(
+    hass: HomeAssistant, waiting: asyncio.Future[Any], *, confirmed: bool = True
+) -> None:
+    """Confirm X-ray listens for a network map, as the broker would.
+
+    Not confirmed, the clock is moved past how long X-ray waits for it.
+    """
+    for _ in range(10):
+        await asyncio.sleep(0)
+    if waiting.done():
+        return
+
+    if not confirmed:
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=11))
+        return
+
+    client = hass.data["mqtt"].client
+    client = getattr(client, "_mock_wraps", None) or client
+    async_dispatcher_send(
+        hass,
+        MQTT_PROCESSED_SUBSCRIPTIONS,
+        [
+            (subscription.topic, 0)
+            for subscription in client.subscriptions
+            if subscription.topic.endswith("/bridge/response/networkmap")
+        ],
+    )
 
 
 async def async_unload_mqtt(

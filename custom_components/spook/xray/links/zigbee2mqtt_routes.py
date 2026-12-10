@@ -34,6 +34,7 @@ What Zigbee2MQTT sends, from 1.35.0 on, the first with a bridge device:
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
@@ -45,7 +46,10 @@ from homeassistant.const import STATE_OFF
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -113,6 +117,15 @@ FAILED_UNREADABLE: Final = "unreadable"
 _WAIT_AT_LEAST: Final = 10
 _WAIT_PER_DEVICE: Final = 1
 _WAIT_AT_MOST: Final = 60
+
+# Seconds the broker gets to confirm X-ray listens, before it asks all the
+# same: the deadline is there for an answer that is missed.
+_SUBSCRIBED_WITHIN: Final = 10
+
+# What Home Assistant's MQTT says once the broker confirmed subscriptions,
+# with each topic and its QoS (`homeassistant/components/mqtt/const.py`).
+# Not a promise of Home Assistant: renamed, X-ray waits the seconds above.
+_MQTT_PROCESSED_SUBSCRIPTIONS: Final = "mqtt_processed_subscriptions"
 
 # The bridge entities whose unique ID ends in the base topic, the one there
 # since Zigbee2MQTT 1.35.0 first: `bridge_<coordinator>_<object ID>_<base
@@ -574,15 +587,17 @@ class XrayZigbee2MqttRoutes:
             transaction=transaction, since=dt_util.utcnow(), minutes=minutes, stops=[]
         )
 
-        # Listening first: the answer may come before the publish returns.
+        # Listening first, confirmed by the broker: Home Assistant sends a
+        # subscription a moment later, and a small network, or a scan that
+        # fails at once, answers faster than that.
         try:
-            asking.stops.append(
-                await mqtt.async_subscribe(
-                    self.hass,
-                    f"{topic}/bridge/response/networkmap",
-                    partial(self._async_heard, key, transaction),
-                )
+            await self._async_subscribe(
+                asking, f"{topic}/bridge/response/networkmap", key, transaction
             )
+            if self._asking.get(key) is not asking:
+                # Spook went while the broker was asked: send nothing.
+                return self._row(key, bridge)
+
             await mqtt.async_publish(
                 self.hass,
                 f"{topic}/bridge/request/networkmap",
@@ -609,6 +624,42 @@ class XrayZigbee2MqttRoutes:
         )
         self._async_tick()
         return self._row(key, bridge)
+
+    async def _async_subscribe(
+        self, asking: _Asking, response: str, key: str, transaction: str
+    ) -> None:
+        """Listen for the answer, and return once the broker confirmed it.
+
+        Or once it had its seconds to: asking all the same, the deadline
+        covers an answer that came too early.
+        """
+        # pylint: disable-next=import-outside-toplevel
+        from homeassistant.components import mqtt  # noqa: PLC0415
+
+        confirmed = self.hass.loop.create_future()
+
+        @callback
+        def _async_processed(subscriptions: list[tuple[str, int]]) -> None:
+            if not confirmed.done() and any(
+                subscribed == response for subscribed, _ in subscriptions
+            ):
+                confirmed.set_result(None)
+
+        stop_waiting = async_dispatcher_connect(
+            self.hass, _MQTT_PROCESSED_SUBSCRIPTIONS, _async_processed
+        )
+        try:
+            asking.stops.append(
+                await mqtt.async_subscribe(
+                    self.hass, response, partial(self._async_heard, key, transaction)
+                )
+            )
+            async with asyncio.timeout(_SUBSCRIBED_WITHIN):
+                await confirmed
+        except TimeoutError:
+            pass
+        finally:
+            stop_waiting()
 
     def _bridge(self, bridge_id: str) -> tuple[str, dr.DeviceEntry]:
         """Return a bridge of Zigbee2MQTT by its device ID, and its key."""

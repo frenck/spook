@@ -6,6 +6,7 @@ these hold what the two commands and the tick add.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
 from typing import TYPE_CHECKING, Any
@@ -16,6 +17,7 @@ import pytest
 
 from tests.bare_spook_helpers import bare_spook
 from tests.xray.links.xray_zigbee2mqtt import (
+    async_confirm_subscriptions,
     NetworkMap,
     Zigbee2Mqtt,
     async_unload_mqtt,
@@ -69,10 +71,19 @@ async def mqtt_unloaded_at_the_end(
     await async_unload_mqtt(hass, mqtt_client_mock)
 
 
-async def _call(client: MockHAClientWebSocket, **message: Any) -> dict[str, Any]:
-    """Send a command, and return its response."""
+async def _call(
+    hass: HomeAssistant, client: MockHAClientWebSocket, **message: Any
+) -> dict[str, Any]:
+    """Send a command, and return its response.
+
+    A request waits for the broker to confirm X-ray listens: see
+    `async_confirm_subscriptions`.
+    """
     await client.send_json_auto_id(message)
-    return await client.receive_json()
+    response = asyncio.ensure_future(client.receive_json())
+    if message["type"] == ASK:
+        await async_confirm_subscriptions(hass, response)
+    return await response
 
 
 async def _home(hass: HomeAssistant) -> tuple[str, str]:
@@ -106,7 +117,7 @@ async def test_admins_only(
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
     for message in ({"type": ROUTES}, {"type": ASK, "bridge": bridge}):
-        response = await _call(client, **message)
+        response = await _call(hass, client, **message)
         assert not response["success"]
         assert response["error"]["code"] == "unauthorized"
     assert not mqtt_mock.async_publish.call_args_list
@@ -123,16 +134,16 @@ async def test_ask_look_and_tick(
     await set_up_spook()
     bridge, plug = await _home(hass)
     client = await hass_ws_client(hass)
-    msg_id = (await _call(client, type=SUBSCRIBE))["id"]
+    msg_id = (await _call(hass, client, type=SUBSCRIBE))["id"]
 
-    response = await _call(client, type=ROUTES)
+    response = await _call(hass, client, type=ROUTES)
     assert response["success"], response
     (network,) = response["result"]["networks"]
     assert network["bridge"] == bridge
     assert network["asking_since"] is None
     assert network["taken"] is None
 
-    response = await _call(client, type=ASK, bridge=bridge)
+    response = await _call(hass, client, type=ASK, bridge=bridge)
     assert response["success"], response
     assert response["result"]["asking_since"] is not None
     assert set(response["result"]) == {
@@ -167,11 +178,11 @@ async def test_ask_look_and_tick(
     event = await client.receive_json()
     assert "zigbee2mqtt_routes" in event["event"]["changed"]
 
-    (network_row,) = (await _call(client, type=ROUTES))["result"]["networks"]
+    (network_row,) = (await _call(hass, client, type=ROUTES))["result"]["networks"]
     assert network_row["asking_since"] is None
     assert network_row["taken"] is not None
 
-    response = await _call(client, type=LINKS)
+    response = await _call(hass, client, type=LINKS)
     (link,) = response["result"]["links"]
     assert (link["from"], link["to"]) == (plug, bridge)
     assert link["measured"]["exact"] is False
@@ -188,7 +199,7 @@ async def test_an_error_on_the_wire(
     await set_up_spook()
     bridge, _ = await _home(hass)
     client = await hass_ws_client(hass)
-    assert (await _call(client, type=ASK, bridge=bridge))["success"]
+    assert (await _call(hass, client, type=ASK, bridge=bridge))["success"]
 
     async_fire_mqtt_message(
         hass,
@@ -197,7 +208,7 @@ async def test_an_error_on_the_wire(
     )
     await hass.async_block_till_done()
 
-    (network,) = (await _call(client, type=ROUTES))["result"]["networks"]
+    (network,) = (await _call(hass, client, type=ROUTES))["result"]["networks"]
     assert network["failure"]["reason"] == "error"
     assert network["failure"]["error"] == "Network is busy"
 
@@ -213,17 +224,17 @@ async def test_refused_with_its_code(
     bridge, plug = await _home(hass)
     client = await hass_ws_client(hass)
 
-    response = await _call(client, type=ASK, bridge=plug)
+    response = await _call(hass, client, type=ASK, bridge=plug)
     assert response["error"]["code"] == "not_found"
 
     mqtt_mock.connected = False
-    response = await _call(client, type=ASK, bridge=bridge)
+    response = await _call(hass, client, type=ASK, bridge=bridge)
     assert response["error"]["code"] == "not_connected"
     mqtt_mock.connected = True
 
     async_fire_mqtt_message(hass, "zigbee2mqtt/bridge/state", '{"state":"offline"}')
     await hass.async_block_till_done()
-    response = await _call(client, type=ASK, bridge=bridge)
+    response = await _call(hass, client, type=ASK, bridge=bridge)
     assert response["error"]["code"] == "offline"
 
     assert not [

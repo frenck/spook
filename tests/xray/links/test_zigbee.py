@@ -23,6 +23,7 @@ from custom_components.spook.xray.links.zigbee2mqtt_routes import (
 )
 from tests.xray.links.xray_zigbee import COORDINATOR, Zigbee
 from tests.xray.links.xray_zigbee2mqtt import (
+    async_ask,
     NetworkMap,
     Zigbee2Mqtt,
     async_unload_mqtt,
@@ -158,7 +159,7 @@ async def _from_zigbee2mqtt(
         if name != "stranger":
             await zigbee2mqtt.async_device(_z2m(name), name)
 
-    await routes.async_ask(bridge)
+    await async_ask(hass, routes, bridge)
     (call,) = (
         call
         for call in mqtt_mock.async_publish.call_args_list
