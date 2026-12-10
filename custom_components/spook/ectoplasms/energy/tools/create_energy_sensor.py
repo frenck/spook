@@ -72,6 +72,7 @@ class SpookTool(AbstractSpookTool):
     domain = ENERGY_DOMAIN
     name = "spook__create_energy_sensor"
     group = ToolGroup.ENERGY
+    icon = "mdi:math-integral"
     title = "Make an energy sensor from a power sensor"
     description = (
         "Make the energy sensor the energy dashboard needs from one power "

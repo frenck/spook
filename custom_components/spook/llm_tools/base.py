@@ -194,6 +194,11 @@ class AbstractSpookTool(Tool, ABC):
     #: Spook's settings. No default: every tool says where it belongs.
     group: ToolGroup
 
+    #: The icon of the tool on the AI agents page of Spook's panel, like
+    #: `mdi:backup-restore` or `spook:xray`. It shows what the tool is about,
+    #: not what it does to it: the page says that next to it already.
+    icon: str
+
     #: Whether the answer is about people: who they are, or where. A tool
     #: that only reads still wants a signed-in user then, so a voice
     #: satellite in the hallway does not tell anyone who walks by.
@@ -495,6 +500,7 @@ def async_describe_agent_tools(hass: HomeAssistant) -> dict[str, Any]:
             {
                 "name": tool.name,
                 "group": tool.group.value,
+                "icon": tool.icon,
                 "kind": tool_kind(tool).value,
                 "on": tool.name not in agent_tools.tools_off,
                 "handed_out": async_why_switched_off(hass, tool) is None,

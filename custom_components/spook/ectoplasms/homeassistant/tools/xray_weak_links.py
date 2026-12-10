@@ -128,6 +128,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_weak_links"
     group = ToolGroup.XRAY
+    icon = "mdi:wifi-strength-1-alert"
     title = "The weakest links of the home"
     description = (
         "Show the weakest links over the air: the routes devices really take "

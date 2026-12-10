@@ -71,6 +71,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__next_steps"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:format-list-checks"
     title = "Next steps for this house"
     description = (
         "A short, ranked queue of what to do next in this house, in three "

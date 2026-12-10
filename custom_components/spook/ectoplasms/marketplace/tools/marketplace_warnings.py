@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
     domain = DOMAIN
     name = "spook__marketplace_warnings"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:shield-alert-outline"
     title = "List the Marketplace's warnings"
     description = (
         "List the repositories of Home Assistant's Marketplace that concern "

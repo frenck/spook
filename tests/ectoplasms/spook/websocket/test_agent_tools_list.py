@@ -71,7 +71,7 @@ async def _ask(client: MockHAClientWebSocket, **message: Any) -> dict[str, Any]:
 
 
 async def test_the_list(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
-    """Test every tool this house has what for, with its group, kind and switch.
+    """Test every tool this house has what for: group, icon, kind and switch.
 
     Not a tool about an integration that is not loaded.
     """
@@ -90,6 +90,7 @@ async def test_the_list(hass: HomeAssistant, client: MockHAClientWebSocket) -> N
     assert by_name["spook__list_features"] == {
         "name": "spook__list_features",
         "group": "repairs_and_ideas",
+        "icon": "spook:waving",
         "kind": "looks",
         "on": True,
         "handed_out": True,

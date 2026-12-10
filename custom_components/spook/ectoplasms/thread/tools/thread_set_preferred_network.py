@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
     domain = THREAD_DOMAIN
     name = "spook__thread_set_preferred_network"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "spook:thread"
     title = "Make a Thread network preferred"
     description = (
         "Make one of the Thread networks Home Assistant knows the preferred "

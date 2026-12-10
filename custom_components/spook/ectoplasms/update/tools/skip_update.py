@@ -68,6 +68,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__skip_update"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "spook:package-up-off"
     title = "Skip an update"
     description = (
         "Skip the version one update waits with, the way the Skip button of "

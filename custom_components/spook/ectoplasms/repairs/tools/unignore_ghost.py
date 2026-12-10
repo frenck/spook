@@ -17,6 +17,7 @@ class SpookTool(AbstractSpookIgnoreTool):
     domain = DOMAIN
     name = "spook__unignore_ghost"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:looking"
     title = "Stop ignoring a repair issue"
     description = (
         "Stop ignoring one repair issue, so it shows up again. Use it when "

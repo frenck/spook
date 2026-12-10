@@ -305,6 +305,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__save_blueprint"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:blueprint"
     title = "Save a blueprint"
     description = (
         "Save a blueprint for automations or scripts to the blueprints "

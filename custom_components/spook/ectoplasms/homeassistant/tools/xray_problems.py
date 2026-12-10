@@ -99,6 +99,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_problems"
     group = ToolGroup.XRAY
+    icon = "spook:devices-alert"
     title = "What wants a look in the home"
     description = (
         "Show what is wrong in the home, the way the Problems lens of X-ray "

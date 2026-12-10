@@ -196,6 +196,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__add_icon"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:vector-square-plus"
     title = "Add an icon"
     description = (
         "Save an SVG drawing, an icon of Iconify, or a picture traced into an "

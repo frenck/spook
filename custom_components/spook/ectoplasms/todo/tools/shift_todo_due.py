@@ -32,6 +32,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__shift_todo_due"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:clipboard-text-clock-outline"
     title = "Shift when to-do items are due"
     description = (
         "Move when items of one to-do list are due, later or earlier by the "

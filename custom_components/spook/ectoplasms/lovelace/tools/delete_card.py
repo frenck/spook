@@ -70,6 +70,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_card"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:card-outline"
     title = "Delete a dashboard card"
     description = (
         "Take one card off a view of a dashboard made in the UI. Use it when "

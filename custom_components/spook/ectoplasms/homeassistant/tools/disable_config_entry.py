@@ -85,6 +85,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__disable_config_entry"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:puzzle-off"
     title = "Disable an integration entry"
     description = (
         "Disable one config entry of an integration, like Disable in its "

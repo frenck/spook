@@ -87,6 +87,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__get_states"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:list-status"
     title = "Get states"
     description = (
         "Read the current state of several entities at once, with their "

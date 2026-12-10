@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__create_zone"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:map-marker-radius-outline"
     title = "Create a zone"
     description = (
         "Add a zone to Home Assistant, like work, school or the gym: a "

@@ -78,6 +78,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_impact"
     group = ToolGroup.XRAY
+    icon = "mdi:graph-outline"
     title = "Who uses a device"
     description = (
         "Show which automations, scripts, scenes, groups, helpers, template "

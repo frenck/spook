@@ -44,6 +44,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__remove_reference"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:link-variant-off"
     title = "Remove a dead member"
     description = (
         "Take an entity that Home Assistant removed out of every group, scene "

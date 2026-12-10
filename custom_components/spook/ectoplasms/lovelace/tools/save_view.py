@@ -210,6 +210,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__save_view"
     group = ToolGroup.DASHBOARDS
+    icon = "spook:view-sections"
     title = "Save a dashboard view"
     description = (
         "Add one view to a dashboard made in the UI, or change the settings of "

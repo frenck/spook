@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
     domain = DOMAIN
     name = "spook__marketplace_installed"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:storefront-check-outline"
     title = "List what the Marketplace installed"
     description = (
         "List what is installed from Home Assistant's Marketplace: custom "

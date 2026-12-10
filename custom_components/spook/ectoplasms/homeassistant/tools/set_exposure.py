@@ -153,6 +153,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__set_exposure"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:eye-outline"
     title = "Expose or hide entities"
     description = (
         "Expose entities to voice assistants, or hide them, like the "

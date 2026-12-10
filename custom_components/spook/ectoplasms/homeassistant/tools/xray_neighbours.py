@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_neighbours"
     group = ToolGroup.XRAY
+    icon = "spook:mesh-node-multiple"
     title = "What a device is connected to"
     description = (
         "Show the devices one device is directly connected to, and how. "

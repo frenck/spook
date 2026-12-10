@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__manifest"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:file-document-outline"
     title = "Map of the house"
     description = (
         "The starting point for a house: what it has, on one page. Its floors "

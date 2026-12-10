@@ -35,6 +35,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__create_sidebar_shortcut"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:bookmark-outline"
     title = "Create a sidebar shortcut"
     description = (
         "Add an item to Home Assistant's sidebar that opens a page inside Home "

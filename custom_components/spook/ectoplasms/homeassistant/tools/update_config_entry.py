@@ -65,6 +65,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__update_config_entry"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:puzzle-cog"
     title = "Change an integration entry"
     description = (
         "Rename one config entry of an integration, or change its system "

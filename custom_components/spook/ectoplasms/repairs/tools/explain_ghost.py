@@ -202,6 +202,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__explain_ghost"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:puzzled"
     title = "Explain a Spook ghost"
     description = (
         "Explain one Spook repair issue: the full description people see in "

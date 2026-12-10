@@ -219,6 +219,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__take_control"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:steering"
     title = "Take control of an automation or script made from a blueprint"
     description = (
         "Turn an automation or script made from a blueprint into plain "

@@ -88,6 +88,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_helper"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:tools"
     title = "Delete a helper"
     description = (
         "Remove one helper made in the UI, with all of its entities, or a "

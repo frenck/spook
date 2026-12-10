@@ -115,6 +115,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__search_icons"
     group = ToolGroup.DASHBOARDS
+    icon = "spook:icons"
     title = "Search icons"
     description = (
         "Find the name of an icon by what it shows, before setting one: a "

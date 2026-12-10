@@ -124,6 +124,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__describe"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:information-outline"
     title = "Describe one thing"
     description = (
         "Everything around one thing in the house, in one answer: an entity "

@@ -142,6 +142,7 @@ class SpookTool(AbstractSpookTool):
     domain = MATTER_DOMAIN
     name = "spook__matter_ping"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "spook:mesh-node"
     title = "Ping Matter devices"
     description = (
         "Have the Matter server ping the nodes of one or more Matter devices "

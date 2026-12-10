@@ -378,6 +378,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__save_config"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:robot-outline"
     title = "Save an automation, script or scene"
     description = (
         "Make a new automation, script or scene, or change one made in the "

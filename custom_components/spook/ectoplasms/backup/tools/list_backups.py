@@ -81,6 +81,7 @@ class SpookTool(AbstractSpookBackupTool):
     domain = BACKUP_DOMAIN
     name = "spook__list_backups"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:backup-restore"
     title = "List backups"
     description = (
         "List the backups of Home Assistant, newest first, as its backup page "

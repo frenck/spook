@@ -117,6 +117,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
     domain = DOMAIN
     name = "spook__marketplace_install"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:storefront-plus-outline"
     title = "Install from the Marketplace"
     description = (
         "Install a custom integration, dashboard card or resource, theme or "

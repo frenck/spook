@@ -97,6 +97,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__exposure_audit"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:eye-check-outline"
     title = "What assistants can reach"
     description = (
         "What each voice assistant can see and control in this house, per "

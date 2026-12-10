@@ -232,6 +232,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__diagnose_automation"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:robot-alert"
     title = "Diagnose an automation"
     description = (
         "A verdict on one automation, from what Home Assistant and Spook "

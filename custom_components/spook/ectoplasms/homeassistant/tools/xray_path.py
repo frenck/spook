@@ -39,6 +39,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_path"
     group = ToolGroup.XRAY
+    icon = "mdi:map-marker-path"
     title = "The way home of a device"
     description = (
         "Show how one device reaches the rest of the home: the chain up "

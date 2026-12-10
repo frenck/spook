@@ -114,6 +114,7 @@ class SpookTool(AbstractSpookTool):
     domain = ENERGY_DOMAIN
     name = "spook__energy_setup"
     group = ToolGroup.ENERGY
+    icon = "spook:smart-plug"
     title = "Set devices up for the energy dashboard"
     description = (
         "Put a list of devices on the energy dashboard of Home Assistant as "
