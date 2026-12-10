@@ -6893,7 +6893,8 @@
                 "export": "Izvoz",
                 "findings": "Nalazi",
                 "home": "Početna",
-                "tools": "Alati"
+                "tools": "Alati",
+                "agents": "AI agenti"
             },
             "open_sidebar": "Otvori bočnu traku"
         },
@@ -8188,6 +8189,9 @@
                 "help": {
                     "name": "Spook u uređivaču koda",
                     "description": "Tamo gde pišete šablon, na primer u alatu za šablone ili YAML-u kartice, ukazujem na ono što može da se napiše bolje, uz dugme koje to obavlja umesto vas. Šablon dobija dugme koje ga formatira u jedan uredan stil, a drugo dugme prikazuje spisak svih problema u uređivaču. Ono što kažem nosi mog duha. Kada je isključeno, uređivač koda je ponovo u potpunosti onaj iz Home Assistant-a. Podešavanje važi za vas, u svakom pregledaču u koji se prijavite."
+                },
+                "mode": {
+                    "description": "Svetli ili tamni uređivač koda, bez obzira na to šta ostatak Home Assistant-a prikazuje. Tema sa samo jednim izgledom ga zadržava."
                 }
             }
         },
@@ -10245,6 +10249,32 @@
             },
             "problems": {
                 "label": "👻 Prikaži pronađene probleme ({count})"
+            }
+        },
+        "agents_page": {
+            "tools": {
+                "add_resource": "Dodaj fajl prilagođene kartice",
+                "marketplace_add_repository": "Dodaj repozitorijum na Marketplace",
+                "create_sidebar_shortcut": "Dodaj prečicu u bočnu traku",
+                "create_zone": "Dodaj zonu",
+                "add_todo_items": "Dodaj stavke na listu obaveza",
+                "save_card": "Dodaj ili izmeni karticu",
+                "save_view": "Dodaj ili izmeni prikaz",
+                "add_icon": "Dodaj sopstvenu ikonu",
+                "apply_suggestion": "Primeni sistemsku popravku",
+                "matter_interview": "Zatraži od Matter uređaja da se ponovo predstavi",
+                "unignore_ghost": "Vrati ignorisani problem"
+            },
+            "look_only": {
+                "description": "AI agenti i dalje mogu da odgovaraju na pitanja o tvom domu, ali ne mogu ništa da menjaju niti uklanjaju."
+            },
+            "groups": {
+                "apps_and_updates": {
+                    "name": "Aplikacije, ažuriranja i rezervne kopije"
+                },
+                "automations": {
+                    "name": "Automatizacije, skripte i pomoćnici"
+                }
             }
         }
     }
