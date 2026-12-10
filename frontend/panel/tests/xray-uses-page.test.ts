@@ -202,7 +202,7 @@ describe("the Who uses it lens", () => {
 
     const legend = wrapper.find('ul[aria-label*="uses.legend.label"]');
     const items = legend.findAll("li");
-    const rule = items.at(-1)!;
+    const rule = items[items.length - 1]!;
     expect(rule.attributes("data-xray-legend-rule")).toBeDefined();
     expect(rule.text()).toContain('xray.uses.legend.lots_rule {"count":4}>');
     // Never bold like the counts beside it.
