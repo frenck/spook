@@ -20,6 +20,7 @@ from ....references.entity_filtering import (
     async_get_all_entity_ids,
     async_get_all_services,
     async_name_helper_in_the_registry,
+    scene_ids_created_in,
 )
 from ....references.entity_suggestions import async_describe_unknown_entities
 from ....references.extraction import (
@@ -113,6 +114,17 @@ class SpookRepair(AbstractSpookRepair):
 
         entries = self.hass.config_entries.async_entries(self.domain)
         forget_options_of_all_but(entries)
+        template_entities = async_get_yaml_template_entities(self.hass)
+
+        # A template entity can build a scene with `scene.create`, like a
+        # switch that takes a snapshot when turned on and restores it when
+        # turned off. That scene is missing until the action ran once, and
+        # gone again after a restart. Naming it is no broken reference.
+        for entry in entries:
+            known_entity_ids |= scene_ids_created_in(options_to_read(entry))
+        for template_entity in template_entities:
+            known_entity_ids |= scene_ids_created_in(template_entity.config)
+
         for entry in entries:
             options = options_to_read(entry)
             shadowed = names_given_to_templates(options)
@@ -163,13 +175,18 @@ class SpookRepair(AbstractSpookRepair):
         # keep another set of readings that no one asks for again, pushing
         # out what the other repairs remembered.
         with read_once():
-            await self._async_inspect_yaml(known_entity_ids, known_services)
+            await self._async_inspect_yaml(
+                template_entities, known_entity_ids, known_services
+            )
 
     async def _async_inspect_yaml(
-        self, known_entity_ids: set[str], known_services: set[str]
+        self,
+        template_entities: list[YamlTemplateEntity],
+        known_entity_ids: set[str],
+        known_services: set[str],
     ) -> None:
         """Inspect the template entities from the `template:` section."""
-        for template_entity in async_get_yaml_template_entities(self.hass):
+        for template_entity in template_entities:
             # Reading a configuration is CPU-bound, and there can be many
             # template entities: the event loop gets a turn after each.
             await asyncio.sleep(0)

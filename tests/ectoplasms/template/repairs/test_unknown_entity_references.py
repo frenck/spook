@@ -188,6 +188,39 @@ async def test_known_entity_in_action_target_creates_no_issue(
     )
 
 
+async def test_scene_the_helper_creates_creates_no_issue(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a scene a template helper builds with `scene.create` is known."""
+    hass.states.async_set("light.a", "on")
+
+    entry = MockConfigEntry(
+        domain="template",
+        title="Snapshot switch",
+        options={
+            "name": "Snapshot switch",
+            "template_type": "switch",
+            "turn_on": [
+                {
+                    "action": "scene.create",
+                    "data": {"scene_id": "before", "snapshot_entities": ["light.a"]},
+                },
+            ],
+            "turn_off": [
+                {"action": "scene.turn_on", "target": {"entity_id": "scene.before"}},
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert not async_issue_about(
+        issue_registry, f"template_unknown_entity_references_{entry.entry_id}"
+    )
+
+
 async def test_non_action_options_create_no_issue(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,

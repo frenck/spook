@@ -302,6 +302,85 @@ async def test_existing_entities_are_not_reported(
     assert _issue(issue_registry, "sensor.fine_trigger") is None
 
 
+async def test_scene_the_entity_creates_itself_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a scene made by `scene.create` in a template switch is not a ghost.
+
+    The scene only exists once the switch was turned on, so turning it back
+    on in `turn_off` names a scene that is missing until then. From #2934.
+    """
+    hass.states.async_set("alarm_control_panel.ha_main_alarm", "disarmed")
+    await _setup(
+        hass,
+        {
+            "switch": {
+                "name": "Security system",
+                "state": "{{ 'armed_' in states('alarm_control_panel.ha_main_alarm') }}",
+                "turn_on": [
+                    {
+                        "action": "scene.create",
+                        "data": {
+                            "scene_id": "voor_switch_security_system",
+                            "snapshot_entities": "{{ label_entities('alarm_lamp') }}",
+                        },
+                    },
+                ],
+                "turn_off": [
+                    {
+                        "action": "scene.turn_on",
+                        "target": {"entity_id": "scene.voor_switch_security_system"},
+                    },
+                ],
+            }
+        },
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _issue(issue_registry, "switch.security_system") is None
+
+
+async def test_scene_another_template_entity_creates_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a scene one template entity creates is known to the others too."""
+    await _setup(
+        hass,
+        {
+            "button": [
+                {
+                    "name": "Snapshot",
+                    "press": [
+                        {
+                            "action": "scene.create",
+                            "data": {
+                                "scene_id": "before",
+                                "snapshot_entities": ["light.anything"],
+                            },
+                        },
+                    ],
+                },
+                {
+                    "name": "Restore",
+                    "press": [
+                        {
+                            "action": "scene.turn_on",
+                            "target": {"entity_id": "scene.before"},
+                        },
+                    ],
+                },
+            ]
+        },
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _issue(issue_registry, "button.restore") is None
+
+
 async def test_this_and_trigger_are_not_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,

@@ -359,6 +359,16 @@ def _find_created_scene_ids(config: Any) -> set[str]:
     return scene_ids
 
 
+def scene_ids_created_in(config: Any) -> set[str]:
+    """Return the scene entity IDs a configuration creates with `scene.create`.
+
+    For a configuration that is not an automation or a script, like a template
+    entity whose actions build a scene. Those are not in the scenes
+    `async_get_created_scene_ids` knows about.
+    """
+    return _find_created_scene_ids(config)
+
+
 @per_configuration
 def _scene_ids_created_by(config: dict[str, Any]) -> frozenset[str]:
     """Return the scene IDs one automation or script creates.
