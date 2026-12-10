@@ -66,6 +66,75 @@ function frontendFile(path: string): Promise<string> {
 
 const EDITOR = "src/components/ha-code-editor.ts";
 const RESOURCES = "src/resources/codemirror.ts";
+const STYLES = "src/resources/styles.ts";
+const COLORS = "src/resources/theme/color/color.globals.ts";
+const SEMANTIC_COLORS = "src/resources/theme/color/semantic.globals.ts";
+const CORE_COLORS = "src/resources/theme/color/core.globals.ts";
+
+// Spook's table of the default theme's colours for the editor, read as
+// text: the canary runs in Node.js, without the bundle's imports.
+const SPOOK_THEME = new URL(
+  "../dashboard/src/code-editor/theme.ts",
+  import.meta.url,
+);
+
+/** The `"name": "value"` pairs of one look in Spook's table. */
+function spookDefaultTheme(mode: "light" | "dark"): Map<string, string> {
+  const source = readFileSync(SPOOK_THEME, "utf8");
+  const block = new RegExp(
+    `^ {2}${mode}: \\{\\n([\\s\\S]*?)^ {2}\\},`,
+    "m",
+  ).exec(source.slice(source.indexOf("DEFAULT_THEME_STYLES")))?.[1];
+  expect(block, `no ${mode} look in the table of theme.ts`);
+  return new Map(
+    [...block.matchAll(/^ {4}"([\w-]+)": "([^"]+)",/gm)].map(
+      ([, name, value]) => [name, value],
+    ),
+  );
+}
+
+/** The custom properties of a `css` block the frontend exports, by name. */
+async function cssVariables(
+  path: string,
+  name: string,
+): Promise<Map<string, string>> {
+  const source = await frontendFile(path);
+  const start = source.indexOf(`export const ${name} = css\``);
+  expect(start !== -1, `${path} has no ${name}`);
+  const block = source.slice(start, source.indexOf("`;", start));
+  return new Map(
+    [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, key, value]) => [
+      key,
+      value.trim(),
+    ]),
+  );
+}
+
+/** A value with every `var()` filled in from the variables, as deep as it goes. */
+function resolve(value: string, variables: Map<string, string>): string {
+  const reference = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
+  const next = reference === undefined ? undefined : variables.get(reference);
+  return next === undefined ? value : resolve(next, variables);
+}
+
+/** `#rrggbb` as `r, g, b`, the way Home Assistant makes the `rgb-` twins. */
+function hexToRgb(hex: string): string | undefined {
+  const digits = /^#([\da-f]{6})$/i.exec(hex)?.[1];
+  return digits
+    ?.match(/../g)
+    ?.map((pair) => parseInt(pair, 16))
+    .join(", ");
+}
+
+/** The fallback a `var(--name, fallback)` of the editor's styles gives. */
+function editorFallback(source: string, name: string): string | undefined {
+  const fallback = new RegExp(
+    `var\\(--${name},\\s*(var\\(--[\\w-]+(?:,[^)]*)?\\)|[^)]+)\\)`,
+  ).exec(source)?.[1];
+  // Only the variable of a nested fallback: its own fallback is for a page
+  // that lacks it, and Spook sets it.
+  return fallback?.replace(/^var\((--[\w-]+),[^)]*\)$/, "var($1)");
+}
 
 function expect(condition: unknown, failure: string): asserts condition {
   if (!condition) {
@@ -383,6 +452,76 @@ const CHECKS: Check[] = [
         ),
         "HassBaseEl has no `public hass?: HomeAssistant`",
       );
+    },
+  },
+
+  // The colours of the editor: src/resources/theme/.
+  {
+    what: "The editor still reads every colour Spook sets for its theme and mode",
+    why: "Spook colours the editor alone by setting those custom properties on it. One the editor no longer reads, and that colour stays the page's.",
+    async check() {
+      const sources = (
+        await Promise.all([EDITOR, RESOURCES, STYLES].map(frontendFile))
+      ).join("\n");
+      for (const mode of ["light", "dark"] as const) {
+        for (const name of spookDefaultTheme(mode).keys()) {
+          expect(
+            sources.includes(`var(--${name}`),
+            `the editor no longer reads --${name}`,
+          );
+        }
+      }
+    },
+  },
+  {
+    what: "Spook's table of the default theme for the editor matches Home Assistant's, light and dark",
+    why: "With another mode or theme picked for the editor, Spook sets Home Assistant's default colours itself. A colour Home Assistant changed would make the editor look off.",
+    async check() {
+      const light = new Map([
+        ...(await cssVariables(CORE_COLORS, "coreColorStyles")),
+        ...(await cssVariables(SEMANTIC_COLORS, "semanticColorStyles")),
+        ...(await cssVariables(COLORS, "colorStyles")),
+      ]);
+      const darkOnly = new Map([
+        ...(await cssVariables(SEMANTIC_COLORS, "darkSemanticColorStyles")),
+        ...(await cssVariables(COLORS, "darkColorStyles")),
+      ]);
+      const dark = new Map([...light, ...darkOnly]);
+      const resources = await frontendFile(RESOURCES);
+
+      const wrong: string[] = [];
+      for (const [mode, variables] of [
+        ["light", light],
+        ["dark", dark],
+      ] as const) {
+        for (const [name, spook] of spookDefaultTheme(mode)) {
+          let expected: string | undefined;
+          if (
+            name.startsWith("rgb-") &&
+            mode === "dark" &&
+            !darkOnly.has(name) &&
+            darkOnly.has(name.slice("rgb-".length))
+          ) {
+            // Made of the dark colour by Home Assistant, the light one's
+            // twin no longer holds.
+            expected = hexToRgb(
+              resolve(darkOnly.get(name.slice("rgb-".length))!, dark),
+            );
+          } else if (variables.has(name)) {
+            expected = resolve(variables.get(name)!, variables);
+          } else {
+            // Not in the theme: what the editor falls back to.
+            expected = editorFallback(resources, name);
+          }
+
+          if (expected?.toLowerCase() !== spook.toLowerCase()) {
+            wrong.push(
+              `${mode} --${name}: Spook has ${spook}, Home Assistant ${expected}`,
+            );
+          }
+        }
+      }
+      expect(!wrong.length, wrong.join("\n   "));
     },
   },
 

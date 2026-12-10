@@ -465,6 +465,34 @@ describe("Spook in the code editor", () => {
     delete window.customIcons;
   });
 
+  it("colours the editor as the user picked, live, read-only ones too, and stops when switched off", async () => {
+    const { enrich } = await loadEnrich();
+    (
+      document.querySelector("home-assistant") as unknown as {
+        hass: { themes: unknown };
+      }
+    ).hass.themes = { darkMode: false, theme: "default", themes: {} };
+    const { editor } = fakeEditor({ readOnly: true });
+    const background = () =>
+      editor.style.getPropertyValue("--card-background-color");
+
+    enrich(editor);
+    await settle();
+    expect(background()).toBe("");
+
+    sendUserData?.({ value: { code_editor_mode: "dark" } });
+    expect(background()).toBe("#1c1c1c");
+
+    sendUserData?.({ value: { code_editor_mode: "dark", code_editor: false } });
+    expect(background()).toBe("");
+
+    sendUserData?.({ value: { code_editor_mode: "light" } });
+    expect(background()).toBe("#ffffff");
+
+    sendUserData?.({ value: {} });
+    expect(background()).toBe("");
+  });
+
   describe("with what the template repairs would say", () => {
     const UNKNOWN = {
       from: 10,

@@ -206,3 +206,107 @@ describe("the switch of the code editor", () => {
     expect(codeEditor(wrapper).attributes("aria-checked")).toBe("true");
   });
 });
+
+describe("the theme and mode of the code editor", () => {
+  const select = (wrapper: VueWrapper, setting: string) =>
+    wrapper
+      .find(`[data-user-setting="${setting}"]`)
+      .findComponent({ name: "Select" });
+
+  // What reaches Home Assistant: a value left undefined is not sent.
+  const saved = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
+    callWS.mock.calls
+      .map(([message]) => message)
+      .filter((message) => message.type === "frontend/set_user_data")
+      .map((message) => JSON.parse(JSON.stringify(message.value)));
+
+  const withThemes = () => {
+    const home = homeAssistant();
+    home.hass.themes = {
+      darkMode: false,
+      theme: "default",
+      themes: { nord: {}, "Catppuccin Latte": {} },
+    };
+    return home;
+  };
+
+  it("follows Home Assistant until something else is picked", async () => {
+    const { hass } = withThemes();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(select(wrapper, "code_editor_theme").props("modelValue")).toBe(
+      "__same__",
+    );
+    expect(select(wrapper, "code_editor_mode").props("modelValue")).toBe(
+      "__same__",
+    );
+  });
+
+  it("offers Home Assistant's default and every installed theme", async () => {
+    const { hass } = withThemes();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    const items = select(wrapper, "code_editor_theme").props("items") as {
+      value: string;
+    }[];
+    expect(items.map((item) => item.value)).toEqual([
+      "__same__",
+      "default",
+      "Catppuccin Latte",
+      "nord",
+    ]);
+  });
+
+  it("saves a pick next to what is kept, and forgets it for Same as Home Assistant", async () => {
+    const { hass, callWS, state } = withThemes();
+    state.userData = { code_editor: true };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    select(wrapper, "code_editor_theme").vm.$emit("update:modelValue", "nord");
+    await flushPromises();
+    select(wrapper, "code_editor_mode").vm.$emit("update:modelValue", "dark");
+    await flushPromises();
+
+    expect(select(wrapper, "code_editor_theme").props("modelValue")).toBe(
+      "nord",
+    );
+    expect(select(wrapper, "code_editor_mode").props("modelValue")).toBe(
+      "dark",
+    );
+
+    select(wrapper, "code_editor_theme").vm.$emit(
+      "update:modelValue",
+      "__same__",
+    );
+    await flushPromises();
+
+    expect(saved(callWS)).toEqual([
+      { code_editor: true, code_editor_theme: "nord" },
+      {
+        code_editor: true,
+        code_editor_theme: "nord",
+        code_editor_mode: "dark",
+      },
+      { code_editor: true, code_editor_mode: "dark" },
+    ]);
+  });
+
+  it("shows a theme that went as following Home Assistant", async () => {
+    const { hass, state } = withThemes();
+    state.userData = { code_editor_theme: "gone" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(select(wrapper, "code_editor_theme").props("modelValue")).toBe(
+      "__same__",
+    );
+  });
+
+  it("cannot be changed while Spook is switched off in the code editor", async () => {
+    const { hass, state } = withThemes();
+    state.userData = { code_editor: false };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(select(wrapper, "code_editor_theme").props("disabled")).toBe(true);
+    expect(select(wrapper, "code_editor_mode").props("disabled")).toBe(true);
+  });
+});
