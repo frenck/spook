@@ -179,9 +179,14 @@ const weakOnly = computed(
       false),
 );
 
-/** The address for one network, or all of them. */
+/**
+ * The address for one network, or all of them. With the view it is seen
+ * in: a lens switched to keeps none in the address, and a link to the weak
+ * ones of a network opened elsewhere would come up as the list.
+ */
 const pickedQuery = (network: Protocol | undefined, weak = false) => ({
   ...route.query,
+  view: props.view,
   network,
   weak: weak ? "1" : undefined,
 });

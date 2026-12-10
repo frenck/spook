@@ -414,6 +414,23 @@ describe("the Connections lens on the whole home", () => {
     expect(wrapper.find("[data-xray-weak-of]").exists()).toBe(false);
   });
 
+  it("keeps the view in the address of the weak links, for a link opened elsewhere", async () => {
+    const { hass } = kitchen();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?lens=connections",
+    );
+    expect(router.currentRoute.value.query.view).toBeUndefined();
+
+    await wrapper.find("[data-xray-show-weak=zigbee]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toMatchObject({
+      view: "picture",
+      network: "zigbee",
+      weak: "1",
+    });
+  });
+
   it("leaves the weak links on Escape", async () => {
     const { hass } = kitchen();
     const { wrapper, router } = await mountPanel(
