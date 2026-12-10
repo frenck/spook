@@ -31,19 +31,16 @@ const saving = ref(false);
 const refusal = ref<string>();
 // Typed, and not taken by the field yet, or not saved yet.
 let edited = false;
-// What Spook holds once every save on its way is answered: the last text
-// sent, or what it holds now. A text is compared with this, not with what
-// Spook held when a save before it left.
-let headed = props.saved;
+// The field let go again while a save was on its way. One save at a time:
+// the one running saves what is there once it is answered, so no answer
+// ever lands on a text newer than the one it is about.
+let again = false;
 
 // Saved elsewhere, like in another browser: shows, unless somebody is
 // typing here.
 watch(
   () => props.saved,
   (saved) => {
-    if (!saving.value) {
-      headed = saved;
-    }
     if (!edited) {
       draft.value = saved;
     }
@@ -57,35 +54,53 @@ const typed = (value: string) => {
   edited = true;
 };
 
+/** Saves what is in the field now. False when Spook refused it. */
+const saveDraft = async (): Promise<boolean> => {
+  const wanted = draft.value;
+  if (tidyText(wanted) === props.saved) {
+    edited = false;
+    refusal.value = undefined;
+    return true;
+  }
+
+  try {
+    await props.save(wanted);
+  } catch (error) {
+    refusal.value =
+      (error as { message?: string } | undefined)?.message ||
+      t("agents_page.instructions.refused");
+    return false;
+  }
+
+  refusal.value = undefined;
+  // As Spook keeps it, the spaces around it off. Typed on while it saved:
+  // that is newer, and saves once the field lets go of it.
+  if (draft.value === wanted) {
+    edited = false;
+    draft.value = tidyText(wanted);
+  }
+  return true;
+};
+
 const take = async () => {
   if (!edited) {
     return;
   }
-
-  const wanted = draft.value;
-  if (tidyText(wanted) === headed) {
-    edited = false;
-    refusal.value = undefined;
+  if (saving.value) {
+    again = true;
     return;
   }
 
   saving.value = true;
-  headed = tidyText(wanted);
   try {
-    await props.save(wanted);
-    refusal.value = undefined;
-    // As Spook keeps it, the spaces around it off. Typed on while it
-    // saved: that is newer, and saves on its own.
-    if (draft.value === wanted) {
-      edited = false;
-      draft.value = tidyText(wanted);
-    }
-  } catch (error) {
-    headed = props.saved;
-    refusal.value =
-      (error as { message?: string } | undefined)?.message ||
-      t("agents_page.instructions.refused");
+    do {
+      again = false;
+      if (!(await saveDraft())) {
+        break;
+      }
+    } while (again && edited);
   } finally {
+    again = false;
     saving.value = false;
   }
 };
