@@ -621,6 +621,27 @@ describe("on the page", () => {
     );
   });
 
+  it("gives the lens bar a row of its own, above the intro", async () => {
+    const { wrapper } = await mountList();
+
+    // Beside the bar, the intro got what the bar left of the list: a word
+    // or two a line. On top, the bar sits where the other lists have it.
+    const intro = wrapper
+      .findAll("p")
+      .find((paragraph) => paragraph.text().includes("xray.list.intro"));
+    // The bar's own switch between the picture and the list.
+    const bar = wrapper.find('[data-xray-view="list"]');
+    expect(intro?.exists()).toBe(true);
+    expect(bar.exists()).toBe(true);
+
+    const introRow = intro!.element.parentElement!;
+    expect(introRow.contains(bar.element)).toBe(false);
+    expect(
+      bar.element.compareDocumentPosition(intro!.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("switches by the address, so back goes back, and remembers the choice", async () => {
     const { wrapper, router } = await mountList("/xray");
     expect(wrapper.find("[data-xray-world]").exists()).toBe(true);

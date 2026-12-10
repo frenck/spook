@@ -85,12 +85,13 @@ const openAreas = (event: MouseEvent) => {
     <div
       :class="
         view === 'list'
-          ? 'mx-auto w-full max-w-230 px-3 pt-4 sm:px-8 sm:pt-6'
+          ? 'mx-auto w-full max-w-300 px-3 pt-4 sm:px-8 sm:pt-6'
           : 'contents'
       "
     >
       <section
         class="xray-hero flex flex-col gap-5 rounded-2xl border border-(--xray-border) p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
+        :class="{ 'max-w-230': view === 'list' }"
       >
         <SpookGhost
           :light="!hass.themes.darkMode"
