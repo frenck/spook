@@ -25,7 +25,7 @@ from ....dashboards.writing import (
     unchanged,
     writing,
 )
-from ....llm_tools.base import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -79,6 +79,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__move_view"
+    group = ToolGroup.DASHBOARDS
     title = "Move a dashboard view"
     description = (
         "Move one view of a dashboard made in the UI to another position among "

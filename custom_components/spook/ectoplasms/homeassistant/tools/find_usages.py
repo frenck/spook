@@ -9,7 +9,13 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ....usage.finding import (
     REFERENCE_TYPES,
     async_find_usages,
@@ -39,6 +45,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__find_usages"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Find where something is used"
     description = (
         "Find where an entity ID, an action (domain.action), or the ID of a "

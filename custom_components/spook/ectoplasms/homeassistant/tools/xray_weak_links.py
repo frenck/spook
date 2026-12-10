@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....xray.links import async_get_links, async_read_links
 from ....xray.links.behind import (
     carries,
@@ -127,6 +127,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_weak_links"
+    group = ToolGroup.XRAY
     title = "The weakest links of the home"
     description = (
         "Show the weakest links over the air: the routes devices really take "

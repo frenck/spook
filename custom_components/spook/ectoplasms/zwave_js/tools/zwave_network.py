@@ -8,7 +8,13 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ..nodes import (
     NOT_CONNECTED_REASONS,
     ZWAVE_JS_DOMAIN,
@@ -212,6 +218,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ZWAVE_JS_DOMAIN
     name = "spook__zwave_network"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Z-Wave network"
     description = (
         "How each Z-Wave network is doing: whether Home Assistant reaches "

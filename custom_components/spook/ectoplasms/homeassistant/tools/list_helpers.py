@@ -9,7 +9,13 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ....ui_helpers.tools import async_list_helpers
 
 if TYPE_CHECKING:
@@ -24,6 +30,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_helpers"
+    group = ToolGroup.AUTOMATIONS
     title = "List helpers"
     description = (
         "List the helpers in this house, Home Assistant's and Spook's, with "

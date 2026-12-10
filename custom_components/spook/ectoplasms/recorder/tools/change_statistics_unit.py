@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.recorder import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....recorder_database.statistics_fixing import (
     NOT_WHAT_WAS_SHOWN,
     UNITS_CHANGED,
@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__change_statistics_unit"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Change the unit of statistics"
     description = (
         "Give the long-term statistics of one statistic ID the unit its "

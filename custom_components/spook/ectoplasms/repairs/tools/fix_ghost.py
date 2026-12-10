@@ -17,7 +17,7 @@ from ....issues.tools import (
     async_ghost,
     unknown_ghost,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -32,6 +32,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__fix_ghost"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Fix a Spook ghost"
     description = (
         "Run one fix option of a fixable Spook repair issue, the same as "

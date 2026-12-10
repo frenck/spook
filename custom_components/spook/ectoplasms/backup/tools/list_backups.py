@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, ToolGroup
 from ....system.backup_tools import AbstractSpookBackupTool, status
 from ....system.backups import BACKUP_DOMAIN, location_name, newest_first, row
 
@@ -80,6 +80,7 @@ class SpookTool(AbstractSpookBackupTool):
 
     domain = BACKUP_DOMAIN
     name = "spook__list_backups"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "List backups"
     description = (
         "List the backups of Home Assistant, newest first, as its backup page "

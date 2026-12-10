@@ -11,7 +11,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....const import LOGGER
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....search.catalog_detail import async_example, async_selector_labels, detail
 from ....search.catalog_search import KINDS
 from ....search.catalog_search_words import ACTION, HELPER
@@ -92,6 +92,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__catalog_detail"
+    group = ToolGroup.AUTOMATIONS
     title = "Details of an action, trigger or condition"
     description = (
         "All Home Assistant says about one action, trigger, condition, "

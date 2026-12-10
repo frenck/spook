@@ -13,6 +13,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....llm_tools.cloud import (
@@ -51,6 +52,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = CLOUD_DOMAIN
     name = "spook__cloud_entity_settings"
+    group = ToolGroup.VOICE_AND_AI
     title = "Alexa and Google settings per entity"
     description = (
         "What Alexa and Google Assistant through Home Assistant Cloud do "

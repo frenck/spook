@@ -10,7 +10,7 @@ from homeassistant.components.marketplace.const import DOMAIN
 from homeassistant.components.marketplace.utils.validate import is_valid_ref
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....llm_tools.marketplace import (
     AbstractSpookMarketplaceTool,
     async_install,
@@ -32,6 +32,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
 
     domain = DOMAIN
     name = "spook__marketplace_set_version"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Change a Marketplace version"
     description = (
         "Update something installed from Home Assistant's Marketplace to its "

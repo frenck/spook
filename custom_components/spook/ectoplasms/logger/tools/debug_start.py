@@ -10,7 +10,7 @@ import probatio
 from homeassistant.components.logger.const import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import DATA_TOOLS, AbstractSpookTool, error
+from ....llm_tools.base import DATA_TOOLS, AbstractSpookTool, ToolGroup, error
 from ..debug_session import (
     DEFAULT_MINUTES,
     MAX_LINES,
@@ -44,6 +44,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__debug_start"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Start a debug session"
     description = (
         "Turn on debug logging for one or more integrations, by domain like "

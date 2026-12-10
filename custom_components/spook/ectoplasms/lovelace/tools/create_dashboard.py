@@ -13,7 +13,7 @@ from homeassistant.util import slugify
 
 from ....dashboards.lifecycle import SETTINGS, async_create_dashboard
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -51,6 +51,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__create_dashboard"
+    group = ToolGroup.DASHBOARDS
     title = "Create a dashboard"
     description = (
         "Create a new dashboard, like the dashboards page under Settings does, "

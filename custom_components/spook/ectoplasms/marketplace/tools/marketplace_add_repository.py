@@ -17,7 +17,7 @@ from homeassistant.components.marketplace.utils.regex import (
 )
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....llm_tools.marketplace import (
     CATEGORIES,
     AbstractSpookMarketplaceTool,
@@ -141,6 +141,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
 
     domain = DOMAIN
     name = "spook__marketplace_add_repository"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Add a repository to the Marketplace"
     description = (
         "Add a GitHub repository that is not in the catalog of Home "

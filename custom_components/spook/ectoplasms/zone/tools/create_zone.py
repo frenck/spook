@@ -12,7 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.zones import LATITUDE, LONGITUDE, RADIUS, row, same_name, writing
 from ....ui_helpers.managing import async_get_storage_collection
 
@@ -28,6 +28,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__create_zone"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "Create a zone"
     description = (
         "Add a zone to Home Assistant, like work, school or the gym: a "

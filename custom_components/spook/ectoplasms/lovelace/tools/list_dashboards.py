@@ -25,6 +25,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ..dashboards import async_dashboard_configs
@@ -99,6 +100,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_dashboards"
+    group = ToolGroup.DASHBOARDS
     title = "List dashboards"
     description = (
         "List the dashboards in this house with their views. Use it when "

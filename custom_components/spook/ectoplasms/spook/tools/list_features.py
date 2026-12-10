@@ -11,7 +11,12 @@ from homeassistant.helpers.translation import async_get_translations
 
 from ....condition import async_get_conditions
 from ....const import DOMAIN
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, conversation_language
+from ....llm_tools.base import (
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+    conversation_language,
+)
 from ....trigger import async_get_triggers
 from ....ui_helpers.needs import HELPERS, SPOOK
 
@@ -51,6 +56,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_features"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "List what Spook adds"
     description = (
         "List the triggers, conditions, actions and helpers Spook adds to Home "

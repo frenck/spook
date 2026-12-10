@@ -18,7 +18,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util.yaml import UndefinedSubstitution
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....ui_helpers.writing import caller
 from ....writing.blueprint_writing import KINDS, domain_blueprints
 from ....writing.config_writing import (
@@ -218,6 +218,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__take_control"
+    group = ToolGroup.AUTOMATIONS
     title = "Take control of an automation or script made from a blueprint"
     description = (
         "Turn an automation or script made from a blueprint into plain "

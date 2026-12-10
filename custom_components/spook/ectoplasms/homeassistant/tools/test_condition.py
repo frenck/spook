@@ -18,7 +18,7 @@ from homeassistant.helpers.condition.conditions import DisabledConditionChecker
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.trace import suppress_template_error_logging, trace_get
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....runs.trace_errors import safe_error_message
 from ....writing.draft_checking import DraftError, draft_config
 
@@ -86,6 +86,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__test_condition"
+    group = ToolGroup.AUTOMATIONS
     title = "Test a condition"
     description = (
         "Say whether a condition, written the way an automation writes it, "

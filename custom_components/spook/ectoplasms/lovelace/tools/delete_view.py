@@ -18,7 +18,7 @@ from ....dashboards.tools import (
     views_of,
 )
 from ....dashboards.writing import Edit, async_save, async_view_to_change, writing
-from ....llm_tools.base import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -62,6 +62,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_view"
+    group = ToolGroup.DASHBOARDS
     title = "Delete a dashboard view"
     description = (
         "Take one view off a dashboard made in the UI, with all of its cards. "

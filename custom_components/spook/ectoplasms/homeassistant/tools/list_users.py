@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....llm_tools.people import ATTR_USER_ID, PERSON_DOMAIN, user_row
 
 if TYPE_CHECKING:
@@ -77,6 +77,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_users"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "List users"
     description = (
         "List the users who can sign in to Home Assistant, by name: their "

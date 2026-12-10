@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....house.things import ThingNotFoundError, async_find_thing
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....xray.always_on import (
     REASON_COARSE,
     REASON_GAPS,
@@ -174,6 +174,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_always_on"
+    group = ToolGroup.XRAY
     title = "What is always on"
     description = (
         "Show what is always on in the home: the standby use, base load, "

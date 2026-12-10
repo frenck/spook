@@ -14,6 +14,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....runs.timeline import TimelineError, async_timeline
@@ -31,6 +32,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__timeline"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "What happened"
     description = (
         "What happened between two moments, from Home Assistant's logbook: "

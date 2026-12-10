@@ -11,7 +11,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....house.things import ThingNotFoundError, async_find_thing
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....xray.connections import GoneError, answer, async_read_connections
 from ....xray.tools import (
     LINK_PROBLEMS,
@@ -289,6 +289,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_connections"
+    group = ToolGroup.XRAY
     title = "How the devices connect"
     description = (
         "Show how each device reaches Home Assistant, for the whole home, "

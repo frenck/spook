@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.people import user_row
 from ....system.user_settings import (
     UserSettings,
@@ -35,6 +35,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__update_user"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "Update a user"
     description = (
         "Change a user by the user_id spook__list_users gives: their name, "

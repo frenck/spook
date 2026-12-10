@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, ToolGroup
 from ..nodes import (
     MATTER_DOMAIN,
     TOOL_BUDGET,
@@ -141,6 +141,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = MATTER_DOMAIN
     name = "spook__matter_ping"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Ping Matter devices"
     description = (
         "Have the Matter server ping the nodes of one or more Matter devices "

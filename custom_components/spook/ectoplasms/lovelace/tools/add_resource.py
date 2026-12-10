@@ -17,7 +17,7 @@ from ....dashboards.resource_changes import (
 )
 from ....dashboards.resource_usage import async_stored_resources
 from ....dashboards.resources import find_duplicates, group_key
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__add_resource"
+    group = ToolGroup.DASHBOARDS
     title = "Add a dashboard resource"
     description = (
         "Add a file to the dashboard resources, like the Resources page under "

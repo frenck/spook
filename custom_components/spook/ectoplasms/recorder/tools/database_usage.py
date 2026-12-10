@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from homeassistant.components.recorder import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....recorder_database.database import async_database_usage, biggest, per_domain
 from ....recorder_database.questions import RecorderDidNotAnswer, recorder_can_answer
 
@@ -39,6 +39,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__database_usage"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Database usage"
     description = (
         "What fills the recorder's database: its size, the biggest tables, "

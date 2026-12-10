@@ -9,7 +9,13 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ....xray.model import async_get_xray
 from ....xray.tools import device_row, not_read_says
 from ....xray.usage import async_get_xray_usage, async_not_read, async_single_points
@@ -31,6 +37,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_single_points"
+    group = ToolGroup.XRAY
     title = "What the home depends on most"
     description = (
         "Show the devices the most depends on. Use it when someone asks "

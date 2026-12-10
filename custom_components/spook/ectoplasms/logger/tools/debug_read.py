@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.logger.const import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, ToolGroup
 from ..debug_session import DATA_DEBUG_SESSION, async_debug_session, session_state
 
 if TYPE_CHECKING:
@@ -24,6 +24,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__debug_read"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Read a debug session"
     description = (
         "Return the log lines spook__debug_start captured, oldest first: "

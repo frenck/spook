@@ -11,7 +11,7 @@ from homeassistant.config_entries import SOURCE_SYSTEM
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import DOMAIN as SPOOK_DOMAIN
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.config_entries import (
     ENTRY_ID_FIELD,
     async_set_disabled,
@@ -84,6 +84,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__disable_config_entry"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Disable an integration entry"
     description = (
         "Disable one config entry of an integration, like Disable in its "

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....system.backup_tools import AbstractSpookBackupTool, busy, status
 from ....system.backups import BACKUP_DOMAIN
 
@@ -67,6 +67,7 @@ class SpookTool(AbstractSpookBackupTool):
 
     domain = BACKUP_DOMAIN
     name = "spook__create_backup"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Make a backup"
     description = (
         "Make a backup now, with the automatic backup settings of the user: "

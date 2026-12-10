@@ -14,7 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -48,6 +48,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__schedule_script_run"
+    group = ToolGroup.AUTOMATIONS
     title = "Schedule a script run"
     description = (
         "Start one script once, later: after a duration, or at a time. "

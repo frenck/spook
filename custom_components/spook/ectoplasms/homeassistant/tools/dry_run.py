@@ -16,6 +16,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....writing.draft_checking import DraftError, draft_config
@@ -92,6 +93,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__dry_run"
+    group = ToolGroup.AUTOMATIONS
     title = "Dry run an automation or script"
     description = (
         "Walk an automation or script, saved or a draft, the way a run would "

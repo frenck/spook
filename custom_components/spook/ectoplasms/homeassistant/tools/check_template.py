@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....templates.formatting import parse_error
 from ....writing.template_checking import ROLES, Context, async_check_text
 
@@ -66,6 +66,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__check_template"
+    group = ToolGroup.AUTOMATIONS
     title = "Check templates"
     description = (
         "Check Home Assistant templates (Jinja) for mistakes before using or "

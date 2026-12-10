@@ -20,7 +20,7 @@ from ....frontend.sidebar_tools import (
     SHORTCUT_PROBLEM_HINTS,
     check_icon,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -34,6 +34,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__create_sidebar_shortcut"
+    group = ToolGroup.DASHBOARDS
     title = "Create a sidebar shortcut"
     description = (
         "Add an item to Home Assistant's sidebar that opens a page inside Home "

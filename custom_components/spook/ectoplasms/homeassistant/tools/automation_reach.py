@@ -14,6 +14,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....xray.model import async_get_xray
@@ -60,6 +61,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__automation_reach"
+    group = ToolGroup.XRAY
     title = "What an automation touches"
     description = (
         "Show everything one automation or script touches. Use it when "

@@ -17,7 +17,7 @@ from ....energy_dashboard.planning import (
     async_plan,
 )
 from ....energy_dashboard.tools import ENERGY_DOMAIN, FILLS_IN
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -113,6 +113,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ENERGY_DOMAIN
     name = "spook__energy_setup"
+    group = ToolGroup.ENERGY
     title = "Set devices up for the energy dashboard"
     description = (
         "Put a list of devices on the energy dashboard of Home Assistant as "

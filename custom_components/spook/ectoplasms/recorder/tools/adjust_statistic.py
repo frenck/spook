@@ -36,7 +36,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ....dashboards.tools import fingerprint
 from ....energy_dashboard.tools import async_preferences, on_dashboard
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
@@ -934,6 +934,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__adjust_statistic"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Adjust a statistic"
     description = (
         "Find and fix a jump in the long-term statistics of a meter, like an "

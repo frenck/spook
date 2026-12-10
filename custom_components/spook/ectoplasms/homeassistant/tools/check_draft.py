@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....writing.draft_checking import (
     DRAFT_KINDS,
     DraftError,
@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__check_draft"
+    group = ToolGroup.AUTOMATIONS
     title = "Check a draft"
     description = (
         "Check a draft automation, script, scene or dashboard card before "

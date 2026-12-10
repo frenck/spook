@@ -24,7 +24,7 @@ from ....icons.composing import (
 from ....icons.local_icon_writing import LocalIconWriteError
 from ....icons.local_icons import is_icon_name, tidy_keywords
 from ....icons.uploads import async_name_taken
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -43,6 +43,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__compose_icon"
+    group = ToolGroup.DASHBOARDS
     title = "Compose an icon"
     description = (
         "Make a new icon from an existing one, and save it as one of the "

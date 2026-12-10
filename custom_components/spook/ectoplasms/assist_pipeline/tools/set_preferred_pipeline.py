@@ -15,7 +15,7 @@ from ....assist.tools import (
     preferred_pipeline_id,
     set_preferred_pipeline,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "assist_pipeline"
     name = "spook__set_preferred_pipeline"
+    group = ToolGroup.VOICE_AND_AI
     title = "Set the preferred voice pipeline"
     description = (
         "Make an Assist voice pipeline the preferred one: the one used "

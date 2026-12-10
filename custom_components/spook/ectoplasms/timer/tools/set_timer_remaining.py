@@ -20,7 +20,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import dt as dt_util
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ..services.set_remaining import (
     CONF_REMAINING,
     MODE_AT_LEAST,
@@ -73,6 +73,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__set_timer_remaining"
+    group = ToolGroup.AUTOMATIONS
     title = "Set the time a timer has left"
     description = (
         "Set how long a running or paused timer has left, the same as the "

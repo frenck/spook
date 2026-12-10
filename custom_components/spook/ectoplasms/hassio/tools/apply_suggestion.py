@@ -16,7 +16,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....system.apps import AbstractSpookAppTool, supervisor_message
 from ....system.resolution import (
     ISSUES,
@@ -129,6 +129,7 @@ class SpookTool(AbstractSpookAppTool):
     """Apply or dismiss one suggestion of the Supervisor, once confirmed."""
 
     name = "spook__apply_suggestion"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Apply a system suggestion"
     description = (
         "Apply one suggestion of the Supervisor's resolution center, by the "

@@ -13,7 +13,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....base.configuration_cache import read_once
 from ....const import LOGGER
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....ui_helpers.writing import caller
 from ....writing.config_writing import (
     KINDS,
@@ -377,6 +377,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__save_config"
+    group = ToolGroup.AUTOMATIONS
     title = "Save an automation, script or scene"
     description = (
         "Make a new automation, script or scene, or change one made in the "

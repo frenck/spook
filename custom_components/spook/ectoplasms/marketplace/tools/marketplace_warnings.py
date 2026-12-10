@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.marketplace.const import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, ToolGroup
 from ....llm_tools.marketplace import (
     AbstractSpookMarketplaceTool,
     async_critical_warnings,
@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
 
     domain = DOMAIN
     name = "spook__marketplace_warnings"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "List the Marketplace's warnings"
     description = (
         "List the repositories of Home Assistant's Marketplace that concern "

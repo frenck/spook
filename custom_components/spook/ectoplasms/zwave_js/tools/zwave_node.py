@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ..nodes import (
     ZWAVE_JS_DOMAIN,
     NodeNotFoundError,
@@ -250,6 +250,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ZWAVE_JS_DOMAIN
     name = "spook__zwave_node"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Z-Wave node"
     description = (
         "One Z-Wave device in depth: its node status, interview, when it was "

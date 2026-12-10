@@ -11,7 +11,7 @@ from homeassistant.config_entries import UnknownEntry
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.config_entries import ENTRY_ID_FIELD, find_entry, unknown_entry
 from ....ui_helpers.writing import writing
 from ....usage.registry_removing import (
@@ -50,6 +50,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__remove_config_entry"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Remove an integration entry"
     description = (
         "Remove one config entry of an integration, like deleting it in "

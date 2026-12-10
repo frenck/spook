@@ -20,7 +20,7 @@ from homeassistant.helpers.trigger import (
 )
 
 from ....const import DOMAIN as SPOOK_DOMAIN, LOGGER
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....writing.draft_checking import DraftError, draft_config
 
 if TYPE_CHECKING:
@@ -126,6 +126,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__test_trigger"
+    group = ToolGroup.AUTOMATIONS
     title = "Test a trigger"
     description = (
         "Listen for a trigger, written the way an automation writes it, "

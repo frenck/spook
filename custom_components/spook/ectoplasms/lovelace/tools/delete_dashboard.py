@@ -27,7 +27,7 @@ from ....dashboards.tools import (
     views_of,
 )
 from ....dashboards.writing import async_as_read, writing
-from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, ToolGroup, error
 from ....usage.finding import dashboards_not_read, decluttering_cards_drawn_in
 from ..dashboards import async_dashboard_configs
 
@@ -328,6 +328,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_dashboard"
+    group = ToolGroup.DASHBOARDS
     title = "Delete a dashboard"
     description = (
         "Delete a dashboard made on the dashboards page, with all of its views "

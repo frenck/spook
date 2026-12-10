@@ -13,7 +13,7 @@ from homeassistant.const import __version__
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....system.host import (
     WITHOUT_SUPERVISOR,
     async_network_adapters,
@@ -85,6 +85,7 @@ class SpookTool(AbstractSpookTool):
     """Tell about the machine Home Assistant runs on."""
 
     name = "spook__host_info"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Show the host"
     description = (
         "Show the machine Home Assistant runs on. Use it when someone asks "

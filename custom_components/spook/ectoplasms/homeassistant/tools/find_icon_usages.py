@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....icons.usage import async_icons_in_use, drawn_as
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__find_icon_usages"
+    group = ToolGroup.DASHBOARDS
     title = "Find where icons are used"
     description = (
         "Find where icons are used in the home: dashboard views, entity "

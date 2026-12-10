@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.todo import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool, ToolGroup
 from ..tooling import ENTITY_ID_PARAMETER, async_run_action, todo_list
 
 if TYPE_CHECKING:
@@ -27,6 +27,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__add_todo_items"
+    group = ToolGroup.AUTOMATIONS
     title = "Add items to a to-do list"
     description = (
         "Add many items to one to-do list at once, in the order given, the "

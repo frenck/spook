@@ -10,7 +10,7 @@ from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ..builder import async_builder, async_configuration, configuration_file_names
 from ..devices import (
     ESPHOME_DOMAIN,
@@ -148,6 +148,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ESPHOME_DOMAIN
     name = "spook__esphome_device"
+    group = ToolGroup.TROUBLESHOOTING
     title = "ESPHome device"
     description = (
         "One ESPHome device (an ESP32, ESP8266 or other ESPHome node) in "

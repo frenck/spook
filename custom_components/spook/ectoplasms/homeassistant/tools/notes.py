@@ -26,6 +26,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 
@@ -105,6 +106,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__notes"
+    group = ToolGroup.ORGANIZING
     title = "Read notes"
     description = (
         "The notes people wrote down on why things in the house are the way "

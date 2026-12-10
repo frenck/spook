@@ -9,7 +9,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, ToolGroup
 from ....search.word_matching import PREFIX_MIN_LENGTH, WordField, forms, words
 from ....system.apps import AbstractSpookAppTool, async_store, store_row
 
@@ -145,6 +145,7 @@ class SpookTool(AbstractSpookAppTool):
     """Search the app store."""
 
     name = "spook__app_search"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Search the app store"
     description = (
         "Search the app store of Home Assistant for apps (formerly add-ons): "

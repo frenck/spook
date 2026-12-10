@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ..devices import (
     ZHA_DOMAIN,
     DeviceNotFoundError,
@@ -102,6 +102,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ZHA_DOMAIN
     name = "spook__zha_device"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Zigbee device"
     description = (
         "One Zigbee device of ZHA in depth: its IEEE address, type, power "

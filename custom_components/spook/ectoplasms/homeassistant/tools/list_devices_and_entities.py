@@ -17,6 +17,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....search.place_names import (
@@ -135,6 +136,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_devices_and_entities"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "List devices and entities"
     description = (
         "List devices and entities, one row each, filtered by area, floor, "

@@ -11,7 +11,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....house.note_tools import async_note_row, async_user_names
 from ....house.notes import async_get_notes
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_note"
+    group = ToolGroup.ORGANIZING
     title = "Delete a note"
     description = (
         "Remove one note, by its ID from spook__notes. Use it when someone "

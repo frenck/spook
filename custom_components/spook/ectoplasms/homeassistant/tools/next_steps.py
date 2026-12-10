@@ -11,7 +11,12 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....house.next_steps import GROUPS, GROW, MAINTAIN, async_next_steps
 from ....ideas.finding import CREDIT
-from ....llm_tools.base import DATA_TOOLS, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+    async_get_spook_tools,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -46,12 +51,9 @@ def _add_what_else(
     hass: HomeAssistant, groups: tuple[str, ...], data: dict[str, Any]
 ) -> None:
     """Say where the rest is, for what these groups do not rank."""
-    # A tool about an integration that is not loaded is not on offer.
-    offered = {
-        tool.name
-        for tool in hass.data.get(DATA_TOOLS, ())
-        if tool.domain in hass.config.components
-    }
+    # A tool about an integration that is not loaded is not on offer, nor
+    # one switched off for agents in Spook's settings.
+    offered = {tool.name for tool in async_get_spook_tools(hass)}
 
     if what_else := [
         says
@@ -68,6 +70,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__next_steps"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Next steps for this house"
     description = (
         "A short, ranked queue of what to do next in this house, in three "

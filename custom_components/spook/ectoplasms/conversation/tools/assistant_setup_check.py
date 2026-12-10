@@ -9,7 +9,7 @@ import probatio
 from homeassistant.helpers.llm import ToolResult
 
 from ....assist.assistant_setup import async_check_assistant_setup
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -42,6 +42,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "conversation"
     name = "spook__assistant_setup_check"
+    group = ToolGroup.VOICE_AND_AI
     title = "Check how assistants are set up"
     description = (
         "Finds conversation agents and MCP servers set up in a way that cannot "

@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....xray.links import async_get_links
 from ....xray.links.link import route_known, route_of
 from ....xray.model import async_get_xray, chain_of, one_thing, way_home
@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_path"
+    group = ToolGroup.XRAY
     title = "The way home of a device"
     description = (
         "Show how one device reaches the rest of the home: the chain up "

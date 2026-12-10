@@ -13,7 +13,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....ui_helpers.flows import FlowFinished, async_walk_flow
 from ....ui_helpers.managing import (
     async_get_storage_collection,
@@ -199,6 +199,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__update_helper"
+    group = ToolGroup.AUTOMATIONS
     title = "Update a helper"
     description = (
         "Change the settings of one helper made in the UI: a toggle, "

@@ -17,7 +17,7 @@ from ....assist.tools import (
     preferred_pipeline_id,
 )
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -76,6 +76,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "assist_pipeline"
     name = "spook__delete_pipeline"
+    group = ToolGroup.VOICE_AND_AI
     title = "Delete a voice pipeline"
     description = (
         "Delete an Assist voice pipeline. Use it when someone wants to remove "

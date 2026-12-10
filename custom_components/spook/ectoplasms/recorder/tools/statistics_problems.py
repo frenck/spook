@@ -15,6 +15,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....recorder_database.database import async_statistics_problems, problem_words
@@ -55,6 +56,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__statistics_problems"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Statistics problems"
     description = (
         "Broken long-term statistics, the ones the energy dashboard and "

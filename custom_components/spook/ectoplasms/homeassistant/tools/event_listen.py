@@ -43,6 +43,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....llm_tools.listening import (
@@ -249,6 +250,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__event_listen"
+    group = ToolGroup.AUTOMATIONS
     title = "Listen for events"
     description = (
         "Listen on Home Assistant's event bus for a few seconds, and return "

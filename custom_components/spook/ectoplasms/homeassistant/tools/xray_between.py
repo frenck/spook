@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....xray.model import async_get_xray, between, chain_of
 from ....xray.tools import THING_DESCRIPTION, async_find_device, device_row
 
@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_between"
+    group = ToolGroup.XRAY
     title = "How two devices hang together"
     description = (
         "Show how two devices hang together: the shortest chain of links "

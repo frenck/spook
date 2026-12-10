@@ -19,6 +19,7 @@ from ....icons.search import IconSets, read_icon_sets, search, with_local_icons
 from ....llm_tools.base import (
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     conversation_language,
     error,
 )
@@ -113,6 +114,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__search_icons"
+    group = ToolGroup.DASHBOARDS
     title = "Search icons"
     description = (
         "Find the name of an icon by what it shows, before setting one: a "

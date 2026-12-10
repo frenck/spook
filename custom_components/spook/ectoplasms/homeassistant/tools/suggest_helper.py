@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....search.word_matching import has_words
 from ....ui_helpers.tools import helper_row, search_helpers
 
@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__suggest_helper"
+    group = ToolGroup.AUTOMATIONS
     title = "Suggest a helper"
     description = (
         "Find the helper that fits a need, from the helpers Home Assistant "

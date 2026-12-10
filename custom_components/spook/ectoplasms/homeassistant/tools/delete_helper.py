@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, ToolGroup, error
 from ....ui_helpers.managing import async_get_storage_collection
 from ....ui_helpers.writing import (
     ENTITY_ID_DESCRIPTION,
@@ -87,6 +87,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_helper"
+    group = ToolGroup.AUTOMATIONS
     title = "Delete a helper"
     description = (
         "Remove one helper made in the UI, with all of its entities, or a "

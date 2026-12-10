@@ -32,7 +32,7 @@ from homeassistant.config_entries import SOURCE_HASSIO
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....system.apps import DOMAIN, AbstractSpookAppTool, async_resolve_installed_app
 from ....usage.registry_removing import CONFIRM_FIELDS, async_usages_removal
 
@@ -355,6 +355,7 @@ class SpookTool(AbstractSpookAppTool):
     """Uninstall an app, after showing what goes and what uses it."""
 
     name = "spook__app_uninstall"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Uninstall an app"
     description = (
         "Uninstall a Home Assistant app (formerly add-on), like its Uninstall "

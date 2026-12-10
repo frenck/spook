@@ -12,7 +12,13 @@ from homeassistant.core import callback, split_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ....xray.tools import not_read_says
 from ....xray.usage import KINDS, async_get_xray_usage, async_not_read
 
@@ -124,6 +130,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__entity_usage_ranking"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Most used entities"
     description = (
         "Count usages of every entity in one call: in how many automations, "

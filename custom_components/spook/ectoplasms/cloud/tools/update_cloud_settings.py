@@ -9,7 +9,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.cloud import CLOUD_DOMAIN, CLOUD_INTERNALS, signed_in_cloud
 
 if TYPE_CHECKING:
@@ -89,6 +89,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = CLOUD_DOMAIN
     name = "spook__update_cloud_settings"
+    group = ToolGroup.VOICE_AND_AI
     title = "Change Home Assistant Cloud settings"
     description = (
         "Switch parts of Home Assistant Cloud (Nabu Casa) on or off, like "

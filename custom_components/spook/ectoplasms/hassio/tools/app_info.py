@@ -10,7 +10,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, conversation_language
+from ....llm_tools.base import READ_ONLY, ToolGroup, conversation_language
 from ....system.apps import (
     AbstractSpookAppTool,
     UnknownAppError,
@@ -138,6 +138,7 @@ class SpookTool(AbstractSpookAppTool):
     """Tell everything about one installed app."""
 
     name = "spook__app_info"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Show an app"
     description = (
         "Show one installed Home Assistant app (formerly add-on) in full: its "

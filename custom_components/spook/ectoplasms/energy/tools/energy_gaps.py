@@ -17,7 +17,13 @@ from ....energy_dashboard.device_gaps import (
 )
 from ....energy_dashboard.tools import ENERGY_DOMAIN
 from ....house.matching import describe
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -73,6 +79,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ENERGY_DOMAIN
     name = "spook__energy_gaps"
+    group = ToolGroup.ENERGY
     title = "Find what is missing from the energy dashboard"
     description = (
         "Find what could be on the energy dashboard of Home Assistant and is "

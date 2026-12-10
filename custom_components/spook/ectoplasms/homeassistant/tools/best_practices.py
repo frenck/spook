@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....writing.guide import BEST_PRACTICES, CARDS, TOPICS, async_guide
 
 if TYPE_CHECKING:
@@ -24,6 +24,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = BEST_PRACTICES
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Best practices for Home Assistant"
     description = (
         "Best practices for Home Assistant: how to write automations, "

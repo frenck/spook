@@ -13,7 +13,7 @@ from homeassistant.helpers import area_registry as ar, floor_registry as fr
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....house.place_ordering import named_first, resolve_named
-from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, ToolGroup, error
 from ....search.place_names import PlaceMatchError, async_match_area
 
 if TYPE_CHECKING:
@@ -72,6 +72,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__order_areas"
+    group = ToolGroup.ORGANIZING
     title = "Order the areas"
     description = (
         "Put the areas on a floor in the order the person wants, the way "

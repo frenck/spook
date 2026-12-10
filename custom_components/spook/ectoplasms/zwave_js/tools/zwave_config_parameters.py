@@ -13,6 +13,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ..nodes import (
@@ -134,6 +135,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ZWAVE_JS_DOMAIN
     name = "spook__zwave_config_parameters"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Z-Wave configuration parameters"
     description = (
         "The configuration parameters of one Z-Wave device, as its device "

@@ -11,7 +11,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.config_entries import ConfigEntryState, OperationNotAllowed
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.config_entries import (
     ENTRY_ID_FIELD,
     find_entry,
@@ -64,6 +64,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__update_config_entry"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Change an integration entry"
     description = (
         "Rename one config entry of an integration, or change its system "

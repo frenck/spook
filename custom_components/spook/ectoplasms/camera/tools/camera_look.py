@@ -21,7 +21,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import dt as dt_util
 
 from ....house.integration_diagnostics import without_secrets
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.components.ai_task import AITaskEntity
@@ -77,6 +77,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = Platform.CAMERA
     name = "spook__camera_look"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Look through a camera"
     description = (
         "Take a snapshot of one or more cameras and have the AI Task entity "

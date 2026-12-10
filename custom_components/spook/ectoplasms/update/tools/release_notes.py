@@ -15,7 +15,7 @@ from homeassistant.components.update import (
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....system.update_tools import ENTITY_ID_DESCRIPTION, lookup, unavailable
 from ....system.updates import (
     async_fetch_release_notes,
@@ -53,6 +53,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__release_notes"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Show the release notes of an update"
     description = (
         "Show the full release notes of one update, the ones the update "

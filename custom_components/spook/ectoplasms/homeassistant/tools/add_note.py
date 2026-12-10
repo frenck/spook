@@ -21,7 +21,7 @@ from ....house.note_tools import (
 )
 from ....house.notes import MAX_NOTE_LENGTH, async_get_notes
 from ....house.things import ThingNotFoundError
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -136,6 +136,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__add_note"
+    group = ToolGroup.ORGANIZING
     title = "Add a note"
     description = (
         "Write down why something in the house is the way it is, on that "

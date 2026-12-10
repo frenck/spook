@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.todo import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool, ToolGroup
 from .. import STATUSES
 from ..tooling import (
     ENTITY_ID_PARAMETER,
@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__set_todo_items_status"
+    group = ToolGroup.AUTOMATIONS
     title = "Set the status of to-do items"
     description = (
         "Mark many items of one to-do list as completed, or as needs_action "

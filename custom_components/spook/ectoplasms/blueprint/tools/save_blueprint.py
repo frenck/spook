@@ -17,7 +17,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import slugify, yaml as yaml_util
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....writing.blueprint_writing import (
     KINDS,
     BlueprintPathError,
@@ -304,6 +304,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__save_blueprint"
+    group = ToolGroup.AUTOMATIONS
     title = "Save a blueprint"
     description = (
         "Save a blueprint for automations or scripts to the blueprints "

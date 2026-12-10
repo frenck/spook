@@ -10,7 +10,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import conversation_language, error
+from ....llm_tools.base import ToolGroup, conversation_language, error
 from ....system.apps import (
     AbstractSpookAppTool,
     UnknownAppError,
@@ -54,6 +54,7 @@ class SpookTool(AbstractSpookAppTool):
     """Install an app from the app store."""
 
     name = "spook__app_install"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Install an app"
     description = (
         "Install a Home Assistant app (formerly add-on) from the app store, by "

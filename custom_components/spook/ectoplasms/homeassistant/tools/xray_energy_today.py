@@ -9,7 +9,13 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ....xray.always_on import async_always_on_kwh_today
 from ....xray.energy import async_energy_today, async_get_xray_energy, today_answer
 from ....xray.model import async_get_xray
@@ -96,6 +102,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_energy_today"
+    group = ToolGroup.XRAY
     title = "Energy today, room by room"
     description = (
         "Show the energy the home used since midnight, in kWh, from the "

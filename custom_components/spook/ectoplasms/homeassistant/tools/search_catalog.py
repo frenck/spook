@@ -14,7 +14,13 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import slugify
 
 from ....const import LOGGER
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, async_on_put_away, error
+from ....llm_tools.base import (
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+    async_on_put_away,
+    error,
+)
 from ....llm_tools.people import person_of_user
 from ....search.catalog_search import (
     DATA_CATALOG_SEARCH,
@@ -175,6 +181,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__search_catalog"
+    group = ToolGroup.AUTOMATIONS
     title = "Search what Home Assistant can do"
     description = (
         "Find the actions, triggers and conditions Home Assistant has in this "

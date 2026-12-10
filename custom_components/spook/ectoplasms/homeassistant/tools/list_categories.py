@@ -11,7 +11,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers import category_registry as cr, entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, ToolGroup
 from ..categories import SCOPES, async_on_helpers_page
 
 if TYPE_CHECKING:
@@ -133,6 +133,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_categories"
+    group = ToolGroup.ORGANIZING
     title = "List categories"
     description = (
         "List the categories of the automations, scripts, scenes and helpers "

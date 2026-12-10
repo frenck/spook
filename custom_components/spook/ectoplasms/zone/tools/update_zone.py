@@ -10,7 +10,7 @@ from homeassistant.components.zone import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.zones import (
     ENTITY_ID_DESCRIPTION,
     HOME,
@@ -76,6 +76,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__update_zone"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "Update a zone"
     description = (
         "Change a zone that was made in the UI: its name, center, radius in "

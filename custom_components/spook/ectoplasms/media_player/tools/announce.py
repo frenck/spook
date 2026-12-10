@@ -19,7 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import LOGGER
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ..services.announce import CONF_TIMEOUT, CONF_VOLUME, DEFAULT_TIMEOUT, MAX_TIMEOUT
 
 # How long the answer waits for the action: long enough for it to refuse,
@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__announce"
+    group = ToolGroup.VOICE_AND_AI
     title = "Make an announcement on speakers"
     description = (
         "Play a chime or a spoken message on media players at a volume of "

@@ -19,7 +19,7 @@ from ....ideas.finding import (
     async_catalogue,
 )
 from ....ideas.tools import IdeaCandidate, async_idea_candidates
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....search.word_matching import words
 
 if TYPE_CHECKING:
@@ -175,6 +175,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_ideas"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "List ideas for this house"
     description = (
         "Use it when someone asks what they could automate, what to do next "

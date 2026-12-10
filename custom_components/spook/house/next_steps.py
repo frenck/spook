@@ -28,7 +28,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import llm
 
 from ..const import DOMAIN, LOGGER
-from ..llm_tools.base import DATA_TOOLS, async_get_spook_tools
+from ..llm_tools.base import DATA_TOOLS, async_get_spook_tools, async_why_switched_off
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -956,15 +956,20 @@ def _why_skipped(hass: HomeAssistant, source: Source) -> str:
             "administrator API has no such tool before 2026.12"
         )
 
-    domain = next(
-        (
-            tool.domain
-            for tool in hass.data.get(DATA_TOOLS, ())
-            if tool.name == source.tool
-        ),
+    tool = next(
+        (tool for tool in hass.data.get(DATA_TOOLS, ()) if tool.name == source.tool),
         None,
     )
-    return f"the {domain} integration is not set up" if domain else "not set up"
+    if tool is None:
+        return "not set up"
+
+    if tool.domain not in hass.config.components:
+        return f"the {tool.domain} integration is not set up"
+
+    if async_why_switched_off(hass, tool) is not None:
+        return "switched off for AI agents in Spook's settings"
+
+    return "not set up"
 
 
 async def async_next_steps(

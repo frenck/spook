@@ -19,7 +19,7 @@ from ....house.integration_diagnostics import (
     short_key,
     without_secrets,
 )
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -81,6 +81,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__get_diagnostics"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Get diagnostics"
     description = (
         "The diagnostics of one integration's config entry: the same data as "
