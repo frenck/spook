@@ -15,6 +15,12 @@
  *
  * `HOME_ASSISTANT_FRONTEND_REF` picks the branch, tag or commit of
  * home-assistant/frontend. `dev` by default.
+ *
+ * The variables Spook offers in a template, like the fields of `trigger`,
+ * are what Home Assistant's core sets when an automation or a script runs.
+ * Those checks read core's source on GitHub the same way:
+ * `HOME_ASSISTANT_CORE_REF` picks its branch, tag or commit, `dev` by
+ * default.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -26,6 +32,7 @@ import { pathToFileURL } from "node:url";
    installed when this runs, its types are not there to import. */
 
 const REF = process.env.HOME_ASSISTANT_FRONTEND_REF || "dev";
+const CORE_REF = process.env.HOME_ASSISTANT_CORE_REF || "dev";
 
 const CODEMIRROR_PACKAGES = [
   "@codemirror/autocomplete",
@@ -54,20 +61,30 @@ interface Check {
 
 const sources = new Map<string, Promise<string>>();
 
-/** A file of home-assistant/frontend, fetched once. */
-function frontendFile(path: string): Promise<string> {
-  let source = sources.get(path);
+/** A file of a repository of Home Assistant, fetched once. */
+function githubFile(repository: string, ref: string, path: string) {
+  const url = `https://raw.githubusercontent.com/home-assistant/${repository}/${ref}/${path}`;
+  let source = sources.get(url);
   if (!source) {
-    const url = `https://raw.githubusercontent.com/home-assistant/frontend/${REF}/${path}`;
     source = fetch(url).then((response) => {
       if (!response.ok) {
         throw new Error(`${path}: ${response.status} from GitHub`);
       }
       return response.text();
     });
-    sources.set(path, source);
+    sources.set(url, source);
   }
   return source;
+}
+
+/** A file of home-assistant/frontend, fetched once. */
+function frontendFile(path: string): Promise<string> {
+  return githubFile("frontend", REF, path);
+}
+
+/** A file of home-assistant/core, fetched once. */
+function coreFile(path: string): Promise<string> {
+  return githubFile("core", CORE_REF, `homeassistant/${path}`);
 }
 
 const EDITOR = "src/components/ha-code-editor.ts";
@@ -98,6 +115,45 @@ const SPOOK_STATE_VALUES = new URL(
 );
 const GET_STATES = "src/common/entity/get_states.ts";
 const JINJA_COMPLETIONS = "src/resources/jinja_ha_completions.ts";
+const AUTOMATION_EDITOR =
+  "src/panels/config/automation/ha-automation-editor.ts";
+const SCRIPT_EDITOR = "src/panels/config/script/ha-script-editor.ts";
+
+// The fields Spook offers after `trigger.`, `this.`, `repeat.` and `wait.`,
+// copied from Home Assistant's core, read as text too.
+const SPOOK_TRIGGER_FIELDS = new URL(
+  "../dashboard/src/code-editor/trigger-fields.ts",
+  import.meta.url,
+);
+
+// Where core sets the fields of `trigger`, per trigger type. The ones of
+// the new kind (`sun`, `zone` and `calendar`) get their `platform` and
+// `description` from `helpers/trigger/__init__.py`.
+const CORE_TRIGGERS: Record<string, string> = {
+  state: "components/homeassistant/triggers/state.py",
+  numeric_state: "components/homeassistant/triggers/numeric_state.py",
+  event: "components/homeassistant/triggers/event.py",
+  homeassistant: "components/homeassistant/triggers/homeassistant.py",
+  time: "components/homeassistant/triggers/time.py",
+  time_pattern: "components/homeassistant/triggers/time_pattern.py",
+  template: "components/template/trigger.py",
+  mqtt: "components/mqtt/trigger.py",
+  webhook: "components/webhook/trigger.py",
+  sun: "components/sun/trigger.py",
+  zone: "components/zone/trigger.py",
+  calendar: "components/calendar/trigger.py",
+  tag: "components/tag/trigger.py",
+  persistent_notification: "components/persistent_notification/trigger.py",
+  conversation: "components/conversation/trigger.py",
+  geo_location: "components/geo_location/trigger.py",
+};
+const NEW_KIND_TRIGGERS = new Set(["sun", "zone", "calendar"]);
+const CORE_TRIGGER_HELPER = "helpers/trigger/__init__.py";
+const CORE_SCRIPT = "helpers/script.py";
+const CORE_SCRIPT_VARIABLES = "helpers/script_variables.py";
+const CORE_AUTOMATION = "components/automation/entity.py";
+const CORE_SCRIPT_ENTITY = "components/script/entity.py";
+const CORE = "core.py";
 
 /**
  * A table of strings, lists of them, or tables of those, written as an
@@ -126,6 +182,24 @@ function objectLiteral(source: string, name: string): any {
     .replace(/([{,]\s*)(\w+):/g, '$1"$2":')
     .replace(/,(\s*[}\]])/g, "$1");
   return JSON.parse(json);
+}
+
+/** A list of strings, written as `const <name> = [...]` in TypeScript. */
+function stringList(source: string, name: string): string[] {
+  const list = new RegExp(`const ${name}\\b[^=]*=\\s*\\[([^\\]]*)\\]`).exec(
+    source,
+  )?.[1];
+  expect(list, `no ${name}`);
+  return [...list.matchAll(/"([^"]+)"/g)].map(([, value]) => value);
+}
+
+/**
+ * Whether Python source sets a key: written as text, like `"payload"`, or
+ * as one of Home Assistant's constants, like `ATTR_ENTITY_ID`.
+ */
+function setsKey(source: string, key: string): boolean {
+  const constant = key.toUpperCase();
+  return new RegExp(`"${key}"|\\b(?:ATTR|CONF)_${constant}\\b`).test(source);
 }
 
 /** `PLAIN_YAML_NODES` of action-help.ts. */
@@ -1223,6 +1297,205 @@ const CHECKS: Check[] = [
         !Object.keys(placeholders).some((name) => /value|state/.test(name)),
         `PLACEHOLDER_TYPES types a value: ${Object.keys(placeholders).join(", ")}`,
       );
+    },
+  },
+  {
+    what: "Home Assistant's code editor completes none of `trigger`, `this`, `repeat` and `wait`",
+    why: "Spook offers those names, and their fields, in a template of an automation or a script. Once Home Assistant offers them too, every one shows twice: Spook's are to go.",
+    async check() {
+      const completions = await frontendFile(JINJA_COMPLETIONS);
+      const editor = await frontendFile(EDITOR);
+      expect(
+        !/label: "(?:trigger|this|repeat|wait)"/.test(completions),
+        "jinja_ha_completions.ts completes one of them now",
+      );
+      expect(
+        !/\b(?:trigger|repeat|wait)\./.test(editor),
+        "ha-code-editor.ts completes a field of one of them now",
+      );
+    },
+  },
+  {
+    what: "The YAML mode of the automation and script editors holds the whole config",
+    why: "Spook reads the triggers, steps and variables of the draft from the text of the editor. In the YAML mode that is the whole automation or script, as it is being edited.",
+    async check() {
+      const automation = await frontendFile(AUTOMATION_EDITOR);
+      expect(
+        /<ha-yaml-editor\s+\.defaultValue=\$\{this\._preprocessYaml\(\)\}/.test(
+          automation,
+        ) &&
+          /_preprocessYaml\(\) \{(?:(?!\n {2}\}\n)[\s\S])*\{ \.\.\.this\.config \};/.test(
+            automation,
+          ),
+        "the automation editor's YAML mode no longer holds its config",
+      );
+
+      const script = await frontendFile(SCRIPT_EDITOR);
+      expect(
+        /<ha-yaml-editor\s+\.defaultValue=\$\{this\._preprocessYaml\(\)\}/.test(
+          script,
+        ) && /_preprocessYaml\(\) \{\s*return this\.config;/.test(script),
+        "the script editor's YAML mode no longer holds its config",
+      );
+    },
+  },
+  {
+    what: "Core still sets every field of `trigger` Spook offers, per trigger type",
+    why: "Spook offers the fields of `trigger` from a copy of what core's triggers set. A field core dropped is a completion that says something that is not there.",
+    async check() {
+      const spook = readFileSync(SPOOK_TRIGGER_FIELDS, "utf8");
+      const tables = objectLiteral(spook, "TRIGGER_FIELDS") as Record<
+        string,
+        string[]
+      >;
+      const found: string[] = [];
+
+      const helper = await coreFile(CORE_TRIGGER_HELPER);
+      for (const key of stringList(spook, "COMMON_TRIGGER_FIELDS")) {
+        if (
+          key !== "platform" &&
+          !new RegExp(`^ {4}${key}: `, "m").test(helper)
+        ) {
+          found.push(`TriggerData has no ${key}`);
+        }
+      }
+      if (
+        !/\*\*trigger_info\["trigger_data"\],\s*CONF_PLATFORM: trigger_key,\s*"description": description,/.test(
+          helper,
+        )
+      ) {
+        found.push(
+          "a trigger of the new kind no longer gets platform and description",
+        );
+      }
+
+      for (const [type, fields] of Object.entries(tables)) {
+        const path = CORE_TRIGGERS[type];
+        if (!path) {
+          found.push(`${type}: the canary does not know where core sets it`);
+          continue;
+        }
+
+        const source = await coreFile(path);
+        const newKind = NEW_KIND_TRIGGERS.has(type);
+        if (newKind && !/"_": \w+Trigger,/.test(source)) {
+          found.push(`${type}: \`trigger: ${type}\` runs something else now`);
+        }
+        if (!newKind && !setsKey(source, "platform")) {
+          found.push(`${type}: sets no platform`);
+        }
+        for (const field of fields) {
+          if (newKind && field === "description") {
+            continue;
+          }
+          if (!setsKey(source, field)) {
+            found.push(`${type}: sets no ${field}`);
+          }
+        }
+      }
+
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "Core's runs set `this`, `repeat`, `wait` and the variables the way Spook reads them",
+    why: "Spook offers the fields of `this`, `repeat` and `wait`, and the variables of the steps before, from how core's scripts set them. Another field, or another scope, and Spook offers what is not there.",
+    async check() {
+      const spook = readFileSync(SPOOK_TRIGGER_FIELDS, "utf8");
+      const script = await coreFile(CORE_SCRIPT);
+      const found: string[] = [];
+      const holds = (source: string, pattern: RegExp, failure: string) => {
+        if (!pattern.test(source)) {
+          found.push(failure);
+        }
+      };
+
+      // `repeat`: index and first always, last with a count, item with a list.
+      holds(
+        script,
+        /repeat_vars = \{"first": iteration == 1, "index": iteration\}\s*if count:\s*repeat_vars\["last"\]/,
+        "repeat no longer sets first and index, and last with a count",
+      );
+      holds(script, /repeat_vars\["item"\] = item/, "repeat sets no item");
+      holds(
+        script,
+        /self\._variables\.define_local\("repeat", repeat_vars\)/,
+        "repeat is no longer a variable of the repeat's own scope",
+      );
+      const repeat = objectLiteral(spook, "REPEAT_FIELDS");
+      if (
+        repeat.count.join() !== "index,first,last" ||
+        repeat.while.join() !== "index,first"
+      ) {
+        found.push("Spook's REPEAT_FIELDS do not say what is checked here");
+      }
+
+      // `wait`: what each kind sets, kept apart in each branch of a parallel.
+      holds(
+        script,
+        /assign_parallel_protected\(\s*"wait", \{"remaining": timeout, "completed": False\}\s*\)/,
+        "a wait template no longer sets remaining and completed",
+      );
+      holds(
+        script,
+        /assign_parallel_protected\(\s*"wait",\s*\{\s*"remaining": timeout,\s*"completed": False,\s*"trigger": None,\s*\}/,
+        "a wait for a trigger no longer sets remaining, completed and trigger",
+      );
+
+      // A variables step and a response: in the scope that has the name, or
+      // at the top. Never only in the sequence they are in.
+      holds(
+        script,
+        /self\._variables\.update\(\s*self\._action\[CONF_VARIABLES\]\.async_simple_render/,
+        "a variables step no longer assigns its variables",
+      );
+      holds(
+        script,
+        /self\._variables\[response_variable\] = response_data/,
+        "a response no longer becomes a variable",
+      );
+      holds(
+        await coreFile(CORE_SCRIPT_VARIABLES),
+        /If the variable is not\s*defined at all, it is created in the top-level scope\./,
+        "a variable is no longer created at the top",
+      );
+
+      // `this`: the state of the automation or script, as a dictionary.
+      holds(
+        await coreFile(CORE_AUTOMATION),
+        /this = state\.as_dict\(\)\s*variables: dict\[str, Any\] = \{"this": this, \*\*\(run_variables or \{\}\)\}/,
+        "an automation's this is no longer its state as a dictionary",
+      );
+      holds(
+        await coreFile(CORE_SCRIPT_ENTITY),
+        /this = state\.as_dict\(\)\s*script_vars = \{"this": this, \*\*\(variables or \{\}\)\}/,
+        "a script's this is no longer its state as a dictionary",
+      );
+
+      // The fields of a state, as an object and as a dictionary.
+      const core = await coreFile(CORE);
+      const asDict =
+        /def _as_dict\(self\) -> dict\[str, Any\]:\s*"""Return a dict representation of the State\.[\s\S]*?return \{([\s\S]*?)\n {8}\}/.exec(
+          core,
+        )?.[1];
+      const dictKeys = [...(asDict ?? "").matchAll(/"(\w+)":/g)]
+        .map(([, key]) => key)
+        .sort()
+        .join();
+      const objects = objectLiteral(spook, "OBJECT_FIELDS");
+      if (dictKeys !== [...objects.state_dict].sort().join()) {
+        found.push(`State._as_dict has ${dictKeys || "nothing Spook reads"}`);
+      }
+      const state = /^class State:\n([\s\S]*?)^class /m.exec(core)?.[1] ?? "";
+      for (const field of objects.state) {
+        if (
+          !new RegExp(`^ {4}${field}: |def ${field}\\(self\\)`, "m").test(state)
+        ) {
+          found.push(`State has no ${field}`);
+        }
+      }
+
+      expect(!found.length, found.join("\n   "));
     },
   },
 ];

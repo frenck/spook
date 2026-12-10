@@ -8779,6 +8779,17 @@
           "dashboard": "dashboards: {count}"
         }
       },
+      "variables": {
+        "trigger": "What triggered the automation",
+        "this_automation": "This automation itself",
+        "this_script": "This script itself",
+        "repeat": "The repeat around this",
+        "wait": "The last wait before this",
+        "variable": "Variable",
+        "response": "Response of an action",
+        "field": "Field of the script",
+        "every_trigger": "Every trigger"
+      },
       "check": {
         "unknown_entity": "{entity_id} does not exist.",
         "unknown_entity_renamed": "{entity_id} does not exist. Did you mean {did_you_mean}?",

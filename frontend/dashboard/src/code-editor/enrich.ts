@@ -2,7 +2,7 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * Nine things. `states.light.kitchen.state` flagged, with a button that
+ * Ten things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
  * Assistant: see `template-checks.ts`. A Format button on the toolbar of an
@@ -16,7 +16,9 @@
  * And a hover over `{{ ... }}` that shows what it renders right now: see
  * `template-hover.ts`. And Ctrl select (Cmd on macOS) on an entity or a
  * script to open it, with a hover that says where X-ray finds an entity
- * used: see `navigate.ts`.
+ * used: see `navigate.ts`. And in a template of an automation or a
+ * script, the fields of `trigger`, `this`, `repeat` and `wait`, and the
+ * variables in scope, read from the draft: see `variables.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -50,6 +52,7 @@ import {
   NOT_LOADED,
 } from "./template-checks";
 import { applyEditorStyles, editorThemeStyles } from "./theme";
+import { installVariables } from "./variables";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
    Assistant's copy, and its types are not ours to import. */
@@ -249,6 +252,12 @@ function enrichEditor(editor: CodeEditorElement): void {
   installNavigate(editor, view, codemirror, {
     on: () => switchedOn === true,
     hass: getHass,
+    strings: () => loadStrings(getHass() ?? hass),
+    stringKey,
+    source: SOURCE,
+  });
+  installVariables(editor, view, codemirror, {
+    on: () => switchedOn === true,
     strings: () => loadStrings(getHass() ?? hass),
     stringKey,
     source: SOURCE,
