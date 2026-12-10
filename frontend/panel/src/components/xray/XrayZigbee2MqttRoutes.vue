@@ -9,12 +9,13 @@
  * reader hears how it went without looking for it.
  */
 import type { XrayZigbee2MqttNetwork } from "@spook/shared/websocket/xray-zigbee2mqtt-routes";
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import type { XrayZigbee2MqttRoutesFollow } from "../../composables/xray-zigbee2mqtt-routes";
 import { useHass } from "../../hass";
 import { momentWords } from "../../xray-focus-words";
+import XrayReadFailed from "./XrayReadFailed.vue";
 
 const props = defineProps<{
   routes: XrayZigbee2MqttRoutesFollow;
@@ -68,8 +69,12 @@ const rows = computed((): Row[] => {
   const shown =
     props.devices === undefined
       ? all
-      : all.filter((network) =>
-          network.devices.some((device) => props.devices?.includes(device)),
+      : // The bridge itself is no device on its network, and its page
+        // shows the row all the same.
+        all.filter((network) =>
+          [network.bridge, ...network.devices].some((device) =>
+            props.devices?.includes(device),
+          ),
         );
 
   return shown.map((network) => {
@@ -135,6 +140,15 @@ const rows = computed((): Row[] => {
   });
 });
 
+// A failed read empties the list. Where it showed rows, it says so, with a
+// way to read again: where it did not, there may be no Zigbee2MQTT at all.
+const hadRows = ref(false);
+watch(rows, (shown) => {
+  if (!props.routes.failed.value) {
+    hadRows.value = shown.length > 0;
+  }
+});
+
 /** The network the confirm asks about, null while it is closed. */
 const confirming = ref<Row | null>(null);
 const open = computed({
@@ -197,14 +211,25 @@ const keep = (bridge: string, button: unknown) => {
 </script>
 
 <template>
-  <section v-if="rows.length > 0" data-xray-zigbee2mqtt-routes>
+  <section
+    v-if="rows.length > 0 || (routes.failed.value && hadRows)"
+    data-xray-zigbee2mqtt-routes
+  >
     <h3
       v-if="devices === undefined"
       class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
     >
       {{ t("xray.zigbee2mqtt_routes.title") }}
     </h3>
-    <ul class="divide-y divide-default">
+    <XrayReadFailed
+      v-if="routes.failed.value"
+      class="py-2.5"
+      :text="t('xray.zigbee2mqtt_routes.failed')"
+      :retrying="routes.retrying.value"
+      data-xray-zigbee2mqtt-failed
+      @retry="routes.retry"
+    />
+    <ul v-else class="divide-y divide-default">
       <li
         v-for="row in rows"
         :key="row.network.bridge"

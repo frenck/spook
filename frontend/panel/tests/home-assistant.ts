@@ -550,6 +550,8 @@ export const homeAssistant = (
     keptMeantOn: [] as string[],
     /** What `spook/xray/zigbee2mqtt_routes` answers: no Zigbee2MQTT. */
     zigbee2mqttRoutes: [] as XrayZigbee2MqttNetwork[],
+    /** Set to make `spook/xray/zigbee2mqtt_routes` fail with this. */
+    failZigbee2MqttRoutes: undefined as unknown,
     /** Every bridge `spook/xray/zigbee2mqtt_routes_ask` was sent for. */
     zigbee2mqttAsked: [] as string[],
     /** Set to make `spook/xray/zigbee2mqtt_routes_ask` refuse with this. */
@@ -942,6 +944,9 @@ export const homeAssistant = (
         return { rules: [...asked].sort() };
       }
       case "spook/xray/zigbee2mqtt_routes":
+        if (state.failZigbee2MqttRoutes) {
+          throw state.failZigbee2MqttRoutes;
+        }
         return { networks: structuredClone(state.zigbee2mqttRoutes) };
       case "spook/xray/zigbee2mqtt_routes_ask": {
         // Every ask that reached Home Assistant, also one it refused.

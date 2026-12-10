@@ -1619,6 +1619,28 @@ describe("the page of a device", () => {
     expect(wrapper.find("[data-xray-zigbee2mqtt-ask]").exists()).toBe(true);
   });
 
+  it("shows the routes row on the page of the bridge itself", async () => {
+    const { hass, state } = withFocus(climate);
+    hass.user = { id: "frenck", name: "Frenck", is_admin: true };
+    state.zigbee2mqttRoutes = [
+      {
+        bridge: "climate",
+        entry_id: "mqtt-entry",
+        topic: "zigbee2mqtt",
+        devices: ["plug"],
+        asking_since: null,
+        taken: null,
+        unanswered: null,
+        failure: null,
+      },
+    ];
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(
+      wrapper.find('[data-xray-zigbee2mqtt-network="climate"]').exists(),
+    ).toBe(true);
+  });
+
   it("asks for the device once followed, and again when a tick matters", async () => {
     const { hass, tick, asks } = withFocus(climate);
     await mountPanel(hass, "/xray/device/climate");

@@ -456,4 +456,41 @@ describe("routes from Zigbee2MQTT", () => {
     );
     expect(fetches).toHaveLength(1);
   });
+
+  it("says a read that failed where it showed rows, and Try again reads the list only", async () => {
+    const home = kitchen();
+    home.state.zigbee2mqttRoutes = [network()];
+    const { wrapper } = await mountPanel(home.hass, SIDE);
+    expect(row(wrapper).exists()).toBe(true);
+
+    home.state.failZigbee2MqttRoutes = {
+      code: "unknown_error",
+      message: "Broken.",
+    };
+    home.tickXray({ changed: ["zigbee2mqtt_routes"], areas: [] });
+    await flushPromises();
+
+    const failed = wrapper.find("[data-xray-zigbee2mqtt-failed]");
+    expect(failed.text()).toContain(words.failed);
+    expect(row(wrapper).exists()).toBe(false);
+
+    home.state.failZigbee2MqttRoutes = undefined;
+    await failed.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(row(wrapper).exists()).toBe(true);
+    expect(wrapper.find("[data-xray-zigbee2mqtt-failed]").exists()).toBe(false);
+    expect(home.state.zigbee2mqttAsked).toEqual([]);
+  });
+
+  it("says nothing of a failed read where it showed no rows", async () => {
+    const home = kitchen();
+    home.state.failZigbee2MqttRoutes = {
+      code: "unknown_error",
+      message: "Broken.",
+    };
+    const { wrapper } = await mountPanel(home.hass, SIDE);
+
+    expect(wrapper.find("[data-xray-zigbee2mqtt-routes]").exists()).toBe(false);
+  });
 });

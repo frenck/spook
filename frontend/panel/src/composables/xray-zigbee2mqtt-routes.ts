@@ -6,7 +6,8 @@
  * again on every tick that says `zigbee2mqtt_routes` or `devices`. Reading
  * sends nothing to Zigbee2MQTT. Asking does, and only `ask` asks: the
  * confirm a person answered with "Ask now" is its only caller. Never on a
- * mount, a reconnect, a retry or a tick.
+ * mount, a reconnect, a retry or a tick. A retry reads the list again, and
+ * nothing more.
  */
 import {
   askXrayZigbee2MqttRoutes,
@@ -42,7 +43,12 @@ const without = <Value>(
 
 export const useXrayZigbee2MqttRoutes = () => {
   const hass = useHass();
-  const { answer } = useXrayFollow(fetchXrayZigbee2MqttRoutes, routesMatter);
+  const { answer, problem, retrying, retry } = useXrayFollow(
+    fetchXrayZigbee2MqttRoutes,
+    routesMatter,
+  );
+  /** The list could not be read: it follows nothing until a retry. */
+  const failed = computed(() => problem.value === "failed");
 
   /** The networks, empty until the first answer, or while Spook is away. */
   const networks = computed(
@@ -94,7 +100,7 @@ export const useXrayZigbee2MqttRoutes = () => {
     }
   };
 
-  return { networks, sending, unsent, mayAsk, ask };
+  return { networks, sending, unsent, mayAsk, ask, failed, retrying, retry };
 };
 
 export type XrayZigbee2MqttRoutesFollow = ReturnType<

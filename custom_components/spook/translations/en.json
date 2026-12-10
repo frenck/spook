@@ -9159,6 +9159,7 @@
         "asking_since": "Asking since {moment}",
         "taken": "Routes from {moment}",
         "unanswered": "Routers that did not answer: {count}",
+        "failed": "I could not read the routes of Zigbee2MQTT just now.",
         "ask": "Ask for routes",
         "ask_again": "Ask again",
         "asking": "Asking now",
