@@ -3,18 +3,27 @@
  * A device inside a room: its icon, its name, and a line on what stands
  * out. A button: selecting it opens the device, selecting it again closes
  * it.
+ *
+ * Through the What uses it lens the line says what uses it instead, and
+ * the box carries its mark: tinted when something uses it, filled when a
+ * lot does, dashed when I found nothing. Always in words too, never by
+ * colour alone. The marks of Rooms step aside: they answer another
+ * question.
  */
 import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
 import type { PlacedTile } from "../../xray-area";
 import { deviceIcon } from "../../xray-area-icons";
 import { TILE_WIDTH } from "../../xray-area";
+import type { UseMark } from "../../xray-uses";
 
 const props = defineProps<{
   tile: PlacedTile;
   open: boolean;
   /** Through a lens that looks at others: this one steps back. */
   faded?: boolean;
+  /** Through the What uses it lens: its mark, and how many places use it. */
+  use?: { mark: UseMark; places: number };
 }>();
 defineEmits<{ select: [] }>();
 const t = useStrings();
@@ -23,6 +32,11 @@ const device = computed(() => props.tile.device);
 
 /** The one line under the name: what matters most, if anything. */
 const sub = computed((): string | undefined => {
+  if (props.use) {
+    return props.use.mark === "nowhere"
+      ? t("xray.uses.room.tile.nowhere")
+      : t("xray.uses.room.tile.used", { count: props.use.places });
+  }
   const { mark, battery, integrations, behind } = device.value;
   if (mark === "unreachable") {
     return t("xray.room.tile.unreachable");
@@ -50,6 +64,14 @@ const sub = computed((): string | undefined => {
 const label = computed(() => {
   const { name, mark, battery, integrations, behind } = device.value;
   const sentences = [t("xray.room.device.label", { device: name })];
+  if (props.use) {
+    sentences.push(
+      props.use.mark === "nowhere"
+        ? t("xray.uses.room.device.nowhere")
+        : t("xray.uses.room.device.used", { count: props.use.places }),
+    );
+    return sentences.join(" ");
+  }
   if (mark === "unreachable") {
     sentences.push(t("xray.room.device.unreachable"));
   }
@@ -86,7 +108,8 @@ const label = computed(() => {
       top: `${tile.y - 30}px`,
       width: `${TILE_WIDTH - 4}px`,
     }"
-    :data-mark="device.mark"
+    :data-mark="use ? undefined : device.mark"
+    :data-use="use?.mark"
     :data-twin="device.integrations > 1 || undefined"
     :aria-pressed="open"
     :data-faded="faded || undefined"
@@ -100,14 +123,14 @@ const label = computed(() => {
         class="size-6"
       />
       <span
-        v-if="device.mark === 'unreachable'"
+        v-if="!use && device.mark === 'unreachable'"
         class="xray-badge"
         data-tone="bad"
       >
         <UIcon name="i-mdi-lan-disconnect" class="size-3" />
       </span>
       <span
-        v-else-if="device.mark === 'low'"
+        v-else-if="!use && device.mark === 'low'"
         class="xray-badge"
         data-tone="warn"
       >

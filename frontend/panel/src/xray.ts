@@ -286,6 +286,39 @@ export const homeOfFloor = (home: Home, floorId: string): Home | undefined => {
   };
 };
 
+/**
+ * The home cut down to one room: on its floor, or on none, and nothing
+ * else. For a page of one room that counts what the whole home counts, the
+ * same way. Undefined for a room the home does not have.
+ */
+export const homeOfArea = (home: Home, areaId: string): Home | undefined => {
+  const floor = home.floors.find((each) =>
+    each.areas.some((area) => area.id === areaId),
+  );
+  const area = (floor?.areas ?? home.loose).find((each) => each.id === areaId);
+  if (!area) {
+    return undefined;
+  }
+
+  const inArea = (noted: Noted) => noted.area?.id === areaId;
+  return {
+    ...home,
+    floors: floor
+      ? [{ ...floor, areas: [area], devices: area.devices.length }]
+      : [],
+    loose: floor ? [] : [area],
+    noRoom: [],
+    counts: {
+      ...home.counts,
+      floors: floor ? 1 : 0,
+      areas: 1,
+      devices: area.devices.length,
+    },
+    unreachable: home.unreachable.filter(inArea),
+    low: home.low.filter(inArea),
+  };
+};
+
 // ---------------------------------------------------------------------------
 // Where everything goes.
 // ---------------------------------------------------------------------------

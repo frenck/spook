@@ -10,6 +10,8 @@ what a model reads.
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import (
@@ -22,17 +24,20 @@ import pytest
 from custom_components.spook.ectoplasms.homeassistant.tools.xray_uses import (
     SpookTool,
 )
-from custom_components.spook.xray.model import DATA_XRAY, async_get_xray
+from custom_components.spook.xray.model import (
+    DATA_XRAY,
+    async_get_xray,
+    async_overview,
+)
 from custom_components.spook.xray.usage import (
     DATA_XRAY_USAGE,
     async_get_xray_usage,
     async_usage_counts,
 )
+from tests.xray.xray_problems_house import by_name
 from tests.xray.xray_usage_home import async_set_up_home
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
@@ -40,6 +45,19 @@ if TYPE_CHECKING:
     from .conftest import CallTool
 
 USES = "spook__xray_uses"
+
+CASES = Path(__file__).parents[3] / "xray" / "xray_usage_cases.json"
+
+# The devices of the home, by name: what the panel's half of the cases reads.
+DEVICES = (
+    "coordinator",
+    "router",
+    "sensor",
+    "lamp",
+    "plug",
+    "access_point",
+    "client",
+)
 
 # The things upstairs: the coordinator, the router and the motion sensor in
 # the attic, and the lamp in the kitchen.
@@ -304,3 +322,54 @@ async def test_found_nowhere_is_said_as_found_nowhere(
     for said in (data["found_nowhere_says"], SpookTool.description):
         for word in ("remove", "delete", "disable", "clean", "cannot"):
             assert word not in said.casefold()
+
+
+def _add_cellar(hass: HomeAssistant) -> str:
+    """Add a basement with a cellar and a boiler nothing names.
+
+    A room and a floor found nowhere. Only for the cases: the home of the
+    other tests stays as it is.
+    """
+    basement = fr.async_get(hass).async_create("Basement", level=-1)
+    cellar = ar.async_get(hass).async_create("Cellar", floor_id=basement.floor_id)
+    shelly = hass.config_entries.async_entries("shelly")[0].entry_id
+    registry = dr.async_get(hass)
+    boiler = registry.async_get_or_create(
+        config_entry_id=shelly, identifiers={("shelly", "boiler")}, name="Boiler"
+    ).id
+    registry.async_update_device(boiler, area_id=cellar.id)
+    return boiler
+
+
+async def test_the_room_page_counts_what_the_tool_says(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, home: dict[str, str]
+) -> None:
+    """Test every room and floor says the numbers the tool says, from the same home.
+
+    `xray_usage_cases.json` holds this home's overview and counts, the way
+    the panel gets them, and what the tool says for each room and floor.
+    The panel's room and floor pages read the same file in
+    `xray-uses-parity.test.ts`, so neither half can drift alone.
+    """
+    names = {home[key]: key.replace("_", " ").title() for key in DEVICES}
+    names[_add_cellar(hass)] = "Boiler"
+    model = await async_get_xray(hass).async_index()
+    overview = async_overview(hass, model)
+    devices = {name: device_id for device_id, name in names.items()}
+    cases = json.loads(CASES.read_text(encoding="utf-8"))
+
+    assert by_name(json.loads(json.dumps(overview)), devices) == cases["overview"]
+    assert (
+        by_name(json.loads(json.dumps(await _counts(hass))), devices) == cases["counts"]
+    )
+
+    for kind, places in (("area", "rooms"), ("floor", "floors")):
+        for place_id, expected in cases["expected"][places].items():
+            result = await call(USES, hass_admin_user, **{kind: place_id})
+            assert not result.error, result.data
+            assert {
+                "used": result.data["used"],
+                "total": result.data["things_total"],
+                "nowhere": result.data["found_nowhere"]["total"],
+                "places": result.data["places"]["total"],
+            } == expected, place_id

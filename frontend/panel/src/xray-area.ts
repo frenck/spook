@@ -572,6 +572,7 @@ export const layoutRoom = <Key extends string = GroupKey>(
   doorWords: DoorWords,
   openId?: string,
   tileHeight = TILE_HEIGHT,
+  openLead = 0,
 ): RoomLayout<Key> => {
   const rows = rowsOf(room.groups);
   // Wide enough for the widest row, and for the chips of a few entities.
@@ -625,17 +626,30 @@ export const layoutRoom = <Key extends string = GroupKey>(
   // The picture keeps the room for the tallest open device, open or not.
   // A picture that grows makes the view fit it again, and every tile would
   // jump on a select.
-  const openHeight = (tile: PlacedTile) =>
-    tile.device.entities.length > 0
-      ? chipsHeight(tile.device.entities, inner - 2 * GROUP_PADDING) + GAP
-      : 0;
+  // A lens with words for the open device puts them over its chips,
+  // `openLead` tall with the head: then a device without entities opens too.
+  const openHeight = (tile: PlacedTile) => {
+    const { entities } = tile.device;
+    const chips =
+      entities.length > 0
+        ? chipsHeight(entities, inner - 2 * GROUP_PADDING)
+        : undefined;
+    if (openLead > 0) {
+      return (
+        openLead +
+        (chips === undefined ? GROUP_PADDING - 8 : chips - GROUP_HEAD) +
+        GAP
+      );
+    }
+    return chips === undefined ? 0 : chips + GAP;
+  };
   const reserved = Math.max(0, ...[...tiles.values()].map(openHeight));
   const bottomOpen = y + reserved - GAP + ROOM_PADDING;
 
   const lines: RoomLayout<Key>["lines"] = [];
   const openTile = openId === undefined ? undefined : tiles.get(openId);
   let open: PlacedChips | undefined;
-  if (openTile && openTile.device.entities.length > 0) {
+  if (openTile && (openTile.device.entities.length > 0 || openLead > 0)) {
     const entities = openTile.device.entities;
     const height = openHeight(openTile) - GAP;
     open = { entities, x: left, y, width: inner, height };

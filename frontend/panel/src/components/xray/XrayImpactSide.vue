@@ -27,7 +27,10 @@ const props = defineProps<{
   wayHome: RouteLocationRaw;
   /** Its page in Home Assistant, when there is one. */
   devicePage: string | null;
+  /** Picked in a room: it closes again, back to the room. */
+  closable?: boolean;
 }>();
+defineEmits<{ close: [] }>();
 const t = useStrings();
 const hass = useHass();
 
@@ -49,11 +52,24 @@ const openPage = (event: MouseEvent, path: string) => {
 
 <template>
   <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-impact-side>
-    <header>
-      <h2 class="font-display text-2xl font-bold text-highlighted">
-        {{ name }}
-      </h2>
-      <p class="mt-1 text-sm text-muted">{{ where }}</p>
+    <header class="flex items-start gap-3">
+      <div class="min-w-0 flex-1">
+        <h2
+          class="font-display text-2xl font-bold break-words text-highlighted"
+        >
+          {{ name }}
+        </h2>
+        <p class="mt-1 text-sm text-muted">{{ where }}</p>
+      </div>
+      <UButton
+        v-if="closable"
+        icon="i-mdi-close"
+        color="neutral"
+        variant="ghost"
+        :aria-label="t('xray.room.side.close', { device: name })"
+        data-xray-impact-close
+        @click="$emit('close')"
+      />
     </header>
     <slot name="head" />
 

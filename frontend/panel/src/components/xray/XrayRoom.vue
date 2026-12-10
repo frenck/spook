@@ -9,8 +9,22 @@
  *
  * Through the Problems lens, the same room: what wants a look stands out,
  * the rest steps back, and beside it every reason. See `useXrayRoomProblems`.
+ *
+ * Through the What uses it lens, the same room: each device carries its
+ * mark, and beside it what uses something here, or with a device picked,
+ * what uses that one. The counts are those of the whole home, read the
+ * same way for this room alone, so a room and the home never disagree.
  */
-import { computed, onBeforeUnmount, onMounted } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { navigateInHomeAssistant, useHass } from "../../hass";
@@ -21,6 +35,8 @@ import { keptQuery } from "../../composables/xray-lens";
 import { useXrayArea } from "../../composables/xray-area";
 import { useFromRepair } from "../../composables/xray-from-repair";
 import { useXrayRoomProblems } from "../../composables/xray-problems";
+import { useXrayUses } from "../../composables/xray-uses";
+import { homeOfArea, readHome } from "../../xray";
 import {
   layoutRoom,
   readRoom,
@@ -28,6 +44,9 @@ import {
   type Door,
 } from "../../xray-area";
 import { doorWords, roomNames } from "../../xray-area-words";
+import type { ImpactReading } from "../../xray-impact";
+import { deviceGhostSentence } from "../../xray-impact-words";
+import { countOf, readUses } from "../../xray-uses";
 import SpookGhost from "../SpookGhost.vue";
 import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayProblem from "./XrayProblem.vue";
@@ -37,12 +56,15 @@ import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoomPicture from "./XrayRoomPicture.vue";
 import XrayRoomOutside from "./XrayRoomOutside.vue";
 import XrayRoomSide from "./XrayRoomSide.vue";
+import XrayUsesLegend from "./XrayUsesLegend.vue";
+import XrayUsesRoomDevice from "./XrayUsesRoomDevice.vue";
+import XrayUsesSide from "./XrayUsesSide.vue";
 import type { XrayRoomFloor } from "./XrayRoomWhere.vue";
 
 const props = defineProps<{
   areaId: string;
   /** Rooms, without. Fixed for the life of the page: it is keyed by it. */
-  lens?: "rooms" | "problems";
+  lens?: "rooms" | "problems" | "who_uses";
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -58,10 +80,17 @@ const view = followed.view;
 // What wants a look, only asked for through the Problems lens.
 const look =
   props.lens === "problems" ? useXrayRoomProblems(props.areaId) : undefined;
+// What uses what, only asked for through the What uses it lens.
+const uses = props.lens === "who_uses" ? useXrayUses() : undefined;
 
-const problem = computed(() => followed.problem.value ?? look?.problem.value);
+const problem = computed(
+  () => followed.problem.value ?? look?.problem.value ?? uses?.problem.value,
+);
 const retrying = computed(
-  () => followed.retrying.value || (look?.retrying.value ?? false),
+  () =>
+    followed.retrying.value ||
+    (look?.retrying.value ?? false) ||
+    (uses?.retrying.value ?? false),
 );
 const retry = () => {
   if (followed.problem.value) {
@@ -69,6 +98,9 @@ const retry = () => {
   }
   if (look?.problem.value) {
     look.retry();
+  }
+  if (uses?.problem.value) {
+    uses.retry();
   }
 };
 
@@ -97,6 +129,22 @@ const lookAt = computed(() => {
   return devices.length > 0 || repairs ? new Set(devices) : undefined;
 });
 const { settings } = useSpookSettings();
+
+// The whole home's counts, read for this room alone: the same things the
+// room draws, a tile each, so "used" and "found nowhere" count tiles.
+const usesReading = computed(() => {
+  const counts = uses?.counts.value;
+  const overview = view.value?.overview;
+  if (!counts || !overview) {
+    return undefined;
+  }
+  const home = homeOfArea(readHome(overview), props.areaId);
+  return home ? readUses(home, overview, counts) : undefined;
+});
+const areaCount = computed(() => {
+  const counts = uses?.counts.value;
+  return counts ? countOf(counts.areas, props.areaId) : undefined;
+});
 
 // Where a device gets its room, in Home Assistant.
 const DEVICES_PATH = "/config/devices/dashboard";
@@ -164,6 +212,15 @@ const icons = computed(
     ) ?? [],
 );
 
+/** Where a picked device is, in words: the room, and its floor. */
+const where = computed(() =>
+  new Intl.ListFormat(hass.value.language || "en", { type: "unit" }).format(
+    [area.value?.name, floor.value?.name].filter(
+      (part): part is string => part !== undefined,
+    ),
+  ),
+);
+
 /** The device open, by the address. One at a time. */
 const openId = computed(() => {
   const device = route.query.device;
@@ -174,6 +231,32 @@ const open = computed(() =>
   openId.value === undefined ? undefined : room.value?.tileOf.get(openId.value),
 );
 
+// The device picked under What uses it, as its side read it. The strip
+// over its chips says the side's own first words, from this same reading,
+// so the two never differ: under a narrow picture the side is out of
+// sight, and the pick is the question.
+const pickedReading = shallowRef<ImpactReading>();
+watch(openId, () => {
+  pickedReading.value = undefined;
+});
+const openSays = computed(() => {
+  if (props.lens !== "who_uses" || !open.value) {
+    return undefined;
+  }
+  return pickedReading.value
+    ? deviceGhostSentence(pickedReading.value, hass.value.language || "en", t)
+    : null;
+});
+// How tall those words are, measured once drawn: one line and the way to
+// the side, until then.
+const openLead = ref(80);
+
+const pickedSide = useTemplateRef<ComponentPublicInstance>("pickedSide");
+/** To the side, where what uses the picked device is said in full. */
+const toSide = () => {
+  (pickedSide.value?.$el as HTMLElement | undefined)?.focus();
+};
+
 const layout = computed(() =>
   room.value
     ? layoutRoom(
@@ -181,6 +264,7 @@ const layout = computed(() =>
         (door) => words.value[room.value!.doors.indexOf(door)] ?? "",
         open.value?.id,
         roomTileHeight(room.value.groups),
+        props.lens === "who_uses" ? openLead.value : 0,
       )
     : undefined,
 );
@@ -248,7 +332,11 @@ const openDevices = (event: MouseEvent) => {
     </template>
 
     <div
-      v-else-if="!view || (look && look.problems.value === undefined)"
+      v-else-if="
+        !view ||
+        (look && look.problems.value === undefined) ||
+        (uses && uses.counts.value === undefined)
+      "
       class="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
       role="status"
       data-xray-loading
@@ -333,7 +421,11 @@ const openDevices = (event: MouseEvent) => {
         :open-id="open?.id"
         :lens="lens"
         :look="lookAt"
+        :uses="usesReading"
+        :open-says="openSays"
         @select="select"
+        @side="toSide"
+        @lead="(height) => (openLead = height)"
       >
         <template v-if="fromRepair" #bar>
           <XrayFromRepair
@@ -351,6 +443,16 @@ const openDevices = (event: MouseEvent) => {
             @wheel.stop
           />
         </template>
+        <template v-else-if="usesReading" #legend>
+          <XrayUsesLegend
+            :used="usesReading.used"
+            :nowhere="usesReading.nowhere.length"
+            room
+            class="pointer-events-auto max-w-full"
+            @pointerdown.stop
+            @wheel.stop
+          />
+        </template>
       </XrayRoomPicture>
       <XrayProblemsRoomSide
         v-if="lens === 'problems' && problems"
@@ -360,6 +462,29 @@ const openDevices = (event: MouseEvent) => {
         :overview="view.overview"
         :from-repair="fromRepair"
       />
+      <template v-else-if="usesReading">
+        <XrayUsesRoomDevice
+          v-if="open"
+          :key="open.id"
+          ref="pickedSide"
+          class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+          :device-id="open.id"
+          :name="open.name"
+          :where="where"
+          @close="close"
+          @read="(reading) => (pickedReading = reading)"
+        />
+        <XrayUsesSide
+          v-else
+          class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+          :reading="usesReading"
+          :area="area"
+          :area-count="areaCount"
+          :loose="room.loose.length"
+        >
+          <XrayRoomOutside v-if="place" />
+        </XrayUsesSide>
+      </template>
       <XrayRoomSide
         v-else
         class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"

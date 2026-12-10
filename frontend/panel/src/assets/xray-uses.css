@@ -46,6 +46,21 @@
   opacity: 0.8;
 }
 
+/* In a room's legend: the edges of the room's tiles, 3:1 like them. */
+.xray-uses-chip[data-room][data-use="used"] {
+  background: color-mix(in oklab, var(--xray-fill) 14%, var(--xray-panel-2));
+  border-color: color-mix(in oklab, var(--xray-primary) 70%, transparent);
+}
+
+.xray-uses-chip[data-room][data-use="lots"] {
+  background: color-mix(in oklab, var(--xray-fill) 30%, var(--xray-panel-2));
+  box-shadow: 0 0 0 1.6px var(--xray-primary);
+}
+
+.xray-uses-chip[data-room][data-use="nowhere"] {
+  border-color: color-mix(in oklab, var(--xray-dimmed) 80%, transparent);
+}
+
 /* A sample in the legend: the icon left out. */
 .xray-uses-chip[data-sample] {
   width: 16px;
@@ -81,4 +96,45 @@
   color: var(--xray-primary);
   box-shadow: inset 0 0 0 1px
     color-mix(in oklab, var(--xray-fill) 45%, transparent);
+}
+
+/*
+ * A device inside a room, through this lens: its box marked the way its
+ * icon is on the whole home, and the line under its name in words. Opened,
+ * the glow of an open device wins over the ring of a lot.
+ */
+/*
+ * The edges carry the mark, so each is 3:1 against the room in both themes:
+ * the fill alone left light mode at 1.7 for a used one and 2.6 for the ring.
+ */
+.xray-node[data-use="used"] .xray-node-box {
+  background: color-mix(in oklab, var(--xray-fill) 14%, var(--xray-panel-2));
+  border-color: color-mix(in oklab, var(--xray-primary) 70%, transparent);
+  color: var(--xray-primary);
+}
+
+.xray-node[data-use="lots"] .xray-node-box {
+  background: color-mix(in oklab, var(--xray-fill) 30%, var(--xray-panel-2));
+  border-color: transparent;
+  color: var(--xray-primary);
+}
+
+.xray-node[data-use="lots"]:not([aria-pressed="true"]) .xray-node-box {
+  box-shadow: 0 0 0 2px var(--xray-primary);
+}
+
+.xray-node[data-use="nowhere"] .xray-node-box {
+  background: transparent;
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--xray-dimmed) 80%, transparent);
+  color: var(--xray-dimmed);
+}
+
+.xray-node[data-use="nowhere"] .xray-node-box > * {
+  opacity: 0.8;
+}
+
+.xray-node[data-use="used"] .xray-node-sub,
+.xray-node[data-use="lots"] .xray-node-sub {
+  color: var(--xray-muted);
 }
