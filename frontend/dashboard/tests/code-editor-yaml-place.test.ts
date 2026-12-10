@@ -154,6 +154,120 @@ describe("placeAt", () => {
   });
 });
 
+describe("placeAt, where comments, strings and markers hide structure", () => {
+  const stepOf = (place: ReturnType<typeof at>) =>
+    place && parentMapping(place.lines, place.mapping);
+
+  it("keeps the dash of an item that starts with a comment", () => {
+    for (const marker of ["- # the second", "-   # the second"]) {
+      const place = at(
+        [
+          "- # the first",
+          "  action: light.turn_on",
+          marker,
+          "  data:",
+          "    ‸",
+        ].join("\n"),
+      );
+      expect(stepOf(place)?.entries.has("action")).toBe(false);
+      expect(stepOf(place)?.item).toBe(true);
+    }
+  });
+
+  it("takes a dash on a line of its own, with the item below it", () => {
+    const value = at("actions:\n  -\n    action: light.tu‸");
+    expect(value).toMatchObject({ kind: "value", typed: "light.tu" });
+    expect(value?.mapping.item).toBe(true);
+    expect(value?.mapping.parent?.key).toBe("actions");
+
+    const field = at("-\n  action: light.turn_on\n  data:\n    ‸");
+    expect(stepOf(field)?.entries.get("action")?.value).toBe("light.turn_on");
+  });
+
+  it("offers no key for a lone dash being typed", () => {
+    expect(at("- action: light.turn_on\n  data:\n    -‸")).toBeUndefined();
+  });
+
+  it("skips a quoted string over several lines", () => {
+    // The second line looks like a key of the step, but is text.
+    const place = at(
+      [
+        "- data:",
+        "    message: 'first",
+        "  action: light.turn_on'",
+        "    ‸",
+      ].join("\n"),
+    );
+    expect(stepOf(place)?.entries.has("action")).toBe(false);
+    expect(at('- data:\n    message: "first\n    sec‸')).toBeUndefined();
+  });
+
+  it("skips a flow collection over several lines", () => {
+    const place = at(
+      ["- data:", "    targets: [", "  action: light.turn_on ]", "    ‸"].join(
+        "\n",
+      ),
+    );
+    expect(stepOf(place)?.entries.has("action")).toBe(false);
+  });
+
+  it("skips a block scalar that has a tag or an anchor", () => {
+    const place = at(
+      [
+        "- action: notify.notify",
+        "  data:",
+        "    message: !!str |",
+        "      title: not a key",
+        "    ti‸",
+      ].join("\n"),
+    );
+    expect(keys(place)).toEqual(["message"]);
+    expect(
+      readLines("a: &text |\n  b: 1\nc: !!str >-\n  d: 2\ne: 3").map(
+        (line) => line?.key,
+      ),
+    ).toEqual(["a", undefined, "c", undefined, "e"]);
+  });
+
+  it("reads a quoted value with a # in it to its quote", () => {
+    const place = at("- action: 'light.turn_on' # on\n  data:\n    ‸");
+    expect(stepOf(place)?.entries.get("action")?.value).toBe("light.turn_on");
+    // `'a # b'` is a whole value, the next line no string.
+    expect(at("- data:\n    message: 'a # b'\n    ‸")).toBeDefined();
+  });
+
+  it("reads a document after a --- on its own", () => {
+    const place = at("action: light.turn_on\n---\ndata:\n  ‸");
+    expect(place?.mapping.parent?.key).toBe("data");
+    expect(stepOf(place)?.entries.has("action")).toBe(false);
+    // The first document lends the second nothing.
+    const second = at("- action: light.turn_on\n---\n  ‸");
+    expect(second?.mapping.parent).toBeUndefined();
+    expect(second?.mapping.entries.size).toBe(0);
+  });
+
+  it("offers nothing under a key with an anchor or a tag", () => {
+    expect(at("- action: light.turn_on\n  data: &d\n    ‸")).toBeUndefined();
+    expect(
+      at("- action: light.turn_on\n  data: !input d\n    ‸"),
+    ).toBeUndefined();
+  });
+
+  it("reads quoted keys as the text they hold", () => {
+    const place = at(
+      [
+        "- action: light.turn_on",
+        "  data:",
+        '    "transition": 2',
+        "    'it''s': 3",
+        '    "say \\"hi\\"": 4',
+        "    ‸",
+      ].join("\n"),
+    );
+    expect(keys(place).sort()).toEqual(["it's", 'say "hi"', "transition"]);
+  });
+});
+
 describe("tokenAt", () => {
   const text = "- action: light.turn_on\n  data:\n    brightness: 3";
 
@@ -177,6 +291,11 @@ describe("tokenAt", () => {
 });
 
 describe("readLines", () => {
+  it("keeps a list item that starts with a comment", () => {
+    const lines = readLines("- # note\n  a: 1");
+    expect(lines[0]).toMatchObject({ dash: 0, key: undefined, value: "" });
+  });
+
   it("leaves out blank lines, comments and block text", () => {
     const lines = readLines("a: 1\n\n# note\nb: >\n  text\nc: 2");
     expect(lines.map((line) => line?.key)).toEqual([

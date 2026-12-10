@@ -46,6 +46,10 @@ const SERVICES = {
   input_boolean: {
     turn_on: { fields: {} },
   },
+  // A script's fields are named by whoever wrote it.
+  script: {
+    morning: { fields: { "01": {}, "a: b": {}, plain: {} } },
+  },
 };
 
 // Home Assistant's translations: only the name of `light.turn_on`, and the
@@ -90,6 +94,7 @@ describe("completionsAt", () => {
       "light.toggle",
       "notify.notify",
       "input_boolean.turn_on",
+      "script.morning",
     ]);
     // Translated, or from `hass.services`, or nothing when it is the key.
     expect(result?.options[0]).toMatchObject({
@@ -100,8 +105,8 @@ describe("completionsAt", () => {
   });
 
   it("offers actions after service: and perform_action:", () => {
-    expect(labels("- service: li‸")).toHaveLength(4);
-    expect(labels("tap_action:\n  perform_action: li‸")).toHaveLength(4);
+    expect(labels("- service: li‸")).toHaveLength(5);
+    expect(labels("tap_action:\n  perform_action: li‸")).toHaveLength(5);
   });
 
   it("leaves the action of a card's tap_action alone", () => {
@@ -216,6 +221,23 @@ describe("completionsAt", () => {
     expect(complete("- action: li‸ght")).toBeUndefined();
   });
 
+  it("quotes a field YAML would read as something else", () => {
+    const result = complete("- action: script.morning\n  data:\n    ‸");
+    expect(result?.options.map(({ label, apply }) => [label, apply])).toEqual([
+      ["01", "'01': "],
+      ["a: b", "'a: b': "],
+      ["plain", "plain: "],
+    ]);
+  });
+
+  it("knows a field written in quotes is written", () => {
+    expect(
+      labels(
+        "- action: script.morning\n  data:\n    '01': 1\n    \"a: b\": 2\n    ‸",
+      ),
+    ).toEqual(["plain"]);
+  });
+
   it("offers no values for a free field", () => {
     expect(
       complete("- action: light.turn_on\n  data:\n    transition: ‸"),
@@ -287,6 +309,14 @@ describe("yamlScalar", () => {
     ]) {
       expect(yamlScalar(text)).toBe(written);
     }
+  });
+
+  it("writes line breaks and unprintable characters as escapes", () => {
+    expect(yamlScalar("first\nsecond")).toBe('"first\\nsecond"');
+    expect(yamlScalar("a\tb")).toBe('"a\\tb"');
+    expect(yamlScalar('say "hi"\n')).toBe('"say \\"hi\\"\\n"');
+    expect(yamlScalar("next\u0085line")).toBe('"next\\u0085line"');
+    expect(yamlScalar("line\u2028break")).toBe('"line\\u2028break"');
   });
 
   it("quotes text that would break the YAML", () => {
@@ -440,7 +470,7 @@ describe("installActionHelp", () => {
     expect(appended).toHaveLength(1);
 
     const result = (await ask()) as { options: unknown[] };
-    expect(result.options).toHaveLength(4);
+    expect(result.options).toHaveLength(5);
     expect(hass.loadBackendTranslation).toHaveBeenCalledWith("services");
   });
 

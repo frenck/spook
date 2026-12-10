@@ -8,8 +8,12 @@
  * tell what the lines cannot, like whether a place sits in a quoted string,
  * a template or a comment. `action-help.ts` asks it that first.
  *
- * Only block mappings and lists, the way Home Assistant writes YAML. Flow
- * collections (`{a: 1}`), anchors and the like: no place, nothing to offer.
+ * Only block mappings and lists, the way Home Assistant writes YAML. What
+ * the lines cannot place for sure gives nothing: a flow collection
+ * (`{a: 1}`), a key with an anchor or a tag on its line (`data: &d`), a
+ * complex key (`? a`). Missing a completion is fine, a wrong one is not.
+ * The text of a block scalar, or of a quoted string over several lines, is
+ * no structure, and each document after a `---` stands on its own.
  */
 
 /** One line of YAML that holds something. */
@@ -64,24 +68,113 @@ export interface YamlPlace {
   lines: (YamlLine | undefined)[];
 }
 
+type Quote = "'" | '"';
+
 const MARKERS = /^( *)((?:-(?: +|$))*)/;
 
 // A plain or quoted key, then a colon at the end or before a space.
 const KEY =
-  /^([^\s#'"[\]{},&*!|>%@`?][^#]*?|"[^"\\]*"|'[^']*')[ \t]*:(?=[ \t]|$)/;
+  /^([^\s#'"[\]{},&*!|>%@`?][^#]*?|"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')[ \t]*:(?=[ \t]|$)/;
 
 const COMMENT = /(?:^|[ \t]+)#.*$/;
 
+// The anchors and tags a value can start with, like `&d` or `!input`.
+const PROPERTIES = /^(?:[&!]\S*[ \t]+)*/;
+
+// A line that starts or ends a document.
+const DOCUMENT_MARKER = /^(?:---|\.\.\.)(?:[ \t]|$)/;
+
+// The escapes of a double quoted string, the common ones.
+const ESCAPES: Record<string, string> = {
+  n: "\n",
+  t: "\t",
+  r: "\r",
+  '"': '"',
+  "\\": "\\",
+  "/": "/",
+  " ": " ",
+};
+
+/** A quoted scalar as the text it holds, anything else as it is. */
 function unquote(value: string): string {
-  return /^"[^"\\]*"$|^'[^']*'$/.test(value) ? value.slice(1, -1) : value;
+  if (/^'(?:[^']|'')*'$/.test(value)) {
+    return value.slice(1, -1).replace(/''/g, "'");
+  }
+  if (/^"(?:[^"\\]|\\.)*"$/.test(value)) {
+    return value
+      .slice(1, -1)
+      .replace(/\\(.)/g, (escape, character: string) =>
+        character in ESCAPES ? ESCAPES[character] : escape,
+      );
+  }
+  return value;
 }
 
-/** One line, or undefined for a blank one or a comment. */
-function readLine(line: string, start: number): YamlLine | undefined {
-  const [markers, indentation, dashes] = MARKERS.exec(line)!;
-  const rest = line.slice(markers.length);
-  if (rest.startsWith("#") || (!rest.trim() && !dashes)) {
-    return undefined;
+/**
+ * Where the quoted string opening at `start` of `text` closes, just past
+ * its quote, or -1 when it goes on past the end. In single quotes `''` is a
+ * quote, in double quotes `\"` is.
+ */
+function quoteEnd(text: string, start: number, quote: Quote): number {
+  for (let at = start + 1; at < text.length; at++) {
+    if (quote === '"' && text[at] === "\\") {
+      at++;
+    } else if (text[at] === quote) {
+      if (quote === "'" && text[at + 1] === "'") {
+        at++;
+      } else {
+        return at + 1;
+      }
+    }
+  }
+  return -1;
+}
+
+/**
+ * How deep the flow collections (`[` and `{`) are at the end of `text`,
+ * when they were `depth` deep at its start. Quoted strings in them are
+ * skipped, a comment ends the line. A quoted string left open: there is no
+ * telling, and it counts as never closing.
+ */
+function flowDepth(text: string, depth: number): number {
+  for (let at = 0; at < text.length && depth > 0; at++) {
+    const character = text[at];
+    if (character === "'" || character === '"') {
+      const end = quoteEnd(text, at, character);
+      if (end < 0) {
+        return Infinity;
+      }
+      at = end - 1;
+    } else if (character === "#" && (at === 0 || /\s/.test(text[at - 1]))) {
+      break;
+    } else if (character === "[" || character === "{") {
+      depth++;
+    } else if (character === "]" || character === "}") {
+      depth--;
+    }
+  }
+  return depth;
+}
+
+/** One line read, and what its value leaves open, if anything. */
+interface ReadLine {
+  line?: YamlLine;
+  /** A quoted value that goes on on the next lines. */
+  openQuote?: Quote;
+  /** How deep a flow collection that goes on on the next lines is. */
+  openFlow: number;
+  /** A block scalar (`|` or `>`) starts after this line. */
+  block: boolean;
+}
+
+/** One line: no `line` for a blank one or a comment. */
+function readLine(text: string, start: number): ReadLine {
+  const [markers, indentation, dashes] = MARKERS.exec(text)!;
+  // A comment right after the `- ` of a list item hides nothing: the item
+  // still starts there, its mapping on the lines below.
+  const rest = text.slice(markers.length).replace(/^#.*$/, "");
+  if (!rest.trim() && !dashes) {
+    return { block: false, openFlow: 0 };
   }
 
   const indent = indentation.length;
@@ -92,52 +185,151 @@ function readLine(line: string, start: number): YamlLine | undefined {
   const keyEnd = key ? key[0].length : 0;
   const afterKey = rest.slice(keyEnd);
   const valueOffset = keyEnd + afterKey.length - afterKey.trimStart().length;
-  const value = rest.slice(valueOffset).replace(COMMENT, "").trimEnd();
-  const valueFrom = start + column + valueOffset;
+  const raw = rest.slice(valueOffset);
 
+  // A quoted value ends at its quote, whatever comes after it: a `#` inside
+  // the quotes is no comment.
+  let value = raw.replace(COMMENT, "").trimEnd();
+  let openQuote: Quote | undefined;
+  let openFlow = 0;
+  const [properties] = PROPERTIES.exec(raw)!;
+  const first = raw[properties.length];
+  if (first === "'" || first === '"') {
+    const end = quoteEnd(raw, properties.length, first);
+    if (end < 0) {
+      openQuote = first;
+      value = raw.trimEnd();
+    } else {
+      value = raw.slice(0, end);
+    }
+  } else if (first === "[" || first === "{") {
+    // Only its depth matters: a value at all keeps the key from holding
+    // the lines below.
+    openFlow = flowDepth(raw.slice(properties.length + 1), 1);
+  }
+
+  const valueFrom = start + column + valueOffset;
   return {
-    start,
-    indent,
-    dash,
-    column,
-    key: key ? unquote(key[1].trimEnd()) : undefined,
-    keyFrom: start + column,
-    keyTo: start + column + (key ? key[1].trimEnd().length : 0),
-    value: unquote(value),
-    valueFrom,
-    valueTo: valueFrom + value.length,
+    line: {
+      start,
+      indent,
+      dash,
+      column,
+      key: key ? unquote(key[1].trimEnd()) : undefined,
+      keyFrom: start + column,
+      keyTo: start + column + (key ? key[1].trimEnd().length : 0),
+      value: unquote(value),
+      valueFrom,
+      valueTo: valueFrom + value.length,
+    },
+    openQuote,
+    openFlow,
+    block: /^[|>]/.test(raw.slice(properties.length)),
   };
 }
 
+/** The lines of a text, and which of them are text rather than structure. */
+interface ReadText {
+  lines: (YamlLine | undefined)[];
+  /**
+   * The numbers of the lines that are the text of a block scalar, of a
+   * quoted string or of a flow collection, or lie outside the document
+   * asked about. A place on one
+   * of those is no place.
+   */
+  hidden: Set<number>;
+}
+
 /**
- * Every line of the text, by its number from 0. Blank lines, comments and
- * the text of block scalars (`|` and `>`) are undefined: none of them is
- * structure.
+ * Every line of the text, by its number from 0. Blank lines, comments, the
+ * text of block scalars (`|` and `>`), and quoted strings and flow
+ * collections over several lines are undefined: none of them is structure. With `around`, only the
+ * lines of the document that line is in: the rest is undefined too.
  */
-export function readLines(text: string): (YamlLine | undefined)[] {
+export function readLines(
+  text: string,
+  around?: number,
+): (YamlLine | undefined)[] {
+  return readText(text, around).lines;
+}
+
+function readText(text: string, around?: number): ReadText {
   const lines: (YamlLine | undefined)[] = [];
+  const hidden = new Set<number>();
   // The lines of a block scalar are deeper than this column.
   let blockColumn = -1;
+  // The quote of a string, or the depth of a flow collection, that goes on
+  // to the next line.
+  let openQuote: Quote | undefined;
+  let openFlow = 0;
+  // Where the document of line `around` starts and ends.
+  let documentStart = 0;
+  let documentEnd = Infinity;
 
   let start = 0;
-  for (const line of text.split("\n")) {
-    const read = readLine(line, start);
-    start += line.length + 1;
+  for (const [number, lineText] of text.split("\n").entries()) {
+    const lineStart = start;
+    start += lineText.length + 1;
 
-    if (blockColumn >= 0 && (!read || read.indent > blockColumn)) {
+    if (openQuote) {
+      // Read on as if the line started inside the string.
+      const end = quoteEnd(openQuote + lineText, 0, openQuote);
+      openQuote = end < 0 ? openQuote : undefined;
       lines.push(undefined);
+      hidden.add(number);
+      continue;
+    }
+
+    if (openFlow > 0) {
+      openFlow = flowDepth(lineText, openFlow);
+      lines.push(undefined);
+      hidden.add(number);
+      continue;
+    }
+
+    const read = readLine(lineText, lineStart);
+    if (blockColumn >= 0 && (!read.line || read.line.indent > blockColumn)) {
+      lines.push(undefined);
+      hidden.add(number);
       continue;
     }
     blockColumn = -1;
 
-    lines.push(read);
-    if (read && /^[|>]/.test(read.value)) {
+    if (DOCUMENT_MARKER.test(lineText)) {
+      lines.push(undefined);
+      hidden.add(number);
+      if (around !== undefined && number <= around) {
+        documentStart = number + 1;
+      } else if (around !== undefined && documentEnd === Infinity) {
+        documentEnd = number;
+      }
+      continue;
+    }
+
+    lines.push(read.line);
+    openQuote = read.openQuote;
+    openFlow = read.openFlow;
+    if (read.line && read.block) {
       // A key's text is deeper than its key, a list item's than its `-`.
-      blockColumn = read.key !== undefined ? read.column : read.dash;
+      blockColumn =
+        read.line.key !== undefined ? read.line.column : read.line.dash;
     }
   }
 
-  return lines;
+  // Only the document the line asked about.
+  for (const number of lines.keys()) {
+    if (number < documentStart || number >= documentEnd) {
+      lines[number] = undefined;
+      hidden.add(number);
+    }
+  }
+
+  return { lines, hidden };
+}
+
+/** A list item with nothing on the line of its `-`, or only a comment. */
+function isEmptyItem(line: YamlLine): boolean {
+  return line.dash >= 0 && line.key === undefined && !line.value;
 }
 
 /** The key line that holds the list whose items start at column `dash`. */
@@ -206,6 +398,14 @@ export function mappingAt(
       // A list in the value of a key before, on the column of that key.
       if (line.indent === column && line.dash === column) {
         continue;
+      }
+
+      // A `-` with nothing after it, or only a comment: the list item this
+      // mapping is, written on the lines below it.
+      if (line.dash >= 0 && line.dash < column && isEmptyItem(line)) {
+        mapping.item = true;
+        mapping.parent = listHolder(lines, at, line.dash);
+        break;
       }
 
       if (line.column === column) {
@@ -301,14 +501,18 @@ export function placeAt(text: string, position: number): YamlPlace | undefined {
     return undefined;
   }
 
-  const lines = readLines(text);
   const index = text.slice(0, lineStart).split("\n").length - 1;
+  const { lines, hidden } = readText(text, index);
+  if (hidden.has(index)) {
+    return undefined;
+  }
   const before = text.slice(lineStart, position);
 
-  // A key being typed: only spaces, `- ` and a word before the cursor.
-  const typingKey = /^( *)((?:- +)*)([\w-]*)$/.exec(before);
+  // A key being typed: only spaces, `- ` and a word before the cursor. Not
+  // a lone `-`: that is a list item being started.
+  const typingKey = /^( *)((?:- +)*)(\w[\w-]*)?$/.exec(before);
   if (typingKey) {
-    const [, indentation, dashes, typed] = typingKey;
+    const [, indentation, dashes, typed = ""] = typingKey;
     const column = indentation.length + dashes.length;
     const dash = dashes ? indentation.length + dashes.lastIndexOf("-") : -1;
     // The line itself is no key yet: read the mapping without it.
@@ -371,8 +575,8 @@ export function tokenAt(
       lines: (YamlLine | undefined)[];
     }
   | undefined {
-  const lines = readLines(text);
   const index = text.slice(0, position).split("\n").length - 1;
+  const lines = readLines(text, index);
   const line = lines[index];
   if (line?.key === undefined) {
     return undefined;

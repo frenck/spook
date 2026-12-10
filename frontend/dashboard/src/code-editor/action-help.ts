@@ -279,14 +279,34 @@ const NOT_TEXT = new RegExp(
   ].join("|"),
 );
 
+// What single quotes cannot hold as it is: a line break folds into a space
+// there, and the rest is no printable character YAML takes literally.
+// eslint-disable-next-line no-control-regex -- exactly those are looked for.
+const NEEDS_ESCAPES = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufeff]/;
+
+// What JSON leaves as it is, but YAML does not take literally in double
+// quotes either.
+const UNPRINTABLE = /[\u007f-\u009f\u2028\u2029\ufeff]/g;
+
 /**
- * A value as YAML writes it, so it reads back as the same value: a boolean
- * or a number as it is, text plain where YAML takes it as that text, and in
- * single quotes where it would not. Like `'on'`, `'123'` or `'a: b'`.
+ * A value or a key as YAML writes it, so it reads back as the same text: a
+ * boolean or a number as it is, text plain where YAML takes it as that text,
+ * in single quotes where it would not, like `'on'`, `'123'` or `'a: b'`,
+ * and in double quotes with escapes where it holds a line break or another
+ * character single quotes cannot hold, like `"first\nsecond"`.
  */
 export function yamlScalar(value: FieldValue): string {
   if (typeof value !== "string") {
     return String(value);
+  }
+
+  // Every escape JSON writes is one YAML's double quotes read the same.
+  if (NEEDS_ESCAPES.test(value)) {
+    return JSON.stringify(value).replace(
+      UNPRINTABLE,
+      (character) =>
+        `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
   }
 
   const plain =
@@ -295,7 +315,7 @@ export function yamlScalar(value: FieldValue): string {
     !NOT_TEXT.test(value) &&
     // Characters that start something else than text.
     !/^[-?:,[\]{}#&*!|>'"%@`]/.test(value) &&
-    !/: |:$| #|[\n\t]/.test(value);
+    !/: |:$| #/.test(value);
   return plain ? value : `'${value.replace(/'/g, "''")}'`;
 }
 
@@ -536,7 +556,8 @@ export function completionsAt(
         return {
           label: key,
           detail: help.name !== key ? help.name : undefined,
-          apply: `${key}: `,
+          // The field of a script can be any text, like `01` or `a: b`.
+          apply: `${yamlScalar(key)}: `,
           // The required ones first, where they match as well.
           boost: help.required ? 1 : 0,
           section: source,
