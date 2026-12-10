@@ -88,6 +88,17 @@ export const fitView = (picture: Size, box: Size, top?: number): View => {
 };
 
 /**
+ * Whether a picture in this view ends above what floats over the bottom of
+ * its box, `bottom` pixels up from the box's end.
+ */
+export const endsAbove = (
+  view: View,
+  picture: Size,
+  box: Size,
+  bottom: number,
+): boolean => view.y + picture.height * view.scale <= box.height - bottom;
+
+/**
  * The scale `fitWidth` opens a picture this wide at, in a box this wide.
  * What wraps to the width that is in view can wrap to this: it does not
  * change while the picture pans or zooms.
@@ -194,7 +205,7 @@ export const zoomView = (
   };
 };
 
-const prefersLessMotion = (): boolean =>
+export const prefersLessMotion = (): boolean =>
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -2,7 +2,7 @@
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import {
   expectCompactLegend,
@@ -19,6 +19,8 @@ import {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 enableAutoUnmount(afterEach);
 
@@ -1122,6 +1124,64 @@ describe("the frame of a room", () => {
     );
 
     await expectPanEndsOverTheFrame(wrapper, "[data-xray-room-frame]");
+  });
+
+  /** A desktop as tall as `height`, measured at once: happy-dom lays nothing out. */
+  const desktop = (height: number) => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly measure: () => void) {}
+        observe() {
+          this.measure();
+        }
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+      height,
+    );
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(700);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(60);
+    // The frame floats until it is told otherwise, as from lg.
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      position: "absolute",
+    } as CSSStyleDeclaration);
+  };
+
+  it("floats the frame over a room that ends above it at rest", async () => {
+    desktop(5000);
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    const frame = wrapper.find("[data-xray-room-frame]");
+    expect(frame.attributes("data-floats")).toBe("true");
+    expect(frame.classes()).toContain("lg:absolute");
+  });
+
+  it("gives the frame a row of its own under a room that runs on under it, and keeps it there while a person pans and zooms", async () => {
+    desktop(200);
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+
+    const frame = () => wrapper.find("[data-xray-room-frame]");
+    expect(frame().attributes("data-floats")).toBeUndefined();
+    expect(frame().classes()).not.toContain("lg:absolute");
+    expect(frame().classes()).toContain("bg-(--xray-canvas)");
+
+    // Panned up and zoomed out, the room would end above it now: the frame
+    // stays where the room at rest put it.
+    const canvas = wrapper.find(".xray-canvas");
+    await canvas.trigger("keydown", { key: "ArrowUp" });
+    await canvas.trigger("keydown", { key: "-" });
+    await canvas.trigger("keydown", { key: "-" });
+    expect(frame().attributes("data-floats")).toBeUndefined();
   });
 
   it("keeps the legend and the controls on one row on a desktop", async () => {

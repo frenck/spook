@@ -587,6 +587,27 @@
   color: var(--xray-text);
 }
 
+/*
+ * The words of a strip, over the lines that cross its band. A halo in the
+ * band's own colour keeps them read where a line runs under a word; the
+ * border keeps them where they were inside the band's.
+ */
+.xray-floor-strip {
+  --xray-strip-halo: color-mix(
+    in oklab,
+    var(--xray-panel) 60%,
+    var(--xray-canvas)
+  );
+  border: 1.5px solid transparent;
+  color: var(--xray-text);
+  text-shadow:
+    -1px -1px 0 var(--xray-strip-halo),
+    1px -1px 0 var(--xray-strip-halo),
+    -1px 1px 0 var(--xray-strip-halo),
+    1px 1px 0 var(--xray-strip-halo),
+    0 0 4px var(--xray-strip-halo);
+}
+
 /* A device on a floor: its icon, named. */
 .xray-floor-device {
   position: absolute;

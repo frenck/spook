@@ -1870,6 +1870,61 @@ describe("the way home on the page", () => {
     );
   });
 
+  it("says how many stops are past the edge of a way that scrolls, and shows the next", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const hops = wrapper.find("[data-xray-route-hops]");
+    const rect = (left: number, right: number) =>
+      ({ left, right, top: 0, bottom: 80, width: right - left }) as DOMRect;
+    vi.spyOn(hops.element, "getBoundingClientRect").mockReturnValue(
+      rect(0, 300),
+    );
+    // A row from right to left: the device on the right, home on the left.
+    // Home is out of view, the coordinator half.
+    const places = [
+      rect(160, 290),
+      rect(20, 140),
+      rect(-90, 10),
+      rect(-200, -100),
+    ];
+    hops.findAll(":scope > li").forEach((step, index) => {
+      vi.spyOn(step.element, "getBoundingClientRect").mockReturnValue(
+        places[index]!,
+      );
+    });
+    Object.defineProperty(hops.element, "scrollWidth", { value: 500 });
+    Object.defineProperty(hops.element, "clientWidth", { value: 300 });
+    const scrollBy = vi.fn();
+    hops.element.scrollBy = scrollBy;
+    await hops.trigger("scroll");
+
+    // A row that scrolls is reached by the keyboard, and says what it is.
+    expect(hops.attributes("tabindex")).toBe("0");
+    expect(hops.attributes("aria-label")).toContain("route.stops");
+
+    const left = wrapper.find("[data-xray-route-more-left]");
+    expect(left.element.tagName).toBe("BUTTON");
+    expect(left.text()).toContain('xray.room.more_left {"count":2}');
+    expect(wrapper.find("[data-xray-route-more-right]").exists()).toBe(false);
+
+    // The next stop shows whole: the coordinator's start at the edge.
+    await left.trigger("click");
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ left: -90 - 6 }),
+    );
+  });
+
+  it("gives a way that fits no pill and no stop for the keyboard", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const hops = wrapper.find("[data-xray-route-hops]");
+    expect(hops.attributes("tabindex")).toBeUndefined();
+    expect(wrapper.find("[data-xray-route-more-left]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-route-more-right]").exists()).toBe(false);
+  });
+
   it("links a device on the route to its own page, and an address to none", async () => {
     const { hass } = withFocus(() => {
       const focus = measuredClimate();

@@ -10,7 +10,8 @@
  * list in the order a screen reader hears it, a sentence per hop.
  */
 import { keptQuery } from "../../composables/xray-lens";
-import { computed } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { prefersLessMotion } from "../../composables/pan-zoom";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { focusPath, type FocusStop } from "../../xray-focus";
@@ -173,6 +174,81 @@ const label = (stop: FocusStop) => {
 
 const isPicked = (node: RouteNode) =>
   node.stop !== undefined && node.stop.id === props.picked;
+
+/*
+ * A long way on a narrow screen scrolls sideways, and the stops past an
+ * edge get a word, like the cards of a floor: More to the left, with how
+ * many. On a phone it is a stack, nothing scrolls and nothing is said.
+ */
+const stops = useTemplateRef<HTMLElement>("stops");
+const scrolls = ref(false);
+const pastLeft = ref(0);
+const pastRight = ref(0);
+// The row's own room around its stops, `padding: 6px` in its style.
+const ROW_PADDING = 6;
+
+/** Where the row is, and where its stops are, as drawn now. */
+const placed = () => {
+  const row = stops.value;
+  if (!row) {
+    return undefined;
+  }
+  const edge = row.getBoundingClientRect();
+  const steps = [...row.children].map((step) => step.getBoundingClientRect());
+
+  // Half a pixel of slack: a stop that ends right at the edge is in view.
+  return {
+    edge,
+    left: steps.filter((step) => step.left < edge.left - 0.5),
+    right: steps.filter((step) => step.right > edge.right + 0.5),
+  };
+};
+
+const measure = () => {
+  const row = stops.value;
+  scrolls.value = row !== null && row.scrollWidth > row.clientWidth;
+  const now = scrolls.value ? placed() : undefined;
+  pastLeft.value = now?.left.length ?? 0;
+  pastRight.value = now?.right.length ?? 0;
+};
+
+/** Scrolls just far enough to show the next stop past that edge whole. */
+const showNext = (side: "left" | "right") => {
+  const now = placed();
+  if (!now) {
+    return;
+  }
+  const behavior = prefersLessMotion() ? "auto" : "smooth";
+  if (side === "left") {
+    const next = Math.max(...now.left.map((step) => step.left));
+    stops.value?.scrollBy({
+      left: next - now.edge.left - ROW_PADDING,
+      behavior,
+    });
+    return;
+  }
+  const next = Math.min(...now.right.map((step) => step.right));
+  stops.value?.scrollBy({
+    left: next - now.edge.right + ROW_PADDING,
+    behavior,
+  });
+};
+
+// The row comes and goes with the hops: measured whenever it is there.
+watch(
+  stops,
+  (row, _, onCleanup) => {
+    measure();
+    if (!row || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    onCleanup(() => observer.disconnect());
+  },
+  { flush: "post" },
+);
+watch(hops, () => nextTick(measure));
 </script>
 
 <template>
@@ -275,7 +351,17 @@ const isPicked = (node: RouteNode) =>
       <span>{{ unknownSentence }}</span>
     </p>
 
-    <ol v-if="hops.length > 0" class="xray-route" data-xray-route-hops>
+    <ol
+      v-if="hops.length > 0"
+      ref="stops"
+      class="xray-route"
+      :tabindex="scrolls ? 0 : undefined"
+      :aria-label="
+        scrolls ? t('xray.focus.route.stops', { device }) : undefined
+      "
+      data-xray-route-hops
+      @scroll.passive="measure"
+    >
       <li
         v-for="(node, index) in nodes"
         :key="`${index}-${node.address}`"
@@ -400,5 +486,31 @@ const isPicked = (node: RouteNode) =>
         </p>
       </li>
     </ol>
+
+    <!-- Under the row, so they cover no stop: which end has more, and how much. -->
+    <div v-if="pastLeft > 0 || pastRight > 0" class="mt-2 flex items-center">
+      <UButton
+        v-if="pastLeft > 0"
+        class="xray-float"
+        icon="i-mdi-chevron-left"
+        color="neutral"
+        variant="ghost"
+        data-xray-route-more-left
+        @click="showNext('left')"
+      >
+        {{ t("xray.room.more_left", { count: pastLeft }) }}
+      </UButton>
+      <UButton
+        v-if="pastRight > 0"
+        class="xray-float ms-auto"
+        icon="i-mdi-chevron-right"
+        color="neutral"
+        variant="ghost"
+        data-xray-route-more-right
+        @click="showNext('right')"
+      >
+        {{ t("xray.room.more_right", { count: pastRight }) }}
+      </UButton>
+    </div>
   </section>
 </template>

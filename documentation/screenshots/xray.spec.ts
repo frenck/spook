@@ -170,9 +170,9 @@ const shots: Shot[] = [
     name: "panel-xray-device-route-tried",
     path: (state) => `/xray/device/${state.devices.shedDoorSensor}`,
     ready: (panel) => panel.locator("[data-xray-focus-route]"),
-    // Four stops and three hops: narrower, and the stick scrolls out of
-    // view on the left.
-    viewport: { width: 1280, height: 830 },
+    // Four stops and three hops: narrow enough that the stick scrolls out
+    // of view on the left, and More to the left says so.
+    viewport: { width: 1100, height: 830 },
   },
   {
     // Inside a room, with one device open.

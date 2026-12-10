@@ -9451,6 +9451,7 @@
           "intro": "{device} talks to {next}, and so on, up to Home Assistant.",
           "intro_one": "{device} talks to {next}, and {next} hands it to Home Assistant.",
           "label": "The way home of {device}, as measured",
+          "stops": "The stops on the way home of {device}",
           "hop": "{from} talks to {to}. {strength}",
           "hop_probably": "{from} probably talks to {to}: I worked that out from who hears whom. {strength}",
           "role": {
