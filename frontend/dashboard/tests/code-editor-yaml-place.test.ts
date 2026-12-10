@@ -275,6 +275,14 @@ describe("placeAt, where comments, strings and markers hide structure", () => {
     ).toEqual(["transition", "\u{1F47B}\u00a0\\q"]);
   });
 
+  it("reads a fixed number of hex digits in an escape", () => {
+    expect(
+      readLines('"\\u0064ata": 1\n"\\x61ction": 2\n"\\u00": 3').map(
+        (line) => line?.key,
+      ),
+    ).toEqual(["data", "action", "\\u00"]);
+  });
+
   it("reads a quote in a plain scalar of a flow collection as text", () => {
     for (const flow of [
       "  names: [Bob's light]",

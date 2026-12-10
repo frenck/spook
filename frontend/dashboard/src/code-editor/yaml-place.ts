@@ -133,9 +133,14 @@ function unquote(value: string): string {
     return value
       .slice(1, -1)
       .replace(
-        /\\(?:[xuU]([0-9a-fA-F]+)|(.))/g,
-        (escape, code: string | undefined, character: string) =>
-          escapedCharacter(escape, code, character),
+        /\\(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|(.))/g,
+        (
+          escape,
+          byte: string | undefined,
+          short: string | undefined,
+          long: string | undefined,
+          character: string,
+        ) => escapedCharacter(escape, byte ?? short ?? long, character),
       );
   }
   return value;
