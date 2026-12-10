@@ -18,6 +18,7 @@
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -204,6 +205,26 @@ watch(connections, (now) => {
     void router.replace({ query: pickedQuery(undefined) });
   }
 });
+
+// A network whose last device went takes its chip along. Had that chip
+// the focus, All holds it now: never lost to the page.
+const chips = useTemplateRef<HTMLElement>("chips");
+watch(
+  () => networks.value.map((summary) => summary.protocol).join(),
+  async () => {
+    // Before the chips are drawn again: the one going still has the focus.
+    const chip = document.activeElement?.closest<HTMLElement>(
+      "[data-xray-only]:not([role=group])",
+    );
+    if (!chip || !chips.value?.contains(chip)) {
+      return;
+    }
+    await nextTick();
+    if (!chip.isConnected) {
+      chips.value?.querySelector<HTMLElement>("[data-xray-only-all]")?.focus();
+    }
+  },
+);
 
 // Escape leaves the weak links, like Back to all networks.
 const onKeydown = (event: KeyboardEvent) => {
@@ -392,6 +413,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
               <div
                 class="xray-float xray-segments pointer-events-auto max-w-full flex-wrap"
                 role="group"
+                ref="chips"
                 :aria-label="t('xray.connections.only.label')"
                 data-xray-only
                 @pointerdown.stop
@@ -400,6 +422,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
                 <button
                   type="button"
                   :aria-pressed="only === undefined"
+                  data-xray-only-all
                   @click="pick(undefined)"
                 >
                   <UIcon name="i-mdi-layers-outline" class="size-4" />

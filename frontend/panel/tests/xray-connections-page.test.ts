@@ -685,9 +685,9 @@ describe("the Connections lens on the whole home", () => {
       fake.hass,
       "/xray?view=picture&lens=connections&network=zwave",
     );
-    expect(
-      wrapper.find("[data-xray-only=zwave]").attributes("aria-pressed"),
-    ).toBe("true");
+    const zwave = wrapper.find("[data-xray-only=zwave]");
+    expect(zwave.attributes("aria-pressed")).toBe("true");
+    (zwave.element as HTMLElement).focus();
 
     // The lock and its stick leave; the source stays, with nothing on it.
     fake.state.xray.areas[0]!.devices = ["coordinator", "plug", "sensor"];
@@ -705,10 +705,10 @@ describe("the Connections lens on the whole home", () => {
       view: "picture",
       lens: "connections",
     });
-    // All again.
-    expect(
-      wrapper.find("[data-xray-only] button").attributes("aria-pressed"),
-    ).toBe("true");
+    // All again, and it holds the focus the chip took along.
+    const all = wrapper.find("[data-xray-only] button");
+    expect(all.attributes("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(all.element);
   });
 
   it("lists the weak links, each a way to the device and back to the lens", async () => {
