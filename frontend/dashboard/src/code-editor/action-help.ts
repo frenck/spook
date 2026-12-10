@@ -129,7 +129,7 @@ function loadServiceStrings(hass: HomeAssistant): Promise<LocalizeFunc[]> {
 }
 
 /** What an object holds under a key itself, not what its prototype has. */
-function ownValue<T>(
+export function ownValue<T>(
   object: Record<string, T> | null | undefined,
   key: string,
 ): T | undefined {

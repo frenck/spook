@@ -21,7 +21,7 @@ export interface StatesHint {
 
 // The inside of `{{ }}` and `{% %}`, also of one not closed yet: it is being
 // typed. Comments, `{# #}`, are blanked before.
-const JINJA_BLOCK = /\{\{[\s\S]*?(?:\}\}|$)|\{%[\s\S]*?(?:%\}|$)/g;
+export const JINJA_BLOCK = /\{\{[\s\S]*?(?:\}\}|$)|\{%[\s\S]*?(?:%\}|$)/g;
 
 // Not after a dot or a letter: `trigger.states.light.x.state` is something
 // else. Without a lookbehind, which Safari learned only in 16.4: the first
@@ -36,17 +36,17 @@ const STATES_OBJECT_VALUE =
 // there is nothing to say. Also as one of several names, like
 // `{% for states, label in pairs %}`.
 const OWN_NAME = String.raw`(?:states|state_attr)`;
-const OWN_STATES = new RegExp(
+export const OWN_STATES = new RegExp(
   String.raw`\{%[-+]?\s*(?:set\s+\(?(?:\w+\s*,\s*)*${OWN_NAME}\s*(?:,\s*\w+\s*)*\)?\s*=|with\s[^%]*?\b${OWN_NAME}\s*=(?!=)|for\s+\(?(?:\w+\s*,\s*)*${OWN_NAME}\s*(?:,\s*\w+\s*)*\)?\s+in\b|macro\s+${OWN_NAME}\b|(?:macro\s+\w+|call)\s*\([^)]*\b${OWN_NAME}\b)`,
 );
-const OWN_STATES_YAML = /^\s*(?:-\s+)?(?:states|state_attr)\s*:/m;
+export const OWN_STATES_YAML = /^\s*(?:-\s+)?(?:states|state_attr)\s*:/m;
 
 // What Jinja leaves out or prints as it is: a comment, and `{% raw %}` up
 // to `{% endraw %}`.
-const RAW_BLOCK =
+export const RAW_BLOCK =
   /\{#[\s\S]*?(?:#\}|$)|\{%[-+]?\s*raw\s*[-+]?%\}[\s\S]*?(?:\{%[-+]?\s*endraw\s*[-+]?%\}|$)/g;
 
-type Quote = "'" | '"';
+export type Quote = "'" | '"';
 
 // What comes before the value on a line of YAML: the indentation, the `- `
 // of a list, and the key.
@@ -151,7 +151,7 @@ function flowEnd(
  * plain text, or a `- ` on a line inside a string, are just text. Block
  * scalars (`|` and `>`) are skipped whole.
  */
-function yamlQuoteAt(text: string, position: number): Quote | undefined {
+export function yamlQuoteAt(text: string, position: number): Quote | undefined {
   // The column the lines of a block scalar are deeper than: its key, or
   // the `-` of the list item it is.
   let blockIndent = -1;
