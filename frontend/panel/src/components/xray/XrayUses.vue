@@ -13,23 +13,29 @@
  * how much. The legend and the zoom sit in a frame under the house, never
  * on a room.
  *
+ * On a floor's page, the home is only that floor: its rooms, and beside
+ * them what uses something on it. See `XrayUsesFloor.vue`.
+ *
  * It only shows. Found nowhere is not the same as unused, so nothing here
  * leads to removing anything.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, shallowRef, useTemplateRef } from "vue";
+import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayUses } from "../../composables/xray-uses";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
-import type { DrawnArea, Home } from "../../xray";
+import type { DrawnArea, DrawnFloor, Home } from "../../xray";
 import { layoutLook } from "../../xray-look-layout";
-import { LOTS, readUses } from "../../xray-uses";
+import { countOf, LOTS, readUses } from "../../xray-uses";
 import { usesSizes } from "../../xray-uses-layout";
 import { roomSentence } from "../../xray-uses-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayBar from "./XrayBar.vue";
+import XrayCrumb from "./XrayCrumb.vue";
 import XrayPicture from "./XrayPicture.vue";
 import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayProblem from "./XrayProblem.vue";
@@ -42,12 +48,36 @@ const props = defineProps<{
   home: Home;
   overview: XrayOverview;
   view: XrayView;
+  /** On a floor's page: the home is only this floor. */
+  floor?: DrawnFloor;
 }>();
 const emit = defineEmits<{ choose: [view: XrayView] }>();
 
 const t = useStrings();
 const hass = useHass();
+const route = useRoute();
 const { counts, problem, retrying, retry } = useXrayUses();
+
+// On a floor: the way back to the whole home. The other lenses lead there
+// too, but the ones with a floor page stay on it.
+const wholeHome = computed(() => ({
+  path: "/xray",
+  query: keptQuery(route.query),
+}));
+const onFloor = computed(() =>
+  props.floor ? { away: "/xray", floor: true } : {},
+);
+// What uses something on this floor: its own count, never the rooms added
+// up. A floor nothing uses has none.
+const floorCount = computed(() =>
+  props.floor && counts.value
+    ? (countOf(counts.value.floors, props.floor.id) ?? {
+        direct: 0,
+        through: 0,
+        kinds: {},
+      })
+    : undefined,
+);
 
 const language = computed(() => hass.value.language || "en");
 
@@ -116,6 +146,7 @@ const cornerLabel = computed(() =>
   <div v-if="problem" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
     <!-- Rooms needs none of this: the way there stays. -->
     <XrayBar
+      v-bind="onFloor"
       lens="who_uses"
       :view="view"
       class="px-3 pt-4 sm:px-8"
@@ -139,9 +170,20 @@ const cornerLabel = computed(() =>
     class="min-h-0 flex-1 overflow-y-auto"
     data-xray-uses
   >
-    <XrayUsesList :home="home" :reading="reading">
+    <XrayUsesList
+      :home="home"
+      :reading="reading"
+      :floor="floor"
+      :floor-count="floorCount"
+    >
       <template #bar>
+        <XrayCrumb
+          v-if="floor"
+          :home="wholeHome"
+          :steps="[{ name: floor.name }]"
+        />
         <XrayBar
+          v-bind="onFloor"
           lens="who_uses"
           :view="view"
           @choose="emit('choose', $event)"
@@ -156,6 +198,7 @@ const cornerLabel = computed(() =>
       class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
     >
       <XrayPicture
+        lens="who_uses"
         ref="picture"
         class="min-w-0 flex-1"
         :home="home"
@@ -171,13 +214,21 @@ const cornerLabel = computed(() =>
             data-xray-over
           >
             <XrayBar
+              v-bind="onFloor"
               lens="who_uses"
               :view="view"
               floating
               @choose="emit('choose', $event)"
             >
+              <template v-if="floor" #crumb>
+                <XrayCrumb
+                  class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5 max-sm:py-0"
+                  :home="wholeHome"
+                  :steps="[{ name: floor.name }]"
+                />
+              </template>
               <!-- The root needs no crumb, as in Rooms: only a screen reader hears it. -->
-              <template #crumb>
+              <template v-else #crumb>
                 <h2 class="sr-only" data-xray-whole-home>
                   {{ t("xray.whole_home") }}
                 </h2>
@@ -290,6 +341,8 @@ const cornerLabel = computed(() =>
     <XrayUsesSide
       class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
       :reading="reading"
+      :floor="floor"
+      :floor-count="floorCount"
     />
   </div>
 </template>

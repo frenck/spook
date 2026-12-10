@@ -152,6 +152,8 @@ async def test_refuses_an_alias_of_two_floors(
 
     assert result.error
     assert "alias of more than one floor" in result.data["error"]
+    # It changes the house, so it says it did not.
+    assert result.data["error"].endswith("Nothing was changed.")
 
 
 async def test_no_floors_to_order(hass_admin_user: MockUser, call: CallTool) -> None:

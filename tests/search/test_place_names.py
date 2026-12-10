@@ -15,6 +15,7 @@ from custom_components.spook.search.place_names import (
     async_find_area_id,
     async_find_floor_id,
     async_find_label,
+    async_find_place,
     async_match_area,
     async_match_floor,
 )
@@ -82,3 +83,38 @@ async def test_an_id_in_any_case(hass: HomeAssistant) -> None:
 
     assert async_match_floor(hass, " GROUND_FLOOR ") == (ground, "id")
     assert async_match_area(hass, "Living_Room") == (living, "id")
+
+
+async def test_find_place_says_the_id_and_name_or_why_not(hass: HomeAssistant) -> None:
+    """Test a floor or area comes back as its ID and name, or with why not.
+
+    One not there lists the ones there are. An alias of two is refused
+    with both, rather than guessed.
+    """
+    upstairs = fr.async_get(hass).async_create("Upstairs", aliases={"Boven"})
+    area_registry = ar.async_get(hass)
+    attic = area_registry.async_create("Attic", aliases={"Loft"})
+    area_registry.async_create("Garage", aliases={"Loft"})
+
+    assert async_find_place(hass, "floor", "boven") == (
+        upstairs.floor_id,
+        "Upstairs",
+    )
+    assert async_find_place(hass, "area", attic.id) == (attic.id, "Attic")
+    assert async_find_place(hass, "floor", "Cellar") == (
+        "No floor is called Cellar, by ID, name or alias. The floors there "
+        "are: Upstairs."
+    )
+    assert async_find_place(hass, "area", "Shed") == (
+        "No area is called Shed, by ID, name or alias. The areas there are: "
+        "Attic, Garage."
+    )
+
+    ambiguous = async_find_place(hass, "area", "loft")
+    assert isinstance(ambiguous, str)
+    assert "Attic, Garage" in ambiguous
+
+    fr.async_get(hass).async_delete(upstairs.floor_id)
+    assert async_find_place(hass, "floor", "Upstairs") == (
+        "No floor is called Upstairs, by ID, name or alias. The floors there are: none."
+    )

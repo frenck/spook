@@ -5,12 +5,19 @@
  * found nowhere. Then what I could not read, or am not sure of, see
  * `XrayUsesDoubts.vue`.
  *
+ * On a floor's page the same, for the floor: its numbers each with a label,
+ * and the places by kind from the floor's own count. A place can use
+ * things on more than one floor, so the floors do not add up to the home,
+ * and it says so. What I could not read stays about the whole home.
+ *
  * It only shows. Nothing here leads to removing anything: found nowhere is
  * not the same as unused.
  */
+import type { XrayUsageCount } from "@spook/shared/websocket/xray-usage-counts";
 import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
 import { useHass } from "../../hass";
+import type { DrawnFloor } from "../../xray";
 import { focusPath } from "../../xray-focus";
 import type { UsesHome } from "../../xray-uses";
 import {
@@ -28,13 +35,24 @@ const props = defineProps<{
   reading: UsesHome;
   /** Beside the list: links open the list there. */
   inList?: boolean;
+  /** On a floor's page: the floor, and what uses something on it. */
+  floor?: DrawnFloor;
+  floorCount?: XrayUsageCount;
 }>();
 const t = useStrings();
 const hass = useHass();
 
 const language = computed(() => hass.value.language || "en");
 const ghost = computed(() => ghostSentence(props.reading, t));
-const kinds = computed(() => kindsIn(props.reading.kinds));
+// On a floor, the places of the floor: the reading's are the whole home's.
+const kinds = computed(() =>
+  kindsIn(props.floorCount ? props.floorCount.kinds : props.reading.kinds),
+);
+const floorPlaces = computed(() =>
+  props.floorCount
+    ? props.floorCount.direct + props.floorCount.through
+    : undefined,
+);
 
 const names = (all: readonly string[]) => someNames(all, language.value, t);
 
@@ -46,7 +64,32 @@ const query = computed(() => ({
 
 <template>
   <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-uses-side>
-    <header>
+    <header v-if="floor">
+      <h2 class="font-display text-2xl font-bold text-highlighted">
+        {{ floor.name }}
+      </h2>
+      <p class="mt-1 text-sm text-muted" data-xray-uses-lead>
+        {{ t("xray.uses.floor.lead") }}
+      </p>
+      <!-- Each number with its label: never a count inside a sentence. -->
+      <ul class="mt-3 flex flex-col gap-1 text-sm text-default">
+        <li data-xray-uses-floor-used>
+          {{
+            t("xray.uses.floor.used", {
+              used: reading.used,
+              total: reading.devices,
+            })
+          }}
+        </li>
+        <li data-xray-uses-floor-nowhere>
+          {{ t("xray.uses.floor.nowhere", { count: reading.nowhere.length }) }}
+        </li>
+        <li data-xray-uses-floor-places>
+          {{ t("xray.uses.floor.places", { count: floorPlaces ?? 0 }) }}
+        </li>
+      </ul>
+    </header>
+    <header v-else>
       <h2 class="font-display text-2xl font-bold text-highlighted">
         {{ t("xray.uses.side.title") }}
       </h2>
@@ -85,6 +128,10 @@ const query = computed(() => ({
         </span>
       </li>
     </ul>
+
+    <p v-if="floor" class="text-[12.5px] text-muted" data-xray-uses-floor-apart>
+      {{ t("xray.uses.floor.apart") }}
+    </p>
 
     <section v-if="reading.most.length > 0">
       <h3
@@ -159,7 +206,15 @@ const query = computed(() => ({
       </div>
     </section>
 
+    <!-- What I could not read is the whole home's, also on a floor. -->
     <XrayUsesDoubts
+      v-if="floor"
+      :not-read="reading"
+      :title="t('xray.uses.device.home_title')"
+      :lead="t('xray.uses.floor.home_lead')"
+    />
+    <XrayUsesDoubts
+      v-else
       :not-read="reading"
       :title="t('xray.uses.side.unsure_title')"
     />

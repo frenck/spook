@@ -467,9 +467,12 @@ describe("the page of one floor", () => {
     );
     await flushPromises();
 
-    expect(wrapper.find("[data-xray-floor-link=down]").attributes("href")).toBe(
+    const link = wrapper.find("[data-xray-floor-link=down]");
+    expect(link.attributes("href")).toBe(
       "/xray/floor/down?view=picture&lens=energy&energy=today",
     );
+    // Where it leads, in Energy's words: not how devices reach home.
+    expect(link.attributes("aria-label")).toContain("xray.energy.floor.open");
   });
 
   it("says the floor is not there, for one the home does not have", async () => {

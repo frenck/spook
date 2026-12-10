@@ -7,7 +7,7 @@ import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts"
 import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
 import { deviceIcon } from "../src/xray-area-icons";
-import { LOTS, readUses, useMarkOf } from "../src/xray-uses";
+import { countOf, LOTS, readUses, useMarkOf } from "../src/xray-uses";
 import {
   ghostSentence,
   kindsSentence,
@@ -97,6 +97,7 @@ const counts = (overrides: Partial<XrayUsageCounts> = {}): XrayUsageCounts => ({
   areas: {
     kitchen: { direct: 4, through: 2, kinds: { automation: 4, dashboard: 2 } },
   },
+  floors: {},
   places: 7,
   kinds: { automation: 5, dashboard: 2 },
   not_read: NOT_READ,
@@ -230,6 +231,14 @@ describe("readUses", () => {
       "fridge",
       "plug",
     ]);
+  });
+
+  it("counts only what the counts hold, never what every object has", () => {
+    const held = { kitchen: { direct: 1, through: 0, kinds: {} } };
+
+    expect(countOf(held, "kitchen")).toBe(held.kitchen);
+    expect(countOf(held, "constructor")).toBeUndefined();
+    expect(countOf(held, "toString")).toBeUndefined();
   });
 
   it("keeps a room nothing uses, with nothing in it", () => {

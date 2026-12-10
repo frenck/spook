@@ -19,6 +19,7 @@ import type {
   XrayNotRead,
   XrayPlaceKinds,
   XrayUnsurePlace,
+  XrayUsageCount,
   XrayUsageCounts,
 } from "@spook/shared/websocket/xray-usage-counts";
 import type { Icon } from "./spook-icons";
@@ -128,6 +129,16 @@ export interface UsesHome extends NotReadHome {
   places: number;
 }
 
+/**
+ * The count of one thing, area or floor, or none when nothing uses it.
+ * Own keys only: an area or floor can have the ID `constructor`.
+ */
+export const countOf = (
+  counts: Record<string, XrayUsageCount>,
+  id: string,
+): XrayUsageCount | undefined =>
+  Object.prototype.hasOwnProperty.call(counts, id) ? counts[id] : undefined;
+
 /** How many places a count says, by name and through together. */
 const placesOf = (count: { direct: number; through: number } | undefined) =>
   count ? count.direct + count.through : 0;
@@ -189,7 +200,7 @@ export const readUses = (
   };
 
   const things: UsedThing[] = thingsOf(home).map(({ device, area }) => {
-    const count = counts.things[device.id];
+    const count = countOf(counts.things, device.id);
     return {
       device,
       icon: iconOf(device.id),
@@ -212,7 +223,7 @@ export const readUses = (
     ...home.floors.flatMap((floor) => floor.areas),
     ...home.loose,
   ]) {
-    const count = counts.areas[area.id];
+    const count = countOf(counts.areas, area.id);
     rooms.set(area.id, {
       kinds: count?.kinds ?? {},
       places: placesOf(count),

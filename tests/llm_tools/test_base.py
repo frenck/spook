@@ -477,6 +477,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__xray_path",
         "spook__xray_between",
         "spook__xray_impact",
+        "spook__xray_uses",
         "spook__xray_single_points",
         "spook__automation_reach",
         "spook__xray_weak_links",

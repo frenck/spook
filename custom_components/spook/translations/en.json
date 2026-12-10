@@ -8433,6 +8433,7 @@
         "xray_weak_links": "Find weak wireless links",
         "xray_connections": "Show how every device connects",
         "xray_impact": "Show what breaks if a device fails",
+        "xray_uses": "Show what is used where",
         "automation_reach": "Show everything an automation touches",
         "xray_single_points": "Find devices everything depends on",
         "xray_power_now": "Tell how much power the house uses now",
@@ -10150,6 +10151,7 @@
           "not_set_up_found_text": "The squares in each room show which devices measure."
         },
         "floor": {
+          "open": "{floor}: what its rooms use",
           "lead_now": "What its rooms use right now.",
           "lead_today": "What its rooms used since midnight.",
           "lead_always_on": "What its rooms never go below, from the last seven days.",
@@ -10411,6 +10413,17 @@
           "disabled": "Disabled automations and scripts: {count}",
           "dashboards": "Dashboards that would not load: {count}",
           "drawn": "Dashboards Home Assistant draws by itself: {count}"
+        },
+        "floor": {
+          "open": "{floor}: what uses its devices",
+          "lead": "What uses the devices in the rooms on this floor.",
+          "used": "Used by something I can read: {used} of {total}",
+          "nowhere": "Found nowhere: {count}",
+          "places": "Places that use something here: {count}",
+          "apart": "A place counted here can also use devices on other floors, so the floors do not add up to your home.",
+          "home_lead": "About the whole home, not this floor.",
+          "missing_title": "There is no such floor",
+          "missing_text": "I looked through every storey, and this floor is not there. It may have been removed."
         },
         "list": {
           "label": "Rooms, and what uses what in them",

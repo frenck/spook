@@ -13,7 +13,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....house.place_ordering import named_first, resolve_named
 from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
-from ....search.place_names import PlaceMatchError, async_match_floor
+from ....search.place_names import PlaceMatchError, async_match_floor, nothing_changed
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -95,7 +95,7 @@ class SpookTool(AbstractSpookTool):
                 [floor.name for floor in current],
             )
         except PlaceMatchError as err:
-            return error(str(err))
+            return error(nothing_changed(str(err)))
 
         current_ids = [floor.floor_id for floor in current]
         wanted_ids = named_first(current_ids, [floor.floor_id for floor in named])

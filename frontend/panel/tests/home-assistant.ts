@@ -454,6 +454,7 @@ export const homeAssistant = (
     xrayUsageCounts: {
       things: {},
       areas: {},
+      floors: {},
       places: 0,
       kinds: {},
       not_read: {

@@ -126,6 +126,15 @@ const route = useRoute();
 /** Where the name of a floor leads: its floor page, for a lens with one. */
 const railTo = (floor: DrawnFloor) =>
   props.lens ? floorTo(floor, props.lens, route.query) : undefined;
+// What a screen reader hears on the name of a floor: where it leads, in
+// the words of the lens whose floor page opens.
+const FLOOR_OPEN: Partial<Record<XrayLens, string>> = {
+  energy: "xray.energy.floor.open",
+  who_uses: "xray.uses.floor.open",
+};
+const floorOpen = computed(
+  () => (props.lens && FLOOR_OPEN[props.lens]) ?? "xray.connections.floor.open",
+);
 const hass = useHass();
 
 const box = useTemplateRef<HTMLElement>("box");
@@ -700,9 +709,7 @@ const place = (box: {
             :to="railTo(rail.floor)!"
             class="xray-rail absolute hover:underline"
             v-bind="railAt(rail)"
-            :aria-label="
-              t('xray.connections.floor.open', { floor: rail.floor.name })
-            "
+            :aria-label="t(floorOpen, { floor: rail.floor.name })"
             :data-xray-floor-link="rail.floor.id"
           >
             {{ rail.floor.name }}

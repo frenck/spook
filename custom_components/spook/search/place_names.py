@@ -10,7 +10,7 @@ another place, and the place with that ID is the one a filter means.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 from homeassistant.core import callback
 from homeassistant.helpers import (
@@ -31,7 +31,22 @@ BY_ALIAS: Final = "alias"
 
 
 class PlaceMatchError(ValueError):
-    """A name that is more than one place in the house, with why."""
+    """A name that is more than one place in the house, with why.
+
+    Says nothing of what happens next: a tool that changes the house adds
+    that nothing was changed (`nothing_changed`), one that only reads does
+    not.
+    """
+
+
+NOTHING_CHANGED: Final = "Nothing was changed."
+
+
+def nothing_changed(message: str) -> str:
+    """Return why a change was refused, ending in that nothing was changed."""
+    if message.endswith(NOTHING_CHANGED):
+        return message
+    return f"{message} {NOTHING_CHANGED}"
 
 
 def match_place[EntryT: (ar.AreaEntry, fr.FloorEntry)](
@@ -52,7 +67,7 @@ def match_place[EntryT: (ar.AreaEntry, fr.FloorEntry)](
         names = ", ".join(sorted(entry.name for entry in by_alias))
         msg = (
             f"{name} is an alias of more than one {what}: {names}. Use the "
-            f"name of the {what} that is meant. Nothing was changed."
+            f"name of the {what} that is meant."
         )
         raise PlaceMatchError(msg)
     return None, None
@@ -154,4 +169,35 @@ def async_match_area(
         registry.async_get_areas_by_alias(value),
         "area",
         value,
+    )
+
+
+@callback
+def async_find_place(
+    hass: HomeAssistant, kind: Literal["floor", "area"], value: str
+) -> tuple[str, str] | str:
+    """Return the ID and name of the floor or area a person named, or why not.
+
+    By ID, name or alias, like `async_match_floor` and `async_match_area`.
+    An alias of more than one is refused with the ones it matches, rather
+    than guessed. One that is not there is said with the ones there are,
+    so the next try can pick one.
+    """
+    try:
+        if kind == "floor":
+            floor, _ = async_match_floor(hass, value)
+            if floor is not None:
+                return floor.floor_id, floor.name
+            known = [entry.name for entry in fr.async_get(hass).async_list_floors()]
+        else:
+            area, _ = async_match_area(hass, value)
+            if area is not None:
+                return area.id, area.name
+            known = [entry.name for entry in ar.async_get(hass).async_list_areas()]
+    except PlaceMatchError as err:
+        return str(err)
+
+    return (
+        f"No {kind} is called {value}, by ID, name or alias. The {kind}s "
+        f"there are: {', '.join(known) or 'none'}."
     )

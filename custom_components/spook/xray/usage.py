@@ -1264,22 +1264,86 @@ def _kinds(usages: Usages, keys: Iterable[PlaceKey]) -> dict[str, int]:
     return {kind: counted[kind] for kind in KINDS if counted[kind]}
 
 
+def _counted(
+    usages: Usages, direct: set[PlaceKey], through: set[PlaceKey]
+) -> dict[str, Any] | None:
+    """Return a count of places, by name and through, or None when there are none."""
+    if not direct and not through:
+        return None
+    return {
+        "direct": len(direct),
+        "through": len(through),
+        "kinds": _kinds(usages, direct | through),
+    }
+
+
+@callback
+def _async_room_places(
+    hass: HomeAssistant, model: Model, usages: Usages, reached: _Reached
+) -> dict[str, tuple[set[PlaceKey], set[PlaceKey]]]:
+    """Return, per area, the places that use something in it: direct and through.
+
+    Direct names something in it: each entity in its own room, one without
+    a device too, and a device named by its ID in the device's. Through
+    only names the area itself, its floor or one of its labels.
+    """
+    area_direct: dict[str, set[PlaceKey]] = defaultdict(set)
+    for entity in model.entities.values():
+        if entity.area_id is not None:
+            area_direct[entity.area_id] |= usages.naming("entity", entity.entity_id)
+    for device in model.devices.values():
+        if device.area_id is not None:
+            area_direct[device.area_id] |= usages.naming("device", device.id)
+
+    rooms: dict[str, tuple[set[PlaceKey], set[PlaceKey]]] = {}
+    for area_id in model.areas:
+        direct = area_direct.get(area_id, set())
+        rooms[area_id] = (
+            direct,
+            reached.by(_async_ways_in_area(hass, area_id)) - direct,
+        )
+    return rooms
+
+
+def _floor_places(
+    model: Model,
+    rooms: Mapping[str, tuple[set[PlaceKey], set[PlaceKey]]],
+    reached: _Reached,
+    floor_id: str,
+) -> tuple[set[PlaceKey], set[PlaceKey]]:
+    """Return the places that use something on a floor: direct and through.
+
+    The union of its rooms, never their sum: an automation that uses two
+    rooms on it counts once. What names the floor itself counts too, also
+    for a floor without rooms.
+    """
+    direct: set[PlaceKey] = set()
+    through = reached.by(_Ways(floors={floor_id}))
+    for area_id, (area_direct, area_through) in rooms.items():
+        if model.areas[area_id].floor_id == floor_id:
+            direct |= area_direct
+            through |= area_through
+    return direct, through - direct
+
+
 @callback
 def async_usage_counts(
     hass: HomeAssistant, model: Model, usages: Usages
 ) -> dict[str, Any]:
-    """Return how many places use each thing, and each area, for the whole home.
+    """Return how many places use each thing, area and floor, for the whole home.
 
     Per physical thing, by the device that stands for it, the way the
     overview draws twins as one: `direct` places name it or one of its
     entities, `through` places reach it only through an area, floor or
     label. Per area the same, for what is in it: `direct` places name
     something in it, an entity by the room it is in itself, `through`
-    places only name the area itself, its floor or one of its labels. A
-    thing or area nothing uses is not in it. Each has `kinds` too: how many
-    of those places, direct and through together, are of each kind. Only
-    the kinds that occur, in the order of `KINDS`. The whole home has
-    `kinds` for all its places.
+    places only name the area itself, its floor or one of its labels. Per
+    floor the places of its areas together, each once, and what names the
+    floor itself: never the rooms added up. A thing, area or floor nothing
+    uses is not in it. Each has `kinds` too: how many of those places,
+    direct and through together, are of each kind. Only the kinds that
+    occur, in the order of `KINDS`. The whole home has `kinds` for all its
+    places.
     """
     reached = _Reached(hass, model, usages)
 
@@ -1291,37 +1355,28 @@ def async_usage_counts(
             reached.by(async_ways_in(hass, model, devices, entity_ids), entity_ids)
             - direct
         )
-        if direct or through:
-            things[leader] = {
-                "direct": len(direct),
-                "through": len(through),
-                "kinds": _kinds(usages, direct | through),
-            }
+        if counted := _counted(usages, direct, through):
+            things[leader] = counted
 
-    # Each entity in its own room, one without a device too, and a device
-    # named by its ID in the device's.
-    area_direct: dict[str, set[PlaceKey]] = defaultdict(set)
-    for entity in model.entities.values():
-        if entity.area_id is not None:
-            area_direct[entity.area_id] |= usages.naming("entity", entity.entity_id)
-    for device in model.devices.values():
-        if device.area_id is not None:
-            area_direct[device.area_id] |= usages.naming("device", device.id)
+    rooms = _async_room_places(hass, model, usages, reached)
+    areas = {
+        area_id: counted
+        for area_id, (direct, through) in rooms.items()
+        if (counted := _counted(usages, direct, through))
+    }
 
-    areas: dict[str, dict[str, Any]] = {}
-    for area_id in model.areas:
-        direct = area_direct.get(area_id, set())
-        through = reached.by(_async_ways_in_area(hass, area_id)) - direct
-        if direct or through:
-            areas[area_id] = {
-                "direct": len(direct),
-                "through": len(through),
-                "kinds": _kinds(usages, direct | through),
-            }
+    floors = {
+        floor_id: counted
+        for floor_id in model.floors
+        if (
+            counted := _counted(usages, *_floor_places(model, rooms, reached, floor_id))
+        )
+    }
 
     return {
         "things": things,
         "areas": areas,
+        "floors": floors,
         "places": len(usages.places),
         "kinds": _kinds(usages, usages.places),
         # A count that is not there may be one that was not read.

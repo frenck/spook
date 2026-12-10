@@ -37,9 +37,9 @@ const WITH_FLOOR_PAGE = LENSES.filter((item) => item.floor).map(
 );
 
 describe("the lenses with a floor page", () => {
-  it("is Connections and Energy, for now", () => {
+  it("is What uses it, Connections and Energy, for now", () => {
     // Rooms and Problems get theirs later: this test says when they did.
-    expect(WITH_FLOOR_PAGE).toEqual(["connections", "energy"]);
+    expect(WITH_FLOOR_PAGE).toEqual(["who_uses", "connections", "energy"]);
     expect(FLOOR_FALLBACK).toBe("connections");
   });
 
@@ -228,6 +228,12 @@ describe("the names of floors on the whole home", () => {
         expect(link.attributes("href")).toBe(
           `/xray/floor/down?view=picture&lens=${lens}`,
         );
+        // A screen reader hears where it leads, in the words of the lens.
+        expect(link.attributes("aria-label")).toContain(
+          lens === "who_uses"
+            ? "xray.uses.floor.open"
+            : "xray.connections.floor.open",
+        );
       } else {
         expect(link.exists()).toBe(false);
       }
@@ -238,7 +244,6 @@ describe("the names of floors on the whole home", () => {
 describe("a floor asked through a lens without a floor page", () => {
   it.each([
     ["rooms", "/xray/floor/down?view=picture"],
-    ["who_uses", "/xray/floor/down?view=picture&lens=who_uses"],
     ["problems", "/xray/floor/down?view=picture&lens=problems"],
   ])("lands on Connections, and says so, for %s", async (_lens, path) => {
     const { hass } = house();
@@ -272,6 +277,7 @@ describe("a floor asked through a lens without a floor page", () => {
   it.each([
     "/xray/floor/down?view=picture&lens=connections",
     "/xray/floor/down?view=picture&lens=energy&energy=today",
+    "/xray/floor/down?view=picture&lens=who_uses",
   ])("stays as it is through a lens with one: %s", async (path) => {
     const { hass } = house();
     const { router } = await mountPanel(hass, path);
@@ -282,7 +288,7 @@ describe("a floor asked through a lens without a floor page", () => {
 });
 
 describe("the lenses on a floor through Connections", () => {
-  it("stays on the floor for Energy, and leaves for the others", async () => {
+  it("stays on the floor for Energy and What uses it, and leaves for the others", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(
       hass,
@@ -293,6 +299,9 @@ describe("the lenses on a floor through Connections", () => {
     const lens = (name: string) =>
       wrapper.find(`[data-xray-lens=${name}]`).attributes("href");
     expect(lens("energy")).toBe("/xray/floor/down?view=picture&lens=energy");
+    expect(lens("who_uses")).toBe(
+      "/xray/floor/down?view=picture&lens=who_uses",
+    );
     expect(lens("rooms")).toBe("/xray?view=picture");
     expect(lens("problems")).toBe("/xray?view=picture&lens=problems");
   });
