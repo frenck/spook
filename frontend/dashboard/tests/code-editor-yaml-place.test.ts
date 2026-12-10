@@ -288,6 +288,8 @@ describe("placeAt, where comments, strings and markers hide structure", () => {
       "  names: [Bob's light]",
       "  message: {text: don't forget}",
       '  sizes: [12" pizza, 6" sub]',
+      "  names: [&label 'x[y']",
+      "  names: [!!str \"x{y\", &a !!str 'b]']",
     ]) {
       const place = at(
         ["variables:", flow, "actions:", "  - action: li‸"].join("\n"),

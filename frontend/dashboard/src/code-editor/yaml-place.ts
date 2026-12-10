@@ -173,7 +173,7 @@ function quoteEnd(text: string, start: number, quote: Quote): number {
  * telling, and it counts as never closing. A quote inside a plain scalar,
  * like the one of `[Bob's light]`, opens nothing: a string starts only
  * where a scalar can, at the start of the line or after `[`, `{`, `,`, `:`
- * or `?`.
+ * or `?`, and after an anchor or a tag there.
  */
 function flowDepth(text: string, depth: number): number {
   let previous: string | undefined;
@@ -184,6 +184,15 @@ function flowDepth(text: string, depth: number): number {
     }
 
     const boundary = previous === undefined || "[{,:?".includes(previous);
+    if (boundary && (character === "&" || character === "!")) {
+      // An anchor or a tag comes before its scalar, like `&label 'x[y'`:
+      // a quote after it still starts a string.
+      while (at + 1 < text.length && !/[\s,[\]{}]/.test(text[at + 1])) {
+        at++;
+      }
+      continue;
+    }
+
     previous = character;
     if ((character === "'" || character === '"') && boundary) {
       const end = quoteEnd(text, at, character);
