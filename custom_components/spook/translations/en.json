@@ -8748,6 +8748,9 @@
         "message": "Use {replacement} here: it keeps working while {entity_id} is missing.",
         "replace": "Replace"
       },
+      "quick_fix": {
+        "replace": "Replace with {value}"
+      },
       "format": {
         "label": "👻 Format the template"
       },
@@ -8794,6 +8797,7 @@
       "check": {
         "unknown_entity": "{entity_id} does not exist.",
         "unknown_entity_renamed": "{entity_id} does not exist. Did you mean {did_you_mean}?",
+        "unknown_entity_renamed_to": "{entity_id} does not exist anymore. It was renamed to {renamed_to} on {renamed_on}.",
         "unknown_entity_deleted": "{entity_id} does not exist anymore. It came from {was_provided_by}, and was deleted on {deleted_on}.",
         "not_entity_id": "{value} is no entity ID, so this finds nothing.",
         "unknown_area": "No area has {value} as its ID, name or alias.",

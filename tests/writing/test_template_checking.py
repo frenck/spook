@@ -19,6 +19,9 @@ from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.base import configuration_cache
+from custom_components.spook.references.entity_renames import (
+    async_setup_entity_renames,
+)
 from custom_components.spook.templates import reading
 from custom_components.spook.templates.never_true import never_true_templates
 from custom_components.spook.templates.reading import (
@@ -39,10 +42,13 @@ from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_referenc
 from tests.device_registry_helpers import OLD_DEVICE_ID, split_device
 
 if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import (
         area_registry as ar,
         device_registry as dr,
+        entity_registry as er,
         floor_registry as fr,
         label_registry as lr,
     )
@@ -95,6 +101,113 @@ async def test_names_the_entity_as_placeholder(hass: HomeAssistant) -> None:
     assert placed.severity == "warning"
     assert placed.placeholders == {"entity_id": "light.gone"}
     assert placed.as_dict()["from"] == placed.start
+
+
+@pytest.fixture(name="renamed")
+async def fixture_renamed(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Rename `light.hallway` to `light.hall`, with Spook there to see it."""
+    freezer.move_to("2026-12-01 12:00:00+00:00")
+    await async_setup_entity_renames(hass)
+    entity_id = entity_registry.async_get_or_create(
+        "light", "hue", "hallway", suggested_object_id="hallway"
+    ).entity_id
+    entity_registry.async_update_entity(entity_id, new_entity_id="light.hall")
+    await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("renamed")
+@pytest.mark.parametrize(
+    ("text", "mode", "context"),
+    [
+        ("{{ states('light.hallway') }}", "jinja2", Context()),
+        ("{{ states.light.hallway.state }}", "jinja2", Context()),
+        (
+            "triggers:\n  - trigger: state\n    entity_id: light.hallway\n",
+            "yaml",
+            Context(kind="automation"),
+        ),
+        ("type: tile\nentity: 'light.hallway'\n", "yaml", Context(kind="dashboard")),
+    ],
+    ids=["template", "spelled out", "automation", "dashboard"],
+)
+async def test_says_what_spook_saw_an_entity_renamed_to(
+    hass: HomeAssistant, text: str, mode: str, context: Context
+) -> None:
+    """Test an old entity ID says what it was renamed to, and marks only the ID.
+
+    What the editor's Replace button takes: the old ID where it is written,
+    the new one in `renamed_to`.
+    """
+    [placed] = await _found(hass, text, mode, context)
+
+    assert text[placed.start : placed.end] == "light.hallway"
+    assert placed.key == "unknown_entity_renamed_to"
+    assert placed.placeholders == {
+        "entity_id": "light.hallway",
+        "renamed_to": "light.hall",
+        "renamed_on": "2026-12-01",
+    }
+
+
+async def test_a_rename_beats_an_older_deletion_under_the_same_id(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a rename is said, also when an entity under that ID was deleted once.
+
+    The registry keeps its record of deleting the first `light.hallway`,
+    also once another entity took the ID and was renamed away from it.
+    """
+    freezer.move_to("2026-12-01 12:00:00+00:00")
+    await async_setup_entity_renames(hass)
+    first = entity_registry.async_get_or_create(
+        "light", "hue", "first", suggested_object_id="hallway"
+    ).entity_id
+    entity_registry.async_remove(first)
+    second = entity_registry.async_get_or_create(
+        "light", "hue", "second", suggested_object_id="hallway"
+    ).entity_id
+    assert second == "light.hallway"
+    entity_registry.async_update_entity(second, new_entity_id="light.hall")
+    await hass.async_block_till_done()
+
+    [placed] = await _found(hass, "{{ states('light.hallway') }}")
+
+    assert placed.key == "unknown_entity_renamed_to"
+    assert placed.placeholders["renamed_to"] == "light.hall"
+
+
+@pytest.mark.usefixtures("renamed")
+async def test_a_rename_beats_a_guess(hass: HomeAssistant) -> None:
+    """Test a rename Spook saw is said, not a name that looks like it.
+
+    `light.hallway_lamp` is close enough to `light.hallway` for a guess.
+    """
+    hass.states.async_set("light.hallway_lamp", "on")
+
+    [placed] = await _found(hass, "{{ states('light.hallway') }}")
+
+    assert placed.key == "unknown_entity_renamed_to"
+    assert "did_you_mean" not in placed.placeholders
+
+
+@pytest.mark.usefixtures("renamed")
+async def test_a_rename_to_an_entity_gone_since_is_not_said(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test a rename whose entity is gone since points nowhere."""
+    entity_registry.async_remove("light.hall")
+    await hass.async_block_till_done()
+
+    [placed] = await _found(hass, "{{ states('light.hallway') }}")
+
+    assert placed.key != "unknown_entity_renamed_to"
+    assert "renamed_to" not in placed.placeholders
 
 
 async def test_marks_an_unknown_function_at_each_call(hass: HomeAssistant) -> None:
