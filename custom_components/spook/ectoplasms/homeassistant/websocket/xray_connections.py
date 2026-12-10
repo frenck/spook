@@ -60,11 +60,19 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         was `heard`, and the `problems` of the networks that could not be
         read.
 
-        `lines`: in the whole home, only the hops of the devices that pass
-        others on; on a floor or in a room, every hop that touches it, its
-        far end `above`, `below`, `loose` or `away` when not drawn there,
-        except a Bluetooth proxy elsewhere: it hears, it is no way out.
-        Each with what leans on it, `behind`. `nodes`: what a line ends at
+        `lines`: every hop a device takes in, and for a device no network
+        names a hop of, one to the hub Home Assistant registers it behind
+        (`known_from` `through_hub`: the hops in between are not known, and
+        `status` says whether the hub reaches it, `unreachable` also for a
+        message that was tried and did not arrive). Such a line is weak when
+        the device's own last hop reads weak; the hops between it and the
+        hub are not known, so it never says the link to the hub itself is
+        weak. `backbone` says the
+        device a line starts at passes others on. The whole home has them
+        all; a floor or a room the ones that touch it, their far end
+        `above`, `below`, `loose` or `away` when not drawn there, except a
+        Bluetooth proxy elsewhere: it hears, it is no way out. Each with
+        what leans on it, `behind`. `nodes`: what a line ends at
         that is no device, named once. `home_ends`: the devices where a
         network reaches Home Assistant. `busiest`: the key of the line the
         most lean on.

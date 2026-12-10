@@ -25,10 +25,9 @@ from .reading import (
     is_weak,
     js_key,
     locale_key,
+    merged_line,
     node_key,
-    older,
     oldest_dated,
-    weaker,
 )
 
 Away = Callable[[str], dict[str, Any]]
@@ -68,14 +67,15 @@ class Lines:
     links: list[dict[str, Any]]
 
 
-def read_lines(  # noqa: C901
+def read_lines(  # noqa: C901, PLR0912
     reading: Reading, here: set[str], away: Away
 ) -> Lines:
     """Return the lines with an end on these devices.
 
     Every hop a route takes with an end here, once: many routes cross one
-    hop, and they all lean on it. `away` says where a drawn device that is
-    not one of these is.
+    hop, and they all lean on it. Then the lines to a hub of the whole
+    home with an end here. `away` says where a drawn device that is not one
+    of these is.
     """
     # pylint: disable=too-many-locals,too-many-branches
     drawn_of = reading.drawn_of
@@ -151,25 +151,17 @@ def read_lines(  # noqa: C901
             drawn = drawn_of(device_id)
             if drawn is not None:
                 leaning[drawn] = None
-        lines[key] = {
-            "key": key,
-            "protocol": protocol,
-            "from": source,
-            "to": to,
-            "strength": (
-                weaker(known["strength"], link["strength"])
-                if known
-                else link["strength"]
-            ),
-            "measured": (
-                older(known["measured"], link["measured"])
-                if known
-                else link["measured"]
-            ),
-            "probably": (known["probably"] if known else True)
-            and link["known_from"] == "hearing",
-            "behind": leaning,
-        }
+        lines[key] = merged_line(
+            known,
+            link,
+            {"key": key, "protocol": protocol, "from": source, "to": to},
+            leaning,
+            backbone=reading.is_backbone(link),
+        )
+
+    for line, far in _hub_lines_here(reading, here, away):
+        reached.update(dict.fromkeys(far))
+        lines[line["key"]] = line
 
     drawn_lines = [{**line, "behind": list(line["behind"])} for line in lines.values()]
 
@@ -205,6 +197,46 @@ def read_lines(  # noqa: C901
         busiest=busiest,
         links=links,
     )
+
+
+_HUB_LINE_FIELDS = (
+    "protocol",
+    "strength",
+    "measured",
+    "probably",
+    "known_from",
+    "status",
+    "backbone",
+)
+
+
+def _hub_lines_here(
+    reading: Reading, here: set[str], away: Away
+) -> Iterator[tuple[dict[str, Any], list[str]]]:
+    """Yield the lines to a hub with an end on these devices, and their far ends.
+
+    Cut the way a hop is: an end that is not here is where `away` says.
+    """
+    for hub_line in reading.hub_lines():
+        ends = (hub_line["from"], hub_line["to"])
+        if not any(device_id in here for device_id in ends):
+            continue
+
+        source, to = (
+            {"kind": "device", "id": device_id}
+            if device_id in here
+            else away(device_id)
+            for device_id in ends
+        )
+        key = js_key([hub_line["protocol"], _end_key(source), _end_key(to)])
+        line = {
+            **{field: hub_line[field] for field in _HUB_LINE_FIELDS},
+            "key": key,
+            "from": source,
+            "to": to,
+            "behind": dict.fromkeys(hub_line["behind"]),
+        }
+        yield line, [device_id for device_id in ends if device_id not in here]
 
 
 def _cut_networks(

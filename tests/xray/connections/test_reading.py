@@ -19,6 +19,7 @@ from custom_components.spook.xray.connections.reading import (
 from custom_components.spook.xray.connections.scopes import read_floor
 
 from . import xray_connections_cases as cases_helper
+from .xray_big_home import big_home
 from .xray_connections_cases import answer_case, load_cases, recorded
 
 CASES = load_cases()
@@ -329,11 +330,16 @@ def _leaned_on() -> dict[str, Any]:
     return links
 
 
+def _backbone(found: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the lines of an answer that are hops of the backbone."""
+    return [line for line in found["lines"] if line["backbone"]]
+
+
 def test_a_line_of_the_home_says_its_age_and_who_leans_on_it() -> None:
     """Test a backbone line carries its age, who leans on it, and where it ends."""
     found = answer(read(_home(), _leaned_on()))
 
-    (line,) = found["lines"]
+    (line,) = _backbone(found)
     assert (line["from"], line["to"]) == (
         {"kind": "device", "id": "plug"},
         {"kind": "device", "id": "coordinator"},
@@ -356,9 +362,10 @@ def test_the_first_of_two_as_busy_is_the_busiest() -> None:
 
     found = answer(read(overview, links))
 
-    assert [len(line["behind"]) for line in found["lines"]] == [2, 2]
-    assert found["busiest"] == found["lines"][0]["key"]
-    assert found["lines"][0]["from"]["id"] == "plug_2"
+    backbone = _backbone(found)
+    assert [len(line["behind"]) for line in backbone] == [2, 2]
+    assert found["busiest"] == backbone[0]["key"]
+    assert backbone[0]["from"]["id"] == "plug_2"
 
 
 def test_the_line_most_lean_on_is_the_busiest() -> None:
@@ -379,18 +386,23 @@ def test_the_line_most_lean_on_is_the_busiest() -> None:
 
     found = answer(read(overview, links))
 
-    assert [len(line["behind"]) for line in found["lines"]] == [2, 3]
-    assert found["busiest"] == found["lines"][1]["key"]
+    backbone = _backbone(found)
+    assert [len(line["behind"]) for line in backbone] == [2, 3]
+    assert found["busiest"] == backbone[1]["key"]
 
 
 def test_no_line_no_busiest_and_no_end() -> None:
-    """Test a home whose networks say no route has no line, busiest or end."""
+    """Test a home whose networks say no route has no line, busiest or end.
+
+    Only the line of the Hue bulb to its bridge: the hub Home Assistant
+    registers it behind, which says nothing of a route.
+    """
     links = _links([])
     links["links"] = []
 
     found = answer(read(_home(), links))
 
-    assert found["lines"] == []
+    assert [line["known_from"] for line in found["lines"]] == ["through_hub"]
     assert found["busiest"] is None
     assert found["home_ends"] == []
 
@@ -1356,3 +1368,424 @@ def test_a_device_passes_on_over_the_same_networks_in_every_scope() -> None:
 
     for device in ("ap", "omada_ap", "proxy", "switch"):
         assert home[device] == floor[device] == room[device]
+
+
+# Every line X-ray knows of the whole home: a device's own hop, and for one
+# no network names a hop of, a line to the hub Home Assistant registers it
+# behind.
+
+
+_ZWAVE = {"protocol": "zwave", "source": "zwave_js", "entry_id": "zwave-entry"}
+
+# Of the big home: a line for every device but six, and its answer of the
+# whole home in bytes, measured at 134 KB.
+_BIG_HOME_LINES = 203
+_BIG_HOME_MOST_BYTES = 150_000
+
+
+def _lines_of(found: dict[str, Any], device: str) -> list[dict[str, Any]]:
+    """Return the lines of an answer that start at a device."""
+    return [line for line in found["lines"] if line["from"].get("id") == device]
+
+
+def _hue_home(status: str) -> dict[str, Any]:
+    """Return the kitchen, and the bulb with what the Hue Bridge says of it."""
+    return _links(
+        [_hue("bulb", status)],
+        _source(integration="hue", entry_id="hue-entry", title="Hue Bridge"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "strength"),
+    [("reached", None), ("issue", None), ("one_way", "weak"), ("unreachable", None)],
+)
+def test_a_hue_bulb_has_a_line_to_its_bridge_with_its_word(
+    status: str, strength: str | None
+) -> None:
+    """Test the bridge's word goes on the line: weak only when it is one way."""
+    found = answer(read(_home(), _hue_home(status)))
+
+    (line,) = _lines_of(found, "bulb")
+    assert line["to"] == {"kind": "device", "id": "bridge"}
+    assert line["known_from"] == "through_hub"
+    assert line["status"] == status
+    assert line["strength"] == strength
+    assert line["probably"] is False
+    assert line["backbone"] is False
+
+
+def test_a_box_rates_the_line_to_it_with_its_own_word() -> None:
+    """Test an io-homecontrol box's word on a device rates its line, medium too."""
+    overview = _home(_device("blinds", integration="overkiz", hub="bridge"))
+    links = _links(
+        [
+            _signal(
+                "blinds",
+                protocol="io_homecontrol",
+                source="overkiz",
+                entry_id="tahoma",
+                strength="medium",
+                value=None,
+                unit=None,
+                measured={"at": None, "exact": False},
+            )
+        ],
+        _source(
+            protocol="io_homecontrol",
+            integration="overkiz",
+            entry_id="tahoma",
+            title="TaHoma",
+        ),
+    )
+
+    (line,) = _lines_of(answer(read(overview, links)), "blinds")
+
+    assert (line["protocol"], line["strength"]) == ("io_homecontrol", "medium")
+    assert line["known_from"] == "through_hub"
+
+
+def test_a_route_wins_over_the_hub() -> None:
+    """Test an end device its router lists as a child has that line, no hub line."""
+    overview = _home()
+    for device in overview["devices"]:
+        if device["id"] == "sensor":
+            device["hub"] = "coordinator"
+
+    found = answer(read(overview, _links([])))
+
+    (line,) = _lines_of(found, "sensor")
+    assert line["to"] == {"kind": "device", "id": "plug"}
+    assert line["known_from"] == "child"
+    assert line["backbone"] is False
+
+
+@pytest.mark.parametrize(("heard", "strength"), [("medium", None), ("weak", "weak")])
+def test_an_end_device_in_no_table_hangs_on_its_coordinator(
+    heard: str, strength: str | None
+) -> None:
+    """Test a device no table lists gets a line to its hub, rated only when weak.
+
+    Its last hop is the hop into the coordinator, not its own: a strong one
+    says nothing of the hops before. A weak one is weak all the same.
+    """
+    overview = _home(_device("button", hub="coordinator", domain="event"))
+    links = _links([_signal("button", source="zha", entry_id="zha-entry")])
+    links["signals"][0]["strength"] = heard
+
+    (line,) = _lines_of(answer(read(overview, links)), "button")
+
+    assert line["to"] == {"kind": "device", "id": "coordinator"}
+    assert (line["protocol"], line["strength"]) == ("zigbee", strength)
+    assert line["known_from"] == "through_hub"
+
+
+def test_a_hub_nobody_reads_draws_its_line_as_a_hub() -> None:
+    """Test a device behind a hub of no network X-ray reads: a `hub` line."""
+    overview = _home(
+        _device("lock_bridge", kind="hub", integration="nuki"),
+        _device("lock", integration="nuki", hub="lock_bridge", domain="lock"),
+    )
+
+    found = answer(read(overview, _links([])))
+
+    (line,) = _lines_of(found, "lock")
+    assert (line["protocol"], line["to"]) == (
+        "hub",
+        {"kind": "device", "id": "lock_bridge"},
+    )
+    assert line["strength"] is None
+    assert line["measured"] == {"at": None, "exact": False}
+    # Still a hub X-ray cannot read into: the note says so.
+    assert {"id": "lock_bridge", "devices": 1} in found["hidden"]
+
+
+def test_a_hub_the_picture_does_not_draw_has_no_line() -> None:
+    """Test a device behind a service, like a cloud account, has no hub line."""
+    overview = _home(
+        _device("account", kind="service", integration="nuki"),
+        _device("lock", integration="nuki", hub="account", domain="lock"),
+    )
+
+    assert not _lines_of(answer(read(overview, _links([]))), "lock")
+
+
+def test_a_try_that_did_not_arrive_is_a_line_that_does_not_reach() -> None:
+    """Test a Z-Wave node that only tried says so on its line to the stick."""
+    overview = _home(
+        _device("stick", kind="hub", integration="zwave_js"),
+        _device("radiator", integration="zwave_js", hub="stick"),
+    )
+    links = _links([])
+    links["links"].append(
+        _link("radiator", "stick")
+        | _ZWAVE
+        | {
+            "uses": False,
+            "known_from": "tried",
+            "strength": "none",
+            "route_for": "radiator",
+            "to_home": True,
+        }
+    )
+
+    (line,) = _lines_of(answer(read(overview, links)), "radiator")
+
+    assert line["known_from"] == "through_hub"
+    assert line["status"] == "unreachable"
+    assert line["strength"] == "none"
+    assert line["measured"] == TWO_HOURS_AGO
+
+
+def test_a_zwave_end_device_draws_its_own_first_hop() -> None:
+    """Test a node nobody routes through has its own hop as a line."""
+    overview = _home(
+        _device("stick", kind="hub", integration="zwave_js"),
+        _device("radiator", integration="zwave_js", hub="stick"),
+    )
+    links = _links([])
+    links["links"].append(
+        _link("radiator", "stick") | _ZWAVE | {"route_for": "radiator", "to_home": True}
+    )
+
+    (line,) = _lines_of(answer(read(overview, links)), "radiator")
+
+    assert (line["known_from"], line["backbone"]) == ("route_table", False)
+
+
+def test_a_bluetooth_device_has_a_line_to_the_proxy_home_assistant_uses() -> None:
+    """Test only the scanner Home Assistant picks: another that hears it is none."""
+    overview = _home(
+        _device("proxy", integration="esphome"),
+        _device("other_proxy", integration="esphome"),
+        _device("thermometer", integration="switchbot", domain="sensor"),
+    )
+    bluetooth = {
+        "protocol": "bluetooth",
+        "source": "bluetooth",
+        "entry_id": "bluetooth-entry",
+        "known_from": "hearing",
+    }
+    links = _links([])
+    links["links"] += [
+        _link("thermometer", "proxy") | bluetooth,
+        _link("thermometer", "other_proxy") | bluetooth | {"uses": False},
+    ]
+
+    (line,) = _lines_of(answer(read(overview, links)), "thermometer")
+
+    assert line["to"] == {"kind": "device", "id": "proxy"}
+    assert (line["protocol"], line["backbone"]) == ("bluetooth", False)
+
+
+def test_a_wifi_client_has_a_line_to_its_access_point() -> None:
+    """Test a laptop on Wi-Fi is drawn to its access point, not as backbone."""
+    found = answer(read(*_office()))
+
+    (line,) = _lines_of(found, "laptop")
+    assert line["to"] == {"kind": "device", "id": "ap"}
+    assert (line["known_from"], line["backbone"]) == ("client_table", False)
+    (cable,) = _lines_of(found, "ap")
+    assert cable["backbone"] is True
+
+
+def _twins(*, routed: bool) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return a Hue Bridge that is a UniFi client too: one thing, two hubs.
+
+    As a Hue device it hangs on a hub of its own; as a UniFi client, on the
+    access point. With `routed`, UniFi lists it as a client.
+    """
+    overview, links = _office()
+    overview["devices"] += [
+        _device("hue_box", kind="hub", integration="hue", hub="bulb"),
+        _device(
+            "hue_box_on_unifi",
+            integration="unifi",
+            hub="ap",
+            twin_of="hue_box",
+        ),
+    ]
+    hallway = next(area for area in overview["areas"] if area["id"] == "hallway")
+    hallway["devices"] += ["hue_box", "hue_box_on_unifi"]
+    if routed:
+        links["links"].append(_client("hue_box_on_unifi", "ap", "wifi"))
+    return overview, links
+
+
+def test_a_twin_with_a_way_in_has_no_second_line_to_a_hub() -> None:
+    """Test the reader that has a way in wins, for the thing both twins are."""
+    found = answer(read(*_twins(routed=True)))
+
+    (line,) = _lines_of(found, "hue_box")
+    assert line["to"] == {"kind": "device", "id": "ap"}
+    assert line["known_from"] == "client_table"
+
+
+def test_twins_with_only_a_hub_have_one_line_to_the_drawn_ones_hub() -> None:
+    """Test twins with only a hub each: one line, to the hub of the drawn twin."""
+    found = answer(read(*_twins(routed=False)))
+
+    (line,) = _lines_of(found, "hue_box")
+    assert line["to"] == {"kind": "device", "id": "bulb"}
+    assert line["known_from"] == "through_hub"
+
+
+def test_a_device_that_is_a_hub_carries_the_ones_behind_it() -> None:
+    """Test a hub behind a hub: its own line carries the devices behind it."""
+    overview = _home(
+        _device("lock_bridge", kind="hub", integration="nuki", hub="bridge"),
+        _device("lock", integration="nuki", hub="lock_bridge", domain="lock"),
+    )
+
+    found = answer(read(overview, _links([])))
+
+    (line,) = _lines_of(found, "lock_bridge")
+    assert line["behind"] == ["lock_bridge", "lock"]
+
+
+def test_a_floor_draws_a_line_to_a_hub_upstairs() -> None:
+    """Test a hub line to a device on another floor ends above, and says where."""
+    overview = _two_floors(
+        _device("lock_bridge", kind="hub", integration="nuki"),
+    )
+    overview["devices"].append(
+        _device("lock", integration="nuki", hub="lock_bridge", domain="lock")
+    )
+    hallway = next(area for area in overview["areas"] if area["id"] == "hallway")
+    hallway["devices"].append("lock")
+
+    found = answer(read(overview, _links([])), floor="down")
+
+    (line,) = _lines_of(found, "lock")
+    assert line["to"] == {"kind": "above"}
+    assert found["above"] is not None
+    assert found["above"]["places"] == ["up"]
+
+
+def test_a_room_draws_a_line_to_its_hub_elsewhere() -> None:
+    """Test a hub line out of a room ends at the hub, in the room it is in."""
+    found = answer(read(_home(), _hue_home("reached")), area="hallway")
+
+    assert [
+        line["to"] for line in found["lines"] if line["known_from"] == "through_hub"
+    ] == [{"kind": "device", "id": "bridge"}]
+
+    found = answer(read(_home(), _hue_home("reached")), area="kitchen")
+
+    assert not [line for line in found["lines"] if line["known_from"] == "through_hub"]
+
+
+def _weak_agrees(reading: Any) -> list[str]:
+    """Return where what is drawn weak and what is counted weak disagree.
+
+    A line drawn weak is in its network's count, by the device it starts
+    at, and in the weak list. A device counted weak that has a line of its
+    own, its own hop or one to its hub, has it drawn weak.
+
+    Four are weak with no line to draw it on. They are meant, not a gap to
+    fix:
+
+    - A device with no line at all.
+    - A device only on the routes of others, with no hub to draw a line to.
+    - A hop of a node without a device: listed by the first device that
+      leans on it (with `via`), and the whole home draws no node's hops.
+    - A try on a network the device draws no line on: a try is never a
+      line.
+    """
+    found = answer(reading)
+    devices = {device["id"]: device for device in found["devices"]}
+    counted = {device for device, row in devices.items() if is_weak(row["strength"])}
+    listed = {way["device"] for way in found["weak"] if way["via"] is None}
+    starts = {
+        reading.drawn_of(link["from"])
+        for link in reading.links["links"]
+        if link["uses"] and link.get("route_for") in (None, link["from_node"])
+    } | {line["from"] for line in reading.hub_lines()}
+    drawn_weak = {
+        line["from"]["id"]
+        for line in found["lines"]
+        if line["from"]["kind"] == "device" and is_weak(line["strength"])
+    }
+    wrong = [f"drawn weak, not counted: {device}" for device in drawn_weak - counted]
+    wrong += [f"drawn weak, not listed: {device}" for device in drawn_weak - listed]
+    drawn_over: dict[str, set[str]] = {}
+    for line in found["lines"]:
+        if line["from"]["kind"] == "device":
+            drawn_over.setdefault(line["from"]["id"], set()).add(line["protocol"])
+    elsewhere = {
+        way["device"]
+        for way in found["weak"]
+        if way["kind"] == "tried"
+        and way["protocol"] not in drawn_over.get(way["device"], set())
+    }
+    wrong += [
+        f"counted weak, drawn not weak: {device}"
+        for device in (counted & starts) - drawn_weak - elsewhere
+    ]
+    wrong += [
+        f"listed weak, drawn not weak: {device}"
+        for device in (listed & starts) - drawn_weak - elsewhere
+    ]
+    per_network: dict[str, int] = {}
+    for device in counted:
+        way = devices[device]["way"]
+        per_network[way] = per_network.get(way, 0) + 1
+    for network in found["networks"]:
+        if network["weak"] != per_network.get(network["protocol"], 0):
+            wrong.append(f"network {network['protocol']} counts {network['weak']}")
+    return wrong
+
+
+@pytest.mark.parametrize(
+    "key",
+    sorted(
+        key
+        for key, case in load_cases()["cases"].items()
+        if case["scope"]["kind"] == "home"
+    ),
+)
+def test_drawn_weak_is_counted_weak_in_every_recorded_home(key: str) -> None:
+    """Test the picture and the weak count say the same, in every recorded home."""
+    case = CASES["cases"][key]
+    reading = read(CASES["overviews"][case["overview"]], CASES["links"][case["links"]])
+
+    assert _weak_agrees(reading) == []
+
+
+def test_drawn_weak_is_counted_weak_in_the_big_home() -> None:
+    """Test the picture and the weak count say the same, lines to a hub too."""
+    reading = read(*big_home())
+    found = answer(reading)
+
+    assert _weak_agrees(reading) == []
+    assert any(
+        is_weak(line["strength"])
+        for line in found["lines"]
+        if line["known_from"] == "through_hub"
+    )
+
+
+def test_the_big_home_draws_every_device_that_says_how_it_talks() -> None:
+    """Test a line for every device of about two hundred, but the top of each.
+
+    What the pull request measured: the size goes up with a line per
+    device, and stays well under what a page asks once per change.
+    """
+    overview, links = big_home()
+    found = answer(read(overview, links))
+
+    starts = {line["from"]["id"] for line in found["lines"]}
+    without = {device["id"] for device in overview["devices"]} - starts
+    # The tops: the coordinator, the stick, the gateway, and three hubs
+    # nobody hangs a line on: the Hue Bridge, the box and the lock bridge.
+    assert without == {
+        "zigbee_coordinator",
+        "zwave_stick",
+        "gateway",
+        "hue_bridge",
+        "tahoma",
+        "lock_bridge",
+    }
+    assert len(found["lines"]) == _BIG_HOME_LINES
+    size = len(json.dumps(found, separators=(",", ":")))
+    assert size < _BIG_HOME_MOST_BYTES

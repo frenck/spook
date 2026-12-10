@@ -105,11 +105,14 @@ def _line_row(line: dict[str, Any]) -> dict[str, Any]:
         "measured": line["measured"],
         "probably": line["probably"],
         "behind": line["behind"],
+        "known_from": line["known_from"],
+        "status": line["status"],
+        "backbone": line["backbone"],
     }
 
 
 def _home_lines(reading: Reading) -> list[dict[str, Any]]:
-    """Return the backbone as lines: the hops of the devices that pass others on."""
+    """Return the lines of the whole home: every hop, and the lines to a hub."""
     return [
         _line_row(
             {
@@ -122,7 +125,7 @@ def _home_lines(reading: Reading) -> list[dict[str, Any]]:
                 ),
             }
         )
-        for hop in reading.backbones
+        for hop in reading.lines
     ]
 
 

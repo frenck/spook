@@ -50,7 +50,10 @@ class SpookTool(AbstractSpookTool):
         "relay), or `from` is the `same_thing` as `to` (the same physical "
         "device seen by another integration, like a plug the router also "
         "sees). What it connects through comes first, then what connects "
-        "through it, its parts, and its twins."
+        "through it, its parts, and its twins. A `through` link is the hub "
+        "Home Assistant registers the device behind; the hops in between "
+        "are not known, so it is no route: `spook__xray_path` has the route "
+        "as the device's network knows it."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

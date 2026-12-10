@@ -76,6 +76,7 @@ export type XrayConnectionsEnd =
 
 export interface XrayConnectionsLine {
   key: string;
+  /** A protocol, `hub` for a line to a hub whose network nobody reads. */
   protocol: string;
   /** `to` is the end nearer Home Assistant. */
   from: XrayConnectionsEnd;
@@ -85,6 +86,22 @@ export interface XrayConnectionsLine {
   probably: boolean;
   /** The drawn devices that lean on it. */
   behind: string[];
+  /**
+   * How the network knows it: `route_table`, `child`, `hearing` or
+   * `client_table`. Or `through_hub`: a line to the hub Home Assistant
+   * registers the device behind, for a device no network names a hop of.
+   * The hops in between are not known: only the hub's own word, or a weak
+   * reading on the way, rates it.
+   */
+  known_from: string;
+  /**
+   * For a line to a hub, the network's own word on whether it reaches the
+   * device: a bridge's, or `unreachable` for a message that was tried and
+   * did not arrive. Null for every other line.
+   */
+  status: XraySignalStatus | null;
+  /** A hop of the backbone: the device it starts at passes others on. */
+  backbone: boolean;
 }
 
 export interface XrayConnectionsNode {
@@ -125,9 +142,10 @@ export interface XrayConnections {
   devices: XrayConnectionsDevice[];
   networks: XrayConnectionsNetwork[];
   /**
-   * The whole home: only the hops of the devices that pass others on. A
-   * floor or room: every hop that touches it, except a Bluetooth proxy
-   * elsewhere: it hears, it is no way out.
+   * Every hop a device takes in, and a line to its hub for a device no
+   * network names a hop of. The whole home: all of them. A floor or room:
+   * the ones that touch it, except a Bluetooth proxy elsewhere: it hears,
+   * it is no way out.
    */
   lines: XrayConnectionsLine[];
   nodes: XrayConnectionsNode[];

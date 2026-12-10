@@ -7,8 +7,9 @@ the panel reads, so the panel and this read one thing.
 Per device: the network it talks over, whether it passes others on, how
 strong its own way in is, and whether it sleeps. Per network: how many
 devices, how many weak, and how old each source's oldest reading is. The
-hops of the backbone, the weak ways in, the bridges that only say whether
-they reach a device.
+lines: every hop a device takes in, and for a device no network names a
+hop of, one to the hub Home Assistant registers it behind. The weak ways
+in, the bridges that only say whether they reach a device.
 
 Only what the networks say. A device nothing is known of is not fine, and
 a way worked out from who hears whom is never one a routing table names.
@@ -26,6 +27,8 @@ from functools import cmp_to_key
 import json
 from typing import Any, Final
 import unicodedata
+
+from ..links.link import KNOWN_THROUGH_HUB, STATUS_UNREACHABLE
 
 # The networks, the way X-ray names them, in the order it shows them. Not
 # `xray_links.link.PROTOCOLS`: that is the order of the readers.
@@ -273,6 +276,43 @@ def _weak_rank(link: dict[str, Any]) -> tuple[int, int, float, str]:
     )
 
 
+def merged_line(
+    known: dict[str, Any] | None,
+    link: dict[str, Any],
+    where: dict[str, Any],
+    leaning: dict[str, None],
+    *,
+    backbone: bool,
+) -> dict[str, Any]:
+    """Return a line with one more reading of the same hop taken in.
+
+    `where` says which line it is: its key, network and ends. The weaker
+    reading rates it, the older says how old it is, and it is only probably
+    there while every reading of it was worked out from who hears whom.
+    """
+    strength = (
+        weaker(known["strength"], link["strength"]) if known else link["strength"]
+    )
+    return {
+        **where,
+        "strength": strength,
+        "measured": (
+            older(known["measured"], link["measured"]) if known else link["measured"]
+        ),
+        "probably": (known["probably"] if known else True)
+        and link["known_from"] == "hearing",
+        "behind": leaning,
+        # How the network knows the hop: by the reading that rates it.
+        "known_from": (
+            known["known_from"]
+            if known and strength == known["strength"]
+            else link["known_from"]
+        ),
+        "status": None,
+        "backbone": (known is not None and known["backbone"]) or backbone,
+    }
+
+
 def weakest(links: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return the weak hops, weakest first: a hop on many routes once.
 
@@ -375,9 +415,10 @@ class Reading:  # pylint: disable=too-many-instance-attributes
     home: Home
     # Every drawn device, by ID, in the order of the home.
     devices: dict[str, dict[str, Any]]
-    # The ways in of the devices that pass others on, one per hop.
-    backbones: list[dict[str, Any]]
-    # The nodes without a device a hop of the backbone ends at.
+    # Every hop a drawn device takes in, then a line to its hub for each
+    # device no network names a hop of. One per hop.
+    lines: list[dict[str, Any]]
+    # The nodes without a device a line ends at, like a Thread border router.
     nodes: list[dict[str, Any]]
     # The drawn devices where a network reaches Home Assistant.
     home_ends: list[str]
@@ -394,6 +435,29 @@ class Reading:  # pylint: disable=too-many-instance-attributes
     # The overview's rows and the links it was read from, for the cuts.
     rows: dict[str, dict[str, Any]] = field(repr=False)
     links: dict[str, Any] = field(repr=False)
+    # Per network by its entry, the drawn devices that pass others on in it.
+    passes_on_in: set[tuple[str, str]] = field(repr=False, default_factory=set)
+
+    def is_backbone(self, link: dict[str, Any]) -> bool:
+        """Return whether a hop is of the backbone: its start passes others on.
+
+        By entry: an entry is one network. Bluetooth has none: a proxy hears.
+        """
+        source = self.drawn_of(link["from"])
+        return (
+            link["protocol"] != "bluetooth"
+            and source is not None
+            and (link["entry_id"], source) in self.passes_on_in
+        )
+
+    @property
+    def backbones(self) -> list[dict[str, Any]]:
+        """Return the ways in of the devices that pass others on, one per hop."""
+        return [line for line in self.lines if line["backbone"]]
+
+    def hub_lines(self) -> list[dict[str, Any]]:
+        """Return the lines to a hub: of the devices no network names a hop of."""
+        return [line for line in self.lines if line["known_from"] == KNOWN_THROUGH_HUB]
 
     def drawn_of(self, device_id: str | None) -> str | None:
         """Return the drawn device a device of an answer is: itself, or its twin."""
@@ -652,11 +716,31 @@ def read(  # noqa: C901, PLR0912, PLR0915
 
         return None
 
+    # One hop is measured on every route that crosses it: the weakest of
+    # those readings is how the hop is, also for the device it starts at.
+    # The line of the hop is drawn at that reading too.
+    weakest_of_hop: dict[str, dict[str, Any]] = {}
+    for link in links:
+        if not link["uses"]:
+            continue
+        known = weakest_of_hop.get(pair_of(link))
+        if (
+            known is None
+            or weaker(known["strength"], link["strength"]) != known["strength"]
+        ):
+            weakest_of_hop[pair_of(link)] = link
+
     devices: dict[str, dict[str, Any]] = {}
     for device_id in drawn:
         radio = radio_of(device_id)
         protocol = protocol_of(radio)
         ways = own_ways.get(radio, [])
+        # Next to its own readings, not instead: how old a way is rests on all.
+        weaker_on_a_route = [
+            weakest_here
+            for link in ways
+            if (weakest_here := weakest_of_hop[pair_of(link)]) is not link
+        ]
         # A try that did not get there counts, unless the same node of the
         # same network got there after all.
         arrived = {node_key(link["entry_id"], link["from_node"]) for link in ways}
@@ -665,15 +749,19 @@ def read(  # noqa: C901, PLR0912, PLR0915
             for link in tries.get(radio, [])
             if node_key(link["entry_id"], link["from_node"]) not in arrived
         ]
-        # A signal of a node with a route says no more than the route.
+        # A signal of a node with a route says no more than the route, nor
+        # does one of a twin on a network the device has a route on. Wi-Fi
+        # heard twice is one way in at two moments: `_stale_wifi` says.
+        routed_over = {link["protocol"] for link in ways} - {"wifi"}
         alone = [
             signal
             for signal in signals_of.get(radio, [])
             if node_key(signal["entry_id"], signal["node"]) not in arrived
+            and signal["protocol"] not in routed_over
         ]
         readings = [
             reading
-            for reading in (*ways, *tried, *alone)
+            for reading in (*ways, *weaker_on_a_route, *tried, *alone)
             if _reading_key(reading) not in stale
         ]
 
@@ -733,19 +821,26 @@ def read(  # noqa: C901, PLR0912, PLR0915
             ),
         }
 
-    # The backbone: the way in of every device that passes others on, one
-    # line per hop at the weakest reading of it. Bluetooth has none. A hop
-    # may end at a node without a device, like a Thread border router.
+    # Every hop a drawn device takes in, one line per hop at the weakest
+    # reading of it: its own way in, and the hops of the backbone, the ways
+    # in of the devices that pass others on. Bluetooth has no backbone: only
+    # the proxy Home Assistant uses for a device. A hop may end at a node
+    # without a device, like a Thread border router.
     hops: dict[str, dict[str, Any]] = {}
     nodes: dict[str, dict[str, Any]] = {}
     for link in links:
         source = drawn_of(link["from"])
         to = drawn_of(link["to"])
-        if not link["uses"] or link["protocol"] == "bluetooth" or source is None:
+        if not link["uses"] or source is None:
             continue
+        own = link.get("route_for") is None or link["route_for"] == link["from_node"]
+        backbone = (
+            link["protocol"] != "bluetooth"
+            and (link["entry_id"], source) in passes_on_in
+        )
         if (
             source == to
-            or (link["entry_id"], source) not in passes_on_in
+            or not (own or backbone)
             # A device the picture does not draw, like a service: no end.
             or (to is None and link["to"] is not None)
         ):
@@ -772,26 +867,21 @@ def read(  # noqa: C901, PLR0912, PLR0915
         for each in link.get("behind") or []:
             if (drawn_id := drawn_of(each)) is not None:
                 leaning[drawn_id] = None
-        hops[key] = {
-            "key": key,
-            "protocol": link["protocol"],
-            "from": source,
-            "to": to,
-            "node": node,
-            "strength": (
-                weaker(known["strength"], link["strength"])
-                if known
-                else link["strength"]
-            ),
-            "measured": (
-                older(known["measured"], link["measured"])
-                if known
-                else link["measured"]
-            ),
-            "probably": (known["probably"] if known else True)
-            and link["known_from"] == "hearing",
-            "behind": leaning,
-        }
+        hops[key] = merged_line(
+            known,
+            link,
+            {
+                "key": key,
+                "protocol": link["protocol"],
+                "from": source,
+                "to": to,
+                "node": node,
+            },
+            leaning,
+            backbone=backbone,
+        )
+
+    hub_lines = _hub_lines(devices, hub_of, own_ways, drawn_of)
 
     networks: list[dict[str, Any]] = []
     # The oldest reading of each network that says when. One that never
@@ -918,7 +1008,10 @@ def read(  # noqa: C901, PLR0912, PLR0915
     return Reading(
         home=home,
         devices=devices,
-        backbones=[{**hop, "behind": list(hop["behind"])} for hop in hops.values()],
+        lines=[
+            *({**hop, "behind": list(hop["behind"])} for hop in hops.values()),
+            *hub_lines,
+        ],
         # A Bluetooth proxy hears: it is no place a network ends, on a page.
         # Nor is the end of a hop only tried: no message got there.
         home_ends=list(
@@ -939,6 +1032,12 @@ def read(  # noqa: C901, PLR0912, PLR0915
         weak=_weak_ways(
             links,
             signals,
+            routed_over={
+                (device_id, link["protocol"])
+                for device_id, ways in own_ways.items()
+                for link in ways
+                if link["protocol"] != "wifi"
+            },
             drawn_of=drawn_of,
             name_of=name_of,
             areas=areas,
@@ -949,7 +1048,92 @@ def read(  # noqa: C901, PLR0912, PLR0915
         nothing=nothing,
         rows=rows,
         links=answer,
+        passes_on_in=passes_on_in,
     )
+
+
+def _hub_lines(
+    devices: dict[str, dict[str, Any]],
+    hub_of: dict[str, str],
+    own_ways: dict[str, list[dict[str, Any]]],
+    drawn_of: Any,
+) -> list[dict[str, Any]]:
+    """Return a line to its hub for every drawn device no network names a hop of.
+
+    The hub is the one Home Assistant registers the device behind, its own
+    or a twin's. The hops in between are not known: a hop a network names
+    always wins, so a twin with a way in of its own gets no line to a hub.
+
+    How strong a line to a hub is, only what says so of all of the way: a
+    box's word on the device, or a weak reading on it. A strong last hop
+    says nothing of the hops before it, a weak one is weak all the same.
+    Whether the hub reaches it at all, the network's own word: the bridge's,
+    or `unreachable` for a message that was tried and did not arrive.
+    """
+    lines: dict[str, dict[str, Any]] = {}
+    for device_id, device in devices.items():
+        # A part talks over another device's radio: that one's way is its own.
+        if device["radio"] is not None or device_id in own_ways:
+            continue
+        if (hub_row := hub_of.get(device_id)) is None:
+            continue
+        # A hub the picture does not draw, like a service, is no end.
+        hub_id = drawn_of(hub_row)
+        if hub_id is None or hub_id == device_id:
+            continue
+
+        strength = device["strength"]
+        if not (is_weak(strength) or is_box(device["strength_source"] or "")):
+            strength = None
+        status = device["says"]["status"] if device["says"] else None
+        if device["tried"]:
+            status = STATUS_UNREACHABLE
+        way = device["way"]
+        key = js_key([way, device_id, hub_id])
+        lines[key] = {
+            "key": key,
+            "protocol": way,
+            "from": device_id,
+            "to": hub_id,
+            "node": None,
+            "strength": strength,
+            "measured": (
+                device["measured"]
+                if device["measured"] is not None
+                and (strength is not None or status is not None)
+                else dict(UNKNOWN_WHEN)
+            ),
+            "probably": False,
+            "behind": [device_id],
+            "known_from": KNOWN_THROUGH_HUB,
+            "status": status,
+            "backbone": False,
+        }
+
+    _carry_behind(list(lines.values()))
+    return list(lines.values())
+
+
+def _carry_behind(lines: list[dict[str, Any]]) -> None:
+    """Add to each line to a hub the devices that hang on its start.
+
+    A device that is a hub itself carries the ones behind it on its own
+    line to its hub: each once, however the hubs hang on each other.
+    """
+    hanging: dict[str, list[str]] = {}
+    for line in lines:
+        hanging.setdefault(line["to"], []).append(line["from"])
+
+    for line in lines:
+        seen = set(line["behind"])
+        waiting = list(hanging.get(line["from"], []))
+        while waiting:
+            device_id = waiting.pop(0)
+            if device_id in seen:
+                continue
+            seen.add(device_id)
+            line["behind"].append(device_id)
+            waiting.extend(hanging.get(device_id, []))
 
 
 def _to_name(link: dict[str, Any], drawn_of: Any, name_of: Any) -> str | None:
@@ -969,6 +1153,7 @@ def _weak_ways(  # noqa: C901, PLR0913
     areas: dict[str, str],
     title_of: Any,
     stale: set[str],
+    routed_over: set[tuple[str, str]],
 ) -> list[dict[str, Any]]:
     """Return the weak ways in, weakest first.
 
@@ -1104,6 +1289,7 @@ def _weak_ways(  # noqa: C901, PLR0913
         if (
             device_id is None
             or node_key(signal["entry_id"], signal["node"]) in routed
+            or (device_id, signal["protocol"]) in routed_over
             or _reading_key(signal) in stale
         ):
             continue
