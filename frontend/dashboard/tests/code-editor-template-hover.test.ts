@@ -68,6 +68,11 @@ describe("expressionAt", () => {
     expect(at("{% if tr‸ue %}x{% endif %}", false)).toBeUndefined();
   });
 
+  it("finds nothing where a `}}` ends the block early", () => {
+    expect(at("{{ {'x': 1}‸}} }", false)).toBeUndefined();
+    expect(at('{{ "}}‸" }}', false)).toBeUndefined();
+  });
+
   it("finds nothing in an expression still being typed", () => {
     expect(at("value: '{{ now(‸")).toBeUndefined();
   });
@@ -125,9 +130,22 @@ describe("context", () => {
     expect(at("{% set now = 5 %}{{ now‸ }}", false)?.needs).toBe("now");
   });
 
+  it("reads no definition in a comment or in raw", () => {
+    expect(
+      at("{# {% set now = 5 %} #}{{ now‸() }}", false)?.needs,
+    ).toBeUndefined();
+    expect(
+      at("{% raw %}{% set now = 5 %}{% endraw %}{{ now‸() }}", false)?.needs,
+    ).toBeUndefined();
+  });
+
   it("needs the context for a variable or a field of the YAML", () => {
     const yaml = "variables:\n  level: 5\nvalue: '{{ level‸ * 2 }}'";
     expect(at(yaml)?.needs).toBe("level");
+    expect(at("variables: {now: 5}\nvalue: '{{ now‸() }}'")?.needs).toBe("now");
+    expect(at("variables:\n  \"now\": 5\nvalue: '{{ now‸() }}'")?.needs).toBe(
+      "now",
+    );
     const field = "fields:\n  states:\n    name: X\nvalue: '{{ states‸ }}'";
     expect(at(field)?.needs).toBe("states");
   });

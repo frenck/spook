@@ -156,6 +156,32 @@ export function freeNames(tokens: Token[]): Set<string> {
 }
 
 /**
+ * Whether the tokens of a block are one whole expression: its strings
+ * closed, its brackets too, and its `}}` the end.
+ */
+function wholeExpression(tokens: Token[]): boolean {
+  if (!isSymbol(tokens[tokens.length - 1], "}}")) {
+    return false;
+  }
+
+  let depth = 0;
+  for (const token of tokens.slice(1, -1)) {
+    if (token.kind === "string" && !token.closed) {
+      return false;
+    }
+    if (token.kind === "symbol" && "([{".includes(token.value)) {
+      depth++;
+    } else if (token.kind === "symbol" && ")]}".includes(token.value)) {
+      depth--;
+    }
+    if (depth < 0) {
+      return false;
+    }
+  }
+  return depth === 0;
+}
+
+/**
  * Whether the text makes a name its own: what `ownDefinition` knows, a
  * block `{% set name %}`, and an import. In YAML, a key with that name too:
  * it can be a variable or a field of a script.
@@ -164,10 +190,16 @@ function definedInText(text: string, name: string, yaml: boolean): boolean {
   const imported = new RegExp(
     String.raw`\{%[-+]?\s*(?:set\s+${name}\s*[-+]?%\}|from\s[^%]*\bimport\s[^%]*\b${name}\b|import\s[^%]*\bas\s+${name}\b)`,
   );
+  // A key in any form YAML has: in a block or a flow mapping, plain or
+  // quoted, like `variables: {now: 5}` or `"now": 5`.
+  const yamlKey = new RegExp(
+    String.raw`(?:^|[\s{,])(?:(["'])${name}\1\s*:|${name}\s*:(?=[\s,}\]]|$))`,
+    "m",
+  );
   return (
     ownDefinition(name).test(text) ||
     imported.test(text) ||
-    (yaml && ownYamlVariable(name).test(text))
+    (yaml && (ownYamlVariable(name).test(text) || yamlKey.test(text)))
   );
 }
 
@@ -212,9 +244,17 @@ export function expressionAt(
       return undefined;
     }
 
-    const names = freeNames(tokenize(characters));
+    // The block ends at the first `}}`, which can be in a string or close
+    // a dictionary, like `{{ "}}" }}`. Then this is not the expression.
+    const tokens = tokenize(characters);
+    if (!wholeExpression(tokens)) {
+      return undefined;
+    }
+
+    // What a comment or `{% raw %}` says defines nothing.
+    const names = freeNames(tokens);
     const needs = [...names].find(
-      (name) => CONTEXT_NAMES.has(name) || definedInText(text, name, yaml),
+      (name) => CONTEXT_NAMES.has(name) || definedInText(code, name, yaml),
     );
     return {
       from,
