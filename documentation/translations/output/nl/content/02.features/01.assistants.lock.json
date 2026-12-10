@@ -45,8 +45,8 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "41cc93fdfe5a260f",
-      "source": "92f05a2477111da9",
+      "hash": "bd10d3d6d344ac42",
+      "source": "0ca0f1f818775267",
       "glossary": {
         "Settings": "Instellingen",
         "Energy": "Energie",
@@ -55,7 +55,7 @@
         "device": "apparaat",
         "integration": "integratie"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-10"
     },
     {

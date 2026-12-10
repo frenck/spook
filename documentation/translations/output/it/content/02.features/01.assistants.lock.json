@@ -48,8 +48,8 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "450a29e060adf27e",
-      "source": "92f05a2477111da9",
+      "hash": "7814e7e04953dfae",
+      "source": "0ca0f1f818775267",
       "glossary": {
         "Settings": "Impostazioni",
         "Energy": "Energia",
@@ -60,7 +60,7 @@
         "tools": "strumenti",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-10"
     },
     {
