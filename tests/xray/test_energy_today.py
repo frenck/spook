@@ -23,7 +23,12 @@ from homeassistant.components.recorder.db_schema import (
 )
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.core import Context
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+    floor_registry as fr,
+)
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
@@ -1020,6 +1025,28 @@ async def test_energy_today_tool(hass: HomeAssistant, midnight: datetime) -> Non
     assert rooms["Office"]["at_least"]
     assert data["using_most"][0]["name"] == "Kitchen group"
     assert data["not_on_energy_dashboard"] == NOT_ON_THE_DASHBOARD
+
+
+async def test_energy_today_tool_by_floor(
+    hass: HomeAssistant, midnight: datetime
+) -> None:
+    """Test a floor is "at least" only for its counted rooms, as the panel says."""
+    ids = async_set_up_home(hass)
+    await async_set_energy_settings(hass)
+    await _add_statistics(hass, midnight, midnight + timedelta(hours=13, minutes=15))
+    upstairs = fr.async_get(hass).async_create("Upstairs", level=1)
+    # Nothing measures in the bathroom, so it adds nothing up.
+    for name in ("Laundry", "Bathroom"):
+        ar.async_get(hass).async_update(ids[name], floor_id=upstairs.floor_id)
+
+    result = await _call(hass, "spook__xray_energy_today")
+
+    assert not result.error, result.data
+    rooms = {room["area"]: room for room in result.data["rooms"]}
+    floor = next(row for row in result.data["floors"] if row["id"] == upstairs.floor_id)
+    assert floor["kwh"] == rooms["Laundry"]["kwh"]
+    assert floor["at_least"] is False
+    assert floor["rooms"] == ["Laundry"]
 
 
 async def test_energy_today_tool_before_the_first_statistics(

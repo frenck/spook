@@ -10,7 +10,7 @@
  * `composables/xray-energy.ts`.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import { onScopeDispose, shallowRef } from "vue";
+import { computed, onScopeDispose, shallowRef } from "vue";
 import { useStrings } from "../../composables/strings";
 import {
   useEnergyShows,
@@ -19,7 +19,7 @@ import {
 } from "../../composables/xray-energy";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
-import type { Home } from "../../xray";
+import type { DrawnFloor, Home } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
 import XrayAlwaysOn from "./XrayAlwaysOn.vue";
 import XrayBar from "./XrayBar.vue";
@@ -28,10 +28,12 @@ import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayProblem from "./XrayProblem.vue";
 
-defineProps<{
+const props = defineProps<{
   home: Home;
   overview: XrayOverview;
   view: XrayView;
+  /** On a floor's page: the home is only this floor. */
+  floor?: DrawnFloor;
 }>();
 const emit = defineEmits<{ choose: [view: XrayView] }>();
 
@@ -40,6 +42,12 @@ const STATES_EVERY = 5_000;
 
 const t = useStrings();
 const hass = useHass();
+
+// On a floor, the other lenses lead to the whole home, but the ones with a
+// page for one floor stay on it.
+const onFloor = computed(() =>
+  props.floor ? { away: "/xray", floor: true } : {},
+);
 const when = useEnergyWhen();
 const shows = useEnergyShows();
 const { energy, problem, retrying, retry } = useXrayEnergy();
@@ -59,6 +67,7 @@ onScopeDispose(() => clearInterval(timer));
   <div v-if="problem" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
     <!-- Rooms needs none of this: the way there stays. -->
     <XrayBar
+      v-bind="onFloor"
       lens="energy"
       :view="view"
       class="px-3 pt-4 sm:px-8"
@@ -78,6 +87,7 @@ onScopeDispose(() => clearInterval(timer));
   </div>
 
   <XrayAlwaysOn
+    :floor="floor"
     v-else-if="shows === 'always_on'"
     :home="home"
     :overview="overview"
@@ -95,7 +105,12 @@ onScopeDispose(() => clearInterval(timer));
       class="flex min-h-0 flex-1 flex-col overflow-y-auto"
     >
       <div class="flex flex-col gap-3 px-3 pt-4 sm:px-8">
-        <XrayBar lens="energy" :view="view" @choose="emit('choose', $event)" />
+        <XrayBar
+          v-bind="onFloor"
+          lens="energy"
+          :view="view"
+          @choose="emit('choose', $event)"
+        />
         <XrayEnergyWhen :when="when" class="xray-float self-start" />
       </div>
       <XrayProblem
@@ -121,7 +136,12 @@ onScopeDispose(() => clearInterval(timer));
       data-xray-energy-no-statistics
     >
       <div class="flex flex-col gap-3 px-3 pt-4 sm:px-8">
-        <XrayBar lens="energy" :view="view" @choose="emit('choose', $event)" />
+        <XrayBar
+          v-bind="onFloor"
+          lens="energy"
+          :view="view"
+          @choose="emit('choose', $event)"
+        />
         <XrayEnergyWhen :when="when" class="xray-float self-start" />
       </div>
       <div
@@ -138,6 +158,7 @@ onScopeDispose(() => clearInterval(timer));
     </div>
 
     <XrayEnergyHome
+      :floor="floor"
       v-else
       :home="home"
       :overview="overview"
@@ -153,6 +174,7 @@ onScopeDispose(() => clearInterval(timer));
 
   <!-- Without energy settings, Today asks nothing: there is nothing to add up. -->
   <XrayEnergyHome
+    :floor="floor"
     v-else
     :home="home"
     :overview="overview"

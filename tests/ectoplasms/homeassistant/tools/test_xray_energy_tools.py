@@ -12,12 +12,19 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+    floor_registry as fr,
+)
 import pytest
 
 from custom_components.spook.xray import energy as xray_energy
 from custom_components.spook.ectoplasms.homeassistant.tools import (
+    xray_always_on as always_on_tool,
     xray_energy_today as energy_today_tool,
+    xray_power_now as power_now_tool,
 )
 from custom_components.spook.xray.model import DATA_XRAY
 from custom_components.spook.xray.energy import DATA_XRAY_ENERGY
@@ -35,6 +42,8 @@ if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
+
+    from custom_components.spook.llm_tools.base import AbstractSpookTool
 
     from .conftest import CallTool
 
@@ -314,3 +323,54 @@ async def test_energy_today_always_on_before_the_first_hour(
     assert "not_known" in result.data
     assert result.data["always_on_kwh"] == ALWAYS_ON_KWH
     assert [midnight.isoformat() for midnight in since] == [result.data["since"]]
+
+
+async def test_power_now_by_floor(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the floors: the sums of their rooms, adding up to what is placed."""
+    ids = async_set_up_home(hass)
+    await async_set_energy_settings(hass)
+    floors = fr.async_get(hass)
+    areas = ar.async_get(hass)
+    ground = floors.async_create("Ground floor", level=0)
+    upstairs = floors.async_create("Upstairs", level=1)
+    # The living room is on no floor.
+    for name in ("Meter cupboard", "Kitchen"):
+        areas.async_update(ids[name], floor_id=ground.floor_id)
+    # Nothing measures in the bathroom: upstairs is not "at least" for it.
+    for name in ("Laundry", "Office", "Bathroom"):
+        areas.async_update(ids[name], floor_id=upstairs.floor_id)
+
+    result = await call(POWER_NOW, hass_admin_user)
+
+    data = result.data
+    rooms = {row["area"]: row["watts"] for row in data["rooms"]}
+    by_name = {row["name"]: row for row in data["floors"]}
+    assert by_name["Ground floor"]["id"] == ground.floor_id
+    assert by_name["Ground floor"]["watts"] == pytest.approx(
+        rooms["Meter cupboard"] + rooms["Kitchen"]
+    )
+    assert by_name["Upstairs"]["rooms"] == ["Laundry"]
+    assert by_name["Upstairs"]["at_least"] is False
+    assert by_name["Upstairs"]["share"] == round(rooms["Laundry"] / HOME_WATTS, 3)
+    # What is on no floor is its own row, last, so the rows add up.
+    assert data["floors"][-1] == {
+        "id": None,
+        "name": None,
+        "watts": rooms["Living room"],
+        "at_least": False,
+        "share": round(rooms["Living room"] / HOME_WATTS, 3),
+        "rooms": ["Living room"],
+    }
+    assert sum(row["watts"] for row in data["floors"]) == pytest.approx(PLACED_WATTS)
+
+
+@pytest.mark.parametrize(
+    "tool",
+    [power_now_tool.SpookTool, energy_today_tool.SpookTool, always_on_tool.SpookTool],
+)
+def test_the_floors_are_findable(tool: type[AbstractSpookTool]) -> None:
+    """Test a model asked about upstairs finds the floors in the description."""
+    for word in ("floor", "upstairs", "level"):
+        assert word in tool.description

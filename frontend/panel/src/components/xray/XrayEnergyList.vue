@@ -26,6 +26,8 @@ const props = defineProps<{
   reading: EnergyHome;
   energy: XrayEnergy;
   at: Date;
+  /** One floor: what is in no room is on no floor either, so no row. */
+  floor?: boolean;
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -43,7 +45,8 @@ const rows = computed(() =>
   [...props.reading.rooms.values()]
     .filter((room) =>
       room.area === null
-        ? room.counted || room.notCounted > 0 || room.notOnDashboard
+        ? !props.floor &&
+          (room.counted || room.notCounted > 0 || room.notOnDashboard)
         : !room.nothing,
     )
     .map((room) => ({
@@ -87,7 +90,9 @@ const nothing = computed(() =>
       data-xray-energy-compact
     >
       <XrayEnergyWhen :when="reading.when" class="mb-3" />
-      <XrayEnergyTotal :reading="reading" :at="at" compact />
+      <slot name="total">
+        <XrayEnergyTotal :reading="reading" :at="at" compact />
+      </slot>
     </div>
 
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -192,14 +197,16 @@ const nothing = computed(() =>
         </template>
       </section>
 
-      <XrayEnergySide
-        class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
-        :reading="reading"
-        :energy="energy"
-        :at="at"
-        in-list
-        total-above
-      />
+      <slot name="side">
+        <XrayEnergySide
+          class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
+          :reading="reading"
+          :energy="energy"
+          :at="at"
+          in-list
+          total-above
+        />
+      </slot>
     </div>
   </div>
 </template>

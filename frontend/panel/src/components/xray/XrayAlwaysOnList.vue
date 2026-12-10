@@ -25,6 +25,8 @@ import XrayIcon from "./XrayIcon.vue";
 const props = defineProps<{
   reading: AlwaysOnHome;
   parts: string[];
+  /** One floor: what is in no room is on no floor either, so no row. */
+  floor?: boolean;
 }>();
 
 const t = useStrings();
@@ -35,7 +37,9 @@ const language = computed(() => hass.value.language || "en");
 
 const counted = computed(() =>
   [...props.reading.rooms.values()]
-    .filter((room) => room.room.counted)
+    .filter(
+      (room) => room.room.counted && !(props.floor && room.room.area === null),
+    )
     .map((room) => {
       const name = room.room.area?.name ?? t("xray.corner.title");
       return {
@@ -98,7 +102,9 @@ const labelledBy = computed(() => {
       data-xray-always-on-compact
     >
       <XrayEnergyWhen when="always_on" class="mb-3" />
-      <XrayAlwaysOnTotal :reading="reading" :parts="parts" compact />
+      <slot name="total">
+        <XrayAlwaysOnTotal :reading="reading" :parts="parts" compact />
+      </slot>
     </div>
 
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -225,12 +231,14 @@ const labelledBy = computed(() => {
         </template>
       </section>
 
-      <XrayAlwaysOnSide
-        class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
-        :reading="reading"
-        :parts="parts"
-        total-above
-      />
+      <slot name="side">
+        <XrayAlwaysOnSide
+          class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
+          :reading="reading"
+          :parts="parts"
+          total-above
+        />
+      </slot>
     </div>
   </div>
 </template>

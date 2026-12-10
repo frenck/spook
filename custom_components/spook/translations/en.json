@@ -10082,6 +10082,22 @@
           "not_set_up_found": "What I found",
           "not_set_up_found_text": "The squares in each room show which devices measure."
         },
+        "floor": {
+          "lead_now": "What its rooms use right now.",
+          "lead_today": "What its rooms used since midnight.",
+          "lead_always_on": "What its rooms never go below, from the last seven days.",
+          "share_now": "{share}% of your home now",
+          "share_today": "{share}% of your home today",
+          "share_always_on": "{share}% of what your home never goes below",
+          "under_one_now": "Under 1% of your home now",
+          "under_one_today": "Under 1% of your home today",
+          "under_one_always_on": "Under 1% of what your home never goes below",
+          "added_up": "I add up the rooms on this floor. A floor has no meter of its own.",
+          "nothing": "Rooms on this floor where nothing measures: {count}.",
+          "every_room": "Every room on this floor measures something.",
+          "missing_title": "There is no such floor",
+          "missing_text": "I looked through every storey, and this floor is not there. It may have been removed."
+        },
         "no_statistics": {
           "title": "I cannot ask the recorder right now",
           "text": "It may be busy, like when it upgrades its database. Now still works: it reads the states."

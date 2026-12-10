@@ -26,7 +26,13 @@ from ....xray.always_on import (
 )
 from ....xray.energy import async_get_xray_energy
 from ....xray.model import async_get_xray
-from ....xray.tools import async_find_device, device_row
+from ....xray.tools import (
+    ALWAYS_ON_FLOORS,
+    ENERGY_FLOORS_DESCRIPTION,
+    async_find_device,
+    device_row,
+    energy_floors,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -91,6 +97,11 @@ def _says(row: dict[str, Any]) -> JsonObjectType:
     if row["from"] is not None:
         said["from"] = row["from"]
     return said
+
+
+def _kwh_a_day(watts: float | None) -> float | None:
+    """Return what always on comes to in a day, in kWh, the way a room says it."""
+    return None if watts is None else round(watts * 24 / 1000, 2)
 
 
 def _area_name(model: Model, area_id: str | None) -> str | None:
@@ -182,18 +193,21 @@ class SpookTool(AbstractSpookTool):
         "phantom load or idle use that never goes off, in W and in kWh a "
         "day, the way X-ray in Spook's panel shows it. Use it when someone "
         "asks what uses power all the time, what their standby use is, or "
-        "why their night use is so high. It is the median of "
-        "the lowest hour of each of the last seven full days, from the "
-        "statistics of Home Assistant: the whole `home`, what the meters "
-        "place, each room biggest first, and the devices. Only what the "
-        "energy settings count as a device's consumption. `always_on` lists "
+        "why their night use is so high. It is the median of the lowest "
+        "hour of each of the last seven full days, from the statistics of "
+        "Home Assistant: the whole `home`, what the meters place, each room "
+        "biggest first, each floor, and the devices. Only what the energy "
+        "settings count as a device's consumption. `always_on` lists "
         "the devices biggest first; `meant_on` the ones the person said are "
         "meant to be on, like the fridge, or that Spook was told to skip; "
         "`cannot_tell` the ones without a number this week, with the reason "
         "in words. Never money: prices change by the hour, and part of it is "
         "fed by the sun or a battery. There is no tool to say a device is "
         "meant to be on: that is the person's call, made in X-ray, as an "
-        "agent cannot see what is behind a plug."
+        "agent cannot see what is behind a plug. Each room is its own "
+        "number, so a floor is the sum of its rooms, the way the panel adds "
+        "it up, and `part_missing` there says a room on it has a part "
+        f"missing. {ENERGY_FLOORS_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -264,6 +278,15 @@ class SpookTool(AbstractSpookTool):
                     "not_placed": answer["not_placed"],
                     "part_missing": answer["part_missing"],
                     "placed_says": _PLACED,
+                    "floors": [
+                        {**floor, "kwh_a_day": _kwh_a_day(floor["watts"])}
+                        for floor in energy_floors(
+                            model,
+                            answer["rooms"],
+                            ALWAYS_ON_FLOORS,
+                            answer["home"]["watts"],
+                        )
+                    ],
                 }
             )
 

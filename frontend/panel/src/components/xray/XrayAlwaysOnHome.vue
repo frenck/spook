@@ -16,13 +16,16 @@ import type { XrayAlwaysOn } from "@spook/shared/websocket/xray-always-on";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, useTemplateRef } from "vue";
+import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import { useReadablePane } from "../../composables/xray-readable";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import {
   cornerHeight,
   type DrawnArea,
+  type DrawnFloor,
   type Home,
   type Sizes,
 } from "../../xray";
@@ -32,12 +35,15 @@ import {
   alwaysOnCornerLineHeight,
   alwaysOnTileHeight,
 } from "../../xray-energy-fit";
+import { alwaysOnFloor } from "../../xray-energy-floor";
 import { layoutLook } from "../../xray-look-layout";
 import XrayAlwaysOnList from "./XrayAlwaysOnList.vue";
 import XrayAlwaysOnSide from "./XrayAlwaysOnSide.vue";
 import XrayAlwaysOnTile from "./XrayAlwaysOnTile.vue";
 import XrayAlwaysOnTotal from "./XrayAlwaysOnTotal.vue";
 import XrayBar from "./XrayBar.vue";
+import XrayCrumb from "./XrayCrumb.vue";
+import XrayEnergyFloorSide from "./XrayEnergyFloorSide.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayPicture from "./XrayPicture.vue";
 import XrayPictureFrame from "./XrayPictureFrame.vue";
@@ -48,6 +54,8 @@ const props = defineProps<{
   energy: XrayEnergy;
   view: XrayView;
   alwaysOn: XrayAlwaysOn;
+  /** On a floor's page: the home is only this floor. */
+  floor?: DrawnFloor;
 }>();
 const emit = defineEmits<{
   choose: [view: XrayView];
@@ -55,6 +63,7 @@ const emit = defineEmits<{
 
 const t = useStrings();
 const hass = useHass();
+const route = useRoute();
 const language = computed(() => hass.value.language || "en");
 
 const reading = computed(() =>
@@ -128,6 +137,19 @@ const layout = computed(() =>
   ),
 );
 
+// On a floor: what its rooms add up to, and the way back to the whole
+// home. The other lenses lead there too, but the ones with a floor page.
+const floorTotal = computed(() =>
+  props.floor ? alwaysOnFloor(reading.value, props.floor) : undefined,
+);
+const wholeHome = computed(() => ({
+  path: "/xray",
+  query: keptQuery(route.query),
+}));
+const onFloor = computed(() =>
+  props.floor ? { away: "/xray", floor: true } : {},
+);
+
 const floorOf = (areaId: string) =>
   props.home.floors.find((floor) =>
     floor.areas.some((area) => area.id === areaId),
@@ -140,13 +162,38 @@ const floorOf = (areaId: string) =>
     class="min-h-0 flex-1 overflow-y-auto"
     data-xray-always-on
   >
-    <XrayAlwaysOnList :reading="reading" :parts="parts">
+    <XrayAlwaysOnList
+      :reading="reading"
+      :parts="parts"
+      :floor="floor !== undefined"
+    >
       <template #bar>
-        <XrayBar lens="energy" :view="view" @choose="emit('choose', $event)" />
+        <XrayCrumb
+          v-if="floor"
+          :home="wholeHome"
+          :steps="[{ name: floor.name }]"
+        />
+        <XrayBar
+          v-bind="onFloor"
+          lens="energy"
+          :view="view"
+          @choose="emit('choose', $event)"
+        />
         <!-- On a phone the switch sits in the card above the rooms. -->
         <div class="flex max-lg:hidden">
           <XrayEnergyWhen when="always_on" class="xray-float overflow-x-auto" />
         </div>
+      </template>
+      <template v-if="floorTotal" #total>
+        <XrayEnergyFloorSide :total="floorTotal" shows="always_on" compact />
+      </template>
+      <template v-if="floorTotal" #side>
+        <XrayEnergyFloorSide
+          class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
+          :total="floorTotal"
+          shows="always_on"
+          total-above
+        />
       </template>
     </XrayAlwaysOnList>
   </div>
@@ -158,7 +205,13 @@ const floorOf = (areaId: string) =>
   >
     <!-- On a phone, what the home never goes below comes before the picture. -->
     <div class="border-b border-default bg-default p-4 lg:hidden">
-      <XrayAlwaysOnTotal :reading="reading" :parts="parts" compact />
+      <XrayEnergyFloorSide
+        v-if="floorTotal"
+        :total="floorTotal"
+        shows="always_on"
+        compact
+      />
+      <XrayAlwaysOnTotal v-else :reading="reading" :parts="parts" compact />
     </div>
 
     <!-- Less than the 85% of Problems: on a phone the card above takes some, and the frame stays in view. -->
@@ -183,13 +236,21 @@ const floorOf = (areaId: string) =>
             data-xray-over
           >
             <XrayBar
+              v-bind="onFloor"
               lens="energy"
               :view="view"
               floating
               @choose="emit('choose', $event)"
             >
+              <template v-if="floor" #crumb>
+                <XrayCrumb
+                  class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5 max-sm:py-0"
+                  :home="wholeHome"
+                  :steps="[{ name: floor.name }]"
+                />
+              </template>
               <!-- The root needs no crumb, as in Rooms: only a screen reader hears it. -->
-              <template #crumb>
+              <template v-else #crumb>
                 <h2 class="sr-only" data-xray-whole-home>
                   {{ t("xray.whole_home") }}
                 </h2>
@@ -331,7 +392,15 @@ const floorOf = (areaId: string) =>
       </XrayPictureFrame>
     </div>
 
+    <XrayEnergyFloorSide
+      v-if="floorTotal"
+      class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+      :total="floorTotal"
+      shows="always_on"
+      total-above
+    />
     <XrayAlwaysOnSide
+      v-else
       class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
       :reading="reading"
       :parts="parts"

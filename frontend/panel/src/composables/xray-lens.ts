@@ -106,7 +106,7 @@ export const LENSES: readonly XrayLensItem[] = [
     room: true,
     device: false,
     place: false,
-    floor: false,
+    floor: true,
   },
 ];
 

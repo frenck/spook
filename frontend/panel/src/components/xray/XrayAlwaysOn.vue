@@ -7,10 +7,11 @@
  */
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
-import type { Home } from "../../xray";
+import type { DrawnFloor, Home } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
 import XrayAlwaysOnEmpty from "./XrayAlwaysOnEmpty.vue";
 import XrayAlwaysOnFollow from "./XrayAlwaysOnFollow.vue";
@@ -19,16 +20,24 @@ import XrayBar from "./XrayBar.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayProblem from "./XrayProblem.vue";
 
-defineProps<{
+const props = defineProps<{
   home: Home;
   overview: XrayOverview;
   energy: XrayEnergy;
   view: XrayView;
+  /** On a floor's page: the home is only this floor. */
+  floor?: DrawnFloor;
 }>();
 const emit = defineEmits<{ choose: [view: XrayView] }>();
 
 const t = useStrings();
 const hass = useHass();
+
+// On a floor, the other lenses lead to the whole home, but the ones with a
+// page for one floor stay on it.
+const onFloor = computed(() =>
+  props.floor ? { away: "/xray", floor: true } : {},
+);
 </script>
 
 <template>
@@ -37,7 +46,12 @@ const hass = useHass();
     class="flex min-h-0 flex-1 flex-col overflow-y-auto"
   >
     <div class="flex flex-col gap-3 px-3 pt-4 sm:px-8">
-      <XrayBar lens="energy" :view="view" @choose="emit('choose', $event)" />
+      <XrayBar
+        v-bind="onFloor"
+        lens="energy"
+        :view="view"
+        @choose="emit('choose', $event)"
+      />
       <XrayEnergyWhen when="always_on" class="xray-float self-start" />
     </div>
     <XrayAlwaysOnEmpty kind="no_settings" />
@@ -54,7 +68,12 @@ const hass = useHass();
       class="flex min-h-0 flex-1 flex-col overflow-y-auto"
     >
       <div class="flex flex-col gap-3 px-3 pt-4 sm:px-8">
-        <XrayBar lens="energy" :view="view" @choose="emit('choose', $event)" />
+        <XrayBar
+          v-bind="onFloor"
+          lens="energy"
+          :view="view"
+          @choose="emit('choose', $event)"
+        />
         <XrayEnergyWhen when="always_on" class="xray-float self-start" />
       </div>
 
@@ -85,6 +104,7 @@ const hass = useHass();
     </div>
 
     <XrayAlwaysOnHome
+      :floor="floor"
       v-else
       :home="home"
       :overview="overview"
