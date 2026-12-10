@@ -599,6 +599,11 @@ class XrayZigbee2MqttRoutes:
             if self._asking.get(key) is not asking:
                 # Spook went while the broker was asked: send nothing.
                 return self._row(key, bridge)
+            if self._offline(key, bridge):
+                # Gone offline while the broker was asked: nobody to answer.
+                self._async_stop_waiting(key)
+                self._async_tick()
+                raise RefusedError(REFUSED_OFFLINE)
 
             await mqtt.async_publish(
                 self.hass,
@@ -798,7 +803,8 @@ class XrayZigbee2MqttRoutes:
 
         A node that left its network since the map, or moved to another
         one, takes every link it had along: a route over it ends there. A
-        node that never had a device stays, by its address.
+        node that never had a device stays, by its address. A node in more
+        than one map is of the newest: a node is in one network at a time.
         """
         if not self._maps:
             return []
@@ -811,31 +817,60 @@ class XrayZigbee2MqttRoutes:
             for key, bridge in self._bridge_keys().items()
             if bridge.id in bridges
         }
-        # Every Zigbee2MQTT device on this broker now: its network, its device.
-        now: dict[str, tuple[str, str]] = {}
-        key_of_bridge = {bridge.id: key for key, bridge in keys.items()}
-        for device in devices:
-            if (bridge_key := key_of_bridge.get(device.via_device_id or "")) is None:
-                continue
-            if (ieee := ieee_of(device)) is not None:
-                now[node_of(ieee)] = (bridge_key, device.id)
+        now = _devices_now(devices, keys)
+        maps = {key: found for key in keys if (found := self._maps.get(key))}
+        newest = _newest_map_of(maps)
 
         links: list[Link] = []
-        for key, bridge in keys.items():
-            if (found := self._maps.get(key)) is None:
-                continue
-            links.extend(_links_now(entry.entry_id, key, bridge.id, found, now))
+        for key, found in maps.items():
+            elsewhere = {node for node in found.nodes if newest[node] != key}
+            links.extend(
+                _links_now(
+                    entry.entry_id, key, keys[key].id, found, now, elsewhere=elsewhere
+                )
+            )
         return links
 
 
-def _links_now(
+def _devices_now(
+    devices: list[dr.DeviceEntry], keys: dict[str, dr.DeviceEntry]
+) -> dict[str, tuple[str, str]]:
+    """Return every Zigbee2MQTT device on a broker now: its network, its device."""
+    now: dict[str, tuple[str, str]] = {}
+    key_of_bridge = {bridge.id: key for key, bridge in keys.items()}
+    for device in devices:
+        if (bridge_key := key_of_bridge.get(device.via_device_id or "")) is None:
+            continue
+        if (ieee := ieee_of(device)) is not None:
+            now[node_of(ieee)] = (bridge_key, device.id)
+    return now
+
+
+def _newest_map_of(maps: dict[str, _Map]) -> dict[str, str]:
+    """Return, for each node, the network whose map has it newest."""
+    newest: dict[str, _Map] = {}
+    key_of: dict[str, str] = {}
+    for key, found in maps.items():
+        for node in found.nodes:
+            if node not in newest or newest[node].taken < found.taken:
+                newest[node] = found
+                key_of[node] = key
+    return key_of
+
+
+def _links_now(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     entry_id: str,
     key: str,
     bridge_id: str,
     found: _Map,
     now: dict[str, tuple[str, str]],
+    *,
+    elsewhere: set[str],
 ) -> Iterable[Link]:
-    """Return the links of one map, without the nodes that left since."""
+    """Return the links of one map, without the nodes that left since.
+
+    `elsewhere` are the nodes a newer map of another network has.
+    """
 
     def device_of(node: str) -> str | None:
         if node == found.coordinator:
@@ -844,9 +879,15 @@ def _links_now(
             return where[1]
         return None
 
-    gone = {node for node in found.had_device if now.get(node, ("",))[0] != key} | {
-        node for node, (other, _) in now.items() if other != key and node in found.nodes
-    }
+    gone = (
+        elsewhere
+        | {node for node in found.had_device if now.get(node, ("",))[0] != key}
+        | {
+            node
+            for node, (other, _) in now.items()
+            if other != key and node in found.nodes
+        }
+    )
     network = ZigbeeNetwork(source=MQTT, entry_id=entry_id, device_of=device_of)
     return (
         link

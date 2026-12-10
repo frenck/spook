@@ -271,26 +271,28 @@ async def async_confirm_subscriptions(
 
     Not confirmed, the clock is moved past how long X-ray waits for it.
     """
-    for _ in range(10):
+    client = hass.data["mqtt"].client
+    client = getattr(client, "_mock_wraps", None) or client
+    listening: list[tuple[str, int]] = []
+    # Until X-ray listens, or is done: refused, it never does.
+    for _ in range(100):
         await asyncio.sleep(0)
-    if waiting.done():
-        return
+        if waiting.done():
+            return
+        listening = [
+            (subscription.topic, 0)
+            for subscription in client.subscriptions
+            if subscription.topic.endswith("/bridge/response/networkmap")
+        ]
+        if listening:
+            break
+    assert listening, "X-ray never listened for a network map"
 
     if not confirmed:
         async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=11))
         return
 
-    client = hass.data["mqtt"].client
-    client = getattr(client, "_mock_wraps", None) or client
-    async_dispatcher_send(
-        hass,
-        MQTT_PROCESSED_SUBSCRIPTIONS,
-        [
-            (subscription.topic, 0)
-            for subscription in client.subscriptions
-            if subscription.topic.endswith("/bridge/response/networkmap")
-        ],
-    )
+    async_dispatcher_send(hass, MQTT_PROCESSED_SUBSCRIPTIONS, listening)
 
 
 async def async_unload_mqtt(

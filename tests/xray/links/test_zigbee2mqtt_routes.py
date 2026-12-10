@@ -1082,3 +1082,73 @@ async def test_a_neighbour_only_heard_that_joined_another_network(
     found = await async_read_links(hass)
     assert found is not None
     assert (_node(stranger), _node(HALLWAY)) not in _by_ends(list(found.links))
+
+
+async def test_a_node_in_two_maps_is_of_the_newer_one(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,
+    freezer: FrozenDateTimeFactory,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test a router without a device that moved networks is only in its new one.
+
+    A node is in one network at a time. Without a device in Home Assistant,
+    like one kept out of discovery, only the maps say where it is: the
+    newer one does.
+    """
+    first = await Home(hass).async_set_up()
+    second = Zigbee2Mqtt(hass, base_topic="other", coordinator="0x00124b0000000002")
+    second_bridge = await second.async_bridge()
+    hidden = "0x00158d0000000c01"
+
+    await async_ask(hass, routes, first.bridge)
+    (asked,) = _asked(mqtt_mock)
+    await _answer(
+        hass,
+        freezer,
+        _chain()
+        .stranger(hidden, 0x0C01)
+        .hears(HALLWAY, hidden, 120)
+        .answer(asked["transaction"]),
+    )
+
+    freezer.tick(timedelta(hours=1))
+    await async_ask(hass, routes, second_bridge)
+    transaction = _asked(mqtt_mock)[-1]["transaction"]
+    freezer.tick(timedelta(minutes=2))
+    async_fire_mqtt_message(
+        hass,
+        "other/bridge/response/networkmap",
+        NetworkMap("0x00124b0000000002")
+        .node(hidden, 0x0C02, "Router")
+        .hears("0x00124b0000000002", hidden, 200, routes_home="ACTIVE")
+        .answer(transaction),
+    )
+    await hass.async_block_till_done()
+
+    found = await async_read_links(hass)
+    assert found is not None
+    ends = _by_ends(list(found.links))
+    assert (_node(hidden), _node("0x00124b0000000002")) in ends
+    assert (_node(hidden), _node(HALLWAY)) not in ends
+
+
+async def test_a_bridge_that_went_offline_while_waiting(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test a bridge offline by the time the broker confirmed is not asked."""
+    home = await Home(hass).async_set_up()
+
+    asking = asyncio.ensure_future(routes.async_ask(home.bridge))
+    for _ in range(10):
+        await asyncio.sleep(0)
+    async_fire_mqtt_message(hass, "zigbee2mqtt/bridge/state", '{"state":"offline"}')
+    await async_confirm_subscriptions(hass, asking)
+
+    with pytest.raises(RefusedError) as refused:
+        await asking
+    assert refused.value.reason == REFUSED_OFFLINE
+    assert not _asked(mqtt_mock)
+    assert not _listening(hass)
