@@ -1661,6 +1661,28 @@ def test_a_device_that_is_a_hub_carries_the_ones_behind_it() -> None:
     assert line["behind"] == ["lock_bridge", "lock"]
 
 
+def test_a_hub_behind_a_hub_carries_the_devices_routed_to_it() -> None:
+    """Test a coordinator behind a bridge carries what has a route to it.
+
+    The sensor's hop to the coordinator is named, so it has no line to a
+    hub. It still leans on the coordinator, and so on the bridge.
+    """
+    overview = _home()
+    for device in overview["devices"]:
+        if device["id"] == "coordinator":
+            device["hub"] = "bridge"
+
+    found = answer(read(overview, _links([])))
+
+    (line,) = [
+        line
+        for line in _lines_of(found, "coordinator")
+        if line["known_from"] == "through_hub"
+    ]
+    assert line["to"] == {"kind": "device", "id": "bridge"}
+    assert {"coordinator", "plug", "sensor"} <= set(line["behind"])
+
+
 def test_a_floor_draws_a_line_to_a_hub_upstairs() -> None:
     """Test a hub line to a device on another floor ends above, and says where."""
     overview = _two_floors(

@@ -923,9 +923,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
             backbone=backbone,
         )
 
-    hub_lines = _hub_lines(
-        devices, hub_of, own_ways, {hop["from"] for hop in hops.values()}, drawn_of
-    )
+    hub_lines = _hub_lines(devices, hub_of, own_ways, list(hops.values()), drawn_of)
 
     networks: list[dict[str, Any]] = []
     # The oldest reading of each network that says when. One that never
@@ -1101,7 +1099,7 @@ def _hub_lines(
     devices: dict[str, dict[str, Any]],
     hub_of: dict[str, str],
     own_ways: dict[str, list[dict[str, Any]]],
-    starts: set[str],
+    hops: list[dict[str, Any]],
     drawn_of: Any,
 ) -> list[dict[str, Any]]:
     """Return a line to its hub for every drawn device no network names a hop of.
@@ -1117,6 +1115,7 @@ def _hub_lines(
     Whether the hub reaches it at all, the network's own word: the bridge's,
     or `unreachable` for a message that was tried and did not arrive.
     """
+    starts = {hop["from"] for hop in hops}
     lines: dict[str, dict[str, Any]] = {}
     for device_id, device in devices.items():
         # A part talks over another device's radio: that one's way is its own.
@@ -1157,19 +1156,22 @@ def _hub_lines(
             "backbone": False,
         }
 
-    _carry_behind(list(lines.values()))
+    _carry_behind(list(lines.values()), hops)
     return list(lines.values())
 
 
-def _carry_behind(lines: list[dict[str, Any]]) -> None:
+def _carry_behind(lines: list[dict[str, Any]], hops: list[dict[str, Any]]) -> None:
     """Add to each line to a hub the devices that hang on its start.
 
     A device that is a hub itself carries the ones behind it on its own
-    line to its hub: each once, however the hubs hang on each other.
+    line to its hub: each once, however the hubs hang on each other. Behind
+    it is every device with a line to it, a hop a network names as much as
+    a line to a hub, and so on down.
     """
     hanging: dict[str, list[str]] = {}
-    for line in lines:
-        hanging.setdefault(line["to"], []).append(line["from"])
+    for line in (*lines, *hops):
+        if line["to"] is not None:
+            hanging.setdefault(line["to"], []).append(line["from"])
 
     for line in lines:
         seen = set(line["behind"])
