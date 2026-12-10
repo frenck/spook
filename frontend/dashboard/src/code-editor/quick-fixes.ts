@@ -46,8 +46,11 @@ const REPLACEMENTS: Record<string, { written: string; replacement: string }> = {
 
 // What can go inside a quoted string, of YAML or of Jinja, and still be the
 // same string: no quote that would end it, no backslash that would escape,
-// no brace that starts or ends a template, no line break.
-const SAFE_QUOTED = /^[^'"\\{}\r\n]+$/;
+// no brace that starts or ends a template, no line break. And no colon or
+// hash: the quotes may be Jinja's inside a plain YAML value, like
+// `message: Mode {{ state_attr('sensor.x', 'foo bar') }}`, where `: ` or
+// ` #` would end or break the YAML around it.
+const SAFE_QUOTED = /^[^'"\\{}\r\n:#]+$/;
 
 // What can stand without quotes, in YAML and in Jinja alike: a name, or an
 // entity ID. Each part starts with a letter, as a number after a dot is

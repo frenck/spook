@@ -213,6 +213,17 @@ describe("an attribute or a state", () => {
       quickFix(state(quoted, "heat cool", "heat\\cool"), quoted),
     ).toBeUndefined();
 
+    // Jinja's quotes inside a plain YAML value: a colon or a hash would
+    // break the YAML around them.
+    const plainYaml =
+      "message: Mode {{ state_attr('sensor.mode', 'foo bar') }}\n";
+    expect(
+      quickFix(attribute(plainYaml, "foo bar", "foo: bar"), plainYaml),
+    ).toBeUndefined();
+    expect(
+      quickFix(attribute(plainYaml, "foo bar", "foo #bar"), plainYaml),
+    ).toBeUndefined();
+
     // An attribute with a dot would read as two lookups after
     // `.attributes.`: only an entity ID has one.
     expect(
