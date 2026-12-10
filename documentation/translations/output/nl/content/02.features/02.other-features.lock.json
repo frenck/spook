@@ -486,8 +486,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "e24e793f686d605b",
-      "source": "0e54aa47f76536d8",
+      "hash": "148fb4861edd6510",
+      "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -524,7 +524,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-10"
     },
     {
       "id": "user-added",

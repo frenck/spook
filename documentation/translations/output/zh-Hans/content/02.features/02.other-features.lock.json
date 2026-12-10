@@ -679,8 +679,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "381938c538758085",
-      "source": "0e54aa47f76536d8",
+      "hash": "f74e5802f30761da",
+      "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -731,7 +731,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-10"
     },
     {
       "id": "user-added",

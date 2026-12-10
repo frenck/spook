@@ -248,6 +248,10 @@
           "name": "Device classes",
           "description": "Only entities of these device classes, like door or window. Without a target, picks them from everything."
         },
+        "entity_category": {
+          "name": "Entity categories",
+          "description": "Only entities of these categories, like diagnostic. Through a device, area or floor, only primary entities count unless you list another category here."
+        },
         "exclude_target": {
           "name": "Exclude",
           "description": "Entities, devices, areas, floors or labels to exclude. Everything in them is excluded, the diagnostic entities too."
@@ -267,6 +271,10 @@
         "exclude_device_class": {
           "name": "Exclude device classes",
           "description": "Exclude entities of these device classes."
+        },
+        "exclude_entity_category": {
+          "name": "Exclude entity categories",
+          "description": "Exclude entities of these categories, like diagnostic."
         },
         "attribute": {
           "name": "Attribute",
@@ -447,6 +455,13 @@
         "critical": "Critical",
         "error": "Error",
         "warning": "Warning"
+      }
+    },
+    "entity_category": {
+      "options": {
+        "primary": "Primary",
+        "config": "Configuration",
+        "diagnostic": "Diagnostic"
       }
     }
   },
