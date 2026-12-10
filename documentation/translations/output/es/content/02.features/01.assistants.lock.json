@@ -47,6 +47,23 @@
       "date": "2026-12-08"
     },
     {
+      "id": "choose-what-ai-agents-may-do",
+      "hash": "f3fd9bb9416cf102",
+      "source": "0ca0f1f818775267",
+      "glossary": {
+        "Settings": "Configuración",
+        "Energy": "Energía",
+        "AI agent": "agente de IA",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
+    },
+    {
       "id": "the-tools",
       "hash": "f7ecedfb32f9a30b",
       "source": "208d4f7f196c1550",

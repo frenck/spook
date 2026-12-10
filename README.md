@@ -38,11 +38,11 @@ Home Assistant does not see most of this. Spook does.
 
 **🎨 Make it yours.** Over 30 themes, light and dark, from high contrast and colour blind friendly to Christmas. Plus `spook:` icons for the things Material Design Icons never drew, like a heat pump that is off or a shutter halfway down. [Themes](https://spook.boo/themes), [icons](https://spook.boo/icons)
 
-**🤖 A sidekick for your AI agent.** Ask your AI agent how the house is doing, where a lamp is used, or whether a draft automation will actually work. Spook answers. For administrators only, never through Assist. [AI agents](https://spook.boo/assistants)
+**🤖 A sidekick for your AI agent.** Ask your AI agent how the house is doing, where a lamp is used, or whether a draft automation will actually work. Spook answers. For administrators only, never through Assist, and you choose what it may do. [AI agents](https://spook.boo/assistants)
 
 ## All of Spook, in one place
 
-Spook's panel shows how happy the ghost is and why, everything Spook found, the rules to switch on and off, what to leave alone, and Spook's settings.
+Spook's panel shows how happy the ghost is and why, everything Spook found, the rules to switch on and off, what to leave alone, what AI agents may do, and Spook's settings.
 
 ![Spook's panel: the ghost, 87 percent happy, what would cheer him up most, the six lenses of his score, and what Spook found.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-panel.webp)
 
