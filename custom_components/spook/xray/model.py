@@ -59,6 +59,7 @@ from ..llm_tools.base import async_on_put_away
 from ..search.word_search import KeptIndex
 from .links import SIGNAL_XRAY_LINKS_CHANGED
 from .links.link import same_connection
+from .links.zigbee2mqtt_routes import SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED
 from .unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
 
 if TYPE_CHECKING:
@@ -154,6 +155,11 @@ CHANGED_USAGES: Final = "usages"
 # got another strength in words. Not in the model: the networks know, see
 # `xray/links/`.
 CHANGED_LINKS: Final = "links"
+
+# A request for Zigbee2MQTT's routes started or ended. Not in the model:
+# see `xray/links/zigbee2mqtt_routes.py`. The routes it brings tick as
+# links.
+CHANGED_ZIGBEE2MQTT_ROUTES: Final = "zigbee2mqtt_routes"
 
 # What measures power and energy, or how the energy settings count it,
 # changed. Not in the model either: see `xray/energy.py`.
@@ -1522,6 +1528,11 @@ class Xray(KeptIndex[Model]):
             async_dispatcher_connect(
                 self.hass, SIGNAL_XRAY_LINKS_CHANGED, self.async_links_changed
             ),
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED,
+                self._async_zigbee2mqtt_routes_changed,
+            ),
             bus.async_listen(
                 ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._async_repairs_changed
             ),
@@ -1664,6 +1675,14 @@ class Xray(KeptIndex[Model]):
             for device_id in device_ids:
                 areas.update(_areas_drawn(model, device_id))
         self._async_tick_about(CHANGED_LINKS, areas)
+
+    @callback
+    def _async_zigbee2mqtt_routes_changed(self) -> None:
+        """Tick in a moment: a request for Zigbee2MQTT's routes started or ended.
+
+        The model stays, and no area is named: it is of a whole network.
+        """
+        self._async_tick_about(CHANGED_ZIGBEE2MQTT_ROUTES, ())
 
     @callback
     def _async_repairs_changed(self, _: Event[Any]) -> None:

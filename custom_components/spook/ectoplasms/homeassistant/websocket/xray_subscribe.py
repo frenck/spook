@@ -153,6 +153,13 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         became reachable or not, or a battery, is `states`, as always. A
         repair that moved with what its automation names is `usages`.
 
+        `zigbee2mqtt_routes` in `changed` says a request for Zigbee2MQTT's
+        routes started or ended, given up or not. It names no areas: ask
+        `spook/xray/zigbee2mqtt_routes` again. Routes an answer changed tick
+        as `links`, a moment later. The same routes, only newer, do not:
+        their age is no change. Ask `spook/xray/links` again on this tick to
+        show how old they are now.
+
         When Spook unloads, a last event holds `not_loaded` and the
         subscription ends: subscribe again once it is back.
         """

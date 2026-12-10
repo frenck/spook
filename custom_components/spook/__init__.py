@@ -79,6 +79,7 @@ from .xray.device_availability import (
     async_setup_device_availability,
 )
 from .xray.links import async_setup_xray_links
+from .xray.links.zigbee2mqtt_routes import async_remove_xray_zigbee2mqtt_routes
 from .xray.unreachable import (
     async_remove_xray_unreachable,
     async_setup_xray_unreachable,
@@ -421,6 +422,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
         async_remove_timeline,
         async_remove_device_availability,
         async_remove_xray_unreachable,
+        async_remove_xray_zigbee2mqtt_routes,
     ):
         try:
             await remove(hass)
