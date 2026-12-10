@@ -348,6 +348,18 @@ describe("hoverAt", () => {
     expect(hoverAt(text, text.indexOf("50"), context)).toBeUndefined();
     expect(hoverAt("- action: light.nope", 12, context)).toBeUndefined();
   });
+
+  it("says nothing about what an object has from its prototype", () => {
+    const action = "- action: __proto__.constructor";
+    expect(
+      hoverAt(action, action.indexOf("constructor"), context),
+    ).toBeUndefined();
+
+    const field = "- action: light.turn_on\n  data:\n    constructor: 1";
+    expect(
+      hoverAt(field, field.indexOf("constructor"), context),
+    ).toBeUndefined();
+  });
 });
 
 describe("yamlScalar", () => {

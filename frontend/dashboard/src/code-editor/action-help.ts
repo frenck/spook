@@ -128,13 +128,25 @@ function loadServiceStrings(hass: HomeAssistant): Promise<LocalizeFunc[]> {
   return serviceStrings;
 }
 
+/** What an object holds under a key itself, not what its prototype has. */
+function ownValue<T>(
+  object: Record<string, T> | null | undefined,
+  key: string,
+): T | undefined {
+  return object && Object.prototype.hasOwnProperty.call(object, key)
+    ? object[key]
+    : undefined;
+}
+
 /** The action of an ID like `light.turn_on`, if Home Assistant has it. */
 function findAction(
   hass: ActionHelpContext["hass"],
   actionId: string | undefined,
 ): { domain: string; service: string; action: HassService } | undefined {
   const match = /^([a-z0-9_]+)\.([a-z0-9_]+)$/.exec(actionId ?? "");
-  const action = match && hass.services?.[match[1]]?.[match[2]];
+  // Own keys only: `__proto__.constructor` is no action.
+  const services = match && ownValue(hass.services, match[1]);
+  const action = match && ownValue(services, match[2]);
   return action ? { domain: match[1], service: match[2], action } : undefined;
 }
 
@@ -584,7 +596,8 @@ export function completionsAt(
   }
 
   // The value of a field under `data:`: its values, if it has a set.
-  const field = place.key === undefined ? undefined : fields[place.key];
+  const field =
+    place.key === undefined ? undefined : ownValue(fields, place.key);
   const values = field && fieldValues(hass, found.domain, field);
   if (!values?.length) {
     return undefined;
@@ -622,7 +635,7 @@ export function hoverAt(
 
   if (kind === "key") {
     const found = dataOf(context.hass, mapping, lines);
-    const field = found && actionFields(found.action)[line.key!];
+    const field = found && ownValue(actionFields(found.action), line.key!);
     return found && field
       ? { from, to, help: fieldHelp(context, found, line.key!, field) }
       : undefined;
