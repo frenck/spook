@@ -1,9 +1,9 @@
 /**
- * `spook/xray/usage_counts`: how many places use each physical thing and
- * each area of the home. Administrators only, like the rest of X-ray.
+ * `spook/xray/usage_counts`: how many places use each physical thing,
+ * each area and each floor of the home. Administrators only, like the rest of X-ray.
  *
  * A place is an automation, script, scene, group, helper, template or
- * dashboard. A thing or area nothing uses is left out: that is not the same
+ * dashboard. A thing, area or floor nothing uses is left out: that is not the same
  * as unused, `not_read` says what was not read. Ask again on a tick of
  * `spook/xray/subscribe` that says `usages`. See
  * `custom_components/spook/ectoplasms/homeassistant/websocket/xray_usage_counts.py`.
@@ -28,7 +28,7 @@ export type XrayPlaceKind = (typeof XRAY_PLACE_KINDS)[number];
 export type XrayPlaceKinds = Partial<Record<XrayPlaceKind, number>>;
 
 export interface XrayUsageCount {
-  /** Places that name it, or for an area something in it. */
+  /** Places that name it, or for an area or floor something in it. */
   direct: number;
   /** Places that only reach it through an area, floor or label. */
   through: number;
@@ -62,6 +62,12 @@ export interface XrayUsageCounts {
   things: Record<string, XrayUsageCount>;
   /** By area. */
   areas: Record<string, XrayUsageCount>;
+  /**
+   * By floor: the places of its areas together, each once, and what names
+   * the floor itself. Never its rooms added up, and the floors never add
+   * up to the home: a place can use things on more than one.
+   */
+  floors: Record<string, XrayUsageCount>;
   /** How many places there are in all. */
   places: number;
   /** The places of the whole home, by kind. */

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Count what uses each thing and each area of the home in X-ray.
+    """Count what uses each thing, area and floor of the home in X-ray.
 
     For administrators only, like the overview it goes with.
     """
@@ -31,14 +31,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         connection: ActiveConnection,
         msg: dict[str, Any],
     ) -> None:
-        """Answer with how many places use each thing and each area.
+        """Answer with how many places use each thing, area and floor.
 
         `things` by the device that stands for each physical thing, the way
-        the overview draws twins as one. `areas` by area. Each has `direct`:
-        places that name it, or for an area something in it (an entity by
-        the room it is in itself), and `through`: places that only reach it
-        through an area, floor or label. One that nothing uses is left
-        out. Each has `kinds`: how many of those places, direct and through
+        the overview draws twins as one. `areas` by area, `floors` by
+        floor. Each has `direct`: places that name it, or for an area or
+        floor something in it (an entity by the room it is in itself), and
+        `through`: places that only reach it through an area, floor or
+        label. A floor counts each place once, however many of its rooms
+        it uses: the rooms do not add up to it. One that nothing uses is
+        left out. Each has `kinds`: how many of those places, direct and through
         together, are an `automation`, `script`, `scene`, `group`,
         `helper`, `template` or `dashboard`, only the kinds that occur.
         `places` is how many places there are in all, `kinds` how many of

@@ -97,6 +97,7 @@ const counts = (overrides: Partial<XrayUsageCounts> = {}): XrayUsageCounts => ({
   areas: {
     kitchen: { direct: 4, through: 2, kinds: { automation: 4, dashboard: 2 } },
   },
+  floors: {},
   places: 7,
   kinds: { automation: 5, dashboard: 2 },
   not_read: NOT_READ,

@@ -562,6 +562,72 @@ async def test_area_counts_go_by_where_each_entity_is(
     } == {home["attic"]: one_more, home["kitchen"]: one_more, home["shed"]: one_more}
 
 
+async def test_floor_counts_are_its_rooms_together_never_added_up(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a floor counts each place once, what names it, and leaves out an unused one.
+
+    One template names the motion sensor in the attic and the kitchen lamp:
+    one more for each room, and one more for upstairs, not two. Another
+    names the ground floor, which has a hall nothing in it uses: through
+    on the floor, and on the hall. The roof has no rooms, and a third names
+    it: through all the same. The cellar is used by nothing at all.
+    """
+    floor_registry = fr.async_get(hass)
+    ground = floor_registry.async_create("Ground", level=0).floor_id
+    cellar = floor_registry.async_create("Cellar", level=-1).floor_id
+    roof = floor_registry.async_create("Roof", level=2).floor_id
+    hall = ar.async_get(hass).async_create("Hall", floor_id=ground).id
+    ar.async_get(hass).async_create("Vault", floor_id=cellar)
+
+    async def counts() -> dict[str, Any]:
+        model = await async_get_xray(hass).async_index()
+        usages = await async_get_xray_usage(hass).async_usages()
+        return async_usage_counts(hass, model, usages)
+
+    before = await counts()
+    assert ground not in before["floors"]
+    for title, state in (
+        (
+            "Both rooms",
+            "{{ states('" + home["motion"] + "') }}"
+            "{{ states('" + home["kitchen_lamp"] + "') }}",
+        ),
+        ("The ground floor", "{{ floor_areas('Ground') }}"),
+        ("The roof", "{{ floor_areas('Roof') }}"),
+    ):
+        MockConfigEntry(
+            domain="template",
+            title=title,
+            options={"template_type": "sensor", "name": title, "state": state},
+        ).add_to_hass(hass)
+    after = await counts()
+
+    def more(kind: str, place_id: str) -> dict[str, int]:
+        nothing = {"direct": 0, "through": 0}
+        return {
+            way: after[kind].get(place_id, nothing)[way]
+            - before[kind].get(place_id, nothing)[way]
+            for way in ("direct", "through")
+        }
+
+    assert more("areas", home["attic"]) == {"direct": 1, "through": 0}
+    assert more("areas", home["kitchen"]) == {"direct": 1, "through": 0}
+    assert more("floors", home["upstairs"]) == {"direct": 1, "through": 0}
+    assert after["floors"][ground] == {
+        "direct": 0,
+        "through": 1,
+        "kinds": {"template": 1},
+    }
+    assert after["areas"][hall]["through"] == 1
+    assert after["floors"][roof] == after["floors"][ground]
+    assert cellar not in after["floors"]
+
+    # Every place of a floor is of a kind too.
+    for counted in after["floors"].values():
+        assert sum(counted["kinds"].values()) == counted["direct"] + counted["through"]
+
+
 async def test_another_network_may_find_another_way(
     hass: HomeAssistant, home: dict[str, str]
 ) -> None:

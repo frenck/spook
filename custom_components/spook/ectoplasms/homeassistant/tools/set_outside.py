@@ -7,17 +7,13 @@ from typing import TYPE_CHECKING, Any, Final, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.helpers import area_registry as ar, floor_registry as fr
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....base.settings import async_get_settings
 from ....house.outside import async_outside
 from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
-from ....search.place_names import (
-    PlaceMatchError,
-    async_match_area,
-    async_match_floor,
-)
+from ....search.place_names import async_find_place, nothing_changed
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -33,14 +29,6 @@ _ONE_OF_THE_TWO: Final = (
 )
 
 
-def _unknown(kind: OutsideKind, value: str, known: list[str]) -> str:
-    """Return why a floor or area is not found, with the ones there are."""
-    return (
-        f"No {kind} is called {value}, by ID, name or alias. The {kind}s "
-        f"there are: {', '.join(known) or 'none'}. Nothing was changed."
-    )
-
-
 def _what_is_asked(args: dict[str, Any]) -> tuple[OutsideKind, str] | None:
     """Return the kind and the name asked for; None unless exactly one is."""
     floor, area = args.get("floor"), args.get("area")
@@ -49,29 +37,6 @@ def _what_is_asked(args: dict[str, Any]) -> tuple[OutsideKind, str] | None:
     if area is not None and floor is None:
         return "area", area
     return None
-
-
-def _find(hass: HomeAssistant, kind: OutsideKind, value: str) -> tuple[str, str] | str:
-    """Return the ID and name of the floor or area named, or why not.
-
-    By ID, name or alias. An alias of more than one is refused with the
-    ones it matches, rather than guessed.
-    """
-    try:
-        if kind == "floor":
-            floor, _ = async_match_floor(hass, value)
-            if floor is not None:
-                return floor.floor_id, floor.name
-            known = [entry.name for entry in fr.async_get(hass).async_list_floors()]
-        else:
-            area, _ = async_match_area(hass, value)
-            if area is not None:
-                return area.id, area.name
-            known = [entry.name for entry in ar.async_get(hass).async_list_areas()]
-    except PlaceMatchError as err:
-        return str(err)
-
-    return _unknown(kind, value, known)
 
 
 def _floor_answer(hass: HomeAssistant, floor_id: str, name: str) -> JsonObjectType:
@@ -168,9 +133,9 @@ class SpookTool(AbstractSpookTool):
             return error(_ONE_OF_THE_TWO)
 
         kind, value = asked
-        found = _find(hass, kind, value)
+        found = async_find_place(hass, kind, value)
         if isinstance(found, str):
-            return error(found)
+            return error(nothing_changed(found))
 
         place_id, name = found
         settings = async_get_settings(hass)

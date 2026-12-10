@@ -348,6 +348,7 @@ async def test_an_alias_of_two_areas_is_refused(
 
     assert result.error
     assert "Back room, Front room" in result.data["error"]
+    assert result.data["error"].endswith("Nothing was changed.")
     assert _layout(hass) == {"Front room": None, "Back room": None}
 
 

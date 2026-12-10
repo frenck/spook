@@ -7,13 +7,14 @@
  * Beside it, the same words as beside the picture. On a phone they come
  * first: what is used the most is the answer, the rooms are the detail.
  */
+import type { XrayUsageCount } from "@spook/shared/websocket/xray-usage-counts";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
-import type { DrawnArea, DrawnDevice, Home } from "../../xray";
+import type { DrawnArea, DrawnDevice, DrawnFloor, Home } from "../../xray";
 import type { UsesHome } from "../../xray-uses";
 import { roomSentence, thingSentence } from "../../xray-uses-words";
 import XrayUsesSide from "./XrayUsesSide.vue";
@@ -22,6 +23,9 @@ import XrayIcon from "./XrayIcon.vue";
 const props = defineProps<{
   home: Home;
   reading: UsesHome;
+  /** On a floor's page, for the words beside it: see `XrayUsesSide.vue`. */
+  floor?: DrawnFloor;
+  floorCount?: XrayUsageCount;
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -173,6 +177,8 @@ const groups = computed(() => {
       <XrayUsesSide
         class="order-1 rounded-2xl border border-default bg-default lg:order-2 lg:w-85 lg:shrink-0"
         :reading="reading"
+        :floor="floor"
+        :floor-count="floorCount"
         in-list
       />
     </div>

@@ -14,7 +14,12 @@ from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from ....dashboards.tools import fingerprint
 from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, ToolGroup, error
-from ....search.place_names import BY_ALIAS, PlaceMatchError, match_place
+from ....search.place_names import (
+    BY_ALIAS,
+    PlaceMatchError,
+    match_place,
+    nothing_changed,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -477,7 +482,7 @@ class SpookTool(AbstractSpookTool):
             floors, loose = _read_plan(args)
             _resolve(hass, floors, loose)
         except PlaceMatchError as err:
-            return error(str(err))
+            return error(nothing_changed(str(err)))
 
         changes = _changes(hass, floors, loose)
         if _nothing_to_do(changes):
