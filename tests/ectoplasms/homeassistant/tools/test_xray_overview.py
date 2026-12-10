@@ -131,6 +131,38 @@ async def test_it_tells_how_the_home_hangs_together(
     assert "spook__xray_problems" in result.data["hint"]
 
 
+async def test_a_service_in_a_room_is_not_called_unavailable(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    home: dict[str, str],
+) -> None:
+    """Test a service a person gave a room is no alarm for that room.
+
+    X-ray draws a service nowhere, so there is nothing to go and look at.
+    """
+    entry = MockConfigEntry(domain="spook")
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    link = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("spook", "cloud")},
+        name="Home Assistant Link",
+        entry_type=dr.DeviceEntryType.SERVICE,
+    )
+    registry.async_update_device(link.id, area_id=home["attic"])
+    switch = er.async_get(hass).async_get_or_create(
+        "switch", "spook", "cloud_alexa", config_entry=entry, device_id=link.id
+    )
+    hass.states.async_set(switch.entity_id, STATE_UNAVAILABLE)
+
+    result = await call(TOOL, hass_admin_user)
+
+    assert not result.error, result.data
+    attic = result.data["floors"][0]["areas"][0]
+    assert attic["unavailable"] == ["Gone"]
+
+
 async def test_it_names_as_many_as_asked(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
 ) -> None:

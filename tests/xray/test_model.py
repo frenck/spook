@@ -397,6 +397,53 @@ async def test_the_state_of_a_device_comes_from_its_entities(
     assert rows[empty.id]["battery"] is None
 
 
+async def test_an_unavailable_service_is_not_counted(hass: HomeAssistant) -> None:
+    """Test the unavailable count holds only what X-ray draws.
+
+    A service is drawn nowhere. Counted, it is one to go and look at that
+    the person cannot find on any page.
+    """
+    entities = er.async_get(hass)
+    sun = _device(hass, "sun", "sun", entry_type=dr.DeviceEntryType.SERVICE)
+    lamp = _device(hass, "hue", "lamp")
+    for device in (sun, lamp):
+        hass.states.async_set(
+            entities.async_get_or_create(
+                "sensor",
+                device.name,
+                device.id,
+                config_entry=hass.config_entries.async_get_entry(
+                    device.config_entry_id
+                ),
+                device_id=device.id,
+            ).entity_id,
+            STATE_UNAVAILABLE,
+        )
+
+    overview = async_overview(hass, async_read_model(hass))
+
+    rows = {row["id"]: row for row in overview["devices"]}
+    assert rows[sun.id]["state"] == STATE_DEVICE_UNAVAILABLE
+    assert rows[lamp.id]["state"] == STATE_DEVICE_UNAVAILABLE
+    assert overview["counts"]["unavailable"] == 1
+
+
+async def test_a_disabled_service_is_not_counted(hass: HomeAssistant) -> None:
+    """Test the disabled count holds only what X-ray draws, like unavailable."""
+    registry = dr.async_get(hass)
+    sun = _device(hass, "sun", "sun", entry_type=dr.DeviceEntryType.SERVICE)
+    lamp = _device(hass, "hue", "lamp")
+    for device in (sun, lamp):
+        registry.async_update_device(device.id, disabled_by=dr.DeviceEntryDisabler.USER)
+
+    overview = async_overview(hass, async_read_model(hass))
+
+    rows = {row["id"]: row for row in overview["devices"]}
+    assert rows[sun.id]["state"] == STATE_DISABLED
+    assert rows[lamp.id]["state"] == STATE_DISABLED
+    assert overview["counts"]["disabled"] == 1
+
+
 async def test_an_area_has_devices_entities_and_links_out(  # pylint: disable=too-many-locals
     hass: HomeAssistant,
 ) -> None:
