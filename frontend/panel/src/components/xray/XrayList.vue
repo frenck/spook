@@ -251,6 +251,22 @@ const showEverything = async () => {
   }
 };
 
+// The filter can also end under the person: the last one switched back
+// on. Its button goes with it, so focus on the button moves to the tree,
+// on the row that takes Tab, instead of getting lost. Asked before the
+// button leaves the page, while it still has the focus.
+const markedBar = useTemplateRef<HTMLElement>("markedBar");
+watch(filtered, async (now, before) => {
+  if (now || !before || !markedBar.value?.contains(document.activeElement)) {
+    return;
+  }
+  await nextTick();
+  const key = focusable.value;
+  if (key) {
+    await focus(key);
+  }
+});
+
 /** On a phone, the home in one line, before the tree. */
 const summary = computed(() =>
   [
@@ -302,6 +318,7 @@ const summary = computed(() =>
 
     <div
       v-if="filtered"
+      ref="markedBar"
       class="mb-3 flex max-w-230 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-default bg-muted px-3.5 py-2.5"
       data-xray-list-marked
     >

@@ -769,6 +769,9 @@ describe("on the page", () => {
       "/xray?view=list&mark=off",
     );
     expect(item(wrapper, "floor:down").exists()).toBe(false);
+    (
+      wrapper.find("[data-xray-list-everything]").element as HTMLElement
+    ).focus();
 
     state.xray.devices.find((each) => each.id === "console")!.state = "ok";
     tickXray();
@@ -777,6 +780,9 @@ describe("on the page", () => {
     expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(false);
     expect(item(wrapper, "floor:down").exists()).toBe(true);
     expect(router.currentRoute.value.fullPath).toBe("/xray?view=list");
+    // Show everything went with the filter: its focus is on the tree.
+    expect(document.activeElement?.getAttribute("role")).toBe("treeitem");
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("0");
   });
 
   it("leaves the remembered view alone when a count opens the list", async () => {
