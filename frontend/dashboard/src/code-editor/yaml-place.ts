@@ -495,10 +495,31 @@ export function mappingAt(
   }
 
   const key = `${index}:${column}:${dash}`;
-  if (!cache.mappings.has(key)) {
-    cache.mappings.set(key, readMapping(lines, index, column, dash, cache));
+  if (cache.mappings.has(key)) {
+    return cache.mappings.get(key);
   }
-  return cache.mappings.get(key);
+
+  const read = { duplicateKey: false };
+  const mapping = readMapping(lines, index, column, dash, cache, read);
+  cache.mappings.set(key, mapping);
+
+  // Every other key of the mapping on its column would read the very same
+  // mapping: the walk up and down from it passes the same lines, to the
+  // same ends. One object for all of them, instead of a copy per key. Not
+  // when a key is written twice: which of the two a mapping holds depends
+  // on the line it was read from.
+  if (mapping && !read.duplicateKey) {
+    for (const entry of mapping.entries.values()) {
+      if (entry.dash < 0 && entry.column === column) {
+        const number = lineNumber(lines, entry, cache);
+        const entryKey = `${number}:${column}:-1`;
+        if (number >= 0 && !cache.mappings.has(entryKey)) {
+          cache.mappings.set(entryKey, mapping);
+        }
+      }
+    }
+  }
+  return mapping;
 }
 
 function readMapping(
@@ -507,12 +528,20 @@ function readMapping(
   column: number,
   dash: number,
   cache?: YamlCache,
+  read?: { duplicateKey: boolean },
 ): YamlMapping | undefined {
   const mapping: YamlMapping = { entries: new Map(), item: false };
   const add = (line: YamlLine) => {
-    if (line.key !== undefined && !mapping.entries.has(line.key)) {
-      mapping.entries.set(line.key, line);
+    if (line.key === undefined) {
+      return;
     }
+    if (mapping.entries.has(line.key)) {
+      if (read) {
+        read.duplicateKey = true;
+      }
+      return;
+    }
+    mapping.entries.set(line.key, line);
   };
 
   const own = lines[index];

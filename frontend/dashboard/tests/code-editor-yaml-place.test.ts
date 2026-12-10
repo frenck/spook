@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   ancestorKeys,
+  mappingAt,
+  newYamlCache,
   parentMapping,
   placeAt,
   readLines,
   tokenAt,
+  type YamlCache,
+  type YamlLine,
 } from "../src/code-editor/yaml-place";
 
 // The cursor is where the `‸` is.
@@ -394,5 +398,110 @@ describe("readLines", () => {
       undefined,
       "c",
     ]);
+  });
+});
+
+describe("mappingAt with a cache", () => {
+  // Nested mappings, list items with the same keys, a key written twice,
+  // and a second document.
+  const text = [
+    "alias: Evening",
+    "variables:",
+    "  first: 1",
+    "  nested:",
+    "    inner: a",
+    "    other: b",
+    "  last: 2",
+    "actions:",
+    "  - action: light.turn_on",
+    "    target:",
+    "      entity_id: light.a",
+    "    data:",
+    "      brightness: 10",
+    "  - action: light.turn_off",
+    "    target:",
+    "      entity_id: light.b",
+    "  -",
+    "    action: light.toggle",
+    "    target: {}",
+    "twice:",
+    "  same: 1",
+    "  between: 2",
+    "  same: 3",
+    "---",
+    "entities:",
+    "  light.a:",
+    "    state: on",
+    "  light.b:",
+    "    state: off",
+  ].join("\n");
+  const count = text.split("\n").length;
+
+  // Each key line, with the lines and the cache of its document.
+  const keyLines = () => {
+    const found: {
+      index: number;
+      line: YamlLine;
+      lines: (YamlLine | undefined)[];
+      cache: YamlCache;
+    }[] = [];
+    let lines: (YamlLine | undefined)[] = [];
+    let cache = newYamlCache();
+    for (let index = 0; index < count; index++) {
+      if (!lines[index]) {
+        const read = readLines(text, index);
+        if (read[index] && read !== lines) {
+          lines = read;
+          cache = newYamlCache();
+        }
+      }
+      const line = lines[index];
+      if (line?.key !== undefined) {
+        found.push({ index, line, lines, cache });
+      }
+    }
+    return found;
+  };
+
+  it("reads what it reads without one, for every key, in any order", () => {
+    const all = keyLines();
+    expect(all.length).toBeGreaterThan(20);
+    for (const order of [all, [...all].reverse()]) {
+      const caches = new Map<object, YamlCache>();
+      for (const { index, line, lines } of order) {
+        if (!caches.has(lines)) {
+          caches.set(lines, newYamlCache());
+        }
+        const cached = mappingAt(
+          lines,
+          index,
+          line.column,
+          line.dash,
+          caches.get(lines),
+        );
+        expect(cached, `line ${index}`).toEqual(
+          mappingAt(lines, index, line.column, line.dash),
+        );
+      }
+    }
+  });
+
+  it("holds one mapping for all keys of a long mapping", () => {
+    const long = [
+      "variables:",
+      ...Array.from({ length: 2000 }, (_, n) => `  v_${n}: ${n}`),
+    ].join("\n");
+    const lines = readLines(long);
+    const cache = newYamlCache();
+
+    const mappings = new Set(
+      lines
+        .slice(1)
+        .map((line, at) =>
+          mappingAt(lines, at + 1, line!.column, line!.dash, cache),
+        ),
+    );
+    expect(mappings.size).toBe(1);
+    expect([...mappings][0]?.entries.size).toBe(2000);
   });
 });
