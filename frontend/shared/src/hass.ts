@@ -105,9 +105,41 @@ export type ThemeDefinition = Record<string, unknown> & {
   modes?: { light?: Record<string, unknown>; dark?: Record<string, unknown> };
 };
 
+/**
+ * One field of an action, as `hass.services` holds it. A section of fields,
+ * like the advanced ones of `light.turn_on`, has `fields` of its own and is
+ * no field itself.
+ */
+export interface HassServiceField {
+  name?: string;
+  description?: string;
+  required?: boolean;
+  advanced?: boolean;
+  example?: unknown;
+  /** Like `{ select: { options: [...] } }` or `{ boolean: {} }`. */
+  selector?: Record<string, unknown> | null;
+  fields?: Record<string, HassServiceField>;
+  collapsed?: boolean;
+}
+
+/** One action, as `hass.services` holds it. */
+export interface HassService {
+  name?: string;
+  description?: string;
+  fields: Record<string, HassServiceField>;
+  /** Filled into the placeholders of its translated name and description. */
+  description_placeholders?: Record<string, string>;
+}
+
 export interface HomeAssistant {
   /** The language the frontend shows, like `en` or `pt-BR`. */
   language: string;
+
+  /**
+   * Every action who is looking can see, by domain and then by name: what
+   * the frontend has from `get_services`.
+   */
+  services?: Record<string, Record<string, HassService>>;
 
   /** Every entity, by its ID. */
   states: Record<string, HassEntity>;

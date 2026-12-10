@@ -67,6 +67,7 @@ import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
+import type { XrayZigbee2MqttNetwork } from "@spook/shared/websocket/xray-zigbee2mqtt-routes";
 import { recordedAnswer } from "./connections-cases";
 import {
   BROWSER_TAB_ICON_UPLOAD,
@@ -547,6 +548,17 @@ export const homeAssistant = (
      * the Kept out list or with Spook's label.
      */
     keptMeantOn: [] as string[],
+    /** What `spook/xray/zigbee2mqtt_routes` answers: no Zigbee2MQTT. */
+    zigbee2mqttRoutes: [] as XrayZigbee2MqttNetwork[],
+    /** Set to make `spook/xray/zigbee2mqtt_routes` fail with this. */
+    failZigbee2MqttRoutes: undefined as unknown,
+    /** Every bridge `spook/xray/zigbee2mqtt_routes_ask` was sent for. */
+    zigbee2mqttAsked: [] as string[],
+    /** Set to make `spook/xray/zigbee2mqtt_routes_ask` refuse with this. */
+    refuseZigbee2MqttAsk: undefined as
+      { code: string; message: string } | undefined,
+    /** Set to hold `spook/xray/zigbee2mqtt_routes_ask` until this settles. */
+    holdZigbee2MqttAsk: undefined as Promise<void> | undefined,
     /** Set to make `spook/xray/overview` fail with this error. */
     refuseXray: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/xray/subscribe` fail with this error. */
@@ -930,6 +942,29 @@ export const homeAssistant = (
             .filter((item) => item.state === "set_up")
             .map((item) => item.rule_id);
         return { rules: [...asked].sort() };
+      }
+      case "spook/xray/zigbee2mqtt_routes":
+        if (state.failZigbee2MqttRoutes) {
+          throw state.failZigbee2MqttRoutes;
+        }
+        return { networks: structuredClone(state.zigbee2mqttRoutes) };
+      case "spook/xray/zigbee2mqtt_routes_ask": {
+        // Every ask that reached Home Assistant, also one it refused.
+        const bridge = message.bridge as string;
+        state.zigbee2mqttAsked.push(bridge);
+        await state.holdZigbee2MqttAsk;
+        if (state.refuseZigbee2MqttAsk) {
+          throw state.refuseZigbee2MqttAsk;
+        }
+        const network = state.zigbee2mqttRoutes.find(
+          (each) => each.bridge === bridge,
+        );
+        if (network === undefined) {
+          throw { code: "not_found", message: "There is no bridge." };
+        }
+        // A request that runs already is answered, not sent again.
+        network.asking_since ??= new Date().toISOString();
+        return structuredClone(network);
       }
       case "spook/xray/overview":
         if (state.refuseXray) {

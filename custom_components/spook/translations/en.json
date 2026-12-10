@@ -8719,6 +8719,10 @@
       "problems": {
         "label": "👻 Show {count} found problems"
       },
+      "action_help": {
+        "required": "Required",
+        "example": "Example: {example}"
+      },
       "check": {
         "unknown_entity": "{entity_id} does not exist.",
         "unknown_entity_renamed": "{entity_id} does not exist. Did you mean {did_you_mean}?",
@@ -9151,6 +9155,37 @@
     "xray": {
       "title": "X-ray",
       "by_spook": "by Spook",
+      "zigbee2mqtt_routes": {
+        "title": "Routes from Zigbee2MQTT",
+        "on_topic": "on {topic}",
+        "never": "No routes asked for yet",
+        "never_device": "Zigbee2MQTT gives its routes when you ask for them",
+        "asking_since": "Asking since {moment}",
+        "taken": "Routes from {moment}",
+        "unanswered": "Routers that did not answer: {count}",
+        "failed": "I could not read the routes of Zigbee2MQTT just now.",
+        "ask": "Ask for routes",
+        "ask_again": "Ask again",
+        "asking": "Asking now",
+        "failure": {
+          "timeout": "Zigbee2MQTT gave no answer within {minutes} minutes. It may still be busy, so wait a while before you ask again.",
+          "error": "Zigbee2MQTT answered with an error: {error}",
+          "unreadable": "Zigbee2MQTT answered, but not with routes I can read."
+        },
+        "refused": {
+          "not_found": "This Zigbee2MQTT bridge is gone, so I sent nothing.",
+          "not_connected": "Home Assistant is not connected to the MQTT broker, so I sent nothing.",
+          "offline": "Zigbee2MQTT is offline, so I sent nothing.",
+          "no_topic": "I cannot find the MQTT topic of this Zigbee2MQTT, so I sent nothing.",
+          "unsent": "I could not ask Zigbee2MQTT just now. Try again in a moment."
+        },
+        "confirm": {
+          "title": "Ask {network} for its routes?",
+          "body": "Zigbee2MQTT reads the tables of every router, one after the other. On a large network that takes minutes, and the network is busier while it runs. I only ask now, never by myself.",
+          "not_now": "Not now",
+          "ask_now": "Ask now"
+        }
+      },
       "open_spook": "Open Spook",
       "open_sidebar": "Open the sidebar",
       "whole_home": "Whole home",
@@ -9829,6 +9864,7 @@
           "hub_text": "Home Assistant only hears the hub, not how the devices behind it reach it. Devices drawn without a line: {count}.",
           "no_routes": "{network} says how well, not which way",
           "no_routes_text": "It tells how well each last message arrived, not the way it took. Its devices carry how strong, and no line.",
+          "no_routes_text_ask": "It tells how well each last message arrived, not the way it took. Its devices carry how strong, and no line. You can ask Zigbee2MQTT for its routes.",
           "reach_only": "{network} says if it reaches them, not which way",
           "reach_only_text": "It says per device whether it reaches it. Not how well, and not through whom: its devices carry that, and no line. Devices: {count}.",
           "bluetooth": "Bluetooth has no lines here",
