@@ -450,21 +450,25 @@ function xray(page: Page): FrameLocator {
 test.beforeEach(async ({ context }, testInfo) => {
   const { language, theme } = testInfo.project.metadata;
   const { tokens } = readXrayState();
+  // Home Assistant's sidebar hidden, so the shot is X-ray's panel alone,
+  // unless the shot asks for the whole window.
+  const sidebar = shots.find((shot) => shot.name === testInfo.title)?.sidebar
+    ? "docked"
+    : "always_hidden";
 
   // What the frontend would have stored after logging in and picking a
   // theme and a language in the profile, like in shots.spec.ts.
   await context.addInitScript(
-    ({ tokens, language, dark }) => {
+    ({ tokens, language, dark, sidebar }) => {
       localStorage.setItem("hassTokens", JSON.stringify(tokens));
       localStorage.setItem(
         "selectedTheme",
         JSON.stringify({ theme: "default", dark }),
       );
       localStorage.setItem("selectedLanguage", JSON.stringify(language));
-      // Home Assistant's sidebar hidden: the shot is X-ray's panel alone.
-      localStorage.setItem("dockedSidebar", JSON.stringify("always_hidden"));
+      localStorage.setItem("dockedSidebar", JSON.stringify(sidebar));
     },
-    { tokens, language, dark: theme === "dark" },
+    { tokens, language, dark: theme === "dark", sidebar },
   );
 });
 
@@ -478,12 +482,6 @@ for (const shot of shots) {
     const { language, theme } = testInfo.project.metadata;
 
     await page.setViewportSize(shot.viewport);
-    if (shot.sidebar) {
-      // Runs after the one of beforeEach, so it wins.
-      await page.addInitScript(() => {
-        localStorage.setItem("dockedSidebar", JSON.stringify("docked"));
-      });
-    }
     const path =
       typeof shot.path === "string" ? shot.path : shot.path(readXrayState());
     await page.goto(path);
