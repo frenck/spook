@@ -18,16 +18,20 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
+from ..links.link import KNOWN_THROUGH_HUB, STATUS_UNREACHABLE
 from .reading import (
     Reading,
     first_protocol,
+    hub_line_key,
     is_protocol,
     is_weak,
     js_key,
     locale_key,
     merged_line,
     node_key,
+    older,
     oldest_dated,
+    weaker,
 )
 
 Away = Callable[[str], dict[str, Any]]
@@ -60,8 +64,10 @@ class Lines:
     nodes: list[dict[str, Any]]
     # The devices here where a network reaches Home Assistant.
     home_ends: list[str]
-    # The drawn devices elsewhere at the far end of a line.
+    # The drawn devices elsewhere at the far end of a hop.
     reached: list[str]
+    # The hubs elsewhere a device here is registered behind, no hop to them.
+    reached_through_hub: list[str]
     busiest: dict[str, Any] | None
     # The links Home Assistant's devices use, of the networks X-ray draws.
     links: list[dict[str, Any]]
@@ -100,8 +106,9 @@ def read_lines(  # noqa: C901, PLR0912
     def is_away(end: dict[str, Any]) -> bool:
         return end["kind"] not in ("device", "node")
 
+    # Rated and dated like their device: a later Wi-Fi reading wins.
     links = [
-        link
+        reading.rated(link)
         for link in reading.links["links"]
         if link["uses"] and is_protocol(link["protocol"])
     ]
@@ -159,9 +166,13 @@ def read_lines(  # noqa: C901, PLR0912
             backbone=reading.is_backbone(link),
         )
 
+    # A hub's far end is no way out the networks name: kept apart, so where
+    # the ways of a floor cross and what carries the most stay the hops'.
+    through_hub: dict[str, None] = {}
     for line, far in _hub_lines_here(reading, here, away):
-        reached.update(dict.fromkeys(far))
-        lines[line["key"]] = line
+        through_hub.update(dict.fromkeys(far))
+        known = lines.get(line["key"])
+        lines[line["key"]] = _merged_hub_line(known, line) if known else line
 
     drawn_lines = [{**line, "behind": list(line["behind"])} for line in lines.values()]
 
@@ -184,7 +195,11 @@ def read_lines(  # noqa: C901, PLR0912
 
     # The first of the busiest, in the order of the lines.
     busiest = max(
-        (line for line in routed if carries_others(line)),
+        (
+            line
+            for line in routed
+            if carries_others(line) and line["known_from"] != KNOWN_THROUGH_HUB
+        ),
         key=lambda line: (len(line["behind"]), out_of_here(line)),
         default=None,
     )
@@ -194,6 +209,7 @@ def read_lines(  # noqa: C901, PLR0912
         nodes=list(nodes.values()),
         home_ends=home_ends,
         reached=list(reached),
+        reached_through_hub=[device for device in through_hub if device not in reached],
         busiest=busiest,
         links=links,
     )
@@ -208,6 +224,26 @@ _HUB_LINE_FIELDS = (
     "status",
     "backbone",
 )
+
+
+def _merged_hub_line(known: dict[str, Any], line: dict[str, Any]) -> dict[str, Any]:
+    """Return two lines to a hub that a floor draws as one, as one line.
+
+    On a floor every device upstairs is `above`: two devices there behind
+    the same hub here are one line. Its devices are both's, it is as weak
+    as the weaker and as old as the older, and unreachable when either is.
+    """
+    return {
+        **known,
+        "strength": weaker(known["strength"], line["strength"]),
+        "measured": older(known["measured"], line["measured"]),
+        "status": (
+            STATUS_UNREACHABLE
+            if STATUS_UNREACHABLE in (known["status"], line["status"])
+            else known["status"] or line["status"]
+        ),
+        "behind": {**known["behind"], **line["behind"]},
+    }
 
 
 def _hub_lines_here(
@@ -228,7 +264,7 @@ def _hub_lines_here(
             else away(device_id)
             for device_id in ends
         )
-        key = js_key([hub_line["protocol"], _end_key(source), _end_key(to)])
+        key = hub_line_key(hub_line["protocol"], _end_key(source), _end_key(to))
         line = {
             **{field: hub_line[field] for field in _HUB_LINE_FIELDS},
             "key": key,
@@ -571,9 +607,13 @@ def read_room(reading: Reading, area: str) -> dict[str, Any] | None:
     )
     # The devices elsewhere in the order of the home, as the picture has them.
     order = {device: index for index, device in enumerate(home.drawn())}
+    # A hub a device here is behind comes along too: the line to it names it.
     far = {
         device: reading.devices[device]
-        for device in sorted(found.reached, key=lambda device: order.get(device, -1))
+        for device in sorted(
+            (*found.reached, *found.reached_through_hub),
+            key=lambda device: order.get(device, -1),
+        )
         if device in reading.devices
     }
 

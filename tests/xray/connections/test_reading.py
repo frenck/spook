@@ -966,6 +966,24 @@ def test_matter_heard_last_says_how_well() -> None:
     assert [way["device"] for way in reading.weak] == ["laptop"]
 
 
+@pytest.mark.parametrize("area", [None, "hallway"])
+def test_the_line_of_a_client_table_says_the_latest_wifi_reading(
+    area: str | None,
+) -> None:
+    """Test the laptop's line says what its row says: Matter, heard last.
+
+    The line still ends at the access point the table names. How strong and
+    how old is the later reading's, in the whole home and in a room.
+    """
+    reading = _laptop_heard_twice(matter=JUST_NOW, unifi=TWO_HOURS_AGO)
+
+    found = answer(reading) if area is None else answer(reading, area=area)
+
+    (line,) = _lines_of(found, "laptop")
+    assert line["to"]["id"] == "ap"
+    assert (line["strength"], line["measured"]) == ("weak", JUST_NOW)
+
+
 def test_of_one_moment_the_exact_reading_says_how_well() -> None:
     """Two readings of one moment: the one measured then wins.
 
@@ -1658,8 +1676,60 @@ def test_a_floor_draws_a_line_to_a_hub_upstairs() -> None:
 
     (line,) = _lines_of(found, "lock")
     assert line["to"] == {"kind": "above"}
-    assert found["above"] is not None
-    assert found["above"]["places"] == ["up"]
+    # Where the ways of a floor cross is the hops', never a hub's.
+    assert found["above"] is None
+
+
+def test_a_floor_draws_two_devices_behind_one_hub_upstairs_as_one_line() -> None:
+    """Test two hub lines a floor collapses into one keep both devices.
+
+    Upstairs, both locks downstairs are `below`: one line, carrying both,
+    unreachable when either is, and never what the floor carries the most.
+    """
+    overview = _two_floors(
+        _device("lock_bridge", kind="hub", integration="nuki"),
+    )
+    overview["devices"] += [
+        _device("lock", integration="nuki", hub="lock_bridge", domain="lock"),
+        _device("back_lock", integration="nuki", hub="lock_bridge", domain="lock"),
+    ]
+    hallway = next(area for area in overview["areas"] if area["id"] == "hallway")
+    hallway["devices"] += ["lock", "back_lock"]
+
+    found = answer(read(overview, _links([])), floor="up")
+
+    (line,) = [line for line in found["lines"] if line["known_from"] == "through_hub"]
+    assert line["from"] == {"kind": "below"}
+    assert sorted(line["behind"]) == ["back_lock", "lock"]
+    assert found["busiest"] != line["key"]
+    assert found["below"] is None
+
+
+def test_a_repeater_known_only_from_routes_has_no_line_to_its_hub() -> None:
+    """Test a hop a route names wins over the hub, for a repeater too.
+
+    The repeater has no route of its own, only the hop in the route of the
+    radiator behind it. That hop is its way in: no second line to the stick.
+    """
+    overview = _home(
+        _device("stick", kind="hub", integration="zwave_js"),
+        _device("repeater", integration="zwave_js", hub="stick"),
+        _device("radiator", integration="zwave_js", hub="stick"),
+    )
+    links = _links([])
+    links["links"] += [
+        _link("radiator", "repeater") | _ZWAVE | {"route_for": "radiator"},
+        _link("repeater", "stick")
+        | _ZWAVE
+        | {"route_for": "radiator", "to_home": True},
+    ]
+
+    found = answer(read(overview, links))
+
+    (line,) = _lines_of(found, "repeater")
+    assert line["to"] == {"kind": "device", "id": "stick"}
+    assert line["known_from"] == "route_table"
+    assert len({line["key"] for line in found["lines"]}) == len(found["lines"])
 
 
 def test_a_room_draws_a_line_to_its_hub_elsewhere() -> None:

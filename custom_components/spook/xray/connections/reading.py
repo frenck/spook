@@ -225,12 +225,13 @@ def _reading_key(reading: dict[str, Any]) -> str:
 
 def _stale_wifi(
     links: list[dict[str, Any]], signals: list[dict[str, Any]], drawn_of: Any
-) -> set[str]:
+) -> dict[str, dict[str, Any]]:
     """Return the Wi-Fi readings another, later one of the same device replaces.
 
     Two integrations can say how well one device hears Wi-Fi, like Matter
     from the device and UniFi from its access point. That is one way in,
-    heard at two moments: the later one is how it is now.
+    heard at two moments: the later one is how it is now. Each stale one,
+    by its key, with the reading that replaces it.
     """
     heard: dict[str, list[dict[str, Any]]] = {}
     for link in links:
@@ -249,7 +250,7 @@ def _stale_wifi(
         moment = parsed.timestamp() if parsed is not None else float("-inf")
         return (moment, reading["measured"]["exact"] is True)
 
-    stale: set[str] = set()
+    stale: dict[str, dict[str, Any]] = {}
     for readings in heard.values():
         wifi = [
             reading
@@ -261,7 +262,9 @@ def _stale_wifi(
         # The first of the freshest, in the order of the readings.
         freshest = max(wifi, key=when)
         stale.update(
-            _reading_key(reading) for reading in wifi if reading is not freshest
+            (_reading_key(reading), freshest)
+            for reading in wifi
+            if reading is not freshest
         )
     return stale
 
@@ -311,6 +314,24 @@ def merged_line(
         "status": None,
         "backbone": (known is not None and known["backbone"]) or backbone,
     }
+
+
+def hub_line_key(protocol: str, source: str, to: str) -> str:
+    """Return the key of a line to a hub: never the key of a hop it is not."""
+    return js_key([protocol, KNOWN_THROUGH_HUB, source, to])
+
+
+def rated_like(
+    link: dict[str, Any], fresher_wifi: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """Return a hop rated and dated by the Wi-Fi reading that replaces it.
+
+    The ends stay the table's: only it says which access point. How strong
+    and how old is the later reading's, the one the device row goes by.
+    """
+    if (fresher := fresher_wifi.get(pair_of(link))) is None:
+        return link
+    return {**link, "strength": fresher["strength"], "measured": fresher["measured"]}
 
 
 def weakest(links: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -437,6 +458,12 @@ class Reading:  # pylint: disable=too-many-instance-attributes
     links: dict[str, Any] = field(repr=False)
     # Per network by its entry, the drawn devices that pass others on in it.
     passes_on_in: set[tuple[str, str]] = field(repr=False, default_factory=set)
+    # A Wi-Fi reading a later one of the same device replaces, by its key.
+    fresher_wifi: dict[str, dict[str, Any]] = field(repr=False, default_factory=dict)
+
+    def rated(self, link: dict[str, Any]) -> dict[str, Any]:
+        """Return a hop rated and dated like its device: see `rated_like`."""
+        return rated_like(link, self.fresher_wifi)
 
     def is_backbone(self, link: dict[str, Any]) -> bool:
         """Return whether a hop is of the backbone: its start passes others on.
@@ -869,7 +896,8 @@ def read(  # noqa: C901, PLR0912, PLR0915
                 leaning[drawn_id] = None
         hops[key] = merged_line(
             known,
-            link,
+            # Rated and dated like the device: a later Wi-Fi reading wins.
+            rated_like(link, stale),
             {
                 "key": key,
                 "protocol": link["protocol"],
@@ -881,7 +909,9 @@ def read(  # noqa: C901, PLR0912, PLR0915
             backbone=backbone,
         )
 
-    hub_lines = _hub_lines(devices, hub_of, own_ways, drawn_of)
+    hub_lines = _hub_lines(
+        devices, hub_of, own_ways, {hop["from"] for hop in hops.values()}, drawn_of
+    )
 
     networks: list[dict[str, Any]] = []
     # The oldest reading of each network that says when. One that never
@@ -1049,6 +1079,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
         rows=rows,
         links=answer,
         passes_on_in=passes_on_in,
+        fresher_wifi=stale,
     )
 
 
@@ -1056,13 +1087,15 @@ def _hub_lines(
     devices: dict[str, dict[str, Any]],
     hub_of: dict[str, str],
     own_ways: dict[str, list[dict[str, Any]]],
+    starts: set[str],
     drawn_of: Any,
 ) -> list[dict[str, Any]]:
     """Return a line to its hub for every drawn device no network names a hop of.
 
     The hub is the one Home Assistant registers the device behind, its own
     or a twin's. The hops in between are not known: a hop a network names
-    always wins, so a twin with a way in of its own gets no line to a hub.
+    always wins, so a twin with a way in of its own gets no line to a hub,
+    nor does a repeater whose hop is only known from the routes of others.
 
     How strong a line to a hub is, only what says so of all of the way: a
     box's word on the device, or a weak reading on it. A strong last hop
@@ -1073,7 +1106,7 @@ def _hub_lines(
     lines: dict[str, dict[str, Any]] = {}
     for device_id, device in devices.items():
         # A part talks over another device's radio: that one's way is its own.
-        if device["radio"] is not None or device_id in own_ways:
+        if device["radio"] is not None or device_id in own_ways or device_id in starts:
             continue
         if (hub_row := hub_of.get(device_id)) is None:
             continue
@@ -1089,7 +1122,7 @@ def _hub_lines(
         if device["tried"]:
             status = STATUS_UNREACHABLE
         way = device["way"]
-        key = js_key([way, device_id, hub_id])
+        key = hub_line_key(way, device_id, hub_id)
         lines[key] = {
             "key": key,
             "protocol": way,
@@ -1152,7 +1185,7 @@ def _weak_ways(  # noqa: C901, PLR0913
     name_of: Any,
     areas: dict[str, str],
     title_of: Any,
-    stale: set[str],
+    stale: dict[str, dict[str, Any]],
     routed_over: set[tuple[str, str]],
 ) -> list[dict[str, Any]]:
     """Return the weak ways in, weakest first.

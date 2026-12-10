@@ -150,7 +150,7 @@ export interface XrayConnections {
   lines: XrayConnectionsLine[];
   nodes: XrayConnectionsNode[];
   home_ends: string[];
-  /** The key of the line the most lean on. */
+  /** The key of the hop the most lean on, never a line to a hub. */
   busiest: string | null;
   weak: XrayConnectionsWeak[];
   reach_only: { entry_id: string; title: string; devices: string[] }[];
@@ -159,6 +159,7 @@ export interface XrayConnections {
   /** Of the whole home, wherever asked. */
   oldest: { protocol: string; measured: XrayMeasured } | null;
   nothing: boolean;
+  /** On a floor, the hops that leave it: a line to a hub counts in none. */
   above: XrayConnectionsCrossing | null;
   below: XrayConnectionsCrossing | null;
   loose: XrayConnectionsCrossing | null;

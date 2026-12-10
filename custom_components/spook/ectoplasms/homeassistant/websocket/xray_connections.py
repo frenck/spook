@@ -74,16 +74,18 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         Bluetooth proxy elsewhere: it hears, it is no way out. Each with
         what leans on it, `behind`. `nodes`: what a line ends at
         that is no device, named once. `home_ends`: the devices where a
-        network reaches Home Assistant. `busiest`: the key of the line the
-        most lean on.
+        network reaches Home Assistant. `busiest`: the key of the hop the
+        most lean on, never a line to a hub.
 
         `weak`: the weak ways in, weakest first. `reach_only`,
         `listen_only` and `hidden`: devices a network only reaches, only
         listens to, or keeps behind a hub. `oldest` and `nothing` are of
         the whole home, wherever asked.
 
-        `above`, `below`, `loose`: on a floor, the lines that leave it, by
-        where to. Null elsewhere.
+        `above`, `below`, `loose`: on a floor, the hops that leave it, by
+        where to. A line to a hub elsewhere says where it goes, and is no
+        hop: it does not count here. Null elsewhere. In a room, a hub
+        elsewhere a device here is behind comes along like a far end.
 
         The home is read anew at every ask, from memory: no network is
         asked anything. Ask again on a tick of `spook/xray/subscribe` that
