@@ -881,6 +881,42 @@ describe("on the page", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it("gives the setup the focus when the marked list that had it goes by itself", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = xrayOverview({
+      floors: [],
+      areas: [],
+      devices: [device("stray", { name: "Stray plug", state: "disabled" })],
+      no_room: ["stray"],
+      services: [],
+      counts: {
+        floors: 0,
+        areas: 0,
+        devices: 1,
+        things: 1,
+        entities: 1,
+        hubs: 0,
+        no_room: 1,
+        services: 0,
+        unavailable: 0,
+        disabled: 1,
+      },
+    });
+    const { wrapper } = await mountPanel(ha.hass, "/xray?view=list&mark=off");
+    (
+      wrapper.find("[data-xray-list-everything]").element as HTMLElement
+    ).focus();
+
+    ha.state.xray.devices[0]!.state = "ok";
+    ha.tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(true);
+    expect(document.activeElement).toBe(
+      wrapper.find("[data-xray-empty-title]").element,
+    );
+  });
+
   it("leaves the mark behind for the picture", async () => {
     const { wrapper } = await mountList("/xray?view=list&mark=off");
 
