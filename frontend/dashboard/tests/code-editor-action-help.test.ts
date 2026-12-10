@@ -9,6 +9,7 @@ import {
   hoverAt,
   inPlainYaml,
   installActionHelp,
+  yamlScalar,
 } from "../src/code-editor/action-help";
 import { placeAt } from "../src/code-editor/yaml-place";
 
@@ -155,12 +156,64 @@ describe("completionsAt", () => {
   it("offers the values of a field with a set of them", () => {
     const result = complete("- action: light.turn_on\n  data:\n    flash: ‸");
     expect(result?.options).toEqual([
-      { label: "long", detail: "Long flash", section: "👻 Spook" },
-      { label: "short", detail: undefined, section: "👻 Spook" },
+      {
+        label: "long",
+        detail: "Long flash",
+        apply: "long",
+        section: "👻 Spook",
+      },
+      {
+        label: "short",
+        detail: undefined,
+        apply: "short",
+        section: "👻 Spook",
+      },
     ]);
     expect(labels("- action: light.turn_on\n  data:\n    white: ‸")).toEqual([
       "true",
     ]);
+  });
+
+  it("leaves a step-like mapping in a variable or event data alone", () => {
+    // Anything with `action:` and `data:` deeper under these is no step:
+    // no fields, no values, no hover, at any depth.
+    for (const holder of [
+      "variables:\n  later",
+      "event_data:\n  later",
+      "variables:\n  steps:\n    deeper",
+    ]) {
+      const depth = holder.split("\n").length;
+      const indent = "  ".repeat(depth);
+      const step = `${holder}:\n${indent}action: light.turn_on\n${indent}data:\n${indent}  `;
+      expect(complete(`${step}t‸`)).toBeUndefined();
+      expect(complete(`${step}flash: ‸`)).toBeUndefined();
+
+      const text = `${step}transition: 2`;
+      expect(
+        hoverAt(text, text.indexOf("transition"), context),
+      ).toBeUndefined();
+    }
+  });
+
+  it("puts a space after a colon that has none, like Home Assistant", () => {
+    const result = complete("- action:‸");
+    expect(result?.from).toBe(9);
+    expect(result?.options[0].apply).toBe(" light.turn_on");
+    expect(
+      complete("- action: light.turn_on\n  data:\n    flash:‸")?.options[0]
+        .apply,
+    ).toBe(" long");
+  });
+
+  it("keeps a space before a comment right at the cursor", () => {
+    expect(complete("- action: ‸# note")?.options[0].apply).toBe(
+      "light.turn_on ",
+    );
+    expect(complete("- action: li‸ # note")?.options[0].apply).toBe(
+      "light.turn_on",
+    );
+    // Not a comment without a space before it: text after the cursor.
+    expect(complete("- action: li‸ght")).toBeUndefined();
   });
 
   it("offers no values for a free field", () => {
@@ -204,6 +257,45 @@ describe("hoverAt", () => {
   it("says nothing about a value of a field, or an unknown action", () => {
     expect(hoverAt(text, text.indexOf("50"), context)).toBeUndefined();
     expect(hoverAt("- action: light.nope", 12, context)).toBeUndefined();
+  });
+});
+
+describe("yamlScalar", () => {
+  it("keeps booleans, numbers and plain text as they are", () => {
+    expect(yamlScalar(true)).toBe("true");
+    expect(yamlScalar(12)).toBe("12");
+    expect(yamlScalar("short")).toBe("short");
+    expect(yamlScalar("color_loop")).toBe("color_loop");
+    expect(yamlScalar("one-two.three")).toBe("one-two.three");
+    expect(yamlScalar("it's")).toBe("it's");
+  });
+
+  it("quotes text YAML would read as something else", () => {
+    for (const [text, written] of [
+      ["true", "'true'"],
+      ["on", "'on'"],
+      ["no", "'no'"],
+      ["null", "'null'"],
+      ["~", "'~'"],
+      ["123", "'123'"],
+      ["1.5", "'1.5'"],
+      ["0x1f", "'0x1f'"],
+      [".inf", "'.inf'"],
+      ["1:30", "'1:30'"],
+      ["2026-12-10", "'2026-12-10'"],
+      ["", "''"],
+    ]) {
+      expect(yamlScalar(text)).toBe(written);
+    }
+  });
+
+  it("quotes text that would break the YAML", () => {
+    expect(yamlScalar("a: b")).toBe("'a: b'");
+    expect(yamlScalar("a #b")).toBe("'a #b'");
+    expect(yamlScalar("*star")).toBe("'*star'");
+    expect(yamlScalar("- item")).toBe("'- item'");
+    expect(yamlScalar("it's here: yes")).toBe("'it''s here: yes'");
+    expect(yamlScalar(" padded")).toBe("' padded'");
   });
 });
 

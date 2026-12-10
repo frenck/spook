@@ -51,6 +51,13 @@ export interface YamlPlace {
   typed: string;
   /** For a value, its key. */
   key?: string;
+  /**
+   * Whether what is completed needs a space before it, right after the
+   * colon of its key, or after it, before a comment that follows the
+   * cursor without one.
+   */
+  spaceBefore: boolean;
+  spaceAfter: boolean;
   /** The mapping the place is in. */
   mapping: YamlMapping;
   /** The lines of the text, for `parentMapping`. */
@@ -285,7 +292,12 @@ export function placeAt(text: string, position: number): YamlPlace | undefined {
   const lineStart = text.lastIndexOf("\n", position - 1) + 1;
   const newline = text.indexOf("\n", position);
   const lineEnd = newline < 0 ? text.length : newline;
-  if (text.slice(position, lineEnd).replace(COMMENT, "").trim()) {
+
+  // After the cursor: nothing, or a comment. A `#` right at the cursor is
+  // one too, once what is completed brings a space along.
+  const after = text.slice(position, lineEnd);
+  const spaceAfter = after.startsWith("#");
+  if (!spaceAfter && after.replace(COMMENT, "").trim()) {
     return undefined;
   }
 
@@ -304,7 +316,16 @@ export function placeAt(text: string, position: number): YamlPlace | undefined {
     others[index] = undefined;
     const mapping = mappingAt(others, index, column, dash);
     return mapping
-      ? { kind: "key", from: position - typed.length, typed, mapping, lines }
+      ? {
+          kind: "key",
+          from: position - typed.length,
+          typed,
+          mapping,
+          lines,
+          // A field brings its `: ` along.
+          spaceBefore: false,
+          spaceAfter: false,
+        }
       : undefined;
   }
 
@@ -326,6 +347,9 @@ export function placeAt(text: string, position: number): YamlPlace | undefined {
         key: line.key,
         mapping,
         lines,
+        // `action:` at the end of the line has no space after its colon.
+        spaceBefore: text[line.valueFrom - 1] === ":",
+        spaceAfter,
       }
     : undefined;
 }

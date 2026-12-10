@@ -114,6 +114,23 @@ describe("placeAt", () => {
     expect(step?.entries.get("action")?.value).toBe("light.turn_on");
   });
 
+  it("reads a # right at the cursor as a comment that needs a space", () => {
+    expect(at("- action: ‸# note")).toMatchObject({
+      typed: "",
+      spaceAfter: true,
+    });
+    expect(at("- action: li‸ # note")).toMatchObject({ spaceAfter: false });
+  });
+
+  it("says when a value needs a space after its colon", () => {
+    expect(at("- action:‸")).toMatchObject({
+      kind: "value",
+      from: 9,
+      spaceBefore: true,
+    });
+    expect(at("- action: ‸")).toMatchObject({ spaceBefore: false });
+  });
+
   it("offers no place where something follows the cursor", () => {
     expect(at("- action: light.‸turn_on")).toBeUndefined();
     expect(at("- action: light.turn_on‸  # comment")).toMatchObject({

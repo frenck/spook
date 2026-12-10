@@ -138,13 +138,24 @@ function findAction(
   return action ? { domain: match[1], service: match[2], action } : undefined;
 }
 
-/** The action a step names, from the keys of its mapping. */
+/**
+ * The action a step names, from the keys of its mapping. Only a key that
+ * names the action of a step counts: a mapping under `variables` that
+ * happens to hold `action:` is no step.
+ */
 function stepAction(
   hass: ActionHelpContext["hass"],
   mapping: YamlMapping | undefined,
+  lines: YamlPlace["lines"],
 ) {
+  if (!mapping) {
+    return undefined;
+  }
+
   for (const key of ACTION_KEYS) {
-    const found = findAction(hass, mapping?.entries.get(key)?.value);
+    const found =
+      namesAction(key, mapping, lines) &&
+      findAction(hass, mapping.entries.get(key)?.value);
     if (found) {
       return found;
     }
@@ -152,7 +163,10 @@ function stepAction(
   return undefined;
 }
 
-/** Whether `key` of this mapping names the action of a step. */
+/**
+ * Whether `key` of this mapping names the action of a step. Every source
+ * asks this, the fields, values and hovers under `data:` too.
+ */
 function namesAction(
   key: string | undefined,
   mapping: YamlMapping,
@@ -183,7 +197,7 @@ function dataOf(
   if (mapping.item || mapping.parent?.key !== "data") {
     return undefined;
   }
-  return stepAction(hass, parentMapping(lines, mapping));
+  return stepAction(hass, parentMapping(lines, mapping), lines);
 }
 
 /**
@@ -242,6 +256,49 @@ function fieldText(
   };
 }
 
+type FieldValue = string | number | boolean;
+
+const isFieldValue = (value: unknown): value is FieldValue =>
+  typeof value === "string" ||
+  typeof value === "number" ||
+  typeof value === "boolean";
+
+// What YAML reads as something else than the text itself, the way Home
+// Assistant reads it (YAML 1.1): a boolean, null, a number, a date. Plain,
+// `yes`, `off`, `~`, `0x1f`, `1_000`, `.inf` or `2026-12-10` stop being
+// text.
+const NOT_TEXT = new RegExp(
+  [
+    String.raw`^(?:y|Y|yes|Yes|YES|n|N|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$`,
+    String.raw`^(?:~|null|Null|NULL)$`,
+    String.raw`^[-+]?(?:[0-9][0-9_]*(?:\.[0-9_]*)?|\.[0-9_]+)(?:[eE][-+]?[0-9]+)?$`,
+    String.raw`^[-+]?0(?:b[01_]+|x[0-9a-fA-F_]+|o?[0-7_]+)$`,
+    String.raw`^[-+]?(?:\.(?:inf|Inf|INF)|[0-9][0-9_]*(?::[0-5]?[0-9])+(?:\.[0-9_]*)?)$`,
+    String.raw`^\.(?:nan|NaN|NAN)$`,
+    String.raw`^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}`,
+  ].join("|"),
+);
+
+/**
+ * A value as YAML writes it, so it reads back as the same value: a boolean
+ * or a number as it is, text plain where YAML takes it as that text, and in
+ * single quotes where it would not. Like `'on'`, `'123'` or `'a: b'`.
+ */
+export function yamlScalar(value: FieldValue): string {
+  if (typeof value !== "string") {
+    return String(value);
+  }
+
+  const plain =
+    value !== "" &&
+    value === value.trim() &&
+    !NOT_TEXT.test(value) &&
+    // Characters that start something else than text.
+    !/^[-?:,[\]{}#&*!|>'"%@`]/.test(value) &&
+    !/: |:$| #|[\n\t]/.test(value);
+  return plain ? value : `'${value.replace(/'/g, "''")}'`;
+}
+
 /**
  * The values a field takes, when its selector has a fixed set of them, with
  * their labels. Undefined for any other selector: the value is free, or Home
@@ -251,17 +308,17 @@ function fieldValues(
   hass: ActionHelpContext["hass"],
   domain: string,
   field: HassServiceField,
-): { value: string; label?: string }[] | undefined {
+): { value: FieldValue; label?: string }[] | undefined {
   const selector = field.selector ?? {};
 
   if ("boolean" in selector) {
-    return [{ value: "true" }, { value: "false" }];
+    return [{ value: true }, { value: false }];
   }
 
   if ("constant" in selector) {
     const constant = selector.constant as { value?: unknown } | null;
-    return constant?.value !== undefined
-      ? [{ value: String(constant.value) }]
+    return isFieldValue(constant?.value)
+      ? [{ value: constant.value }]
       : undefined;
   }
 
@@ -278,7 +335,7 @@ function fieldValues(
       typeof option === "object" && option !== null
         ? (option as { value?: unknown }).value
         : option;
-    if (typeof value !== "string" && typeof value !== "number") {
+    if (!isFieldValue(value)) {
       return [];
     }
 
@@ -292,7 +349,7 @@ function fieldValues(
           `component.${domain}.selector.${select.translation_key}.options.${value}`,
         )) ||
       (typeof ownLabel === "string" ? ownLabel : undefined);
-    return [{ value: String(value), label }];
+    return [{ value, label }];
   });
 }
 
@@ -433,6 +490,15 @@ function actionCompletions(context: ActionHelpContext): ActionCompletion[] {
 }
 
 /**
+ * A value with the spaces YAML needs around it at the place: after a colon
+ * that has none yet, the way Home Assistant's entity completion adds it,
+ * and before a comment right behind the cursor.
+ */
+function spaced(value: string, place: YamlPlace): string {
+  return `${place.spaceBefore ? " " : ""}${value}${place.spaceAfter ? " " : ""}`;
+}
+
+/**
  * What to offer at a place, if anything. The place comes from `placeAt`:
  * plain YAML, nothing quoted, nothing after the cursor.
  */
@@ -445,7 +511,10 @@ export function completionsAt(
   // The value of `action:`: the actions.
   if (place.kind === "value") {
     if (namesAction(place.key, place.mapping, place.lines)) {
-      const options = actionCompletions(context);
+      const options = actionCompletions(context).map((option) => ({
+        ...option,
+        apply: spaced(option.label, place),
+      }));
       return options.length
         ? { from: place.from, options, validFor: /^[\w.]*$/ }
         : undefined;
@@ -488,8 +557,9 @@ export function completionsAt(
   return {
     from: place.from,
     options: values.map(({ value, label }) => ({
-      label: value,
-      detail: label && label !== value ? label : undefined,
+      label: String(value),
+      detail: label && label !== String(value) ? label : undefined,
+      apply: spaced(yamlScalar(value), place),
       section: source,
     })),
     validFor: /^[\w.-]*$/,
