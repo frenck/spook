@@ -2,7 +2,7 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * Ten things. `states.light.kitchen.state` flagged, with a button that
+ * Eleven things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
  * Assistant: see `template-checks.ts`, with a Replace button on the ones
@@ -20,7 +20,8 @@
  * script to open it, with a hover that says where X-ray finds an entity
  * used: see `navigate.ts`. And in a template of an automation or a
  * script, the fields of `trigger`, `this`, `repeat` and `wait`, and the
- * variables in scope, read from the draft: see `variables.ts`.
+ * variables in scope, read from the draft: see `variables.ts`. And the
+ * name of an entity or an area, quietly after its ID: see `inlay-hints.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -42,6 +43,7 @@ import {
 } from "@spook/shared/user-data";
 import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
+import { installInlayHints } from "./inlay-hints";
 import { installNavigate } from "./navigate";
 import { keepProblemsButton } from "./problems-button";
 import { fitsAt, type QuickFix, quickFix } from "./quick-fixes";
@@ -99,6 +101,10 @@ const stringKey = (key: string) =>
 
 const enrichedViews = new WeakSet<object>();
 
+// What redraws the inlay hints of each enriched view, when Home Assistant
+// may have changed a name: see `inlay-hints.ts`.
+const hintRefreshers = new WeakMap<object, () => void>();
+
 // How many diagnostics each enriched view holds, everybody's: read from
 // CodeMirror's lint field, found once the view is enriched.
 const problemCounters = new WeakMap<object, () => number>();
@@ -136,6 +142,12 @@ export function enrich(editor: CodeEditorElement): void {
     keepTheme(editor);
   } catch {
     // The same: the editor keeps the colours of the page.
+  }
+
+  try {
+    hintRefreshers.get(editor.codemirror)?.();
+  } catch {
+    // The hints stay as they are drawn.
   }
 
   // After the update, not inside it: the toolbar is a property of the
@@ -265,6 +277,15 @@ function enrichEditor(editor: CodeEditorElement): void {
     stringKey,
     source: SOURCE,
   });
+
+  const refreshHints = installInlayHints(editor, view, codemirror, {
+    on: () => switchedOn === true,
+    hass: getHass,
+  });
+  if (refreshHints) {
+    hintRefreshers.set(view, refreshHints);
+    switchListeners.add(new WeakRef(refreshHints));
+  }
 }
 
 /** Spook's strings, loaded once a page. A failed load is tried again. */

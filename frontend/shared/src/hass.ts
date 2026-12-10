@@ -37,6 +37,8 @@ export interface HassEntityRegistryEntry {
   translation_key?: string;
   /** The IDs of the labels it carries itself. */
   labels?: string[];
+  /** Its name, for one without a state to read `friendly_name` from. */
+  name?: string | null;
 }
 
 /** A device, as much of the device registry as Spook reads. */

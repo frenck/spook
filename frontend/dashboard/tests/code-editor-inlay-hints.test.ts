@@ -1,0 +1,263 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { HomeAssistant } from "@spook/shared/hass";
+import {
+  findHints,
+  installInlayHints,
+  MAX_HINTS,
+} from "../src/code-editor/inlay-hints";
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- a fake of Home
+   Assistant's CodeMirror, as loose as the real one is to Spook. */
+
+// The layer draws into `drawn`: what decorations.ts would hand CodeMirror.
+const drawn: { at: number; text: string }[][] = [];
+vi.mock("../src/code-editor/decorations", () => ({
+  installDecorationLayer: () => ({
+    kit: {
+      Decoration: {
+        widget: ({ widget }: any) => ({
+          range: (at: number) => ({ at, text: widget.text }),
+        }),
+      },
+      EditorView: { updateListener: { of: (listener: unknown) => listener } },
+      StateEffect: { appendConfig: { of: (extension: unknown) => extension } },
+    },
+    set: (decorations: { at: number; text: string }[]) =>
+      drawn.push(decorations),
+  }),
+  inlay: (_kit: unknown, text: string) => ({ text }),
+}));
+
+const state = (entityId: string, friendlyName?: string) => ({
+  entity_id: entityId,
+  state: "on",
+  attributes: friendlyName ? { friendly_name: friendlyName } : {},
+});
+
+const hassWith = (
+  states: ReturnType<typeof state>[] = [
+    state("light.kitchen_main", "Kitchen light"),
+    state("light.hallway", "Hall light"),
+    state("sensor.temp", "Living room temperature"),
+    state("script.morning", "Morning routine"),
+  ],
+): any => ({
+  states: Object.fromEntries(states.map((one) => [one.entity_id, one])),
+  entities: {
+    "switch.no_state": { entity_id: "switch.no_state", name: "Coffee maker" },
+    "switch.no_name": { entity_id: "switch.no_name", name: null },
+  },
+  areas: {
+    lounge: { area_id: "lounge", name: "Living room" },
+    kitchen: { area_id: "kitchen", name: "Kitchen" },
+  },
+  formatEntityName: (stateObj: any) => stateObj.attributes.friendly_name,
+});
+
+const HASS = hassWith();
+
+/** The hints of a text, as `name@where the ID ends`. */
+const hints = (text: string, yaml = true, hass = HASS) =>
+  findHints(text, yaml, hass).map(({ at, text: name }) => `${name}@${at}`);
+
+/** Where a value ends in the text: the place of its hint. */
+const end = (text: string, value: string, from = 0) =>
+  text.indexOf(value, from) + value.length;
+
+describe("findHints in YAML", () => {
+  it("hints the entity of an action's target, and of a trigger", () => {
+    const text = [
+      "triggers:",
+      "  - trigger: state",
+      "    entity_id: light.hallway",
+      "actions:",
+      "  - action: light.turn_on",
+      "    target:",
+      "      entity_id:",
+      "        - light.kitchen_main",
+      "        - 'sensor.temp'",
+    ].join("\n");
+    expect(hints(text)).toEqual([
+      `Hall light@${end(text, "light.hallway")}`,
+      `Kitchen light@${end(text, "light.kitchen_main")}`,
+      `Living room temperature@${end(text, "sensor.temp")}`,
+    ]);
+  });
+
+  it("hints every entity of a flow list", () => {
+    const text = "entity_id: [light.kitchen_main, 'light.hallway']";
+    expect(hints(text)).toEqual([
+      `Kitchen light@${end(text, "light.kitchen_main")}`,
+      `Hall light@${end(text, "light.hallway")}`,
+    ]);
+  });
+
+  it("hints the entity of a dashboard card", () => {
+    const text = "type: tile\nentity: light.kitchen_main\n";
+    expect(hints(text)).toEqual([
+      `Kitchen light@${end(text, "light.kitchen_main")}`,
+    ]);
+  });
+
+  it("hints an area by the name in Home Assistant, only under `area_id`", () => {
+    const text = [
+      "target:",
+      "  area_id:",
+      "    - lounge",
+      "    - attic",
+      "name: lounge",
+    ].join("\n");
+    expect(hints(text)).toEqual([`Living room@${end(text, "lounge")}`]);
+  });
+
+  it("hints nothing for what Home Assistant does not have", () => {
+    expect(hints("entity_id: light.gone\narea_id: attic")).toEqual([]);
+    expect(hints("entity_id: switch.no_name")).toEqual([]);
+  });
+
+  it("hints an entity without a state by its name in the registry", () => {
+    const text = "entity_id: switch.no_state";
+    expect(hints(text)).toEqual([`Coffee maker@${text.length}`]);
+  });
+
+  it("hints nothing where the name is only the ID with spaces", () => {
+    const hass = hassWith([state("light.living_room", "Living Room")]);
+    expect(hints("entity_id: light.living_room", true, hass)).toEqual([]);
+    expect(hints("area_id: kitchen")).toEqual([]);
+  });
+
+  it("hints nothing in a key, a comment, a block of text or the action", () => {
+    const text = [
+      "light.kitchen_main: on",
+      "# entity_id: light.kitchen_main",
+      "description: |",
+      "  light.kitchen_main",
+      "action: script.morning",
+    ].join("\n");
+    expect(hints(text)).toEqual([]);
+  });
+});
+
+describe("findHints in a template", () => {
+  it("hints a string that is an entity, and `states.<domain>.<id>`", () => {
+    const text =
+      "{{ states('light.kitchen_main') }} {{ states.light.hallway }}";
+    expect(hints(text, false)).toEqual([
+      `Kitchen light@${end(text, "light.kitchen_main")}`,
+      `Hall light@${end(text, "light.hallway")}`,
+    ]);
+  });
+
+  it("hints a template in YAML", () => {
+    const text = "value_template: \"{{ is_state('light.hallway', 'on') }}\"";
+    expect(hints(text)).toEqual([`Hall light@${end(text, "light.hallway")}`]);
+  });
+
+  it("hints nothing outside a template, nor an area in one", () => {
+    expect(
+      hints("light.kitchen_main {{ area_name('lounge') }}", false),
+    ).toEqual([]);
+  });
+
+  it("hints nothing for `states` a template makes itself", () => {
+    const text = "{% set states = x %}{{ states.light.hallway }}";
+    expect(hints(text, false)).toEqual([]);
+  });
+});
+
+describe("findHints on a huge text", () => {
+  it(`stops at ${MAX_HINTS} hints, the first ones`, () => {
+    const text = Array.from(
+      { length: MAX_HINTS + 100 },
+      () => "- entity: light.kitchen_main",
+    ).join("\n");
+    const found = findHints(text, true, HASS);
+    expect(found).toHaveLength(MAX_HINTS);
+    expect(found[0].at).toBe(end(text, "light.kitchen_main"));
+  });
+});
+
+describe("installInlayHints", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    drawn.length = 0;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const install = (text: string, hass: { current: any }, on = true) => {
+    let listener: ((update: unknown) => void) | undefined;
+    const switchedOn = { on };
+    const view = {
+      dom: { isConnected: true },
+      state: { doc: { toString: () => text } },
+      dispatch: ({ effects }: any) => {
+        listener = effects;
+      },
+    };
+    const editor = { mode: "yaml" } as any;
+    const refresh = installInlayHints(
+      editor,
+      view,
+      {},
+      {
+        on: () => switchedOn.on,
+        hass: () => hass.current as HomeAssistant,
+      },
+    )!;
+    const type = (next: string) => {
+      text = next;
+      listener?.({ docChanged: true });
+    };
+    return { refresh, type, switchedOn };
+  };
+
+  it("draws at once, and again a moment after the text changes", () => {
+    const { type } = install("entity_id: light.hallway", { current: HASS });
+    expect(drawn).toEqual([[{ at: 24, text: "Hall light" }]]);
+
+    type("entity_id: light.kitchen_main");
+    expect(drawn).toHaveLength(1);
+    vi.advanceTimersByTime(300);
+    expect(drawn[1]).toEqual([{ at: 29, text: "Kitchen light" }]);
+  });
+
+  it("draws nothing anew when a state changed but no name did", () => {
+    const hass = { current: HASS };
+    const { refresh } = install("entity_id: light.hallway", hass);
+
+    refresh();
+    vi.advanceTimersByTime(1000);
+    hass.current = { ...HASS, states: { ...HASS.states } };
+    refresh();
+    vi.advanceTimersByTime(1000);
+    expect(drawn).toHaveLength(1);
+  });
+
+  it("draws anew when a name changed", () => {
+    const hass = { current: HASS };
+    const { refresh } = install("entity_id: light.hallway", hass);
+
+    hass.current = hassWith([state("light.hallway", "Front hall")]);
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[1]).toEqual([{ at: 24, text: "Front hall" }]);
+  });
+
+  it("takes the hints off when switched off, and back on", () => {
+    const { refresh, switchedOn } = install("entity_id: light.hallway", {
+      current: HASS,
+    });
+
+    switchedOn.on = false;
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[1]).toEqual([]);
+
+    switchedOn.on = true;
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[2]).toEqual([{ at: 24, text: "Hall light" }]);
+  });
+});

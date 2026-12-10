@@ -670,6 +670,30 @@ let codemirror: Promise<LoadedCodeMirror> | undefined;
 const loadOnce = () => (codemirror ??= loadCodeMirror());
 const pkg = async (name: string) => (await loadOnce()).packages[name];
 
+// Spook's own module for decorations, run against the CodeMirror the
+// frontend pins. It imports nothing, so Node.js runs it as it is.
+const spookDecorations = () =>
+  import(
+    new URL("../dashboard/src/code-editor/decorations.ts", import.meta.url).href
+  );
+
+/**
+ * An editor view without a browser: the class and the state of one, and a
+ * dispatch that applies to that state. Enough for what Spook reads off a
+ * view to find its classes and keep its decorations.
+ */
+function fakeView(EditorView: any, EditorState: any, doc = "") {
+  const view = Object.create(EditorView.prototype);
+  Object.defineProperty(view, "state", {
+    value: EditorState.create({ doc }),
+    writable: true,
+  });
+  view.dispatch = (...specs: any[]) => {
+    view.state = view.state.update(...specs).state;
+  };
+  return view;
+}
+
 const CHECKS: Check[] = [
   // Home Assistant's code editor: src/components/ha-code-editor.ts.
   {
@@ -875,6 +899,20 @@ const CHECKS: Check[] = [
         "@codemirror/view",
       );
       expect(names.includes("hoverTooltip"), "hoverTooltip is not exported");
+    },
+  },
+  {
+    what: "`highlightActiveLine` is exported, from `@codemirror/view`",
+    why: "Spook takes `ViewPlugin`, for decorations of only the lines on screen, from the plugin it hands out: see `decorations.ts`.",
+    async check() {
+      const names = reExports(
+        await frontendFile(RESOURCES),
+        "@codemirror/view",
+      );
+      expect(
+        names.includes("highlightActiveLine"),
+        "highlightActiveLine is not exported",
+      );
     },
   },
   {
@@ -1281,6 +1319,96 @@ const CHECKS: Check[] = [
           `"${diagnostic.message}" reads back as ${range.from} to ${range.to}`,
         );
       }
+    },
+  },
+  {
+    what: "Spook finds `Decoration`, `WidgetType`, `StateField` and `ViewPlugin` of the editor's CodeMirror",
+    why: "Home Assistant exports none of them. Spook finds them through `setDiagnostics` on a blank state, where a diagnostic without length is a `Decoration.widget` of a `WidgetType` in the lint field, and through the plugin `highlightActiveLine` hands out. Without them, Spook draws nothing on the lines: see `decorations.ts`.",
+    async check() {
+      const { EditorState, StateEffect, StateField } =
+        await pkg("@codemirror/state");
+      const {
+        Decoration,
+        EditorView,
+        ViewPlugin,
+        WidgetType,
+        highlightActiveLine,
+      } = await pkg("@codemirror/view");
+      const { setDiagnostics } = await pkg("@codemirror/lint");
+      const { findDecorationKit } = await spookDecorations();
+
+      const kit = findDecorationKit(fakeView(EditorView, EditorState), {
+        setDiagnostics,
+        highlightActiveLine,
+      });
+      expect(kit, "Spook finds no kit");
+      const wrong = Object.entries({
+        Decoration,
+        WidgetType,
+        StateField,
+        StateEffect,
+        EditorView,
+        ViewPlugin,
+      })
+        .filter(([name, found]) => kit[name] !== found)
+        .map(([name]) => `${name} is another class`);
+      expect(!wrong.length, wrong.join("\n   "));
+    },
+  },
+  {
+    what: "A layer of Spook's decorations is drawn by the editor, moves with an edit, and is replaced",
+    why: "Spook's marks on the lines live in a state field of its own, provided to `EditorView.decorations`: CodeMirror moves them along with every edit, and Spook replaces them with an effect when what it knows changes.",
+    async check() {
+      const { EditorState } = await pkg("@codemirror/state");
+      const { EditorView, highlightActiveLine } = await pkg("@codemirror/view");
+      const { setDiagnostics } = await pkg("@codemirror/lint");
+      const { inlay, installDecorationLayer } = await spookDecorations();
+
+      const view = fakeView(EditorView, EditorState, "light.kitchen");
+      const layer = installDecorationLayer(
+        view,
+        { setDiagnostics, highlightActiveLine },
+        { ".spook-x": { color: "red" } },
+      );
+      expect(layer, "no layer");
+
+      const { Decoration } = layer.kit;
+      const drawn = () => {
+        const found: string[] = [];
+        for (const source of view.state.facet(EditorView.decorations)) {
+          const set = typeof source === "function" ? source(view) : source;
+          set.between(
+            0,
+            view.state.doc.length,
+            (from: number, to: number, value: any) => {
+              found.push(`${value.spec.class ?? "widget"} ${from}-${to}`);
+            },
+          );
+        }
+        return found.sort().join(", ");
+      };
+
+      layer.set([
+        Decoration.widget({
+          widget: inlay(layer.kit, "Kitchen", "spook-inlay"),
+          side: 1,
+        }).range(13),
+        Decoration.mark({ class: "spook-mark" }).range(0, 13),
+        Decoration.line({ class: "spook-line" }).range(0),
+      ]);
+      expect(
+        drawn() === "spook-line 0-0, spook-mark 0-13, widget 13-13",
+        `drawn: ${drawn()}`,
+      );
+
+      view.dispatch({ changes: { from: 0, insert: "- " } });
+      expect(
+        drawn() === "spook-line 0-0, spook-mark 2-15, widget 15-15",
+        `after an edit: ${drawn()}`,
+      );
+
+      layer.clear();
+      expect(drawn() === "", `after clear: ${drawn()}`);
     },
   },
   {

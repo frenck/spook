@@ -162,57 +162,82 @@ function flowEnd(
  * scalars (`|` and `>`) are skipped whole.
  */
 export function yamlQuoteAt(text: string, position: number): Quote | undefined {
-  // The column the lines of a block scalar are deeper than: its key, or
-  // the `-` of the list item it is.
+  return yamlQuoteReader(text)(position);
+}
+
+/**
+ * `yamlQuoteAt` for one text, asked about places further and further in.
+ * The lines read for one place are not read again for the next: a text
+ * with many templates is read from the top once. A place before the last
+ * one is read from the top again.
+ */
+export function yamlQuoteReader(
+  text: string,
+): (position: number) => Quote | undefined {
+  // Where the next line to read starts, and the column the lines of a block
+  // scalar are deeper than: its key, or the `-` of the list item it is.
+  let lineStart = 0;
   let blockIndent = -1;
+  let last = 0;
 
-  for (let lineStart = 0; lineStart < position;) {
-    const newline = text.indexOf("\n", lineStart);
-    const lineEnd = newline < 0 ? text.length : newline;
-    const line = text.slice(lineStart, lineEnd);
-    const indent = line.length - line.trimStart().length;
-
-    if (blockIndent >= 0 && (!line.trim() || indent > blockIndent)) {
-      lineStart = lineEnd + 1;
-      continue;
+  return (position) => {
+    if (position < last) {
+      lineStart = 0;
+      blockIndent = -1;
     }
-    blockIndent = -1;
+    last = position;
+    return readOn(position);
+  };
 
-    const [beforeValue] = YAML_BEFORE_VALUE.exec(line)!;
-    const valueStart = lineStart + beforeValue.length;
-    if (valueStart >= position) {
-      return undefined;
-    }
+  function readOn(position: number): Quote | undefined {
+    for (; lineStart < position;) {
+      const newline = text.indexOf("\n", lineStart);
+      const lineEnd = newline < 0 ? text.length : newline;
+      const line = text.slice(lineStart, lineEnd);
+      const indent = line.length - line.trimStart().length;
 
-    const first = text[valueStart];
-    let end = lineEnd;
-    if (first === "|" || first === ">") {
-      const [markers] = /^ *(?:-\s+)*/.exec(line)!;
-      blockIndent =
-        beforeValue.length > markers.length
-          ? markers.length
-          : markers.trimEnd().length - 1;
-    } else if (first === "'" || first === '"') {
-      end = quotedEnd(text, valueStart, position);
-      if (end < 0) {
-        return first;
+      if (blockIndent >= 0 && (!line.trim() || indent > blockIndent)) {
+        lineStart = lineEnd + 1;
+        continue;
       }
-    } else if (first === "[" || first === "{") {
-      const inside: { quote?: Quote } = {};
-      end = flowEnd(text, valueStart, position, inside);
-      if (end < 0) {
-        return inside.quote;
+      blockIndent = -1;
+
+      const [beforeValue] = YAML_BEFORE_VALUE.exec(line)!;
+      const valueStart = lineStart + beforeValue.length;
+      if (valueStart >= position) {
+        return undefined;
       }
+
+      const first = text[valueStart];
+      let end = lineEnd;
+      if (first === "|" || first === ">") {
+        const [markers] = /^ *(?:-\s+)*/.exec(line)!;
+        blockIndent =
+          beforeValue.length > markers.length
+            ? markers.length
+            : markers.trimEnd().length - 1;
+      } else if (first === "'" || first === '"') {
+        end = quotedEnd(text, valueStart, position);
+        if (end < 0) {
+          return first;
+        }
+      } else if (first === "[" || first === "{") {
+        const inside: { quote?: Quote } = {};
+        end = flowEnd(text, valueStart, position, inside);
+        if (end < 0) {
+          return inside.quote;
+        }
+      }
+
+      const nextNewline = text.indexOf("\n", end);
+      if (nextNewline < 0) {
+        return undefined;
+      }
+      lineStart = nextNewline + 1;
     }
 
-    const nextNewline = text.indexOf("\n", end);
-    if (nextNewline < 0) {
-      return undefined;
-    }
-    lineStart = nextNewline + 1;
+    return undefined;
   }
-
-  return undefined;
 }
 
 /**
