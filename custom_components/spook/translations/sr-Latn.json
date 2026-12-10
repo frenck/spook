@@ -8176,6 +8176,18 @@
                 },
                 "sidebar": {
                     "title": "Bočna traka"
+                },
+                "code_editor": {
+                    "title": "Uređivač koda",
+                    "intro": "Kako pomažem u uređivaču koda Home Assistant-a, samo za vas. Svi ostali koji se prijave zadržavaju svoja podešavanja."
+                }
+            },
+            "code_editor": {
+                "title": "Uređivač koda",
+                "refused": "Nisam mogao to da sačuvam. Prekidač prikazuje trenutno stanje.",
+                "help": {
+                    "name": "Spook u uređivaču koda",
+                    "description": "Tamo gde pišete šablon, na primer u alatu za šablone ili YAML-u kartice, ukazujem na ono što može da se napiše bolje, uz dugme koje to obavlja umesto vas. Šablon dobija dugme koje ga formatira u jedan uredan stil, a drugo dugme prikazuje spisak svih problema u uređivaču. Ono što kažem nosi mog duha. Kada je isključeno, uređivač koda je ponovo u potpunosti onaj iz Home Assistant-a. Podešavanje važi za vas, u svakom pregledaču u koji se prijavite."
                 }
             }
         },
@@ -8792,7 +8804,12 @@
                 "fit": "Prilagodi dom ekranu",
                 "label": "Slika vašeg doma. Prevucite je ili koristite tastere sa strelicama za pomeranje, plus i minus za zumiranje i nulu da je ponovo prilagodite ekranu.",
                 "zoom_in": "Uvećaj",
-                "zoom_out": "Umanji"
+                "zoom_out": "Umanji",
+                "back_to_readable": "Nazad na čitljivu veličinu",
+                "shown_readable": "Nazad na čitljivu veličinu.",
+                "back_to_start": "Nazad na početni prikaz slike",
+                "show_whole": "Prikaži celu sliku, čak i kada tekst postane sitan",
+                "shown_whole": "Prikazana je cela slika. Tekst je sitniji."
             },
             "empty_floor_named": "{floor}, za sada nema prostorija na ovom spratu.",
             "no_floors": {
@@ -10069,6 +10086,166 @@
         "icon_picker": {
             "loading": "Preuzimanje ikona…",
             "no_match": "Nijedna ikona na listi se ne poklapa. Skup i naziv takođe rade, na primer phu:hue-go."
+        },
+        "camera_wall": {
+            "editor": {
+                "promote_activity": {
+                    "description": "Kamera koja nešto detektuje prikazuje se uvećano i uživo na vrhu, sve dok detekcija traje.",
+                    "name": "Aktivnost na vrhu"
+                },
+                "hide_unavailable": {
+                    "description": "Kamera koja je nedostupna uklanja se sa zida dok ponovo ne postane dostupna.",
+                    "name": "Sakrij nedostupne kamere"
+                },
+                "group_by": {
+                    "description": "Naslov po spratu ili prostoriji, a kamere bez njih na kraju.",
+                    "name": "Grupiši po"
+                },
+                "group_by_options": {
+                    "area": "Prostorija",
+                    "floor": "Sprat",
+                    "none": "Ništa"
+                },
+                "detection_classes": {
+                    "description": "Binarni senzori na istom uređaju kao i kamera, prema onome što detektuju.",
+                    "name": "Senzori koji označavaju aktivnost"
+                },
+                "cameras": {
+                    "name": "Kamere",
+                    "description": "Prazno polje prikazuje sve kamere. Izaberite kamere da biste prikazali samo njih, ovim redosledom."
+                },
+                "max_columns": {
+                    "name": "Kolone",
+                    "description": "Najveći broj kolona kamera. Telefon prikazuje jednu."
+                },
+                "show_events": {
+                    "name": "Događaji",
+                    "description": "Šta su senzori detektovali u poslednja 24 sata."
+                },
+                "camera_view_options": {
+                    "live": "Video uživo",
+                    "auto": "Nepomična slika, osvežava se svakih 10 sekundi"
+                },
+                "camera_view": {
+                    "description": "Video uživo na dvadeset kamera je previše za tablet. Dodir na kameru je uvek pokreće uživo.",
+                    "name": "Slika"
+                }
+            },
+            "activity": "Trenutna aktivnost",
+            "title": "Zid kamera",
+            "events": "Događaji",
+            "no_cameras": "Još nema kamera. Čim Home Assistant dobije kameru, pojaviće se ovde.",
+            "no_place": "Ostale kamere"
+        },
+        "badges_card": {
+            "editor": {
+                "add_entity": {
+                    "name": "Dodaj bedž entiteta"
+                },
+                "add_other": {
+                    "name": "Dodaj još jedan bedž"
+                },
+                "alignment": {
+                    "name": "Poravnanje",
+                    "center": "Centar",
+                    "end": "Kraj",
+                    "start": "Početak",
+                    "description": "Gde se red bedževa nalazi na kartici."
+                },
+                "back": "Nazad",
+                "badges": {
+                    "name": "Bedževi",
+                    "empty": "Još nema bedževa. Dodajte jedan ispod."
+                },
+                "edit": "Uredi bedž",
+                "entity": "Entitet",
+                "entity_not_found": "Entitet nije pronađen",
+                "move_down": "Pomeri bedž nadole",
+                "move_up": "Pomeri bedž nagore",
+                "no_entity": "Nije izabran nijedan entitet",
+                "remove": "Ukloni bedž",
+                "code_editor": "Prikaži uređivač koda",
+                "visibility": {
+                    "description": "Prikaži bedž samo kada važe svi ovi uslovi. Bez ijednog uslova, uvek se prikazuje.",
+                    "unavailable": "Ova verzija Home Assistant-a ne može ovde da uređuje uslove. Koristite uređivač koda.",
+                    "name": "Vidljivost"
+                },
+                "visual_editor": "Prikaži vizuelni uređivač",
+                "refused": "Vizuelni uređivač ovog bedža ne prihvata njegovu konfiguraciju. Uredite je u YAML-u.",
+                "no_options": "Ovaj bedž nema opcija.",
+                "no_visual_editor": "Ovaj bedž nema vizuelni uređivač. Uredite ga u YAML-u.",
+                "not_a_badge": "Ovo nije bedž. Upišite opcije bedža ili samostalan ID entiteta."
+            },
+            "empty": "Trenutno se ne prikazuje nijedan bedž. Izvan uređivača, kartica se ne vidi dok se ne pojavi neki bedž.",
+            "load_failed": "Spook nije mogao da učita ono što pravi bedževe. Ponovo učitajte stranicu da biste pokušali ponovo.",
+            "no_helpers": "Ova verzija Home Assistant-a ne može da pravi bedževe za karticu. Ažurirajte Home Assistant da biste koristili karticu sa bedževima."
+        },
+        "template_badge": {
+            "editor": {
+                "icon": {
+                    "description": "Ikona, na primer mdi:thermometer, ili šablon koji je prikazuje.",
+                    "name": "Ikona"
+                },
+                "area": {
+                    "name": "Prostorija",
+                    "description": "Čita se u šablonima kao area, na primer u area_name(area)."
+                },
+                "color": {
+                    "name": "Boja",
+                    "description": "Ikone: boja teme, poput crvene ili ćilibarne, ili bilo koja boja koju CSS prihvata, na primer #ff9800."
+                },
+                "label": {
+                    "name": "Oznaka",
+                    "description": "Sitno, iznad teksta. Samo uz tekst."
+                },
+                "picture": {
+                    "name": "Slika",
+                    "description": "Adresa slike koja se prikazuje umesto ikone."
+                },
+                "content": {
+                    "name": "Tekst",
+                    "description": "Tekst u bedžu. Bez njega, bedž čini samo njegova ikona. Čitajte entitet iznad kao entity, na primer u states(entity)."
+                },
+                "visible": {
+                    "description": "Bedž se skriva dok se ovo prikazuje prazno, ili kao false, off, no ili 0. Ako ostane prazno, uvek se prikazuje.",
+                    "name": "Vidljivo"
+                }
+            },
+            "error": "Greška šablona",
+            "not_a_mapping": "Šabloni nisu mogli da se obrade zajedno. Da li neko polje zatvara blok koji nije otvorilo, kao kod endset?"
+        },
+        "code_editor": {
+            "check": {
+                "state_compared_with_number": "Stanje je uvek tekst, nikada broj, tako da {comparison} nikada ne važi onako kako piše. Uporedite ga sa tekstom ili ga prvo pretvorite u broj.",
+                "state_used_as_number": "Stanje je tekst, tako da {comparison} svaki put ne uspeva. Prvo ga pretvorite u broj, na primer pomoću float(0).",
+                "unknown_entity": "{entity_id} ne postoji.",
+                "unknown_entity_deleted": "{entity_id} više ne postoji. Pružala ga je integracija {was_provided_by}, a obrisan je {deleted_on}.",
+                "unknown_entity_renamed": "{entity_id} ne postoji. Da li ste mislili na {did_you_mean}?",
+                "unknown_state": "{entity_id} nikada nema stanje {state}.",
+                "unknown_state_suggestion": "{entity_id} nikada nema stanje {state}. Da li ste mislili na {suggestion}?",
+                "unknown_attribute": "{entity_id} nikada nema atribut {attribute}.",
+                "unknown_attribute_suggestion": "{entity_id} nikada nema atribut {attribute}. Da li ste mislili na {suggestion}?",
+                "unknown_action": "Home Assistant nema akciju {action}.",
+                "unknown_function": "Home Assistant nema funkciju {name}. Ovo ne uspeva svaki put kada dođe do ovde.",
+                "never_rendered": "Home Assistant ovde nikada ne obrađuje šablon; on sam ovaj tekst poredi sa stanjem, a nijedno stanje nikada nije ovaj tekst. Umesto toga koristite šablonski pokretač ili uslov.",
+                "unknown_area": "Nijedna prostorija nema {value} kao svoj ID, naziv ili pseudonim.",
+                "unknown_device": "Nijedan uređaj nema ID {value}.",
+                "unknown_floor": "Nijedan sprat nema {value} kao svoj ID, naziv ili pseudonim.",
+                "unknown_label": "Nijedna oznaka nema {value} kao svoj ID ili naziv.",
+                "never_true": "Ovo nikada ne može da prođe: nikada se ne prikazuje kao true.",
+                "never_fires": "Ovo se nikada ne aktivira: nikada se ne menja iz false u true.",
+                "not_entity_id": "{value} nije ID entiteta, tako da ovo ne pronalazi ništa."
+            },
+            "format": {
+                "label": "👻 Formatiraj šablon"
+            },
+            "states_hint": {
+                "replace": "Zameni",
+                "message": "Koristite {replacement} ovde: nastavlja da radi dok {entity_id} nedostaje."
+            },
+            "problems": {
+                "label": "👻 Prikaži pronađene probleme ({count})"
+            }
         }
     }
 }
