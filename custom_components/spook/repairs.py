@@ -40,7 +40,7 @@ from homeassistant.const import (
     EVENT_LOVELACE_UPDATED,
     EVENT_STATE_CHANGED,
 )
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.core import CoreState, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     area_registry as ar,
@@ -807,6 +807,7 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         """Return whether a round that came due should not look after all."""
         return (
             self.hass.is_stopping
+            or self.hass.state is CoreState.stopped
             or self._waiting_for_first_inspection
             or self._deactivated
         )
@@ -929,7 +930,10 @@ class AbstractSpookRepair(AbstractSpookRepairBase):  # pylint: disable=too-many-
         """
         # A repair on its way out has nothing to look once more for.
         looks_once_more = not (
-            self._looked_once_more or self._deactivated or self.hass.is_stopping
+            self._looked_once_more
+            or self._deactivated
+            or self.hass.is_stopping
+            or self.hass.state is CoreState.stopped
         )
         what_comes_next = (
             f"looks once more in {LOOK_ONCE_MORE_AFTER.total_seconds():.0f} seconds"
