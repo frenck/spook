@@ -76,10 +76,10 @@ def placed_house(hass: HomeAssistant) -> House:
     return house
 
 
-async def test_the_whole_home_only_draws_the_backbone(
+async def test_the_whole_home_draws_every_hop(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
 ) -> None:
-    """Test the whole home: only the hops of the devices that pass others on."""
+    """Test the whole home: every hop, the backbone said apart."""
     house = placed_house(hass)
 
     result = await call(CONNECTIONS, hass_admin_user)
@@ -89,9 +89,13 @@ async def test_the_whole_home_only_draws_the_backbone(
     assert zigbee["protocol"] == "zigbee"
     assert zigbee["routes"] is True
     # The sensor's own hop is no backbone: nothing passes over it.
-    assert {line["from"]["id"] for line in result.data["lines"]} == {
-        house.kitchen,
-        house.hallway,
+    assert {
+        line["from"]["id"]: (line["backbone"], line["known_from"], line["status"])
+        for line in result.data["lines"]
+    } == {
+        house.kitchen: (True, "route_table", None),
+        house.hallway: (True, "route_table", None),
+        house.sensor: (False, "child", None),
     }
     busiest = result.data["busiest"]
     assert busiest["from"]["id"] == house.kitchen
@@ -175,7 +179,7 @@ async def test_limit_counts_the_rest(
     assert len(result.data["devices"]) == 1
     assert result.data["devices_total"] == 4  # noqa: PLR2004
     assert len(result.data["lines"]) == 1
-    assert result.data["lines_total"] == 2  # noqa: PLR2004
+    assert result.data["lines_total"] == 3  # noqa: PLR2004
 
 
 @pytest.mark.parametrize(
