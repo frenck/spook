@@ -407,6 +407,26 @@ describe("one floor", () => {
     expect(wrapper.find("[data-xray-floor-link]").exists()).toBe(false);
   });
 
+  it("writes the words of a strip over the lines that cross it, on its own band", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const lines = wrapper.find("[data-xray-floor-lines]").element;
+    const words = wrapper.find("[data-xray-floor-strip=above]").element;
+    const band = wrapper.find("[data-xray-floor-strip-band=above]").element;
+    // The band under the lines, the words over them.
+    expect(
+      band.compareDocumentPosition(lines) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      lines.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(band.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("draws the devices of the floor, Home Assistant, and what comes in from above", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

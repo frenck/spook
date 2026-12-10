@@ -7,10 +7,20 @@
  * On top of it, where it does not move along: where you are, the lenses
  * with a page for one room, zoom, and the legend.
  */
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  nextTick,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from "vue";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import {
+  endsAbove,
   FIT_MARGIN,
   fitView,
   fitWidth,
@@ -88,8 +98,50 @@ const BAR_TOP = 16;
 // How wide the box is: what is past its right edge gets a word.
 const boxWidth = ref(0);
 
+// The frame: the legend, More to the right and the zoom. From lg it floats
+// over the bottom of the picture, but only over a room that ends above it
+// at rest. Over a room that runs on under it, it would cover the room's
+// end, so it takes a row of its own under the picture, as under lg.
+const root = useTemplateRef<HTMLElement>("root");
+const frame = useTemplateRef<ComponentPublicInstance>("frame");
+// How tall the picture is with the frame floating: the whole of it.
+const rootHeight = ref(0);
+// How tall the frame is while it floats at rest, kept while it has its own
+// row. Panned, More to the right can come up in it: that is not the room's.
+const floatingHeight = ref(0);
+// The frame's own distance from the bottom, `lg:bottom-4`.
+const FRAME_BOTTOM = 16;
+
 let barObserver: ResizeObserver | undefined;
 let boxObserver: ResizeObserver | undefined;
+let rootObserver: ResizeObserver | undefined;
+let frameObserver: ResizeObserver | undefined;
+// The width changed while the picture was panned: measure the frame again
+// once it is back at rest.
+let measureAtRest = false;
+
+/** How tall the frame is while it floats at rest; never while panned. */
+const readFloating = () => {
+  const frameElement = frame.value?.$el as HTMLElement | undefined;
+  if (
+    frameElement &&
+    !moved.value &&
+    getComputedStyle(frameElement).position === "absolute"
+  ) {
+    floatingHeight.value = frameElement.offsetHeight;
+  }
+};
+
+/**
+ * Lets the frame float once more and measures it right after it is drawn
+ * so. Not left to the frame's observer: a frame that floated already and
+ * keeps its size gets no word from it.
+ */
+const measureFloating = async () => {
+  floatingHeight.value = 0;
+  await nextTick();
+  readFloating();
+};
 onMounted(() => {
   if (typeof ResizeObserver === "undefined") {
     return;
@@ -102,14 +154,40 @@ onMounted(() => {
   }
   if (box.value) {
     boxObserver = new ResizeObserver(() => {
-      boxWidth.value = box.value?.clientWidth ?? 0;
+      const width = box.value?.clientWidth ?? 0;
+
+      // At another width the legend wraps differently: how tall the frame
+      // floated before says nothing now, and a frame with a row of its own
+      // is never measured floating. At rest, it floats once more to be
+      // measured again. Panned, the frame stays put until it is back.
+      if (width !== boxWidth.value) {
+        if (moved.value) {
+          measureAtRest = true;
+        } else {
+          void measureFloating();
+        }
+      }
+      boxWidth.value = width;
     });
     boxObserver.observe(box.value);
+  }
+  if (root.value) {
+    rootObserver = new ResizeObserver(() => {
+      rootHeight.value = root.value?.clientHeight ?? 0;
+    });
+    rootObserver.observe(root.value);
+  }
+  const frameElement = frame.value?.$el as HTMLElement | undefined;
+  if (frameElement) {
+    frameObserver = new ResizeObserver(readFloating);
+    frameObserver.observe(frameElement);
   }
 });
 onBeforeUnmount(() => {
   barObserver?.disconnect();
   boxObserver?.disconnect();
+  rootObserver?.disconnect();
+  frameObserver?.disconnect();
 });
 
 const underTheBar = computed(() => BAR_TOP + barHeight.value);
@@ -145,9 +223,59 @@ const {
   panBy,
   canZoomIn,
   canZoomOut,
+  moved,
   handlers,
   onClickCapture,
 } = usePanZoom(box, size, { top: underTheBar, fit: restingView });
+
+watch(moved, (now) => {
+  if (!now && measureAtRest) {
+    measureAtRest = false;
+    void measureFloating();
+  }
+});
+
+// Another room, or the room changed live: what the frame holds at rest
+// can change with it, like More that goes with the last door past the
+// edge. A frame with a row of its own is never measured floating, so it
+// floats once more to be measured. Never on the frame's own docking: that
+// leaves the layout as it is.
+watch(
+  () => props.layout,
+  () => {
+    if (moved.value) {
+      measureAtRest = true;
+    } else {
+      void measureFloating();
+    }
+  },
+);
+
+/**
+ * Whether the frame floats: judged on the room at rest, in the picture as
+ * tall as it is with the frame floating. Never on where a person panned or
+ * zoomed it, so the frame stays put while they do. Judged again when the
+ * picture changes size, or the room does: a device opened or closed, or
+ * another room. Until measured, it floats, the way it always did.
+ */
+const frameFloats = computed(() => {
+  if (rootHeight.value === 0 || floatingHeight.value === 0) {
+    return true;
+  }
+  const tall = { width: boxWidth.value, height: rootHeight.value };
+  // The card is what the frame may not cover: below it the picture only
+  // keeps room.
+  const card = {
+    width: size.value.width,
+    height: roomBox.value.y + roomBox.value.height,
+  };
+  return endsAbove(
+    restingView(size.value, tall),
+    card,
+    tall,
+    floatingHeight.value + FRAME_BOTTOM,
+  );
+});
 
 /** What the zoom under the picture works on. */
 const zoomable = computed(() => ({
@@ -261,9 +389,11 @@ const place = (box: {
     picture at 12 pixels, and the frame would lie on its cards. Outside the
     canvas, the frame passes the keyboard on itself: after Zoom in, the
     arrows still move the room, and a drag let go over it ends. Floating, it keeps one row: the legend
-    wraps its own items, so the controls never climb over the cards.
+    wraps its own items, so the controls never climb over the cards. A room
+    that runs on under it at rest gets the frame in a row of its own on a
+    desktop too: see `frameFloats`.
   -->
-  <div class="relative flex flex-col">
+  <div ref="root" class="relative flex flex-col">
     <div
       ref="box"
       class="xray-canvas relative min-h-90 flex-1 overflow-hidden select-none"
@@ -462,12 +592,23 @@ const place = (box: {
     </div>
 
     <XrayPictureFrame
-      class="xray-room-frame pointer-events-none flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:absolute lg:right-4 lg:bottom-4 lg:left-4 lg:flex-nowrap"
+      ref="frame"
+      class="xray-room-frame pointer-events-none flex flex-wrap items-end justify-between gap-2"
+      :class="
+        frameFloats
+          ? 'max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:absolute lg:right-4 lg:bottom-4 lg:left-4 lg:flex-nowrap'
+          : 'bg-(--xray-canvas) px-3 pt-2 pb-3'
+      "
       data-xray-room-frame
+      :data-floats="frameFloats || undefined"
       :picture="zoomable"
       :handlers="handlers"
-      controls="pointer-events-auto ms-auto flex items-center gap-2 lg:shrink-0 lg:flex-col lg:items-end"
-      zoom="lg:flex-col"
+      :controls="
+        frameFloats
+          ? 'pointer-events-auto ms-auto flex items-center gap-2 lg:shrink-0 lg:flex-col lg:items-end'
+          : 'pointer-events-auto ms-auto flex items-center gap-2'
+      "
+      :zoom="frameFloats ? 'lg:flex-col' : undefined"
     >
       <!-- A lens with marks of its own brings its own legend. -->
       <slot name="legend">

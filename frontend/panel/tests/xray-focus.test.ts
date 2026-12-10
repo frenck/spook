@@ -57,6 +57,7 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 enableAutoUnmount(afterEach);
 
@@ -1988,6 +1989,134 @@ describe("the way home on the page", () => {
     expect(wrapper.find("[data-xray-focus-route-age]").text()).toContain(
       "route.age.exact",
     );
+  });
+
+  it("says how many stops are past the edge of a way that scrolls, and shows the next", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const hops = wrapper.find("[data-xray-route-hops]");
+    const rect = (left: number, right: number) =>
+      ({ left, right, top: 0, bottom: 80, width: right - left }) as DOMRect;
+    vi.spyOn(hops.element, "getBoundingClientRect").mockReturnValue(
+      rect(0, 300),
+    );
+    // A row from right to left: the device on the right, home on the left.
+    // Home is out of view, the coordinator half.
+    const places = [
+      rect(160, 290),
+      rect(20, 140),
+      rect(-90, 10),
+      rect(-200, -100),
+    ];
+    // A step is its stop and the link that leaves it, to the left: the
+    // coordinator's link runs past the edge, the coordinator itself not.
+    hops.findAll(":scope > li").forEach((step, index) => {
+      const stop = places[index]!;
+      vi.spyOn(step.element, "getBoundingClientRect").mockReturnValue(
+        rect(stop.left - 25, stop.right),
+      );
+      vi.spyOn(
+        step.find("[data-xray-route-stop]").element,
+        "getBoundingClientRect",
+      ).mockReturnValue(stop);
+    });
+    Object.defineProperty(hops.element, "scrollWidth", { value: 500 });
+    Object.defineProperty(hops.element, "clientWidth", { value: 300 });
+    const scrollBy = vi.fn();
+    hops.element.scrollBy = scrollBy;
+    await hops.trigger("scroll");
+
+    // A row that scrolls is reached by the keyboard, and says what it is.
+    expect(hops.attributes("tabindex")).toBe("0");
+    expect(hops.attributes("aria-label")).toContain("route.stops");
+
+    const left = wrapper.find("[data-xray-route-more-left]");
+    expect(left.element.tagName).toBe("BUTTON");
+    expect(left.text()).toContain('xray.room.more_left {"count":2}');
+    expect(wrapper.find("[data-xray-route-more-right]").exists()).toBe(false);
+
+    // The next stop shows whole: the coordinator's start at the edge.
+    await left.trigger("click");
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ left: -90 - 6 }),
+    );
+  });
+
+  it("gives a way that fits no pill and no stop for the keyboard", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const hops = wrapper.find("[data-xray-route-hops]");
+    expect(hops.attributes("tabindex")).toBeUndefined();
+    expect(wrapper.find("[data-xray-route-more-left]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-route-more-right]").exists()).toBe(false);
+  });
+
+  it("measures the way again when its stops grow and the row does not, like when the words of a new language arrive", async () => {
+    // A browser's observer, told which element grew: here only the stops.
+    const watched: { measure: () => void; targets: Element[] }[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private readonly entry: { measure: () => void; targets: Element[] };
+        constructor(measure: () => void) {
+          this.entry = { measure, targets: [] };
+          watched.push(this.entry);
+        }
+        observe(target: Element) {
+          this.entry.targets.push(target);
+        }
+        disconnect() {
+          this.entry.targets = [];
+        }
+      },
+    );
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper, hassRef } = await mountPanel(hass, "/xray/device/climate");
+    const hops = wrapper.find("[data-xray-route-hops]");
+    expect(wrapper.find("[data-xray-route-more-left]").exists()).toBe(false);
+
+    // The language changes first; its words come in after, and make the
+    // stops wider than the row, which keeps its size.
+    hassRef.value = { ...hassRef.value, language: "nl" };
+    await flushPromises();
+    const rect = (left: number, right: number) =>
+      ({ left, right, top: 0, bottom: 80, width: right - left }) as DOMRect;
+    vi.spyOn(hops.element, "getBoundingClientRect").mockReturnValue(
+      rect(0, 300),
+    );
+    const places = [
+      rect(160, 290),
+      rect(20, 140),
+      rect(-90, 10),
+      rect(-200, -100),
+    ];
+    const steps = hops.findAll(":scope > li");
+    steps.forEach((step, index) => {
+      const stop = places[index]!;
+      vi.spyOn(step.element, "getBoundingClientRect").mockReturnValue(
+        rect(stop.left - 25, stop.right),
+      );
+      vi.spyOn(
+        step.find("[data-xray-route-stop]").element,
+        "getBoundingClientRect",
+      ).mockReturnValue(stop);
+    });
+    Object.defineProperty(hops.element, "scrollWidth", { value: 500 });
+    Object.defineProperty(hops.element, "clientWidth", { value: 300 });
+
+    // Only a stop's own observer says so.
+    const grown = steps[0]!.element;
+    const observers = watched.filter((each) => each.targets.includes(grown));
+    expect(observers).toHaveLength(1);
+    observers[0]!.measure();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-route-more-left]").text()).toContain(
+      'xray.room.more_left {"count":2}',
+    );
+    expect(hops.attributes("tabindex")).toBe("0");
   });
 
   it("links a device on the route to its own page, and an address to none", async () => {
