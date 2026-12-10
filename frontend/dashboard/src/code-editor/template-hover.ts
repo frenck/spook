@@ -188,7 +188,7 @@ function wholeExpression(tokens: Token[]): boolean {
  */
 function definedInText(text: string, name: string, yaml: boolean): boolean {
   const imported = new RegExp(
-    String.raw`\{%[-+]?\s*(?:set\s+${name}\s*[-+]?%\}|from\s[^%]*\bimport\s[^%]*\b${name}\b|import\s[^%]*\bas\s+${name}\b)`,
+    String.raw`\{%[-+]?\s*(?:set\s+${name}\s*(?:\|[^%]*)?[-+]?%\}|from\s[^%]*\bimport\s[^%]*\b${name}\b|import\s[^%]*\bas\s+${name}\b)`,
   );
   // A key in any form YAML has: in a block or a flow mapping, plain or
   // quoted, like `variables: {now: 5}` or `"now": 5`.
@@ -196,10 +196,18 @@ function definedInText(text: string, name: string, yaml: boolean): boolean {
     String.raw`(?:^|[\s{,])(?:(["'])${name}\1\s*:|${name}\s*:(?=[\s,}\]]|$))`,
     "m",
   );
+  // The response of an action is a variable too, named by a value.
+  const response = new RegExp(
+    String.raw`^\s*(?:-\s+)?response_variable\s*:\s*(["']?)${name}\1\s*(?:#.*)?$`,
+    "m",
+  );
   return (
     ownDefinition(name).test(text) ||
     imported.test(text) ||
-    (yaml && (ownYamlVariable(name).test(text) || yamlKey.test(text)))
+    (yaml &&
+      (ownYamlVariable(name).test(text) ||
+        yamlKey.test(text) ||
+        response.test(text)))
   );
 }
 
@@ -248,6 +256,17 @@ export function expressionAt(
     // a dictionary, like `{{ "}}" }}`. Then this is not the expression.
     const tokens = tokenize(characters);
     if (!wholeExpression(tokens)) {
+      return undefined;
+    }
+
+    // A string over more lines: YAML may fold its line break into a space,
+    // and what Jinja gets is then not what is written here.
+    if (
+      yaml &&
+      tokens.some(
+        (token) => token.kind === "string" && token.value.includes("\n"),
+      )
+    ) {
       return undefined;
     }
 

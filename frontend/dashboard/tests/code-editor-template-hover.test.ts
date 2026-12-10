@@ -130,6 +130,22 @@ describe("context", () => {
     expect(at("{% set now = 5 %}{{ now‸ }}", false)?.needs).toBe("now");
   });
 
+  it("needs the context for a filtered block set", () => {
+    expect(
+      at("{% set now | trim %}x{% endset %}{{ now‸ == 'x' }}", false)?.needs,
+    ).toBe("now");
+  });
+
+  it("needs the context for a response variable of the same name", () => {
+    const yaml =
+      "- action: calendar.get_events\n  response_variable: states\n- value: '{{ states‸(''sun.sun'') }}'";
+    expect(at(yaml)?.needs).toBe("states");
+  });
+
+  it("finds nothing for a string over more lines of YAML", () => {
+    expect(at("value: >-\n  {{ 'a\n  b‸' }}")).toBeUndefined();
+  });
+
   it("reads no definition in a comment or in raw", () => {
     expect(
       at("{# {% set now = 5 %} #}{{ now‸() }}", false)?.needs,
