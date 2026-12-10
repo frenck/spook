@@ -253,6 +253,18 @@ async def test_an_area_taken_back_stays_outside_by_its_floor(
     assert "still outside by its floor" in result.data["note"]
     assert settings.outside_areas == frozenset()
 
+    # Asked again: nothing to change, and never "that way already", which
+    # would claim it is not outside.
+    result = await call(_TOOL, hass_admin_user, area="Lawn", outside=False)
+
+    assert not result.error, result.data
+    assert result.data["action"] == "nothing_to_change"
+    assert (result.data["outside"], result.data["outside_from"]) == (True, "floor")
+    assert result.data["note"] == (
+        "The area is outside by its floor, not marked itself. To change that, "
+        "take the floor back."
+    )
+
 
 @pytest.mark.usefixtures("house")
 async def test_only_for_administrators(

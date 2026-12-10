@@ -7,7 +7,12 @@ import type { XrayArea } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { groupPlaces } from "../src/places";
-import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import {
+  homeAssistant,
+  markPlace,
+  mountPanel,
+  xrayOverview,
+} from "./home-assistant";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 
 afterEach(() => {
@@ -224,6 +229,36 @@ describe("the Outside part of the Settings page", () => {
     ).toBe("false");
   });
 
+  it("follows a change made elsewhere, on a tick of floors or areas", async () => {
+    const fake = homeAssistant();
+    fake.state.places = places();
+
+    const { wrapper } = await mountPanel(fake.hass, "/settings");
+    const porchSwitch = () =>
+      wrapper.find("[data-outside-area=porch]").find("[role=switch]");
+    expect(porchSwitch().attributes("aria-checked")).toBe("true");
+
+    // Taken back by an AI agent, or in another tab.
+    fake.state.places = markPlace(fake.state.places, "area", "porch", false);
+    const asked = () =>
+      fake.callWS.mock.calls.filter(
+        ([message]) =>
+          (message as { type: string }).type === "spook/places/list",
+      ).length;
+    const before = asked();
+
+    // A tick about something else asks nothing.
+    fake.tickXray({ changed: ["states"], areas: ["porch"] });
+    await flushPromises();
+    expect(asked()).toBe(before);
+    expect(porchSwitch().attributes("aria-checked")).toBe("true");
+
+    fake.tickXray({ changed: ["areas"], areas: ["porch"] });
+    await flushPromises();
+    expect(asked()).toBe(before + 1);
+    expect(porchSwitch().attributes("aria-checked")).toBe("false");
+  });
+
   it("says so when the home has no floors or areas", async () => {
     const { wrapper } = await mountPanel(homeAssistant().hass, "/settings");
 
@@ -342,6 +377,30 @@ describe("the Outside switch beside a room in X-ray", () => {
     await flushPromises();
     expect(fake.callWS).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: "spook/places/update" }),
+    );
+  });
+
+  it("stays on, by its floor, when the room's own mark is taken back", async () => {
+    const { fake, wrapper } = await openRoom("area");
+    // Marked itself, on a floor that is outside too.
+    fake.state.places = {
+      floors: [floor("ground", true)],
+      areas: [area("living", "ground", "area")],
+    };
+
+    await wrapper
+      .find("[data-xray-outside]")
+      .find("[role=switch]")
+      .trigger("click");
+    await flushPromises();
+
+    // Spook's answer, before any tick: still outside, now by its floor.
+    const outside = wrapper.find("[data-xray-outside]");
+    const toggle = outside.find("[role=switch]");
+    expect(toggle.attributes("aria-checked")).toBe("true");
+    expect(toggle.attributes("disabled")).toBeDefined();
+    expect(outside.find("[data-xray-outside-why]").text()).toBe(
+      "<component.spook.config_panel.xray.room.side.outside.by_floor>",
     );
   });
 

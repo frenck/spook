@@ -42,16 +42,21 @@ const route = useRoute();
 const toast = useToast();
 
 const isAdmin = computed(() => hass.value.user?.is_admin === true);
-const byFloor = computed(() => props.place?.outside_from === "floor");
-
-// What was saved, until the overview says it: Spook ticks a moment later.
-const saved = ref<boolean>();
+// What Spook answered, until the overview says it: Spook ticks a moment
+// later. Its answer, not the wish: taking back an area on a floor that is
+// outside leaves it outside, by its floor.
+const saved = ref<Pick<XrayOverviewArea, "outside" | "outside_from">>();
 const saving = ref(false);
 watch(
   () => [props.place?.outside, props.place?.outside_from],
   () => (saved.value = undefined),
 );
-const outside = computed(() => saved.value ?? props.place?.outside ?? false);
+const outside = computed(
+  () => saved.value?.outside ?? props.place?.outside ?? false,
+);
+const byFloor = computed(
+  () => (saved.value ?? props.place)?.outside_from === "floor",
+);
 
 const markOutside = async (wanted: boolean) => {
   const place = props.place;
@@ -61,8 +66,16 @@ const markOutside = async (wanted: boolean) => {
 
   saving.value = true;
   try {
-    await setSpookPlaceOutside(hass.value, "area", place.id, wanted);
-    saved.value = wanted;
+    const answer = await setSpookPlaceOutside(
+      hass.value,
+      "area",
+      place.id,
+      wanted,
+    );
+    const area = answer.areas.find((one) => one.id === place.id);
+    saved.value = area
+      ? { outside: area.outside, outside_from: area.outside_from }
+      : { outside: wanted, outside_from: wanted ? "area" : null };
   } catch (error) {
     toast.add({
       color: "error",

@@ -185,11 +185,15 @@ class SpookTool(AbstractSpookTool):
             else _area_answer(hass, place_id, name)
         )
         data["action"] = "nothing_to_change" if unchanged else "changed"
-        if unchanged:
-            data["note"] = f"The {kind} is that way already. Nothing was changed."
-        elif kind == "area" and not wanted and data["outside"]:
+        # Taken back, and still outside: by its floor. Said before "that
+        # way already", which would claim it is not outside.
+        if kind == "area" and not wanted and data["outside"]:
             data["note"] = (
-                "The area is no longer marked itself, and is still outside "
-                "by its floor. To change that, take the floor back."
-            )
+                "The area is outside by its floor, not marked itself"
+                if unchanged
+                else "The area is no longer marked itself, and is still "
+                "outside by its floor"
+            ) + ". To change that, take the floor back."
+        elif unchanged:
+            data["note"] = f"The {kind} is that way already. Nothing was changed."
         return ToolResult(data=data)
