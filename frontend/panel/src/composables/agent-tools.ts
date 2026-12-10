@@ -42,6 +42,12 @@ export const agentToolsProblemOf = (error: unknown): AgentToolsProblem => {
   return "failed";
 };
 
+// One change at a time: each answer is the whole truth, so the last one
+// asked is the last one taken. Shared by every time the page is open: a
+// change still waiting when somebody leaves and comes back is sent by the
+// page that is gone, and the list of the new one waits for it.
+let line: Promise<unknown> = Promise.resolve();
+
 export const useAgentTools = () => {
   const hass = useHass();
   const answer = shallowRef<AgentTools>();
@@ -69,8 +75,14 @@ export const useAgentTools = () => {
   const load = async () => {
     clearTimeout(retryTimer);
     retryTimer = undefined;
-    const ask = ++asked;
 
+    // After what is still being changed, or the list is older than that.
+    await line;
+    if (stopped) {
+      return;
+    }
+
+    const ask = ++asked;
     try {
       take(ask, await fetchAgentTools(hass.value));
     } catch (error) {
@@ -97,10 +109,6 @@ export const useAgentTools = () => {
   });
 
   void load();
-
-  // One change at a time: each answer is the whole truth, so the last one
-  // asked is the last one taken.
-  let line: Promise<unknown> = Promise.resolve();
 
   /**
    * Changes what agents may do, and takes the answer as the new truth.

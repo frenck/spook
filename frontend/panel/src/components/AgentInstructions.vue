@@ -31,12 +31,19 @@ const saving = ref(false);
 const refusal = ref<string>();
 // Typed, and not taken by the field yet, or not saved yet.
 let edited = false;
+// What Spook holds once every save on its way is answered: the last text
+// sent, or what it holds now. A text is compared with this, not with what
+// Spook held when a save before it left.
+let headed = props.saved;
 
 // Saved elsewhere, like in another browser: shows, unless somebody is
 // typing here.
 watch(
   () => props.saved,
   (saved) => {
+    if (!saving.value) {
+      headed = saved;
+    }
     if (!edited) {
       draft.value = saved;
     }
@@ -56,13 +63,14 @@ const take = async () => {
   }
 
   const wanted = draft.value;
-  if (tidyText(wanted) === props.saved) {
+  if (tidyText(wanted) === headed) {
     edited = false;
     refusal.value = undefined;
     return;
   }
 
   saving.value = true;
+  headed = tidyText(wanted);
   try {
     await props.save(wanted);
     refusal.value = undefined;
@@ -73,6 +81,7 @@ const take = async () => {
       draft.value = tidyText(wanted);
     }
   } catch (error) {
+    headed = props.saved;
     refusal.value =
       (error as { message?: string } | undefined)?.message ||
       t("agents_page.instructions.refused");

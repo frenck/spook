@@ -437,6 +437,61 @@ describe("what the people of this home tell agents", () => {
     expect(updates(callWS)).toHaveLength(1);
   });
 
+  it("saves the text of before again, typed back while a save is on its way", async () => {
+    const { hass, callWS, state } = inEnglish();
+    state.agentTools.instructions = "The cat is called Boo.";
+    const { wrapper } = await mountPanel(hass, "/settings/agents");
+
+    // The first save has not answered yet when the old text is back:
+    // Home Assistant takes its time over it.
+    let answer = () => {};
+    const waited = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const ask = hass.callWS;
+    hass.callWS = (async (message: { type: string }) => {
+      if (message.type === "spook/agent_tools/update") {
+        await waited;
+      }
+      return ask(message);
+    }) as typeof hass.callWS;
+
+    await type(wrapper, "The dog is called Boo.");
+    await field(wrapper).trigger("change");
+    await type(wrapper, "The cat is called Boo.");
+    await field(wrapper).trigger("change");
+    answer();
+    await flushPromises();
+
+    expect(updates(callWS).map((update) => update.instructions)).toEqual([
+      "The dog is called Boo.",
+      "The cat is called Boo.",
+    ]);
+    expect(state.agentTools.instructions).toBe("The cat is called Boo.");
+  });
+
+  it("keeps what is being typed when Spook is gone after a reconnect", async () => {
+    const { hass, state } = inEnglish();
+    const connection = new EventTarget();
+    hass.connection = Object.assign(hass.connection, {
+      addEventListener: connection.addEventListener.bind(connection),
+      removeEventListener: connection.removeEventListener.bind(connection),
+    });
+    const { wrapper } = await mountPanel(hass, "/settings/agents");
+    await type(wrapper, "Never touch the aquarium heater.");
+
+    state.refuseAgentTools = { code: "not_loaded", message: "Not loaded" };
+    connection.dispatchEvent(new Event("ready"));
+    await flushPromises();
+
+    expect(wrapper.find("[data-problem]").text()).toBe(
+      strings.agents_page.problems.not_loaded,
+    );
+    expect((field(wrapper).element as HTMLTextAreaElement).value).toBe(
+      "Never touch the aquarium heater.",
+    );
+  });
+
   it("counts only near the limit, and shows why Spook refuses", async () => {
     const { hass } = inEnglish();
     const { wrapper } = await mountPanel(hass, "/settings/agents");

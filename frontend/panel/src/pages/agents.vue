@@ -110,7 +110,9 @@ const saveInstructions = (instructions: string) =>
       data-problem
     />
 
-    <template v-if="answer && !problem">
+    <!-- Stays once it showed, with a problem above it: what somebody was
+         typing for the agents is not thrown away over a reconnect. -->
+    <template v-if="answer">
       <p class="text-sm text-muted">{{ t("agents_page.intro") }}</p>
 
       <PanelCard
