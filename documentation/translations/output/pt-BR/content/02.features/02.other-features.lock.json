@@ -516,8 +516,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "6024e89de58aa6bb",
-      "source": "0e54aa47f76536d8",
+      "hash": "c53fbcc24b0d8afa",
+      "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -556,7 +556,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-10"
     },
     {
       "id": "user-added",
