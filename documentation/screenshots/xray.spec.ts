@@ -35,6 +35,9 @@ interface Shot {
   top?: (panel: FrameLocator) => Locator;
   // What a person does on the page first, like typing in the search field.
   act?: (panel: FrameLocator) => Promise<void>;
+  // What the page must say before the shot is saved, like a number another
+  // shot shows too.
+  says?: (panel: FrameLocator) => Promise<void>;
 }
 
 // The clock of the browser is the home's: the setup picks a time zone in
@@ -58,6 +61,28 @@ const WINDOW = { width: 1100, height: 1150 };
 // them; higher, and the button under What I know is cut in half.
 const DEVICE_WINDOW = { width: 1100, height: 830 };
 
+// A phone, at the scale of the other shots.
+const PHONE = { width: 390, height: 844 };
+
+// What a room uses now, as Energy Now shows it on the whole home and the
+// page of the room on its own: both pictures are on the website, so they
+// must not disagree.
+const ROOM_NOW = {
+  kitchen: "at least 1.03 kW",
+  meter_cupboard: "at least 1.32 kW",
+};
+
+/** Fail when a block of the page does not say what a room uses now. */
+async function saysNow(block: Locator, room: keyof typeof ROOM_NOW) {
+  const said = (await block.first().innerText()).replace(/\s+/g, " ").trim();
+  // The tile puts the unit against the number, the room's page a space
+  // between: only the words and the number count.
+  const bare = (text: string) => text.replace(/\s+/g, "");
+  if (!bare(said).startsWith(bare(ROOM_NOW[room]))) {
+    throw new Error(`${room} says "${said}", not "${ROOM_NOW[room]}"`);
+  }
+}
+
 const shots: Shot[] = [
   {
     // Problems: what wants a look, and where.
@@ -79,6 +104,16 @@ const shots: Shot[] = [
     path: "/xray?lens=energy",
     ready: (panel) => panel.locator("[data-xray-energy-frame]"),
     viewport: WINDOW,
+    says: async (panel) => {
+      for (const room of Object.keys(ROOM_NOW) as (keyof typeof ROOM_NOW)[]) {
+        await saysNow(
+          panel.locator(
+            `[data-xray-energy-room="${room}"] [data-xray-energy-value]`,
+          ),
+          room,
+        );
+      }
+    },
   },
   {
     // Energy, on Today: what each room used since midnight.
@@ -166,6 +201,134 @@ const shots: Shot[] = [
       await panel.locator("[data-xray-search-field]").fill("lamp");
       await panel.locator("[data-xray-search-option]").first().waitFor();
     },
+  },
+  {
+    // The whole home, the way X-ray opens.
+    name: "panel-xray",
+    path: "/xray",
+    ready: (panel) => panel.locator("[data-xray-rooms-frame]"),
+    viewport: WINDOW,
+  },
+  {
+    // The home as a list, with the Living Room open.
+    name: "panel-xray-list",
+    path: "/xray?view=list",
+    ready: (panel) => panel.locator("[data-xray-list]"),
+    viewport: DEVICE_WINDOW,
+    act: async (panel) => {
+      // Its chevron: the name itself steps into the room.
+      await panel
+        .locator('[data-key="area:living_room"] > .xray-row [data-xray-toggle]')
+        .click();
+    },
+  },
+  {
+    // The same list on a phone, where X-ray opens as a list.
+    name: "panel-xray-list-phone",
+    path: "/xray?view=list",
+    ready: (panel) => panel.locator("[data-xray-list]"),
+    viewport: PHONE,
+  },
+  {
+    // The weakest ways in of the home, as a list.
+    name: "panel-xray-connections-list",
+    path: "/xray?lens=connections&view=list",
+    ready: (panel) => panel.locator("[data-xray-weak]"),
+    viewport: DEVICE_WINDOW,
+  },
+  {
+    // The whole ground floor through Connections. It is wider than any
+    // window at the size X-ray opens it: zoomed out twice, it all shows.
+    name: "panel-xray-connections-floor",
+    path: "/xray/floor/ground_floor?lens=connections",
+    ready: (panel) => panel.locator("[data-xray-frame-zoom]"),
+    viewport: { width: 1600, height: 1000 },
+    act: async (panel) => {
+      const zoomOut = panel.locator("[data-xray-frame-zoom] button").nth(1);
+      await zoomOut.click();
+      await zoomOut.click();
+    },
+  },
+  {
+    // The same floor the way X-ray opens it: at the end where Home
+    // Assistant is, and the rest a step to the left.
+    name: "panel-xray-connections-floor-more",
+    path: "/xray/floor/ground_floor?lens=connections",
+    ready: (panel) => panel.locator("[data-xray-frame-zoom]"),
+    viewport: { width: 1280, height: 830 },
+  },
+  {
+    // One room through Connections: the Hallway, and what leaves it.
+    name: "panel-xray-connections-room",
+    path: "/xray/area/hallway?lens=connections",
+    ready: (panel) => panel.locator("[data-xray-frame-zoom]"),
+    viewport: DEVICE_WINDOW,
+  },
+  {
+    // The way home of a climate sensor, as Zigbee measured it.
+    name: "panel-xray-device",
+    path: (state) => `/xray/device/${state.devices.livingRoomClimate}`,
+    ready: (panel) => panel.locator("[data-xray-focus-route]"),
+    // Wide enough for Home Assistant at the start of the way, high enough
+    // for the entities under it.
+    viewport: { width: 1280, height: 850 },
+  },
+  {
+    // The same, on a phone: the way from the top down, ending above What
+    // Home Assistant says.
+    name: "panel-xray-device-phone",
+    path: (state) => `/xray/device/${state.devices.livingRoomClimate}`,
+    ready: (panel) => panel.locator("[data-xray-focus-route]"),
+    viewport: { width: 390, height: 1010 },
+  },
+  {
+    // A sensor with a weak way home: four hops, two of them weak.
+    name: "panel-xray-device-route",
+    path: (state) => `/xray/device/${state.devices.mailboxSensor}`,
+    ready: (panel) => panel.locator("[data-xray-focus-route]"),
+    // Six stops: at 1440, Home Assistant at the start still shows. High
+    // enough for both buttons under What I know.
+    viewport: { width: 1440, height: 920 },
+  },
+  {
+    // The same way on a phone, every stop of it.
+    name: "panel-xray-device-route-phone",
+    path: (state) => `/xray/device/${state.devices.mailboxSensor}`,
+    ready: (panel) => panel.locator("[data-xray-focus-route]"),
+    viewport: { width: 390, height: 1190 },
+  },
+  {
+    // An access point: its way home by cable, and what is on it.
+    name: "panel-xray-device-access-point",
+    path: (state) => `/xray/device/${state.devices.hallwayAccessPoint}`,
+    ready: (panel) => panel.locator("[data-xray-focus-route]"),
+    viewport: { width: 1100, height: 950 },
+  },
+  {
+    // A way home by cable, on a phone.
+    name: "panel-xray-device-route-cable-phone",
+    path: (state) => `/xray/device/${state.devices.television}`,
+    ready: (panel) => panel.locator("[data-xray-focus-route]"),
+    // Ends above What Home Assistant says, not on its heading.
+    viewport: { width: 390, height: 805 },
+  },
+  {
+    // Inside the Kitchen through Energy, Now.
+    name: "panel-xray-energy-room",
+    path: "/xray/area/kitchen?lens=energy",
+    ready: (panel) => panel.locator("[data-xray-energy-room-total]"),
+    viewport: { width: 1100, height: 1000 },
+    says: (panel) =>
+      saysNow(panel.locator("[data-xray-energy-room-total]"), "kitchen"),
+  },
+  {
+    // The Meter cupboard through Energy, Now: where the energy comes from.
+    name: "panel-xray-energy-room-meter",
+    path: "/xray/area/meter_cupboard?lens=energy",
+    ready: (panel) => panel.locator("[data-xray-energy-room-total]"),
+    viewport: { width: 1100, height: 830 },
+    says: (panel) =>
+      saysNow(panel.locator("[data-xray-energy-room-total]"), "meter_cupboard"),
   },
 ];
 
@@ -299,6 +462,7 @@ for (const shot of shots) {
       await shot.act(xray(page));
       await page.waitForTimeout(1_000);
     }
+    await shot.says?.(xray(page));
 
     const clip = await page.locator("ha-panel-custom iframe").boundingBox();
     if (!clip) {

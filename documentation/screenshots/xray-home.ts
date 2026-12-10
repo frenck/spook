@@ -112,6 +112,9 @@ const DEVICE_SHOTS = {
   hueBridge: "Hue Bridge",
   shedDoorSensor: "Shed door sensor",
   livingRoomClimate: "Living room climate",
+  mailboxSensor: "Mailbox sensor",
+  hallwayAccessPoint: "Hallway access point",
+  television: "Television",
 };
 
 export interface XrayState {
@@ -449,6 +452,7 @@ interface Link {
   source: string;
   known_from: string;
   strength: string;
+  uses: boolean;
 }
 
 /**
@@ -456,7 +460,9 @@ interface Link {
  * nothing when they all say it: what the energy now adds up from, the
  * bedside lamp gone from the Hue Bridge, the shed door sensor's last message
  * tried through both Z-Wave plugs and broken between them, ten lamps on the
- * bridge, and the devices without a room on Zigbee and Hue only.
+ * bridge, the devices without a room on Zigbee and Hue only, four devices
+ * not reachable, the mailbox sensor's four hops home, and one phone without
+ * a device on the Hallway access point.
  */
 async function whatTheNetworksSay(
   connection: Connection,
@@ -553,6 +559,50 @@ async function whatTheNetworksSay(
   if ([...withoutARoom].sort().join() !== "hue,zha") {
     wrong.push(
       `devices without a room come from: ${[...withoutARoom].sort().join(", ")}`,
+    );
+  }
+
+  const overview: { counts: { unavailable: number } } = await connection.call(
+    "spook/xray/overview",
+  );
+  if (overview.counts.unavailable !== 4) {
+    wrong.push(`devices not reachable: ${overview.counts.unavailable}`);
+  }
+
+  // The mailbox sensor's way home, hop by hop, as Zigbee measured it.
+  const nameOf = new Map(devices.map((device) => [device.id, device.name]));
+  const mailboxWay = ["Mailbox sensor"];
+  let stop = named("Mailbox sensor");
+  while (stop && mailboxWay.length < 10) {
+    const from = stop;
+    stop =
+      found.links.find(
+        (link) => link.source === "zha" && link.uses && link.from === from,
+      )?.to ?? undefined;
+    if (stop) {
+      mailboxWay.push(nameOf.get(stop) ?? stop);
+    }
+  }
+  const mailboxShould = [
+    "Mailbox sensor",
+    "Shed plug",
+    "Washing machine plug",
+    "Fridge plug",
+    "Zigbee coordinator",
+  ];
+  if (mailboxWay.join() !== mailboxShould.join()) {
+    wrong.push(`the mailbox sensor's way home: ${mailboxWay.join(", ")}`);
+  }
+
+  const connections: {
+    devices: { id: string; clients_without_device: number | null }[];
+  } = await connection.call("spook/xray/connections");
+  const accessPoint = connections.devices.find(
+    (device) => device.id === named("Hallway access point"),
+  );
+  if (accessPoint?.clients_without_device !== 1) {
+    wrong.push(
+      `clients without a device on the Hallway access point: ${accessPoint?.clients_without_device}`,
     );
   }
 
