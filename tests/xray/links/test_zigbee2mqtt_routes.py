@@ -1187,3 +1187,38 @@ async def test_a_node_with_a_device_is_of_its_bridge_whatever_maps_say(
     found = await async_read_links(hass)
     assert found is not None
     assert set(_by_ends(list(found.links))) == set(_by_ends(list(before.links)))
+
+
+async def test_a_coordinator_is_of_its_own_bridge_whatever_maps_say(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,
+    freezer: FrozenDateTimeFactory,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test a newer map of another network that hears a coordinator leaves its map."""
+    first = await Home(hass).async_set_up()
+    second = Zigbee2Mqtt(hass, base_topic="other", coordinator="0x00124b0000000002")
+    second_bridge = await second.async_bridge()
+
+    await async_ask(hass, routes, first.bridge)
+    (asked,) = _asked(mqtt_mock)
+    await _answer(hass, freezer, _chain().answer(asked["transaction"]))
+    before = await async_read_links(hass)
+    assert before is not None
+
+    freezer.tick(timedelta(hours=1))
+    await async_ask(hass, routes, second_bridge)
+    transaction = _asked(mqtt_mock)[-1]["transaction"]
+    async_fire_mqtt_message(
+        hass,
+        "other/bridge/response/networkmap",
+        NetworkMap("0x00124b0000000002")
+        .stranger(COORDINATOR, 0x0000)
+        .hears("0x00124b0000000002", COORDINATOR, 20)
+        .answer(transaction),
+    )
+    await hass.async_block_till_done()
+
+    found = await async_read_links(hass)
+    assert found is not None
+    assert set(_by_ends(list(found.links))) == set(_by_ends(list(before.links)))

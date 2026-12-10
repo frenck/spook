@@ -841,7 +841,10 @@ def _devices_now(
     devices: list[dr.DeviceEntry], keys: dict[str, dr.DeviceEntry]
 ) -> dict[str, tuple[str, str]]:
     """Return every Zigbee2MQTT device on a broker now: its network, its device."""
-    now: dict[str, tuple[str, str]] = {}
+    # Each coordinator is of its own network, its bridge the device of it.
+    now: dict[str, tuple[str, str]] = {
+        node_of(key): (key, bridge.id) for key, bridge in keys.items()
+    }
     key_of_bridge = {bridge.id: key for key, bridge in keys.items()}
     for device in devices:
         if (bridge_key := key_of_bridge.get(device.via_device_id or "")) is None:
