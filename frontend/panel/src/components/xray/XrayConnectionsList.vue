@@ -6,10 +6,14 @@
  * screen reader, or anyone who would rather read.
  *
  * A row is a link to the device's own page, where its whole way home is.
+ * The routes of each Zigbee2MQTT come after both lists, not beside them: on
+ * a phone the side comes first, and the button there pushed the weak ways in
+ * out of sight.
  */
 import { computed } from "vue";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
+import { useXrayZigbee2MqttRoutes } from "../../composables/xray-zigbee2mqtt-routes";
 import { useHass } from "../../hass";
 import { deviceIcon } from "../../xray-area-icons";
 import type { Connections } from "../../xray-connections";
@@ -18,6 +22,7 @@ import { weakDetail, weakSentence } from "../../xray-connections-words";
 import { focusPath } from "../../xray-focus";
 import { strengthWord } from "../../xray-route-words";
 import XrayConnectionsSide from "./XrayConnectionsSide.vue";
+import XrayZigbee2MqttRoutes from "./XrayZigbee2MqttRoutes.vue";
 import type { SideWords } from "./xray-side-words";
 
 const props = defineProps<{
@@ -30,6 +35,7 @@ const hass = useHass();
 const now = useNow();
 
 const language = computed(() => hass.value.language || "en");
+const routes = useXrayZigbee2MqttRoutes();
 
 const rows = computed(() =>
   props.connections.weak.map((way) => {
@@ -210,12 +216,23 @@ const passing = computed(() =>
             </li>
           </ul>
         </template>
+
+        <div
+          v-if="
+            routes.networks.value.length > 0 ||
+            (routes.failed.value && routes.lastNetworks.value.length > 0)
+          "
+          class="mt-6 rounded-2xl border border-default bg-default px-3.5 pt-3 pb-1 shadow-xs"
+        >
+          <XrayZigbee2MqttRoutes :routes="routes" />
+        </div>
       </section>
 
       <XrayConnectionsSide
         class="order-1 rounded-2xl border border-default bg-default lg:order-2 lg:w-85 lg:shrink-0"
         :connections="connections"
         :words="words"
+        :routes="routes"
         in-list
       >
         <slot name="side" />

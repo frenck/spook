@@ -69,7 +69,7 @@ class SpookTool(AbstractSpookTool):
         "Assistant: there `route_known` is false and that is how such a "
         "network is, not a problem. An empty route means "
         "no network Spook reads knows it, not that there is none: like a "
-        "device of Zigbee2MQTT, a Z-Wave device whose last message did not "
+        "device of a Zigbee2MQTT nobody asked for its routes, a Z-Wave device whose last message did not "
         "get there, or a network Spook could not read right now. "
         "`spook__xray_weak_links` lists the hop where that Z-Wave message "
         "broke, when Z-Wave says, if it is among the weakest it returns. "
