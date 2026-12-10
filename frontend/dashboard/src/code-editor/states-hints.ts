@@ -34,11 +34,12 @@ const STATES_OBJECT_VALUE =
 // loop, a macro or an argument of one, or a variable of the YAML around it.
 // Then `states.` is that one, or the replacement would call that one, and
 // there is nothing to say. Also as one of several names, like
-// `{% for states, label in pairs %}`.
+// `{% for states, label in pairs %}`, and as a block, filtered or not,
+// like `{% set states | upper %}...{% endset %}`.
 export function ownDefinition(names: string): RegExp {
   const name = `(?:${names})`;
   return new RegExp(
-    String.raw`\{%[-+]?\s*(?:set\s+\(?(?:\w+\s*,\s*)*${name}\s*(?:,\s*\w+\s*)*\)?\s*=|with\s[^%]*?\b${name}\s*=(?!=)|for\s+\(?(?:\w+\s*,\s*)*${name}\s*(?:,\s*\w+\s*)*\)?\s+in\b|macro\s+${name}\b|(?:macro\s+\w+|call)\s*\([^)]*\b${name}\b)`,
+    String.raw`\{%[-+]?\s*(?:set\s+\(?(?:\w+\s*,\s*)*${name}\s*(?:,\s*\w+\s*)*\)?\s*=|set\s+${name}\s*(?:\|[^%]*)?[-+]?%\}|with\s[^%]*?\b${name}\s*=(?!=)|for\s+\(?(?:\w+\s*,\s*)*${name}\s*(?:,\s*\w+\s*)*\)?\s+in\b|macro\s+${name}\b|(?:macro\s+\w+|call)\s*\([^)]*\b${name}\b)`,
   );
 }
 

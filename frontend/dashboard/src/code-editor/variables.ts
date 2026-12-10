@@ -542,9 +542,7 @@ class ScopeReader {
         // it fired with: `trigger`, and the variables above them.
         const own = this.triggerVariables();
         if (own !== undefined) {
-          this.scope.this = false;
-          this.scope.trigger = [triggerType(this.path[own].mapping)];
-          this.add(this.keysBefore(own), "variable");
+          this.onlyTheTrigger(own);
           return this.scope;
         }
 
@@ -589,8 +587,8 @@ class ScopeReader {
    * one: down the triggers, a list of them or one, and the `triggers` of a
    * trigger that is a list of them itself.
    */
-  private triggerVariables(): number | undefined {
-    for (let at = 1; at < this.path.length; at++) {
+  private triggerVariables(from = 1): number | undefined {
+    for (let at = from; at < this.path.length; at++) {
       const { mapping, key } = this.path[at];
       if (isTrigger(mapping)) {
         return key === "variables" ? at : undefined;
@@ -600,6 +598,48 @@ class ScopeReader {
       }
     }
     return undefined;
+  }
+
+  /**
+   * A trigger's own `variables` render with only what the trigger fired
+   * with: `_trigger_action_wrapper` and `action_payload_builder` of
+   * `helpers/trigger/__init__.py` hand them `trigger`, and the variables
+   * above them. Never `this`, nor anything of the run around them.
+   */
+  private onlyTheTrigger(own: number): void {
+    this.scope.this = false;
+    this.scope.names = new Map();
+    this.scope.repeat = undefined;
+    this.scope.wait = undefined;
+    this.scope.trigger = [triggerType(this.path[own].mapping)];
+    this.add(this.keysBefore(own), "variable");
+  }
+
+  /** Whether a step, or any step in it, waits. */
+  private waits(item: ListItem): boolean {
+    const own = item.mapping?.entries;
+    return (
+      Object.keys(WAIT_FIELDS).some((key) => own?.has(key)) ||
+      holdsWait(this.lines, item)
+    );
+  }
+
+  /** Whether any step a key holds, or one in them, waits. */
+  private waitsUnder(key: YamlLine | undefined): boolean {
+    const child = key && this.lines.childOf(this.lines.indexOf(key));
+    return (
+      child?.kind === "list" && child.items.some((item) => this.waits(item))
+    );
+  }
+
+  /**
+   * A wait that may have run after the last one known: only what every
+   * wait sets is sure, never its `trigger`.
+   */
+  private mayHaveWaited(): void {
+    if (this.scope.wait) {
+      this.scope.wait = {};
+    }
   }
 
   readScript(): VariableScope | undefined {
@@ -648,11 +688,25 @@ class ScopeReader {
     // A `sequence` step runs its steps, every one, and the next step waits
     // for it: `_async_step_sequence` of `helpers/script.py`. What they leave
     // behind is there after it, the same as their own.
+    //
+    // A condition that fails stops that sequence only, and the step after
+    // it goes on: `_ConditionFail` ends the run of the sequence's own script.
+    // After a condition, nothing in it is sure to have run, and a wait in
+    // the rest may have replaced the one known.
     const sequence = step.entries.get("sequence");
     if (sequence && depth < MAX_DEPTH) {
       const child = this.lines.childOf(this.lines.indexOf(sequence));
-      for (const inner of child?.kind === "list" ? child.items : []) {
-        this.stepBefore(inner, depth + 1);
+      const inner = child?.kind === "list" ? child.items : [];
+      const condition = inner.findIndex(
+        (item) =>
+          item.mapping?.entries.has("condition") && !disabled(item.mapping),
+      );
+      const sure = condition === -1 ? inner : inner.slice(0, condition);
+      for (const item of sure) {
+        this.stepBefore(item, depth + 1);
+      }
+      if (inner.slice(sure.length).some((item) => this.waits(item))) {
+        this.mayHaveWaited();
       }
       return;
     }
@@ -685,10 +739,23 @@ class ScopeReader {
     const { mapping: step, key } = this.path[at];
     const below = this.path[at + 1];
     if (!below) {
+      // The template of a wait template: core sets `wait` afresh before it
+      // renders it, `_async_step_wait_template` of `helpers/script.py`.
+      if (key === "wait_template") {
+        this.scope.wait = {};
+      }
       return;
     }
 
     switch (key) {
+      case "wait_for_trigger": {
+        const own = this.triggerVariables(at + 1);
+        if (own !== undefined) {
+          this.onlyTheTrigger(own);
+        }
+        return;
+      }
+
       case "variables":
         // One after the other: a variable sees the ones above it.
         if (!performsAction(step)) {
@@ -731,6 +798,17 @@ class ScopeReader {
         if (!kind) {
           return;
         }
+
+        // The body ran before every `until`, and before the body and the
+        // `while` from the second time on: a wait in it may have replaced
+        // the one before the repeat.
+        if (
+          ["sequence", "while", "until"].includes(below.key) &&
+          this.waitsUnder(below.mapping.entries.get("sequence"))
+        ) {
+          this.mayHaveWaited();
+        }
+
         if (below.key === "sequence") {
           this.scope.repeat = kind;
           this.sequence(at + 1);

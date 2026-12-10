@@ -993,3 +993,106 @@ describe("installVariables", () => {
     expect(result.options.map(({ label }) => label)).toContain("state");
   });
 });
+
+describe("what core sets again on the way", () => {
+  const MQTT_WAIT = `  - wait_for_trigger:
+      - trigger: mqtt
+        topic: doorbell`;
+
+  it("counts a nested sequence only up to its first condition", () => {
+    const script = (rest: string, typed: string) => `sequence:
+${MQTT_WAIT}
+  - sequence:
+      - variables:
+          sure: 1
+      - condition: template
+        value_template: "{{ is_state('light.kitchen', 'on') }}"
+      - variables:
+          maybe: 2
+${rest}
+  - action: notify.notify
+    data:
+      message: "{{ ${typed} }}"`;
+
+    const names = labels(script("", "x‸"));
+    expect(names).toContain("sure");
+    expect(names).not.toContain("maybe");
+
+    // A wait after the condition may have run, or not.
+    expect(labels(script("", "wait.‸"))).toContain("trigger");
+    expect(
+      labels(script(`      - wait_template: "{{ true }}"`, "wait.‸")),
+    ).toEqual(["completed", "remaining"]);
+  });
+
+  it("offers only what a wait template sets in its own template", () => {
+    expect(
+      labels(`sequence:
+${MQTT_WAIT}
+  - wait_template: "{{ wait.‸ }}"`),
+    ).toEqual(["completed", "remaining"]);
+    expect(
+      labels(`sequence:
+${MQTT_WAIT}
+  - wait_template: "{{ is_state('light.kitchen', 'on') }}"
+    timeout: "{{ wait.‸ }}"`),
+    ).toContain("trigger");
+  });
+
+  it("drops the trigger of the wait before a repeat whose body waits", () => {
+    const repeat = (body: string) => `sequence:
+${MQTT_WAIT}
+  - repeat:
+      sequence:
+        - ${body}
+      until:
+        - condition: template
+          value_template: "{{ wait.‸ }}"`;
+    expect(labels(repeat("delay: 1"))).toContain("trigger");
+    expect(labels(repeat(`wait_template: "{{ true }}"`))).toEqual([
+      "completed",
+      "remaining",
+    ]);
+  });
+
+  it("offers only the firing trigger in the variables of a wait trigger", () => {
+    const draft = (typed: string) =>
+      automation(
+        STATE_TRIGGER,
+        `  - variables:
+      outer: 1
+  - wait_for_trigger:
+      - trigger: mqtt
+        topic: doorbell
+        variables:
+          first: "{{ trigger.payload }}"
+          second: "{{ ${typed} }}"`,
+      );
+    expect(offered(draft("x‸"))).toEqual([
+      "trigger [trigger]",
+      "first [variable]",
+    ]);
+    const fields = labels(draft("trigger.‸"));
+    expect(fields).toContain("payload");
+    expect(fields).not.toContain("to_state");
+  });
+
+  it("reads a name made by a block set, filtered or not", () => {
+    for (const set of [
+      "{% set trigger %}text{% endset %}",
+      "{% set trigger | upper %}text{% endset %}",
+      "{%- set trigger -%}text{%- endset -%}",
+    ]) {
+      expect(
+        offered(
+          automation(
+            STATE_TRIGGER,
+            `  - action: notify.notify
+    data:
+      message: "${set}{{ trigger.‸ }}"`,
+          ),
+        ),
+      ).toBeUndefined();
+    }
+  });
+});
