@@ -1668,17 +1668,15 @@ class Xray(KeptIndex[Model]):
 
         The model stays as it is: what is outside is read at every ask. A
         floor ticks as a floor, and for its areas, which are outside by it.
+        Those come from the registry, not the model: an area moved to
+        another floor a moment ago is on it already there.
         """
         if kind == "area":
             self._async_tick_about(CHANGED_AREAS, [place_id])
             return
 
-        areas = (
-            ()
-            if (model := self._index) is None
-            else [area.id for area in model.areas.values() if area.floor_id == place_id]
-        )
-        self._async_tick_about(CHANGED_FLOORS, areas)
+        areas = ar.async_get(self.hass).areas.get_areas_for_floor(place_id)
+        self._async_tick_about(CHANGED_FLOORS, [area.id for area in areas])
 
     @callback
     def _async_home_batteries_changed(self) -> None:

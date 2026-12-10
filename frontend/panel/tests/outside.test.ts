@@ -298,6 +298,11 @@ describe("the Outside switch beside a room in X-ray", () => {
       ],
       areas: [room(outsideFrom)],
     });
+    // The same home as Spook's places, for what it answers a mark with.
+    fake.state.places = {
+      floors: [floor("ground", outsideFrom === "floor")],
+      areas: [area("living", "ground", outsideFrom)],
+    };
     const faked = fake.callWS.getMockImplementation()!;
     fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
       message.type === "spook/xray/area"

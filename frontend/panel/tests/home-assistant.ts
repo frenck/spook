@@ -1014,8 +1014,7 @@ export const homeAssistant = (
         const known =
           kind === "floor"
             ? state.places.floors.some((floor) => floor.id === placeId)
-            : state.places.areas.some((area) => area.id === placeId) ||
-              state.xray.areas.some((area) => area.id === placeId);
+            : state.places.areas.some((area) => area.id === placeId);
         if (!known) {
           throw {
             code: "not_found",

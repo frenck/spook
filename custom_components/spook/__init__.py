@@ -231,6 +231,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Before the repairs as well: a rule that is switched off is never set up.
     await async_setup_settings(hass)
 
+    # A device meant to be always on leaves that list once it is removed,
+    # and a floor or area marked outside is forgotten the same way. Right
+    # after the settings, before anything else waits: an area removed and
+    # made again in between would come back with the mark of the old one.
+    entry.async_on_unload(async_setup_forgetting_what_is_removed(hass))
+
     # Who the panel asked for a star already, for the panel to ask nobody twice.
     await async_setup_star_ask(hass)
 
@@ -295,11 +301,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Since when a device is not reachable, for X-ray. From the start too:
     # X-ray reads its model only once somebody looks.
     entry.async_on_unload(await async_setup_xray_unreachable(hass))
-
-    # A device meant to be always on leaves that list once it is removed,
-    # and a floor or area marked outside is forgotten the same way. From
-    # the start: X-ray asks only once somebody looks.
-    entry.async_on_unload(async_setup_forgetting_what_is_removed(hass))
 
     # The links of every network X-ray reads, for X-ray. From the start as
     # well: a network scans by itself, and when it did is its age.

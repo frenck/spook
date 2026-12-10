@@ -119,8 +119,6 @@ async def test_marking_a_place_ticks(
     """
     client = await hass_ws_client(hass)
     msg_id = (await _call(client, type=SUBSCRIBE))["id"]
-    # Read once, so the floor knows its areas.
-    assert (await _call(client, type=OVERVIEW))["success"]
 
     await _call(
         client,
@@ -146,6 +144,34 @@ async def test_marking_a_place_ticks(
     result = (await _call(client, type=OVERVIEW))["result"]
     kitchen = next(area for area in result["areas"] if area["id"] == house["kitchen"])
     assert (kitchen["outside"], kitchen["outside_from"]) == (True, "floor")
+
+
+async def test_a_floor_ticks_for_an_area_moved_onto_it_a_moment_ago(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    house: dict[str, str],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the floor's areas come from the registry, not what X-ray read.
+
+    X-ray read the carport on no floor. It moves to the garden, and the
+    garden is marked before anybody asks again: the carport is outside
+    by it now, and the tick says so.
+    """
+    client = await hass_ws_client(hass)
+    msg_id = (await _call(client, type=SUBSCRIBE))["id"]
+    assert (await _call(client, type=OVERVIEW))["success"]
+    ar.async_get(hass).async_update(house["carport"], floor_id=house["garden"])
+    await _tick(hass, freezer)
+    await _next_event(client, msg_id)
+
+    async_get_settings(hass).async_set_outside("floor", house["garden"], outside=True)
+    await _tick(hass, freezer)
+
+    assert await _next_event(client, msg_id) == {
+        "changed": ["floors"],
+        "areas": sorted([house["lawn"], house["carport"]]),
+    }
 
 
 async def test_the_same_mark_again_does_not_tick(
