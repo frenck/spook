@@ -276,6 +276,10 @@ export const lineSentences = (
   names: { from: string; to: string },
   t: Translate,
 ): { title: string; facts: string[] } => {
+  // None is a reading at the floor, or a message that was tried and did
+  // not get through: then there is no signal to speak of, weak or not.
+  const failed = line.strength === "none" && line.unreachableBy === "tried";
+
   // Over what, then how strong, each a sentence of its own: a word like
   // Weak is a label elsewhere, and reads wrong in the middle of one. A
   // cable has no strength, and a line to a hub nothing rates has none
@@ -289,14 +293,18 @@ export const lineSentences = (
             : t("xray.connections.line.over", {
                 network: protocolName(line.protocol, t),
               }),
-          t(`xray.connections.line.strength.${line.strength ?? "unknown"}`),
+          t(
+            `xray.connections.line.strength.${
+              failed ? "failed" : (line.strength ?? "unknown")
+            }`,
+          ),
         ];
   if (line.probably) {
     facts.push(t("xray.connections.line.probably"));
   }
   if (line.throughHub) {
     facts.push(
-      isWeak(line.strength)
+      isWeak(line.strength) && !failed
         ? t("xray.connections.line.hub_weak")
         : t("xray.connections.line.hub"),
     );

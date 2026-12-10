@@ -220,7 +220,12 @@ export const useConnectionLines = <Line extends LineLook>(
     const step = to[event.key];
     // The keyboard moves on: a line the mouse still rests on is not the
     // one it goes to, and would keep the card from it.
-    if (step !== undefined || event.key === "Enter" || event.key === " ") {
+    if (
+      step !== undefined ||
+      event.key === "Enter" ||
+      event.key === " " ||
+      event.key === "Escape"
+    ) {
       pointedLines.value = undefined;
     }
     if (step) {
@@ -249,12 +254,19 @@ export const useConnectionLines = <Line extends LineLook>(
   };
 
   /**
-   * Escape anywhere on the page: lets go of a picked line first, then
-   * closes the legend of a phone. Says whether it did.
+   * Escape anywhere on the page: lets go of a picked line first, then of
+   * the lines a mouse points at, then closes the legend of a phone. Says
+   * whether it did.
    */
   const escape = (): boolean => {
     if (pickedNow.value) {
       void letGo();
+      return true;
+    }
+    // Pointed at, a line's card takes the legend's place: Escape gives it
+    // back, without moving the mouse.
+    if (pointedLines.value?.length) {
+      pointedLines.value = undefined;
       return true;
     }
     if (legendOpen.value) {
@@ -299,12 +311,27 @@ export const useConnectionLines = <Line extends LineLook>(
     if ((event.target as Element | null)?.closest?.("a, button")) {
       return;
     }
-    const under = linesUnder(event);
-    if (under.length === 0) {
-      picked.value = undefined;
-      return;
+    // A pick, not a point: the card and what is said go with it.
+    pointedLines.value = undefined;
+
+    // A click without a pointer, like a screen reader's, has no place to
+    // look under: the line it was sent to, as Enter picks it.
+    const sentTo = (event.target as Element | null)?.closest?.<SVGElement>(
+      "[data-xray-line-hit]",
+    )?.dataset.xrayLineHit;
+    if (event.detail === 0 && sentTo !== undefined) {
+      picked.value =
+        pickedNow.value?.key === sentTo
+          ? undefined
+          : { key: sentTo, index: 0, count: 1 };
+    } else {
+      const under = linesUnder(event);
+      if (under.length === 0) {
+        picked.value = undefined;
+        return;
+      }
+      picked.value = nextPick(under, pickedNow.value?.key);
     }
-    picked.value = nextPick(under, pickedNow.value?.key);
     if (!picked.value) {
       return;
     }

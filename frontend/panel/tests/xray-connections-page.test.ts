@@ -519,6 +519,90 @@ describe("the Connections lens on the whole home", () => {
     ).toBe("false");
   });
 
+  it("counts a reading at the floor and a message that did not get there alike, on the side and in the picture", async () => {
+    // Weak by either `none`: a Zigbee child heard at an LQI near 0, and a
+    // Z-Wave lock whose last message was tried and did not get through.
+    const fake = kitchen();
+    fake.state.xray.areas[0]!.devices.push("controller", "lock");
+    fake.state.xray.devices.push(
+      device("controller", {
+        name: "Z-Wave stick",
+        kind: "hub",
+        integration: "zwave_js",
+      }),
+      device("lock", {
+        name: "Back door",
+        integration: "zwave_js",
+        hub: "controller",
+      }),
+    );
+    fake.state.xrayLinks.links[1] = link("sensor", "plug", {
+      strength: "none",
+      value: 3,
+      known_from: "child",
+    });
+    fake.state.xrayLinks.links.push(
+      link("lock", "controller", {
+        protocol: "zwave",
+        source: "zwave_js",
+        entry_id: "zwave-entry",
+        uses: false,
+        known_from: "tried",
+        strength: "none",
+        value: null,
+        unit: null,
+        heard_by: null,
+        route_for: "lock",
+        to_home: true,
+      }),
+    );
+    fake.state.xrayLinks.sources.push({
+      protocol: "zwave",
+      integration: "zwave_js",
+      entry_id: "zwave-entry",
+      title: "Z-Wave JS",
+      problem: null,
+      listen_only: [],
+    });
+
+    // The side counts each network's weak devices; picked, its weak links
+    // are listed and drawn forward. All three the same.
+    const { wrapper: side } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const countOf = (network: string) =>
+      Number(
+        /side\.weak.*?"count":(\d+)/u.exec(
+          side.find(`[data-xray-network=${network}]`).text(),
+        )?.[1],
+      );
+    const counts = { zigbee: countOf("zigbee"), zwave: countOf("zwave") };
+    side.unmount();
+
+    for (const network of ["zigbee", "zwave"] as const) {
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray?view=picture&lens=connections&network=${network}&weak=1`,
+      );
+      const counted = counts[network];
+      const rows = wrapper.findAll("[data-xray-weak-row]");
+      const drawn = wrapper
+        .findAll("[data-xray-lines] [data-xray-stroke][data-xray-line]")
+        .filter(
+          (stroke) =>
+            stroke.attributes("data-way") === network &&
+            stroke.attributes("data-stepped-back") === undefined &&
+            stroke.attributes("data-weak-rest") === undefined,
+        );
+
+      expect(counted, network).toBe(1);
+      expect(rows, network).toHaveLength(counted);
+      expect(drawn, network).toHaveLength(counted);
+      wrapper.unmount();
+    }
+  });
+
   it("says None weak in words, with nothing to press", async () => {
     const fake = kitchen();
     fake.state.xrayLinks.links[1]!.strength = "strong";

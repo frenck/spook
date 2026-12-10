@@ -21,6 +21,7 @@ import {
   connectionSizes,
   placeConnections,
 } from "../src/xray-connections-layout";
+import { lineSentences } from "../src/xray-connections-words";
 import { layoutLook } from "../src/xray-look-layout";
 import { homeAssistant, mountPanel } from "./home-assistant";
 import { loadCases } from "./connections-cases";
@@ -517,10 +518,11 @@ describe("a picked line of the big home, easy to find", () => {
       await wrapper.vm.$nextTick();
       const words = wrapper.find("[data-xray-line-card]").text();
 
+      // Its none are Z-Wave nodes a message was tried to: they failed.
       expect(words, kind).toContain(
         kind === "wired"
           ? "xray.connections.line.by_cable"
-          : `xray.connections.line.strength.${kind}>`,
+          : `xray.connections.line.strength.${kind === "none" ? "failed" : kind}>`,
       );
       // A label like Weak never goes in the middle of a sentence.
       expect(words, kind).not.toContain("focus.route.strength");
@@ -626,6 +628,62 @@ describe("a picked line of the big home, said and let go", () => {
     expect(document.activeElement).toBe(hit.element);
 
     Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("says the line a mouse picks, not the one it pointed at before", async () => {
+    const wrapper = await open();
+    const [pointed, picked] = hits(wrapper);
+    await pointed!.trigger("pointerenter", { pointerType: "mouse" });
+
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [picked!.element],
+    });
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await wrapper.vm.$nextTick();
+
+    expect(picked!.attributes("aria-pressed")).toBe("true");
+    // Said only when the card is the picked line's.
+    expect(said(wrapper)).toContain("xray.connections.line.title");
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("picks the line a click without a pointer is sent to, like a screen reader's", async () => {
+    const wrapper = await open();
+    const [elsewhere, sentTo] = hits(wrapper);
+    // Under the default spot of a click without a pointer: another line.
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [elsewhere!.element],
+    });
+
+    await sentTo!.trigger("click", { detail: 0 });
+    await wrapper.vm.$nextTick();
+    expect(sentTo!.attributes("aria-pressed")).toBe("true");
+    expect(elsewhere!.attributes("aria-pressed")).toBe("false");
+
+    // Again: let go, as Enter does.
+    await sentTo!.trigger("click", { detail: 0 });
+    expect(sentTo!.attributes("aria-pressed")).toBe("false");
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("gives the legend back on Escape after a mouse pointed at a line", async () => {
+    const wrapper = await open();
+    const hit = hits(wrapper)[0]!;
+    await hit.trigger("pointerenter", { pointerType: "mouse" });
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-legend]").exists()).toBe(true);
+
+    // The same from a line with the focus, whose Escape goes no further.
+    await hit.trigger("pointerenter", { pointerType: "mouse" });
+    await hits(wrapper)[1]!.trigger("keydown", { key: "Escape" });
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
   });
 
   it("puts the focus back on the line on Let go", async () => {
@@ -1004,12 +1062,13 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
   });
 });
 
-describe("a line with hardly any signal", () => {
-  it("says the signal, not that a message did not arrive", () => {
-    // `none` is a word for how strong: below weak, like a Zigbee child
-    // with an LQI near 0 or a box's `verylow`, heard all the same. A
-    // message that did not arrive says so in its own fact.
-    const strings = JSON.parse(
+describe("a line with no signal to speak of", () => {
+  // `none` is two things. A reading at the floor, heard all the same, like
+  // a Zigbee child with an LQI near 0 or a box's `verylow`. And a message
+  // that was tried and did not get through, like a Z-Wave node gone dead:
+  // its line to the hub carries none, and its network says it tried.
+  const strings = () =>
+    JSON.parse(
       readFileSync(
         join(
           import.meta.dirname,
@@ -1018,16 +1077,91 @@ describe("a line with hardly any signal", () => {
         "utf8",
       ),
     ).config_panel.xray.connections;
-    const heardNone = Object.values(CASES.cases).flatMap(
-      (each) =>
-        each.answer?.lines.filter(
-          (line) => line.strength === "none" && line.status === null,
-        ) ?? [],
-    );
 
-    expect(heardNone.length).toBeGreaterThan(0);
-    for (const words of [strings.legend.none, strings.line.strength.none]) {
-      expect(words).not.toMatch(/get there|arriv|deliver|reach/iu);
+  /** The facts of the card of a line of the whole home, picked by keyboard. */
+  const factsOf = async (wrapper: VueWrapper, key: string) => {
+    const hit = wrapper
+      .findAll("[data-xray-hits] [data-xray-line-hit]")
+      .find((each) => each.attributes("data-xray-line-hit") === key)!;
+    await hit.trigger("keydown", { key: "Enter" });
+    const facts = wrapper.find("[data-xray-line-card-facts]").text();
+    await hit.trigger("keydown", { key: "Enter" });
+    return facts;
+  };
+
+  it("says a message tried did not get there, not that the signal is weak", async () => {
+    const tried = answer.lines.filter(
+      (line) =>
+        line.strength === "none" &&
+        line.status === "unreachable" &&
+        answer.devices.some(
+          (device) =>
+            line.from.kind === "device" &&
+            device.id === line.from.id &&
+            device.says?.status !== "unreachable",
+        ),
+    );
+    expect(tried.length).toBeGreaterThan(0);
+
+    const wrapper = await open();
+    for (const line of tried) {
+      const facts = await factsOf(wrapper, line.key);
+
+      expect(facts, line.key).toMatch(/line\.strength\.failed[ >]/u);
+      expect(facts, line.key).not.toMatch(/line\.strength\.none[ >]/u);
+      expect(facts, line.key).not.toMatch(/line\.hub_weak[ >]/u);
     }
+  });
+
+  it("says a reading at the floor is hardly any signal", () => {
+    // Read like the page reads them: one of these homes has no room, and
+    // the page draws no picture of it to pick a line in.
+    const heard = Object.values(CASES.cases).filter(
+      (each) =>
+        each.scope.kind === "home" &&
+        each.answer?.lines.some(
+          (line) => line.strength === "none" && line.status === null,
+        ),
+    );
+    expect(heard.length).toBeGreaterThan(0);
+
+    const echo = (key: string) => key;
+    for (const each of heard) {
+      const overview = CASES.overviews[each.overview]!;
+      const connections = connectionsFromAnswer(
+        each.answer!,
+        readHome(overview),
+        overview,
+      );
+      const lines = connections.lines.filter(
+        (line) => line.strength === "none" && line.status === undefined,
+      );
+      expect(lines.length).toBeGreaterThan(0);
+      for (const line of lines) {
+        const { facts } = lineSentences(line, { from: "a", to: "b" }, echo);
+
+        expect(facts, line.key).toContain(
+          "xray.connections.line.strength.none",
+        );
+        expect(facts, line.key).not.toContain(
+          "xray.connections.line.strength.failed",
+        );
+      }
+    }
+  });
+
+  it("words a weak line to a hub for every network that says it", () => {
+    // A box like Overkiz measures its devices' signal: nothing the device
+    // reports itself. The sentence holds for either.
+    expect(strings().line.hub_weak).not.toMatch(/report|itself/iu);
+  });
+
+  it("words both apart, and the legend both at once", () => {
+    const { legend, line } = strings();
+
+    expect(line.strength.none).not.toMatch(/get there|arriv|deliver|reach/iu);
+    expect(line.strength.failed).toMatch(/did not get there/iu);
+    expect(legend.none).toMatch(/weak/iu);
+    expect(legend.none).toMatch(/fail/iu);
   });
 });
