@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
+from homeassistant.components.websocket_api import ERR_NOT_SUPPORTED
+
 from ....base.websocket import AbstractSpookWebSocketCommand
-from ....llm_tools.base import async_describe_agent_tools
+from ....llm_tools.api import TOOLS_SUPPORTED
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -38,4 +40,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `handed_out` for whether an agent gets it right now. Next to them
         `groups_off`, `look_only` and `instructions`.
         """
+        if not TOOLS_SUPPORTED:
+            connection.send_error(
+                msg["id"],
+                ERR_NOT_SUPPORTED,
+                "This Home Assistant is too old for Spook's tools for AI agents.",
+            )
+            return
+
+        # Only imports where the tools exist, see `llm_tools/api.py`.
+        # pylint: disable-next=import-outside-toplevel
+        from ....llm_tools.base import async_describe_agent_tools  # noqa: PLC0415
+
         connection.send_result(msg["id"], async_describe_agent_tools(hass))

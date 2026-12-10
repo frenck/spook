@@ -7,12 +7,14 @@ pinned here key for key.
 
 from __future__ import annotations
 
+import ast
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
 from homeassistant.components import websocket_api
 
+from custom_components.spook.const import SPOOK_ROOT
 from custom_components.spook.base.settings import (
     AGENT_INSTRUCTIONS_LONGEST,
     AgentTools,
@@ -217,3 +219,56 @@ async def test_for_administrators_only(
     assert not response["success"]
     assert response["error"]["code"] == websocket_api.ERR_UNAUTHORIZED
     assert async_get_settings(hass).agent_tools == AgentTools()
+
+
+@pytest.mark.parametrize(
+    ("module", "message"),
+    [
+        ("agent_tools_list", {"type": LIST}),
+        ("agent_tools_update", {"type": UPDATE, "look_only": True}),
+    ],
+)
+async def test_a_home_assistant_too_old_for_the_tools_says_so(
+    hass: HomeAssistant,
+    client: MockHAClientWebSocket,
+    monkeypatch: pytest.MonkeyPatch,
+    module: str,
+    message: dict[str, Any],
+) -> None:
+    """Test both commands answer, and change nothing, where the tools cannot be.
+
+    Spook loads on a Home Assistant older than its tools, and these commands
+    load with it.
+    """
+    monkeypatch.setattr(
+        f"custom_components.spook.ectoplasms.spook.websocket.{module}.TOOLS_SUPPORTED",
+        False,
+    )
+
+    response = await _ask(client, **message)
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_NOT_SUPPORTED
+    assert async_get_settings(hass).agent_tools == AgentTools()
+
+
+@pytest.mark.parametrize("module", ["agent_tools_list", "agent_tools_update"])
+def test_the_commands_load_without_the_base_of_the_tools(module: str) -> None:
+    """Test neither command imports the base of the tools when it loads.
+
+    That base only imports on a Home Assistant new enough for the tools, and
+    a command that pulls it in at the top would keep it from loading on an
+    older one. Inside the handler, past the check, is where it belongs.
+    """
+    source = (
+        SPOOK_ROOT / "ectoplasms" / "spook" / "websocket" / f"{module}.py"
+    ).read_text()
+
+    at_the_top = [
+        node.module
+        for node in ast.parse(source).body
+        if isinstance(node, ast.ImportFrom) and node.module
+    ]
+
+    assert "llm_tools.api" in at_the_top
+    assert "llm_tools.base" not in at_the_top

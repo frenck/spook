@@ -29,6 +29,11 @@ else:
     async_setup_spook_api = None  # pylint: disable=invalid-name
 
 
+# Whether this Home Assistant can hold Spook's tools. For what asks about them
+# from outside, like the panel, and is loaded on any Home Assistant.
+TOOLS_SUPPORTED = async_setup_spook_api is not None
+
+
 async def async_setup_llm_api(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Find Spook's tools, and offer them as Spook's own API.
 

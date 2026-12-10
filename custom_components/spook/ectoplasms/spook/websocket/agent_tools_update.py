@@ -6,9 +6,12 @@ from typing import TYPE_CHECKING, Any, Final, override
 
 import voluptuous as vol
 
+from homeassistant.components.websocket_api import ERR_NOT_SUPPORTED
+
 from ....base.settings import async_get_settings, check_agent_instructions
 from ....base.websocket import AbstractSpookWebSocketCommand
-from ....llm_tools.base import DATA_TOOLS, ToolGroup, async_describe_agent_tools
+from ....llm_tools.api import TOOLS_SUPPORTED
+from ....llm_tools.groups import ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -67,6 +70,21 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         All or nothing: one tool Spook does not have, and nothing changes.
         The answer is the same as that of `spook/agent_tools/list`.
         """
+        if not TOOLS_SUPPORTED:
+            connection.send_error(
+                msg["id"],
+                ERR_NOT_SUPPORTED,
+                "This Home Assistant is too old for Spook's tools for AI agents.",
+            )
+            return
+
+        # Only imports where the tools exist, see `llm_tools/api.py`.
+        # pylint: disable-next=import-outside-toplevel
+        from ....llm_tools.base import (  # noqa: PLC0415
+            DATA_TOOLS,
+            async_describe_agent_tools,
+        )
+
         tools: dict[str, bool] = msg.get("tools", {})
         known = {tool.name for tool in hass.data.get(DATA_TOOLS, ())}
         if unknown := sorted(set(tools) - known):

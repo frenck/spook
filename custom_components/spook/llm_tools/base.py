@@ -12,7 +12,6 @@ there by the API.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from enum import StrEnum
 import importlib
 from typing import TYPE_CHECKING, Any, Final, override
 
@@ -32,6 +31,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..base.settings import async_get_settings
 from ..const import DOMAIN, LLM_API_ID, LLM_API_NAME, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
+from .groups import ToolGroup, ToolKind
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -112,40 +112,6 @@ _NEXT_STEPS: Final = "spook__next_steps"
 READ_ONLY = ToolAnnotations(
     read_only=True, destructive=False, idempotent=True, open_world=False
 )
-
-
-class ToolGroup(StrEnum):
-    """What a tool is about, for somebody to switch a whole group off at once.
-
-    Forever once shipped, each of them: Spook's settings keep the groups
-    that are off by these keys, and the panel asks for them by name.
-    """
-
-    REPAIRS_AND_IDEAS = "repairs_and_ideas"
-    HOME_AT_A_GLANCE = "home_at_a_glance"
-    XRAY = "xray"
-    ORGANIZING = "organizing"
-    AUTOMATIONS = "automations"
-    DASHBOARDS = "dashboards"
-    ENERGY = "energy"
-    APPS_AND_UPDATES = "apps_and_updates"
-    PEOPLE_AND_ACCESS = "people_and_access"
-    VOICE_AND_AI = "voice_and_ai"
-    TROUBLESHOOTING = "troubleshooting"
-
-
-class ToolKind(StrEnum):
-    """What a tool does to the house, as its annotations say.
-
-    Forever once shipped, each of them: the panel shows them by name.
-    """
-
-    #: Only reads.
-    LOOKS = "looks"
-    #: Changes something, or adds to it, but never removes or overwrites.
-    CHANGES = "changes"
-    #: Can remove or overwrite what is there.
-    REMOVES = "removes"
 
 
 class _KeepUnknownPlaceholders(dict[str, str]):
