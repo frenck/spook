@@ -218,7 +218,10 @@ const passing = computed(() =>
         </template>
 
         <div
-          v-if="routes.networks.value.length > 0"
+          v-if="
+            routes.networks.value.length > 0 ||
+            (routes.failed.value && routes.lastNetworks.value.length > 0)
+          "
           class="mt-6 rounded-2xl border border-default bg-default px-3.5 pt-3 pb-1 shadow-xs"
         >
           <XrayZigbee2MqttRoutes :routes="routes" />

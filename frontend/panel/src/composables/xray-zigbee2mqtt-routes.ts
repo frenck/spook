@@ -17,7 +17,7 @@ import {
   type XrayZigbee2MqttRefusal,
 } from "@spook/shared/websocket/xray-zigbee2mqtt-routes";
 import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import { useHass } from "../hass";
 import { useXrayFollow } from "./xray-follow";
 
@@ -49,6 +49,20 @@ export const useXrayZigbee2MqttRoutes = () => {
   );
   /** The list could not be read: it follows nothing until a retry. */
   const failed = computed(() => problem.value === "failed");
+  /**
+   * The networks of the last list read, kept while a read failed: where
+   * they showed, the failure is said, with Try again.
+   */
+  const lastNetworks = shallowRef<XrayZigbee2MqttNetwork[]>([]);
+  watch(
+    answer,
+    (read) => {
+      if (read !== undefined) {
+        lastNetworks.value = read.networks;
+      }
+    },
+    { immediate: true },
+  );
 
   /** The networks, empty until the first answer, or while Spook is away. */
   const networks = computed(
@@ -100,7 +114,17 @@ export const useXrayZigbee2MqttRoutes = () => {
     }
   };
 
-  return { networks, sending, unsent, mayAsk, ask, failed, retrying, retry };
+  return {
+    networks,
+    lastNetworks,
+    sending,
+    unsent,
+    mayAsk,
+    ask,
+    failed,
+    retrying,
+    retry,
+  };
 };
 
 export type XrayZigbee2MqttRoutesFollow = ReturnType<

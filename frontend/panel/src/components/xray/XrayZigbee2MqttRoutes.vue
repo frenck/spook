@@ -9,7 +9,7 @@
  * reader hears how it went without looking for it.
  */
 import type { XrayZigbee2MqttNetwork } from "@spook/shared/websocket/xray-zigbee2mqtt-routes";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import type { XrayZigbee2MqttRoutesFollow } from "../../composables/xray-zigbee2mqtt-routes";
@@ -64,20 +64,22 @@ const failureLine = (network: XrayZigbee2MqttNetwork): string | undefined => {
   return t("xray.zigbee2mqtt_routes.failure.unreadable");
 };
 
-const rows = computed((): Row[] => {
-  const all = props.routes.networks.value;
-  const shown =
-    props.devices === undefined
-      ? all
-      : // The bridge itself is no device on its network, and its page
-        // shows the row all the same.
-        all.filter((network) =>
-          [network.bridge, ...network.devices].some((device) =>
-            props.devices?.includes(device),
-          ),
-        );
+/** The networks this block shows: all, or those of the device's page. */
+const mine = (
+  networks: readonly XrayZigbee2MqttNetwork[],
+): XrayZigbee2MqttNetwork[] =>
+  props.devices === undefined
+    ? [...networks]
+    : // The bridge itself is no device on its network, and its page
+      // shows the row all the same.
+      networks.filter((network) =>
+        [network.bridge, ...network.devices].some((device) =>
+          props.devices?.includes(device),
+        ),
+      );
 
-  return shown.map((network) => {
+const rows = computed((): Row[] => {
+  return mine(props.routes.networks.value).map((network) => {
     const running =
       network.asking_since !== null ||
       props.routes.sending.value[network.bridge] === true;
@@ -133,21 +135,19 @@ const rows = computed((): Row[] => {
     return {
       network,
       name: nameOf(network.bridge),
-      topic: all.length > 1 ? network.topic : null,
+      topic: props.routes.networks.value.length > 1 ? network.topic : null,
       running,
       lines,
     };
   });
 });
 
-// A failed read empties the list. Where it showed rows, it says so, with a
-// way to read again: where it did not, there may be no Zigbee2MQTT at all.
-const hadRows = ref(false);
-watch(rows, (shown) => {
-  if (!props.routes.failed.value) {
-    hadRows.value = shown.length > 0;
-  }
-});
+// A failed read empties the list. Where the last one read had rows, it
+// says so, with a way to read again: where it had none, there may be no
+// Zigbee2MQTT at all.
+const hadRows = computed(
+  () => mine(props.routes.lastNetworks.value).length > 0,
+);
 
 /** The network the confirm asks about, null while it is closed. */
 const confirming = ref<Row | null>(null);
