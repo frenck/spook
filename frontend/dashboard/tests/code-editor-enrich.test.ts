@@ -570,6 +570,7 @@ describe("Spook in the code editor", () => {
       const pressOn = (text: string, from: number) => {
         const dispatch = vi.fn();
         const state = {
+          doc: { toString: () => text },
           sliceDoc: (start: number, end: number) => text.slice(start, end),
         };
         replace.apply({ state, dispatch }, from, from + 13);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quickFix } from "../src/code-editor/quick-fixes";
+import { fitsAt, quickFix } from "../src/code-editor/quick-fixes";
 import type { TemplateCheckFinding } from "@spook/shared/websocket/template-check";
 
 /*
@@ -39,6 +39,24 @@ const fixed = (text: string, found: TemplateCheckFinding) => {
   const fix = quickFix(found, text);
   return fix && text.slice(0, fix.from) + fix.replacement + text.slice(fix.to);
 };
+
+describe("fitsAt", () => {
+  it("says no once the quotes around the wrong text are gone", () => {
+    const text = "to: 'of'\n";
+    const fix = quickFix(
+      finding(text, "of", "unknown_state_suggestion", {
+        entity_id: "light.hall",
+        state: "of",
+        suggestion: "off",
+      }),
+      text,
+    )!;
+
+    expect(fitsAt(text, fix)).toBe(true);
+    // The quotes taken away since: `off` would read as false.
+    expect(fitsAt("to: of\n", { ...fix, from: 4, to: 6 })).toBe(false);
+  });
+});
 
 describe("a renamed entity", () => {
   it("is replaced in a template, inside its quotes, either quote", () => {
@@ -86,29 +104,19 @@ describe("a renamed entity", () => {
     }
   });
 
-  it("is found in a finding on the whole template, when it is there once", () => {
-    const text = "{{ states('light.hallway') ~ states('light.kitchen') }}";
-    const whole = renamed(text, text);
-
-    expect(fixed(text, whole)).toBe(
-      "{{ states('light.hall') ~ states('light.kitchen') }}",
-    );
-  });
-
-  it("gets no button when the whole template holds it twice", () => {
-    const text = "{{ states('light.hallway') ~ states('light.hallway') }}";
+  it("gets no button on a finding on the whole template", () => {
+    // The finding may come from a variable that holds the ID, while the
+    // same text in the template is only text.
+    const text = "{{ states(lamp) }} light.hallway";
 
     expect(quickFix(renamed(text, text), text)).toBeUndefined();
   });
 
-  it("is not found inside a longer name", () => {
-    const text = "{{ states('light.hallway_lamp') ~ states('light.hallway') }}";
+  it("gets no button inside a longer name", () => {
+    const text = "{{ states('light.hallway_lamp') }}";
+    const inside = { ...renamed(text), to: text.indexOf("light.hallway") + 13 };
 
-    expect(fixed(text, renamed(text, text))).toBe(
-      "{{ states('light.hallway_lamp') ~ states('light.hall') }}",
-    );
-    const only = "{{ states('light.hallway_lamp') }}";
-    expect(quickFix(renamed(only, only), only)).toBeUndefined();
+    expect(quickFix(inside, text)).toBeUndefined();
   });
 
   it("gets no button when the range holds other text than the entity ID", () => {
@@ -149,6 +157,8 @@ describe("a guess at an entity", () => {
     );
   });
 });
+
+const named0 = () => "{{ states.light.kitchen.attributes.foo_bar }}";
 
 describe("an attribute or a state", () => {
   const attribute = (text: string, written: string, suggestion: string) =>
@@ -201,6 +211,12 @@ describe("an attribute or a state", () => {
     ).toBeUndefined();
     expect(
       quickFix(state(quoted, "heat cool", "heat\\cool"), quoted),
+    ).toBeUndefined();
+
+    // An attribute with a dot would read as two lookups after
+    // `.attributes.`: only an entity ID has one.
+    expect(
+      quickFix(attribute(named0(), "foo_bar", "foo.bar"), named0()),
     ).toBeUndefined();
 
     // A space has no place in a plain name, nor a name that starts with a

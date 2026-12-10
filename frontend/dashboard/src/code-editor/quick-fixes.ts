@@ -25,6 +25,8 @@ export interface QuickFix {
   to: number;
   written: string;
   replacement: string;
+  /** Whether the replacement is an entity ID, the only kind with a dot. */
+  entityId: boolean;
 }
 
 // The placeholder of each finding that holds the wrong text, and the one
@@ -49,8 +51,11 @@ const SAFE_QUOTED = /^[^'"\\{}\r\n]+$/;
 
 // What can stand without quotes, in YAML and in Jinja alike: a name, or an
 // entity ID. Each part starts with a letter, as a number after a dot is
-// no name to Jinja: `states.sensor.1st_floor` does not read.
-const SAFE_PLAIN = /^[a-z_]\w*(?:\.[a-z_]\w*)?$/i;
+// no name to Jinja: `states.sensor.1st_floor` does not read. Only an entity
+// ID has a dot: an attribute `foo.bar` after `.attributes.` would read as
+// two lookups.
+const SAFE_NAME = /^[a-z_]\w*$/i;
+const SAFE_ENTITY_ID = /^[a-z_]\w*\.[a-z_]\w*$/i;
 
 // What YAML reads as something other than text when it stands without
 // quotes: Home Assistant reads YAML the way PyYAML does, with the booleans
@@ -84,53 +89,48 @@ export function quickFix(
     return undefined;
   }
 
-  const from = foundOnce(text, written, finding.from, finding.to);
-  if (from === undefined) {
+  // Only a finding on exactly the wrong text. One on a whole template may
+  // come from somewhere else in it, like a variable that holds the ID,
+  // while the same text elsewhere is only text.
+  const { from, to } = finding;
+  if (text.slice(from, to) !== written) {
     return undefined;
   }
 
-  const to = from + written.length;
-  const quote = text[from - 1];
-  const quoted = (quote === "'" || quote === '"') && text[to] === quote;
-  const fits = quoted
-    ? SAFE_QUOTED.test(replacement)
-    : SAFE_PLAIN.test(replacement) && !YAML_NOT_TEXT.test(replacement);
-
-  return fits ? { from, to, written, replacement } : undefined;
+  const fix = {
+    from,
+    to,
+    written,
+    replacement,
+    entityId: finding.key.startsWith("unknown_entity"),
+  };
+  return fitsAt(text, fix) ? fix : undefined;
 }
 
 /**
- * Where the wrong text is in the range of a finding. The whole range when
- * it is that text, as most findings are. A range that holds more, like a
- * whole template, only when the text is in there exactly once, as a whole:
- * `light.hall` in `light.hallway` is not it.
+ * Whether the replacement still fits where the wrong text is in `text`:
+ * the text is there, on its own, and the replacement reads as the same
+ * kind of value there. Asked again when the button is pressed, as the
+ * text may have changed around it since, like its quotes taken away.
  */
-function foundOnce(
-  text: string,
-  written: string,
-  from: number,
-  to: number,
-): number | undefined {
-  if (text.slice(from, to) === written) {
-    return standsAlone(text, from, written.length) ? from : undefined;
-  }
-
-  let found: number | undefined;
-  for (
-    let at = text.indexOf(written, from);
-    at >= 0 && at + written.length <= to;
-    at = text.indexOf(written, at + 1)
+export function fitsAt(text: string, fix: QuickFix): boolean {
+  const { from, written, replacement } = fix;
+  const to = from + written.length;
+  if (
+    text.slice(from, to) !== written ||
+    !standsAlone(text, from, written.length)
   ) {
-    if (!standsAlone(text, at, written.length)) {
-      continue;
-    }
-    if (found !== undefined) {
-      return undefined;
-    }
-    found = at;
+    return false;
   }
 
-  return found;
+  const quote = text[from - 1];
+  const quoted = (quote === "'" || quote === '"') && text[to] === quote;
+  if (quoted) {
+    return SAFE_QUOTED.test(replacement);
+  }
+
+  const plain = fix.entityId ? SAFE_ENTITY_ID : SAFE_NAME;
+  return plain.test(replacement) && !YAML_NOT_TEXT.test(replacement);
 }
 
 /** Whether a piece of text is not part of a longer name around it. */

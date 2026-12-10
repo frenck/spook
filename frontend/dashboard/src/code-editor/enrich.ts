@@ -44,7 +44,7 @@ import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
 import { installNavigate } from "./navigate";
 import { keepProblemsButton } from "./problems-button";
-import { type QuickFix, quickFix } from "./quick-fixes";
+import { fitsAt, type QuickFix, quickFix } from "./quick-fixes";
 import { installStateValues } from "./state-values";
 import { installTemplateHover } from "./template-hover";
 import { findStatesHints, knownDomains } from "./states-hints";
@@ -645,8 +645,9 @@ function replaceAction(
       const from = actionFrom + offset;
       const to = from + fix.written.length;
 
-      // Typed over since: what is there now is not Spook's to replace.
-      if (view.state.sliceDoc(from, to) !== fix.written) {
+      // Typed over or around since, like its quotes taken away: what is
+      // there now is not Spook's to replace.
+      if (!fitsAt(view.state.doc.toString(), { ...fix, from, to })) {
         return;
       }
       view.dispatch({ changes: { from, to, insert: fix.replacement } });
