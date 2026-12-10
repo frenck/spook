@@ -589,8 +589,11 @@ def energy_floors(
                     if total is not None and home is not None and home > 0
                     else None
                 ),
+                # A room removed since the answer was asked has no name now.
                 "rooms": [
-                    model.areas[room["area"]].name if room["area"] else None
+                    model.areas[room["area"]].name
+                    if room["area"] in model.areas
+                    else None
                     for room in on_it
                 ],
             }

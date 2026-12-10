@@ -162,7 +162,11 @@ const floorOf = (areaId: string) =>
     class="min-h-0 flex-1 overflow-y-auto"
     data-xray-always-on
   >
-    <XrayAlwaysOnList :reading="reading" :parts="parts">
+    <XrayAlwaysOnList
+      :reading="reading"
+      :parts="parts"
+      :floor="floor !== undefined"
+    >
       <template #bar>
         <XrayCrumb
           v-if="floor"

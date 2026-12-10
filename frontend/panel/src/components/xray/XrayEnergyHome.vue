@@ -176,7 +176,12 @@ const noRoomFoot = computed(() =>
     data-xray-energy
     :data-xray-energy-showing="when"
   >
-    <XrayEnergyList :reading="reading" :energy="energy" :at="at">
+    <XrayEnergyList
+      :reading="reading"
+      :energy="energy"
+      :at="at"
+      :floor="floor !== undefined"
+    >
       <template #bar>
         <XrayCrumb
           v-if="floor"

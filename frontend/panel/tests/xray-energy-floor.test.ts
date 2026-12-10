@@ -482,6 +482,66 @@ describe("the page of one floor", () => {
     );
   });
 
+  it.each([
+    ["now", "energy", "data-xray-energy"],
+    ["today", "energy&energy=today", "data-xray-energy"],
+    ["always on", "energy&energy=always_on", "data-xray-always-on"],
+  ])(
+    "lists no meter in no room on a floor, on %s: it is on none",
+    async (_when, lens, marked) => {
+      const fake = house();
+      // A heater with no room yet, whose meter counts.
+      fake.state.xrayEnergy.meters.push({
+        ...meter("heater", "kitchen"),
+        area: null,
+      });
+      fake.state.xrayEnergy.sensors.push(
+        sensor("heater", "kitchen", { area: null }),
+      );
+      fake.state.xrayEnergy.devices.heater = {
+        its_power: ["sensor.heater_power"],
+        energy: [],
+      };
+      fake.hass.states["sensor.heater_power"] = power(
+        "sensor.heater_power",
+        "50",
+      );
+      fake.state.xrayEnergyToday.areas.push({
+        area: null,
+        value: 1,
+        at_least: false,
+        parts_over: false,
+      });
+      fake.state.xrayAlwaysOn = {
+        ...structuredClone(ALWAYS_ON),
+        rooms: [
+          ...ALWAYS_ON.rooms,
+          { area: null, part_missing: false, ...alwaysOnAnswer(20) },
+        ],
+      };
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray/floor/down?view=list&lens=${lens}`,
+      );
+      await flushPromises();
+
+      const keys = wrapper
+        .findAll(`[${marked}-row]`)
+        .map((row) => row.attributes(`${marked}-row`));
+      expect(keys).not.toContain("");
+      expect(keys).toContain("kitchen");
+
+      // Nor a corner for it in the picture.
+      const { wrapper: picture } = await mountPanel(
+        fake.hass,
+        `/xray/floor/down?view=picture&lens=${lens}`,
+      );
+      await flushPromises();
+      expect(picture.find(".xray-corner").exists()).toBe(false);
+      expect(picture.find(`[${marked}-room=kitchen]`).exists()).toBe(true);
+    },
+  );
+
   it("puts the floor's words beside the list too", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

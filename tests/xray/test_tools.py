@@ -187,3 +187,23 @@ def test_always_on_floors() -> None:
         (floor["name"], floor["watts"], floor["part_missing"]) for floor in floors
     ] == [("Ground floor", 20.0, True), ("Upstairs", 5.0, True)]
     assert "at_least" not in floors[0]
+
+
+def test_a_room_removed_while_the_answer_was_asked() -> None:
+    """Test a room gone since the answer counts on no floor, without a name.
+
+    Today waits for the recorder, and the model is read after: a room can be
+    removed in between. The rooms of the tool then say no name for it too.
+    """
+    rooms = [_room("kitchen", 400.0), _room("removed", 7.0)]
+
+    floors = energy_floors(_model(), rooms, WATTS_FLOORS, HOME)
+
+    assert floors[-1] == {
+        "id": None,
+        "name": None,
+        "watts": 7.0,
+        "at_least": False,
+        "share": 0.007,
+        "rooms": [None],
+    }

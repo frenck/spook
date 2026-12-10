@@ -24,6 +24,8 @@ import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 const props = defineProps<{
   reading: AlwaysOnHome;
   parts: string[];
+  /** One floor: what is in no room is on no floor either, so no row. */
+  floor?: boolean;
 }>();
 
 const t = useStrings();
@@ -34,7 +36,9 @@ const language = computed(() => hass.value.language || "en");
 
 const counted = computed(() =>
   [...props.reading.rooms.values()]
-    .filter((room) => room.room.counted)
+    .filter(
+      (room) => room.room.counted && !(props.floor && room.room.area === null),
+    )
     .map((room) => {
       const name = room.room.area?.name ?? t("xray.corner.title");
       return {
