@@ -18,8 +18,11 @@ import { momentWords } from "../../xray-focus-words";
 
 const props = defineProps<{
   routes: XrayZigbee2MqttRoutesFollow;
-  /** On the page of one device: only its own network, without a heading. */
-  device?: string;
+  /**
+   * On the page of one device: the devices of that physical thing, its
+   * twins and what it is part of. Only their network, without a heading.
+   */
+  devices?: readonly string[];
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -63,9 +66,11 @@ const failureLine = (network: XrayZigbee2MqttNetwork): string | undefined => {
 const rows = computed((): Row[] => {
   const all = props.routes.networks.value;
   const shown =
-    props.device === undefined
+    props.devices === undefined
       ? all
-      : all.filter((network) => network.devices.includes(props.device ?? ""));
+      : all.filter((network) =>
+          network.devices.some((device) => props.devices?.includes(device)),
+        );
 
   return shown.map((network) => {
     const running =
@@ -105,7 +110,7 @@ const rows = computed((): Row[] => {
     } else if (lines.length === 0) {
       lines.push({
         text:
-          props.device === undefined
+          props.devices === undefined
             ? t("xray.zigbee2mqtt_routes.never")
             : t("xray.zigbee2mqtt_routes.never_device"),
         warning: false,
@@ -194,7 +199,7 @@ const keep = (bridge: string, button: unknown) => {
 <template>
   <section v-if="rows.length > 0" data-xray-zigbee2mqtt-routes>
     <h3
-      v-if="device === undefined"
+      v-if="devices === undefined"
       class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
     >
       {{ t("xray.zigbee2mqtt_routes.title") }}

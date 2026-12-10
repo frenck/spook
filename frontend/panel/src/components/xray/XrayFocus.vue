@@ -24,7 +24,12 @@ import { FROM_REPAIR, useFromRepair } from "../../composables/xray-from-repair";
 import { useXrayProblemsWhile } from "../../composables/xray-problems";
 import { useXrayZigbee2MqttRoutes } from "../../composables/xray-zigbee2mqtt-routes";
 import { entityIcon } from "../../xray-area-icons";
-import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
+import {
+  focusPath,
+  oneThing,
+  readFocus,
+  type FocusStop,
+} from "../../xray-focus";
 import {
   focusCounting,
   hasToday,
@@ -54,6 +59,16 @@ const hass = useHass();
 const route = useRoute();
 const { view, problem, retrying, retry } = useXrayFocus(props.on);
 const zigbee2mqttRoutes = useXrayZigbee2MqttRoutes();
+// The picked device with its twins and what it is part of: its way home may
+// be of any of them, and so may its Zigbee2MQTT.
+const thing = computed(() =>
+  read.value?.picked
+    ? oneThing(read.value.picked.id, [
+        ...(focus.value?.device ? [focus.value.device] : []),
+        ...Object.values(focus.value?.others ?? {}),
+      ])
+    : [],
+);
 const { settings } = useSpookSettings();
 
 const focus = computed(() => view.value?.focus);
@@ -455,7 +470,7 @@ const behindLabel = (stop: FocusStop) =>
             <!-- A device of Zigbee2MQTT: its routes come when asked. -->
             <XrayZigbee2MqttRoutes
               :routes="zigbee2mqttRoutes"
-              :device="read.picked.id"
+              :devices="thing"
             />
 
             <header

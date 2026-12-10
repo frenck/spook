@@ -1586,6 +1586,39 @@ describe("the page of a device", () => {
     expect(state.zigbee2mqttAsked).toEqual([]);
   });
 
+  it("shows the routes row of the Zigbee2MQTT of a twin or of what it is part of", async () => {
+    // The climate sensor is part of a strip, whose twin is the Zigbee2MQTT
+    // device: the way home of the page is that one's.
+    const { hass, state } = withFocus(() => {
+      const focus = climate();
+      focus.device!.part_of = "strip";
+      focus.others.strip = row("strip", { same_as: ["strip-z2m"] });
+      focus.others["strip-z2m"] = row("strip-z2m", { twin_of: "strip" });
+      return focus;
+    });
+    hass.user = { id: "frenck", name: "Frenck", is_admin: true };
+    state.zigbee2mqttRoutes = [
+      {
+        bridge: "downstairs",
+        entry_id: "mqtt-entry",
+        topic: "zigbee2mqtt",
+        devices: ["strip-z2m"],
+        asking_since: null,
+        taken: null,
+        unanswered: null,
+        failure: null,
+      },
+    ];
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(
+      wrapper
+        .findAll("[data-xray-zigbee2mqtt-network]")
+        .map((each) => each.attributes("data-xray-zigbee2mqtt-network")),
+    ).toEqual(["downstairs"]);
+    expect(wrapper.find("[data-xray-zigbee2mqtt-ask]").exists()).toBe(true);
+  });
+
   it("asks for the device once followed, and again when a tick matters", async () => {
     const { hass, tick, asks } = withFocus(climate);
     await mountPanel(hass, "/xray/device/climate");
