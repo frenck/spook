@@ -114,6 +114,11 @@ KNOWN: Final = (
     KNOWN_TRIED,
     KNOWN_CLIENT_TABLE,
 )
+# Not a reader's: a line of Connections from a device to the hub Home
+# Assistant registers it behind. The hops in between are not known, so it
+# is rated only by the hub's own word on the device, or a weak reading on
+# the way. Never a route: `KNOWN` is what a network says of its hops.
+KNOWN_THROUGH_HUB: Final = "through_hub"
 
 
 class CouldNotReadError(Exception):

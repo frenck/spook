@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from ..links import async_read_links
 from ..links.behind import links_answer
+from ..links.link import KNOWN_THROUGH_HUB
 from ..model import async_get_xray, async_overview
 from .reached import async_reached
 from .reading import Reading, read
@@ -105,11 +106,14 @@ def _line_row(line: dict[str, Any]) -> dict[str, Any]:
         "measured": line["measured"],
         "probably": line["probably"],
         "behind": line["behind"],
+        "known_from": line["known_from"],
+        "status": line["status"],
+        "backbone": line["backbone"],
     }
 
 
 def _home_lines(reading: Reading) -> list[dict[str, Any]]:
-    """Return the backbone as lines: the hops of the devices that pass others on."""
+    """Return the lines of the whole home: every hop, and the lines to a hub."""
     return [
         _line_row(
             {
@@ -122,16 +126,21 @@ def _home_lines(reading: Reading) -> list[dict[str, Any]]:
                 ),
             }
         )
-        for hop in reading.backbones
+        for hop in reading.lines
     ]
 
 
 def _busiest(lines: list[dict[str, Any]]) -> str | None:
-    """Return the key of the line the most lean on, of one more than its start."""
+    """Return the key of the hop the most lean on, of one more than its start.
+
+    Never a line to a hub: the hops between are not known, so it is no hop.
+    """
     carrying = [
         line
         for line in lines
-        if line["protocol"] != "bluetooth" and carries_others(line)
+        if line["protocol"] != "bluetooth"
+        and line["known_from"] != KNOWN_THROUGH_HUB
+        and carries_others(line)
     ]
     # The first of the busiest, in the order of the lines.
     busiest = max(carrying, key=lambda line: len(line["behind"]), default=None)
