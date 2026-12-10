@@ -206,6 +206,8 @@ describe("valuePlaceAt", () => {
       "{{ 1 + states.sensor.x.state == '‸' }}",
       "{{ states('weather.home') == 'clear‸-night' }}",
       "{{ is_state('weather.home', 'clear‸-night') }}",
+      "{{ is_state('select.mode', 'Qui‸ mode') }}",
+      "{{ is_state('select.mode', 'Qui‸, mode') }}",
     ]) {
       expect(place(marked), marked).toBeUndefined();
     }
