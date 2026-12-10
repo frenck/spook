@@ -132,6 +132,14 @@ async def test_the_whole_home(
         + counts["things"][home["lamp"]]["through"],
         "kinds": counts["things"][home["lamp"]]["kinds"],
     }
+    # A hub used both ways: what is behind it never adds to its places.
+    coordinator = next(
+        thing for thing in data["things"] if thing["device_id"] == home["coordinator"]
+    )
+    counted = counts["things"][home["coordinator"]]
+    assert coordinator["places"] == counted["direct"] + counted["through"]
+    assert coordinator["behind"] == counts["behind"][home["coordinator"]]["places"]
+    assert data["found_nowhere"]["hubs_used_through_behind"] == 1
     assert any(
         "Every light (automation: goes through many entities at once)" in said
         for said in data["not_read"]
@@ -277,7 +285,8 @@ async def test_found_nowhere_is_said_as_found_nowhere(
     """Test found nowhere lists the things by name, and says it is not unused.
 
     The access point is in no room and nothing names it: found nowhere in
-    the whole home, and not on any floor. Nor does a bulb nobody set up yet.
+    the whole home, and not on any floor, though the plug behind it is used.
+    Nor does a bulb nobody set up yet.
     A service, like the weather, lives nowhere: it is no thing at all.
     """
     registry = dr.async_get(hass)
@@ -306,14 +315,19 @@ async def test_found_nowhere_is_said_as_found_nowhere(
         "area": None,
         "places": 0,
         "kinds": {},
+        "behind": 2,
     }
+    # Part of the total, never beside it: the bulb is no hub.
+    assert data["found_nowhere"]["total"] == len(names)
+    assert data["found_nowhere"]["hubs_used_through_behind"] == 1
     assert data["found_nowhere_says"] == (
         "Found nowhere means I found no automation, script, scene, group, "
         "helper, template or dashboard that names it, or reaches it through "
         "its area, floor or label. It does not mean unused: people switch "
         "things by hand, by voice and from apps I do not read, and what lives "
         "outside Home Assistant, like Node-RED or AppDaemon, can use it too. "
-        "I only show what I found."
+        "I only show what I found. A hub I found nowhere can still be used "
+        "through what is behind it: its `behind` says by how many places."
     )
 
     upstairs = (await call(USES, hass_admin_user, floor="Upstairs")).data
