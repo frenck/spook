@@ -179,5 +179,6 @@ declare module 'vue' {
     XrayUsesTile: typeof import('./src/components/xray/XrayUsesTile.vue')['default']
     XrayViews: typeof import('./src/components/xray/XrayViews.vue')['default']
     XrayWalk: typeof import('./src/components/xray/XrayWalk.vue')['default']
+    XrayZigbee2MqttRoutes: typeof import('./src/components/xray/XrayZigbee2MqttRoutes.vue')['default']
   }
 }

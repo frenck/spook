@@ -150,11 +150,13 @@ async def test_ask_look_and_tick(
         "bridge",
         "entry_id",
         "topic",
+        "devices",
         "asking_since",
         "taken",
         "unanswered",
         "failure",
     }
+    assert plug in response["result"]["devices"]
 
     freezer.tick(_PAST_TICK)
     async_fire_time_changed(hass)
