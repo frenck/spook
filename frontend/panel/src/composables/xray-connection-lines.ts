@@ -218,6 +218,11 @@ export const useConnectionLines = <Line extends LineLook>(
       End: () => last,
     };
     const step = to[event.key];
+    // The keyboard moves on: a line the mouse still rests on is not the
+    // one it goes to, and would keep the card from it.
+    if (step !== undefined || event.key === "Enter" || event.key === " ") {
+      pointedLines.value = undefined;
+    }
     if (step) {
       event.preventDefault();
       // The picture pans on the arrows: here they go from line to line.
@@ -236,6 +241,10 @@ export const useConnectionLines = <Line extends LineLook>(
       event.preventDefault();
       picked.value =
         pickedNow.value?.key === key ? undefined : { key, index: 0, count: 1 };
+      // Picked by keyboard, the card goes where a tap puts it.
+      if (picked.value) {
+        void nextTick(() => placeTheCard(key));
+      }
     }
   };
 
@@ -327,21 +336,37 @@ export const useConnectionLines = <Line extends LineLook>(
     }
   });
 
-  /** Where the ends of a line are, down the screen; none when it cannot say. */
-  const endsOnScreen = (key: string): number[] => {
-    const hit = hitOf(key);
-    if (!(hit instanceof SVGGeometryElement)) {
+  /** Where the ends of a path are, down the screen; none when it cannot say. */
+  const endsDown = (path: SVGElement | undefined): number[] => {
+    if (!path || !("getTotalLength" in path)) {
       return [];
     }
-    const matrix = hit.getScreenCTM();
+    const geometry = path as SVGGeometryElement;
+    const matrix = geometry.getScreenCTM();
     if (!matrix) {
       return [];
     }
-    const length = hit.getTotalLength();
-    return [0, length].map((along) => {
-      const at = hit.getPointAtLength(along);
+    return [0, geometry.getTotalLength()].map((along) => {
+      const at = geometry.getPointAtLength(along);
       return at.x * matrix.b + at.y * matrix.d + matrix.f;
     });
+  };
+  /**
+   * Where the ends of a line are, down the screen. A line bundled into a
+   * trunk ends at its room's port, and goes on along the trunk to its hub:
+   * that end counts too.
+   */
+  const endsOnScreen = (key: string): number[] => {
+    const trunk = byKey.value.get(key)?.trunk;
+    const trunkHit =
+      trunk === undefined
+        ? undefined
+        : [
+            ...(hits.value?.querySelectorAll<SVGElement>(
+              "[data-xray-trunk-hit]",
+            ) ?? []),
+          ].find((hit) => hit.dataset.xrayTrunkHit === trunk);
+    return [...endsDown(hitOf(key)), ...endsDown(trunkHit)];
   };
 
   /**

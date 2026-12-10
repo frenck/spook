@@ -19,6 +19,7 @@ import type {
   ConnectedDevice,
   Connections,
   Protocol,
+  UnreachableBy,
   Way,
 } from "./xray-connections";
 import type {
@@ -156,6 +157,26 @@ const connectionsOf = (read: Reader, here: Set<string>): Connections => {
   };
 };
 
+/**
+ * Who says a line to a hub does not reach its device: the device's own
+ * record says whether its bridge did. A device not known here, like one
+ * folded into a floor elsewhere, cannot say: undefined.
+ */
+const unreachableBy = (
+  read: Reader,
+  line: XrayConnectionsLine,
+): UnreachableBy => {
+  if (line.status !== "unreachable") {
+    return undefined;
+  }
+  const id = (line.from as { id?: string }).id;
+  const device = id === undefined ? undefined : read.devices.get(id);
+  if (device === undefined) {
+    return undefined;
+  }
+  return device.says?.status === "unreachable" ? "bridge" : "tried";
+};
+
 /** The whole home through the Connections lens. */
 export const connectionsFromAnswer = (
   answer: XrayConnections,
@@ -182,14 +203,23 @@ export const connectionsFromAnswer = (
       probably: line.probably,
       throughHub: line.known_from === "through_hub",
       status: line.status ?? undefined,
+      unreachableBy: unreachableBy(read, line),
       backbone: line.backbone,
     })),
   };
 };
 
-/** Whether a network here tells which way its messages go. */
+/**
+ * Whether a network here tells which way its messages go. A line to a hub
+ * does not: Home Assistant only registers the hub, the hops are unknown.
+ */
 const trunks = (lines: XrayConnectionsLine[]): boolean =>
-  lines.some((line) => line.protocol !== "bluetooth" && line.behind.length > 0);
+  lines.some(
+    (line) =>
+      line.protocol !== "bluetooth" &&
+      line.known_from !== "through_hub" &&
+      line.behind.length > 0,
+  );
 
 const lineOf = <Away>(
   read: Reader,
@@ -217,6 +247,7 @@ const lineOf = <Away>(
     behind: line.behind,
     throughHub: line.known_from === "through_hub",
     status: line.status ?? undefined,
+    unreachableBy: unreachableBy(read, line),
   };
 };
 

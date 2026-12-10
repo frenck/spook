@@ -13,7 +13,11 @@
  * hears, not which way.
  */
 import type { DrawnArea, DrawnFloor } from "./xray";
-import type { ConnectedDevice, Connections } from "./xray-connections";
+import {
+  isProtocol,
+  type ConnectedDevice,
+  type Connections,
+} from "./xray-connections";
 import {
   carriesOthers,
   type End,
@@ -92,3 +96,39 @@ export interface FloorConnections {
   /** The Connections of this floor alone, for the words beside it and the list. */
   connections: Connections;
 }
+
+/**
+ * Whose way here is not known, for the words over a floor or a room.
+ * Nothing carries others only where the way of every device is known: each
+ * that talks over a network leans on a line here, or is where a network
+ * reaches Home Assistant. One heard only, like over Bluetooth, may still
+ * pass others on. A line to a hub is drawn, and says no way: its hops are
+ * not known.
+ *
+ * A bridge that only says whether it reaches its devices, like a Hue
+ * Bridge, is said by name: its devices do not make the rest unknown.
+ */
+export const waysUnknown = (
+  read: Pick<FloorConnections, "lines" | "homeEnds"> & {
+    connections: Pick<Connections, "devices">;
+  },
+): { unknown: boolean; reachedBy: Map<string, number> } => {
+  const counted = new Set([
+    ...read.lines
+      .filter((line) => line.protocol !== "bluetooth" && !line.throughHub)
+      .flatMap((line) => line.behind),
+    ...read.homeEnds,
+  ]);
+  const uncounted = [...read.connections.devices.values()].filter(
+    (device) =>
+      isProtocol(device.way) && !counted.has(device.radio ?? device.id),
+  );
+
+  const reachedBy = new Map<string, number>();
+  for (const device of uncounted) {
+    if (device.says) {
+      reachedBy.set(device.says.by, (reachedBy.get(device.says.by) ?? 0) + 1);
+    }
+  }
+  return { unknown: uncounted.some((device) => !device.says), reachedBy };
+};

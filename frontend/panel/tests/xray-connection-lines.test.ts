@@ -7,8 +7,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
-import { defineComponent, h, ref } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, nextTick, ref } from "vue";
 import { useConnectionLines } from "../src/composables/xray-connection-lines";
 import {
   CARD_CLEARANCE,
@@ -20,6 +20,7 @@ import {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.restoreAllMocks();
 });
 enableAutoUnmount(afterEach);
 
@@ -160,5 +161,139 @@ describe("the card of a line picked on a phone", () => {
     expect(read("../src/components/xray/XrayFloor.vue")).toMatch(
       /overTop: \(\) => bar\.value,/u,
     );
+  });
+});
+
+/**
+ * A phone, as far as the lines see it: bars pinned at the top, the card's
+ * place floating, the hit of a line bundled into a trunk to its hub, and
+ * the trunk's. jsdom lays nothing out: the boxes and the paths are given.
+ */
+const mountPhone = () => {
+  const bundled = { ...lineOf("one"), trunk: "to the hub" };
+  const trunks = [
+    { key: "to the hub", protocol: "zigbee", lines: ["one"], d: "M0 0" },
+  ];
+  const panned: number[] = [];
+  const bars = ref<HTMLElement | null>(null);
+  let lines!: ReturnType<typeof useConnectionLines<LineLook>>;
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        lines = useConnectionLines<LineLook>({
+          picture: () => ({ lines: [bundled, lineOf("two")], trunks }),
+          placeOf: () => 0,
+          endsOf: () => [],
+          sentences: (line) => ({ title: line.key, facts: [] }),
+          pictureElement: () => undefined,
+          overTop: () => bars.value,
+          panBy: (_dx, dy) => panned.push(dy),
+          t: (key) => key,
+        });
+        return () =>
+          h("div", [
+            h("div", { ref: bars }, [h("div", { class: "xray-float" })]),
+            h("div", { ref: lines.holdHits }, [
+              h("svg", [
+                h("path", { "data-xray-line-hit": "one" }),
+                h("path", { "data-xray-line-hit": "two" }),
+                h("path", { "data-xray-trunk-hit": "to the hub" }),
+              ]),
+            ]),
+            h(
+              "div",
+              {
+                ref: lines.holdPlace,
+                style: "position: absolute",
+                "data-place": "",
+              },
+              lines.carded.value
+                ? [h("section", { "data-xray-line-card": "" })]
+                : [],
+            ),
+          ]);
+      },
+    }),
+    { attachTo: document.body },
+  );
+  Object.defineProperty(wrapper.find("[data-place]").element, "offsetParent", {
+    get: () => document.body,
+  });
+
+  // The bars end at 100, the card is 80 high. Line one runs from 400 to
+  // 500, where its trunk starts, and the trunk climbs to its hub at 50.
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      const box = (top: number, height: number) =>
+        ({ top, bottom: top + height, height }) as DOMRect;
+      if (this.classList.contains("xray-float")) return box(60, 40);
+      if (this.hasAttribute("data-xray-line-card")) return box(108, 80);
+      return box(0, 0);
+    },
+  );
+  const downs: Record<string, [number, number]> = {
+    one: [400, 500],
+    two: [600, 700],
+    "to the hub": [500, 50],
+  };
+  for (const path of wrapper.findAll("path")) {
+    const element = path.element as SVGElement;
+    const [from, to] =
+      downs[element.dataset.xrayLineHit ?? element.dataset.xrayTrunkHit!]!;
+    Object.assign(element, {
+      getTotalLength: () => 10,
+      getPointAtLength: (along: number) => ({ x: 0, y: along ? to : from }),
+      getScreenCTM: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+    });
+  }
+  return { wrapper, lines, panned };
+};
+
+const settle = async () => {
+  for (let tick = 0; tick < 4; tick++) await nextTick();
+};
+
+describe("a line picked with the keyboard on a phone", () => {
+  it("puts its card under the bars, as a tap does", async () => {
+    const { lines } = mountPhone();
+
+    lines.onLineKeydown(new KeyboardEvent("keydown", { key: "Enter" }), "two");
+    await settle();
+
+    expect(lines.cardTop.value).toBe(100 + CARD_GAP);
+  });
+
+  it("moves the picture until the hub at the end of its trunk is clear too", async () => {
+    const { lines, panned } = mountPhone();
+
+    lines.onLineKeydown(new KeyboardEvent("keydown", { key: "Enter" }), "one");
+    await settle();
+
+    // Its own ends are clear of the card at 108 to 188; its hub, at 50, is not.
+    expect(panned).toEqual([100 + CARD_GAP + 80 + CARD_CLEARANCE - 50]);
+  });
+
+  it("is the line the card says, not one the mouse still rests on", async () => {
+    const { lines } = mountPhone();
+    lines.point({ pointerType: "mouse" } as PointerEvent, ["two"]);
+    expect(lines.carded.value?.line.key).toBe("two");
+
+    lines.onLineKeydown(new KeyboardEvent("keydown", { key: "Enter" }), "one");
+    await settle();
+
+    expect(lines.carded.value?.line.key).toBe("one");
+    expect(lines.said.value).toContain("one");
+  });
+
+  it("walks away from a line the mouse still rests on", () => {
+    const { lines } = mountPhone();
+    lines.point({ pointerType: "mouse" } as PointerEvent, ["two"]);
+
+    lines.onLineKeydown(
+      new KeyboardEvent("keydown", { key: "ArrowRight" }),
+      "one",
+    );
+
+    expect(lines.pointedLines.value).toBeUndefined();
   });
 });

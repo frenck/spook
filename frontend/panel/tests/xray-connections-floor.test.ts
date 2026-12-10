@@ -10,6 +10,8 @@ import {
   wholeAtRest,
   layoutFloor,
 } from "../src/xray-connections-floor-layout";
+import type { ConnectedDevice } from "../src/xray-connections";
+import { type FloorLine, waysUnknown } from "../src/xray-connections-floor";
 import { recordedFloor } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
@@ -477,5 +479,48 @@ describe("a card whole at rest", () => {
     ];
 
     expect(wholeAtRest(view, cards, 390)).toEqual(view);
+  });
+});
+
+describe("whose way on a floor is not known", () => {
+  const device = (id: string) =>
+    ({ id, name: id, way: "zigbee" }) as unknown as ConnectedDevice;
+  const line = (from: string, throughHub: boolean) =>
+    ({
+      protocol: "zigbee",
+      from: { kind: "device", id: from },
+      behind: [from],
+      throughHub,
+    }) as unknown as FloorLine;
+
+  it("knows a device with a way of its own", () => {
+    expect(
+      waysUnknown({
+        lines: [line("plug", false)],
+        homeEnds: ["coordinator"],
+        connections: {
+          devices: new Map([
+            ["plug", device("plug")],
+            ["coordinator", device("coordinator")],
+          ]),
+        },
+      }).unknown,
+    ).toBe(false);
+  });
+
+  it("does not know one only drawn to its hub: the hops are not known", () => {
+    expect(
+      waysUnknown({
+        lines: [line("plug", false), line("bulb", true)],
+        homeEnds: ["coordinator"],
+        connections: {
+          devices: new Map([
+            ["plug", device("plug")],
+            ["bulb", device("bulb")],
+            ["coordinator", device("coordinator")],
+          ]),
+        },
+      }).unknown,
+    ).toBe(true);
   });
 });

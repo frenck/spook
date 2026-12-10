@@ -137,9 +137,18 @@ export interface HomeLine {
    * did not arrive. Undefined when nobody says.
    */
   status: XraySignalStatus | undefined;
+  /** Who says a line to a hub does not reach its device: see `unreachableBy`. */
+  unreachableBy: UnreachableBy;
   /** A hop of the backbone: the device it starts at passes others on. */
   backbone: boolean;
 }
+
+/**
+ * Who says a line to a hub does not reach its device: its bridge, or a
+ * message that was tried and did not arrive. Undefined when the line is
+ * not unreachable, or its device is not known here to tell which.
+ */
+export type UnreachableBy = "bridge" | "tried" | undefined;
 
 /**
  * A node a network knows that Home Assistant has no device for, like a

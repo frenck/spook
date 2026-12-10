@@ -7,9 +7,11 @@ import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
-import { layoutHome, readHome } from "../src/xray";
+import { layoutHome, readHome, type DrawnArea } from "../src/xray";
 import {
   nodeOn,
+  type ConnectedDevice,
+  type Connections,
   type HomeLine,
   type ConnectionNode,
   type Protocol,
@@ -26,6 +28,7 @@ import {
   weakSentence,
   withNames,
 } from "../src/xray-connections-words";
+import { layoutLook } from "../src/xray-look-layout";
 import { recordedConnections } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
@@ -572,6 +575,7 @@ describe("a node with one network chosen", () => {
     probably: false,
     throughHub: false,
     status: undefined,
+    unreachableBy: undefined,
     backbone: true,
   });
 
@@ -592,4 +596,124 @@ describe("a node with one network chosen", () => {
   it("stays on its own network without a line", () => {
     expect(nodeOn(box, [], "wifi")).toBe(true);
   });
+});
+
+describe("a room of devices behind a hub upstairs", () => {
+  /**
+   * A bridge alone upstairs, and a living room of ten bulbs behind it
+   * downstairs: wide enough that the bulbs on its left are nearer one wall
+   * and the bulbs on its right nearer the other.
+   */
+  const bulbs = Array.from({ length: 10 }, (_, index) => `bulb_${index}`);
+  const overview = xrayOverview({
+    floors: [
+      {
+        id: "up",
+        name: "Upstairs",
+        level: 1,
+        icon: null,
+        outside: false,
+        areas: ["attic"],
+      },
+      {
+        id: "down",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        outside: false,
+        areas: ["living"],
+      },
+    ],
+    areas: [
+      {
+        id: "attic",
+        name: "Attic",
+        floor: "up",
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: ["bridge"],
+      },
+      {
+        id: "living",
+        name: "Living room",
+        floor: "down",
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: bulbs,
+      },
+    ],
+    devices: [
+      device("bridge", { kind: "hub", integration: "hue" }),
+      ...bulbs.map((id) => device(id, { integration: "hue", hub: "bridge" })),
+    ],
+  });
+  const drawn = readHome(overview);
+
+  const connected = (id: string, way: ConnectedDevice["way"]) =>
+    ({
+      id,
+      name: id,
+      kind: way === "hub" ? "device" : "hub",
+      domain: "light",
+      device_class: null,
+      way,
+      hub: way === "hub" ? "bridge" : undefined,
+      passesOn: false,
+      strength: undefined,
+    }) as ConnectedDevice;
+  const connections = {
+    devices: new Map([
+      ["bridge", connected("bridge", "unread")],
+      ...bulbs.map((id) => [id, connected(id, "hub")] as const),
+    ]),
+    lines: bulbs.map((id): HomeLine => ({
+      key: `hub:${id}`,
+      protocol: "hub",
+      from: id,
+      to: "bridge",
+      strength: null,
+      probably: false,
+      throughHub: true,
+      status: undefined,
+      unreachableBy: undefined,
+      backbone: false,
+    })),
+    nodes: [],
+    protocols: [],
+    hidden: [],
+    reachOnly: [],
+    listenOnly: [],
+    weak: [],
+    oldest: undefined,
+    nothing: true,
+  } as unknown as Connections;
+
+  /** The last point of a path. */
+  const lastPoint = (d: string) =>
+    (d.match(/-?\d+(\.\d+)?/g) ?? []).slice(-2).join(",");
+  /** The first point of a path. */
+  const firstPoint = (d: string) =>
+    (d.match(/-?\d+(\.\d+)?/g) ?? []).slice(0, 2).join(",");
+
+  it.each([390, 768, 1100, 1440])(
+    "joins every bulb to the one trunk where it starts, %s wide",
+    (width) => {
+      const layout = layoutLook(
+        drawn,
+        connectionSizes(connections, drawn.noRoom),
+        width,
+        (area: DrawnArea) => area.devices.length > 0,
+      );
+      const picture = placeConnections(layout, connections, drawn.noRoom, {
+        under: true,
+      });
+
+      expect(picture.trunks).toHaveLength(1);
+      const start = firstPoint(picture.trunks[0]!.d);
+      const ends = new Set(picture.lines.map((line) => lastPoint(line.d)));
+      expect([...ends]).toEqual([start]);
+    },
+  );
 });

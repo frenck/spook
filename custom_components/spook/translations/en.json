@@ -9921,7 +9921,7 @@
           "strong": "Strong",
           "medium": "Okay",
           "weak_line": "Weak",
-          "none": "Did not get there",
+          "none": "Hardly any signal",
           "hub": "Through a hub",
           "hub_weak": "Hub, weak",
           "unreachable": "Not reached",
@@ -9940,7 +9940,7 @@
             "strong": "A strong signal.",
             "medium": "An okay signal.",
             "weak": "A weak signal.",
-            "none": "The message did not get there.",
+            "none": "Hardly any signal.",
             "unknown": "I have no reading of how strong."
           },
           "probably": "The likely way: worked out from who hears whom.",
@@ -9950,6 +9950,7 @@
           "issue": "{hub} says it has trouble reaching {device}. Switched off at the wall looks the same.",
           "one_way": "{hub} hears {device}, but {device} does not hear it back.",
           "unreachable": "{hub} says it does not reach {device}. Switched off at the wall looks the same as gone.",
+          "unreachable_unsure": "{device} is not reached through {hub}. Switched off at the wall looks the same as gone.",
           "tried": "Not reached: a message to {device} did not arrive.",
           "here": "Line {index} of {count} here. Select again for the next.",
           "let_go": "Let go"

@@ -766,8 +766,11 @@ const routing = (
         return [from[0] + lane, gap];
       }
 
+      // From the middle of the room, not the device: every device of the
+      // room joins one trunk, so they all leave by the same side.
+      const middle: Point = [own.x + own.width / 2, from[1]];
       const sameRow = Math.abs(gap - (gapUnder(to) + lane)) < 1;
-      const toward = sameRow ? to[0] : wallFor(from, to, false, lane);
+      const toward = sameRow ? to[0] : wallFor(middle, to, false, lane);
       const leftSide = own.x + GAP / 2 + lane;
       const rightSide = own.x + own.width - GAP / 2 + lane;
       return [toward < own.x + own.width / 2 ? leftSide : rightSide, gap];

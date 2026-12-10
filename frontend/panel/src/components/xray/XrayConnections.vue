@@ -287,7 +287,6 @@ const lines = useConnectionLines<HomeLine>({
         from: device?.name ?? line.from,
         to: farEnd(line, devices, connections.value?.nodes ?? []),
       },
-      device,
       t,
     );
   },
@@ -366,7 +365,11 @@ const legendWay = computed(
   </div>
 
   <div
-    v-else-if="connections.nothing && connections.protocols.length === 0"
+    v-else-if="
+      connections.nothing &&
+      connections.protocols.length === 0 &&
+      connections.lines.length === 0
+    "
     class="flex min-h-0 flex-1 flex-col overflow-y-auto"
     data-xray-connections-empty
   >

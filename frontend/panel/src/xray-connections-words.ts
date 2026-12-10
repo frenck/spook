@@ -10,7 +10,6 @@ import type { DrawnArea } from "./xray";
 import {
   isWeak,
   WAYS,
-  type ConnectedDevice,
   type Connections,
   type HomeLine,
   type Protocol,
@@ -267,10 +266,14 @@ export const tileSentence = (
 export const lineSentences = (
   line: Pick<
     HomeLine,
-    "protocol" | "strength" | "probably" | "throughHub" | "status"
+    | "protocol"
+    | "strength"
+    | "probably"
+    | "throughHub"
+    | "status"
+    | "unreachableBy"
   >,
   names: { from: string; to: string },
-  device: ConnectedDevice | undefined,
   t: Translate,
 ): { title: string; facts: string[] } => {
   // Over what, then how strong, each a sentence of its own: a word like
@@ -301,11 +304,19 @@ export const lineSentences = (
   const said = { hub: names.to, device: names.from };
   if (line.status === "unreachable") {
     // The bridge's own word, or a message that was tried: only the device
-    // says which, by what its network says of it.
+    // says which. One not known here, like one folded into a floor
+    // elsewhere, cannot: then neither is said.
     facts.push(
-      device?.says?.status === "unreachable"
-        ? t("xray.connections.line.unreachable", said)
-        : t("xray.connections.line.tried", said),
+      t(
+        `xray.connections.line.${
+          line.unreachableBy === "bridge"
+            ? "unreachable"
+            : line.unreachableBy === "tried"
+              ? "tried"
+              : "unreachable_unsure"
+        }`,
+        said,
+      ),
     );
   } else if (line.status !== undefined) {
     facts.push(t(`xray.connections.line.${line.status}`, said));

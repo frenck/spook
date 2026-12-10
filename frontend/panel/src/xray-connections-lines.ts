@@ -13,7 +13,7 @@ import type {
   XrayRealLink,
 } from "@spook/shared/websocket/xray-focus";
 import type { XraySignalStatus } from "@spook/shared/websocket/xray-links";
-import type { Protocol } from "./xray-connections";
+import type { Protocol, UnreachableBy } from "./xray-connections";
 
 /**
  * Where an end of a line is:
@@ -51,6 +51,8 @@ export interface Line<Away> {
   throughHub: boolean;
   /** On a line to a hub, its network's word on whether it reaches it. */
   status: XraySignalStatus | undefined;
+  /** Who says it does not reach it: see `UnreachableBy`. */
+  unreachableBy: UnreachableBy;
 }
 
 /** A node without a device, at the end of a line here. */

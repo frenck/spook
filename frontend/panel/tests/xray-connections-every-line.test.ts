@@ -871,3 +871,163 @@ describe("a line of the big home, the same on a floor and in a room", () => {
     }
   });
 });
+
+describe("a home with only a hub I cannot read", () => {
+  /**
+   * The homes with rooms the backend reads no network of, that it still
+   * draws lines to a hub in: from the registry, which hub each is behind.
+   */
+  const onlyHubs = Object.values(CASES.cases).filter(
+    (each) =>
+      each.scope.kind === "home" &&
+      CASES.overviews[each.overview]!.counts.areas > 0 &&
+      each.answer?.nothing &&
+      each.answer.networks.length === 0 &&
+      each.answer.lines.length > 0,
+  );
+
+  it("draws its lines to the hub, not the empty page", async () => {
+    expect(onlyHubs.length).toBeGreaterThan(0);
+    for (const each of onlyHubs) {
+      const fake = homeAssistant();
+      fake.state.xray = structuredClone(CASES.overviews[each.overview]!);
+      fake.state.xrayLinks = structuredClone(CASES.links[each.links]!);
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        "/xray?view=picture&lens=connections",
+      );
+
+      expect(wrapper.find("[data-xray-connections-empty]").exists()).toBe(
+        false,
+      );
+      expect(
+        wrapper.findAll("[data-xray-hits] [data-xray-line-hit]").length,
+      ).toBe(each.answer!.lines.length);
+      wrapper.unmount();
+    }
+  });
+});
+
+describe("a floor or a room where only lines to a hub are known", () => {
+  /**
+   * The homes with rooms whose every drawn line goes to a hub: Home
+   * Assistant registers which hub each device is behind, and no network
+   * says the hops. Their floors and rooms, each.
+   */
+  const hubOnly = Object.values(CASES.cases).filter(
+    (each) =>
+      each.scope.kind === "home" &&
+      CASES.overviews[each.overview]!.counts.areas > 0 &&
+      each.answer !== null &&
+      each.answer.lines.length > 0 &&
+      each.answer.lines.every((line) => line.known_from === "through_hub"),
+  );
+
+  it("never says every device goes its own way: the hops are not known", async () => {
+    expect(hubOnly.length).toBeGreaterThan(0);
+    for (const each of hubOnly) {
+      const overview = CASES.overviews[each.overview]!;
+      const paths = [
+        ...overview.floors.map((floor) => `/xray/floor/${floor.id}`),
+        ...overview.areas
+          .filter((area) => area.devices.length > 0)
+          .map((area) => `/xray/area/${area.id}`),
+      ];
+      for (const path of paths) {
+        const fake = homeAssistant();
+        fake.state.xray = structuredClone(overview);
+        fake.state.xrayLinks = structuredClone(CASES.links[each.links]!);
+        const { wrapper } = await mountPanel(
+          fake.hass,
+          `${path}?view=picture&lens=connections`,
+        );
+        const said = wrapper.text();
+
+        expect(said, path).toContain("xray.connections");
+        expect(said, path).not.toMatch(/\.say_none(_known)?>/u);
+        wrapper.unmount();
+      }
+    }
+  });
+});
+
+describe("a line to a hub that does not reach its device, on a floor", () => {
+  const floorCase = Object.values(CASES.cases).find(
+    (each) =>
+      each.overview === big.overview &&
+      each.links === big.links &&
+      each.scope.kind === "floor" &&
+      each.scope.id === "floor_0",
+  )!;
+
+  it("says who says so: the bridge, a message tried, or neither when it cannot tell", async () => {
+    const unreachable = floorCase.answer!.lines.filter(
+      (line) => line.status === "unreachable",
+    );
+    const said = new Map<string, string>();
+    for (const line of unreachable) {
+      const device = floorCase.answer!.devices.find(
+        (each) => line.from.kind === "device" && each.id === line.from.id,
+      );
+      said.set(
+        line.key,
+        device === undefined
+          ? "unreachable_unsure"
+          : device.says?.status === "unreachable"
+            ? "unreachable"
+            : "tried",
+      );
+    }
+    // All three on this floor: a Hue bulb its bridge says, a Z-Wave node
+    // tried, and devices below folded into one line, that cannot say.
+    expect(new Set(said.values())).toEqual(
+      new Set(["unreachable", "tried", "unreachable_unsure"]),
+    );
+
+    const fake = bigHome();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/floor_0?view=picture&lens=connections",
+    );
+    for (const [key, word] of said) {
+      const hit = wrapper
+        .findAll("[data-xray-hits] [data-xray-line-hit]")
+        .find((each) => each.attributes("data-xray-line-hit") === key)!;
+      await hit.trigger("keydown", { key: "Enter" });
+      const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+      expect(facts, key).toMatch(
+        new RegExp(`xray\\.connections\\.line\\.${word}[ >]`, "u"),
+      );
+      await hit.trigger("keydown", { key: "Enter" });
+    }
+  });
+});
+
+describe("a line with hardly any signal", () => {
+  it("says the signal, not that a message did not arrive", () => {
+    // `none` is a word for how strong: below weak, like a Zigbee child
+    // with an LQI near 0 or a box's `verylow`, heard all the same. A
+    // message that did not arrive says so in its own fact.
+    const strings = JSON.parse(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          "../../../custom_components/spook/translations/en.json",
+        ),
+        "utf8",
+      ),
+    ).config_panel.xray.connections;
+    const heardNone = Object.values(CASES.cases).flatMap(
+      (each) =>
+        each.answer?.lines.filter(
+          (line) => line.strength === "none" && line.status === null,
+        ) ?? [],
+    );
+
+    expect(heardNone.length).toBeGreaterThan(0);
+    for (const words of [strings.legend.none, strings.line.strength.none]) {
+      expect(words).not.toMatch(/get there|arriv|deliver|reach/iu);
+    }
+  });
+});

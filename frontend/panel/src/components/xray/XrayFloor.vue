@@ -40,13 +40,14 @@ import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import { readHome } from "../../xray";
 import { deviceIcon } from "../../xray-area-icons";
-import { isProtocol, isWeak, type Protocol } from "../../xray-connections";
+import { isWeak, type Protocol } from "../../xray-connections";
 import { floorFromAnswer, roomFromAnswer } from "../../xray-connections-answer";
 import {
   type Crossing,
   type FloorConnections,
   type FloorEnd,
   type FloorLine,
+  waysUnknown,
 } from "../../xray-connections-floor";
 import { NO_ROOM, type RoomConnections } from "../../xray-connections-room";
 import {
@@ -305,29 +306,7 @@ const words = computed((): SideWords | undefined => {
     : read.homeEnds.length > 0;
   const homeHere = homeIn ? ` ${t("xray.connections.floor.home_here")}` : "";
 
-  // Nothing carries others only where the way of every device is known:
-  // each that talks over a network leans on a line here, or is where a
-  // network reaches Home Assistant. One heard only, like over Bluetooth,
-  // may still pass others on.
-  const counted = new Set([
-    ...read.lines
-      .filter((line) => line.protocol !== "bluetooth")
-      .flatMap((line) => line.behind),
-    ...read.homeEnds,
-  ]);
-  const uncounted = [...read.connections.devices.values()].filter(
-    (device) =>
-      isProtocol(device.way) && !counted.has(device.radio ?? device.id),
-  );
-  // A bridge that only says whether it reaches its devices, like a Hue
-  // Bridge, is said by name: its devices do not make the rest unknown.
-  const reachedBy = new Map<string, number>();
-  for (const device of uncounted) {
-    if (device.says) {
-      reachedBy.set(device.says.by, (reachedBy.get(device.says.by) ?? 0) + 1);
-    }
-  }
-  const unknown = uncounted.some((device) => !device.says);
+  const { reachedBy, unknown } = waysUnknown(read);
   // No network here says which way: the ghost says why, once. Where only a
   // bridge speaks, its own sentence below is all there is to say: it tells
   // whether it reaches a device, not how well. Where nobody speaks at all,
@@ -590,14 +569,7 @@ const lines = useConnectionLines<FloorLine>({
   },
   endsOf,
   sentences: (line) =>
-    lineSentences(
-      line,
-      { from: endName(line.from), to: endName(line.to) },
-      line.from.kind === "device"
-        ? floor.value?.connections.devices.get(line.from.id)
-        : undefined,
-      t,
-    ),
+    lineSentences(line, { from: endName(line.from), to: endName(line.to) }, t),
   pictureElement: () => box.value,
   overTop: () => bar.value,
   panBy: (dx, dy) => panBy(dx, dy),
