@@ -12,6 +12,7 @@ from ....dashboards.extraction import (
     extract_devices_from_dashboard_node,
     extract_devices_the_browser_looks_up,
     extract_markdown_devices_from_dashboard_node,
+    parts_read,
     views_and_strategy,
 )
 from ....references.entity_filtering import (
@@ -41,7 +42,12 @@ def async_unknown_dashboard_device_ids(
         hass, device_ids=device_ids, known_device_ids=known_device_ids
     )
 
-    if looked_up := extract_devices_the_browser_looks_up(config) - unknown:
+    # Only in what is read: a card kept at the root of a dashboard, for
+    # another card to fill in, is read where a view uses it.
+    looked_up: set[str] = set().union(
+        *map(extract_devices_the_browser_looks_up, parts_read(config))
+    )
+    if looked_up := looked_up - unknown:
         unknown |= async_filter_known_device_ids(
             hass,
             device_ids=looked_up,

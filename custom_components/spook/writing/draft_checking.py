@@ -129,7 +129,7 @@ from .guide import best_practices_for
 from .lint_rules import Family, lint, lint_rows
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable, Mapping
     from types import ModuleType
 
     from homeassistant.core import HomeAssistant
@@ -438,6 +438,44 @@ def _extract_draft_markdown_lookups(
     return set().union(*map(extract, views_and_strategy(config)))
 
 
+def async_unknown_written_on_dashboard(
+    hass: HomeAssistant, config: Any, written: Mapping[str, Iterable[str]]
+) -> dict[str, set[str]]:
+    """Return which references a dashboard writes out lead nowhere, by label.
+
+    `written` holds what the walks of the dashboard repairs took from it,
+    outside of templates: `entities`, `areas`, `devices`, `floors`, `labels`
+    and `services`. Each is judged the way its repair judges it: an entity
+    a card names with capitals is reported as written, and the ID a split
+    device had only where the browser looks it up. For the draft check, and
+    for the code editor, which marks where each one is written.
+    """
+    entities = set(written.get("entities", ()))
+    return {
+        "entities": async_filter_known_entity_ids(
+            hass,
+            entity_ids=entities,
+            known_entity_ids=async_get_all_entity_ids(hass, include_all_none=True),
+        )
+        | async_miscased_entity_ids(hass, entities),
+        "areas": async_filter_known_area_ids(
+            hass, area_ids=set(written.get("areas", ()))
+        ),
+        "devices": async_unknown_dashboard_device_ids(
+            hass, config, set(written.get("devices", ()))
+        ),
+        "floors": async_filter_known_floor_ids(
+            hass, floor_ids=set(written.get("floors", ()))
+        ),
+        "labels": async_filter_known_label_ids(
+            hass, label_ids=set(written.get("labels", ()))
+        ),
+        "services": async_filter_known_services(
+            hass, services=set(written.get("services", ()))
+        ),
+    }
+
+
 async def _async_check_dashboard(
     hass: HomeAssistant, config: dict[str, Any]
 ) -> dict[str, list[str]]:
@@ -448,47 +486,50 @@ async def _async_check_dashboard(
     attributes and states held against what the entities have, like they are
     for an automation. Like the repair, a core card's entity field holding
     something that is no entity ID at all is said apart from an entity that
-    does not exist, and an entity a card names with capitals is reported as
-    written. The entities, areas, devices, floors and labels a markdown
-    card's templates look up are checked too.
+    does not exist. The entities, areas, devices, floors and labels a
+    markdown card's templates look up are checked too: a template looks an
+    entity up in any case, so what it names is never miscased.
     """
-    card_entities = extract_entities_from_dashboard_node(config)
+    written = async_unknown_written_on_dashboard(
+        hass,
+        config,
+        {
+            "entities": extract_entities_from_dashboard_node(config),
+            "areas": extract_areas_from_dashboard_node(config),
+            "devices": extract_devices_from_dashboard_node(config),
+            "floors": extract_targeted_floors_from_dashboard_node(config),
+            "labels": extract_targeted_labels_from_dashboard_node(config),
+            "services": extract_actions_from_dashboard_node(config),
+        },
+    )
     checks = {
-        "entities": async_filter_known_entity_ids(
+        "entities": written["entities"]
+        | async_filter_known_entity_ids(
             hass,
-            entity_ids=card_entities
-            | _extract_draft_markdown_lookups(
+            entity_ids=_extract_draft_markdown_lookups(
                 config, extract_markdown_entities_from_dashboard_node
             ),
             known_entity_ids=async_get_all_entity_ids(hass, include_all_none=True),
-        )
-        # Only the cards: a template looks an entity up in any case.
-        | async_miscased_entity_ids(hass, card_entities),
+        ),
         "not_entity_ids": extract_not_entity_ids_from_dashboard_node(config)
         | _extract_draft_markdown_lookups(
             config, extract_markdown_not_entity_ids_from_dashboard_node
         ),
-        "areas": async_filter_known_area_ids(
-            hass, area_ids=extract_areas_from_dashboard_node(config)
-        )
+        "areas": written["areas"]
         | async_template_areas_not_found(
             hass,
             _extract_draft_markdown_lookups(
                 config, extract_markdown_areas_from_dashboard_node
             ),
         ),
-        "devices": async_unknown_dashboard_device_ids(
-            hass, config, extract_devices_from_dashboard_node(config)
-        )
+        "devices": written["devices"]
         | async_filter_known_device_ids(
             hass,
             device_ids=_extract_draft_markdown_lookups(
                 config, extract_markdown_devices_from_dashboard_node
             ),
         ),
-        "floors": async_filter_known_floor_ids(
-            hass, floor_ids=extract_targeted_floors_from_dashboard_node(config)
-        )
+        "floors": written["floors"]
         | async_template_floors_not_found(
             hass,
             _extract_draft_markdown_lookups(
@@ -501,18 +542,14 @@ async def _async_check_dashboard(
                 config, extract_markdown_floors_or_areas_from_dashboard_node
             ),
         ),
-        "labels": async_filter_known_label_ids(
-            hass, label_ids=extract_targeted_labels_from_dashboard_node(config)
-        )
+        "labels": written["labels"]
         | async_template_labels_not_found(
             hass,
             _extract_draft_markdown_lookups(
                 config, extract_markdown_labels_from_dashboard_node
             ),
         ),
-        "services": async_filter_known_services(
-            hass, services=extract_actions_from_dashboard_node(config)
-        ),
+        "services": written["services"],
         "users": _extract_draft_user_ids(config) - await async_get_user_ids(hass),
     }
     return {

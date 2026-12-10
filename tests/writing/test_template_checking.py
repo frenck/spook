@@ -27,11 +27,16 @@ from custom_components.spook.templates.reading import (
     state_pairs_in_reading,
 )
 from custom_components.spook.writing import template_checking
+from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.writing.template_checking import (
     Context,
     Placed,
     async_check_text,
 )
+from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
+    async_unknown_dashboard_device_ids,
+)
+from tests.device_registry_helpers import OLD_DEVICE_ID, split_device
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -1742,11 +1747,14 @@ async def test_one_made_from_a_blueprint_is_left_alone(hass: HomeAssistant) -> N
     assert not await _marked(hass, text, "yaml", _AUTOMATION)
 
 
-@pytest.mark.parametrize("kind", [None, "template", "dashboard", "tools"])
-async def test_references_are_only_checked_in_automations_and_scripts(
+@pytest.mark.parametrize("kind", [None, "template", "tools"])
+async def test_references_are_only_checked_where_repairs_read_them(
     hass: HomeAssistant, kind: str | None
 ) -> None:
-    """Test elsewhere a reference written out is left alone: other repairs read those."""
+    """Test elsewhere a reference written out is left alone: no repair reads it there.
+
+    A dashboard has repairs of its own, tested further down.
+    """
     text = "- action: light.turn_on\n  target:\n    entity_id: light.gone\n"
 
     assert not await _marked(hass, text, "yaml", Context(kind=kind))
@@ -2200,3 +2208,520 @@ def test_what_is_named_by_what_it_is_stops_at_a_part_switched_off() -> None:
         node.value
         for _label, node in template_checking._compared_references(config)  # noqa: SLF001  # pylint: disable=protected-access
     ] == ["input_select.gone"]
+
+
+# References written out on a dashboard. The dashboard repairs decide what
+# leads nowhere, by their own walks; these hold where it is marked.
+
+_DASHBOARD = Context(kind="dashboard")
+
+
+def _with_details(found: list[Placed], text: str) -> list[tuple[str, str, str]]:
+    """Return each finding as its kind, key and the text it marks."""
+    return [
+        (placed.kind, placed.key, text[placed.start : placed.end]) for placed in found
+    ]
+
+
+async def test_marks_each_kind_on_a_whole_dashboard(
+    hass: HomeAssistant, registries: str
+) -> None:
+    """Test each kind of reference on a dashboard that leads nowhere is marked.
+
+    The known ones next to them are not.
+    """
+    device_id = registries
+    gone = "0123456789abcdef0123456789abcdef"
+    text = (
+        "title: Haunted\n"
+        "views:\n"
+        "  - title: Home\n"
+        "    cards:\n"
+        "      - type: tile\n"
+        "        entity: light.gone\n"
+        "      - type: tile\n"
+        "        entity: light.kitchen\n"
+        "      - type: area\n"
+        "        area: cellar\n"
+        "      - type: area\n"
+        "        area: attic\n"
+        "      - type: button\n"
+        "        tap_action:\n"
+        "          action: perform-action\n"
+        "          perform_action: light.flip\n"
+        "          target:\n"
+        f"            device_id: [{device_id}, {gone}]\n"
+        "            floor_id: [upstairs, basement]\n"
+        "            label_id: [spooky, haunted]\n"
+        "      - type: button\n"
+        "        tap_action:\n"
+        "          action: perform-action\n"
+        "          perform_action: light.turn_on\n"
+    )
+
+    found = await _found(hass, text, "yaml", _DASHBOARD)
+
+    assert _with_details(found, text) == [
+        ("unknown_entity", "unknown_entity", "light.gone"),
+        ("unknown_area", "unknown_area_id", "cellar"),
+        ("unknown_action", "unknown_action", "light.flip"),
+        ("unknown_device", "unknown_device", gone),
+        ("unknown_floor", "unknown_floor_id", "basement"),
+        ("unknown_label", "unknown_label_id", "haunted"),
+    ]
+    assert found[0].placeholders == {"entity_id": "light.gone"}
+    assert found[1].placeholders == {"value": "cellar"}
+    assert found[2].placeholders == {"action": "light.flip"}
+
+
+async def test_marks_what_a_view_names(hass: HomeAssistant) -> None:
+    """Test a view on its own is read like the repairs read it in a dashboard.
+
+    Its badges, a badge written as just an entity, and the cards of its
+    sections and their heading badges.
+    """
+    text = (
+        "title: Home\n"
+        "type: sections\n"
+        "badges:\n"
+        "  - light.gone_badge\n"
+        "  - type: entity\n"
+        "    entity: light.kitchen\n"
+        "sections:\n"
+        "  - type: grid\n"
+        "    cards:\n"
+        "      - type: heading\n"
+        "        heading: Lights\n"
+        "        badges:\n"
+        "          - entity: light.gone_heading\n"
+        "      - type: entities\n"
+        "        entities:\n"
+        "          - light.kitchen\n"
+        "          - entity: light.gone_row\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _DASHBOARD) == [
+        ("unknown_entity", "light.gone_badge"),
+        ("unknown_entity", "light.gone_heading"),
+        ("unknown_entity", "light.gone_row"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("written", "marked"),
+    [
+        ("[light.kitchen, light.gone]", "light.gone"),
+        ("\n  - light.kitchen\n  - light.gone", "light.gone"),
+        ("light.kitchen, light.gone", "light.gone"),
+        ('"light.kitchen,  light.gone"', "light.gone"),
+        ("'light.gone'", "light.gone"),
+    ],
+    ids=["flow list", "block list", "commas", "commas in quotes", "quoted"],
+)
+async def test_marks_the_one_item_on_a_card(
+    hass: HomeAssistant, written: str, marked: str
+) -> None:
+    """Test of a card on its own, only the item that leads nowhere is marked."""
+    text = f"type: glance\nentities: {written}\n"
+
+    assert await _marked(hass, text, "yaml", _DASHBOARD) == [("unknown_entity", marked)]
+
+
+async def test_an_entity_with_capitals_is_marked_as_written(
+    hass: HomeAssistant,
+) -> None:
+    """Test a card that names an entity with capitals finds nothing, like the repair says.
+
+    The frontend looks it up as written, and no entity has capitals. What
+    it most likely meant is the one in lower case.
+    """
+    text = "type: tile\nentity: Light.Kitchen\n"
+
+    [placed] = await _found(hass, text, "yaml", _DASHBOARD)
+
+    assert text[placed.start : placed.end] == "Light.Kitchen"
+    assert placed.key == "unknown_entity_renamed"
+    assert placed.placeholders == {
+        "entity_id": "Light.Kitchen",
+        "did_you_mean": "light.kitchen",
+    }
+
+
+async def test_marks_what_is_no_entity_id_on_a_core_card(hass: HomeAssistant) -> None:
+    """Test a core card's entity field holding no entity ID is marked as such.
+
+    A custom card does with its fields what it likes, so it is left alone.
+    """
+    text = (
+        "type: vertical-stack\n"
+        "cards:\n"
+        "  - type: tile\n"
+        "    entity: cover.blind.current_position\n"
+        "  - type: custom:gauge-card\n"
+        "    entity: cover.blind.current_position\n"
+    )
+
+    found = await _found(hass, text, "yaml", _DASHBOARD)
+
+    assert [(placed.key, placed.start) for placed in found] == [
+        ("not_entity_id", text.index("cover.blind"))
+    ]
+    assert found[0].placeholders == {"value": "cover.blind.current_position"}
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        "type: tile\nentity: \"{{ 'light.gone' }}\"\n",
+        "type: custom:decluttering-card\nentity: '[[lamp]]'\n",
+        "type: custom:template-entity-row\nentity: config.entity\n",
+        (
+            "type: custom:button-card\n"
+            "name: light.gone\n"
+            "variables:\n"
+            "  lamp_entity: light.gone\n"
+        ),
+        "type: custom:air-card\nco2_entity: ghost.gone\n",
+        "type: logbook\nentities:\n  - log.critical_messages\n",
+        (
+            "type: custom:auto-entities\n"
+            "filter:\n"
+            "  include:\n"
+            "    - entity_id: light.gone\n"
+        ),
+        "type: tile\nentity: !secret lamp\n",
+        "type: button\naction: light.flip\nservice: light.flip\n",
+        (
+            "type: custom:floorplan-card\n"
+            "tap_action:\n"
+            "  action: perform-action\n"
+            "  perform_action: floorplan.class_set\n"
+        ),
+        "type: tile\nentity: light.kitchen\n",
+    ],
+    ids=[
+        "template",
+        "placeholder",
+        "row placeholder",
+        "custom key",
+        "custom entity under no domain",
+        "logbook entry under no domain",
+        "filter",
+        "secret",
+        "action outside a tap action",
+        "card own action",
+        "known",
+    ],
+)
+async def test_what_the_dashboard_repairs_pass_over_is_not_marked(
+    hass: HomeAssistant, card: str
+) -> None:
+    """Test what the repairs do not read, or read as fine, is not marked."""
+    assert not await _marked(hass, card, "yaml", _DASHBOARD)
+
+
+async def test_a_custom_card_is_read_only_where_the_repairs_read_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test of a custom card, its `entity` and its own `_entity` keys are marked.
+
+    Not its name, which happens to look like an entity, nor an `_entity` key
+    in a mapping below it, which is no field of the card.
+    """
+    text = (
+        "type: custom:air-card\n"
+        "name: sensor.gone_name\n"
+        "entity: sensor.gone_entity\n"
+        "co2_entity: sensor.gone_co2\n"
+        "variables:\n"
+        "  pm25_entity: sensor.gone_pm25\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _DASHBOARD) == [
+        ("unknown_entity", "sensor.gone_entity"),
+        ("unknown_entity", "sensor.gone_co2"),
+    ]
+
+
+async def test_a_card_kept_at_the_root_of_a_dashboard_is_not_marked(
+    hass: HomeAssistant,
+) -> None:
+    """Test a card kept for another card to fill in is only read where a view uses it.
+
+    The repairs read the views of a dashboard, and the strategy that makes
+    them: the same entity at the root is no mark, in a view it is.
+    """
+    text = (
+        "decluttering_templates:\n"
+        "  lamp:\n"
+        "    card:\n"
+        "      type: tile\n"
+        "      entity: light.gone\n"
+        "views:\n"
+        "  - cards:\n"
+        "      - type: tile\n"
+        "        entity: light.gone\n"
+    )
+
+    found = await _found(hass, text, "yaml", _DASHBOARD)
+
+    assert [placed.start for placed in found] == [text.rindex("light.gone")]
+
+
+async def test_a_strategy_is_read_but_not_for_its_actions(
+    hass: HomeAssistant,
+) -> None:
+    """Test the options of a strategy are read, like the repairs read them.
+
+    Except for an action: the action repair reads only the views.
+    """
+    text = (
+        "strategy:\n"
+        "  type: areas\n"
+        "  areas_options:\n"
+        "    cellar:\n"
+        "      groups_options:\n"
+        "        lights:\n"
+        "          hidden: [light.gone]\n"
+        "  tap_action:\n"
+        "    action: perform-action\n"
+        "    perform_action: light.flip\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _DASHBOARD) == [
+        ("unknown_area_id", "cellar"),
+        ("unknown_entity", "light.gone"),
+    ]
+
+
+async def test_a_logbook_card_reads_only_entities_under_a_domain(
+    hass: HomeAssistant,
+) -> None:
+    """Test a logbook card's made up entry is left alone, a lamp next to it not."""
+    text = "type: logbook\nentities:\n  - log.critical_messages\n  - light.gone\n"
+
+    assert await _marked(hass, text, "yaml", _DASHBOARD) == [
+        ("unknown_entity", "light.gone")
+    ]
+
+
+async def test_an_alias_on_a_dashboard_is_marked_once_where_it_is_written(
+    hass: HomeAssistant,
+) -> None:
+    """Test an alias is the value it points at: marked where that is written, once."""
+    text = (
+        "type: vertical-stack\n"
+        "cards:\n"
+        "  - type: tile\n"
+        "    entity: &lamp light.gone\n"
+        "  - type: tile\n"
+        "    entity: *lamp\n"
+    )
+
+    found = await _found(hass, text, "yaml", _DASHBOARD)
+
+    assert [(placed.key, placed.start) for placed in found] == [
+        ("unknown_entity", text.index("light.gone"))
+    ]
+
+
+async def test_a_merged_card_on_a_dashboard_is_read(hass: HomeAssistant) -> None:
+    """Test what a card takes from a merge key is read where the repairs read it.
+
+    The name of the custom card it merges is no reference, in either card.
+    The entity the tile gets from it is, marked where it is written.
+    """
+    text = (
+        "type: vertical-stack\n"
+        "cards:\n"
+        "  - &spooky\n"
+        "    type: custom:spooky-card\n"
+        "    name: light.gone\n"
+        "    lamp: light.away\n"
+        "  - <<: *spooky\n"
+        "    type: tile\n"
+        "    entity: light.kitchen\n"
+        "  - <<: *spooky\n"
+        "    type: area\n"
+        "    area: cellar\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _DASHBOARD) == [
+        ("unknown_area_id", "cellar")
+    ]
+
+    merged = text.replace("    lamp: light.away\n", "    entity: light.away\n", 1)
+    merged = merged.replace("    entity: light.kitchen\n", "", 1)
+    assert await _marked(hass, merged, "yaml", _DASHBOARD) == [
+        ("unknown_entity", "light.away"),
+        ("unknown_area_id", "cellar"),
+    ]
+
+
+async def test_a_split_device_is_marked_only_where_the_browser_looks(
+    hass: HomeAssistant, device_registry: dr.DeviceRegistry
+) -> None:
+    """Test the ID of a split device is marked where it finds nothing, only there.
+
+    An action still finds the devices it was split into. The location
+    condition of a card looks it up in the devices the browser has.
+    """
+    split_device(hass, device_registry)
+    text = (
+        "type: button\n"
+        "tap_action:\n"
+        "  action: perform-action\n"
+        "  perform_action: light.turn_on\n"
+        "  target:\n"
+        f"    device_id: {OLD_DEVICE_ID}\n"
+        "visibility:\n"
+        "  - condition: location\n"
+        "    target:\n"
+        f"      device_id: {OLD_DEVICE_ID}\n"
+    )
+
+    found = await _found(hass, text, "yaml", _DASHBOARD)
+
+    assert [(placed.key, placed.start) for placed in found] == [
+        ("unknown_device", text.rindex(OLD_DEVICE_ID))
+    ]
+
+
+async def test_a_split_device_in_a_card_kept_at_the_root_is_not_marked(
+    hass: HomeAssistant, device_registry: dr.DeviceRegistry
+) -> None:
+    """Test the browser's own device lookups count only in what is read.
+
+    A card kept at the root of a dashboard, for another card to fill in, is
+    read where a view uses it, not at the root. The one in the view is
+    marked.
+    """
+    split_device(hass, device_registry)
+    location = (
+        "visibility:\n"
+        "  - condition: location\n"
+        "    target:\n"
+        f"      device_id: {OLD_DEVICE_ID}\n"
+    )
+    root = "decluttering_templates:\n  kept:\n    card:\n      type: button\n"
+    root += "".join(f"      {line}\n" for line in location.splitlines())
+    view = "views:\n  - cards:\n      - type: button\n"
+    view += "".join(f"        {line}\n" for line in location.splitlines())
+
+    assert await _found(hass, root + "views: []\n", "yaml", _DASHBOARD) == []
+
+    text = root + view
+    found = await _found(hass, text, "yaml", _DASHBOARD)
+    assert [(placed.key, placed.start) for placed in found] == [
+        ("unknown_device", text.rindex(OLD_DEVICE_ID))
+    ]
+
+    # In a view it is targeted by an action, which still finds the devices
+    # it was split into: the card at the root makes it no less so.
+    action = (
+        "views:\n"
+        "  - cards:\n"
+        "      - type: button\n"
+        "        tap_action:\n"
+        "          action: perform-action\n"
+        "          perform_action: light.turn_on\n"
+        "          target:\n"
+        f"            device_id: {OLD_DEVICE_ID}\n"
+    )
+    assert await _found(hass, root + action, "yaml", _DASHBOARD) == []
+    _found_in_yaml, config = template_checking.read_yaml(root + action)
+    assert not async_unknown_dashboard_device_ids(hass, config, {OLD_DEVICE_ID})
+
+
+async def test_a_dashboard_is_marked_for_what_its_draft_check_reports(
+    hass: HomeAssistant,
+) -> None:
+    """Test each value marked is one the dashboard draft check reports too."""
+    text = (
+        "views:\n"
+        "  - cards:\n"
+        "      - type: entities\n"
+        "        entities:\n"
+        "          - light.gone\n"
+        "          - type: call-service\n"
+        "            name: Flip\n"
+        "            action: light.flip\n"
+    )
+    _found_in_yaml, config = template_checking.read_yaml(text)
+
+    assert await async_check_draft(hass, "dashboard", config) == {
+        "entities": ["light.gone"],
+        "services": ["light.flip"],
+    }
+    assert await _marked(hass, text, "yaml", _DASHBOARD) == [
+        ("unknown_entity", "light.gone"),
+        ("unknown_action", "light.flip"),
+    ]
+
+
+async def test_a_dashboard_reader_that_trips_leaves_the_templates_checked(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a dashboard walk raising only silences what is written out."""
+
+    def trips(*_args: Any) -> dict[str, set[str]]:
+        raise TypeError
+
+    monkeypatch.setattr(template_checking, "async_unknown_written_on_dashboard", trips)
+    text = (
+        "type: vertical-stack\n"
+        "cards:\n"
+        "  - type: tile\n"
+        "    entity: light.gone\n"
+        "  - type: markdown\n"
+        "    content: \"{{ states('light.away') }}\"\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _DASHBOARD) == [
+        ("unknown_entity", "light.away")
+    ]
+
+
+async def test_dashboard_references_are_read_once(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test the draft is not kept for what its walks read, check after check."""
+    remembering: list[bool] = []
+    read_on_dashboard = template_checking._read_on_dashboard  # noqa: SLF001  # pylint: disable=protected-access
+
+    def _reading(config: Any) -> Any:
+        remembering.append(configuration_cache._REMEMBERING.get())  # noqa: SLF001  # pylint: disable=protected-access
+        return read_on_dashboard(config)
+
+    monkeypatch.setattr(template_checking, "_read_on_dashboard", _reading)
+
+    assert await _marked(hass, "type: tile\nentity: light.gone\n", "yaml", _DASHBOARD)
+    assert remembering == [False]
+
+
+async def test_what_a_walk_lets_go_of_is_not_marked_where_it_did(
+    hass: HomeAssistant,
+) -> None:
+    """Test a value the repair reports is not marked where its walk let it go.
+
+    Under no domain Home Assistant knows, a custom card's own key and a
+    logbook card's filter are passed over. The same value where the card
+    takes any entity is reported, and only that place is marked.
+    """
+    text = (
+        "type: vertical-stack\n"
+        "cards:\n"
+        "  - type: custom:air-card\n"
+        "    co2_entity: log.ghost\n"
+        "  - type: logbook\n"
+        "    entities:\n"
+        "      - log.ghost\n"
+        "  - type: custom:air-card\n"
+        "    entity: log.ghost\n"
+    )
+
+    found = await _found(hass, text, "yaml", _DASHBOARD)
+
+    assert [(placed.key, placed.start) for placed in found] == [
+        ("unknown_entity", text.rindex("log.ghost"))
+    ]
