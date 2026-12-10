@@ -230,7 +230,12 @@ function flowItems(raw: string, offset: number): Named[] | undefined {
   for (let at = 1; at < raw.length; at++) {
     const character = raw[at];
     if (quote) {
-      if (character === quote) {
+      // YAML's escapes: `''` in single quotes, a backslash in double ones.
+      if (quote === "'" && character === "'" && raw[at + 1] === "'") {
+        at++;
+      } else if (quote === '"' && character === "\\") {
+        at++;
+      } else if (character === quote) {
         quote = undefined;
       }
       continue;

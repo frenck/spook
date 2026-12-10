@@ -164,6 +164,16 @@ describe("targetAt in YAML", () => {
 
   it("finds nothing in a flow list it does not read", () => {
     expect(at("entity_id: [[light.kit‸chen]]")).toBeUndefined();
+    // An escaped quote does not end a quoted item.
+    expect(
+      at("entity_id: ['Bob''s, light.kit‸chen, room', sun.sun]"),
+    ).toBeUndefined();
+    expect(
+      at('entity_id: ["Bob\\"s, light.kit‸chen, room", sun.sun]'),
+    ).toBeUndefined();
+    expect(at("entity_id: ['Bob''s', light.kit‸chen]")).toMatchObject({
+      entityId: "light.kitchen",
+    });
     // An apostrophe inside a plain item opens no quote.
     expect(at("entity_id: [Bob's light, light.kit‸chen]")).toMatchObject({
       entityId: "light.kitchen",
