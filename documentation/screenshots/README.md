@@ -54,6 +54,16 @@ only these shots, in English, on port 18124 in `spook-screenshots-xray`
 (`HA_XRAY_PORT` and `HA_XRAY_CONTAINER` change them). A plain run makes them
 after the English shots of the other home.
 
+Today and Always on need a week of history, so the X-ray home imports nine
+days of statistics from `xray-history.ts`, up to the hour it started in.
+It picks a time zone in which it is a little after one in the afternoon,
+whatever the time of the run. At the next full hour the recorder compiles
+an hour of its own next to the imported ones: that hour goes missing for
+every statistic, and the hours after it count from 0. So a run starts only
+with at least 15 minutes left in the hour, and says so when it waits for
+the next one. For the same reason, a home kept with `KEEP=1` shows wrong
+energy numbers after the next full hour: that is the import, not Spook.
+
 ## What you need
 
 - Docker.
