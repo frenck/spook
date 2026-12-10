@@ -72,28 +72,57 @@ type Quote = "'" | '"';
 
 const MARKERS = /^( *)((?:-(?: +|$))*)/;
 
-// A plain or quoted key, then a colon at the end or before a space.
+// A plain or quoted key, then a colon at the end or before a space. A
+// plain key takes a run of spaces whole, and only with more after it: a
+// long run without a colon is then read once, not again at every space.
 const KEY =
-  /^([^\s#'"[\]{},&*!|>%@`?][^#]*?|"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')[ \t]*:(?=[ \t]|$)/;
+  /^([^\s#'"[\]{},&*!|>%@`?](?:[^#\s]|[ \t]+(?=[^\s#]))*?|"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')[ \t]*:(?=[ \t]|$)/;
 
-const COMMENT = /(?:^|[ \t]+)#.*$/;
+// One space before the `#` is enough: what is left is trimmed. More, and a
+// long run of spaces is read again from every one of them.
+const COMMENT = /(?:^|[ \t])#.*$/;
 
 // The anchors and tags a value can start with, like `&d` or `!input`.
-const PROPERTIES = /^(?:[&!]\S*[ \t]+)*/;
+const PROPERTIES = /^(?:[&!]\S*(?:[ \t]+|$))*/;
 
 // A line that starts or ends a document.
 const DOCUMENT_MARKER = /^(?:---|\.\.\.)(?:[ \t]|$)/;
 
-// The escapes of a double quoted string, the common ones.
+// The escapes of a double quoted string with one character after the
+// backslash. The `\x`, `\u` and `\U` ones carry their code point.
 const ESCAPES: Record<string, string> = {
-  n: "\n",
+  "0": "\0",
+  a: "\x07",
+  b: "\b",
   t: "\t",
+  "\t": "\t",
+  n: "\n",
+  v: "\v",
+  f: "\f",
   r: "\r",
-  '"': '"',
-  "\\": "\\",
-  "/": "/",
+  e: "\x1b",
   " ": " ",
+  '"': '"',
+  "/": "/",
+  "\\": "\\",
+  N: "\x85",
+  _: "\xa0",
+  L: "\u2028",
+  P: "\u2029",
 };
+
+/** One escape of a double quoted string as its character. */
+function escapedCharacter(
+  escape: string,
+  code: string | undefined,
+  character: string,
+): string {
+  if (code === undefined) {
+    return character in ESCAPES ? ESCAPES[character] : escape;
+  }
+  const point = parseInt(code, 16);
+  return point <= 0x10ffff ? String.fromCodePoint(point) : escape;
+}
 
 /** A quoted scalar as the text it holds, anything else as it is. */
 function unquote(value: string): string {
@@ -103,8 +132,10 @@ function unquote(value: string): string {
   if (/^"(?:[^"\\]|\\.)*"$/.test(value)) {
     return value
       .slice(1, -1)
-      .replace(/\\(.)/g, (escape, character: string) =>
-        character in ESCAPES ? ESCAPES[character] : escape,
+      .replace(
+        /\\(?:[xuU]([0-9a-fA-F]+)|(.))/g,
+        (escape, code: string | undefined, character: string) =>
+          escapedCharacter(escape, code, character),
       );
   }
   return value;
@@ -134,12 +165,22 @@ function quoteEnd(text: string, start: number, quote: Quote): number {
  * How deep the flow collections (`[` and `{`) are at the end of `text`,
  * when they were `depth` deep at its start. Quoted strings in them are
  * skipped, a comment ends the line. A quoted string left open: there is no
- * telling, and it counts as never closing.
+ * telling, and it counts as never closing. A quote inside a plain scalar,
+ * like the one of `[Bob's light]`, opens nothing: a string starts only
+ * where a scalar can, at the start of the line or after `[`, `{`, `,`, `:`
+ * or `?`.
  */
 function flowDepth(text: string, depth: number): number {
+  let previous: string | undefined;
   for (let at = 0; at < text.length && depth > 0; at++) {
     const character = text[at];
-    if (character === "'" || character === '"') {
+    if (/\s/.test(character)) {
+      continue;
+    }
+
+    const boundary = previous === undefined || "[{,:?".includes(previous);
+    previous = character;
+    if ((character === "'" || character === '"') && boundary) {
       const end = quoteEnd(text, at, character);
       if (end < 0) {
         return Infinity;
@@ -165,6 +206,8 @@ interface ReadLine {
   openFlow: number;
   /** A block scalar (`|` or `>`) starts after this line. */
   block: boolean;
+  /** A plain scalar that deeper lines below go on with. */
+  plain: boolean;
 }
 
 /** One line: no `line` for a blank one or a comment. */
@@ -174,7 +217,7 @@ function readLine(text: string, start: number): ReadLine {
   // still starts there, its mapping on the lines below.
   const rest = text.slice(markers.length).replace(/^#.*$/, "");
   if (!rest.trim() && !dashes) {
-    return { block: false, openFlow: 0 };
+    return { block: false, plain: false, openFlow: 0 };
   }
 
   const indent = indentation.length;
@@ -208,6 +251,7 @@ function readLine(text: string, start: number): ReadLine {
     openFlow = flowDepth(raw.slice(properties.length + 1), 1);
   }
 
+  const scalar = raw.slice(properties.length);
   const valueFrom = start + column + valueOffset;
   return {
     line: {
@@ -224,7 +268,10 @@ function readLine(text: string, start: number): ReadLine {
     },
     openQuote,
     openFlow,
-    block: /^[|>]/.test(raw.slice(properties.length)),
+    block: /^[|>]/.test(scalar),
+    // Not only an anchor, a tag or a comment, like `data: &d # shared`: a
+    // mapping below that is its value.
+    plain: /^[^|>'"[{]/.test(scalar.replace(COMMENT, "").trim()),
   };
 }
 
@@ -256,8 +303,11 @@ export function readLines(
 function readText(text: string, around?: number): ReadText {
   const lines: (YamlLine | undefined)[] = [];
   const hidden = new Set<number>();
-  // The lines of a block scalar are deeper than this column.
+  // The lines of a block scalar are deeper than this column, and so are the
+  // lines a plain scalar goes on on, like `description: first` with
+  // `  "and more` below it.
   let blockColumn = -1;
+  let plainColumn = -1;
   // The quote of a string, or the depth of a flow collection, that goes on
   // to the next line.
   let openQuote: Quote | undefined;
@@ -295,6 +345,17 @@ function readText(text: string, around?: number): ReadText {
     }
     blockColumn = -1;
 
+    // A blank line is where the next key gets typed, far more often than
+    // a plain scalar goes on after one: it is left as it is.
+    if (read.line && plainColumn >= 0) {
+      if (read.line.indent > plainColumn) {
+        lines.push(undefined);
+        hidden.add(number);
+        continue;
+      }
+      plainColumn = -1;
+    }
+
     if (DOCUMENT_MARKER.test(lineText)) {
       lines.push(undefined);
       hidden.add(number);
@@ -309,10 +370,15 @@ function readText(text: string, around?: number): ReadText {
     lines.push(read.line);
     openQuote = read.openQuote;
     openFlow = read.openFlow;
-    if (read.line && read.block) {
+    if (read.line && (read.block || read.plain)) {
       // A key's text is deeper than its key, a list item's than its `-`.
-      blockColumn =
+      const column =
         read.line.key !== undefined ? read.line.column : read.line.dash;
+      if (read.block) {
+        blockColumn = column;
+      } else {
+        plainColumn = column;
+      }
     }
   }
 
@@ -467,18 +533,30 @@ export function parentMapping(
   return mappingAt(lines, index, parent.column, parent.dash);
 }
 
-/** The keys of the mappings around a mapping, the nearest first. */
+// Deeper than this, and the walk up gives up.
+const MAX_DEPTH = 50;
+
+/**
+ * The keys of the mappings around a mapping, the nearest first. Undefined
+ * when the walk up does not reach the top: a mapping around it the lines
+ * do not make clear, or more of them than `MAX_DEPTH`.
+ */
 export function ancestorKeys(
   lines: (YamlLine | undefined)[],
   mapping: YamlMapping,
-): string[] {
+): string[] | undefined {
   const keys: string[] = [];
-  for (
-    let current: YamlMapping | undefined = mapping;
-    current?.parent && keys.length < 50;
-    current = parentMapping(lines, current)
-  ) {
+  let current: YamlMapping | undefined = mapping;
+  while (current.parent) {
+    if (keys.length === MAX_DEPTH) {
+      return undefined;
+    }
     keys.push(current.parent.key!);
+
+    current = parentMapping(lines, current);
+    if (!current) {
+      return undefined;
+    }
   }
   return keys;
 }
@@ -493,11 +571,14 @@ export function placeAt(text: string, position: number): YamlPlace | undefined {
   const newline = text.indexOf("\n", position);
   const lineEnd = newline < 0 ? text.length : newline;
 
-  // After the cursor: nothing, or a comment. A `#` right at the cursor is
-  // one too, once what is completed brings a space along.
+  // After the cursor: nothing, or a comment. A `#` is one after a space or
+  // at the start of the line, right at the cursor too: what is completed
+  // then brings a space along. Behind text, like `li#tag`, it is part of
+  // the value.
+  const before = text.slice(lineStart, position);
   const after = text.slice(position, lineEnd);
-  const spaceAfter = after.startsWith("#");
-  if (!spaceAfter && after.replace(COMMENT, "").trim()) {
+  const spaceAfter = after.startsWith("#") && /(?:^|[ \t])$/.test(before);
+  if (!spaceAfter && !/^(?:[ \t]*|[ \t]+#.*)$/.test(after)) {
     return undefined;
   }
 
@@ -506,7 +587,6 @@ export function placeAt(text: string, position: number): YamlPlace | undefined {
   if (hidden.has(index)) {
     return undefined;
   }
-  const before = text.slice(lineStart, position);
 
   // A key being typed: only spaces, `- ` and a word before the cursor. Not
   // a lone `-`: that is a list item being started.

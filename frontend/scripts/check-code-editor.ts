@@ -889,6 +889,11 @@ const CHECKS: Check[] = [
       });
       const tree = ensureSyntaxTree(state, doc.length, 5000);
       expect(tree, "no syntax tree");
+      // Spook refuses a place past `length`: the tree of a text still parsed.
+      expect(
+        tree.length === doc.length,
+        "the tree has no `length` of its text",
+      );
 
       const names = (position: number, side: -1 | 1) => {
         const found: string[] = [];

@@ -266,6 +266,51 @@ describe("placeAt, where comments, strings and markers hide structure", () => {
     );
     expect(keys(place).sort()).toEqual(["it's", 'say "hi"', "transition"]);
   });
+
+  it("reads every escape of a double quoted key", () => {
+    expect(
+      readLines('"\\u0074ran\\x73ition": 1\n"\\U0001F47B\\_\\q": 2').map(
+        (line) => line?.key,
+      ),
+    ).toEqual(["transition", "\u{1F47B}\u00a0\\q"]);
+  });
+
+  it("reads a quote in a plain scalar of a flow collection as text", () => {
+    for (const flow of [
+      "  names: [Bob's light]",
+      "  message: {text: don't forget}",
+      '  sizes: [12" pizza, 6" sub]',
+    ]) {
+      const place = at(
+        ["variables:", flow, "actions:", "  - action: li‸"].join("\n"),
+      );
+      expect(place).toMatchObject({ kind: "value", key: "action" });
+    }
+
+    // A quoted one, a `]` in it, still goes on to the next line.
+    expect(at(["names: ['a]b',", "  ‸"].join("\n"))).toBeUndefined();
+  });
+
+  it("hides the lines a plain scalar goes on on", () => {
+    const place = at(
+      [
+        "description: first",
+        '  "quoted content',
+        "actions:",
+        "  - action: li‸",
+      ].join("\n"),
+    );
+    expect(place).toMatchObject({ kind: "value", key: "action" });
+
+    // Deeper than a plain value is more of it, never a key.
+    expect(at("- action: light.turn_on\n    bri‸")).toBeUndefined();
+    // An anchor or a tag alone holds the mapping below it.
+    expect(readLines("data: &d\n  b: 1")[1]?.key).toBe("b");
+    expect(readLines("data: &d # shared\n  b: 1")[1]?.key).toBe("b");
+    expect(readLines("data: # soon\n  b: 1")[1]?.key).toBe("b");
+    // A blank line after a plain value is a place to type.
+    expect(at("data:\n  a: 1\n  ‸")?.mapping.parent?.key).toBe("data");
+  });
 });
 
 describe("tokenAt", () => {
@@ -290,7 +335,39 @@ describe("tokenAt", () => {
   });
 });
 
+describe("ancestorKeys", () => {
+  it("gives up when a mapping around it is not clear", () => {
+    const place = at(["outer", "inner:", "  c:", "    ‸"].join("\n"));
+    expect(place && ancestorKeys(place.lines, place.mapping)).toBeUndefined();
+  });
+
+  it("gives up past fifty mappings deep", () => {
+    const text = Array.from(
+      { length: 52 },
+      (_, level) => `${"  ".repeat(level)}level${level}:`,
+    ).join("\n");
+    const place = at(`${text}\n${"  ".repeat(52)}‸`);
+    expect(place && ancestorKeys(place.lines, place.mapping)).toBeUndefined();
+
+    const shallow = at("a:\n  b:\n    ‸");
+    expect(shallow && ancestorKeys(shallow.lines, shallow.mapping)).toEqual([
+      "b",
+      "a",
+    ]);
+  });
+});
+
 describe("readLines", () => {
+  it("reads a long run of spaces without a colon quickly", () => {
+    const line = `x${" ".repeat(20000)}`;
+    const started = performance.now();
+    expect(readLines(line)[0]?.key).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(50);
+
+    expect(readLines("a  b   : 1")[0]?.key).toBe("a  b");
+    expect(readLines("a b :c: 1")[0]?.key).toBe("a b :c");
+  });
+
   it("keeps a list item that starts with a comment", () => {
     const lines = readLines("- # note\n  a: 1");
     expect(lines[0]).toMatchObject({ dash: 0, key: undefined, value: "" });

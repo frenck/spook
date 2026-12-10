@@ -238,6 +238,74 @@ describe("completionsAt", () => {
     ).toEqual(["plain"]);
   });
 
+  it("offers no values for a select that takes several", () => {
+    const several: ActionHelpContext = {
+      ...context,
+      hass: {
+        ...context.hass,
+        services: {
+          light: {
+            turn_on: {
+              fields: {
+                colors: {
+                  selector: { select: { options: ["red"], multiple: true } },
+                },
+                color: { selector: { select: { options: ["red"] } } },
+              },
+            },
+          },
+        },
+      },
+    };
+    const values = (text: string) => {
+      const position = text.indexOf("‸");
+      const place = placeAt(text.replace("‸", ""), position);
+      return place && completionsAt(place, several);
+    };
+    const step = "- action: light.turn_on\n  data:\n    ";
+
+    expect(values(`${step}colors: r‸`)).toBeUndefined();
+    expect(values(`${step}color: r‸`)?.options[0].label).toBe("red");
+    // Its name is still offered.
+    expect(values(`${step}c‸`)?.options.map((option) => option.label)).toEqual([
+      "colors",
+      "color",
+    ]);
+  });
+
+  it("leaves a # inside a value alone, and keeps a comment after one", () => {
+    expect(complete("- action: li‸#tag")).toBeUndefined();
+    expect(complete("- action: li‸ #tag")?.options[0].apply).toBe(
+      "light.turn_on",
+    );
+    expect(complete("- action: ‸#tag")?.options[0].apply).toBe(
+      "light.turn_on ",
+    );
+  });
+
+  it("offers no actions where an ancestor could not be read", () => {
+    // Deeper than the walk up goes, under `variables`.
+    const deep = Array.from(
+      { length: 51 },
+      (_, level) => `${"  ".repeat(level + 1)}level${level}:`,
+    );
+    const text = ["variables:", ...deep, `${"  ".repeat(52)}action: li‸`].join(
+      "\n",
+    );
+    expect(complete(text)).toBeUndefined();
+
+    // Shallow enough, and the same holds when it is an action.
+    expect(labels("level:\n  more:\n    action: li‸")).toHaveLength(5);
+  });
+
+  it("knows a field written with escapes is written", () => {
+    expect(
+      labels(
+        '- action: light.turn_on\n  data:\n    "\\u0074ransition": 1\n    ‸',
+      ),
+    ).not.toContain("transition");
+  });
+
   it("offers no values for a free field", () => {
     expect(
       complete("- action: light.turn_on\n  data:\n    transition: ‸"),
@@ -290,6 +358,14 @@ describe("yamlScalar", () => {
     expect(yamlScalar("color_loop")).toBe("color_loop");
     expect(yamlScalar("one-two.three")).toBe("one-two.three");
     expect(yamlScalar("it's")).toBe("it's");
+  });
+
+  it("gives a number with an exponent a dot, the way YAML 1.1 wants it", () => {
+    expect(yamlScalar(1e-7)).toBe("1.0e-7");
+    expect(yamlScalar(-2e-9)).toBe("-2.0e-9");
+    expect(yamlScalar(1e21)).toBe("1.0e+21");
+    expect(yamlScalar(1.5e-7)).toBe("1.5e-7");
+    expect(yamlScalar(0.25)).toBe("0.25");
   });
 
   it("quotes text YAML would read as something else", () => {
@@ -358,6 +434,7 @@ describe("actionFields", () => {
 // A syntax tree of nodes by name, innermost first.
 const treeOf = (...names: string[]) => ({
   syntaxTree: () => ({
+    length: 100,
     resolveInner: () =>
       names.reduceRight<object | null>(
         (parent, name) => ({ name, parent }),
@@ -379,6 +456,12 @@ describe("inPlainYaml", () => {
         false,
       );
     }
+  });
+
+  it("refuses a place past where the tree reaches yet", () => {
+    const codemirror = treeOf("Literal", "Pair", "Template");
+    expect(inPlainYaml(codemirror, {}, 100, -1)).toBe(true);
+    expect(inPlainYaml(codemirror, {}, 101, -1)).toBe(false);
   });
 
   it("refuses without a tree", () => {
@@ -416,7 +499,11 @@ describe("completionSources", () => {
 });
 
 describe("installActionHelp", () => {
-  const install = (on: boolean, mode = "yaml") => {
+  const install = (
+    on: boolean,
+    mode = "yaml",
+    ownHass: ActionHelpContext["hass"] = context.hass,
+  ) => {
     const override: ((context: unknown) => Promise<unknown>)[] = [];
     const { codemirror, state } = fakeCodeMirror(override);
     const appended: unknown[] = [];
@@ -434,7 +521,7 @@ describe("installActionHelp", () => {
     );
     const editor = Object.assign(document.createElement("div"), { mode });
     const hass = {
-      ...context.hass,
+      ...ownHass,
       loadBackendTranslation: vi.fn(() =>
         Promise.resolve(context.hass.localize),
       ),
@@ -472,6 +559,20 @@ describe("installActionHelp", () => {
     const result = (await ask()) as { options: unknown[] };
     expect(result.options).toHaveLength(5);
     expect(hass.loadBackendTranslation).toHaveBeenCalledWith("services");
+  });
+
+  it("names actions by what the load returned, before a new hass is out", async () => {
+    const { hass, ask } = install(true, "yaml", {
+      ...context.hass,
+      // Nothing loaded in this one yet.
+      localize: () => "",
+    });
+    hass.loadBackendTranslation.mockImplementation(() =>
+      Promise.resolve(context.hass.localize),
+    );
+
+    const result = (await ask()) as { options: { detail?: string }[] };
+    expect(result.options[0].detail).toBe("Switch on");
   });
 
   it("offers nothing while switched off, or outside YAML", async () => {

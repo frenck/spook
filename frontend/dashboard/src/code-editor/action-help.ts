@@ -115,9 +115,9 @@ export interface ActionHelpOptions {
 
 // Home Assistant's translations of actions and of selector options, loaded
 // once a page. A failed load is tried again.
-let serviceStrings: Promise<unknown> | undefined;
+let serviceStrings: Promise<LocalizeFunc[]> | undefined;
 
-function loadServiceStrings(hass: HomeAssistant): Promise<unknown> {
+function loadServiceStrings(hass: HomeAssistant): Promise<LocalizeFunc[]> {
   serviceStrings ??= Promise.all([
     hass.loadBackendTranslation("services"),
     hass.loadBackendTranslation("selector"),
@@ -183,8 +183,11 @@ function namesAction(
     return false;
   }
 
-  return !ancestorKeys(lines, mapping).some((ancestor) =>
-    NOT_STEPS.has(ancestor),
+  // Ancestors that could not all be read could be any of these.
+  const ancestors = ancestorKeys(lines, mapping);
+  return (
+    ancestors !== undefined &&
+    !ancestors.some((ancestor) => NOT_STEPS.has(ancestor))
   );
 }
 
@@ -289,13 +292,18 @@ const NEEDS_ESCAPES = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufeff]/;
 const UNPRINTABLE = /[\u007f-\u009f\u2028\u2029\ufeff]/g;
 
 /**
- * A value or a key as YAML writes it, so it reads back as the same text: a
- * boolean or a number as it is, text plain where YAML takes it as that text,
- * in single quotes where it would not, like `'on'`, `'123'` or `'a: b'`,
+ * A value or a key as YAML writes it, so it reads back as the same value: a
+ * boolean or a number as it is (with a `.` before an exponent, `1.0e-7`),
+ * text plain where YAML takes it as that text, in single quotes where it
+ * would not, like `'on'`, `'123'` or `'a: b'`,
  * and in double quotes with escapes where it holds a line break or another
  * character single quotes cannot hold, like `"first\nsecond"`.
  */
 export function yamlScalar(value: FieldValue): string {
+  if (typeof value === "number") {
+    // YAML 1.1 reads `1e-7` as text: its exponent wants a `.` before it.
+    return String(value).replace(/^(-?\d+)e/, "$1.0e");
+  }
   if (typeof value !== "string") {
     return String(value);
   }
@@ -345,8 +353,14 @@ function fieldValues(
   const select = selector.select as {
     options?: unknown[];
     translation_key?: string;
+    multiple?: boolean;
   } | null;
-  if (!("select" in selector) || !Array.isArray(select?.options)) {
+  // One that takes several wants a list, and lists are not completed.
+  if (
+    !("select" in selector) ||
+    !Array.isArray(select?.options) ||
+    select.multiple
+  ) {
     return undefined;
   }
 
@@ -619,7 +633,8 @@ export function hoverAt(
 
 /**
  * Whether a place is plain YAML, by the syntax tree of the editor. No tree,
- * and it is not: there is no telling.
+ * or one that does not reach the place yet, and it is not: there is no
+ * telling.
  */
 export function inPlainYaml(
   codemirror: any,
@@ -628,7 +643,14 @@ export function inPlainYaml(
   side: -1 | 1,
 ): boolean {
   try {
-    let node = codemirror.syntaxTree?.(state)?.resolveInner?.(position, side);
+    // The tree can end before the text does, while CodeMirror still parses:
+    // past its end, it does not know either.
+    const tree = codemirror.syntaxTree?.(state);
+    if (!tree || position > tree.length) {
+      return false;
+    }
+
+    let node = tree.resolveInner?.(position, side);
     if (!node) {
       return false;
     }
@@ -685,15 +707,27 @@ export function installActionHelp(
   ): Promise<ActionHelpContext | undefined> => {
     // Without the translations, the names are the ones `hass.services`
     // has, and the help has no "Required".
-    const [translate] = await Promise.all([
+    const [translate, loaded] = await Promise.all([
       options.strings().catch(() => () => ""),
-      loadServiceStrings(hass).catch(() => undefined),
+      loadServiceStrings(hass).catch((): LocalizeFunc[] => []),
     ]);
-    // A newer `hass` holds what just loaded.
+
+    // A newer `hass` holds what just loaded, once Home Assistant hands it
+    // out. Until then, the translators the loads returned have it.
     const current = options.hass() ?? hass;
+    const localize: LocalizeFunc = (key, values) => {
+      for (const translator of [current.localize, ...loaded]) {
+        const text = translator(key, values);
+        if (text) {
+          return text;
+        }
+      }
+      return "";
+    };
+
     return options.on()
       ? {
-          hass: current,
+          hass: { services: current.services, localize },
           translate,
           stringKey: options.stringKey,
           source: options.source,
