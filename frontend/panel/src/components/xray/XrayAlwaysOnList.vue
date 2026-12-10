@@ -97,7 +97,9 @@ const labelledBy = computed(() => {
       data-xray-always-on-compact
     >
       <XrayEnergyWhen when="always_on" class="mb-3" />
-      <XrayAlwaysOnTotal :reading="reading" :parts="parts" compact />
+      <slot name="total">
+        <XrayAlwaysOnTotal :reading="reading" :parts="parts" compact />
+      </slot>
     </div>
 
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -224,12 +226,14 @@ const labelledBy = computed(() => {
         </template>
       </section>
 
-      <XrayAlwaysOnSide
-        class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
-        :reading="reading"
-        :parts="parts"
-        total-above
-      />
+      <slot name="side">
+        <XrayAlwaysOnSide
+          class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
+          :reading="reading"
+          :parts="parts"
+          total-above
+        />
+      </slot>
     </div>
   </div>
 </template>

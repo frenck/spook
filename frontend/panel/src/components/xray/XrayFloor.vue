@@ -769,6 +769,7 @@ const place = (placed: {
             lens="connections"
             :view="view"
             :away="room ? undefined : '/xray'"
+            :floor="!room"
             :room="room !== undefined"
             @choose="remember"
           />
@@ -1205,6 +1206,7 @@ const place = (placed: {
             lens="connections"
             :view="view"
             :away="room ? undefined : '/xray'"
+            :floor="!room"
             :room="room !== undefined"
             floating
             @choose="remember"

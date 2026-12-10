@@ -1,0 +1,189 @@
+"""Tests for what X-ray's tools share: the floors of an energy answer.
+
+A floor is the sum of its rooms, never measured. The tools that give
+floors are tested with a real home in `test_xray_energy_tools.py` and
+`test_always_on.py`.
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any, cast
+
+import pytest
+
+from custom_components.spook.xray.model import ModelArea, ModelFloor
+from custom_components.spook.xray.tools import (
+    ALWAYS_ON_FLOORS,
+    KWH_FLOORS,
+    WATTS_FLOORS,
+    energy_floors,
+)
+
+if TYPE_CHECKING:
+    from custom_components.spook.xray.model import Model
+
+HOME = 1000.0
+
+# Two rooms of 0.1 and 0.2 kWh, which floats add up to 0.30000000000000004.
+KITCHEN_AND_HALL_KWH = 0.3
+
+
+def _model() -> Model:
+    """Return a home of three floors, a room on none, one on a floor gone."""
+    floors = {
+        "ground": ModelFloor(id="ground", name="Ground floor", level=0, icon=None),
+        "up": ModelFloor(id="up", name="Upstairs", level=1, icon=None),
+        "attic": ModelFloor(id="attic", name="Attic", level=2, icon=None),
+    }
+    areas = {
+        area.id: area
+        for area in (
+            ModelArea(id="kitchen", name="Kitchen", floor_id="ground", icon=None),
+            ModelArea(id="hall", name="Hall", floor_id="ground", icon=None),
+            ModelArea(id="bedroom", name="Bedroom", floor_id="up", icon=None),
+            ModelArea(id="shed", name="Shed", floor_id=None, icon=None),
+            ModelArea(id="loft", name="Loft", floor_id="gone", icon=None),
+        )
+    }
+    return cast("Model", SimpleNamespace(floors=floors, areas=areas))
+
+
+def _room(
+    area: str | None, value: float | None, *, at_least: bool = False
+) -> dict[str, Any]:
+    """Return a room of a power or energy answer, by area ID."""
+    return {"area": area, "value": value, "at_least": at_least, "parts_over": False}
+
+
+def test_the_floors_add_up_to_the_rooms() -> None:
+    """Test every room counts on one row, the ones on no floor in the last."""
+    rooms = [
+        _room(None, 10.0),
+        _room("bedroom", 300.0),
+        _room("hall", 50.0),
+        _room("kitchen", 400.0),
+        _room("shed", 40.0),
+        _room("loft", 5.0),
+    ]
+
+    floors = energy_floors(_model(), rooms, WATTS_FLOORS, HOME)
+
+    assert floors == [
+        {
+            "id": "ground",
+            "name": "Ground floor",
+            "watts": 450.0,
+            "at_least": False,
+            "share": 0.45,
+            "rooms": ["Kitchen", "Hall"],
+        },
+        {
+            "id": "up",
+            "name": "Upstairs",
+            "watts": 300.0,
+            "at_least": False,
+            "share": 0.3,
+            "rooms": ["Bedroom"],
+        },
+        # On no floor, on a floor that is gone, and in no room yet.
+        {
+            "id": None,
+            "name": None,
+            "watts": 55.0,
+            "at_least": False,
+            "share": 0.055,
+            "rooms": ["Shed", None, "Loft"],
+        },
+    ]
+    assert sum(floor["watts"] for floor in floors) == sum(
+        room["value"] for room in rooms
+    )
+
+
+def test_a_floor_without_a_room_counted_is_no_row() -> None:
+    """Test the attic, where nothing is counted: no row, not 0."""
+    floors = energy_floors(_model(), [_room("kitchen", 400.0)], WATTS_FLOORS, HOME)
+
+    assert [floor["id"] for floor in floors] == ["ground"]
+
+
+def test_a_room_at_least_makes_its_floor_at_least() -> None:
+    """Test a room that is a lower bound, or not known: so is its floor."""
+    floors = energy_floors(
+        _model(),
+        [
+            _room("kitchen", 400.0, at_least=True),
+            _room("hall", 50.0),
+            _room("bedroom", 300.0),
+            _room("shed", None, at_least=True),
+            _room(None, 10.0),
+        ],
+        WATTS_FLOORS,
+        HOME,
+    )
+
+    by_id = {floor["id"]: floor for floor in floors}
+    assert by_id["ground"]["at_least"]
+    assert not by_id["up"]["at_least"]
+    # The shed has no number: what is on no floor is at least the rest.
+    assert by_id[None]["watts"] == pytest.approx(10.0)
+    assert by_id[None]["at_least"]
+
+
+def test_a_floor_with_no_number_is_not_known() -> None:
+    """Test a floor whose rooms have no number: null, not 0, and last."""
+    floors = energy_floors(
+        _model(),
+        [_room("bedroom", None, at_least=True), _room("kitchen", 4.0)],
+        WATTS_FLOORS,
+        HOME,
+    )
+
+    assert [floor["id"] for floor in floors] == ["ground", "up"]
+    assert floors[1]["watts"] is None
+    assert floors[1]["at_least"]
+    assert floors[1]["share"] is None
+
+
+@pytest.mark.parametrize("home", [None, 0.0])
+def test_no_share_without_a_home(home: float | None) -> None:
+    """Test the share of a home that is not known, or uses nothing."""
+    floors = energy_floors(_model(), [_room("kitchen", 4.0)], WATTS_FLOORS, home)
+
+    assert floors[0]["share"] is None
+
+
+def test_a_share_is_never_above_the_whole() -> None:
+    """Test a floor measured above the home, a moment apart: all of it."""
+    floors = energy_floors(_model(), [_room("kitchen", 1200.0)], WATTS_FLOORS, HOME)
+
+    assert floors[0]["share"] == 1.0
+
+
+def test_energy_today_rounds_like_its_rooms() -> None:
+    """Test kWh today: three digits, the way the rooms are."""
+    floors = energy_floors(
+        _model(),
+        [_room("kitchen", 0.1), _room("hall", 0.2)],
+        KWH_FLOORS,
+        HOME,
+    )
+
+    assert floors[0]["kwh"] == KITCHEN_AND_HALL_KWH
+
+
+def test_always_on_floors() -> None:
+    """Test always on: a part missing, never at least."""
+    rooms = [
+        {"area": "kitchen", "watts": 20.0, "part_missing": False},
+        {"area": "hall", "watts": None, "part_missing": False},
+        {"area": "bedroom", "watts": 5.0, "part_missing": True},
+    ]
+
+    floors = energy_floors(_model(), rooms, ALWAYS_ON_FLOORS, 100.0)
+
+    assert [
+        (floor["name"], floor["watts"], floor["part_missing"]) for floor in floors
+    ] == [("Ground floor", 20.0, True), ("Upstairs", 5.0, True)]
+    assert "at_least" not in floors[0]

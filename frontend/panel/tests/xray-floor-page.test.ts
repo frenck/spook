@@ -450,7 +450,7 @@ describe("one floor", () => {
     expect(router.currentRoute.value.query).toEqual({ view: "picture" });
   });
 
-  it("leads Energy back to the whole home too, in Energy", async () => {
+  it("keeps Energy on the floor: it has a floor page of its own", async () => {
     const { hass } = house();
     const { wrapper, router } = await mountPanel(
       hass,
@@ -459,7 +459,7 @@ describe("one floor", () => {
 
     await wrapper.find("[data-xray-lens=energy]").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.path).toBe("/xray/floor/down");
     expect(router.currentRoute.value.query).toEqual({
       view: "picture",
       lens: "energy",

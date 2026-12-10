@@ -86,7 +86,9 @@ const nothing = computed(() =>
       data-xray-energy-compact
     >
       <XrayEnergyWhen :when="reading.when" class="mb-3" />
-      <XrayEnergyTotal :reading="reading" :at="at" compact />
+      <slot name="total">
+        <XrayEnergyTotal :reading="reading" :at="at" compact />
+      </slot>
     </div>
 
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -191,14 +193,16 @@ const nothing = computed(() =>
         </template>
       </section>
 
-      <XrayEnergySide
-        class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
-        :reading="reading"
-        :energy="energy"
-        :at="at"
-        in-list
-        total-above
-      />
+      <slot name="side">
+        <XrayEnergySide
+          class="rounded-2xl border border-default bg-default lg:w-85 lg:shrink-0"
+          :reading="reading"
+          :energy="energy"
+          :at="at"
+          in-list
+          total-above
+        />
+      </slot>
     </div>
   </div>
 </template>

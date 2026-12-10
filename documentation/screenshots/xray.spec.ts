@@ -130,6 +130,25 @@ const shots: Shot[] = [
     viewport: WINDOW,
   },
   {
+    // Energy on one floor, Now: its rooms, and what they add up to. Its
+    // rooms say what they say on the whole home.
+    name: "panel-xray-energy-floor",
+    path: "/xray/floor/ground_floor?lens=energy",
+    ready: (panel) => panel.locator("[data-xray-energy-frame]"),
+    // One floor needs less height than the whole home.
+    viewport: { width: 1100, height: 760 },
+    says: async (panel) => {
+      for (const room of Object.keys(ROOM_NOW) as (keyof typeof ROOM_NOW)[]) {
+        await saysNow(
+          panel.locator(
+            `[data-xray-energy-room="${room}"] [data-xray-energy-value]`,
+          ),
+          room,
+        );
+      }
+    },
+  },
+  {
     // One room on Always on: the Meter cupboard, where a part is missing.
     // One room needs less height than the whole home.
     name: "panel-xray-energy-always-on-room",

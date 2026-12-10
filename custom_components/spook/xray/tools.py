@@ -513,6 +513,99 @@ def energy_rooms(
     return found
 
 
+#: What a model needs to know about the floors of an energy answer.
+ENERGY_FLOORS_DESCRIPTION = (
+    "`floors` gives each floor, level or storey (like upstairs or the "
+    "ground floor), biggest first, with the rooms on it: its total is the "
+    "sum of the totals of its rooms, never measured per floor, with the "
+    "same rules as the rooms. `share` is its part of what the whole home "
+    "uses, from 0 to 1, null when either is not known. The rooms on no "
+    "floor, and what is in no room yet, are the last row, with a null `id` "
+    "and `name`."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class FloorsOf:
+    """How the rows of an energy answer read, to add them up per floor."""
+
+    #: The key of a room's number in the answer.
+    value: str
+    #: What that number is called in a floor's row, like `watts`.
+    unit: str
+    #: The key of the flag that says a part of a room's number is missing.
+    lower: str
+    #: How the floor's number is rounded: the way the rooms are.
+    digits: int
+
+
+#: Power now and energy today, from `power_answer` and `today_answer`.
+WATTS_FLOORS: Final = FloorsOf(value="value", unit="watts", lower="at_least", digits=1)
+KWH_FLOORS: Final = FloorsOf(value="value", unit="kwh", lower="at_least", digits=3)
+#: What is always on, from `always_on_answer`.
+ALWAYS_ON_FLOORS: Final = FloorsOf(
+    value="watts", unit="watts", lower="part_missing", digits=1
+)
+
+
+def energy_floors(
+    model: Model,
+    rooms: Iterable[Mapping[str, Any]],
+    floors_of: FloorsOf,
+    home: float | None,
+) -> list[JsonObjectType]:
+    """Return what each floor adds up to: the sum of its rooms, not measured.
+
+    `rooms` are the rows of the answer, by area ID, None for no room yet. A
+    floor has a part missing when one of its rooms does, or when one of its
+    rooms has no number. Biggest first, a floor not known after them, and
+    what is on no floor or in no room last, so the rows add up to what the
+    rooms add up to. A floor without a room in `rooms` is not a row: nothing
+    is counted there.
+    """
+    value, lower = floors_of.value, floors_of.lower
+
+    def biggest_first(room: Mapping[str, Any]) -> tuple[bool, float]:
+        return room[value] is None, -(room[value] or 0.0)
+
+    on_floor: dict[str | None, list[Mapping[str, Any]]] = defaultdict(list)
+    for room in sorted(rooms, key=biggest_first):
+        area = model.areas.get(room["area"]) if room["area"] else None
+        floor_id = area.floor_id if area is not None else None
+        on_floor[floor_id if floor_id in model.floors else None].append(room)
+
+    found: list[JsonObjectType] = []
+    for floor_id, on_it in on_floor.items():
+        known = [room[value] for room in on_it if room[value] is not None]
+        total = round(sum(known), floors_of.digits) if known else None
+        found.append(
+            {
+                "id": floor_id,
+                "name": model.floors[floor_id].name if floor_id else None,
+                floors_of.unit: total,
+                lower: len(known) < len(on_it) or any(room[lower] for room in on_it),
+                "share": (
+                    round(min(total / home, 1.0), 3)
+                    if total is not None and home is not None and home > 0
+                    else None
+                ),
+                "rooms": [
+                    model.areas[room["area"]].name if room["area"] else None
+                    for room in on_it
+                ],
+            }
+        )
+
+    return sorted(
+        found,
+        key=lambda row: (
+            row["id"] is None,
+            row[floors_of.unit] is None,
+            -(row[floors_of.unit] or 0.0),
+        ),
+    )
+
+
 def rooms_measuring_nothing(model: Model, energy: EnergyMap) -> list[str]:
     """Return the names of the rooms where no sensor measures power or energy."""
     measured = {sensor.area_id for sensor in energy.sensors.values()}
