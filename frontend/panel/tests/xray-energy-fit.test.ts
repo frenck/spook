@@ -56,12 +56,12 @@ describe("energyTileHeight", () => {
   });
 
   it("keeps 12 px between the name and its number, the unit as drawn", () => {
-    // Kitchen, with 999.9 kWh beside it: about 166 px of 164 inside a tile
-    // 190 wide, which used to fit with 4 px between them, unit too narrow.
+    // Kitchen, with 999.9 kWh beside it at the size of a tile's number:
+    // about 184 px, 1 px more than the 183 inside a tile 209 wide.
     const today = { ...options, when: "today" as const };
     const roomy = energyTileHeight(area("Kitchen"), 400, room(), today);
-    const tight = energyTileHeight(area("Kitchen"), 190, room(), today);
-    const enough = energyTileHeight(area("Kitchen"), 194, room(), today);
+    const tight = energyTileHeight(area("Kitchen"), 209, room(), today);
+    const enough = energyTileHeight(area("Kitchen"), 210, room(), today);
 
     expect(tight).toBe(roomy + 20);
     expect(enough).toBe(roomy);

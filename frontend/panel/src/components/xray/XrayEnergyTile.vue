@@ -114,6 +114,7 @@ const label = computed(() => {
       <span
         v-if="room.counted && amount"
         class="xray-energy-amount ms-auto"
+        data-tile
         data-xray-energy-value
       >
         <small v-if="room.atLeast" class="xray-energy-at-least">

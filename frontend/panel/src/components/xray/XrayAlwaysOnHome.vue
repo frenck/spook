@@ -280,6 +280,7 @@ const floorOf = (areaId: string) =>
           <span
             v-if="noRoomWords.amount"
             class="xray-energy-amount mt-2"
+            data-tile
             data-always
             aria-hidden="true"
           >

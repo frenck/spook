@@ -27,6 +27,10 @@ const HEAD_LINE = 20;
 const SENTENCE_LINE = 15;
 // Between the name and its number: the `gap-x-3` of the tile.
 const NAME_GAP = 12;
+// The number in the head of a tile, and its unit: `[data-tile]` of
+// `xray-energy.css`.
+const AMOUNT_SIZE = 20;
+const UNIT_SIZE = 13;
 
 /** About how wide a text is, in pixels, at this size. */
 const widthOf = (text: string, size: number, bold = false): number =>
@@ -144,10 +148,10 @@ export const energyTileHeight = (
     options.language,
   );
   const right = room.counted
-    ? widthOf(wide.number, 15, true) +
+    ? widthOf(wide.number, AMOUNT_SIZE, true) +
       2 +
       // The unit is drawn in medium, wider than plain text guesses.
-      widthOf(wide.unit, 12, true) +
+      widthOf(wide.unit, UNIT_SIZE, true) +
       (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 12) + 4 : 0)
     : widthOf(String(room.devices), 12);
   return heightOf(
@@ -185,7 +189,9 @@ export const alwaysOnTileHeight = (
   const name = 18 + 7 + widthOf(area.name, 13.5, true);
   const wide = amountOf(9_990, "now", texts.language);
   const right = texts.amount
-    ? widthOf(wide.number, 15, true) + 2 + widthOf(wide.unit, 12, true)
+    ? widthOf(wide.number, AMOUNT_SIZE, true) +
+      2 +
+      widthOf(wide.unit, UNIT_SIZE, true)
     : widthOf(String(texts.devices), 12);
   const under =
     texts.line === undefined

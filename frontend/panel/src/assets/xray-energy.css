@@ -34,6 +34,25 @@
   font-weight: 500;
 }
 
+/*
+ * On a tile of the house, the number is what the eye lands on first:
+ * larger and heavier than the name of its room. The unit stays smaller,
+ * and "at least" the size of the sentences.
+ */
+.xray-energy-amount[data-tile] {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.xray-energy-amount[data-tile] small {
+  font-size: 13px;
+}
+
+.xray-energy-amount[data-tile] .xray-energy-at-least {
+  font-size: 12px;
+}
+
 /* The share of the home: a thin track, filled as far as the share goes. */
 .xray-energy-bar {
   position: relative;
