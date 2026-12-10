@@ -234,24 +234,29 @@ const summary = computed(() =>
 
 <template>
   <div
-    class="xray-list mx-auto w-full max-w-230 px-3 pt-4 pb-14 sm:px-8 sm:pt-6"
+    class="xray-list mx-auto w-full max-w-300 px-3 pt-4 pb-14 sm:px-8 sm:pt-6"
   >
-    <div
-      class="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:items-center sm:gap-4"
-    >
-      <SpookGhost
-        :light="!hass.themes.darkMode"
-        mood="waving"
-        :size="44"
-        class="shrink-0 max-sm:hidden"
-      />
-      <p class="text-[13.5px] leading-snug text-muted max-sm:hidden">
-        <strong class="font-semibold text-highlighted">
-          {{ t("xray.list.title") }}
-        </strong>
-        {{ t("xray.list.intro") }}
-      </p>
+    <!--
+      The bar on a row of its own, where the other lists have it, so it does
+      not jump when you switch lens. Beside it, the intro got what the bar
+      left over: a word or two a line. What it says keeps a width you read.
+    -->
+    <div class="mb-4 flex flex-col gap-3 sm:mb-5 sm:gap-4">
       <slot name="views" />
+      <div class="flex max-w-230 items-center gap-4 max-sm:hidden">
+        <SpookGhost
+          :light="!hass.themes.darkMode"
+          mood="waving"
+          :size="44"
+          class="shrink-0"
+        />
+        <p class="text-[13.5px] leading-snug text-muted">
+          <strong class="font-semibold text-highlighted">
+            {{ t("xray.list.title") }}
+          </strong>
+          {{ t("xray.list.intro") }}
+        </p>
+      </div>
       <p class="px-1 text-[12.5px] leading-snug text-muted sm:hidden">
         {{ summary }}
       </p>
@@ -260,7 +265,7 @@ const summary = computed(() =>
     <ul
       ref="tree"
       role="tree"
-      class="flex flex-col"
+      class="flex max-w-230 flex-col"
       :aria-label="t('xray.list.label')"
       data-xray-list
       @keydown="onKeydown"
@@ -279,7 +284,7 @@ const summary = computed(() =>
 
     <p
       v-if="home.counts.services > 0"
-      class="mt-5 border-t border-default px-1 pt-4 text-[12px] text-dimmed"
+      class="mt-5 max-w-230 border-t border-default px-1 pt-4 text-[12px] text-dimmed"
       data-xray-services
     >
       {{ t("xray.side.services_text", { count: home.counts.services }) }}

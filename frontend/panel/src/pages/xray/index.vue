@@ -231,12 +231,7 @@ const openAreas = (event: MouseEvent) => {
       <XrayNoRoomHero view="list" :home="home" :overview="overview">
         <XrayList :home="home" :overview="overview">
           <template #views>
-            <XrayBar
-              lens="rooms"
-              :view="view"
-              class="sm:ms-auto sm:shrink-0"
-              @choose="remember"
-            />
+            <XrayBar lens="rooms" :view="view" @choose="remember" />
           </template>
         </XrayList>
       </XrayNoRoomHero>
