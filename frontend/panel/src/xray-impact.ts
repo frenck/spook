@@ -1,5 +1,5 @@
 /**
- * Who uses one device, read for its page: the places that use it, grouped
+ * What uses one device, read for its page: the places that use it, grouped
  * by what they do with it.
  *
  * Starts, Checks, Acts on it and Shows are what the backend tells of an

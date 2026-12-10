@@ -583,7 +583,7 @@ def test_a_comment_is_a_template_too(script: ModuleType, tmp_path: Path) -> None
 def _moved_back(tmp_path: Path, *, changed: str = "") -> Path:
     """Return a version with the doubt back in the readers' module, as main had it.
 
-    The dashboards and who uses what get the doubt from there too. With
+    The dashboards and what uses what get the doubt from there too. With
     `changed`, one reason of doubt says that instead.
     """
     doubt = Path(template_doubt.__file__).read_text(encoding="utf-8")
@@ -782,7 +782,7 @@ def test_a_helper_in_both_modules_is_no_reader(script: ModuleType) -> None:
 def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:
     """Test the workflow runs on every module the readers import, and no other.
 
-    The readers, the doubt next to them, the dashboards, who uses what, and
+    The readers, the doubt next to them, the dashboards, what uses what, and
     every module of Spook they lean on, however far down: each can change
     what they say. A module in a package runs that package first, so the
     package counts too.
@@ -835,7 +835,7 @@ def _file_of(package: Path, dotted: str) -> Path | None:
 
 
 def test_every_dashboard_reader_is_asked(script: ModuleType) -> None:
-    """Test every reader of a dashboard node is asked, and who uses what where it reads.
+    """Test every reader of a dashboard node is asked, and what uses what where it reads.
 
     Picked by name: a reader of that shape added later is asked without
     being listed.
@@ -1056,7 +1056,7 @@ def test_a_dataclass_only_in_a_dropped_field_is_still_met(script: ModuleType) ->
 def test_a_module_one_version_lacks_has_no_such_reader(
     compare: Compare, tmp_path: Path
 ) -> None:
-    """Test a version without who uses what is read all the same.
+    """Test a version without what uses what is read all the same.
 
     Without it on the base, its readers are not asked, and nothing differs.
     Without it on the head, they answer that there is no such reader.

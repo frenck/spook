@@ -7,6 +7,11 @@
  * keeps floors highest level first, so the first floor is the top of the
  * house. The states are read when asked: ask again on every tick of
  * `spook/xray/subscribe`. See `custom_components/spook/xray/model.py`.
+ *
+ * Each floor and area says whether it is outside, like the garden or the
+ * shed: what somebody marked with `spook/places/update`. Marking one ticks
+ * `floors` or `areas`, so the answer is followed live like the rest. See
+ * `custom_components/spook/house/outside.py` for the rule.
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
@@ -17,11 +22,19 @@ export type XrayKind = "device" | "hub" | "service";
 /** What a device is doing, summed up from its entities right now. */
 export type XrayState = "ok" | "disabled" | "unavailable";
 
+/**
+ * Why an area is outside: marked itself, or by the floor it is on, which
+ * marks all its areas.
+ */
+export type XrayOutsideFrom = "area" | "floor";
+
 export interface XrayFloor {
   id: string;
   name: string;
   level: number | null;
   icon: string | null;
+  /** Whether somebody marked the floor as outside. */
+  outside: boolean;
   /** Its areas by ID, in the order of the user. */
   areas: string[];
 }
@@ -32,6 +45,10 @@ export interface XrayArea {
   /** The floor it is on, null for none. */
   floor: string | null;
   icon: string | null;
+  /** Whether it is outside, marked itself or by its floor. */
+  outside: boolean;
+  /** Why it is outside, null while it is not. */
+  outside_from: XrayOutsideFrom | null;
   /** Its devices by ID, by name. Services and twins included. */
   devices: string[];
 }

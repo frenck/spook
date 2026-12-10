@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * An area in the Who uses it lens: an icon per thing, by how much it is
+ * An area in the What uses it lens: an icon per thing, by how much it is
  * used, and at its foot what uses something in it. A link: selecting it
  * steps inside.
  */

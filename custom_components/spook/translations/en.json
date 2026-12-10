@@ -248,6 +248,10 @@
           "name": "Device classes",
           "description": "Only entities of these device classes, like door or window. Without a target, picks them from everything."
         },
+        "entity_category": {
+          "name": "Entity categories",
+          "description": "Only entities of these categories, like diagnostic. Through a device, area or floor, only primary entities count unless you list another category here."
+        },
         "exclude_target": {
           "name": "Exclude",
           "description": "Entities, devices, areas, floors or labels to exclude. Everything in them is excluded, the diagnostic entities too."
@@ -267,6 +271,10 @@
         "exclude_device_class": {
           "name": "Exclude device classes",
           "description": "Exclude entities of these device classes."
+        },
+        "exclude_entity_category": {
+          "name": "Exclude entity categories",
+          "description": "Exclude entities of these categories, like diagnostic."
         },
         "attribute": {
           "name": "Attribute",
@@ -447,6 +455,13 @@
         "critical": "Critical",
         "error": "Error",
         "warning": "Warning"
+      }
+    },
+    "entity_category": {
+      "options": {
+        "primary": "Primary",
+        "config": "Configuration",
+        "diagnostic": "Diagnostic"
       }
     }
   },
@@ -8434,6 +8449,7 @@
         "order_areas": "Put rooms in order",
         "list_categories": "List categories",
         "set_category": "Put things in a category",
+        "set_outside": "Mark places as outside",
         "organizing_audit": "Check how tidy the house is",
         "save_config": "Create or change automations, scripts and scenes",
         "delete_config": "Delete an automation, script or scene",
@@ -8596,6 +8612,10 @@
           "title": "What I skip",
           "intro": "What I leave alone when I look for repairs, for everybody who uses this home."
         },
+        "outside": {
+          "title": "Outside",
+          "intro": "The floors and areas of your home that are outside, like the garden, the porch or the shed. I remember them for everybody who uses this home."
+        },
         "sidebar": {
           "title": "Sidebar"
         },
@@ -8608,6 +8628,20 @@
         }
       },
       "refused": "I could not confirm that switch. The switches show how things are now.",
+      "outside": {
+        "floor": "Outside",
+        "floor_label": "{floor} is outside",
+        "area_label": "{area} is outside",
+        "by_floor": "Outside, by its floor",
+        "no_floor": "On no floor",
+        "no_areas": "No areas on this floor yet.",
+        "empty": "Your home has no floors or areas yet. Make them under Settings, Areas, labels & zones in Home Assistant.",
+        "problems": {
+          "not_set_up": "Home Assistant is still starting. I show your floors and areas once it runs.",
+          "not_loaded": "Spook is not loaded right now. I show your floors and areas again once it is back.",
+          "failed": "I could not ask Home Assistant for your floors and areas. Reload this page to try again."
+        }
+      },
       "batteries": {
         "title": "Batteries",
         "level": {
@@ -8722,6 +8756,28 @@
       "action_help": {
         "required": "Required",
         "example": "Example: {example}"
+      },
+      "template_hover": {
+        "now": "Renders right now:",
+        "blank": "Renders right now as blank text.",
+        "shortened": "Shortened here, characters in all: {count}",
+        "context": "This renders only where it runs: {name} comes from there.",
+        "error": "This does not render: {error}"
+      },
+      "navigate": {
+        "open": "{key} select to open",
+        "used_by": "Used by {kinds}",
+        "found_nowhere": "Found nowhere by what I can read. That is not the same as unused.",
+        "show_in_xray": "Show in X-ray",
+        "kinds": {
+          "automation": "automations: {count}",
+          "script": "scripts: {count}",
+          "scene": "scenes: {count}",
+          "group": "groups: {count}",
+          "helper": "helpers: {count}",
+          "template": "templates: {count}",
+          "dashboard": "dashboards: {count}"
+        }
       },
       "check": {
         "unknown_entity": "{entity_id} does not exist.",
@@ -9197,7 +9253,7 @@
       "lenses": {
         "label": "What X-ray looks at",
         "rooms": "Rooms",
-        "who_uses": "Who uses it",
+        "who_uses": "What uses it",
         "problems": "Problems",
         "connections": "Connections",
         "energy": "Energy"
@@ -9300,6 +9356,12 @@
         },
         "side": {
           "intro": "Select a device, and I tell you what I know about it.",
+          "outside": {
+            "title": "Outside",
+            "name": "This room is outside",
+            "description": "Like a garden, a porch or a shed. I remember it for everybody who uses this home.",
+            "by_floor": "Outside, by its floor"
+          },
           "what_i_know": "What I know",
           "made_by": "Made by {manufacturer}",
           "model": "The model is {model}.",
@@ -9486,6 +9548,7 @@
           "intro": "{device} talks to {next}, and so on, up to Home Assistant.",
           "intro_one": "{device} talks to {next}, and {next} hands it to Home Assistant.",
           "label": "The way home of {device}, as measured",
+          "stops": "The stops on the way home of {device}",
           "hop": "{from} talks to {to}. {strength}",
           "hop_probably": "{from} probably talks to {to}: I worked that out from who hears whom. {strength}",
           "role": {
@@ -10078,6 +10141,22 @@
           "not_set_up_found": "What I found",
           "not_set_up_found_text": "The squares in each room show which devices measure."
         },
+        "floor": {
+          "lead_now": "What its rooms use right now.",
+          "lead_today": "What its rooms used since midnight.",
+          "lead_always_on": "What its rooms never go below, from the last seven days.",
+          "share_now": "{share}% of your home now",
+          "share_today": "{share}% of your home today",
+          "share_always_on": "{share}% of what your home never goes below",
+          "under_one_now": "Under 1% of your home now",
+          "under_one_today": "Under 1% of your home today",
+          "under_one_always_on": "Under 1% of what your home never goes below",
+          "added_up": "I add up the rooms on this floor. A floor has no meter of its own.",
+          "nothing": "Rooms on this floor where nothing measures: {count}.",
+          "every_room": "Every room on this floor measures something.",
+          "missing_title": "There is no such floor",
+          "missing_text": "I looked through every storey, and this floor is not there. It may have been removed."
+        },
         "no_statistics": {
           "title": "I cannot ask the recorder right now",
           "text": "It may be busy, like when it upgrades its database. Now still works: it reads the states."
@@ -10289,14 +10368,14 @@
           "nowhere": "Found nowhere: {count}"
         },
         "legend": {
-          "label": "What the Who uses it lens shows",
+          "label": "What the marks of What uses it mean",
           "lots_rule": "A filled one is used in {count} places or more",
           "used_count": "Used by something: {count}",
           "nowhere_count": "Found nowhere: {count}",
           "nowhere_text": "by what I can read"
         },
         "side": {
-          "title": "Who uses what",
+          "title": "What uses your devices",
           "lead": "Devices: {devices}. Used by something I can read: {used}.",
           "say_most": "{device} is used the most.",
           "say_nothing": "I found nothing that uses your devices yet.",
@@ -10326,7 +10405,7 @@
           "drawn": "Dashboards Home Assistant draws by itself: {count}"
         },
         "list": {
-          "label": "Rooms, and who uses what in them",
+          "label": "Rooms, and what uses what in them",
           "thing": "{device}: {said}",
           "loose": "Not on a floor",
           "rooms": "Rooms"

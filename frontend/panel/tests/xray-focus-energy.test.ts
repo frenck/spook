@@ -153,6 +153,8 @@ const overview = xrayOverview({
       name: "Laundry",
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: ["washer", "washer_tasmota", "strip", "boiler", "stove"],
     },
     {
@@ -160,6 +162,8 @@ const overview = xrayOverview({
       name: "Attic",
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: ["group", "inverter", "battery"],
     },
   ],

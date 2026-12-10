@@ -6,6 +6,7 @@
         "name": "Ground",
         "level": 0,
         "icon": null,
+        "outside": false,
         "areas": ["kitchen", "hall"]
       },
       {
@@ -13,6 +14,7 @@
         "name": "First",
         "level": 1,
         "icon": null,
+        "outside": false,
         "areas": ["attic"]
       }
     ],
@@ -22,6 +24,8 @@
         "name": "Kitchen",
         "floor": "ground",
         "icon": null,
+        "outside": false,
+        "outside_from": null,
         "devices": ["Bulb", "Lamp", "Plug", "Plug router", "Sensor", "Stick"]
       },
       {
@@ -29,6 +33,8 @@
         "name": "Hall",
         "floor": "ground",
         "icon": null,
+        "outside": false,
+        "outside_from": null,
         "devices": ["Door", "TV", "TV remote"]
       },
       {
@@ -36,6 +42,8 @@
         "name": "Attic",
         "floor": "first",
         "icon": null,
+        "outside": false,
+        "outside_from": null,
         "devices": ["Heater", "Thermostat", "Thermostat radio"]
       }
     ],

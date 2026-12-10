@@ -1,5 +1,5 @@
 /**
- * The Who uses it lens on the whole home: for every physical thing, how
+ * The What uses it lens on the whole home: for every physical thing, how
  * many places use it, and for every room what uses something in it.
  *
  * A place is an automation, script, scene, group, helper, template or

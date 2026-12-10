@@ -656,8 +656,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "8cb16b39fb7df378",
-      "source": "0e54aa47f76536d8",
+      "hash": "dc619a663e38601f",
+      "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -706,7 +706,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-10"
     },
     {
       "id": "user-added",

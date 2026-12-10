@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Settings: what you can switch about Spook, in five parts. Spook's own
- * settings, what it skips and the sidebar hold for everybody, the code
- * editor for the signed in user alone, This browser for the browser the
- * panel is open in alone.
+ * Settings: what you can switch about Spook, in six parts. Spook's own
+ * settings, what it skips, what is outside and the sidebar hold for
+ * everybody, the code editor for the signed in user alone, This browser for
+ * the browser the panel is open in alone.
  *
  * A link can open on a part, like `/settings?section=skipped`. The old
  * Exclusions and This browser tabs land there too.
@@ -19,6 +19,7 @@ import { useRoute, useRouter } from "vue-router";
 import BrowserSettings from "../components/BrowserSettings.vue";
 import CodeEditorSettings from "../components/CodeEditorSettings.vue";
 import ExclusionList from "../components/ExclusionList.vue";
+import OutsideSettings from "../components/OutsideSettings.vue";
 import OwnSettings from "../components/OwnSettings.vue";
 import SidebarSettings from "../components/SidebarSettings.vue";
 import SettingsSection from "../components/SettingsSection.vue";
@@ -34,6 +35,7 @@ const router = useRouter();
 const SECTIONS = [
   { key: "spook", icon: "i-mdi-cog-outline" },
   { key: "skipped", icon: "i-mdi-ghost-off-outline" },
+  { key: "outside", icon: "i-mdi-tree-outline" },
   { key: "sidebar", icon: "i-mdi-page-layout-sidebar-left" },
   { key: "code_editor", icon: "i-mdi-code-braces" },
   { key: "browser", icon: "i-mdi-tablet-dashboard" },
@@ -159,6 +161,14 @@ const jump = (section: Section, event: MouseEvent) => {
         :intro="t('settings_page.sections.skipped.intro')"
       >
         <ExclusionList />
+      </SettingsSection>
+
+      <SettingsSection
+        section="outside"
+        :title="t('settings_page.sections.outside.title')"
+        :intro="t('settings_page.sections.outside.intro')"
+      >
+        <OutsideSettings />
       </SettingsSection>
 
       <SettingsSection

@@ -1,5 +1,5 @@
 /**
- * The Who uses it lens, read: plain functions of the home and the counts,
+ * The What uses it lens, read: plain functions of the home and the counts,
  * so the same home reads the same.
  */
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
@@ -63,6 +63,7 @@ const HOME = readHome(
         name: "Ground",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["kitchen"],
       },
     ],
@@ -72,6 +73,8 @@ const HOME = readHome(
         name: "Kitchen",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["lamp", "fridge", "plug"],
       },
     ],
@@ -121,6 +124,8 @@ describe("readUses", () => {
           name: "Kitchen",
           floor: null,
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: ["bridge"],
         },
       ],
@@ -149,6 +154,8 @@ describe("readUses", () => {
           name: "Hall",
           floor: null,
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: ["motion", "door"],
         },
       ],

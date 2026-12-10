@@ -1,5 +1,5 @@
 /**
- * One device under the Who uses it lens, read: the places grouped by what
+ * One device under the What uses it lens, read: the places grouped by what
  * they do with it, each once, and the words of a place.
  */
 import type {

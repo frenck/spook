@@ -1,5 +1,5 @@
 /**
- * The marks of Who uses it, as the stylesheet writes them. jsdom draws no
+ * The marks of What uses it, as the stylesheet writes them. jsdom draws no
  * CSS, so the rules are read from the sheet as written.
  *
  * In a home of 200 devices, the step that has to show is the one from used
@@ -21,7 +21,7 @@ const ruleOf = (mark: string): string =>
     "u",
   ).exec(css)?.[1] ?? "";
 
-describe("the marks of Who uses it", () => {
+describe("the marks of What uses it", () => {
   it("tints a thing something uses, so it stands apart from one found nowhere", () => {
     const used = ruleOf("used");
 

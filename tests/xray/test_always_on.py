@@ -18,8 +18,10 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import Context
 from homeassistant.helpers import (
+    area_registry as ar,
     device_registry as dr,
     entity_registry as er,
+    floor_registry as fr,
     label_registry as lr,
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -37,7 +39,7 @@ from custom_components.spook.energy_dashboard.preferences import (
 from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
 from custom_components.spook.base.settings import (
     async_get_settings,
-    async_setup_forgetting_removed_devices,
+    async_setup_forgetting_what_is_removed,
 )
 from custom_components.spook.xray.model import DATA_XRAY
 from custom_components.spook.xray.always_on import (
@@ -1248,7 +1250,7 @@ async def test_a_removed_device_is_forgotten(hass: HomeAssistant) -> None:
     settings = async_get_settings(hass)
     settings.async_set_always_on_meant(ids["Kitchen group"], meant=True)
     settings.async_set_always_on_meant(ids["Dishwasher"], meant=True)
-    stop = async_setup_forgetting_removed_devices(hass)
+    stop = async_setup_forgetting_what_is_removed(hass)
 
     dr.async_get(hass).async_remove_device(ids["Kitchen group"])
     await hass.async_block_till_done()
@@ -1671,6 +1673,33 @@ async def test_the_tool(hass: HomeAssistant, asked: list[WeekRows]) -> None:
     assert data["meant_on_total"] == 1
     assert data["cannot_tell_total"] == 0
     assert "money" not in str(data)
+
+
+async def test_the_tool_by_floor(hass: HomeAssistant, asked: list[WeekRows]) -> None:
+    """Test each floor: the sum of its rooms, a day of it too, never measured."""
+    _ = asked
+    ids, _energy = await _home(hass)
+    upstairs = fr.async_get(hass).async_create("Upstairs", level=1)
+    # Nothing measures in the bathroom: upstairs has no part missing for it.
+    for name in ("Office", "Kitchen", "Bathroom"):
+        ar.async_get(hass).async_update(ids[name], floor_id=upstairs.floor_id)
+
+    result = await _call(hass)
+
+    data = result.data
+    rooms = {room["area"]: room for room in data["rooms"]}
+    floor, *rest = data["floors"]
+    assert floor["name"] == "Upstairs"
+    assert floor["watts"] == pytest.approx(
+        rooms["Office"]["watts"] + rooms["Kitchen"]["watts"]
+    )
+    assert floor["kwh_a_day"] == round(floor["watts"] * 24 / 1000, 2)
+    assert floor["part_missing"] is False
+    assert "Bathroom" not in floor["rooms"]
+    assert "at_least" not in floor
+    # The rooms on no floor, so every room is on one row.
+    assert [row["id"] for row in rest] == [None]
+    assert sum(len(row["rooms"]) for row in data["floors"]) == len(data["rooms"])
 
 
 async def test_the_tool_cuts_at_the_limit(

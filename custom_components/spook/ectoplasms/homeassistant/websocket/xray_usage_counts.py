@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Count who uses each thing and each area of the home in X-ray.
+    """Count what uses each thing and each area of the home in X-ray.
 
     For administrators only, like the overview it goes with.
     """

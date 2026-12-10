@@ -278,20 +278,29 @@ export interface StateValuesOptions {
 
 // A character of Jinja, and where it sits in the text. Inside a quoted YAML
 // string, one character of Jinja can take two of the text: `''` or `\"`.
-interface Character {
+export interface Character {
   character: string;
   from: number;
   to: number;
 }
 
-type Token =
-  | { kind: "name" | "symbol"; value: string }
-  | {
+// Where a token sits in the text, from its first character to past its
+// last: what is under the mouse.
+interface Placed {
+  from: number;
+  to: number;
+}
+
+export type Token =
+  | ({ kind: "name" | "symbol"; value: string } & Placed)
+  | ({
       kind: "string";
       value: string;
       closed: boolean;
       opening: Character;
-    };
+      /** The quote that closes it, when it is closed. */
+      closing?: Character;
+    } & Placed);
 
 const SYMBOLS = new Set(["==", "!=", "<=", ">=", "{{", "}}", "{%", "%}"]);
 
@@ -300,7 +309,7 @@ const SYMBOLS = new Set(["==", "!=", "<=", ">=", "{{", "}}", "{%", "%}"]);
  * escapes undone. Undefined where the YAML string ends, or holds an escape
  * that is not a quote: then this is not one template any more.
  */
-function jinjaCharacters(
+export function jinjaCharacters(
   piece: string,
   offset: number,
   yamlQuote: Quote | undefined,
@@ -333,8 +342,11 @@ function jinjaCharacters(
 }
 
 /** The tokens of a piece of Jinja: names, strings and symbols. */
-function tokenize(characters: Character[]): Token[] {
+export function tokenize(characters: Character[]): Token[] {
   const tokens: Token[] = [];
+  // Where the token ends that ends before character `at`.
+  const endBefore = (at: number) =>
+    characters[Math.min(at, characters.length) - 1].to;
 
   for (let at = 0; at < characters.length;) {
     const { character } = characters[at];
@@ -347,11 +359,11 @@ function tokenize(characters: Character[]): Token[] {
     if (character === "'" || character === '"') {
       const opening = characters[at];
       let value = "";
-      let closed = false;
+      let closing: Character | undefined;
       for (at++; at < characters.length; at++) {
         const inner = characters[at].character;
         if (inner === character) {
-          closed = true;
+          closing = characters[at];
           at++;
           break;
         }
@@ -362,11 +374,20 @@ function tokenize(characters: Character[]): Token[] {
         }
         value += characters[at]?.character ?? "";
       }
-      tokens.push({ kind: "string", value, closed, opening });
+      tokens.push({
+        kind: "string",
+        value,
+        closed: closing !== undefined,
+        opening,
+        closing,
+        from: opening.from,
+        to: endBefore(at),
+      });
       continue;
     }
 
     if (/[A-Za-z_]/.test(character)) {
+      const from = characters[at].from;
       let value = "";
       for (
         ;
@@ -375,13 +396,13 @@ function tokenize(characters: Character[]): Token[] {
       ) {
         value += characters[at].character;
       }
-      tokens.push({ kind: "name", value });
+      tokens.push({ kind: "name", value, from, to: endBefore(at) });
       continue;
     }
 
     const pair = character + (characters[at + 1]?.character ?? "");
     const symbol = SYMBOLS.has(pair) ? pair : character;
-    tokens.push({ kind: "symbol", value: symbol });
+    const from = characters[at].from;
     at += symbol.length;
 
     // The whitespace control of an opening, like `{{-`, is part of it.
@@ -391,15 +412,16 @@ function tokenize(characters: Character[]): Token[] {
     ) {
       at++;
     }
+    tokens.push({ kind: "symbol", value: symbol, from, to: endBefore(at) });
   }
 
   return tokens;
 }
 
-const isSymbol = (token: Token | undefined, value: string) =>
+export const isSymbol = (token: Token | undefined, value: string) =>
   token?.kind === "symbol" && token.value === value;
 
-const isName = (token: Token | undefined, value?: string) =>
+export const isName = (token: Token | undefined, value?: string) =>
   token?.kind === "name" && (value === undefined || token.value === value);
 
 const closedString = (token: Token | undefined) =>
@@ -622,6 +644,19 @@ export function valuePlaceAt(
   return undefined;
 }
 
+/**
+ * Whether a template starting at `start` sits in a YAML comment: outside a
+ * quoted string, a `#` on the line before it makes it one.
+ */
+export function inYamlComment(
+  text: string,
+  start: number,
+  yamlQuote: Quote | undefined,
+): boolean {
+  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
+  return !yamlQuote && /(?:^|\s)#/.test(text.slice(lineStart, start));
+}
+
 function placeInBlock(
   text: string,
   code: string,
@@ -630,11 +665,7 @@ function placeInBlock(
   yaml: boolean,
 ): ValuePlace | undefined {
   const yamlQuote = yaml ? yamlQuoteAt(text, start) : undefined;
-
-  // Outside a quoted string, a `#` on the line before the template makes it
-  // a YAML comment.
-  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
-  if (yaml && !yamlQuote && /(?:^|\s)#/.test(text.slice(lineStart, start))) {
+  if (yaml && inYamlComment(text, start, yamlQuote)) {
     return undefined;
   }
 

@@ -290,6 +290,7 @@ async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> Non
             "name": "Ground floor",
             "level": 0,
             "icon": None,
+            "outside": False,
             "areas": [kitchen.id],
         }
     ]
@@ -300,6 +301,8 @@ async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> Non
         "name": "Shed",
         "floor": None,
         "icon": None,
+        "outside": False,
+        "outside_from": None,
         "devices": [],
     }
     assert overview["no_room"] == [loose.id]

@@ -1,5 +1,5 @@
 /**
- * The words of one automation or script under the Who uses it lens: what
+ * The words of one automation or script under the What uses it lens: what
  * starts it, what it checks, what it changes, room by room, and what that
  * leans on.
  *

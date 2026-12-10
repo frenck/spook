@@ -53,6 +53,7 @@ const twoFloors = (): XrayOverview =>
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["bedroom"],
       },
       {
@@ -60,6 +61,7 @@ const twoFloors = (): XrayOverview =>
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["kitchen"],
       },
     ],
@@ -69,6 +71,8 @@ const twoFloors = (): XrayOverview =>
         name: "Bedroom",
         floor: "up",
         icon: "mdi:bed",
+        outside: false,
+        outside_from: null,
         devices: ["lamp", "sensor"],
       },
       {
@@ -76,6 +80,8 @@ const twoFloors = (): XrayOverview =>
         name: "Kitchen",
         floor: "down",
         icon: "mdi:stove",
+        outside: false,
+        outside_from: null,
         devices: ["fridge", "weather"],
       },
     ],
@@ -208,6 +214,7 @@ describe("the picture", () => {
       name: "Cellar",
       level: -1,
       icon: null,
+      outside: false,
       areas: [],
     });
     const { wrapper } = await mountPanel(hass, "/xray");
@@ -375,6 +382,8 @@ const threeFloors = (): XrayOverview => {
       name: `Room ${index + 1} ${floor}`,
       floor: floor as string | null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: Array.from(
         { length: 4 },
         (_, thing) => `${floor}-${index}-${thing}`,
@@ -386,6 +395,8 @@ const threeFloors = (): XrayOverview => {
     name: id,
     floor: null,
     icon: null,
+    outside: false,
+    outside_from: null,
     devices: [`${id}-0`],
   }));
   const areas = [...rooms, ...outside];
@@ -400,6 +411,7 @@ const threeFloors = (): XrayOverview => {
       name: id,
       level: 2 - level,
       icon: null,
+      outside: false,
       areas: rooms.filter((room) => room.floor === id).map((room) => room.id),
     })),
     areas,

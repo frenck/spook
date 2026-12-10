@@ -1,4 +1,4 @@
-/** How tall the tiles of the Who uses it lens are. */
+/** How tall the tiles of the What uses it lens are. */
 import { describe, expect, it } from "vitest";
 import type { DrawnArea } from "../src/xray";
 import {

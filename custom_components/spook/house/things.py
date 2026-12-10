@@ -24,6 +24,7 @@ from homeassistant.helpers.normalized_name_base_registry import normalize_name
 from ..base.core_compat import async_get_child_devices, async_get_device_entries
 from ..issues.exclusions import IssueOwner, async_get_issue_owners
 from ..issues.tools import async_ghost, kind as issue_kind
+from .outside import async_outside
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -478,6 +479,7 @@ def async_describe_area(
         described["aliases"] = aliases
     if (floor := floor_row(hass, area.floor_id)) is not None:
         described["floor"] = floor
+    described.update(async_outside(hass).area_fields(area.id, area.floor_id))
     if labels := label_rows(hass, area.labels):
         described["labels"] = labels
 
@@ -515,6 +517,7 @@ def async_describe_floor(
         "floor_id": floor.floor_id,
         "name": floor.name,
         "level": floor.level,
+        "outside": async_outside(hass).floor_is_outside(floor.floor_id),
     }
     if aliases := sorted(alias for alias in floor.aliases if alias):
         described["aliases"] = aliases

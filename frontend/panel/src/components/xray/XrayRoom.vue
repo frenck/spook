@@ -14,6 +14,7 @@ import { computed, onBeforeUnmount, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { navigateInHomeAssistant, useHass } from "../../hass";
+import { provideRoomOutside } from "../../composables/room-outside";
 import { useSpookSettings } from "../../composables/settings";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
@@ -34,6 +35,7 @@ import XrayProblemsLegend from "./XrayProblemsLegend.vue";
 import XrayProblemsRoomSide from "./XrayProblemsRoomSide.vue";
 import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoomPicture from "./XrayRoomPicture.vue";
+import XrayRoomOutside from "./XrayRoomOutside.vue";
 import XrayRoomSide from "./XrayRoomSide.vue";
 import type { XrayRoomFloor } from "./XrayRoomWhere.vue";
 
@@ -100,6 +102,14 @@ const { settings } = useSpookSettings();
 const DEVICES_PATH = "/config/devices/dashboard";
 
 const area = computed(() => view.value?.area?.area ?? undefined);
+
+// Whether the room is outside, from the overview the page has already.
+const place = computed(() =>
+  view.value?.overview.areas.find((each) => each.id === props.areaId),
+);
+// Its mark is held here, not by the switch: a reload of Spook hides the
+// switch, and a mark still waiting is asked again once Spook is back.
+provideRoomOutside(props.areaId, place);
 
 const room = computed(() =>
   view.value?.area ? readRoom(view.value.area, view.value.overview) : undefined,
@@ -305,6 +315,8 @@ const openDevices = (event: MouseEvent) => {
           :label="t('xray.room.back')"
         />
       </div>
+      <!-- A garden or a shed is often empty, and is still outside. -->
+      <XrayRoomOutside v-if="place" class="mt-6 w-full text-left" />
     </div>
 
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -359,6 +371,7 @@ const openDevices = (event: MouseEvent) => {
         :door-words="words"
         :door-icons="icons"
         :low-at="settings?.low_battery_level"
+        :place="place"
         @close="close"
       />
     </div>

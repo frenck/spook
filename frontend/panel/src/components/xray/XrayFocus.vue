@@ -230,7 +230,7 @@ const title = computed(
 // On arrival the keyboard goes to the name of the thing, or to the heading
 // that says it is not there, unless it is somewhere on purpose already. A
 // link that brought it here is gone with the page it was on, and so is the
-// lens switch when Who uses it takes the page over, or gives it back.
+// lens switch when What uses it takes the page over, or gives it back.
 const page = useTemplateRef<HTMLElement>("page");
 watch(
   () => {

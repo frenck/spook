@@ -4,6 +4,7 @@ import { effectScope, nextTick, ref, shallowRef } from "vue";
 import {
   FIT_MARGIN,
   fitCards,
+  endsAbove,
   fitView,
   fitWidth,
   LINE_HEIGHT,
@@ -44,6 +45,16 @@ describe("fitting the picture", () => {
     expect(tall.y).toBe(104);
     // The tall one shrinks to fit what is left under the top.
     expect(tall.scale).toBe((1000 - 104 - 24) / 2000);
+  });
+
+  it("says whether a picture ends above what floats over the bottom", () => {
+    const box = { width: 1000, height: 800 };
+    const picture = { width: 400, height: 500 };
+    const view = { scale: 1, x: 0, y: 120 };
+
+    // It ends at 620: clear of a frame 180 high, not of one 181 high.
+    expect(endsAbove(view, picture, box, 180)).toBe(true);
+    expect(endsAbove(view, picture, box, 181)).toBe(false);
   });
 
   it("never blows a small home up", () => {

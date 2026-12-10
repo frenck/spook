@@ -1,5 +1,5 @@
 /**
- * What the Who uses it lens says, in words. Found nowhere is said plainly:
+ * What the What uses it lens says, in words. Found nowhere is said plainly:
  * a fact of what Spook can read, never a warning, and never a reason to
  * remove anything.
  */

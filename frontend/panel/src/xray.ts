@@ -257,6 +257,35 @@ export const readHome = (overview: XrayOverview): Home => {
   };
 };
 
+/**
+ * The home cut down to one floor: its rooms only, nothing on no floor and
+ * nothing in no room. For a page of one floor, which draws it the way the
+ * whole home is drawn. Undefined for a floor the home does not have.
+ */
+export const homeOfFloor = (home: Home, floorId: string): Home | undefined => {
+  const floor = home.floors.find((each) => each.id === floorId);
+  if (!floor) {
+    return undefined;
+  }
+
+  const onFloor = (noted: Noted) =>
+    noted.area !== null && floor.areas.includes(noted.area);
+  return {
+    ...home,
+    floors: [floor],
+    loose: [],
+    noRoom: [],
+    counts: {
+      ...home.counts,
+      floors: 1,
+      areas: floor.areas.length,
+      devices: floor.devices,
+    },
+    unreachable: home.unreachable.filter(onFloor),
+    low: home.low.filter(onFloor),
+  };
+};
+
 // ---------------------------------------------------------------------------
 // Where everything goes.
 // ---------------------------------------------------------------------------

@@ -26,6 +26,8 @@ defineProps<{
   floating?: boolean;
   /** Where the other lenses go, for a page only one lens has. */
   away?: string;
+  /** On a floor: the lenses with a page for one stay on it. */
+  floor?: boolean;
   /** Inside a room: only the lenses that have a page for one. */
   room?: boolean;
   /** On an automation or script: only the lenses that have a page for one. */
@@ -128,6 +130,7 @@ onBeforeUnmount(() => sizing?.disconnect());
       ref="lenses"
       :lens="lens"
       :away="away"
+      :floor="floor"
       :room="room"
       :place="place"
       class="xray-float pointer-events-auto max-w-full overflow-x-auto [grid-area:lenses]"
@@ -149,6 +152,7 @@ onBeforeUnmount(() => sizing?.disconnect());
     <XrayLenses
       :lens="lens"
       :away="away"
+      :floor="floor"
       :room="room"
       :place="place"
       class="xray-float pointer-events-auto max-w-full self-start overflow-x-auto md:col-start-2 md:self-auto"
@@ -163,6 +167,7 @@ onBeforeUnmount(() => sizing?.disconnect());
     <XrayLenses
       :lens="lens"
       :away="away"
+      :floor="floor"
       :room="room"
       :place="place"
       class="max-w-full overflow-x-auto"

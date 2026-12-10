@@ -5,7 +5,7 @@
  * its own icon. One it reaches only through an area, floor or label has a
  * dashed outline.
  *
- * Each opens that device under Who uses it, the view kept. As tall as
+ * Each opens that device under What uses it, the view kept. As tall as
  * `xray-place-layout.ts` says: the same sizes and gaps.
  */
 import { useRoute } from "vue-router";
@@ -27,7 +27,7 @@ defineProps<{ devices: readonly PlaceDevice[] }>();
 const t = useStrings();
 const route = useRoute();
 
-/** The device under Who uses it, the view kept. */
+/** The device under What uses it, the view kept. */
 const toDevice = (row: PlaceDevice) => ({
   path: focusPath(row.device.id),
   query: { ...keptQuery(route.query), lens: "who_uses" },

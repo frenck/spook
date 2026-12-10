@@ -1,4 +1,4 @@
-/** The Who uses it lens of X-ray, on the page of the whole home. */
+/** The What uses it lens of X-ray, on the page of the whole home. */
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
@@ -48,6 +48,8 @@ const home = () => {
       name,
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: [...devices],
     })),
     devices: areas.flatMap(([, , devices]) => devices).map(device),
@@ -95,7 +97,7 @@ const tile = (
   area: string,
 ) => wrapper.find(`[data-xray-uses-room=${area}]`);
 
-describe("the Who uses it lens", () => {
+describe("the What uses it lens", () => {
   it("is offered in the switch, after Rooms", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, "/xray?view=picture");

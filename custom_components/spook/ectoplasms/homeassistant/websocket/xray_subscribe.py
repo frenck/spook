@@ -131,9 +131,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         entities changed. And `areas`: the areas whose content changed,
         with null for the devices in no room yet. A change to a floor
         changes the overview, not an area. What a device is doing, like
-        being unavailable, is no change here: that is its state.
+        being unavailable, is no change here: that is its state. A floor
+        marked outside, or no longer, is `floors`, with the areas on it.
+        An area marked so is `areas`, with that area.
 
-        `usages` in `changed` says who uses what may have changed: an
+        `usages` in `changed` says what uses what may have changed: an
         automation, script, scene, group, helper or dashboard, or what an
         area, floor or label reaches. It names no areas: ask
         `spook/xray/impact`, `spook/xray/usage_counts` and

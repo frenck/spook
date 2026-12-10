@@ -10,6 +10,7 @@
  */
 import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import XrayEnergyFloor from "../../../components/xray/XrayEnergyFloor.vue";
 import XrayFloor from "../../../components/xray/XrayFloor.vue";
 import { floorLens } from "../../../composables/xray-lens";
 
@@ -33,4 +34,9 @@ watch(
 
 <template>
   <XrayFloor v-if="lens === 'connections'" :key="floorId" :floor-id="floorId" />
+  <XrayEnergyFloor
+    v-else-if="lens === 'energy'"
+    :key="floorId"
+    :floor-id="floorId"
+  />
 </template>
