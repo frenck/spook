@@ -286,3 +286,71 @@ def test_every_group_has_a_tool(hass: HomeAssistant) -> None:
     groups = {tool.group for tool in hass.data[llm_tools.DATA_TOOLS]}
 
     assert groups == set(ToolGroup)
+
+
+def _a_tool_that_names_another(
+    hass: HomeAssistant,
+) -> tuple[str, str]:
+    """Return a tool whose description names another tool, and that other."""
+    names = {tool.name for tool in _available(hass)}
+    for tool in _available(hass):
+        for named in llm_tools.TOOL_NAME.findall(tool.description or ""):
+            if named in names and named != tool.name:
+                return tool.name, named
+
+    msg = "No tool names another in its description"
+    raise AssertionError(msg)
+
+
+def test_a_description_says_which_tool_it_names_is_off(hass: HomeAssistant) -> None:
+    """Test a description that sends an agent to a tool that is off says so.
+
+    Only on what is handed out now: the tool itself, and the next time it is
+    handed out with everything on, read as they always did.
+    """
+    pointing, named = _a_tool_that_names_another(hass)
+    before = {
+        tool.name: tool.description for tool in llm_tools.async_get_spook_tools(hass)
+    }
+
+    async_get_settings(hass).async_set_agent_tools(tools={named: False})
+
+    now = {
+        tool.name: tool.description for tool in llm_tools.async_get_spook_tools(hass)
+    }
+    assert named not in now
+    assert now[pointing] == (
+        f"{before[pointing]} Switched off in Spook's settings for AI agents: "
+        f"{named}. Do not call it. If the person needs it, say it is switched off."
+    )
+
+    async_get_settings(hass).async_set_agent_tools(tools={named: True})
+
+    assert {
+        tool.name: tool.description for tool in llm_tools.async_get_spook_tools(hass)
+    } == before
+
+
+@pytest.mark.parametrize("error", [False, True])
+def test_an_answer_says_which_tool_it_names_is_off(
+    hass: HomeAssistant, *, error: bool
+) -> None:
+    """Test an answer or refusal that names a tool that is off says so.
+
+    One that names only tools that are on is left as it was.
+    """
+    data = {"hint": "For more, call spook__add_note or spook__find_usages."}
+    result = llm.ToolResult(data=data, error=error)
+    assert llm_tools.with_switched_off_named(hass, result) is result
+
+    async_get_settings(hass).async_set_agent_tools(tools={"spook__add_note": False})
+
+    said = llm_tools.with_switched_off_named(hass, result)
+    assert said.error is error
+    assert said.data == {
+        **data,
+        "switched_off": (
+            "Switched off in Spook's settings for AI agents: spook__add_note. "
+            "Do not call it. If the person needs it, say it is switched off."
+        ),
+    }

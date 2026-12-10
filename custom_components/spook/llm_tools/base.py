@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 import importlib
+import json
+import re
 from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
@@ -108,6 +110,10 @@ FINDINGS_PAGING: dict[Any, Any] = {
 # agent that has seen one check of many otherwise takes it for all there is.
 WHAT_ELSE = "For the rest of what this house needs, ranked, call spook__next_steps."
 _NEXT_STEPS: Final = "spook__next_steps"
+
+# How a tool is named where one tool points at another: in a description, an
+# answer or a refusal.
+TOOL_NAME: Final = re.compile(r"spook__[a-z0-9_]+")
 
 READ_ONLY = ToolAnnotations(
     read_only=True, destructive=False, idempotent=True, open_world=False
@@ -228,7 +234,8 @@ class AbstractSpookTool(Tool, ABC):
         result = await self._async_run(
             hass, self.parameters(tool_input.tool_args), llm_context
         )
-        return with_credit(_without_next_steps_when_off(hass, result))
+        result = _without_next_steps_when_off(hass, result)
+        return with_credit(with_switched_off_named(hass, result))
 
     async def _async_refusal(
         self, hass: HomeAssistant, llm_context: LLMContext
@@ -398,11 +405,61 @@ def async_get_spook_tools(hass: HomeAssistant) -> list[AbstractSpookTool]:
     Those this house has what for, minus what Spook's settings switched off
     for agents.
     """
-    return [
+    tools = [
         tool()
         for tool in async_get_available_tools(hass)
         if async_why_switched_off(hass, tool) is None
     ]
+
+    # A description can send an agent to another tool, and that one may be
+    # off. On the one handed out, never on the class: it is how things are
+    # now, and now can change.
+    for tool in tools:
+        if named := _async_switched_off_named(hass, tool.description or ""):
+            tool.description = f"{tool.description} {_switched_off_note(named)}"
+
+    return tools
+
+
+@callback
+def _async_switched_off_named(hass: HomeAssistant, text: str) -> list[str]:
+    """Return the tools a text names that Spook's settings switched off.
+
+    Tools point at each other all over: in descriptions, answers and
+    refusals. Rewriting each of those sentences for every switch is not
+    doable, saying which of the tools named is off is.
+    """
+    agent_tools = async_get_settings(hass).agent_tools
+    if not (agent_tools.groups_off or agent_tools.tools_off or agent_tools.look_only):
+        return []
+
+    named = set(TOOL_NAME.findall(text))
+    return sorted(
+        tool.name
+        for tool in async_get_available_tools(hass)
+        if tool.name in named and async_why_switched_off(hass, tool) is not None
+    )
+
+
+def _switched_off_note(named: list[str]) -> str:
+    """Return what to tell an agent about tools named that are switched off."""
+    return (
+        f"Switched off in Spook's settings for AI agents: {', '.join(named)}. "
+        "Do not call it. If the person needs it, say it is switched off."
+    )
+
+
+@callback
+def with_switched_off_named(hass: HomeAssistant, result: ToolResult) -> ToolResult:
+    """Return the answer or refusal, saying which tools it names are off."""
+    named = _async_switched_off_named(hass, json.dumps(result.data, default=str))
+    if not named:
+        return result
+
+    return ToolResult(
+        data={**result.data, "switched_off": _switched_off_note(named)},
+        error=result.error,
+    )
 
 
 @callback
