@@ -8191,7 +8191,14 @@
                     "description": "Tamo gde pišete šablon, na primer u alatu za šablone ili YAML-u kartice, ukazujem na ono što može da se napiše bolje, uz dugme koje to obavlja umesto vas. Šablon dobija dugme koje ga formatira u jedan uredan stil, a drugo dugme prikazuje spisak svih problema u uređivaču. Ono što kažem nosi mog duha. Kada je isključeno, uređivač koda je ponovo u potpunosti onaj iz Home Assistant-a. Podešavanje važi za vas, u svakom pregledaču u koji se prijavite."
                 },
                 "mode": {
-                    "description": "Svetli ili tamni uređivač koda, bez obzira na to šta ostatak Home Assistant-a prikazuje. Tema sa samo jednim izgledom ga zadržava."
+                    "description": "Svetli ili tamni uređivač koda, bez obzira na to šta ostatak Home Assistant-a prikazuje. Tema sa samo jednim izgledom ga zadržava.",
+                    "dark": "Tamni",
+                    "name": "Režim uređivača",
+                    "light": "Svetla"
+                },
+                "theme": {
+                    "name": "Tema uređivača",
+                    "default": "Podrazumevano za Home Assistant"
                 }
             }
         },
@@ -8521,7 +8528,8 @@
                     "age": {
                         "unknown": "Ne znam kada je ovo izmereno.",
                         "at_least": "Izmereno najmanje {when}.",
-                        "exact": "Izmereno {when}."
+                        "exact": "Izmereno {when}.",
+                        "at_least_moment": "Izmereno malopre."
                     },
                     "unknown": "Integracija {integration} mi nije rekla put uređaja {device}. Ispod je ono što Home Assistant kaže.",
                     "unknown_no_name": "Njegova mreža mi nije rekla put uređaja {device}. Ispod je ono što Home Assistant kaže.",
@@ -10238,7 +10246,8 @@
                 "unknown_label": "Nijedna oznaka nema {value} kao svoj ID ili naziv.",
                 "never_true": "Ovo nikada ne može da prođe: nikada se ne prikazuje kao true.",
                 "never_fires": "Ovo se nikada ne aktivira: nikada se ne menja iz false u true.",
-                "not_entity_id": "{value} nije ID entiteta, tako da ovo ne pronalazi ništa."
+                "not_entity_id": "{value} nije ID entiteta, tako da ovo ne pronalazi ništa.",
+                "unknown_area_id": "Nijedna prostorija nema ID {value}."
             },
             "format": {
                 "label": "👻 Formatiraj šablon"
@@ -10253,7 +10262,7 @@
         },
         "agents_page": {
             "tools": {
-                "add_resource": "Dodaj fajl prilagođene kartice",
+                "add_resource": "Dodaj datoteku prilagođene kartice",
                 "marketplace_add_repository": "Dodaj repozitorijum na Marketplace",
                 "create_sidebar_shortcut": "Dodaj prečicu u bočnu traku",
                 "create_zone": "Dodaj zonu",
@@ -10263,19 +10272,149 @@
                 "add_icon": "Dodaj sopstvenu ikonu",
                 "apply_suggestion": "Primeni sistemsku popravku",
                 "matter_interview": "Zatraži od Matter uređaja da se ponovo predstavi",
-                "unignore_ghost": "Vrati ignorisani problem"
+                "unignore_ghost": "Vrati ignorisani problem",
+                "cancel_scheduled_script_run": "Otkaži planiranu skriptu",
+                "update_helper": "Izmeni pomoćnika",
+                "app_set_options": "Izmeni opcije aplikacije",
+                "app_set_settings": "Izmeni podešavanja aplikacije",
+                "update_sidebar_item": "Izmeni stavku u bočnoj traci",
+                "update_sidebar_shortcut": "Izmeni prečicu u bočnoj traci",
+                "update_user": "Izmeni korisnika",
+                "update_pipeline": "Izmeni glasovnog asistenta",
+                "update_zone": "Izmeni zonu",
+                "update_cloud_entity_settings": "Izmeni glasovna podešavanja u oblaku za uređaj",
+                "update_entity_settings": "Izmeni podešavanja entiteta, više njih odjednom",
+                "update_cloud_settings": "Izmeni podešavanja za Home Assistant Cloud",
+                "update_conversation_agent": "Izmeni podešavanja AI agenta",
+                "set_timer_remaining": "Izmeni preostalo vreme tajmera",
+                "update_my_icon": "Izmeni jednu od svojih ikona",
+                "set_browser_tab": "Izmeni naslov kartice pregledača",
+                "check_draft": "Proveri nacrt pre čuvanja",
+                "check_template": "Proveri šablon za greške",
+                "migration_check": "Proveri sve sačuvano zbog starih navika",
+                "organizing_audit": "Proveri koliko je kuća uredna",
+                "energy_validate": "Proveri podešavanja energetske kontrolne table",
+                "access_audit": "Proveri ko može da pristupi Home Assistant-u spolja",
+                "mqtt_clear_retained": "Obriši sačuvane MQTT poruke",
+                "copy_todo_items": "Kopiraj ili premesti stavke sa liste obaveza",
+                "entity_usage_ranking": "Prebroj koliko se često svaka stvar koristi",
+                "create_dashboard": "Kreiraj kontrolnu tablu",
+                "create_helper": "Kreiraj pomoćnika",
+                "create_pipeline": "Kreiraj glasovnog asistenta",
+                "save_config": "Kreiraj ili izmeni automatizacije, skripte i scene",
+                "delete_blueprint": "Obriši nacrt",
+                "delete_dashboard": "Obriši kontrolnu tablu",
+                "delete_config": "Obriši automatizaciju, skriptu ili scenu",
+                "delete_pipeline": "Obriši glasovnog asistenta",
+                "clear_statistics": "Obriši sačuvanu istoriju",
+                "manifest": "Opiši ovu kuću na jednoj stranici",
+                "catalog_detail": "Objasni jednu akciju, pokretač ili uslov",
+                "explain_ghost": "Objasni jedan problem",
+                "setup_info": "Objasni sporo pokretanje i neispravne integracije",
+                "why": "Objasni zašto se nešto promenilo",
+                "why_not": "Objasni zašto se nešto nije promenilo",
+                "assistant_setup_check": "Pronađi AI podešavanja koja ne mogu da rade",
+                "search_icons": "Pronađi ikonu",
+                "search_iconify": "Pronađi ikonu na internetu",
+                "dashboard_problems": "Pronađi neispravne kartice",
+                "statistics_problems": "Pronađi neispravne grafikone istorije",
+                "xray_problems": "Pronađi probleme sa povezivanjem",
+                "xray_single_points": "Pronađi uređaje od kojih sve zavisi",
+                "search": "Pronađi uređaje, prostorije i automatizacije",
+                "find_calendar_events": "Pronađi događaje u svojim kalendarima",
+                "helper_candidates": "Pronađi šablone koje bi pomoćnik mogao da zameni",
+                "search_catalog": "Pronađi odgovarajuću akciju, pokretač ili uslov",
+                "xray_weak_links": "Pronađi slabe bežične veze",
+                "xray_always_on": "Pronađi šta je uvek uključeno",
+                "energy_gaps": "Pronađi šta nedostaje na energetskoj kontrolnoj tabli",
+                "find_icon_usages": "Pronađi gde se koriste ikone",
+                "find_usages": "Pronađi gde se nešto koristi",
+                "adjust_statistic": "Ispravi skok u istoriji brojila",
+                "fix_ghost": "Popravi problem",
+                "change_statistics_unit": "Ispravi jedinicu mere sačuvane istorije",
+                "ignore_discovery": "Ignoriši otkriveni uređaj",
+                "ignore_ghost": "Ignoriši problem",
+                "app_install": "Instaliraj aplikaciju",
+                "install_update": "Instaliraj ažuriranje",
+                "marketplace_install": "Instaliraj sa Marketplace-a",
+                "list_categories": "Prikaži kategorije",
+                "list_resources": "Prikaži datoteke prilagođenih kartica",
+                "list_devices_and_entities": "Prikaži uređaje i entitete",
+                "mqtt_listen": "Slušaj MQTT poruke",
+                "event_listen": "Slušaj šta se dešava u Home Assistant-u",
+                "reauth_needed": "Prikaži integracije koje zahtevaju ponovnu prijavu",
+                "marketplace_warnings": "Prikaži upozorenja sa Marketplace-a za ovu kuću",
+                "list_preview_features": "Prikaži probne funkcije",
+                "list_scheduled_script_runs": "Prikaži skripte planirane za kasnije",
+                "system_issues": "Prikaži sistemske probleme",
+                "list_ghosts": "Prikaži probleme koje je Spook pronašao",
+                "vacuum_segments": "Prikaži prostorije koje tvoj robotski usisivač poznaje",
+                "list_users": "Prikaži korisnike",
+                "list_pipelines": "Prikaži glasovne asistente",
+                "list_updates": "Prikaži ažuriranja na čekanju",
+                "device_automations": "Prikaži šta uređaj može da pokrene i uradi",
+                "marketplace_installed": "Prikaži šta je preuzeto sa Marketplace-a",
+                "list_sidebar": "Prikaži šta se nalazi u bočnoj traci",
+                "network_devices": "Prikaži šta se nalazi na tvojoj mreži",
+                "list_sessions": "Prikaži gde su korisnici prijavljeni",
+                "list_conversation_agents": "Prikaži svoje AI agente",
+                "list_backups": "Prikaži svoje rezervne kopije",
+                "list_dashboards": "Prikaži svoje kontrolne table",
+                "list_helpers": "Prikaži svoje pomoćnike",
+                "list_themes": "Prikaži svoje teme",
+                "list_zones": "Prikaži svoje zone",
+                "camera_look": "Pogledaj kroz kameru",
+                "create_backup": "Kreiraj rezervnu kopiju odmah",
+                "create_energy_sensor": "Kreiraj senzor energije od senzora snage",
+                "compose_icon": "Kreiraj novu ikonu od postojeće",
+                "move_card": "Premesti karticu",
+                "move_view": "Premesti prikaz",
+                "shift_todo_due": "Pomeri rokove stavki sa liste obaveza"
             },
             "look_only": {
                 "description": "AI agenti i dalje mogu da odgovaraju na pitanja o tvom domu, ali ne mogu ništa da menjaju niti uklanjaju."
             },
             "groups": {
                 "apps_and_updates": {
-                    "name": "Aplikacije, ažuriranja i rezervne kopije"
+                    "name": "Aplikacije, ažuriranja i rezervne kopije",
+                    "description": "Instaliraj aplikacije i ažuriranja, pravi rezervne kopije, isprobaj probne funkcije."
                 },
                 "automations": {
                     "name": "Automatizacije, skripte i pomoćnici"
+                },
+                "dashboards": {
+                    "description": "Pravi kontrolne table i menjaj bočnu traku, ikone i teme.",
+                    "name": "Kontrolne table i izgled"
+                },
+                "troubleshooting": {
+                    "description": "Pretraži evidencije, sačuvanu istoriju i svoje Z-Wave, Zigbee, Matter i Thread mreže kada nešto nije u redu."
+                },
+                "energy": {
+                    "name": "Energija"
+                },
+                "repairs_and_ideas": {
+                    "description": "Pronađi šta treba popraviti ili počistiti i predloži sledeće korake."
+                },
+                "home_at_a_glance": {
+                    "description": "Pogledaj po kući i objasni šta se dogodilo i zašto."
                 }
-            }
+            },
+            "kinds": {
+                "changes": "Može da menja stvari",
+                "removes": "Može da prebriše ili ukloni stvari"
+            },
+            "intro": "Izaberi šta AI agenti smeju da rade u tvom domu preko mene.",
+            "instructions": {
+                "length": "{count} od {longest} znakova",
+                "description": "Svaki AI agent ovo pročita pre nego što počne.",
+                "placeholder": "Na primer: Ventilator u kupatilu na spratu je namerno na tajmeru. Dnevnu sobu zovemo „jazbina“. Nikada ne diraj grejač u akvarijumu.",
+                "refused": "Nisam mogao ovo da sačuvam. Ono što si upisao je i dalje ovde."
+            },
+            "unknown_group": "Sve ostalo",
+            "problems": {
+                "failed": "Nisam mogao da pitam Home Assistant šta AI agenti smeju da rade. Ponovo učitaj ovu stranicu da pokušaš ponovo."
+            },
+            "refused": "Nisam mogao da potvrdim taj prekidač. Prekidači prikazuju trenutno stanje."
         }
     }
 }
