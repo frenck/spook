@@ -5,7 +5,8 @@
  * Each runs in light and in dark, like the shots in shots.spec.ts. A shot is
  * X-ray's own panel, without Home Assistant's sidebar around it, in a window
  * the size the website shows it at: the text in it stays readable next to
- * the text of the page.
+ * the text of the page. The one exception is the tour of Spook's panel, which
+ * shows the X-ray tab the way a person finds it: with the sidebar.
  */
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -43,6 +44,8 @@ interface Shot {
   // What the page must say before the shot is saved, like a number another
   // shot shows too.
   says?: (panel: FrameLocator) => Promise<void>;
+  // The whole window with Home Assistant's sidebar, not X-ray's panel alone.
+  sidebar?: boolean;
 }
 
 // The clock of the browser is the home's: the setup picks a time zone in
@@ -89,6 +92,14 @@ async function saysNow(block: Locator, room: keyof typeof ROOM_NOW) {
 }
 
 const shots: Shot[] = [
+  {
+    // The X-ray tab of Spook's panel, for the tour of the panel.
+    name: "panel-guide-xray",
+    path: "/spook/xray",
+    ready: (panel) => panel.locator("[data-xray-rooms-frame]"),
+    viewport: { width: 1280, height: 800 },
+    sidebar: true,
+  },
   {
     // Problems: what wants a look, and where.
     name: "panel-xray-problems",
@@ -467,6 +478,12 @@ for (const shot of shots) {
     const { language, theme } = testInfo.project.metadata;
 
     await page.setViewportSize(shot.viewport);
+    if (shot.sidebar) {
+      // Runs after the one of beforeEach, so it wins.
+      await page.addInitScript(() => {
+        localStorage.setItem("dockedSidebar", JSON.stringify("docked"));
+      });
+    }
     const path =
       typeof shot.path === "string" ? shot.path : shot.path(readXrayState());
     await page.goto(path);
@@ -491,8 +508,10 @@ for (const shot of shots) {
     // page is there: never a shot with an empty box where one goes.
     await expect(xray(page).locator("[data-icon-loading]")).toHaveCount(0);
 
-    const clip = await page.locator("ha-panel-custom iframe").boundingBox();
-    if (!clip) {
+    const clip = shot.sidebar
+      ? undefined
+      : await page.locator("ha-panel-custom iframe").boundingBox();
+    if (clip === null) {
       throw new Error("X-ray's panel is not on the page");
     }
     const picture = await page.screenshot({
