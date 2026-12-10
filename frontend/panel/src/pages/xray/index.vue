@@ -159,10 +159,13 @@ const empty = computed(
 
 // A home without rooms that leaves its marked list shows the setup again:
 // the list and its focus went with it. Never lost to the page, the title
-// of the setup holds the focus.
+// of the setup holds the focus, when the list had it.
+const listPane = useTemplateRef<HTMLElement>("listPane");
 const emptyTitle = useTemplateRef<HTMLElement>("emptyTitle");
 watch(empty, async (now, before) => {
-  if (!now || before !== false) {
+  // Before the setup is drawn: the list going still has the focus.
+  const heldByList = listPane.value?.contains(document.activeElement) ?? false;
+  if (!now || before !== false || !heldByList) {
     return;
   }
   await nextTick();
@@ -272,6 +275,7 @@ const openAreas = (event: MouseEvent) => {
 
     <div
       v-else-if="view === 'list' && overview"
+      ref="listPane"
       class="min-h-0 flex-1 overflow-y-auto"
     >
       <XrayNoRoomHero view="list" :home="home" :overview="overview">

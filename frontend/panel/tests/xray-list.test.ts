@@ -848,6 +848,39 @@ describe("on the page", () => {
     );
   });
 
+  it("leaves the focus alone when a home without rooms loses its marked list by itself", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = xrayOverview({
+      floors: [],
+      areas: [],
+      devices: [device("stray", { name: "Stray plug", state: "disabled" })],
+      no_room: ["stray"],
+      services: [],
+      counts: {
+        floors: 0,
+        areas: 0,
+        devices: 1,
+        things: 1,
+        entities: 1,
+        hubs: 0,
+        no_room: 1,
+        services: 0,
+        unavailable: 0,
+        disabled: 1,
+      },
+    });
+    const { wrapper } = await mountPanel(ha.hass, "/xray?view=list&mark=off");
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    // The plug is on again: no mark, the setup, and the focus where it was.
+    ha.state.xray.devices[0]!.state = "ok";
+    ha.tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(true);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("leaves the mark behind for the picture", async () => {
     const { wrapper } = await mountList("/xray?view=list&mark=off");
 
