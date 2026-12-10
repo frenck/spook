@@ -20,7 +20,6 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
-  shallowRef,
   useTemplateRef,
   watch,
   type ComponentPublicInstance,
@@ -44,8 +43,6 @@ import {
   type Door,
 } from "../../xray-area";
 import { doorWords, roomNames } from "../../xray-area-words";
-import type { ImpactReading } from "../../xray-impact";
-import { deviceGhostSentence } from "../../xray-impact-words";
 import { countOf, readUses } from "../../xray-uses";
 import SpookGhost from "../SpookGhost.vue";
 import XrayFromRepair from "./XrayFromRepair.vue";
@@ -231,27 +228,31 @@ const open = computed(() =>
   openId.value === undefined ? undefined : room.value?.tileOf.get(openId.value),
 );
 
-// The device picked under What uses it, as its side read it. The strip
-// over its chips says the side's own first words, from this same reading,
-// so the two never differ: under a narrow picture the side is out of
-// sight, and the pick is the question.
-const pickedReading = shallowRef<ImpactReading>();
+// The first words of the side of the device picked under What uses it. The
+// strip over its chips says them too, so the two never differ: under a
+// narrow picture the side is out of sight, and the pick is the question.
+const pickedSays = ref<string>();
 // By the tile, not the ID in the address: a twin opens the same tile, and
 // the side, keyed by it, reads nothing new to say again.
 watch(
   () => open.value?.id,
   () => {
-    pickedReading.value = undefined;
+    pickedSays.value = undefined;
   },
 );
 const openSays = computed(() => {
   if (props.lens !== "who_uses" || !open.value) {
     return undefined;
   }
-  return pickedReading.value
-    ? deviceGhostSentence(pickedReading.value, hass.value.language || "en", t)
-    : null;
+  return pickedSays.value ?? null;
 });
+
+/** The network of the picked device, by its integration, like Zigbee. */
+const openNetwork = computed(
+  () =>
+    view.value?.overview.devices.find((device) => device.id === open.value?.id)
+      ?.integration_name ?? undefined,
+);
 // How tall those words are, measured once drawn: one line and the way to
 // the side, until then.
 const openLead = ref(80);
@@ -479,8 +480,10 @@ const openDevices = (event: MouseEvent) => {
           :device-id="open.id"
           :name="open.name"
           :where="where"
+          :network="openNetwork"
+          :overview="view.overview"
           @close="close"
-          @read="(reading) => (pickedReading = reading)"
+          @says="(words) => (pickedSays = words)"
         />
         <XrayUsesSide
           v-else

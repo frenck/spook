@@ -492,6 +492,29 @@ describe("a device picked in the room", () => {
     expect(wrapper.find("[data-xray-open-says]").text()).toBe(said);
   });
 
+  it("says what leans on a hub picked in the room, as its page does", async () => {
+    const { hass, state } = house();
+    // Nothing names the plug itself, but the fridge is behind it.
+    state.xrayImpact.behind.devices = ["fridge"];
+    const { wrapper, router } = await mountPanel(
+      hass,
+      `${KITCHEN}&device=plug`,
+    );
+    await flushPromises();
+
+    const side = wrapper.find("[data-xray-uses-room-device]");
+    expect(side.find("[data-xray-hub-side]").exists()).toBe(true);
+    expect(side.find("[data-xray-impact-side]").exists()).toBe(false);
+    const said = side.find("[data-xray-hub-say] p").text();
+    expect(said).toContain("xray.uses.hub.say.");
+    expect(said).not.toContain("nowhere");
+    expect(wrapper.find("[data-xray-open-says]").text()).toBe(said);
+
+    await side.find("[data-xray-hub-close]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.device).toBeUndefined();
+  });
+
   it("leads from the words over the chips to the side, by focus", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(hass, `${KITCHEN}&device=lamp`);
