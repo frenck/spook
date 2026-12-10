@@ -111,17 +111,19 @@ const weakRows = computed(() =>
 // The button pressed goes away with what it showed: the focus goes on to
 // what is there now, never lost to the page. Back to all networks, it
 // returns to the network's weak ones. A weak link that turned strong
-// takes its row along: the next weak one gets it, but only when its row
-// had the focus. When that is gone too, like the last weak link turned
-// strong, the side's title holds it.
+// takes its row along: the next weak one gets it. When that is gone too,
+// like the last weak link turned strong, the side's title holds it. Only
+// ever a focus the side had: one on the page stays there.
 const aside = useTemplateRef<HTMLElement>("aside");
 watch(
   [() => props.weakOf, () => weakRows.value.map((row) => row.way.key).join()],
   async ([shown], [before]) => {
-    // Before the rows are drawn again: the one going still has the focus.
-    const heldByRow =
-      document.activeElement?.closest("[data-xray-weak-row]") != null;
-    if (shown === before && !heldByRow) {
+    // Before the side is drawn again: what goes still has the focus.
+    const held =
+      shown === before
+        ? document.activeElement?.closest("[data-xray-weak-row]") != null
+        : (aside.value?.contains(document.activeElement) ?? false);
+    if (!held) {
       return;
     }
     await nextTick();

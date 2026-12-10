@@ -572,6 +572,23 @@ describe("the Connections lens on the whole home", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it("leaves the focus on the page when the last weak link turns strong", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections&network=zigbee&weak=1",
+    );
+    expect(wrapper.find("[data-xray-weak-of]").exists()).toBe(true);
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    fake.state.xrayLinks.links[1]!.strength = "strong";
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-weak-of]").exists()).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("has no button for weak ones whose weak links run over another network", async () => {
     // The plug is drawn on Bluetooth, its twin's way home, and its only
     // weak way in is the one Z-Wave last tried.
