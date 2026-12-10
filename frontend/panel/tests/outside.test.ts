@@ -443,6 +443,41 @@ describe("the Outside switch beside a room in X-ray", () => {
     );
   });
 
+  it("keeps a mark asked too early while Spook reloads, and asks again", async () => {
+    vi.useFakeTimers();
+    const { fake, wrapper } = await openRoom(null);
+    fake.state.refusePlaceUpdate = { code: "not_loaded", message: "Reloading" };
+
+    await wrapper
+      .find("[data-xray-outside]")
+      .find("[role=switch]")
+      .trigger("click");
+    await flushPromises();
+    // X-ray goes as well: the page says so, in place of the room and its
+    // switch. The mark is the page's, so it still waits.
+    fake.state.refuseXray = { code: "not_loaded", message: "Reloading" };
+    fake.xrayUnloaded();
+    await flushPromises();
+    expect(wrapper.find("[data-xray-outside]").exists()).toBe(false);
+
+    fake.state.refusePlaceUpdate = undefined;
+    fake.state.refuseXray = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(
+      fake.callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/places/update",
+      ),
+    ).toHaveLength(2);
+    expect(fake.state.places.areas[0]).toMatchObject({
+      id: "living",
+      outside: true,
+      outside_from: "area",
+    });
+    expect(document.body.textContent).not.toContain("Reloading");
+  });
+
   it("is there in a room with nothing to draw, like an empty garden", async () => {
     const { fake, wrapper } = await openRoom(null, true, true);
 

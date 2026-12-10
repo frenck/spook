@@ -396,7 +396,7 @@ const notes = computed((): { key: string; text: string }[] => {
       </ul>
     </section>
 
-    <XrayRoomOutside v-if="place" :place="place" />
+    <XrayRoomOutside v-if="place" />
 
     <p
       v-for="note in notes"
