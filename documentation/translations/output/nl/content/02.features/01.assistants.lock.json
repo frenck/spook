@@ -44,6 +44,21 @@
       "date": "2026-12-08"
     },
     {
+      "id": "choose-what-ai-agents-may-do",
+      "hash": "41cc93fdfe5a260f",
+      "source": "92f05a2477111da9",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Energy": "Energie",
+        "AI agent": "AI-agent",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-10"
+    },
+    {
       "id": "the-tools",
       "hash": "620ede5527100bfc",
       "source": "208d4f7f196c1550",
