@@ -234,6 +234,7 @@ async def test_asks_once_with_routes_and_its_own_transaction(
         "bridge": home.bridge,
         "entry_id": hass.config_entries.async_entries("mqtt")[0].entry_id,
         "topic": "zigbee2mqtt",
+        "devices": sorted(home.devices.values()),
         "asking_since": ASKED.isoformat(),
         "taken": None,
         "unanswered": None,

@@ -125,7 +125,9 @@ MEASURED_DESCRIPTION = (
     "another, is as old as the oldest of them. Always tell the age with the "
     "strength: Zigbee Home Automation reads its tables every four hours "
     "unless you set it otherwise, and a device that sleeps is as old as "
-    "its last word. Spook never makes a network read sooner."
+    "its last word. A Zigbee2MQTT route is as old as the moment a person "
+    "last asked for the network map in X-ray. Spook never makes a network "
+    "read sooner, and you cannot ask for one."
 )
 
 #: Why a network could not be read, the way the panel says it
@@ -164,8 +166,11 @@ LINK_PROBLEMS: Final = {
 #: What a model needs to know about which networks have links at all.
 NETWORKS_DESCRIPTION = (
     "Spook reads these networks. Zigbee through Zigbee Home Automation: "
-    "routes. Zigbee through Zigbee2MQTT: only how well each device's last "
-    "message arrived, never a route. Zigbee through Philips Hue: only "
+    "routes. Zigbee through Zigbee2MQTT: how well each device's last "
+    "message arrived, and its route through the mesh (which router it "
+    "goes through) only once a person asked Zigbee2MQTT for its network "
+    "map in X-ray, as old as that moment. You cannot ask for it: say the "
+    "person can, with the button in X-ray. Zigbee through Philips Hue: only "
     "whether a device reaches the bridge, in the bridge's word. Matter and "
     "Thread: who hears whom, an end device's parent, and a router "
     "probably straight to a border router it hears; a Wi-Fi device only "

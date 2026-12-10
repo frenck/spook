@@ -3,7 +3,9 @@
  * Connections lens shows it: the whole home, one floor or one room.
  *
  * Asks `spook/xray/connections` again on every tick that says `links`,
- * `devices`, `floors`, `areas` or `entities`, whatever areas it names.
+ * `devices`, `floors`, `areas`, `entities` or `zigbee2mqtt_routes`, whatever
+ * areas it names. `zigbee2mqtt_routes`, because routes Zigbee2MQTT gave
+ * again, the same but newer, tick no `links`: only their age moved.
  * `entities`, because a device with more entities can take the lead of its
  * twin, and the answer names devices as the overview draws them. The backend
  * reads the whole home at every ask and cuts the scope from it, so a
@@ -32,6 +34,7 @@ const CONNECTIONS_CHANGE = new Set([
   "floors",
   "areas",
   "entities",
+  "zigbee2mqtt_routes",
 ]);
 
 /** Whether a tick changes what the Connections lens shows. */

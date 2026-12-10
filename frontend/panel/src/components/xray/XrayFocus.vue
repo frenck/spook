@@ -22,6 +22,7 @@ import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayFocus } from "../../composables/xray-focus";
 import { FROM_REPAIR, useFromRepair } from "../../composables/xray-from-repair";
 import { useXrayProblemsWhile } from "../../composables/xray-problems";
+import { useXrayZigbee2MqttRoutes } from "../../composables/xray-zigbee2mqtt-routes";
 import { entityIcon } from "../../xray-area-icons";
 import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
 import {
@@ -45,12 +46,14 @@ import XrayProblem from "./XrayProblem.vue";
 import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoute from "./XrayRoute.vue";
 import XrayWalk from "./XrayWalk.vue";
+import XrayZigbee2MqttRoutes from "./XrayZigbee2MqttRoutes.vue";
 
 const props = defineProps<{ on: XrayFocusOn }>();
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 const { view, problem, retrying, retry } = useXrayFocus(props.on);
+const zigbee2mqttRoutes = useXrayZigbee2MqttRoutes();
 const { settings } = useSpookSettings();
 
 const focus = computed(() => view.value?.focus);
@@ -447,6 +450,12 @@ const behindLabel = (stop: FocusStop) =>
               :language="language"
               :now="now"
               :when="when"
+            />
+
+            <!-- A device of Zigbee2MQTT: its routes come when asked. -->
+            <XrayZigbee2MqttRoutes
+              :routes="zigbee2mqttRoutes"
+              :device="read.picked.id"
             />
 
             <header

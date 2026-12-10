@@ -1550,6 +1550,42 @@ const withFocus = (answer: (() => XrayFocus) | "not_found" | "fails") => {
 };
 
 describe("the page of a device", () => {
+  it("shows the routes row of its own Zigbee2MQTT only, and reads again when they change", async () => {
+    const { hass, state, tick, asks } = withFocus(climate);
+    hass.user = { id: "frenck", name: "Frenck", is_admin: true };
+    const bridge = (id: string, devices: string[]) => ({
+      bridge: id,
+      entry_id: "mqtt-entry",
+      topic: id,
+      devices,
+      asking_since: null,
+      taken: null,
+      unanswered: null,
+      failure: null,
+    });
+    state.zigbee2mqttRoutes = [
+      bridge("downstairs", ["climate", "plug"]),
+      bridge("upstairs", ["bedroom_sensor"]),
+    ];
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const rows = wrapper.findAll("[data-xray-zigbee2mqtt-network]");
+    expect(
+      rows.map((row) => row.attributes("data-xray-zigbee2mqtt-network")),
+    ).toEqual(["downstairs"]);
+    expect(rows[0]!.text()).toContain(
+      "<component.spook.config_panel.xray.zigbee2mqtt_routes.never_device>",
+    );
+    expect(state.zigbee2mqttAsked).toEqual([]);
+
+    // Routes that came again, the same but newer, tick no `links`.
+    const before = asks().length;
+    tick({ changed: ["zigbee2mqtt_routes"], areas: [] });
+    await flushPromises();
+    expect(asks()).toHaveLength(before + 1);
+    expect(state.zigbee2mqttAsked).toEqual([]);
+  });
+
   it("asks for the device once followed, and again when a tick matters", async () => {
     const { hass, tick, asks } = withFocus(climate);
     await mountPanel(hass, "/xray/device/climate");
@@ -1832,6 +1868,35 @@ describe("the page of a device", () => {
 });
 
 describe("the way home on the page", () => {
+  it("names Zigbee2MQTT for its routes, not the MQTT of its devices", async () => {
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      for (const each of [focus.device!, ...Object.values(focus.others)]) {
+        each.integration = "mqtt";
+        each.integration_name = "MQTT";
+      }
+      focus.route = focus.route.map((link) => ({
+        ...link,
+        source: "mqtt",
+        entry_id: "broker",
+      }));
+      focus.route_sources = [
+        {
+          ...zigbee,
+          integration: "mqtt",
+          entry_id: "broker",
+          title: "Zigbee2MQTT",
+        },
+      ];
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-registry]").text()).toContain(
+      '"integration":"Zigbee2MQTT"',
+    );
+  });
+
   it("draws the measured route with a sentence a hop, next to the walk", async () => {
     const { hass } = withFocus(measuredClimate);
     const { wrapper } = await mountPanel(hass, "/xray/device/climate");
