@@ -10,7 +10,13 @@ from homeassistant.components.repairs import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....issues.tools import IssueStrings, async_ghosts, kind, summary
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -24,6 +30,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_ghosts"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "List Spook's ghosts"
     description = (
         "List the open repair issues Spook raised: references to entities, "

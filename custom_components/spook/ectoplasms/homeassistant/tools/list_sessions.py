@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....system.sessions import async_describe_users
 
 if TYPE_CHECKING:
@@ -24,6 +24,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_sessions"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "List sessions"
     description = (
         "List where the users of Home Assistant are signed in: each session "

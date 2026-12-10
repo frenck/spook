@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ..devices import (
     ESPHOME_DOMAIN,
     DeviceNotFoundError,
@@ -59,6 +59,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ESPHOME_DOMAIN
     name = "spook__esphome_logs"
+    group = ToolGroup.TROUBLESHOOTING
     title = "ESPHome device logs"
     description = (
         "Listen to the live logs of one ESPHome device (an ESP32, ESP8266 "

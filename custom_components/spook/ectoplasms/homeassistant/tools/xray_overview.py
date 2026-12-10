@@ -9,7 +9,13 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ....xray.model import (
     KIND_HUB,
     STATE_DEVICE_UNAVAILABLE,
@@ -64,6 +70,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_overview"
+    group = ToolGroup.XRAY
     title = "X-ray of the home"
     description = (
         "Show how the devices of the home hang together, and what of it is "

@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.todo import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool, ToolGroup
 from .. import STATUSES
 from ..tooling import (
     ITEMS_PARAMETER_DESCRIPTION,
@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__copy_todo_items"
+    group = ToolGroup.AUTOMATIONS
     title = "Copy or move to-do items to another list"
     description = (
         "Copy items of one to-do list to another, or with move true move "

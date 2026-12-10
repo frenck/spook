@@ -12,7 +12,7 @@ from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__cancel_scheduled_script_run"
+    group = ToolGroup.AUTOMATIONS
     title = "Cancel a scheduled script run"
     description = (
         "Drop the run scheduled for one script, with "

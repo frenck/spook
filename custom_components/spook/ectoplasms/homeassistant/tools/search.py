@@ -17,6 +17,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     async_on_put_away,
     error,
 )
@@ -108,6 +109,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__search"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Search the home"
     description = (
         "Find entities, devices, areas, floors, labels, automations, scripts "

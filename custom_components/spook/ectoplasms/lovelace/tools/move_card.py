@@ -29,7 +29,7 @@ from ....dashboards.tools import (
     view_ref,
 )
 from ....dashboards.writing import Edit, async_save, async_writable, writing
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -170,6 +170,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__move_card"
+    group = ToolGroup.DASHBOARDS
     title = "Move a dashboard card"
     description = (
         "Move one card of a dashboard made in the UI to another place: another "

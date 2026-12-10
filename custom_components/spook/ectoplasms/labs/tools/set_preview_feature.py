@@ -9,7 +9,7 @@ import probatio
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ..preview_features import LABS_DOMAIN, async_set_preview_feature
 
 if TYPE_CHECKING:
@@ -24,6 +24,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = LABS_DOMAIN
     name = "spook__set_preview_feature"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Switch a preview feature"
     description = (
         "Switch one preview feature of Home Assistant Labs on or off, like the "

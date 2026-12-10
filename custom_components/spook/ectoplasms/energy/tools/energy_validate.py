@@ -18,6 +18,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     conversation_language,
     error,
     render,
@@ -80,6 +81,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ENERGY_DOMAIN
     name = "spook__energy_validate"
+    group = ToolGroup.ENERGY
     title = "Check the energy dashboard"
     description = (
         "Show what the energy dashboard of Home Assistant reports about its "

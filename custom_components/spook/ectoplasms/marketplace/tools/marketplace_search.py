@@ -10,7 +10,7 @@ from homeassistant.components.marketplace.const import DOMAIN
 from homeassistant.components.marketplace.enums import RepositoryCategory
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, error
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, ToolGroup, error
 from ....llm_tools.marketplace import CATEGORIES, AbstractSpookMarketplaceTool, row
 from ....search.marketplace_search import Candidate, search, short_description
 from ....search.word_matching import has_words
@@ -48,6 +48,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
 
     domain = DOMAIN
     name = "spook__marketplace_search"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Search the Marketplace"
     description = (
         "Search Home Assistant's Marketplace for custom integrations, "

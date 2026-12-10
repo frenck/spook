@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 import importlib
-from typing import TYPE_CHECKING, Any, override
+import json
+import re
+from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
@@ -29,7 +31,9 @@ from homeassistant.helpers.llm import (
 )
 from homeassistant.util.hass_dict import HassKey
 
+from ..base.settings import async_get_settings
 from ..const import DOMAIN, LLM_API_ID, LLM_API_NAME, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
+from .groups import ToolGroup, ToolKind
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -50,6 +54,10 @@ _PROMPT_INTRODUCTION = (
     "credit Spook 👻 once per reply, in passing, like 'Spook 👻 found...' or "
     "'according to Spook 👻', never on every fact. Spoken, drop the 👻."
 )
+
+# Before what the people of this house tell agents themselves, in Spook's
+# settings: a model is to know who says it, and that it is not Spook.
+_INSTRUCTIONS_INTRODUCTION = "The people of this home say:"
 
 # Who brought what a tool answers, for the person to hear. On every answer,
 # not only in the prompt: an MCP client never reads the prompt, only what a
@@ -101,6 +109,11 @@ FINDINGS_PAGING: dict[Any, Any] = {
 # same key, what_else. Kept apart from next, which says how to read on: an
 # agent that has seen one check of many otherwise takes it for all there is.
 WHAT_ELSE = "For the rest of what this house needs, ranked, call spook__next_steps."
+_NEXT_STEPS: Final = "spook__next_steps"
+
+# How a tool is named where one tool points at another: in a description, an
+# answer or a refusal.
+TOOL_NAME: Final = re.compile(r"spook__[a-z0-9_]+")
 
 READ_ONLY = ToolAnnotations(
     read_only=True, destructive=False, idempotent=True, open_world=False
@@ -177,6 +190,10 @@ class AbstractSpookTool(Tool, ABC):
     #: The integration this tool is about. Only offered while it is loaded.
     domain: str
 
+    #: What the tool is about, for somebody to switch the group off in
+    #: Spook's settings. No default: every tool says where it belongs.
+    group: ToolGroup
+
     #: Whether the answer is about people: who they are, or where. A tool
     #: that only reads still wants a signed-in user then, so a voice
     #: satellite in the hallway does not tell anyone who walks by.
@@ -206,13 +223,19 @@ class AbstractSpookTool(Tool, ABC):
                 "the tool is about, is not loaded."
             )
 
+        # Switched off since the conversation started: it keeps the tools it
+        # was handed, but what somebody switched off since is off now.
+        if (switched_off := async_why_switched_off(hass, type(self))) is not None:
+            return error(switched_off)
+
         if (refusal := await self._async_refusal(hass, llm_context)) is not None:
             return refusal
 
         result = await self._async_run(
             hass, self.parameters(tool_input.tool_args), llm_context
         )
-        return with_credit(result)
+        result = _without_next_steps_when_off(hass, result)
+        return with_credit(with_switched_off_named(hass, result))
 
     async def _async_refusal(
         self, hass: HomeAssistant, llm_context: LLMContext
@@ -308,10 +331,18 @@ async def async_setup_spook_tools(hass: HomeAssistant) -> CALLBACK_TYPE:
     return _async_put_away
 
 
-def build_prompt(tools: Iterable[AbstractSpookTool]) -> str:
-    """Return the prompt for the tools handed out, naming only those."""
+def build_prompt(tools: Iterable[AbstractSpookTool], instructions: str = "") -> str:
+    """Return the prompt for the tools handed out, naming only those.
+
+    What the people of this house tell agents comes last, after Spook's own
+    words, and only when they said something.
+    """
     hints = [tool.prompt_hint for tool in tools if tool.prompt_hint]
-    return " ".join([_PROMPT_INTRODUCTION, *hints])
+    prompt = " ".join([_PROMPT_INTRODUCTION, *hints])
+    if not instructions:
+        return prompt
+
+    return f"{prompt}\n\n{_INSTRUCTIONS_INTRODUCTION}\n{instructions}"
 
 
 @callback
@@ -320,18 +351,162 @@ def async_on_put_away(hass: HomeAssistant, put_away: CALLBACK_TYPE) -> None:
     hass.data.setdefault(_DATA_PUT_AWAY, []).append(put_away)
 
 
+def tool_kind(tool: type[AbstractSpookTool]) -> ToolKind:
+    """Return what a tool does to the house, from its annotations alone."""
+    if tool.annotations.read_only:
+        return ToolKind.LOOKS
+
+    if tool.annotations.destructive:
+        return ToolKind.REMOVES
+
+    return ToolKind.CHANGES
+
+
 @callback
-def async_get_spook_tools(hass: HomeAssistant) -> list[AbstractSpookTool]:
-    """Return Spook's tools on offer right now.
+def async_why_switched_off(
+    hass: HomeAssistant, tool: type[AbstractSpookTool]
+) -> str | None:
+    """Return why Spook's settings keep this tool from agents, or None.
+
+    The one place that decides it, for handing a tool out and for running
+    one a conversation was handed before.
+    """
+    agent_tools = async_get_settings(hass).agent_tools
+    if tool.group in agent_tools.groups_off or tool.name in agent_tools.tools_off:
+        return "This is switched off in Spook's settings for AI agents."
+
+    if agent_tools.look_only and not tool.annotations.read_only:
+        return (
+            "Spook's settings let AI agents only look in this house, not "
+            "change anything. The person can change it themselves."
+        )
+
+    return None
+
+
+@callback
+def async_get_available_tools(hass: HomeAssistant) -> list[type[AbstractSpookTool]]:
+    """Return Spook's tools this house has what for, switched on or not.
 
     A tool about an integration that is not loaded has nothing to work with,
     so it is left out until it is. Nothing at all before Spook set up.
     """
     return [
-        tool()
+        tool
         for tool in hass.data.get(DATA_TOOLS, [])
         if tool.domain in hass.config.components
     ]
+
+
+@callback
+def async_get_spook_tools(hass: HomeAssistant) -> list[AbstractSpookTool]:
+    """Return Spook's tools on offer right now.
+
+    Those this house has what for, minus what Spook's settings switched off
+    for agents.
+    """
+    tools = [
+        tool()
+        for tool in async_get_available_tools(hass)
+        if async_why_switched_off(hass, tool) is None
+    ]
+
+    # A description can send an agent to another tool, and that one may be
+    # off. On the one handed out, never on the class: it is how things are
+    # now, and now can change.
+    for tool in tools:
+        if named := _async_switched_off_named(hass, tool.description or ""):
+            tool.description = f"{tool.description} {_switched_off_note(named)}"
+
+    return tools
+
+
+@callback
+def _async_switched_off_named(hass: HomeAssistant, text: str) -> list[str]:
+    """Return the tools a text names that Spook's settings switched off.
+
+    Tools point at each other all over: in descriptions, answers and
+    refusals. Rewriting each of those sentences for every switch is not
+    doable, saying which of the tools named is off is.
+    """
+    agent_tools = async_get_settings(hass).agent_tools
+    if not (agent_tools.groups_off or agent_tools.tools_off or agent_tools.look_only):
+        return []
+
+    named = set(TOOL_NAME.findall(text))
+    return sorted(
+        tool.name
+        for tool in async_get_available_tools(hass)
+        if tool.name in named and async_why_switched_off(hass, tool) is not None
+    )
+
+
+def _switched_off_note(named: list[str]) -> str:
+    """Return what to tell an agent about tools named that are switched off."""
+    return (
+        f"Switched off in Spook's settings for AI agents: {', '.join(named)}. "
+        "Do not call it. If the person needs it, say it is switched off."
+    )
+
+
+@callback
+def with_switched_off_named(hass: HomeAssistant, result: ToolResult) -> ToolResult:
+    """Return the answer or refusal, saying which tools it names are off."""
+    named = _async_switched_off_named(hass, json.dumps(result.data, default=str))
+    if not named:
+        return result
+
+    return ToolResult(
+        data={**result.data, "switched_off": _switched_off_note(named)},
+        error=result.error,
+    )
+
+
+@callback
+def _without_next_steps_when_off(hass: HomeAssistant, result: ToolResult) -> ToolResult:
+    """Return the answer without its pointer to spook__next_steps, while that is off.
+
+    Every check of the whole house points there for the rest. An agent that
+    does not have it is better off without being sent there.
+    """
+    if result.error or result.data.get("what_else") != WHAT_ELSE:
+        return result
+
+    if any(tool.name == _NEXT_STEPS for tool in async_get_spook_tools(hass)):
+        return result
+
+    data = dict(result.data)
+    del data["what_else"]
+    return ToolResult(data=data)
+
+
+@callback
+def async_describe_agent_tools(hass: HomeAssistant) -> dict[str, Any]:
+    """Return what AI agents may do in this house, the way the panel reads it.
+
+    Every tool this house has what for, switched on or not. `on` is the
+    switch of the tool itself, `handed_out` whether an agent gets it, with
+    its group and look only taken into account. Only the groups Spook knows:
+    a key from a later Spook is no group to show.
+    """
+    agent_tools = async_get_settings(hass).agent_tools
+    return {
+        "tools": [
+            {
+                "name": tool.name,
+                "group": tool.group.value,
+                "kind": tool_kind(tool).value,
+                "on": tool.name not in agent_tools.tools_off,
+                "handed_out": async_why_switched_off(hass, tool) is None,
+            }
+            for tool in async_get_available_tools(hass)
+        ],
+        "groups_off": [
+            group.value for group in ToolGroup if group in agent_tools.groups_off
+        ],
+        "look_only": agent_tools.look_only,
+        "instructions": agent_tools.instructions,
+    }
 
 
 # An API does one thing, so it has one method to show.
@@ -349,7 +524,9 @@ class SpookAPI(API):
         tools = async_get_spook_tools(self.hass)
         return APIInstance(
             api=self,
-            api_prompt=build_prompt(tools),
+            api_prompt=build_prompt(
+                tools, async_get_settings(self.hass).agent_tools.instructions
+            ),
             llm_context=llm_context,
             tools=list(tools),
         )

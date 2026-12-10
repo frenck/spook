@@ -30,7 +30,7 @@ from ....dashboards.writing import (
     unchanged,
     writing,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....writing.draft_checking import DraftError, draft_config
 
 if TYPE_CHECKING:
@@ -209,6 +209,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__save_view"
+    group = ToolGroup.DASHBOARDS
     title = "Save a dashboard view"
     description = (
         "Add one view to a dashboard made in the UI, or change the settings of "

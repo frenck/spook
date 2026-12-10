@@ -14,7 +14,7 @@ from ....frontend.sidebar_items import (
     SidebarItemError,
     async_update_sidebar_item,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -37,6 +37,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__update_sidebar_item"
+    group = ToolGroup.DASHBOARDS
     title = "Update a sidebar item"
     description = (
         "Change one item of Home Assistant's sidebar, like History, Energy, a "

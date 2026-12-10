@@ -10,7 +10,7 @@ from homeassistant.components.automation import DOMAIN
 from homeassistant.components.trace.const import DEFAULT_STORED_TRACES
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....runs.automation_run_tools import AutomationRunsError, async_automation_runs
 from ....runs.why import entity_id_argument
 
@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__automation_runs"
+    group = ToolGroup.AUTOMATIONS
     title = "How an automation's runs ended"
     description = (
         "How the recent runs of one automation ended, newest first, from the "

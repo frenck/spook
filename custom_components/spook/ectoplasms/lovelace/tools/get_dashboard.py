@@ -38,6 +38,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 
@@ -204,6 +205,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__get_dashboard"
+    group = ToolGroup.DASHBOARDS
     title = "Get a dashboard view or card"
     description = (
         "Show one view of a dashboard, or one card in it, never the whole "

@@ -33,7 +33,7 @@ from ....energy_dashboard.tools import (
     sensor_refusal,
     unique_name,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -176,6 +176,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ENERGY_DOMAIN
     name = "spook__add_to_energy"
+    group = ToolGroup.ENERGY
     title = "Add a sensor to the energy dashboard"
     description = (
         "Put one sensor on the energy dashboard of Home Assistant, with the "

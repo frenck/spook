@@ -9,7 +9,7 @@ import probatio
 from homeassistant.helpers.llm import ToolResult
 
 from ....assist.tools import find_pipeline, pipeline_data, pipelines
-from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -174,6 +174,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "assist_pipeline"
     name = "spook__pipeline_runs"
+    group = ToolGroup.VOICE_AND_AI
     title = "Last voice commands"
     description = (
         "The last runs of the Assist voice pipelines, newest first, as the "

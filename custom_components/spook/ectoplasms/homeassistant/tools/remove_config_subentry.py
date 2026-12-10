@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.config_entries import UnknownEntry, UnknownSubEntry
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.config_entries import (
     ENTRY_ID_FIELD,
     find_entry,
@@ -61,6 +61,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__remove_config_subentry"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Remove a part of an integration entry"
     description = (
         "Remove one subentry of a config entry, like deleting one of the "

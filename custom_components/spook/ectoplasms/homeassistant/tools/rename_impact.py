@@ -15,6 +15,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....usage.rename_tools import async_rename_impact, impact_data
@@ -31,6 +32,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__rename_impact"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "What a rename breaks"
     description = (
         "Before renaming an entity ID, a device, an area, a floor or a label: "

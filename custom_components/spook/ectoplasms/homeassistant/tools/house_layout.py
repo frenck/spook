@@ -13,7 +13,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, ToolGroup, error
 from ....search.place_names import BY_ALIAS, PlaceMatchError, match_place
 
 if TYPE_CHECKING:
@@ -368,6 +368,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__house_layout"
+    group = ToolGroup.ORGANIZING
     title = "Lay out the house"
     description = (
         "Set up the floors and areas of the house from one plan, in one go: "

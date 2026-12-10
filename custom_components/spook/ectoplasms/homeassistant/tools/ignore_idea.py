@@ -12,7 +12,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from ....base.settings import async_get_settings
 from ....ideas.finding import async_catalogue
 from ....ideas.tools import not_wanted_ids
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__ignore_idea"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Ignore an idea"
     description = (
         "Remember that the person does not want one idea of spook__list_ideas, "

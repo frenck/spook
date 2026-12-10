@@ -8,7 +8,13 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ..devices import (
     ZHA_DOMAIN,
     async_device_row,
@@ -135,6 +141,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ZHA_DOMAIN
     name = "spook__zha_network"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Zigbee network"
     description = (
         "How the Zigbee network of ZHA is doing: the radio type, the "

@@ -17,7 +17,7 @@ from ....base.settings import (
 )
 from ....const import DOMAIN
 from ....frontend.browser_tab import async_describe_browser_tab
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__set_browser_tab"
+    group = ToolGroup.DASHBOARDS
     title = "Set the browser tab"
     description = (
         "Set the title a browser tab shows for this Home Assistant, in place "

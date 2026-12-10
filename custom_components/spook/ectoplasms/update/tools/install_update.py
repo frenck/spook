@@ -22,7 +22,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import LOGGER
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....system.update_tools import ENTITY_ID_DESCRIPTION, lookup
 from ....system.updates import features, has_update
 
@@ -185,6 +185,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__install_update"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Install an update"
     description = (
         "Install one update, the way the Install button of the update dialog "

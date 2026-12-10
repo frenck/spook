@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.components.script import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....runs.scheduled_runs import async_get_scheduled_runs
 
 if TYPE_CHECKING:
@@ -22,6 +22,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_scheduled_script_runs"
+    group = ToolGroup.AUTOMATIONS
     title = "List scheduled script runs"
     description = (
         "List the script runs scheduled for later, first run first: the "

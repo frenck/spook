@@ -7,7 +7,12 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.translation import async_get_translations
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, conversation_language
+from ....llm_tools.base import (
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+    conversation_language,
+)
 from ..preview_features import LABS_DOMAIN, is_enabled, is_shown, preview_features
 
 if TYPE_CHECKING:
@@ -23,6 +28,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = LABS_DOMAIN
     name = "spook__list_preview_features"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "List preview features"
     description = (
         "List the preview features of Home Assistant Labs, as its page under "

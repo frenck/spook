@@ -19,7 +19,7 @@ from ....dashboards.resource_usage import (
     named_alike,
 )
 from ....dashboards.writing import async_as_read
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....usage.finding import dashboards_not_read
 
 if TYPE_CHECKING:
@@ -105,6 +105,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_resource"
+    group = ToolGroup.DASHBOARDS
     title = "Delete a dashboard resource"
     description = (
         "Delete a file from the dashboard resources, like the Resources page "

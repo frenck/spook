@@ -11,7 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....assist.tools import STATUS_NOTES, assistant_status
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.cloud import (
     ALEXA,
     CLOUD_DOMAIN,
@@ -218,6 +218,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = CLOUD_DOMAIN
     name = "spook__cloud_status"
+    group = ToolGroup.VOICE_AND_AI
     title = "Home Assistant Cloud status"
     description = (
         "The state of Home Assistant Cloud (Nabu Casa): signed in or not, "

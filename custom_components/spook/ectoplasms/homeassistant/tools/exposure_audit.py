@@ -22,7 +22,13 @@ from ....assist.tools import (
     exposed_entities,
     is_exposed,
 )
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
@@ -90,6 +96,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__exposure_audit"
+    group = ToolGroup.VOICE_AND_AI
     title = "What assistants can reach"
     description = (
         "What each voice assistant can see and control in this house, per "

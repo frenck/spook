@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.recorder import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, ToolGroup, error
 from ....recorder_database.statistics_fixing import (
     NOT_WHAT_WAS_SHOWN,
     async_clear,
@@ -52,6 +52,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__clear_statistics"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Clear statistics"
     description = (
         "Delete the long-term statistics of one or more statistic IDs, the "

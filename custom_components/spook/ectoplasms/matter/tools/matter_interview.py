@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ..nodes import (
     CONNECTION_DROPPED,
     MATTER_DOMAIN,
@@ -39,6 +39,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = MATTER_DOMAIN
     name = "spook__matter_interview"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Interview Matter device"
     description = (
         "Have the Matter server interview the node of one Matter device "

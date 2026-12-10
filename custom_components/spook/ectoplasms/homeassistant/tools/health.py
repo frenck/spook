@@ -24,6 +24,7 @@ from ....llm_tools.base import (
     READ_ONLY,
     WHAT_ELSE,
     AbstractSpookTool,
+    ToolGroup,
 )
 
 if TYPE_CHECKING:
@@ -67,6 +68,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__health"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Health of the house"
     description = (
         "What is broken in this house right now, in three sections. Use it "

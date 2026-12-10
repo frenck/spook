@@ -26,7 +26,7 @@ from ....ideas.notification_scripts import (
 )
 from ....ideas.overlap import already_covered_by, async_house_things
 from ....ideas.tools import not_wanted_ids
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....writing.guide import BEST_PRACTICES, async_guide
 
 if TYPE_CHECKING:
@@ -385,6 +385,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__start_idea"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Start from an idea"
     description = (
         "Get one idea from spook__list_ideas in full, for this house. Use it "

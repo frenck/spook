@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 import re
 from typing import TYPE_CHECKING, Any, Final, Literal
@@ -261,6 +261,47 @@ ALWAYS_ON_MEANT: Final = "always_on_meant"
 #: AI tools leave them out of what they suggest.
 IDEAS_NOT_WANTED: Final = "ideas_not_wanted"
 
+#: Forever once shipped, it is the key on disk: what AI agents may do in this
+#: house with Spook's tools. Only what differs from everything on is kept.
+AGENT_TOOLS: Final = "agent_tools"
+_GROUPS_OFF = "groups_off"
+_TOOLS_OFF = "tools_off"
+_LOOK_ONLY = "look_only"
+_INSTRUCTIONS = "instructions"
+
+#: Long enough for a page of house rules.
+AGENT_INSTRUCTIONS_LONGEST: Final = 2000
+
+
+@dataclass(frozen=True, slots=True)
+class AgentTools:
+    """What AI agents may do in this house with Spook's tools.
+
+    What is off, not what is on: a tool or group a later Spook adds is on
+    until somebody switches it off. A name Spook does not know is no harm,
+    it matches nothing, and is kept: a tool that failed to load this run is
+    still switched off once it loads fine again.
+    """
+
+    #: The groups of tools switched off, by their key.
+    groups_off: frozenset[str] = field(default_factory=frozenset)
+    #: The tools switched off one by one, by their name, like `spook__notes`.
+    tools_off: frozenset[str] = field(default_factory=frozenset)
+    #: Whether agents only get the tools that look, never one that changes.
+    look_only: bool = False
+    #: What the people of this house tell agents. Empty is nothing.
+    instructions: str = ""
+
+
+def check_agent_instructions(text: str) -> str:
+    """Return the instructions as Spook keeps them, or raise `ValueError` with why not."""
+    text = text.strip()
+    if len(text) > AGENT_INSTRUCTIONS_LONGEST:
+        msg = f"Instructions are {AGENT_INSTRUCTIONS_LONGEST} characters at most"
+        raise ValueError(msg)
+
+    return text
+
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
     """Return the settings per rule, read back from disk, minus what makes no sense.
@@ -474,6 +515,96 @@ def _read_ideas_not_wanted(stored: object) -> set[str]:
     return read
 
 
+def _read_names(stored: object, what: str) -> frozenset[str]:
+    """Return a list of names read back from disk, minus what is no name."""
+    if stored is None:
+        return frozenset()
+
+    if not isinstance(stored, list):
+        LOGGER.debug("Spook could not read the %s switched off for agents", what)
+        return frozenset()
+
+    read = frozenset(name for name in stored if isinstance(name, str) and name)
+    if dropped := sum(not isinstance(name, str) or not name for name in stored):
+        LOGGER.debug("Spook dropped %s %s it could not read", dropped, what)
+
+    return read
+
+
+def _read_agent_tools(stored: object) -> AgentTools:
+    """Return what AI agents may do, read back from disk.
+
+    Everything on for what is missing, or what Spook cannot read: an agent
+    that suddenly gets less is a surprise, the way it was is not.
+    """
+    agent_tools = stored.get(AGENT_TOOLS) if isinstance(stored, Mapping) else None
+    if agent_tools is None:
+        return AgentTools()
+
+    if not isinstance(agent_tools, Mapping):
+        LOGGER.debug("Spook could not read what agents may do, starting over")
+        return AgentTools()
+
+    look_only = agent_tools.get(_LOOK_ONLY, False)
+    if not isinstance(look_only, bool):
+        LOGGER.debug("Spook could not read whether agents only look, they do not")
+        look_only = False
+
+    return AgentTools(
+        groups_off=_read_names(agent_tools.get(_GROUPS_OFF), "groups"),
+        tools_off=_read_names(agent_tools.get(_TOOLS_OFF), "tools"),
+        look_only=look_only,
+        instructions=_read_instructions(agent_tools.get(_INSTRUCTIONS)),
+    )
+
+
+def _read_instructions(stored: object) -> str:
+    """Return the instructions for agents read back from disk, or none.
+
+    None for text Spook would not take from the panel either.
+    """
+    if stored is None:
+        return ""
+
+    if isinstance(stored, str):
+        try:
+            return check_agent_instructions(stored)
+        except ValueError:
+            pass
+
+    LOGGER.debug("Spook could not read the instructions for agents, leaving them out")
+    return ""
+
+
+def _agent_tools_to_save(agent_tools: AgentTools) -> dict[str, Any]:
+    """Return what goes on disk of what agents may do: only what is not on.
+
+    Nothing at all while everything is on, so a later Spook that changes
+    what on means finds nothing in its way.
+    """
+    data: dict[str, Any] = {}
+    if agent_tools.groups_off:
+        data[_GROUPS_OFF] = sorted(agent_tools.groups_off)
+
+    if agent_tools.tools_off:
+        data[_TOOLS_OFF] = sorted(agent_tools.tools_off)
+
+    if agent_tools.look_only:
+        data[_LOOK_ONLY] = True
+
+    if agent_tools.instructions:
+        data[_INSTRUCTIONS] = agent_tools.instructions
+
+    return {AGENT_TOOLS: data} if data else {}
+
+
+def _switched(off: frozenset[str], switches: Mapping[str, bool]) -> frozenset[str]:
+    """Return what is off once these are switched, by name: on is True."""
+    switched_on = {name for name, on in switches.items() if on}
+    switched_off = {name for name, on in switches.items() if not on}
+    return (off - switched_on) | switched_off
+
+
 def _check_switches(values: Mapping[str, Any]) -> dict[str, bool]:
     """Return switch settings as Spook stores them, or refuse them all.
 
@@ -625,6 +756,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._icon_uploads = _read_icon_uploads(stored)
         self._always_on_meant = _read_always_on_meant(stored)
         self._ideas_not_wanted = _read_ideas_not_wanted(stored)
+        self._agent_tools = _read_agent_tools(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -895,6 +1027,46 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._async_schedule_save()
         return True
 
+    @property
+    def agent_tools(self) -> AgentTools:
+        """Return what AI agents may do in this house with Spook's tools."""
+        return self._agent_tools
+
+    @callback
+    def async_set_agent_tools(
+        self,
+        *,
+        groups: Mapping[str, bool] | None = None,
+        tools: Mapping[str, bool] | None = None,
+        look_only: bool | None = None,
+        instructions: str | None = None,
+    ) -> bool:
+        """Switch what AI agents may do, and return if that changed anything.
+
+        Groups by key and tools by name, each on (True) or off (False), and
+        what is left out stays as it is. All of it is one write. The names
+        are not checked here: which tools there are is known where they are
+        handed out. Instructions too long raise `ValueError`, and nothing
+        changes.
+        """
+        current = self._agent_tools
+        updated = AgentTools(
+            groups_off=_switched(current.groups_off, groups or {}),
+            tools_off=_switched(current.tools_off, tools or {}),
+            look_only=current.look_only if look_only is None else look_only,
+            instructions=(
+                current.instructions
+                if instructions is None
+                else check_agent_instructions(instructions)
+            ),
+        )
+        if updated == current:
+            return False
+
+        self._agent_tools = updated
+        self._async_schedule_save()
+        return True
+
     @callback
     def is_enabled(self, rule_id: str) -> bool:
         """Return whether this rule is on."""
@@ -1003,6 +1175,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         if self._ideas_not_wanted:
             data[IDEAS_NOT_WANTED] = sorted(self._ideas_not_wanted)
 
+        data.update(_agent_tools_to_save(self._agent_tools))
         return data
 
 

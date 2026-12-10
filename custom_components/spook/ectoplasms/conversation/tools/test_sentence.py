@@ -13,7 +13,13 @@ from homeassistant.util import language as language_util
 
 from ....assist.pipeline_writing import HOME_ASSISTANT_AGENT
 from ....assist.tools import find_pipeline, preferred_pipeline_id
-from ....llm_tools.base import DEFAULT_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+    error,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -100,6 +106,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "conversation"
     name = "spook__test_sentence"
+    group = ToolGroup.VOICE_AND_AI
     title = "Test a sentence"
     description = (
         "How Home Assistant's built-in conversation agent understands a "

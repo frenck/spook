@@ -9,7 +9,7 @@ import probatio
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ..nodes import (
     MATTER_DOMAIN,
     Budget,
@@ -195,6 +195,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = MATTER_DOMAIN
     name = "spook__matter_node"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Matter node"
     description = (
         "One Matter node in depth: whether it is available, its vendor, "

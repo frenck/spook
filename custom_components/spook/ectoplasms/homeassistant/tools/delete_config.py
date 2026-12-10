@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, ToolGroup, error
 from ....usage.finding import dashboards_not_read
 from ....writing.config_writing import (
     Kind,
@@ -170,6 +170,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_config"
+    group = ToolGroup.AUTOMATIONS
     title = "Delete an automation, script or scene"
     description = (
         "Delete one automation, script or scene made in the UI, the way the "

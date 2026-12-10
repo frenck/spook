@@ -11,7 +11,7 @@ from homeassistant.config_entries import SOURCE_IGNORE, UnknownEntry
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.config_entries import find_entry, unknown_entry
 from ....ui_helpers.writing import writing
 from ....usage.registry_removing import async_remove_entry
@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__unignore_discovery"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Stop ignoring a discovery"
     description = (
         "Stop ignoring a discovered device or service, like Stop ignoring "

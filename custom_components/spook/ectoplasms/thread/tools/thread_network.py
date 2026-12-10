@@ -8,7 +8,13 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ..networks import (
     MATTER_DOMAIN,
     THREAD_DOMAIN,
@@ -301,6 +307,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = THREAD_DOMAIN
     name = "spook__thread_network"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Thread network"
     description = (
         "How the Thread networks are doing. "

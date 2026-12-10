@@ -15,6 +15,7 @@ from ....llm_tools.base import (
     READ_ONLY,
     WHAT_ELSE,
     AbstractSpookTool,
+    ToolGroup,
 )
 from ....writing.lint_rules import FAMILIES, RULES, RULES_BY_ID, Family, Rule
 from ....writing.migration_checking import MIGRATION_KINDS, async_migration_check
@@ -48,6 +49,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__migration_check"
+    group = ToolGroup.AUTOMATIONS
     title = "Check what is saved"
     description = (
         "Check every saved automation, script, scene and dashboard against "

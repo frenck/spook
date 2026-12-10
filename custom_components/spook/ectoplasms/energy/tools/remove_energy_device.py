@@ -16,7 +16,7 @@ from ....energy_dashboard.tools import (
     on_dashboard,
     place_words,
 )
-from ....llm_tools.base import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ENERGY_DOMAIN
     name = "spook__remove_energy_device"
+    group = ToolGroup.ENERGY
     title = "Take a device off the energy dashboard"
     description = (
         "Take one individual device off the energy dashboard of Home "

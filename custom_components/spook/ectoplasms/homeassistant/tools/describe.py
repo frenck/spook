@@ -28,7 +28,7 @@ from ....house.things import (
     async_issues_about,
 )
 from ....issues.tools import IssueStrings
-from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....usage.finding import (
     DEVICE_USAGES_NOT_READ,
     async_find_device_usages,
@@ -123,6 +123,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__describe"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Describe one thing"
     description = (
         "Everything around one thing in the house, in one answer: an entity "

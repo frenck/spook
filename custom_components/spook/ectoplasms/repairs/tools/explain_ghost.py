@@ -21,7 +21,7 @@ from ....issues.tools import (
     summary,
     unknown_ghost,
 )
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....references.entity_suggestions import (
     async_explain_warmed_unknown_entity,
     async_warm_rename_suggestions,
@@ -201,6 +201,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__explain_ghost"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Explain a Spook ghost"
     description = (
         "Explain one Spook repair issue: the full description people see in "

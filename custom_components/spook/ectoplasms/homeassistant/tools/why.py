@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....runs.why import (
     MAX_DEPTH,
     WhyError,
@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__why"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Explain why something changed"
     description = (
         "Explain why an entity changed, like 'why did the hallway light turn "

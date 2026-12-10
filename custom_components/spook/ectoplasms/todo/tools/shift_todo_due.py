@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.todo import DOMAIN, TodoItemStatus
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ..tooling import (
     ENTITY_ID_PARAMETER,
     ITEMS_PARAMETER_DESCRIPTION,
@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__shift_todo_due"
+    group = ToolGroup.AUTOMATIONS
     title = "Shift when to-do items are due"
     description = (
         "Move when items of one to-do list are due, later or earlier by the "

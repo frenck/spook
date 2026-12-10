@@ -10,7 +10,7 @@ from homeassistant.const import MATCH_ALL
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....llm_tools.people import person_of_user, person_row, user_row
 from ....system.user_settings import FRONTEND_LOCALE_KEY
 
@@ -117,6 +117,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__whoami"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "Who am I"
     description = (
         "Tell who is in this conversation. Use it when someone asks who am "

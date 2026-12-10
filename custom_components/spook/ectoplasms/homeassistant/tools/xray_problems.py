@@ -15,6 +15,7 @@ from ....llm_tools.base import (
     READ_ONLY,
     WHAT_ELSE,
     AbstractSpookTool,
+    ToolGroup,
     conversation_language,
     error,
     render,
@@ -97,6 +98,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_problems"
+    group = ToolGroup.XRAY
     title = "What wants a look in the home"
     description = (
         "Show what is wrong in the home, the way the Problems lens of X-ray "

@@ -16,6 +16,7 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.llm_tools.base import (
     DATA_TOOLS,
     AbstractSpookTool,
+    ToolGroup,
     async_setup_spook_tools,
 )
 from custom_components.spook.repairs import AbstractSpookRepairBase
@@ -170,6 +171,19 @@ def test_tool_modules_expose_spook_tool(module_file: Path) -> None:
         "annotations" in vars(cls)
         for cls in tool.__mro__[: tool.__mro__.index(AbstractSpookTool)]
     ), f"{tool.name} does not say whether it is read only"
+
+
+@pytest.mark.parametrize("module_file", TOOL_MODULES, ids=_module_name)
+def test_every_tool_has_a_group(module_file: Path) -> None:
+    """Every tool says which group it is in, for its switch in the settings.
+
+    Said by the tool itself: a group is what a tool is about, and a base it
+    shares with others is not.
+    """
+    tool = _import_module(module_file).SpookTool
+
+    assert "group" in vars(tool), f"{tool.name} does not say its group"
+    assert isinstance(tool.group, ToolGroup), f"{tool.name} has no group"
 
 
 @pytest.mark.parametrize("module_file", TOOL_MODULES, ids=_module_name)

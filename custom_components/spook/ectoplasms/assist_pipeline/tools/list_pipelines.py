@@ -14,7 +14,7 @@ from ....assist.tools import (
     pipelines,
     preferred_pipeline_id,
 )
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "assist_pipeline"
     name = "spook__list_pipelines"
+    group = ToolGroup.VOICE_AND_AI
     title = "List voice pipelines"
     description = (
         "How each Assist voice pipeline is set up: its language, the "

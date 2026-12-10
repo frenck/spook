@@ -19,7 +19,7 @@ from ....dashboards.tools import (
     view_ref,
 )
 from ....dashboards.writing import Edit, async_save, async_view_to_change, writing
-from ....llm_tools.base import AbstractSpookTool
+from ....llm_tools.base import AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -69,6 +69,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_card"
+    group = ToolGroup.DASHBOARDS
     title = "Delete a dashboard card"
     description = (
         "Take one card off a view of a dashboard made in the UI. Use it when "

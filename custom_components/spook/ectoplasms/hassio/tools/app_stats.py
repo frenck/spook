@@ -11,7 +11,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, ToolGroup
 from ....system.apps import (
     AbstractSpookAppTool,
     async_installed_apps,
@@ -214,6 +214,7 @@ class SpookTool(AbstractSpookAppTool):
     """Tell what the running apps use of the machine."""
 
     name = "spook__app_stats"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Show what apps use"
     description = (
         "What the running Home Assistant apps (formerly add-ons) use of the "

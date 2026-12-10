@@ -10,7 +10,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....system.apps import (
     MASK,
     AbstractSpookAppTool,
@@ -340,6 +340,7 @@ class SpookTool(AbstractSpookAppTool):
     """Set options on the Configuration tab of one installed app."""
 
     name = "spook__app_set_options"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Set the options of an app"
     description = (
         "Set options of one installed Home Assistant app (formerly add-on), "

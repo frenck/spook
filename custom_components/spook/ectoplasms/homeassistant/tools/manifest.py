@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....house.tools import async_counts, async_floors_and_areas, async_integrations
-from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -28,6 +28,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__manifest"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Map of the house"
     description = (
         "The starting point for a house: what it has, on one page. Its floors "

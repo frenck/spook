@@ -17,7 +17,13 @@ from ....dashboards.tools import (
 )
 from ....issues.exclusions import async_get_issue_owners
 from ....issues.tools import IssueStrings, async_ghosts, summary
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -135,6 +141,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__dashboard_problems"
+    group = ToolGroup.DASHBOARDS
     title = "List dashboard problems"
     description = (
         "List what Spook's dashboard repairs found, by dashboard: cards "

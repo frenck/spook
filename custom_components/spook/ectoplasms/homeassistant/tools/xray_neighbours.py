@@ -14,6 +14,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....xray.model import async_get_xray, neighbours
@@ -36,6 +37,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_neighbours"
+    group = ToolGroup.XRAY
     title = "What a device is connected to"
     description = (
         "Show the devices one device is directly connected to, and how. "

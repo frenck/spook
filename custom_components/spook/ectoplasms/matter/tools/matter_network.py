@@ -15,6 +15,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ..nodes import (
@@ -232,6 +233,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = MATTER_DOMAIN
     name = "spook__matter_network"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Matter network"
     description = (
         "How the Matter network is doing: the Matter server's SDK and schema "

@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.components.trace.const import DEFAULT_STORED_TRACES
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....runs.why import WINDOW_ARGUMENTS, WhyError, async_why_not, entity_id_argument
 
 if TYPE_CHECKING:
@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__why_not"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Explain why something did not happen"
     description = (
         "Deduce why an entity did not change in a time window, like 'why "

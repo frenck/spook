@@ -22,7 +22,7 @@ import probatio
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....system.apps import AbstractSpookAppTool, supervisor_message
 
 if TYPE_CHECKING:
@@ -73,6 +73,7 @@ class SpookTool(AbstractSpookAppTool):
     """Switch the update channel of the whole system."""
 
     name = "spook__set_update_channel"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Set the update channel"
     description = (
         "Switch the update channel of the system: stable, beta or dev, like "

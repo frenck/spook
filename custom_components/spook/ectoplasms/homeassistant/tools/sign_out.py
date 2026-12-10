@@ -11,7 +11,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.people import user_row
 from ....system.sessions import describe_token, is_session, is_shown
 
@@ -132,6 +132,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__sign_out"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "Sign out"
     description = (
         "Sign out one session, or remove one long-lived access token, by the "

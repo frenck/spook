@@ -11,7 +11,13 @@ from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....house.things import THING_KINDS, ThingNotFoundError, async_find_thing
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    AbstractSpookTool,
+    ToolGroup,
+    error,
+)
 from ....ui_helpers.writing import caller
 from ....usage.reference_fixing import (
     NOT_THE_LIST_SHOWN,
@@ -81,6 +87,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__replace_reference"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Replace a reference everywhere"
     description = (
         "Swap an old entity ID, device ID, area, floor or label for a new "

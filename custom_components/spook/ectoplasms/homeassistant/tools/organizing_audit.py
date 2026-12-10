@@ -29,6 +29,7 @@ from ....llm_tools.base import (
     READ_ONLY,
     WHAT_ELSE,
     AbstractSpookTool,
+    ToolGroup,
 )
 from ....writing.guide import async_guide
 
@@ -510,6 +511,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__organizing_audit"
+    group = ToolGroup.ORGANIZING
     title = "Check how the house is organized"
     description = (
         "Check how this house is sorted against the organizing and naming "

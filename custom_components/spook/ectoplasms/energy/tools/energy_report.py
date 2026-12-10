@@ -20,7 +20,7 @@ from ....energy_dashboard.report import (
     read_statistics,
 )
 from ....energy_dashboard.tools import ENERGY_DOMAIN, async_preferences
-from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
@@ -45,6 +45,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ENERGY_DOMAIN
     name = "spook__energy_report"
+    group = ToolGroup.ENERGY
     title = "Report on energy use"
     description = (
         "Report what the energy dashboard of Home Assistant measured over a "

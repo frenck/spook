@@ -13,7 +13,7 @@ from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....runs.why import time_argument
 
 if TYPE_CHECKING:
@@ -28,6 +28,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__find_calendar_events"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Find calendar events"
     description = (
         "Find events in the calendars, by text in their title, description "

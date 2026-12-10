@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....llm_tools.people import (
     ATTR_DEVICE_TRACKERS,
     ATTR_SOURCE,
@@ -75,6 +75,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = PERSON_DOMAIN
     name = "spook__list_people"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "List people"
     description = (
         "List the people of the house, by name, and where each is right "

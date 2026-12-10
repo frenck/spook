@@ -14,7 +14,7 @@ from homeassistant.components.marketplace.exceptions import (
 )
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....llm_tools.marketplace import (
     AbstractSpookMarketplaceTool,
     busy,
@@ -78,6 +78,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
 
     domain = DOMAIN
     name = "spook__marketplace_uninstall"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Uninstall from the Marketplace"
     description = (
         "Uninstall a custom integration, dashboard card or resource, theme or "

@@ -16,7 +16,12 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, conversation_language, error
+from ....llm_tools.base import (
+    AbstractSpookTool,
+    ToolGroup,
+    conversation_language,
+    error,
+)
 from ....llm_tools.config_entries import async_flow_title, find_flow, is_discovery
 
 if TYPE_CHECKING:
@@ -54,6 +59,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__ignore_discovery"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Ignore a discovery"
     description = (
         "Ignore one discovered device or service, like Ignore on its card "

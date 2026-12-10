@@ -13,7 +13,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....assist.tools import exposed_entities
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, ToolGroup, error
 from ....llm_tools.cloud import (
     CLOUD_DOMAIN,
     DISABLE_2FA,
@@ -90,6 +90,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = CLOUD_DOMAIN
     name = "spook__update_cloud_entity_settings"
+    group = ToolGroup.VOICE_AND_AI
     title = "Change Google's PIN question per entity"
     description = (
         "Have Google Assistant through Home Assistant Cloud ask for the "

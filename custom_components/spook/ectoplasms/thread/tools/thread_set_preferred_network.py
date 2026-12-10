@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ..networks import THREAD_DOMAIN, async_store, network_summary, preferred_entry
 
 if TYPE_CHECKING:
@@ -28,6 +28,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = THREAD_DOMAIN
     name = "spook__thread_set_preferred_network"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Make a Thread network preferred"
     description = (
         "Make one of the Thread networks Home Assistant knows the preferred "

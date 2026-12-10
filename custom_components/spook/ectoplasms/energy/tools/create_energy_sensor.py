@@ -28,7 +28,7 @@ from ....energy_dashboard.tools import (
     powercalc_not_taken,
     powercalc_pick,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
@@ -71,6 +71,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ENERGY_DOMAIN
     name = "spook__create_energy_sensor"
+    group = ToolGroup.ENERGY
     title = "Make an energy sensor from a power sensor"
     description = (
         "Make the energy sensor the energy dashboard needs from one power "

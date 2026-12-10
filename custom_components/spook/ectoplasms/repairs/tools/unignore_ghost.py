@@ -6,6 +6,7 @@ from homeassistant.components.repairs import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations
 
 from ....issues.tools import AbstractSpookIgnoreTool
+from ....llm_tools.base import ToolGroup
 
 
 # What it does lives in the base it shares with the other ignore tool.
@@ -15,6 +16,7 @@ class SpookTool(AbstractSpookIgnoreTool):
 
     domain = DOMAIN
     name = "spook__unignore_ghost"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Stop ignoring a repair issue"
     description = (
         "Stop ignoring one repair issue, so it shows up again. Use it when "

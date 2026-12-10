@@ -18,7 +18,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....system.update_tools import ENTITY_ID_DESCRIPTION, lookup
 
 if TYPE_CHECKING:
@@ -67,6 +67,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__skip_update"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Skip an update"
     description = (
         "Skip the version one update waits with, the way the Skip button of "

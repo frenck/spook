@@ -18,6 +18,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....llm_tools.listening import (
@@ -148,6 +149,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = MQTT_DOMAIN
     name = "spook__mqtt_listen"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Listen to MQTT"
     description = (
         "Subscribe to one or more MQTT topic filters, like "

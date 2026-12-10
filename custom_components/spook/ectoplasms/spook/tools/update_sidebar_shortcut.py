@@ -21,7 +21,7 @@ from ....frontend.sidebar_tools import (
     SHORTCUT_PROBLEM_HINTS,
     check_icon,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__update_sidebar_shortcut"
+    group = ToolGroup.DASHBOARDS
     title = "Update a sidebar shortcut"
     description = (
         "Change one of Spook's sidebar shortcuts: its name, its icon, the page "

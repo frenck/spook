@@ -14,7 +14,7 @@ from ....ai.conversation_agent_changes import ChangeRefused, PlannedChange, plan
 from ....ai.conversation_agents import find_agent_of_entity
 from ....dashboards.tools import fingerprint
 from ....llm_tools.api_selection import integration_name
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.config_entries import (
     ENTRY_ID_FIELD,
     find_entry,
@@ -156,6 +156,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "conversation"
     name = "spook__update_conversation_agent"
+    group = ToolGroup.VOICE_AND_AI
     title = "Change how a conversation agent is set up"
     description = (
         "Change how an LLM conversation agent or AI Task of an AI integration "

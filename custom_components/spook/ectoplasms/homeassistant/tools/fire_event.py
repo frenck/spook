@@ -21,7 +21,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -94,6 +94,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__fire_event"
+    group = ToolGroup.AUTOMATIONS
     title = "Fire an event"
     description = (
         "Fire an event on Home Assistant's event bus, with the event type and "

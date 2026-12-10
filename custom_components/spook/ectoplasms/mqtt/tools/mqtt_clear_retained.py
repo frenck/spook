@@ -10,7 +10,13 @@ import probatio
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    AbstractSpookTool,
+    ToolGroup,
+    error,
+)
 from ..retained import (
     DEFAULT_WAIT,
     MAX_WAIT,
@@ -31,6 +37,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = MQTT_DOMAIN
     name = "spook__mqtt_clear_retained"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Clear retained MQTT messages"
     description = (
         "Find the topics on the MQTT broker that hold a retained message, "

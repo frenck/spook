@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.marketplace.const import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
+from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, ToolGroup
 from ....llm_tools.marketplace import (
     CATEGORIES,
     AbstractSpookMarketplaceTool,
@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
 
     domain = DOMAIN
     name = "spook__marketplace_installed"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "List what the Marketplace installed"
     description = (
         "List what is installed from Home Assistant's Marketplace: custom "

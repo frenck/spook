@@ -8,7 +8,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY
+from ....llm_tools.base import READ_ONLY, ToolGroup
 from ....system.apps import AbstractSpookAppTool
 from ....system.resolution import (
     UNHEALTHY,
@@ -33,6 +33,7 @@ class SpookTool(AbstractSpookAppTool):
     """List what the Supervisor finds wrong with the system."""
 
     name = "spook__system_issues"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "List the system's issues"
     description = (
         "List what the Supervisor's resolution center finds wrong with the "

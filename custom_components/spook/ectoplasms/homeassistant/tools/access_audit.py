@@ -21,6 +21,7 @@ from ....llm_tools.base import (
     READ_ONLY,
     WHAT_ELSE,
     AbstractSpookTool,
+    ToolGroup,
 )
 from ....llm_tools.cloud import (
     ALEXA,
@@ -459,6 +460,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__access_audit"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "Who can get in"
     description = (
         "Check how this Home Assistant can be reached from outside, and by "

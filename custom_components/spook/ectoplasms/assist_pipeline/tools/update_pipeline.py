@@ -23,7 +23,7 @@ from ....assist.tools import (
     pipeline_row,
     preferred_pipeline_id,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -75,6 +75,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "assist_pipeline"
     name = "spook__update_pipeline"
+    group = ToolGroup.VOICE_AND_AI
     title = "Update a voice pipeline"
     description = (
         "Change an Assist voice pipeline: its name, language, conversation "

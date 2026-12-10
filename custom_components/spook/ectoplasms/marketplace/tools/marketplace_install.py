@@ -11,7 +11,7 @@ from homeassistant.components.marketplace.utils.validate import is_valid_ref
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....llm_tools.marketplace import (
     AbstractSpookMarketplaceTool,
     async_install,
@@ -116,6 +116,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
 
     domain = DOMAIN
     name = "spook__marketplace_install"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Install from the Marketplace"
     description = (
         "Install a custom integration, dashboard card or resource, theme or "

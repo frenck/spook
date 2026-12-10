@@ -19,7 +19,13 @@ from homeassistant.setup import (
 )
 
 from ....house.tools import FAILED_STATES, async_failed_entry_row
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -159,6 +165,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__setup_info"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Integration setup"
     description = (
         "Why a home starts slowly, or why an integration is not working. "

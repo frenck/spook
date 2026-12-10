@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....templates.formatting import FORMAT_TEMPLATE, format_template, parse_error
 
 if TYPE_CHECKING:
@@ -27,6 +27,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = FORMAT_TEMPLATE
+    group = ToolGroup.AUTOMATIONS
     title = "Format templates"
     description = (
         "Format Home Assistant templates (Jinja) in one consistent, human "

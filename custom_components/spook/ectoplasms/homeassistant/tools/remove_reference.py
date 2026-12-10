@@ -10,7 +10,13 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.core import valid_entity_id
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    AbstractSpookTool,
+    ToolGroup,
+    error,
+)
 from ....ui_helpers.writing import caller
 from ....usage.reference_fixing import (
     NOT_THE_LIST_SHOWN,
@@ -37,6 +43,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__remove_reference"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Remove a dead member"
     description = (
         "Take an entity that Home Assistant removed out of every group, scene "

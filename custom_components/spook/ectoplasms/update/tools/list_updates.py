@@ -10,7 +10,13 @@ from homeassistant.components.update import DOMAIN
 from homeassistant.const import STATE_ON
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ....system.update_tools import row
 
 if TYPE_CHECKING:
@@ -25,6 +31,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_updates"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "List updates"
     description = (
         "List the updates waiting in Home Assistant: Home Assistant itself, "

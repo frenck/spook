@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.components.zone import DOMAIN, ENTITY_ID_HOME
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....llm_tools.zones import row
 
 if TYPE_CHECKING:
@@ -22,6 +22,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_zones"
+    group = ToolGroup.PEOPLE_AND_ACCESS
     title = "List zones"
     description = (
         "List the zones of Home Assistant, the home zone included: name, "

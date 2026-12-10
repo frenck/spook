@@ -15,7 +15,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.util import yaml as yaml_util
 
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....writing.blueprint_writing import (
     KINDS,
     BlueprintPathError,
@@ -144,6 +144,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_blueprint"
+    group = ToolGroup.AUTOMATIONS
     title = "Delete a blueprint"
     description = (
         "Delete a blueprint for automations or scripts from the blueprints "

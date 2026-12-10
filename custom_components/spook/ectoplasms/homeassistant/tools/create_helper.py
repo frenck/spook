@@ -14,7 +14,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....ui_helpers.flows import FlowFinished, async_walk_flow
 from ....ui_helpers.writing import (
     CONFIG_ENTRY,
@@ -128,6 +128,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__create_helper"
+    group = ToolGroup.AUTOMATIONS
     title = "Create a helper"
     description = (
         "Make a helper, the way Settings > Devices & services > Helpers "

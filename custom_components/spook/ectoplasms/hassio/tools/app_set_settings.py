@@ -15,7 +15,7 @@ import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import error
+from ....llm_tools.base import ToolGroup, error
 from ....system.apps import (
     AbstractSpookAppTool,
     async_resolve_installed_app,
@@ -142,6 +142,7 @@ class SpookTool(AbstractSpookAppTool):
     """Change the switches on the page of one installed app."""
 
     name = "spook__app_set_settings"
+    group = ToolGroup.APPS_AND_UPDATES
     title = "Change the settings of an app"
     description = (
         "Change the settings on the page of one installed Home Assistant app "

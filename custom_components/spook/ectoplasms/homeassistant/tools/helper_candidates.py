@@ -9,7 +9,13 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    READ_ONLY,
+    AbstractSpookTool,
+    ToolGroup,
+)
 from ....ui_helpers.tools import async_find_candidates, candidate_row
 
 if TYPE_CHECKING:
@@ -24,6 +30,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__helper_candidates"
+    group = ToolGroup.AUTOMATIONS
     title = "Find templates a helper does better"
     description = (
         "Find templates in automations, scripts and template entities that "

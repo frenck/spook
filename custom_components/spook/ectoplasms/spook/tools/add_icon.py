@@ -25,7 +25,7 @@ from ....icons.uploads import (
     describe_trace,
     picture_content,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ...file.allowed_paths import ConfigFolder
 
 if TYPE_CHECKING:
@@ -195,6 +195,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__add_icon"
+    group = ToolGroup.DASHBOARDS
     title = "Add an icon"
     description = (
         "Save an SVG drawing, an icon of Iconify, or a picture traced into an "

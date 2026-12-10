@@ -16,6 +16,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....xray.model import async_get_xray
@@ -76,6 +77,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__xray_impact"
+    group = ToolGroup.XRAY
     title = "Who uses a device"
     description = (
         "Show which automations, scripts, scenes, groups, helpers, template "

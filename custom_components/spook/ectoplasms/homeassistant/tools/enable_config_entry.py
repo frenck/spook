@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....llm_tools.config_entries import (
     ENTRY_ID_FIELD,
     async_set_disabled,
@@ -34,6 +34,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__enable_config_entry"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Enable an integration entry"
     description = (
         "Enable one disabled config entry of an integration again, like "

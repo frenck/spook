@@ -8,7 +8,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....const import DOMAIN
 from ....issues.tools import IssueStrings, async_ghosts, kind
-from ....llm_tools.base import READ_ONLY, WHAT_ELSE, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, WHAT_ELSE, AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__overview"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Spook's overview"
     description = (
         "A short summary of Spook's repair issues: how many are open and "

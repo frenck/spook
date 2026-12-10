@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....const import LOGGER
-from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, ToolGroup
 from ..nodes import (
     CONNECTION_DROPPED,
     ZWAVE_JS_DOMAIN,
@@ -182,6 +182,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = ZWAVE_JS_DOMAIN
     name = "spook__zwave_ping"
+    group = ToolGroup.TROUBLESHOOTING
     title = "Ping Z-Wave devices"
     description = (
         "Ping the nodes of one or more Z-Wave devices, one after the other, "

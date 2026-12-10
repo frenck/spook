@@ -8,7 +8,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....const import DOMAIN
 from ....frontend.browser_tab import async_describe_browser_tab
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -22,6 +22,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__get_browser_tab"
+    group = ToolGroup.DASHBOARDS
     title = "Get the browser tab"
     description = (
         "Tell the title and icon set for this Home Assistant in a browser: the "

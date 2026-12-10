@@ -9,7 +9,7 @@ from homeassistant.helpers.llm import ToolResult
 from ....const import DOMAIN
 from ....frontend.sidebar_items import async_describe_sidebar_items
 from ....frontend.sidebar_shortcuts import async_describe_sidebar_shortcuts
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -23,6 +23,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_sidebar"
+    group = ToolGroup.DASHBOARDS
     title = "List the sidebar"
     description = (
         "List what is in Home Assistant's sidebar, for everybody. Use it when "

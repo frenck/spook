@@ -14,7 +14,7 @@ from ....frontend.sidebar_shortcuts import (
     async_get_sidebar_shortcuts,
 )
 from ....frontend.sidebar_tools import SHORTCUT_ID_DESCRIPTION, SHORTCUT_PROBLEM_HINTS
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -28,6 +28,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__delete_sidebar_shortcut"
+    group = ToolGroup.DASHBOARDS
     title = "Delete a sidebar shortcut"
     description = (
         "Remove one of Spook's sidebar shortcuts, from everybody's sidebar. "

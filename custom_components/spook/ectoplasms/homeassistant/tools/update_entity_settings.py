@@ -15,7 +15,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....base.errors import entity_not_found
 from ....controls.entity_settings import CONF_DEFAULT_CODE
-from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, ToolGroup, error
 from ...alarm_control_panel.services import (
     set_default_code as alarm_control_panel_default_code,
 )
@@ -151,6 +151,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__update_entity_settings"
+    group = ToolGroup.ORGANIZING
     title = "Update entity settings"
     description = (
         "Change settings of the entity settings dialog for many entities at "

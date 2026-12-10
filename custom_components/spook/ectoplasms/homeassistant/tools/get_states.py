@@ -19,6 +19,7 @@ from ....llm_tools.base import (
     MAX_LIMIT,
     READ_ONLY,
     AbstractSpookTool,
+    ToolGroup,
     error,
 )
 from ....llm_tools.listening import compact, is_code
@@ -85,6 +86,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__get_states"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "Get states"
     description = (
         "Read the current state of several entities at once, with their "

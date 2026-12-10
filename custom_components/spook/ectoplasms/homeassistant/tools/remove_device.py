@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....house.things import ThingNotFoundError, async_find_thing
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 from ....usage.registry_removing import (
     CONFIRM_FIELDS,
     after_removal,
@@ -62,6 +62,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__remove_device"
+    group = ToolGroup.REPAIRS_AND_IDEAS
     title = "Remove a device"
     description = (
         "Remove one device that its integration no longer needs, like a "

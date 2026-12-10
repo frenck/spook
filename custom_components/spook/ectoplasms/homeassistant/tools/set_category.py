@@ -14,7 +14,7 @@ from homeassistant.helpers import category_registry as cr, entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....frontend.sidebar_tools import check_icon
-from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, ToolGroup, error
 from ..categories import (
     SCOPES,
     async_on_helpers_page,
@@ -312,6 +312,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__set_category"
+    group = ToolGroup.ORGANIZING
     title = "Set category"
     description = (
         "Put automations, scripts, scenes and helpers in a category, many at "

@@ -21,7 +21,7 @@ from ....assist.tools import (
     pipeline_row,
     preferred_pipeline_id,
 )
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -35,6 +35,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = "assist_pipeline"
     name = "spook__create_pipeline"
+    group = ToolGroup.VOICE_AND_AI
     title = "Create a voice pipeline"
     description = (
         "Create an Assist voice pipeline, like the voice assistants page does. "

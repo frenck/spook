@@ -16,7 +16,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....issues.exclusions import async_get_issue_owners
 from ....issues.tools import IssueStrings, async_ghosts, summary
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool, error
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....runs.history import MAX_RUNS_REMEMBERED, async_get_run_history
 from ....runs.trace_errors import safe_error_message
 from ....writing.config_writing import kind_of, load_error
@@ -231,6 +231,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__diagnose_automation"
+    group = ToolGroup.AUTOMATIONS
     title = "Diagnose an automation"
     description = (
         "A verdict on one automation, from what Home Assistant and Spook "

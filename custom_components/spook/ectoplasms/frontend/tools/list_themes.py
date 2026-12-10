@@ -10,7 +10,7 @@ from homeassistant.components.frontend import DEFAULT_THEME, DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....base.core_compat import async_get_default_themes, async_get_themes
-from ....llm_tools.base import READ_ONLY, AbstractSpookTool
+from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup
 from ....themes import DATA_SPOOK_THEMES
 
 if TYPE_CHECKING:
@@ -42,6 +42,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__list_themes"
+    group = ToolGroup.DASHBOARDS
     title = "List themes"
     description = (
         "List the themes Home Assistant has loaded: the ones in the theme "

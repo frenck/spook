@@ -9,7 +9,13 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    AbstractSpookTool,
+    ToolGroup,
+    error,
+)
 from ....ui_helpers.writing import caller
 from ....usage.entity_renaming import (
     PLACEHOLDERS,
@@ -195,6 +201,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__rename_entities"
+    group = ToolGroup.ORGANIZING
     title = "Rename entities"
     description = (
         "Rename many entities in one go: the names people see, from a list "

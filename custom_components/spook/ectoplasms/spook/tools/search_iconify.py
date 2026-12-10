@@ -11,7 +11,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from ....const import DOMAIN
 from ....icons.iconify import IconifyError, async_get_sets
 from ....icons.iconify_words import async_search_with_words
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__search_iconify"
+    group = ToolGroup.DASHBOARDS
     title = "Search Iconify"
     description = (
         "Search Iconify, some 200 open icon sets online, for an icon to add "

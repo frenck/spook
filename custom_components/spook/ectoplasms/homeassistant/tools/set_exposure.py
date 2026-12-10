@@ -27,7 +27,7 @@ from ....assist.tools import (
     is_exposed,
 )
 from ....dashboards.tools import fingerprint
-from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....llm_tools.base import DEFAULT_LIMIT, AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -152,6 +152,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__set_exposure"
+    group = ToolGroup.VOICE_AND_AI
     title = "Expose or hide entities"
     description = (
         "Expose entities to voice assistants, or hide them, like the "

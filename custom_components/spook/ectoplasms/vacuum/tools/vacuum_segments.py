@@ -18,7 +18,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools.base import AbstractSpookTool, error
+from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -44,6 +44,7 @@ class SpookTool(AbstractSpookTool):
 
     domain = DOMAIN
     name = "spook__vacuum_segments"
+    group = ToolGroup.HOME_AT_A_GLANCE
     title = "List the rooms a vacuum can clean"
     description = (
         "List the segments of robot vacuums that clean by room: the rooms "
