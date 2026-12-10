@@ -438,8 +438,12 @@ class XrayZigbee2MqttRoutes:
     def async_start(self) -> None:
         """Forget the routes of bridges there are no more, and follow them."""
         bridges = self._bridge_keys()
-        for key in [key for key in self._maps if key not in bridges]:
-            del self._maps[key]
+        if gone := [key for key in self._maps if key not in bridges]:
+            # Removed while Spook did not run. Written down too: a bridge
+            # made again later would bring the old routes back.
+            for key in gone:
+                del self._maps[key]
+            self._memory.async_schedule_save()
 
         self._stop_registry = self.hass.bus.async_listen(
             dr.EVENT_DEVICE_REGISTRY_UPDATED,

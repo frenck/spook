@@ -976,3 +976,37 @@ async def test_a_bridge_removed_while_asking_ticks(
     assert ticks == ["tick"]
     assert not _listening(hass)
     stop()
+
+
+async def test_a_bridge_removed_while_spook_was_away(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    mqtt_mock: MqttMockHAClient,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the routes of a bridge removed while Spook did not run stay gone."""
+    freezer.move_to(ASKED)
+    stop = await async_setup_xray_links(hass)
+    routes = async_get_zigbee2mqtt_routes(hass)
+    assert routes is not None
+    home = await Home(hass).async_set_up()
+    await routes.async_ask(home.bridge)
+    (asked,) = _asked(mqtt_mock)
+    await _answer(hass, freezer, _chain().answer(asked["transaction"]))
+    freezer.tick(timedelta(seconds=11))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert COORDINATOR in hass_storage[STORAGE_KEY]["data"]["maps"]
+    stop()
+
+    dr.async_get(hass).async_remove_device(home.bridge)
+    await hass.async_block_till_done()
+    # A restart: nothing held in memory, all read from disk again.
+    del hass.data[DATA_XRAY_ZIGBEE2MQTT_ROUTES_MEMORY]
+    stop = await async_setup_xray_links(hass)
+    freezer.tick(timedelta(seconds=11))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert hass_storage[STORAGE_KEY]["data"]["maps"] == {}
+    stop()
