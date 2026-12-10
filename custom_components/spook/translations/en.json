@@ -10287,10 +10287,9 @@
         },
         "legend": {
           "label": "What the Who uses it lens shows",
-          "lots": "Used by a lot",
-          "lots_text": "{count} or more",
-          "used": "Used by something",
-          "nowhere": "Found nowhere",
+          "lots_rule": "A filled one is used in {count} places or more",
+          "used_count": "Used by something: {count}",
+          "nowhere_count": "Found nowhere: {count}",
           "nowhere_text": "by what I can read"
         },
         "side": {
