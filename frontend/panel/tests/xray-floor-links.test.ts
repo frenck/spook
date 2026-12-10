@@ -142,6 +142,7 @@ const house = () => {
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["bedroom"],
       },
       {
@@ -149,6 +150,7 @@ const house = () => {
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["hallway"],
       },
     ],
@@ -158,6 +160,8 @@ const house = () => {
         name: "Bedroom",
         floor: "up",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["lamp"],
       },
       {
@@ -165,6 +169,8 @@ const house = () => {
         name: "Hallway",
         floor: "down",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["coordinator", "plug"],
       },
     ],

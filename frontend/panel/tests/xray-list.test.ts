@@ -67,6 +67,7 @@ const home = (): XrayOverview =>
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["kids", "office"],
       },
       {
@@ -74,6 +75,7 @@ const home = (): XrayOverview =>
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["living"],
       },
     ],
@@ -83,6 +85,8 @@ const home = (): XrayOverview =>
         name: "Kids' room",
         floor: "up",
         icon: "mdi:teddy-bear",
+        outside: false,
+        outside_from: null,
         devices: ["button", "ceiling", ...QUIET],
       },
       {
@@ -90,6 +94,8 @@ const home = (): XrayOverview =>
         name: "Office",
         floor: "up",
         icon: "mdi:desk",
+        outside: false,
+        outside_from: null,
         devices: ["console"],
       },
       {
@@ -97,6 +103,8 @@ const home = (): XrayOverview =>
         name: "Living room",
         floor: "down",
         icon: "mdi:sofa-outline",
+        outside: false,
+        outside_from: null,
         devices: [
           "climate",
           "hue",
@@ -112,6 +120,8 @@ const home = (): XrayOverview =>
         name: "Garden",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [],
       },
     ],

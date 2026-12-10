@@ -124,6 +124,8 @@ const OVERVIEW = xrayOverview({
       name: "Living room",
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: ["media", "plug", "lamp"],
     },
     {
@@ -131,6 +133,8 @@ const OVERVIEW = xrayOverview({
       name: "Kitchen",
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: ["fridge"],
     },
     {
@@ -138,9 +142,19 @@ const OVERVIEW = xrayOverview({
       name: "Garden",
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: ["pump"],
     },
-    { id: "hall", name: "Hall", floor: null, icon: null, devices: ["bell"] },
+    {
+      id: "hall",
+      name: "Hall",
+      floor: null,
+      icon: null,
+      outside: false,
+      outside_from: null,
+      devices: ["bell"],
+    },
   ],
   devices: ["media", "plug", "lamp", "fridge", "pump", "bell"].map(device),
 });

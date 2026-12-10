@@ -74,6 +74,8 @@ const kitchen = () => {
         name: "Kitchen",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["coordinator", "plug", "sensor"],
       },
     ],
@@ -235,6 +237,8 @@ describe("the Connections lens on the whole home", () => {
       name: "Hallway",
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: [],
     });
     fake.state.xray.counts.areas = 2;
@@ -751,6 +755,8 @@ describe("the access points, switches and routers of the whole home", () => {
           name: "Hallway",
           floor: null,
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: ["ap", "phone"],
         },
       ],
@@ -857,6 +863,8 @@ const house = () => {
     name,
     floor,
     icon: null,
+    outside: false,
+    outside_from: null,
     devices,
   });
   fake.state.xray = xrayOverview({
@@ -866,6 +874,7 @@ const house = () => {
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["bedroom", "office"],
       },
       {
@@ -873,6 +882,7 @@ const house = () => {
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["living", "kitchen"],
       },
     ],
@@ -989,6 +999,7 @@ const busyHouse = () => {
         name: "Attic",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["attic", "loft"],
       },
       {
@@ -996,6 +1007,7 @@ const busyHouse = () => {
         name: "Ground floor, with the stairs, the landing and the hall",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["west", "storage", "east", "porch"],
       },
     ],
@@ -1005,6 +1017,8 @@ const busyHouse = () => {
         name: "Attic",
         floor: "up",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [...attic, ...atticSensors],
       },
       {
@@ -1012,6 +1026,8 @@ const busyHouse = () => {
         name: "Loft",
         floor: "up",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [...loftSensors, "loft_ap", "loft_phone"],
       },
       {
@@ -1019,6 +1035,8 @@ const busyHouse = () => {
         name: "West wing",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [...west, "west_router"],
       },
       {
@@ -1026,6 +1044,8 @@ const busyHouse = () => {
         name: "Storage",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [],
       },
       {
@@ -1033,6 +1053,8 @@ const busyHouse = () => {
         name: "East wing",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [...east, ...eastSensors, "east_ap", "east_phone"],
       },
       {
@@ -1040,6 +1062,8 @@ const busyHouse = () => {
         name: "Porch",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [...porchSensors, "porch_ap"],
       },
     ],
@@ -1174,13 +1198,28 @@ const tallHouse = () => {
   const upstairs = Array.from({ length: 6 }, (_, index) => `room_${index + 1}`);
   fake.state.xray = xrayOverview({
     floors: [
-      { id: "top", name: "Top floor", level: 2, icon: null, areas: upstairs },
-      { id: "middle", name: "Middle floor", level: 1, icon: null, areas: [] },
+      {
+        id: "top",
+        name: "Top floor",
+        level: 2,
+        icon: null,
+        outside: false,
+        areas: upstairs,
+      },
+      {
+        id: "middle",
+        name: "Middle floor",
+        level: 1,
+        icon: null,
+        outside: false,
+        areas: [],
+      },
       {
         id: "ground",
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["hall"],
       },
     ],
@@ -1190,6 +1229,8 @@ const tallHouse = () => {
         name: id,
         floor: "top",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [`${id}_relay`],
       })),
       {
@@ -1197,6 +1238,8 @@ const tallHouse = () => {
         name: "Hall",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [...sensors, "hall_relay"],
       },
     ],

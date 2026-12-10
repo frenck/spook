@@ -63,6 +63,7 @@ const home = (problems: XrayProblems) => {
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ROOMS.map(([id]) => id),
       },
     ],
@@ -71,6 +72,8 @@ const home = (problems: XrayProblems) => {
       name,
       floor: "ground",
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: [...devices],
     })),
     devices: [
@@ -447,6 +450,7 @@ describe("the whole home through Problems, as a list", () => {
           name: "Attic",
           level: 1,
           icon: null,
+          outside: false,
           areas: [],
         },
         ...fake.state.xray.floors,
@@ -1058,7 +1062,14 @@ describe("the repair a page was opened from, among the others", () => {
     fake.state.xray = {
       ...fake.state.xray,
       floors: [
-        { id: "attic", name: "Attic", level: 1, icon: null, areas: [] },
+        {
+          id: "attic",
+          name: "Attic",
+          level: 1,
+          icon: null,
+          outside: false,
+          areas: [],
+        },
         ...fake.state.xray.floors,
       ],
     };

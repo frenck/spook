@@ -358,6 +358,8 @@ describe("where the house puts each room", () => {
     name: id,
     floor,
     icon: null,
+    outside: false,
+    outside_from: null,
     devices: [`${id}-1`, `${id}-2`],
   });
   const floor = (id: string, areas: string[]): XrayFloor => ({
@@ -365,6 +367,7 @@ describe("where the house puts each room", () => {
     name: id,
     level: null,
     icon: null,
+    outside: false,
     areas,
   });
 

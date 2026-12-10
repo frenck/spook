@@ -13,6 +13,7 @@ tools:
   - spook__house_layout
   - spook__order_floors
   - spook__order_areas
+  - spook__set_outside
   - spook__organizing_audit
   - spook__entity_usage_ranking
 see_also:

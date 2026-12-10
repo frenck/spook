@@ -48,6 +48,8 @@ const home = () => {
       name,
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: [...devices],
     })),
     devices: areas.flatMap(([, , devices]) => devices).map(device),

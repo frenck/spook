@@ -89,6 +89,8 @@ const home = (state: XrayDevice["state"] = "ok") => {
         name: "Landing",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["stick", ...LAMPS],
       },
     ],

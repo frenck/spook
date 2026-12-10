@@ -22,6 +22,8 @@ const area = (id: string, icon: string | null) => ({
   name: id,
   floor: "ground",
   icon,
+  outside: false,
+  outside_from: null,
   devices: [`${id}-lamp`],
 });
 
@@ -55,6 +57,7 @@ describe("the icon of an area in X-ray", () => {
           name: "Ground floor",
           level: 0,
           icon: null,
+          outside: false,
           areas: AREAS,
         },
       ],

@@ -47,6 +47,7 @@ import {
   type AgentToolsChanges,
 } from "@spook/shared/websocket/agent-tools-update";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
+import type { SpookPlaces } from "@spook/shared/websocket/places-list";
 import { flushPromises, mount } from "@vue/test-utils";
 import { onTestFinished, vi } from "vitest";
 import { ref, shallowRef } from "vue";
@@ -412,6 +413,16 @@ export const homeAssistant = (
     } as SpookStarAsk,
     /** Set to make `spook/star_ask/answer` fail with this error. */
     refuseStarAnswer: undefined as
+      { code: string; message: string } | undefined,
+    /**
+     * The floors and areas, as `spook/places/list` answers them: none yet.
+     * Marked the way the backend marks them, see `markPlace`.
+     */
+    places: { floors: [], areas: [] } as SpookPlaces,
+    /** Set to make `spook/places/list` fail with this error. */
+    refusePlaces: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/places/update` fail with this error. */
+    refusePlaceUpdate: undefined as
       { code: string; message: string } | undefined,
     /** What `spook/xray/overview` answers: a home without anything yet. */
     xray: xrayOverview(),
@@ -981,6 +992,38 @@ export const homeAssistant = (
         network.asking_since ??= new Date().toISOString();
         return structuredClone(network);
       }
+      case "spook/places/list":
+        if (state.refusePlaces) {
+          throw state.refusePlaces;
+        }
+        return structuredClone(state.places);
+      case "spook/places/update": {
+        if (state.refusePlaceUpdate) {
+          throw state.refusePlaceUpdate;
+        }
+        // Spook ticks `floors` or `areas` then: a test sends that tick itself.
+        const {
+          kind,
+          place_id: placeId,
+          outside,
+        } = message as {
+          kind: "floor" | "area";
+          place_id: string;
+          outside: boolean;
+        };
+        const known =
+          kind === "floor"
+            ? state.places.floors.some((floor) => floor.id === placeId)
+            : state.places.areas.some((area) => area.id === placeId);
+        if (!known) {
+          throw {
+            code: "not_found",
+            message: `There is no ${kind} ${placeId}.`,
+          };
+        }
+        state.places = markPlace(state.places, kind, placeId, outside);
+        return structuredClone(state.places);
+      }
       case "spook/xray/overview":
         if (state.refuseXray) {
           throw state.refuseXray;
@@ -1401,6 +1444,42 @@ export const problemsAnswer = (
   not_in_house: [],
   ...overrides,
 });
+
+/**
+ * The floors and areas with one marked outside, or no longer, by the rule of
+ * the backend (`house/outside.py`): an area marked itself is outside by
+ * `area`, one on a floor marked outside by `floor`.
+ */
+export const markPlace = (
+  places: SpookPlaces,
+  kind: "floor" | "area",
+  placeId: string,
+  outside: boolean,
+): SpookPlaces => {
+  const floors = places.floors.map((floor) =>
+    kind === "floor" && floor.id === placeId ? { ...floor, outside } : floor,
+  );
+  const floorOutside = new Set(
+    floors.filter((floor) => floor.outside).map((floor) => floor.id),
+  );
+  const areas = places.areas.map((area) => {
+    const marked =
+      kind === "area" && area.id === placeId
+        ? outside
+        : area.outside_from === "area";
+    const byFloor = area.floor !== null && floorOutside.has(area.floor);
+    return {
+      ...area,
+      outside: marked || byFloor,
+      outside_from: marked
+        ? ("area" as const)
+        : byFloor
+          ? ("floor" as const)
+          : null,
+    };
+  });
+  return { floors, areas };
+};
 
 export const xrayOverview = (
   overrides: Partial<XrayOverview> = {},
