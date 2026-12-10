@@ -208,6 +208,7 @@ describe("valuePlaceAt", () => {
       "{{ is_state('weather.home', 'clear‸-night') }}",
       "{{ is_state('select.mode', 'Qui‸ mode') }}",
       "{{ is_state('select.mode', 'Qui‸, mode') }}",
+      "{{ is_state('select.mode', 'a:‸ b') }}",
     ]) {
       expect(place(marked), marked).toBeUndefined();
     }
@@ -219,6 +220,8 @@ describe("valuePlaceAt", () => {
       "{{ (states('light.x') == '‸') }}",
       "{% set on = states.light.x.state == '‸' %}",
       "{{ not states('light.x') == '‸' }}",
+      "{{- states('light.x') == '‸' }}",
+      "{%+ if states.light.x.state == '‸' %}",
       "{{ is_state('light.x', '‸') }}",
     ]) {
       expect(place(marked), marked).toMatchObject({ entityId: "light.x" });

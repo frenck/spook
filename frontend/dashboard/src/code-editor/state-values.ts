@@ -383,6 +383,14 @@ function tokenize(characters: Character[]): Token[] {
     const symbol = SYMBOLS.has(pair) ? pair : character;
     tokens.push({ kind: "symbol", value: symbol });
     at += symbol.length;
+
+    // The whitespace control of an opening, like `{{-`, is part of it.
+    if (
+      (symbol === "{{" || symbol === "{%") &&
+      /[-+]/.test(characters[at]?.character ?? "")
+    ) {
+      at++;
+    }
   }
 
   return tokens;
