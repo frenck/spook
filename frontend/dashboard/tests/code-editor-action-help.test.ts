@@ -1,0 +1,359 @@
+import { describe, expect, it, vi } from "vitest";
+import type { HassService } from "@spook/shared/hass";
+import {
+  actionFields,
+  type ActionHelpContext,
+  completionSources,
+  completionsAt,
+  helpCard,
+  hoverAt,
+  inPlainYaml,
+  installActionHelp,
+} from "../src/code-editor/action-help";
+import { placeAt } from "../src/code-editor/yaml-place";
+
+const TURN_ON: HassService = {
+  name: "Turn on",
+  description: "Turns on one or more [lights](https://example.com).",
+  fields: {
+    transition: { name: "Transition", example: 60 },
+    brightness_pct: { name: "Brightness", required: true },
+    advanced_fields: {
+      collapsed: true,
+      fields: {
+        flash: {
+          selector: {
+            select: { options: ["long", "short"], translation_key: "flash" },
+          },
+        },
+        white: { advanced: true, selector: { constant: { value: true } } },
+      },
+    },
+  },
+};
+
+const SERVICES = {
+  light: { turn_on: TURN_ON, toggle: { fields: {} } },
+  notify: {
+    notify: {
+      fields: {
+        message: { required: true },
+        data: { selector: { object: {} } },
+      },
+    },
+  },
+  input_boolean: {
+    turn_on: { fields: {} },
+  },
+};
+
+// Home Assistant's translations: only the name of `light.turn_on`, and the
+// label of one option.
+const TRANSLATED: Record<string, string> = {
+  "component.light.services.turn_on.name": "Switch on",
+  "component.light.selector.flash.options.long": "Long flash",
+  "spook.required": "Required",
+  "spook.example": "Example: {example}",
+};
+
+const context: ActionHelpContext = {
+  hass: {
+    services: SERVICES,
+    localize: (key) => TRANSLATED[key] ?? "",
+  },
+  translate: (key, values) =>
+    (TRANSLATED[key] ?? "").replace("{example}", String(values?.example ?? "")),
+  stringKey: (key) => `spook.${key.replace("action_help.", "")}`,
+  source: "👻 Spook",
+};
+
+// The cursor is where the `‸` is.
+const complete = (text: string) => {
+  const position = text.indexOf("‸");
+  const place = placeAt(
+    text.slice(0, position) + text.slice(position + 1),
+    position,
+  );
+  return place && completionsAt(place, context);
+};
+
+const labels = (text: string) =>
+  complete(text)?.options.map((option) => option.label);
+
+describe("completionsAt", () => {
+  it("offers every action after action:", () => {
+    const result = complete("- action: li‸");
+    expect(result?.from).toBe(10);
+    expect(result?.options.map((option) => option.label)).toEqual([
+      "light.turn_on",
+      "light.toggle",
+      "notify.notify",
+      "input_boolean.turn_on",
+    ]);
+    // Translated, or from `hass.services`, or nothing when it is the key.
+    expect(result?.options[0]).toMatchObject({
+      detail: "Switch on",
+      section: "👻 Spook",
+    });
+    expect(result?.options[1].detail).toBeUndefined();
+  });
+
+  it("offers actions after service: and perform_action:", () => {
+    expect(labels("- service: li‸")).toHaveLength(4);
+    expect(labels("tap_action:\n  perform_action: li‸")).toHaveLength(4);
+  });
+
+  it("leaves the action of a card's tap_action alone", () => {
+    expect(complete("tap_action:\n  action: to‸")).toBeUndefined();
+  });
+
+  it("leaves an action inside data alone", () => {
+    expect(
+      complete(
+        [
+          "- action: notify.notify",
+          "  data:",
+          "    data:",
+          "      actions:",
+          "        - action: OP‸",
+        ].join("\n"),
+      ),
+    ).toBeUndefined();
+  });
+
+  it("offers the fields not written yet, sections too", () => {
+    const result = complete(
+      "- action: light.turn_on\n  data:\n    transition: 2\n    b‸",
+    );
+    expect(result?.options.map((option) => option.label)).toEqual([
+      "brightness_pct",
+      "flash",
+      "white",
+    ]);
+    expect(result?.options[0]).toMatchObject({
+      apply: "brightness_pct: ",
+      detail: "Brightness",
+      boost: 1,
+    });
+  });
+
+  it("offers fields for the action of a card", () => {
+    expect(
+      labels(
+        "tap_action:\n  action: perform-action\n  perform_action: light.turn_on\n  data:\n    t‸",
+      ),
+    ).toContain("transition");
+  });
+
+  it("offers no fields for an unknown action, or outside data", () => {
+    expect(complete("- action: light.nope\n  data:\n    t‸")).toBeUndefined();
+    expect(complete("- action: light.turn_on\n  target:\n    t‸")).toBe(
+      undefined,
+    );
+  });
+
+  it("offers the values of a field with a set of them", () => {
+    const result = complete("- action: light.turn_on\n  data:\n    flash: ‸");
+    expect(result?.options).toEqual([
+      { label: "long", detail: "Long flash", section: "👻 Spook" },
+      { label: "short", detail: undefined, section: "👻 Spook" },
+    ]);
+    expect(labels("- action: light.turn_on\n  data:\n    white: ‸")).toEqual([
+      "true",
+    ]);
+  });
+
+  it("offers no values for a free field", () => {
+    expect(
+      complete("- action: light.turn_on\n  data:\n    transition: ‸"),
+    ).toBeUndefined();
+  });
+});
+
+describe("hoverAt", () => {
+  const text = [
+    "- action: light.turn_on",
+    "  data:",
+    "    transition: 2",
+    "    brightness_pct: 50",
+  ].join("\n");
+
+  it("explains an action", () => {
+    const found = hoverAt(text, text.indexOf("turn_on"), context);
+    expect(found).toMatchObject({
+      from: 10,
+      to: 23,
+      help: {
+        id: "light.turn_on",
+        name: "Switch on",
+        description: "Turns on one or more [lights](https://example.com).",
+      },
+    });
+  });
+
+  it("explains a field, with its example", () => {
+    const found = hoverAt(text, text.indexOf("transition"), context);
+    expect(found?.help).toMatchObject({
+      id: "transition",
+      name: "Transition",
+      required: false,
+      example: "60",
+    });
+  });
+
+  it("says nothing about a value of a field, or an unknown action", () => {
+    expect(hoverAt(text, text.indexOf("50"), context)).toBeUndefined();
+    expect(hoverAt("- action: light.nope", 12, context)).toBeUndefined();
+  });
+});
+
+describe("helpCard", () => {
+  it("shows the help as text, with the ghost", () => {
+    const card = helpCard(context, {
+      id: "brightness_pct",
+      name: "Brightness",
+      description: "How [bright](https://example.com) <b>it</b> gets.",
+      required: true,
+      example: "60",
+    });
+    expect(card.textContent).toBe(
+      "brightness_pct BrightnessHow bright <b>it</b> gets.RequiredExample: 60👻 Spook",
+    );
+  });
+});
+
+describe("actionFields", () => {
+  it("flattens the sections", () => {
+    expect(Object.keys(actionFields(TURN_ON))).toEqual([
+      "transition",
+      "brightness_pct",
+      "flash",
+      "white",
+    ]);
+  });
+});
+
+// A syntax tree of nodes by name, innermost first.
+const treeOf = (...names: string[]) => ({
+  syntaxTree: () => ({
+    resolveInner: () =>
+      names.reduceRight<object | null>(
+        (parent, name) => ({ name, parent }),
+        null,
+      ),
+  }),
+});
+
+describe("inPlainYaml", () => {
+  it("takes plain YAML", () => {
+    expect(inPlainYaml(treeOf("Literal", "Pair", "Template"), {}, 0, -1)).toBe(
+      true,
+    );
+  });
+
+  it("refuses strings, comments and templates", () => {
+    for (const name of ["QuotedLiteral", "Comment", "Interpolation"]) {
+      expect(inPlainYaml(treeOf(name, "Pair", "Template"), {}, 0, -1)).toBe(
+        false,
+      );
+    }
+  });
+
+  it("refuses without a tree", () => {
+    expect(inPlainYaml({}, {}, 0, -1)).toBe(false);
+  });
+});
+
+// The config facet of `autocompletion`, the way CodeMirror provides it.
+const fakeCodeMirror = (override: unknown[]) => {
+  const facet = { name: "completionConfig" };
+  return {
+    facet,
+    codemirror: {
+      autocompletion: () => [[{ facet }], { other: true }],
+      ...treeOf("Literal", "Pair", "Template"),
+    },
+    state: {
+      facet: (asked: unknown) =>
+        asked === facet ? { activateOnTyping: true, override } : undefined,
+    },
+  };
+};
+
+describe("completionSources", () => {
+  it("finds the array Home Assistant handed as override", () => {
+    const override: unknown[] = [];
+    const { codemirror, state } = fakeCodeMirror(override);
+    expect(completionSources(codemirror, state)).toBe(override);
+  });
+
+  it("finds nothing without an override", () => {
+    const { codemirror, state } = fakeCodeMirror(undefined as never);
+    expect(completionSources(codemirror, state)).toBeUndefined();
+  });
+});
+
+describe("installActionHelp", () => {
+  const install = (on: boolean, mode = "yaml") => {
+    const override: ((context: unknown) => Promise<unknown>)[] = [];
+    const { codemirror, state } = fakeCodeMirror(override);
+    const appended: unknown[] = [];
+    class StateEffect {
+      static appendConfig = {
+        of: (extension: unknown) => appended.push(extension),
+      };
+    }
+    const hoverTooltip = vi.fn((source: unknown) => source);
+    const view = Object.assign(
+      new (class {
+        static scrollIntoView = () => new StateEffect();
+      })(),
+      { state, dispatch: vi.fn() },
+    );
+    const editor = Object.assign(document.createElement("div"), { mode });
+    const hass = {
+      ...context.hass,
+      loadBackendTranslation: vi.fn(() =>
+        Promise.resolve(context.hass.localize),
+      ),
+    };
+
+    installActionHelp(
+      editor,
+      view,
+      { ...codemirror, hoverTooltip },
+      {
+        on: () => on,
+        hass: () => hass as never,
+        strings: () => Promise.resolve(context.translate),
+        stringKey: context.stringKey,
+        source: context.source,
+      },
+    );
+
+    const text = "- action: li";
+    const ask = () =>
+      override[0]({
+        state: { doc: { toString: () => text } },
+        pos: text.length,
+        explicit: false,
+      });
+    return { override, appended, hoverTooltip, hass, ask };
+  };
+
+  it("adds a source next to Home Assistant's, and a hover", async () => {
+    const { override, appended, hoverTooltip, hass, ask } = install(true);
+    expect(override).toHaveLength(1);
+    expect(hoverTooltip).toHaveBeenCalledOnce();
+    expect(appended).toHaveLength(1);
+
+    const result = (await ask()) as { options: unknown[] };
+    expect(result.options).toHaveLength(4);
+    expect(hass.loadBackendTranslation).toHaveBeenCalledWith("services");
+  });
+
+  it("offers nothing while switched off, or outside YAML", async () => {
+    expect(await install(false).ask()).toBeNull();
+    expect(await install(true, "jinja2").ask()).toBeNull();
+  });
+});
