@@ -22,12 +22,12 @@ import XrayAlwaysOnRoomTile from "./XrayAlwaysOnRoomTile.vue";
 import XrayEnergyRoomPicture from "./XrayEnergyRoomPicture.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayLenses from "./XrayLenses.vue";
-import XrayRoomWhere from "./XrayRoomWhere.vue";
+import XrayRoomWhere, { type XrayRoomFloor } from "./XrayRoomWhere.vue";
 
 const props = defineProps<{
   view: XrayAreaView & { area: NonNullable<XrayAreaView["area"]> };
   area: { id: string; name: string; icon: string | null };
-  floor: string | undefined;
+  floor: XrayRoomFloor | undefined;
   energy: XrayEnergy;
   alwaysOn: XrayAlwaysOn;
 }>();
@@ -201,7 +201,12 @@ const layout = computed(() =>
     </XrayEnergyRoomPicture>
 
     <div class="flex flex-col items-start gap-3 px-3 pt-4 lg:hidden">
-      <XrayRoomWhere :area="area" :floor="floor" class="xray-float" />
+      <XrayRoomWhere
+        :area="area"
+        :floor="floor"
+        lens="energy"
+        class="xray-float"
+      />
       <XrayLenses lens="energy" room class="xray-float" />
       <XrayEnergyWhen when="always_on" class="xray-float" />
     </div>
@@ -211,7 +216,7 @@ const layout = computed(() =>
       :reading="reading"
       :room="room"
       :area="area"
-      :floor="floor"
+      :floor="floor?.name"
     />
   </div>
 </template>
