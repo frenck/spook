@@ -45,11 +45,14 @@ Every shot lands in
 as lossless WebP.
 
 The X-ray shots come from a home of their own, in `seed-xray/`: three
-floors, ten rooms, a Zigbee mesh, a UniFi network and an energy dashboard.
-X-ray draws a whole house, so it needs a house full of devices, and the
-seed of the other shots is kept small on purpose. Its `zha` and `unifi` are
-stand-ins for screenshots: they put the shape Spook's link readers read in
-memory, so the readers run unchanged. `npm run screenshots -- -g xray` runs
+floors, ten rooms, a Zigbee mesh, a Hue Bridge, a Z-Wave network, a UniFi
+network and an energy dashboard. X-ray draws a whole house, so it needs a
+house full of devices, and the seed of the other shots is kept small on
+purpose. Its `zha`, `hue`, `zwave_js` and `unifi` are stand-ins for
+screenshots: they put the shape Spook's link readers read in memory, so the
+readers run unchanged. Before the shots, the setup checks that Spook tells
+the story the alt texts tell, and after them, that nothing of Spook or a
+stand-in logged an error. `npm run screenshots -- -g xray` runs
 only these shots, in English, on port 18124 in `spook-screenshots-xray`
 (`HA_XRAY_PORT` and `HA_XRAY_CONTAINER` change them). A plain run makes them
 after the English shots of the other home.
@@ -63,6 +66,13 @@ every statistic, and the hours after it count from 0. So a run starts only
 with at least 15 minutes left in the hour, and says so when it waits for
 the next one. For the same reason, a home kept with `KEEP=1` shows wrong
 energy numbers after the next full hour: that is the import, not Spook.
+
+Two X-ray shots stay made by hand. `panel-xray-no-room-hero` shows a home
+with most of its devices in no room, which would be another home.
+`panel-xray-device-unreachable` shows a hub that another network takes on:
+X-ray draws that from Home Assistant's device registry, and the UniFi
+integration gives the devices of its clients nothing to hang on, so no real
+home shows it this way.
 
 ## What you need
 

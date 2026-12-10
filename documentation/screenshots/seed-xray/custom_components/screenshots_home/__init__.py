@@ -1,7 +1,7 @@
 """The X-ray home on spook.boo: every device, in its room, on its network.
 
-Set up from configuration.yaml, before the stand-ins. The `zha` and `unifi`
-stand-ins next to it each hold their network in memory, the way Spook's own
+Set up from configuration.yaml, before the stand-ins. The `zha`, `unifi`,
+`hue` and `zwave_js` stand-ins next to it each hold their network in memory, the way Spook's own
 readers read it, and get their devices from here: through `hass.data`, as
 one custom integration cannot import another. Each device is registered in
 its room, with what it switches and measures as real entities, the way an
@@ -87,7 +87,7 @@ class Device:  # pylint: disable=too-many-instance-attributes
     heard: int | None = None
     #: The port it is plugged in, by cable.
     port: int | None = None
-    #: A Zigbee device that passes others on.
+    #: A Zigbee or Z-Wave device that passes others on.
     router: bool = False
 
 
@@ -333,6 +333,65 @@ ZIGBEE = [
     ),
 ]
 
+HUE_BRIDGE = "Hue Bridge"
+
+# The Hue Bridge and the lamps on its own Zigbee network. The bridge says of
+# each only whether it reaches it: the bedside lamp does not.
+HUE = [
+    Device(name=HUE_BRIDGE, room="living_room"),
+    Device(name="Sofa lamp", room="living_room", main="light", via=HUE_BRIDGE),
+    Device(name="Light strip", room="living_room", main="light", via=HUE_BRIDGE),
+    Device(name="Kitchen pendant", room="kitchen", main="light", via=HUE_BRIDGE),
+    Device(name="Counter light", room="kitchen", main="light", via=HUE_BRIDGE),
+    Device(
+        name="Bedside lamp",
+        room="bedroom",
+        main="light",
+        reachable=False,
+        via=HUE_BRIDGE,
+    ),
+    Device(name="Wardrobe light", room="bedroom", main="light", via=HUE_BRIDGE),
+    Device(name="Office spot", room="office", main="light", via=HUE_BRIDGE),
+    Device(name="Hallway spot", room="hallway", main="light", via=HUE_BRIDGE),
+    # Paired, and never given a room.
+    Device(name="Hue color lamp 1", room=None, main="light", via=HUE_BRIDGE),
+    Device(name="Hue color lamp 2", room=None, main="light", via=HUE_BRIDGE),
+]
+
+ZWAVE_STICK = "Z-Wave stick"
+
+# The Z-Wave network, the stick first, each after the node it routes home
+# through, with how well the stick or that node heard its last answer. The
+# shed door sensor is dead: its last message was tried through both plugs,
+# and broke between them.
+ZWAVE = [
+    Device(name=ZWAVE_STICK, room="meter_cupboard", router=True),
+    Device(
+        name="Basement plug",
+        room="basement",
+        main="switch",
+        via=ZWAVE_STICK,
+        heard=-58,
+        router=True,
+    ),
+    Device(
+        name="Garden plug",
+        room="garden",
+        main="switch",
+        via="Basement plug",
+        heard=-74,
+        router=True,
+    ),
+    Device(
+        name="Shed door sensor",
+        room="garden",
+        main="door",
+        measures={"battery": 35},
+        reachable=False,
+        via="Garden plug",
+    ),
+]
+
 GATEWAY = "Gateway"
 CORE_SWITCH = "Core switch"
 HALLWAY_ACCESS_POINT = "Hallway access point"
@@ -367,6 +426,8 @@ CLIENTS = [
         name="Television", room="living_room", main="switch", via=CORE_SWITCH, port=6
     ),
     Device(name="Laptop dock", room="office", via=CORE_SWITCH, port=7),
+    # The same Hue Bridge the `hue` stand-in holds: one device, by its MAC.
+    Device(name=HUE_BRIDGE, room="living_room", via=CORE_SWITCH, port=4),
     Device(
         name="Robot vacuum",
         room="kitchen",
@@ -423,6 +484,10 @@ class Home:
 
     zigbee = ZIGBEE
     coordinator = COORDINATOR
+    hue = HUE
+    hue_bridge = HUE_BRIDGE
+    zwave = ZWAVE
+    zwave_stick = ZWAVE_STICK
     unifi = UNIFI
     clients = CLIENTS
     phones = PHONES
@@ -433,6 +498,16 @@ class Home:
         """Hold the entities of each stand-in, until its platforms set up."""
         self._hass = hass
         self._entities: dict[str, list[tuple[Platform, Entity]]] = {}
+
+    def mac(self, name: str) -> str:
+        """Return the MAC address UniFi knows a device or client by.
+
+        The Hue Bridge is a client too: the `hue` stand-in gives it the same
+        one, so it is one device, seen by both.
+        """
+        every = [*self.unifi, *self.clients]
+        index = next(index for index, device in enumerate(every) if device.name == name)
+        return f"02:00:00:00:00:{index + 1:02x}"
 
     def add_devices(
         self, entry: ConfigEntry, devices: Iterable[tuple[Device, dict[str, Any]]]
