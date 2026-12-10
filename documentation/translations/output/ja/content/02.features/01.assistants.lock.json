@@ -65,8 +65,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "9fe5257a1dcf3a30",
-      "source": "208d4f7f196c1550",
+      "hash": "ab575af7b18e024e",
+      "source": "b113403c1c63a7b6",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -108,7 +108,7 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-09"
+      "date": "2026-12-10"
     },
     {
       "id": "notes",
@@ -123,8 +123,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "4f381bcb10f220f6",
-      "source": "b81aa986eb28c351",
+      "hash": "ded5a8c6558e4921",
+      "source": "8ea13df3ac6bdfc8",
       "glossary": {
         "area": "エリア",
         "attribute": "属性",
@@ -146,8 +146,8 @@
         "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-10"
     },
     {
       "id": "automations-and-scripts",

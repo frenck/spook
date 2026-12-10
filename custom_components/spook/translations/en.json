@@ -8434,6 +8434,7 @@
         "order_areas": "Put rooms in order",
         "list_categories": "List categories",
         "set_category": "Put things in a category",
+        "set_outside": "Mark places as outside",
         "organizing_audit": "Check how tidy the house is",
         "save_config": "Create or change automations, scripts and scenes",
         "delete_config": "Delete an automation, script or scene",
@@ -8596,6 +8597,10 @@
           "title": "What I skip",
           "intro": "What I leave alone when I look for repairs, for everybody who uses this home."
         },
+        "outside": {
+          "title": "Outside",
+          "intro": "The floors and areas of your home that are outside, like the garden, the porch or the shed. I remember them for everybody who uses this home."
+        },
         "sidebar": {
           "title": "Sidebar"
         },
@@ -8608,6 +8613,20 @@
         }
       },
       "refused": "I could not confirm that switch. The switches show how things are now.",
+      "outside": {
+        "floor": "Outside",
+        "floor_label": "{floor} is outside",
+        "area_label": "{area} is outside",
+        "by_floor": "Outside, by its floor",
+        "no_floor": "On no floor",
+        "no_areas": "No areas on this floor yet.",
+        "empty": "Your home has no floors or areas yet. Make them under Settings, Areas, labels & zones in Home Assistant.",
+        "problems": {
+          "not_set_up": "Home Assistant is still starting. I show your floors and areas once it runs.",
+          "not_loaded": "Spook is not loaded right now. I show your floors and areas again once it is back.",
+          "failed": "I could not ask Home Assistant for your floors and areas. Reload this page to try again."
+        }
+      },
       "batteries": {
         "title": "Batteries",
         "level": {
@@ -9307,6 +9326,12 @@
         },
         "side": {
           "intro": "Select a device, and I tell you what I know about it.",
+          "outside": {
+            "title": "Outside",
+            "name": "This room is outside",
+            "description": "Like a garden, a porch or a shed. I remember it for everybody who uses this home.",
+            "by_floor": "Outside, by its floor"
+          },
           "what_i_know": "What I know",
           "made_by": "Made by {manufacturer}",
           "model": "The model is {model}.",

@@ -117,6 +117,8 @@ const zhaKitchen = () => {
         name: "Kitchen",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["coordinator", "plug", "sensor"],
       },
     ],

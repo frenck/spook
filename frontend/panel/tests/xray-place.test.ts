@@ -59,8 +59,22 @@ const device = (
 
 const overview = (): XrayOverview => ({
   floors: [
-    { id: "up", name: "Upstairs", level: 1, icon: null, areas: ["bedroom"] },
-    { id: "down", name: "Downstairs", level: 0, icon: null, areas: ["hall"] },
+    {
+      id: "up",
+      name: "Upstairs",
+      level: 1,
+      icon: null,
+      outside: false,
+      areas: ["bedroom"],
+    },
+    {
+      id: "down",
+      name: "Downstairs",
+      level: 0,
+      icon: null,
+      outside: false,
+      areas: ["hall"],
+    },
   ],
   areas: [
     {
@@ -68,6 +82,8 @@ const overview = (): XrayOverview => ({
       name: "Bedroom",
       floor: "up",
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: ["remote", "lamp", "blinds", "clock"],
     },
     {
@@ -75,9 +91,19 @@ const overview = (): XrayOverview => ({
       name: "Hall",
       floor: "down",
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: ["door", "lock", "lock_twin", "stick"],
     },
-    { id: "garden", name: "Garden", floor: null, icon: null, devices: [] },
+    {
+      id: "garden",
+      name: "Garden",
+      floor: null,
+      icon: null,
+      outside: false,
+      outside_from: null,
+      devices: [],
+    },
   ],
   devices: [
     device("stick", { name: "Zigbee stick", kind: "hub" }),

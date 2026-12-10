@@ -92,10 +92,13 @@ async def test_it_tells_how_the_home_hangs_together(
             "id": "upstairs",
             "name": "Upstairs",
             "level": 1,
+            "outside": False,
             "areas": [
                 {
                     "id": home["attic"],
                     "name": "Attic",
+                    "outside": False,
+                    "outside_from": None,
                     "devices": 3,
                     "things": 3,
                     "unavailable": ["Gone"],
@@ -105,7 +108,14 @@ async def test_it_tells_how_the_home_hangs_together(
     ]
     assert result.data["areas_without_floor"] == [
         # The plug the router sees too: two devices, one thing.
-        {"id": home["shed"], "name": "Shed", "devices": 2, "things": 1}
+        {
+            "id": home["shed"],
+            "name": "Shed",
+            "outside": False,
+            "outside_from": None,
+            "devices": 2,
+            "things": 1,
+        }
     ]
     assert result.data["hubs"] == {
         "total": 1,

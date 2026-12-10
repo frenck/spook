@@ -39,7 +39,7 @@ from custom_components.spook.energy_dashboard.preferences import (
 from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
 from custom_components.spook.base.settings import (
     async_get_settings,
-    async_setup_forgetting_removed_devices,
+    async_setup_forgetting_what_is_removed,
 )
 from custom_components.spook.xray.model import DATA_XRAY
 from custom_components.spook.xray.always_on import (
@@ -1250,7 +1250,7 @@ async def test_a_removed_device_is_forgotten(hass: HomeAssistant) -> None:
     settings = async_get_settings(hass)
     settings.async_set_always_on_meant(ids["Kitchen group"], meant=True)
     settings.async_set_always_on_meant(ids["Dishwasher"], meant=True)
-    stop = async_setup_forgetting_removed_devices(hass)
+    stop = async_setup_forgetting_what_is_removed(hass)
 
     dr.async_get(hass).async_remove_device(ids["Kitchen group"])
     await hass.async_block_till_done()

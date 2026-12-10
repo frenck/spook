@@ -110,6 +110,7 @@ describe("where a floor's lines leave to", () => {
           name: "First floor",
           level: 1,
           icon: null,
+          outside: false,
           areas: ["bedroom"],
         },
         {
@@ -117,6 +118,7 @@ describe("where a floor's lines leave to", () => {
           name: "Outside",
           level: 0,
           icon: null,
+          outside: false,
           areas: ["patio"],
         },
       ],
@@ -126,6 +128,8 @@ describe("where a floor's lines leave to", () => {
           name: "Bedroom",
           floor: "up",
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: [],
         },
         {
@@ -133,9 +137,19 @@ describe("where a floor's lines leave to", () => {
           name: "Patio",
           floor: "garden",
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: [],
         },
-        { id: "garden", name: "Garden", floor: null, icon: null, devices: [] },
+        {
+          id: "garden",
+          name: "Garden",
+          floor: null,
+          icon: null,
+          outside: false,
+          outside_from: null,
+          devices: [],
+        },
       ],
     });
     const crossing = {
@@ -274,11 +288,11 @@ describe("the lines the picture draws", () => {
 
   it.each([
     // A Zigbee mesh with its end devices: 27 lines of the backbone, of 58.
-    ["2f24d8334020", 27, 58],
+    ["c2ce934a8df3", 27, 58],
     // Thirty Hue bulbs on their bridge: no backbone, thirty lines to a hub.
-    ["33ece300768d", 0, 30],
+    ["42169b8f2ace", 0, 30],
     // A coordinator, its plug, and the Hue bulb on its bridge.
-    ["2b7c38d21b40", 1, 6],
+    ["14ec1098dc04", 1, 6],
   ])("draws only the backbone of the whole home %s", (key, drawn, every) => {
     const { answer, home, overview } = readBack(key);
 
@@ -325,7 +339,7 @@ describe("the lines the picture draws", () => {
   });
 
   it("counts what is on a device by the backbone only", () => {
-    const { answer } = readBack("2f24d8334020");
+    const { answer } = readBack("c2ce934a8df3");
     const leaf = answer.lines.find((line) => !line.backbone)!;
     const id = (leaf.from as { id: string }).id;
 

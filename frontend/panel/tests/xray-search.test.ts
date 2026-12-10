@@ -51,6 +51,7 @@ const plugs = (): XrayOverview =>
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["office"],
       },
       {
@@ -58,6 +59,7 @@ const plugs = (): XrayOverview =>
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["hallway", "kitchen"],
       },
     ],
@@ -67,6 +69,8 @@ const plugs = (): XrayOverview =>
         name: "Office",
         floor: "up",
         icon: "mdi:desk",
+        outside: false,
+        outside_from: null,
         devices: ["desk_plug"],
       },
       {
@@ -74,6 +78,8 @@ const plugs = (): XrayOverview =>
         name: "Hallway",
         floor: "down",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["hallway_plug", "hallway_plug_matter"],
       },
       {
@@ -81,6 +87,8 @@ const plugs = (): XrayOverview =>
         name: "Kitchen",
         floor: "down",
         icon: "mdi:stove",
+        outside: false,
+        outside_from: null,
         devices: ["coffee", "weather"],
       },
       {
@@ -88,6 +96,8 @@ const plugs = (): XrayOverview =>
         name: "Garden",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["pond"],
       },
     ],

@@ -9,7 +9,11 @@ import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    floor_registry as fr,
+)
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -87,6 +91,12 @@ SIGNAL_EXCLUSIONS_CHANGED: SignalType[ExclusionKind] = SignalType(
 #: always on, with its device ID. Not sent for a change that changed nothing.
 SIGNAL_ALWAYS_ON_MEANT_CHANGED: SignalType[str] = SignalType(
     f"{DOMAIN}_always_on_meant_changed"
+)
+
+#: Sent after a floor or an area was marked outside, or no longer, with its
+#: kind and ID. Not sent for a change that changed nothing.
+SIGNAL_OUTSIDE_CHANGED: SignalType[OutsideKind, str] = SignalType(
+    f"{DOMAIN}_outside_changed"
 )
 
 #: Sent after one of Spook's own settings changed, like the level a
@@ -255,6 +265,23 @@ _ICON_UPLOADS = "browser_tab_icon_uploads"
 #: meant to be always on, like the fridge, by device ID. X-ray puts them
 #: after the others in Always on.
 ALWAYS_ON_MEANT: Final = "always_on_meant"
+
+#: Forever once shipped, it is the key on disk: the floors and areas
+#: somebody marked as outside, like the garden, the shed or the balcony,
+#: each by its ID under its kind. An area on a floor marked outside is
+#: outside too, see `house/outside.py`.
+OUTSIDE: Final = "outside"
+
+#: What can be marked outside: a floor, or an area.
+type OutsideKind = Literal["floor", "area"]
+
+OUTSIDE_KINDS: Final[tuple[OutsideKind, ...]] = ("floor", "area")
+
+# Each kind of place under its own key on disk, forever once shipped.
+_OUTSIDE_KEYS: Final[Mapping[OutsideKind, str]] = {
+    "floor": "floors",
+    "area": "areas",
+}
 
 #: Forever once shipped, it is the key on disk: the ideas of Spook's idea
 #: catalogue somebody said they do not want, by the ID of the idea. Spook's
@@ -492,6 +519,43 @@ def _read_always_on_meant(stored: object) -> set[str]:
     return read
 
 
+def _read_outside(stored: object) -> dict[OutsideKind, set[str]]:
+    """Return the floors and areas marked outside, read back from disk.
+
+    An ID that is not text is no floor or area, and is dropped. One Home
+    Assistant does not know, removed while Spook was off, is forgotten once
+    Spook starts: see `async_setup_forgetting_what_is_removed`.
+    """
+    read: dict[OutsideKind, set[str]] = {kind: set() for kind in OUTSIDE_KINDS}
+    outside = stored.get(OUTSIDE) if isinstance(stored, Mapping) else None
+    if outside is None:
+        return read
+
+    if not isinstance(outside, Mapping):
+        LOGGER.debug("Spook could not read what is outside, forgetting it")
+        return read
+
+    dropped = 0
+    for kind, key in _OUTSIDE_KEYS.items():
+        if (place_ids := outside.get(key)) is None:
+            continue
+
+        if not isinstance(place_ids, list):
+            LOGGER.debug("Spook could not read the %s that are outside", key)
+            continue
+
+        for place_id in place_ids:
+            if isinstance(place_id, str) and place_id:
+                read[kind].add(place_id)
+            else:
+                dropped += 1
+
+    if dropped:
+        LOGGER.debug("Spook dropped %s places outside it could not read", dropped)
+
+    return read
+
+
 def _read_ideas_not_wanted(stored: object) -> set[str]:
     """Return the ideas somebody does not want, read back from disk.
 
@@ -574,6 +638,16 @@ def _read_instructions(stored: object) -> str:
 
     LOGGER.debug("Spook could not read the instructions for agents, leaving them out")
     return ""
+
+
+def _outside_to_save(outside: Mapping[OutsideKind, set[str]]) -> dict[str, Any]:
+    """Return what goes on disk of what is outside: nothing while nothing is."""
+    if not any(outside.values()):
+        return {}
+
+    return {
+        OUTSIDE: {key: sorted(outside[kind]) for kind, key in _OUTSIDE_KEYS.items()}
+    }
 
 
 def _agent_tools_to_save(agent_tools: AgentTools) -> dict[str, Any]:
@@ -755,6 +829,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._texts = _read_texts(stored)
         self._icon_uploads = _read_icon_uploads(stored)
         self._always_on_meant = _read_always_on_meant(stored)
+        self._outside = _read_outside(stored)
         self._ideas_not_wanted = _read_ideas_not_wanted(stored)
         self._agent_tools = _read_agent_tools(stored)
 
@@ -999,6 +1074,41 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         async_dispatcher_send(self._hass, SIGNAL_ALWAYS_ON_MEANT_CHANGED, device_id)
 
     @property
+    def outside_floors(self) -> frozenset[str]:
+        """Return the floors somebody marked as outside, by ID."""
+        return frozenset(self._outside["floor"])
+
+    @property
+    def outside_areas(self) -> frozenset[str]:
+        """Return the areas somebody marked as outside themselves, by ID.
+
+        Not the areas on a floor marked outside: see `house/outside.py`
+        for what is outside in the end.
+        """
+        return frozenset(self._outside["area"])
+
+    @callback
+    def async_set_outside(
+        self, kind: OutsideKind, place_id: str, *, outside: bool
+    ) -> None:
+        """Mark a floor or an area as outside, or not, and tell who follows it.
+
+        A place that already is what it is asked to be is no change, and
+        nobody is told.
+        """
+        marked = self._outside[kind]
+        if (place_id in marked) == outside:
+            return
+
+        if outside:
+            marked.add(place_id)
+        else:
+            marked.discard(place_id)
+
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_OUTSIDE_CHANGED, kind, place_id)
+
+    @property
     def ideas_not_wanted(self) -> frozenset[str]:
         """Return the ideas somebody said they do not want, by ID."""
         return frozenset(self._ideas_not_wanted)
@@ -1172,6 +1282,8 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         if self._always_on_meant:
             data[ALWAYS_ON_MEANT] = sorted(self._always_on_meant)
 
+        data.update(_outside_to_save(self._outside))
+
         if self._ideas_not_wanted:
             data[IDEAS_NOT_WANTED] = sorted(self._ideas_not_wanted)
 
@@ -1213,26 +1325,85 @@ async def async_setup_settings(hass: HomeAssistant) -> None:
 
 
 @callback
-def async_setup_forgetting_removed_devices(hass: HomeAssistant) -> CALLBACK_TYPE:
-    """Forget a device that is meant to be always on, once it is removed.
+def _async_forget_what_went_while_off(hass: HomeAssistant) -> None:
+    """Forget a floor or area marked outside that Home Assistant no longer has.
 
-    From the start, not from the first look at X-ray: a device removed while
-    nobody looks is gone all the same.
+    Removed while Spook was off, so no removal was heard for it. The
+    registries are loaded before any integration is set up.
     """
+    settings = async_get_settings(hass)
+    floors = fr.async_get(hass)
+    for floor_id in settings.outside_floors:
+        if floors.async_get_floor(floor_id) is None:
+            settings.async_set_outside("floor", floor_id, outside=False)
+
+    areas = ar.async_get(hass)
+    for area_id in settings.outside_areas:
+        if areas.async_get_area(area_id) is None:
+            settings.async_set_outside("area", area_id, outside=False)
+
+
+@callback
+def async_setup_forgetting_what_is_removed(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Forget a device, floor or area Spook remembers something of, once removed.
+
+    A device meant to be always on, and a floor or area marked outside.
+    From the start, not from the first look at X-ray: a place removed while
+    nobody looks is gone all the same.
+
+    Forgotten, not only passed by as unknown: an area's ID is a slug of its
+    name, and a floor's too. A "Garden" removed, and a new "Garden" made
+    later, gets the same ID, and would quietly come back outside if Spook
+    only ignored IDs it does not know. For the same reason, a floor or area
+    removed while Spook was off is forgotten right away, at the start: no
+    removal was heard for it.
+    """
+    _async_forget_what_went_while_off(hass)
 
     @callback
-    def _removed(data: dr.EventDeviceRegistryUpdatedData) -> bool:
+    def _removed(
+        data: dr.EventDeviceRegistryUpdatedData
+        | ar.EventAreaRegistryUpdatedData
+        | fr.EventFloorRegistryUpdatedData,
+    ) -> bool:
         return data["action"] == "remove"
 
     @callback
-    def _async_forget(event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
+    def _async_forget_device(event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
         async_get_settings(hass).async_set_always_on_meant(
             event.data["device_id"], meant=False
         )
 
-    return hass.bus.async_listen(
-        dr.EVENT_DEVICE_REGISTRY_UPDATED, _async_forget, event_filter=_removed
-    )
+    @callback
+    def _async_forget_area(event: Event[ar.EventAreaRegistryUpdatedData]) -> None:
+        if (area_id := event.data["area_id"]) is not None:
+            async_get_settings(hass).async_set_outside("area", area_id, outside=False)
+
+    @callback
+    def _async_forget_floor(event: Event[fr.EventFloorRegistryUpdatedData]) -> None:
+        if (floor_id := event.data.get("floor_id")) is not None:
+            async_get_settings(hass).async_set_outside("floor", floor_id, outside=False)
+
+    stops = [
+        hass.bus.async_listen(
+            dr.EVENT_DEVICE_REGISTRY_UPDATED,
+            _async_forget_device,
+            event_filter=_removed,
+        ),
+        hass.bus.async_listen(
+            ar.EVENT_AREA_REGISTRY_UPDATED, _async_forget_area, event_filter=_removed
+        ),
+        hass.bus.async_listen(
+            fr.EVENT_FLOOR_REGISTRY_UPDATED, _async_forget_floor, event_filter=_removed
+        ),
+    ]
+
+    @callback
+    def _async_stop() -> None:
+        for stop in stops:
+            stop()
+
+    return _async_stop
 
 
 async def async_read_settings(hass: HomeAssistant) -> Settings:

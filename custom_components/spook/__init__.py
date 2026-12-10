@@ -22,7 +22,7 @@ from .base.integration_linking import link_sub_integrations, unlink_sub_integrat
 from .base.listeners import async_listen_once_tracked
 from .base.settings import (
     async_remove_settings,
-    async_setup_forgetting_removed_devices,
+    async_setup_forgetting_what_is_removed,
     async_setup_settings,
 )
 from .base.setup_helpers import async_forward_setup_entry
@@ -296,9 +296,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # X-ray reads its model only once somebody looks.
     entry.async_on_unload(await async_setup_xray_unreachable(hass))
 
-    # A device meant to be always on leaves that list once it is removed.
-    # From the start: X-ray asks only once somebody looks.
-    entry.async_on_unload(async_setup_forgetting_removed_devices(hass))
+    # A device meant to be always on leaves that list once it is removed,
+    # and a floor or area marked outside is forgotten the same way. From
+    # the start: X-ray asks only once somebody looks.
+    entry.async_on_unload(async_setup_forgetting_what_is_removed(hass))
 
     # The links of every network X-ray reads, for X-ray. From the start as
     # well: a network scans by itself, and when it did is its age.

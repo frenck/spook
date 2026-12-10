@@ -22,6 +22,7 @@ const overview = () =>
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["landing"],
       },
       {
@@ -29,6 +30,7 @@ const overview = () =>
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["living", "utility"],
       },
     ],
@@ -38,6 +40,8 @@ const overview = () =>
         name: "Landing",
         floor: "first",
         icon: "mdi:stairs",
+        outside: false,
+        outside_from: null,
         devices: [],
       },
       {
@@ -45,6 +49,8 @@ const overview = () =>
         name: "Living room",
         floor: "ground",
         icon: "mdi:sofa",
+        outside: false,
+        outside_from: null,
         devices: [],
       },
       {
@@ -52,6 +58,8 @@ const overview = () =>
         name: "Utility room",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [],
       },
     ],

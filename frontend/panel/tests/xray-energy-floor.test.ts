@@ -174,6 +174,7 @@ const overview = (): XrayOverview =>
       { id: "attic", name: "Attic", level: 2, icon: null, areas: [] },
     ].map((floor) => ({
       ...floor,
+      outside: false,
       areas: AREAS.filter(([, , on]) => on === floor.id).map(([id]) => id),
     })),
     areas: AREAS.map(([id, name, floor, devices]) => ({
@@ -181,6 +182,8 @@ const overview = (): XrayOverview =>
       name,
       floor,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: [...devices],
     })),
     devices: AREAS.flatMap(([, , , devices]) => devices).map(device),

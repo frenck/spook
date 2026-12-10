@@ -114,13 +114,24 @@ async def test_manifest_maps_floors_areas_and_integrations(
             "floor_id": ground.floor_id,
             "name": "Ground floor",
             "level": 0,
-            "areas": [{"area_id": kitchen.id, "name": "Kitchen", "devices": 1}],
+            "outside": False,
+            "areas": [
+                {
+                    "area_id": kitchen.id,
+                    "name": "Kitchen",
+                    "devices": 1,
+                    "outside": False,
+                }
+            ],
         },
         {
             "floor_id": None,
             "name": None,
             "level": None,
-            "areas": [{"area_id": "garage", "name": "Garage", "devices": 0}],
+            "outside": False,
+            "areas": [
+                {"area_id": "garage", "name": "Garage", "devices": 0, "outside": False}
+            ],
         },
     ]
     assert result.data["integrations"] == [

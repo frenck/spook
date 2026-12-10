@@ -33,8 +33,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         """Answer with the floors, the areas, a row per device, and counts.
 
         Each area lists its devices by ID. Devices without an area are in
-        `no_room`, services without one in `services`. Ask again on a tick
-        of `spook/xray/subscribe`.
+        `no_room`, services without one in `services`. A floor says whether
+        it is `outside`. An area says so too, with `outside_from`: `area`
+        when it was marked itself, `floor` when its floor was, null when it
+        is not outside. Ask again on a tick of `spook/xray/subscribe`.
         """
         model = await async_get_xray(hass).async_index()
         connection.send_result(msg["id"], async_overview(hass, model))

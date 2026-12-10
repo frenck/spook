@@ -34,7 +34,7 @@ afterEach(() => {
 enableAutoUnmount(afterEach);
 
 describe("the Settings page", () => {
-  it("has my settings, what I skip, the sidebar, the code editor and this browser, in that order", async () => {
+  it("has my settings, what I skip, what is outside, the sidebar, the code editor and this browser, in that order", async () => {
     const { hass } = homeAssistant();
 
     const { wrapper } = await mountPanel(hass, "/settings");
@@ -43,12 +43,26 @@ describe("the Settings page", () => {
       wrapper
         .findAll("[data-section]")
         .map((s) => s.attributes("data-section")),
-    ).toEqual(["spook", "skipped", "sidebar", "code_editor", "browser"]);
+    ).toEqual([
+      "spook",
+      "skipped",
+      "outside",
+      "sidebar",
+      "code_editor",
+      "browser",
+    ]);
     expect(
       wrapper
         .findAll("[data-jump-to]")
         .map((j) => j.attributes("data-jump-to")),
-    ).toEqual(["spook", "skipped", "sidebar", "code_editor", "browser"]);
+    ).toEqual([
+      "spook",
+      "skipped",
+      "outside",
+      "sidebar",
+      "code_editor",
+      "browser",
+    ]);
   });
 
   it.each([

@@ -40,6 +40,7 @@ declare module 'vue' {
     KeepOutDialog: typeof import('./src/components/KeepOutDialog.vue')['default']
     LocalIconEditor: typeof import('./src/components/LocalIconEditor.vue')['default']
     OnlyRuleBar: typeof import('./src/components/OnlyRuleBar.vue')['default']
+    OutsideSettings: typeof import('./src/components/OutsideSettings.vue')['default']
     OwnSettings: typeof import('./src/components/OwnSettings.vue')['default']
     PanelCard: typeof import('./src/components/PanelCard.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']

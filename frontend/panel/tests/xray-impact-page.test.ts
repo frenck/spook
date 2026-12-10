@@ -90,6 +90,8 @@ const home = () => {
         name: "Landing",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["motion", "lamp", "switch"],
       },
     ],

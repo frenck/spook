@@ -101,6 +101,11 @@ const DEVICES_PATH = "/config/devices/dashboard";
 
 const area = computed(() => view.value?.area?.area ?? undefined);
 
+// Whether the room is outside, from the overview the page has already.
+const place = computed(() =>
+  view.value?.overview.areas.find((each) => each.id === props.areaId),
+);
+
 const room = computed(() =>
   view.value?.area ? readRoom(view.value.area, view.value.overview) : undefined,
 );
@@ -359,6 +364,7 @@ const openDevices = (event: MouseEvent) => {
         :door-words="words"
         :door-icons="icons"
         :low-at="settings?.low_battery_level"
+        :place="place"
         @close="close"
       />
     </div>

@@ -113,6 +113,8 @@ const overview = () =>
         name: "Kitchen",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [],
       },
       {
@@ -120,6 +122,8 @@ const overview = () =>
         name: "Living room",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [],
       },
       {
@@ -127,6 +131,8 @@ const overview = () =>
         name: "Utility room",
         floor: "ground",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [],
       },
     ],

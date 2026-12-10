@@ -31,6 +31,7 @@ from ..happiness.lasts import DATA_HAPPINESS_LASTS
 from ..happiness.sources.batteries import async_battery_devices
 from ..happiness.sources.config_entries import ENTRY_CHECKS
 from ..ui_helpers.tools import async_list_helpers
+from .outside import Outside, async_outside
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
@@ -51,12 +52,15 @@ FAILED_STATES: Final = frozenset(_CHECK_OF_STATE)
 
 
 @callback
-def _area_row(area: ar.AreaEntry, devices_per_area: Counter[str]) -> JsonObjectType:
-    """Return an area, with how many devices are in it."""
+def _area_row(
+    area: ar.AreaEntry, devices_per_area: Counter[str], outside: Outside
+) -> JsonObjectType:
+    """Return an area, with how many devices are in it, and if it is outside."""
     return {
         "area_id": area.id,
         "name": area.name,
         "devices": devices_per_area[area.id],
+        "outside": outside.area_outside_from(area.id, area.floor_id) is not None,
     }
 
 
@@ -68,6 +72,29 @@ class FloorsAndAreas:
     floor_count: int = 0
     area_count: int = 0
     areas_left_out: int = 0
+
+
+@callback
+def _floor_row(
+    floor: fr.FloorEntry | None,
+    areas: list[ar.AreaEntry],
+    left_out: int,
+    devices_per_area: Counter[str],
+    outside: Outside,
+) -> JsonObjectType:
+    """Return a floor with the areas shown on it; None for no floor."""
+    row: JsonObjectType = {
+        "floor_id": None if floor is None else floor.floor_id,
+        "name": None if floor is None else floor.name,
+        "level": None if floor is None else floor.level,
+        "outside": floor is not None and outside.floor_is_outside(floor.floor_id),
+        "areas": [_area_row(area, devices_per_area, outside) for area in areas],
+    }
+    # Only on a floor that was cut: without it, an empty list on a floor
+    # cut away entirely reads as a floor with no areas.
+    if left_out:
+        row["areas_left_out"] = left_out
+    return row
 
 
 @callback
@@ -106,24 +133,18 @@ def async_floors_and_areas(hass: HomeAssistant, limit: int) -> FloorsAndAreas:
     if on_no_floor := [area for area in areas if area.floor_id not in known_floors]:
         grouped.append((None, on_no_floor))
 
+    outside = async_outside(hass)
     found = FloorsAndAreas(floor_count=len(floors), area_count=len(areas))
     room_left = limit
     for floor, floor_areas in grouped:
         shown = floor_areas[:room_left]
-        found.areas_left_out += len(floor_areas) - len(shown)
+        left_out = len(floor_areas) - len(shown)
+        found.areas_left_out += left_out
         room_left -= len(shown)
 
-        row: JsonObjectType = {
-            "floor_id": None if floor is None else floor.floor_id,
-            "name": None if floor is None else floor.name,
-            "level": None if floor is None else floor.level,
-            "areas": [_area_row(area, devices_per_area) for area in shown],
-        }
-        # Only on a floor that was cut: without it, an empty list on a floor
-        # cut away entirely reads as a floor with no areas.
-        if left_out := len(floor_areas) - len(shown):
-            row["areas_left_out"] = left_out
-        found.floors.append(row)
+        found.floors.append(
+            _floor_row(floor, shown, left_out, devices_per_area, outside)
+        )
 
     return found
 

@@ -837,6 +837,8 @@ const homeOf = (
         name: "Kitchen",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: inKitchen.map((each) => each.id),
       },
     ],

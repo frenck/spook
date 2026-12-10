@@ -1,0 +1,354 @@
+/**
+ * Outside: the part of the Settings page that marks floors and areas, and
+ * the switch beside a room in X-ray.
+ */
+import type { SpookPlaces } from "@spook/shared/websocket/places-list";
+import type { XrayArea } from "@spook/shared/websocket/xray-overview";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { groupPlaces } from "../src/places";
+import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import { areaAnswer, areaDevice } from "./xray-area-fixtures";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+enableAutoUnmount(afterEach);
+
+const ADMIN = { id: "frenck", name: "Frenck", is_admin: true };
+
+const floor = (id: string, outside = false) => ({
+  id,
+  name: `${id} floor`,
+  level: null,
+  icon: null,
+  outside,
+});
+
+const area = (
+  id: string,
+  on: string | null,
+  outsideFrom: "area" | "floor" | null = null,
+) => ({
+  id,
+  name: id,
+  floor: on,
+  icon: null,
+  outside: outsideFrom !== null,
+  outside_from: outsideFrom,
+});
+
+/**
+ * A home in Home Assistant's order, not by name: the garden floor first,
+ * then the ground floor. The carport on no floor, made before the others.
+ */
+const places = (): SpookPlaces => ({
+  floors: [floor("garden", true), floor("ground"), floor("attic")],
+  areas: [
+    area("carport", null),
+    area("porch", "ground", "area"),
+    area("lawn", "garden", "floor"),
+    area("kitchen", "ground"),
+    // On a floor that is gone: no floor to group under.
+    area("shed", "gone"),
+  ],
+});
+
+/** The cards of the Outside part, by floor, with their areas. */
+const cards = (wrapper: Awaited<ReturnType<typeof mountPanel>>["wrapper"]) =>
+  wrapper.findAll("[data-outside-group]").map((card) => ({
+    floor: card.attributes("data-outside-group"),
+    areas: card
+      .findAll("[data-outside-area]")
+      .map((row) => row.attributes("data-outside-area")),
+  }));
+
+describe("grouping the floors and areas", () => {
+  it("puts areas under their floor in Home Assistant's order, those on no floor last", () => {
+    const groups = groupPlaces(places());
+
+    expect(
+      groups.map((group) => [
+        group.floor?.id,
+        group.areas.map((each) => each.id),
+      ]),
+    ).toEqual([
+      ["garden", ["lawn"]],
+      ["ground", ["porch", "kitchen"]],
+      ["attic", []],
+      [undefined, ["carport", "shed"]],
+    ]);
+  });
+
+  it("has no group for no floor when every area is on one", () => {
+    const groups = groupPlaces({
+      floors: [floor("ground")],
+      areas: [area("kitchen", "ground")],
+    });
+
+    expect(groups.map((group) => group.floor?.id)).toEqual(["ground"]);
+  });
+});
+
+describe("the Outside part of the Settings page", () => {
+  it("shows a card per floor with its switch, and the areas on no floor last", async () => {
+    const fake = homeAssistant();
+    fake.state.places = places();
+
+    const { wrapper } = await mountPanel(fake.hass, "/settings");
+
+    expect(cards(wrapper)).toEqual([
+      { floor: "garden", areas: ["lawn"] },
+      { floor: "ground", areas: ["porch", "kitchen"] },
+      { floor: "attic", areas: [] },
+      { floor: "", areas: ["carport", "shed"] },
+    ]);
+    const garden = wrapper.find("[data-outside-floor=garden]");
+    expect(garden.attributes("aria-checked")).toBe("true");
+    expect(
+      wrapper.find("[data-outside-floor=ground]").attributes("aria-checked"),
+    ).toBe("false");
+    // The areas on no floor have no floor to switch.
+    expect(
+      wrapper
+        .find('[data-outside-group=""]')
+        .find("[data-outside-floor]")
+        .exists(),
+    ).toBe(false);
+    expect(wrapper.find("[data-outside-no-areas]").exists()).toBe(true);
+  });
+
+  it("holds an area on a floor that is outside on, by its floor", async () => {
+    const fake = homeAssistant();
+    fake.state.places = places();
+
+    const { wrapper } = await mountPanel(fake.hass, "/settings");
+
+    const lawn = wrapper.find("[data-outside-area=lawn]");
+    const lawnSwitch = lawn.find("[role=switch]");
+    expect(lawnSwitch.attributes("aria-checked")).toBe("true");
+    expect(lawnSwitch.attributes("disabled")).toBeDefined();
+    expect(lawn.find("[data-outside-by-floor]").text()).toBe(
+      "<component.spook.config_panel.settings_page.outside.by_floor>",
+    );
+    // A screen reader hears what the switch is for, and why it is held on.
+    expect(lawnSwitch.attributes("aria-label")).toBe(
+      '<component.spook.config_panel.settings_page.outside.area_label {"area":"lawn"}>',
+    );
+    expect(lawnSwitch.attributes("aria-describedby")).toBe(
+      lawn.find("[data-outside-by-floor]").attributes("id"),
+    );
+    expect(
+      wrapper.find("[data-outside-floor=garden]").attributes("aria-label"),
+    ).toBe(
+      '<component.spook.config_panel.settings_page.outside.floor_label {"floor":"garden floor"}>',
+    );
+
+    // Marked itself: on, and free to switch off.
+    const porch = wrapper.find("[data-outside-area=porch]");
+    expect(porch.find("[role=switch]").attributes("aria-checked")).toBe("true");
+    expect(porch.find("[role=switch]").attributes("disabled")).toBeUndefined();
+    expect(porch.find("[data-outside-by-floor]").exists()).toBe(false);
+    expect(porch.find("[role=switch]").attributes("aria-label")).toBe(
+      '<component.spook.config_panel.settings_page.outside.area_label {"area":"porch"}>',
+    );
+    expect(
+      porch.find("[role=switch]").attributes("aria-describedby"),
+    ).toBeUndefined();
+  });
+
+  it("marks an area, and a floor holds its areas once marked", async () => {
+    const fake = homeAssistant();
+    fake.state.places = places();
+    const { wrapper } = await mountPanel(fake.hass, "/settings");
+
+    await wrapper
+      .find("[data-outside-area=kitchen]")
+      .find("[role=switch]")
+      .trigger("click");
+    await flushPromises();
+
+    expect(fake.callWS).toHaveBeenCalledWith({
+      type: "spook/places/update",
+      kind: "area",
+      place_id: "kitchen",
+      outside: true,
+    });
+    expect(
+      wrapper
+        .find("[data-outside-area=kitchen]")
+        .find("[role=switch]")
+        .attributes("aria-checked"),
+    ).toBe("true");
+
+    await wrapper.find("[data-outside-floor=attic]").trigger("click");
+    await wrapper.find("[data-outside-floor=garden]").trigger("click");
+    await flushPromises();
+
+    expect(fake.callWS).toHaveBeenCalledWith({
+      type: "spook/places/update",
+      kind: "floor",
+      place_id: "garden",
+      outside: false,
+    });
+    const lawnSwitch = wrapper
+      .find("[data-outside-area=lawn]")
+      .find("[role=switch]");
+    expect(lawnSwitch.attributes("aria-checked")).toBe("false");
+    expect(lawnSwitch.attributes("disabled")).toBeUndefined();
+    expect(fake.state.places.floors.map((each) => each.outside)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("leaves the switch as it was when the change is refused", async () => {
+    const fake = homeAssistant();
+    fake.state.places = places();
+    fake.state.refusePlaceUpdate = { code: "not_found", message: "Gone." };
+    const { wrapper } = await mountPanel(fake.hass, "/settings");
+
+    await wrapper
+      .find("[data-outside-area=kitchen]")
+      .find("[role=switch]")
+      .trigger("click");
+    await flushPromises();
+
+    expect(
+      wrapper
+        .find("[data-outside-area=kitchen]")
+        .find("[role=switch]")
+        .attributes("aria-checked"),
+    ).toBe("false");
+  });
+
+  it("says so when the home has no floors or areas", async () => {
+    const { wrapper } = await mountPanel(homeAssistant().hass, "/settings");
+
+    expect(wrapper.find("[data-outside-empty]").exists()).toBe(true);
+  });
+});
+
+describe("the Outside switch beside a room in X-ray", () => {
+  const room = (outsideFrom: "area" | "floor" | null): XrayArea => ({
+    id: "living",
+    name: "Living room",
+    floor: "ground",
+    icon: null,
+    outside: outsideFrom !== null,
+    outside_from: outsideFrom,
+    devices: [],
+  });
+
+  /** A home of one room, opened in X-ray, as an administrator or not. */
+  const openRoom = async (
+    outsideFrom: "area" | "floor" | null,
+    admin = true,
+  ) => {
+    const fake = homeAssistant();
+    fake.hass.user = admin ? ADMIN : { ...ADMIN, is_admin: false };
+    fake.state.xray = xrayOverview({
+      floors: [
+        {
+          id: "ground",
+          name: "Ground floor",
+          level: 0,
+          icon: null,
+          outside: outsideFrom === "floor",
+          areas: ["living"],
+        },
+      ],
+      areas: [room(outsideFrom)],
+    });
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
+      message.type === "spook/xray/area"
+        ? // A room with nothing in it shows no side at all.
+          structuredClone(areaAnswer({ devices: [areaDevice("lamp")] }))
+        : faked(message)) as typeof faked);
+    const { wrapper } = await mountPanel(fake.hass, "/xray/area/living");
+    return { fake, wrapper };
+  };
+
+  it("marks the room outside, and takes it back", async () => {
+    const { fake, wrapper } = await openRoom(null);
+
+    const outside = wrapper.find("[data-xray-outside]");
+    expect(outside.find("[role=switch]").attributes("aria-checked")).toBe(
+      "false",
+    );
+    await outside.find("[role=switch]").trigger("click");
+    await flushPromises();
+
+    expect(fake.callWS).toHaveBeenCalledWith({
+      type: "spook/places/update",
+      kind: "area",
+      place_id: "living",
+      outside: true,
+    });
+    // Until Spook's tick brings the overview again, it shows what was saved.
+    expect(
+      wrapper
+        .find("[data-xray-outside]")
+        .find("[role=switch]")
+        .attributes("aria-checked"),
+    ).toBe("true");
+
+    // The tick: the overview says so now.
+    fake.state.xray = xrayOverview({
+      ...fake.state.xray,
+      areas: [room("area")],
+    });
+    fake.tickXray({ changed: ["areas"], areas: ["living"] });
+    await flushPromises();
+    await wrapper
+      .find("[data-xray-outside]")
+      .find("[role=switch]")
+      .trigger("click");
+    await flushPromises();
+
+    expect(fake.callWS).toHaveBeenCalledWith({
+      type: "spook/places/update",
+      kind: "area",
+      place_id: "living",
+      outside: false,
+    });
+  });
+
+  it("holds the switch on when the room is outside by its floor", async () => {
+    const { fake, wrapper } = await openRoom("floor");
+
+    const outside = wrapper.find("[data-xray-outside]");
+    const toggle = outside.find("[role=switch]");
+    expect(toggle.attributes("aria-checked")).toBe("true");
+    expect(toggle.attributes("disabled")).toBeDefined();
+    expect(outside.find("[data-xray-outside-why]").text()).toBe(
+      "<component.spook.config_panel.xray.room.side.outside.by_floor>",
+    );
+    // Named by its label, and the reason it is held on is read with it.
+    expect(outside.find("label").attributes("for")).toBe(
+      toggle.attributes("id"),
+    );
+    expect(outside.find("label").text()).toBe(
+      "<component.spook.config_panel.xray.room.side.outside.name>",
+    );
+    expect(toggle.attributes("aria-describedby")).toBe(
+      outside.find("[data-xray-outside-why]").attributes("id"),
+    );
+
+    await toggle.trigger("click");
+    await flushPromises();
+    expect(fake.callWS).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "spook/places/update" }),
+    );
+  });
+
+  it("is not there for somebody who is not an administrator", async () => {
+    const { wrapper } = await openRoom(null, false);
+
+    expect(wrapper.find("[data-xray-room-side]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-outside]").exists()).toBe(false);
+  });
+});

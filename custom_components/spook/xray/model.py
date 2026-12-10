@@ -48,13 +48,19 @@ from homeassistant.loader import Integration, async_get_integrations
 from homeassistant.util.hass_dict import HassKey
 
 from ..base.core_compat import async_get_child_devices, async_get_device_entries
-from ..base.settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
+from ..base.settings import (
+    SIGNAL_OUTSIDE_CHANGED,
+    SIGNAL_SETTINGS_CHANGED,
+    OutsideKind,
+    async_get_settings,
+)
 from ..const import LOGGER
 from ..energy_dashboard.home_batteries import (
     SIGNAL_HOME_BATTERIES_CHANGED,
     async_home_battery_devices,
 )
 from ..happiness.sources.batteries import async_battery_devices, async_battery_is_low
+from ..house.outside import async_outside
 from ..llm_tools.base import async_on_put_away
 from ..search.word_search import KeptIndex
 from .links import SIGNAL_XRAY_LINKS_CHANGED
@@ -739,10 +745,13 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
 
     Floors and areas come in the order the user put them in. The devices of
     an area come by name. The states are read now, the rest is the model.
+    What is outside too: Spook's setting, not the registries.
     """
     no_room, services = _in_no_room(model)
     # Read when asked: a new level needs no new model.
     low_at = async_get_settings(hass).low_battery_level
+    # The same: marking a place outside needs no new model either.
+    outside = async_outside(hass)
     rows = {
         device.id: _async_device_row(hass, model, device, low_at)
         for device in model.devices.values()
@@ -754,6 +763,7 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
                 "name": floor.name,
                 "level": floor.level,
                 "icon": floor.icon,
+                "outside": outside.floor_is_outside(floor.id),
                 "areas": [
                     area.id
                     for area in model.areas.values()
@@ -768,6 +778,7 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
                 "name": area.name,
                 "floor": area.floor_id,
                 "icon": area.icon,
+                **outside.area_fields(area.id, area.floor_id),
                 "devices": list(model.devices_in.get(area.id, ())),
             }
             for area in model.areas.values()
@@ -1521,6 +1532,9 @@ class Xray(KeptIndex[Model]):
                 self.hass, SIGNAL_SETTINGS_CHANGED, self._async_settings_changed
             ),
             async_dispatcher_connect(
+                self.hass, SIGNAL_OUTSIDE_CHANGED, self._async_outside_changed
+            ),
+            async_dispatcher_connect(
                 self.hass,
                 SIGNAL_HOME_BATTERIES_CHANGED,
                 self._async_home_batteries_changed,
@@ -1647,6 +1661,24 @@ class Xray(KeptIndex[Model]):
         self._low_at = low_at
         if (model := self._index) is not None:
             self._async_tick_about(CHANGED_STATES, model.devices_in)
+
+    @callback
+    def _async_outside_changed(self, kind: OutsideKind, place_id: str) -> None:
+        """Tick once a floor or an area was marked outside, or no longer.
+
+        The model stays as it is: what is outside is read at every ask. A
+        floor ticks as a floor, and for its areas, which are outside by it.
+        """
+        if kind == "area":
+            self._async_tick_about(CHANGED_AREAS, [place_id])
+            return
+
+        areas = (
+            ()
+            if (model := self._index) is None
+            else [area.id for area in model.areas.values() if area.floor_id == place_id]
+        )
+        self._async_tick_about(CHANGED_FLOORS, areas)
 
     @callback
     def _async_home_batteries_changed(self) -> None:
