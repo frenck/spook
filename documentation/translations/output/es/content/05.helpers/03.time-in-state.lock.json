@@ -31,8 +31,8 @@
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "d479d6ee325de33a",
-      "source": "2491db72b5272368",
+      "hash": "cd6838d39db80709",
+      "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -42,32 +42,35 @@
         "Name": "Nombre",
         "Source entity": "Entidad de origen",
         "Only count becoming these states": "Contar solo el paso a estos estados",
+        "Tools": "Herramientas",
         "Submit": "Enviar",
         "device": "dispositivo",
         "entity": "entidad",
         "helper": "ayudante",
         "integration": "integración",
         "state": "estado",
+        "tools": "herramientas",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-10"
     },
     {
       "id": "how-it-works",
-      "hash": "0d9c066a89d0c3fe",
-      "source": "521409ca3809b685",
+      "hash": "185bad8c7c4f8b5d",
+      "source": "9d4951584480f269",
       "glossary": {
         "attribute": "atributo",
         "device": "dispositivo",
         "entity": "entidad",
+        "entity ID": "ID de entidad",
         "helper": "ayudante",
         "integration": "integración",
         "restart": "reiniciar",
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-10"
     },
     {
       "id": "since-it-last-became-a-state",

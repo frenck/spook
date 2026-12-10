@@ -49,17 +49,19 @@
     },
     {
       "id": "how-it-works",
-      "hash": "ff87ed4368e33c05",
-      "source": "c6bac0cb8b27a587",
+      "hash": "bb8870c3e0f4c49b",
+      "source": "93e4357c160bcc22",
       "glossary": {
         "Factor": "係数",
         "Offset": "オフセット",
         "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "helper": "ヘルパー",
         "state": "状態"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }

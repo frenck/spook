@@ -31,8 +31,8 @@
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "012e0ef3304afaa2",
-      "source": "2491db72b5272368",
+      "hash": "fbe1bdb4ccd83012",
+      "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -42,6 +42,7 @@
         "Name": "Nome",
         "Source entity": "Entidade de origem",
         "Only count becoming these states": "Contar apenas a mudança para estes estados",
+        "Tools": "Ferramentas",
         "Submit": "Enviar",
         "device": "dispositivo",
         "entity": "entidade",
@@ -52,23 +53,24 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-10"
     },
     {
       "id": "how-it-works",
-      "hash": "e338243f7b79d836",
-      "source": "521409ca3809b685",
+      "hash": "9a1355604750789d",
+      "source": "9d4951584480f269",
       "glossary": {
         "attribute": "atributo",
         "device": "dispositivo",
         "entity": "entidade",
+        "entity ID": "ID da entidade",
         "helper": "helper",
         "integration": "integração",
         "restart": "reiniciar",
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-10"
     },
     {
       "id": "since-it-last-became-a-state",

@@ -31,8 +31,8 @@
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "a5571b81fbc04992",
-      "source": "2491db72b5272368",
+      "hash": "3d9d8046ad3ff780",
+      "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
@@ -42,6 +42,7 @@
         "Name": "Name",
         "Source entity": "Quell-Entität",
         "Only count becoming these states": "Nur den Wechsel in diese Zustände zählen",
+        "Tools": "Werkzeuge",
         "Submit": "OK",
         "device": "Gerät",
         "entity": "Entität",
@@ -50,23 +51,24 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-10"
     },
     {
       "id": "how-it-works",
-      "hash": "000a07d05f4d4715",
-      "source": "521409ca3809b685",
+      "hash": "98b24d3049efa06a",
+      "source": "9d4951584480f269",
       "glossary": {
         "attribute": "Attribut",
         "device": "Gerät",
         "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "helper": "Helfer",
         "integration": "Integration",
         "restart": "neu starten",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-10"
     },
     {
       "id": "since-it-last-became-a-state",

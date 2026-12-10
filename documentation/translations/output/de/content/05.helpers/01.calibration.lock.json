@@ -48,17 +48,19 @@
     },
     {
       "id": "how-it-works",
-      "hash": "f2d14a0888dfb7de",
-      "source": "c6bac0cb8b27a587",
+      "hash": "7176152f9e256416",
+      "source": "93e4357c160bcc22",
       "glossary": {
         "Factor": "Faktor",
         "Offset": "Offset",
         "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "helper": "Helfer",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }

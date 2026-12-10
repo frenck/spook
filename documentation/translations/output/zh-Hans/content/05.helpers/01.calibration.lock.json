@@ -49,17 +49,19 @@
     },
     {
       "id": "how-it-works",
-      "hash": "83712215ddac5d24",
-      "source": "c6bac0cb8b27a587",
+      "hash": "0c6ae5b8e746ae5a",
+      "source": "93e4357c160bcc22",
       "glossary": {
         "Factor": "系数",
         "Offset": "偏移",
         "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
         "helper": "辅助元素",
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }
