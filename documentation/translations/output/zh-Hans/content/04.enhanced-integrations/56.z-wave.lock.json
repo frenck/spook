@@ -42,8 +42,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "fdac4785b8030935",
-      "source": "d1e41952ee76bb77",
+      "hash": "5e4facaf03c9ea3e",
+      "source": "08a9051c8daa6f51",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -81,12 +81,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "3357c90564af5670",
-      "source": "7a0d51a0531d2bcb",
+      "hash": "dcafda1fbcda9d45",
+      "source": "8a2a7707f8cd6fcf",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -119,12 +119,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "re-interview-devices",
-      "hash": "5f3b1a8c1739c711",
-      "source": "fff399652dd26ec1",
+      "hash": "280a0a7007f3314f",
+      "source": "c742ccf13c064141",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -160,7 +160,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     }
   ]
 }

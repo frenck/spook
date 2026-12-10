@@ -63,8 +63,8 @@
     },
     {
       "id": "delete-media",
-      "hash": "be46e9f6d544eb3c",
-      "source": "ab8a1b8c5d0f6960",
+      "hash": "0ac1e38bf4158d1d",
+      "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",
@@ -82,7 +82,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

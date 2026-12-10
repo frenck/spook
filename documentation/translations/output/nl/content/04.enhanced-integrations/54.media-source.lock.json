@@ -60,8 +60,8 @@
     },
     {
       "id": "delete-media",
-      "hash": "52f3ef4bb9b0d768",
-      "source": "ab8a1b8c5d0f6960",
+      "hash": "e41812d31078b0eb",
+      "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",
@@ -76,7 +76,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

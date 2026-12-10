@@ -60,8 +60,8 @@
     },
     {
       "id": "delete-media",
-      "hash": "276831c77f02a808",
-      "source": "ab8a1b8c5d0f6960",
+      "hash": "bdbf0dc0ccc0d6c0",
+      "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",
@@ -76,7 +76,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

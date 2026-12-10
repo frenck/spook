@@ -40,8 +40,8 @@
     },
     {
       "id": "set-options",
-      "hash": "59aa573828163548",
-      "source": "1a817b8ef722360a",
+      "hash": "9eabaa14c4a8fde3",
+      "source": "6279d22a2a855234",
       "glossary": {
         "Radius": "Raio",
         "Add action": "Adicionar ação",
@@ -63,7 +63,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     }
   ]
 }

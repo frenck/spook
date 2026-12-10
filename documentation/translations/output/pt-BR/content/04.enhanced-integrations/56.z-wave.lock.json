@@ -43,8 +43,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "27cfde71cf12585d",
-      "source": "d1e41952ee76bb77",
+      "hash": "726f6b93b9341688",
+      "source": "08a9051c8daa6f51",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",
@@ -66,12 +66,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "fbfce36ab4fb073f",
-      "source": "7a0d51a0531d2bcb",
+      "hash": "f1bd08fc27f3cb7a",
+      "source": "8a2a7707f8cd6fcf",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",
@@ -90,12 +90,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "re-interview-devices",
-      "hash": "14dc983f1a9f1e7e",
-      "source": "fff399652dd26ec1",
+      "hash": "eaf60b0e771df083",
+      "source": "c742ccf13c064141",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",
@@ -117,7 +117,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     }
   ]
 }
