@@ -650,7 +650,12 @@ function replaceAction(
       if (!fitsAt(view.state.doc.toString(), { ...fix, from, to })) {
         return;
       }
-      view.dispatch({ changes: { from, to, insert: fix.replacement } });
+      // Its own undo step: a change without a user event joins the typing
+      // just before it in CodeMirror's history, and a completion's does not.
+      view.dispatch({
+        changes: { from, to, insert: fix.replacement },
+        userEvent: "input.complete",
+      });
     },
   };
 }

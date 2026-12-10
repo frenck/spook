@@ -266,6 +266,10 @@ describe("an attribute or a state", () => {
     expect(
       quickFix(attribute(plainYaml, "foo bar", "foo #bar"), plainYaml),
     ).toBeUndefined();
+    // A tab reads as a space, and is not one.
+    expect(
+      quickFix(attribute(plainYaml, "foo bar", "foo\tbar"), plainYaml),
+    ).toBeUndefined();
 
     // After a dot, a mapping method's name is the method, not the
     // attribute: only inside quotes is it the attribute.

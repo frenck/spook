@@ -579,10 +579,12 @@ describe("Spook in the code editor", () => {
 
       expect(pressOn(TEXT, 10)).toHaveBeenCalledWith({
         changes: { from: 10, to: 23, insert: "light.keuken" },
+        userEvent: "input.complete",
       });
       // Typed in front of it since: the finding moved along.
       expect(pressOn(`  ${TEXT}`, 12)).toHaveBeenCalledWith({
         changes: { from: 12, to: 25, insert: "light.keuken" },
+        userEvent: "input.complete",
       });
       // Typed over since: nothing is replaced.
       expect(
