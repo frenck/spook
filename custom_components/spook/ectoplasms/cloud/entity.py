@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from ...const import DOMAIN
 from ...entity import SpookEntity, SpookEntityDescription
@@ -35,6 +35,7 @@ class HomeAssistantCloudSpookEntity(SpookEntity):
             manufacturer="Nabu Casa Inc.",
             name="Home Assistant Link",
             configuration_url="https://account.nabucasa.com/",
+            entry_type=DeviceEntryType.SERVICE,
         )
         self._attr_unique_id = f"{CLOUD_DOMAIN}_{description.key}"
 

@@ -18,6 +18,7 @@ from ....llm_tools.base import (
 )
 from ....xray.model import (
     KIND_HUB,
+    KIND_SERVICE,
     STATE_DEVICE_UNAVAILABLE,
     async_get_xray,
     async_overview,
@@ -57,7 +58,9 @@ def _area_row(
     if unavailable := [
         devices[device_id]["name"]
         for device_id in area["devices"]
+        # A service is drawn nowhere, so it is not one to go and look at.
         if devices[device_id]["state"] == STATE_DEVICE_UNAVAILABLE
+        and devices[device_id]["kind"] != KIND_SERVICE
     ]:
         row["unavailable"] = unavailable
     return row

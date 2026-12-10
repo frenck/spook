@@ -785,10 +785,15 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
             "hubs": sum(row["kind"] == KIND_HUB for row in rows.values()),
             "no_room": len(no_room),
             "services": len(services),
+            # A service is drawn nowhere, so it is not one to go and look at.
             "unavailable": sum(
-                row["state"] == STATE_DEVICE_UNAVAILABLE for row in rows.values()
+                row["state"] == STATE_DEVICE_UNAVAILABLE and row["kind"] != KIND_SERVICE
+                for row in rows.values()
             ),
-            "disabled": sum(row["state"] == STATE_DISABLED for row in rows.values()),
+            "disabled": sum(
+                row["state"] == STATE_DISABLED and row["kind"] != KIND_SERVICE
+                for row in rows.values()
+            ),
         },
     }
 
