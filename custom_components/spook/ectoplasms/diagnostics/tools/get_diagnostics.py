@@ -82,6 +82,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__get_diagnostics"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:clipboard-pulse-outline"
     title = "Get diagnostics"
     description = (
         "The diagnostics of one integration's config entry: the same data as "

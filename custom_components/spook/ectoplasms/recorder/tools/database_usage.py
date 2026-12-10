@@ -40,6 +40,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__database_usage"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:database-outline"
     title = "Database usage"
     description = (
         "What fills the recorder's database: its size, the biggest tables, "

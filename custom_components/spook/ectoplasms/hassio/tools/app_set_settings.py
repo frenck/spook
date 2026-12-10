@@ -143,6 +143,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__app_set_settings"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:cog-outline"
     title = "Change the settings of an app"
     description = (
         "Change the settings on the page of one installed Home Assistant app "

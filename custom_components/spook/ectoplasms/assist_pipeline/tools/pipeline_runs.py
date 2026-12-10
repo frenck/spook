@@ -175,6 +175,7 @@ class SpookTool(AbstractSpookTool):
     domain = "assist_pipeline"
     name = "spook__pipeline_runs"
     group = ToolGroup.VOICE_AND_AI
+    icon = "spook:voice-satellite-listening"
     title = "Last voice commands"
     description = (
         "The last runs of the Assist voice pipelines, newest first, as the "

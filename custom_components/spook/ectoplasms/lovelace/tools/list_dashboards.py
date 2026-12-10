@@ -101,6 +101,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_dashboards"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:view-dashboard-outline"
     title = "List dashboards"
     description = (
         "List the dashboards in this house with their views. Use it when "

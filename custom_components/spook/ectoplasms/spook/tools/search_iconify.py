@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__search_iconify"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:cloud-search-outline"
     title = "Search Iconify"
     description = (
         "Search Iconify, some 200 open icon sets online, for an icon to add "

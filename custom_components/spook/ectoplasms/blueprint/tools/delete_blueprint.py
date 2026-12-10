@@ -145,6 +145,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_blueprint"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:blueprint"
     title = "Delete a blueprint"
     description = (
         "Delete a blueprint for automations or scripts from the blueprints "

@@ -103,6 +103,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_energy_today"
     group = ToolGroup.XRAY
+    icon = "spook:energy-monitor"
     title = "Energy today, room by room"
     description = (
         "Show the energy the home used since midnight, in kWh, from the "

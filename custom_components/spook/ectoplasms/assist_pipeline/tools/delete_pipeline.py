@@ -77,6 +77,7 @@ class SpookTool(AbstractSpookTool):
     domain = "assist_pipeline"
     name = "spook__delete_pipeline"
     group = ToolGroup.VOICE_AND_AI
+    icon = "spook:voice-pipeline"
     title = "Delete a voice pipeline"
     description = (
         "Delete an Assist voice pipeline. Use it when someone wants to remove "

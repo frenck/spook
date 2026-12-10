@@ -130,6 +130,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__apply_suggestion"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:auto-fix"
     title = "Apply a system suggestion"
     description = (
         "Apply one suggestion of the Supervisor's resolution center, by the "

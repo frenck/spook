@@ -23,6 +23,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__get_browser_tab"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:tab"
     title = "Get the browser tab"
     description = (
         "Tell the title and icon set for this Home Assistant in a browser: the "

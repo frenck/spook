@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_note"
     group = ToolGroup.ORGANIZING
+    icon = "mdi:note-text-outline"
     title = "Delete a note"
     description = (
         "Remove one note, by its ID from spook__notes. Use it when someone "

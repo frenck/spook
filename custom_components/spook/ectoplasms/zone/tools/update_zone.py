@@ -77,6 +77,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__update_zone"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:map-marker-radius-outline"
     title = "Update a zone"
     description = (
         "Change a zone that was made in the UI: its name, center, radius in "

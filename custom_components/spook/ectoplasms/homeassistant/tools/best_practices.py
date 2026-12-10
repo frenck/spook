@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = BEST_PRACTICES
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:school-outline"
     title = "Best practices for Home Assistant"
     description = (
         "Best practices for Home Assistant: how to write automations, "

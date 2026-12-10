@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__change_statistics_unit"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:ruler"
     title = "Change the unit of statistics"
     description = (
         "Give the long-term statistics of one statistic ID the unit its "

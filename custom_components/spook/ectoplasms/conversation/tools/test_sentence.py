@@ -107,6 +107,7 @@ class SpookTool(AbstractSpookTool):
     domain = "conversation"
     name = "spook__test_sentence"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:chat-processing-outline"
     title = "Test a sentence"
     description = (
         "How Home Assistant's built-in conversation agent understands a "

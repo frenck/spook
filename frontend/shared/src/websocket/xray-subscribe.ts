@@ -21,6 +21,9 @@ export interface XrayTick {
    * `usages`: who uses what may have changed; it names no areas. A repair
    * can move with what its automation names: ask `spook/xray/problems`
    * again too.
+   * `zigbee2mqtt_routes`: a request for Zigbee2MQTT's routes started,
+   * answered or failed; it names no areas. Ask
+   * `spook/xray/zigbee2mqtt_routes` and `spook/xray/links` again.
    */
   changed: string[];
   /** The areas whose content changed, null for the devices in no room. */

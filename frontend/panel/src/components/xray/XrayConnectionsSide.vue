@@ -2,6 +2,8 @@
 /**
  * Beside the Connections lens: how the home talks, in words. Per network,
  * how many devices and how many weak, with the age of its oldest reading.
+ * Then the routes of each Zigbee2MQTT, and the button that asks for them
+ * (beside the list, the list shows them after its rows).
  * Then what part of the home has to say, like a room's ways in and out.
  * Then what I cannot see: a hub that keeps its own network, a network I
  * could not read, one that tells how well, not which way.
@@ -9,6 +11,10 @@
 import { computed } from "vue";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
+import {
+  useXrayZigbee2MqttRoutes,
+  type XrayZigbee2MqttRoutesFollow,
+} from "../../composables/xray-zigbee2mqtt-routes";
 import { useHass } from "../../hass";
 import type { Icon } from "../../spook-icons";
 import type { Connections } from "../../xray-connections";
@@ -16,6 +22,7 @@ import { WAY_ICONS } from "../../xray-connections-icons";
 import { ageSentence, protocolName } from "../../xray-connections-words";
 import { problemSentence } from "../../xray-route-words";
 import SpookGhost from "../SpookGhost.vue";
+import XrayZigbee2MqttRoutes from "./XrayZigbee2MqttRoutes.vue";
 import type { SideWords } from "./xray-side-words";
 
 const props = defineProps<{
@@ -24,12 +31,22 @@ const props = defineProps<{
   inList?: boolean;
   /** For part of the home, like a floor: its own words over the rest. */
   words?: SideWords;
+  /** The list's own, which shows the routes after its rows, not here. */
+  routes?: XrayZigbee2MqttRoutesFollow;
 }>();
 const t = useStrings();
 const hass = useHass();
 const now = useNow();
 
 const language = computed(() => hass.value.language || "en");
+// Once, when set up: the list hands its own, so nothing is fetched twice.
+const routes = props.routes ?? useXrayZigbee2MqttRoutes();
+/** A Zigbee2MQTT without routes yet, that the person may ask. */
+const mayAskRoutes = computed(
+  () =>
+    routes.mayAsk.value &&
+    routes.networks.value.some((network) => network.taken === null),
+);
 
 const weakDevices = computed(() =>
   props.connections.protocols.reduce((sum, each) => sum + each.weak, 0),
@@ -126,7 +143,9 @@ const unseen = computed((): Unseen[] => {
         : t("xray.connections.side.no_routes", { network }),
       text: own
         ? t(`xray.connections.side.${summary.protocol}_text`)
-        : t("xray.connections.side.no_routes_text"),
+        : summary.protocol === "zigbee" && mayAskRoutes.value
+          ? t("xray.connections.side.no_routes_text_ask")
+          : t("xray.connections.side.no_routes_text"),
     });
   }
   const unread = [...props.connections.devices.values()].filter(
@@ -211,6 +230,8 @@ const unseen = computed((): Unseen[] => {
         </li>
       </ul>
     </section>
+
+    <XrayZigbee2MqttRoutes v-if="!inList" :routes="routes" />
 
     <!-- Part of the home, like a room: its own rows, after the networks. -->
     <slot />

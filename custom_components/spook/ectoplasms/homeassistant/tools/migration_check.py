@@ -50,6 +50,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__migration_check"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:history"
     title = "Check what is saved"
     description = (
         "Check every saved automation, script, scene and dashboard against "

@@ -182,6 +182,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__search_catalog"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:book-search-outline"
     title = "Search what Home Assistant can do"
     description = (
         "Find the actions, triggers and conditions Home Assistant has in this "

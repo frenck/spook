@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__find_icon_usages"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:image-search-outline"
     title = "Find where icons are used"
     description = (
         "Find where icons are used in the home: dashboard views, entity "

@@ -33,6 +33,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__rename_impact"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:rename-outline"
     title = "What a rename breaks"
     description = (
         "Before renaming an entity ID, a device, an area, a floor or a label: "

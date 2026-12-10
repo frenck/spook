@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * One thing an AI agent can do: its title, what it does to the home, and
- * its switch.
+ * One thing an AI agent can do: its icon and title, what it does to the
+ * home, and its switch.
  *
  * Held back by its group or by look only, the row dims and counts as off,
  * and its switch keeps its own position: switched back, it is as it was.
  */
 import type { AgentToolKind } from "@spook/shared/websocket/agent-tools-list";
+import { toolIcon } from "../agent-tool-icons";
 import type { TitledTool } from "../agent-tools";
 import { useStrings } from "../composables/strings";
 
@@ -33,16 +34,29 @@ const BADGE_COLORS: Record<AgentToolKind, "success" | "warning" | "error"> = {
     :data-agent-tool="tool.name.replace(/^spook__/, '')"
     :data-held="tool.held || undefined"
   >
-    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
-      <span class="text-sm text-highlighted" data-title>{{ tool.title }}</span>
-      <UBadge
-        :color="BADGE_COLORS[tool.kind]"
-        variant="soft"
-        size="sm"
-        :data-kind="tool.kind"
-      >
-        {{ t(`agents_page.kinds.${tool.kind}`) }}
-      </UBadge>
+    <!-- The icon under the icon of the group, the title under its name:
+         the row starts where the group's icon does, and its icon takes as
+         much room as that one, a size smaller. -->
+    <div class="flex min-w-0 flex-1 items-start gap-3">
+      <UIcon
+        :name="toolIcon(tool.icon)"
+        class="mx-px mt-px size-4.5 shrink-0 text-dimmed"
+        aria-hidden="true"
+        data-tool-icon
+      />
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span class="text-sm text-highlighted" data-title>{{
+          tool.title
+        }}</span>
+        <UBadge
+          :color="BADGE_COLORS[tool.kind]"
+          variant="soft"
+          size="sm"
+          :data-kind="tool.kind"
+        >
+          {{ t(`agents_page.kinds.${tool.kind}`) }}
+        </UBadge>
+      </div>
     </div>
 
     <USwitch

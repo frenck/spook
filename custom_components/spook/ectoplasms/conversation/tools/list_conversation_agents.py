@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
     domain = "conversation"
     name = "spook__list_conversation_agents"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:creation-outline"
     title = "List the conversation agents and how they are set up"
     description = (
         "Lists every LLM conversation agent and AI Task of the house, like "

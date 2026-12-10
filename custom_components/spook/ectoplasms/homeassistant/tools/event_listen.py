@@ -251,6 +251,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__event_listen"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:ear-hearing"
     title = "Listen for events"
     description = (
         "Listen on Home Assistant's event bus for a few seconds, and return "

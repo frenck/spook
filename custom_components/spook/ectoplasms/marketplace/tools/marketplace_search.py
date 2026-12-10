@@ -49,6 +49,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
     domain = DOMAIN
     name = "spook__marketplace_search"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:store-search-outline"
     title = "Search the Marketplace"
     description = (
         "Search Home Assistant's Marketplace for custom integrations, "

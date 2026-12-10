@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
     domain = LABS_DOMAIN
     name = "spook__set_preview_feature"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:flask-outline"
     title = "Switch a preview feature"
     description = (
         "Switch one preview feature of Home Assistant Labs on or off, like the "

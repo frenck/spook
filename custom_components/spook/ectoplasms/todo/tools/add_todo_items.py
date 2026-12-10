@@ -28,6 +28,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__add_todo_items"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:clipboard-list-outline"
     title = "Add items to a to-do list"
     description = (
         "Add many items to one to-do list at once, in the order given, the "

@@ -74,6 +74,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__set_update_channel"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:beta"
     title = "Set the update channel"
     description = (
         "Switch the update channel of the system: stable, beta or dev, like "

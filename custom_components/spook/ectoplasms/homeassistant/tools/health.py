@@ -69,6 +69,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__health"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:heart-pulse"
     title = "Health of the house"
     description = (
         "What is broken in this house right now, in three sections. Use it "

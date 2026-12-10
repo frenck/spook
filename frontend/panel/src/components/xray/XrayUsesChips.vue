@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The things of a room, or of No room yet, in the Who uses it lens: an
- * icon each. Used by a lot is tinted, with how many places use it on its
- * corner. Used by something is plain. Found nowhere is a quiet dashed
+ * icon each. Used by something is tinted. Used by a lot is filled, with
+ * how many places use it on its corner. Found nowhere is a quiet dashed
  * outline: a fact of what I can read, never a warning.
  *
  * As tall as `xray-uses-layout.ts` says: the same sizes and gaps.

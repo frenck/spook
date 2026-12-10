@@ -196,6 +196,7 @@ class SpookTool(AbstractSpookTool):
     domain = MATTER_DOMAIN
     name = "spook__matter_node"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "spook:mesh-device"
     title = "Matter node"
     description = (
         "One Matter node in depth: whether it is available, its vendor, "

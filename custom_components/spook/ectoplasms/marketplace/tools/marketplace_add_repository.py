@@ -142,6 +142,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
     domain = DOMAIN
     name = "spook__marketplace_add_repository"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:source-repository"
     title = "Add a repository to the Marketplace"
     description = (
         "Add a GitHub repository that is not in the catalog of Home "

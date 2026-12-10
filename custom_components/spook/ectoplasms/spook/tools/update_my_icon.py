@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__update_my_icon"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:vector-square-edit"
     title = "Update one of my icons"
     description = (
         "Give one of the user's own 'my:' icons, the SVG files in spook/icons/ "

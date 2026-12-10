@@ -74,6 +74,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__set_timer_remaining"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:timer-outline"
     title = "Set the time a timer has left"
     description = (
         "Set how long a running or paused timer has left, the same as the "

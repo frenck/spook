@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__unignore_idea"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:lightbulb-outline"
     title = "Stop ignoring an idea"
     description = (
         "Take back that the person does not want an idea, so Spook suggests "

@@ -44,6 +44,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__compose_icon"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:vector-combine"
     title = "Compose an icon"
     description = (
         "Make a new icon from an existing one, and save it as one of the "

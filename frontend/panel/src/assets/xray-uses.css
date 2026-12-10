@@ -1,9 +1,11 @@
 /*
  * The Who uses it lens: an icon per thing for how much it is used. Never
- * by colour alone: used by a lot is tinted and carries its number, used by
- * something is the plain icon, found nowhere a quiet dashed outline. Found
- * nowhere is a fact of what Spook can read, never a warning: no warm colour
- * on it. Sizes as in `xray-uses-layout.ts`.
+ * by colour alone: used by something is tinted, used by a lot is filled
+ * and carries its number, found nowhere a quiet dashed outline with a
+ * faded icon. The big step is from used to found nowhere,
+ * so that one reads at a glance in a home of 200 devices. Found nowhere is
+ * a fact of what Spook can read, never a warning: no warm colour on it.
+ * Sizes as in `xray-uses-layout.ts`.
  */
 
 .xray-uses-chip {
@@ -20,8 +22,14 @@
   color: var(--xray-text);
 }
 
+.xray-uses-chip[data-use="used"] {
+  background: color-mix(in oklab, var(--xray-fill) 14%, var(--xray-tile));
+  border-color: color-mix(in oklab, var(--xray-fill) 55%, transparent);
+  color: var(--xray-primary);
+}
+
 .xray-uses-chip[data-use="lots"] {
-  background: color-mix(in oklab, var(--xray-fill) 16%, var(--xray-tile));
+  background: color-mix(in oklab, var(--xray-fill) 30%, var(--xray-tile));
   border-color: transparent;
   color: var(--xray-primary);
   box-shadow: 0 0 0 1.6px var(--xray-fill);
@@ -31,6 +39,11 @@
   background: transparent;
   border-style: dashed;
   color: var(--xray-dimmed);
+}
+
+/* Faded, yet 3:1 against the page in both themes: 0.7 left light mode at 3.1. */
+.xray-uses-chip[data-use="nowhere"] > * {
+  opacity: 0.8;
 }
 
 /* A sample in the legend: the icon left out. */

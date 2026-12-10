@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
     domain = MQTT_DOMAIN
     name = "spook__mqtt_clear_retained"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:pin-off-outline"
     title = "Clear retained MQTT messages"
     description = (
         "Find the topics on the MQTT broker that hold a retained message, "

@@ -45,6 +45,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__debug_start"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:bug-outline"
     title = "Start a debug session"
     description = (
         "Turn on debug logging for one or more integrations, by domain like "
