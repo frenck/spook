@@ -257,7 +257,9 @@ watch(
   },
   { flush: "post" },
 );
-watch(hops, () => nextTick(measure));
+// Other hops, or another language: the stops can get wider while the row
+// keeps its size, and the observer misses that too.
+watch([hops, () => props.language], () => nextTick(measure));
 </script>
 
 <template>

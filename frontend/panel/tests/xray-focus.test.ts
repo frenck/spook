@@ -2052,6 +2052,47 @@ describe("the way home on the page", () => {
     expect(wrapper.find("[data-xray-route-more-right]").exists()).toBe(false);
   });
 
+  it("measures the way again in another language, which makes the stops wider", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper, hassRef } = await mountPanel(hass, "/xray/device/climate");
+    const hops = wrapper.find("[data-xray-route-hops]");
+    expect(wrapper.find("[data-xray-route-more-left]").exists()).toBe(false);
+
+    // In the new language the stops no longer fit: the row keeps its size,
+    // so no observer says so, and nobody scrolls.
+    const rect = (left: number, right: number) =>
+      ({ left, right, top: 0, bottom: 80, width: right - left }) as DOMRect;
+    vi.spyOn(hops.element, "getBoundingClientRect").mockReturnValue(
+      rect(0, 300),
+    );
+    const places = [
+      rect(160, 290),
+      rect(20, 140),
+      rect(-90, 10),
+      rect(-200, -100),
+    ];
+    hops.findAll(":scope > li").forEach((step, index) => {
+      const stop = places[index]!;
+      vi.spyOn(step.element, "getBoundingClientRect").mockReturnValue(
+        rect(stop.left - 25, stop.right),
+      );
+      vi.spyOn(
+        step.find("[data-xray-route-stop]").element,
+        "getBoundingClientRect",
+      ).mockReturnValue(stop);
+    });
+    Object.defineProperty(hops.element, "scrollWidth", { value: 500 });
+    Object.defineProperty(hops.element, "clientWidth", { value: 300 });
+
+    hassRef.value = { ...hassRef.value, language: "nl" };
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-route-more-left]").text()).toContain(
+      'xray.room.more_left {"count":2}',
+    );
+    expect(hops.attributes("tabindex")).toBe("0");
+  });
+
   it("links a device on the route to its own page, and an address to none", async () => {
     const { hass } = withFocus(() => {
       const focus = measuredClimate();
