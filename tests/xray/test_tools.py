@@ -25,6 +25,9 @@ if TYPE_CHECKING:
 
 HOME = 1000.0
 
+# The hall on Always on, the one room of the ground floor with a number.
+HALL_ALWAYS_ON = 15.0
+
 # Two rooms of 0.1 and 0.2 kWh, which floats add up to 0.30000000000000004.
 KITCHEN_AND_HALL_KWH = 0.3
 
@@ -207,3 +210,25 @@ def test_a_room_removed_while_the_answer_was_asked() -> None:
         "share": 0.007,
         "rooms": [None],
     }
+
+
+def test_always_on_with_nothing_but_a_part_missing() -> None:
+    """Test 0 W with a part missing is no number, the way the panel reads it.
+
+    What can tell is off, the rest cannot tell yet: the room cannot tell
+    either. A floor of only such rooms has no number and no share, never 0.
+    """
+    rooms = [
+        {"area": "bedroom", "watts": 0.0, "part_missing": True},
+        {"area": "kitchen", "watts": 0.0, "part_missing": True},
+        {"area": "hall", "watts": HALL_ALWAYS_ON, "part_missing": False},
+    ]
+
+    floors = energy_floors(_model(), rooms, ALWAYS_ON_FLOORS, 100.0)
+
+    by_name = {floor["name"]: floor for floor in floors}
+    assert by_name["Upstairs"]["watts"] is None
+    assert by_name["Upstairs"]["share"] is None
+    assert by_name["Upstairs"]["part_missing"] is True
+    assert by_name["Ground floor"]["watts"] == HALL_ALWAYS_ON
+    assert by_name["Ground floor"]["part_missing"] is True

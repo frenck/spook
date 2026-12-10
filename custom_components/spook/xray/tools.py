@@ -537,6 +537,16 @@ class FloorsOf:
     lower: str
     #: How the floor's number is rounded: the way the rooms are.
     digits: int
+    #: A room of 0 with a part missing has no number: what can tell is off,
+    #: the rest cannot tell yet. The panel reads Always on so.
+    zero_with_a_part_missing_is_none: bool = False
+
+    def number(self, room: Mapping[str, Any]) -> float | None:
+        """Return the number of a room, None when it has none to add up."""
+        said: float | None = room[self.value]
+        if self.zero_with_a_part_missing_is_none and said == 0 and room[self.lower]:
+            return None
+        return said
 
 
 #: Power now and energy today, from `power_answer` and `today_answer`.
@@ -544,7 +554,11 @@ WATTS_FLOORS: Final = FloorsOf(value="value", unit="watts", lower="at_least", di
 KWH_FLOORS: Final = FloorsOf(value="value", unit="kwh", lower="at_least", digits=3)
 #: What is always on, from `always_on_answer`.
 ALWAYS_ON_FLOORS: Final = FloorsOf(
-    value="watts", unit="watts", lower="part_missing", digits=1
+    value="watts",
+    unit="watts",
+    lower="part_missing",
+    digits=1,
+    zero_with_a_part_missing_is_none=True,
 )
 
 
@@ -563,10 +577,10 @@ def energy_floors(
     rooms add up to. A floor without a room in `rooms` is not a row: nothing
     is counted there.
     """
-    value, lower = floors_of.value, floors_of.lower
+    number, lower = floors_of.number, floors_of.lower
 
     def biggest_first(room: Mapping[str, Any]) -> tuple[bool, float]:
-        return room[value] is None, -(room[value] or 0.0)
+        return number(room) is None, -(number(room) or 0.0)
 
     on_floor: dict[str | None, list[Mapping[str, Any]]] = defaultdict(list)
     for room in sorted(rooms, key=biggest_first):
@@ -576,7 +590,7 @@ def energy_floors(
 
     found: list[JsonObjectType] = []
     for floor_id, on_it in on_floor.items():
-        known = [room[value] for room in on_it if room[value] is not None]
+        known = [number(room) for room in on_it if number(room) is not None]
         total = round(sum(known), floors_of.digits) if known else None
         found.append(
             {
