@@ -148,9 +148,11 @@ async def _async_holding_the_turn(
     return holder
 
 
+@pytest.mark.parametrize("state", [CoreState.stopping, CoreState.stopped])
 async def test_a_round_due_while_stopping_does_not_wait_for_the_turn(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
+    state: CoreState,
 ) -> None:
     """Test a look that comes due while Home Assistant stops does not queue.
 
@@ -160,7 +162,7 @@ async def test_a_round_due_while_stopping_does_not_wait_for_the_turn(
     holder = await _async_holding_the_turn(hass, freezer)
     other = _CountingRepair(hass)
 
-    hass.set_state(CoreState.stopping)
+    hass.set_state(state)
     await other.async_activate()
     await _come_due(hass, freezer)
 
