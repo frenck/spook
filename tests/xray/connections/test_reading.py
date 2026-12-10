@@ -1746,8 +1746,14 @@ def test_a_floor_draws_a_line_to_a_hub_upstairs() -> None:
 
     (line,) = _lines_of(found, "lock")
     assert line["to"] == {"kind": "above"}
-    # Where the ways of a floor cross is the hops', never a hub's.
-    assert found["above"] is None
+    # The line needs a place upstairs to end at, but where the ways of a
+    # floor cross is the hops', never a hub's: no device counts as one.
+    assert found["above"] == {
+        "places": ["up"],
+        "no_room": False,
+        "devices": 0,
+        "through": [],
+    }
 
 
 def test_a_floor_draws_two_devices_behind_one_hub_upstairs_as_one_line() -> None:
@@ -1772,7 +1778,12 @@ def test_a_floor_draws_two_devices_behind_one_hub_upstairs_as_one_line() -> None
     assert line["from"] == {"kind": "below"}
     assert sorted(line["behind"]) == ["back_lock", "lock"]
     assert found["busiest"] != line["key"]
-    assert found["below"] is None
+    assert found["below"] == {
+        "places": ["down"],
+        "no_room": False,
+        "devices": 0,
+        "through": [],
+    }
 
 
 @pytest.mark.parametrize("order", ["reached first", "issue first"])

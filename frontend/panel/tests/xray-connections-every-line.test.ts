@@ -29,6 +29,8 @@ import { loadCases } from "./connections-cases";
 afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+  // A stub of a test that failed half way goes too.
+  Reflect.deleteProperty(document, "elementsFromPoint");
 });
 enableAutoUnmount(afterEach);
 
@@ -298,6 +300,31 @@ describe("the picture of the big home", () => {
   );
 });
 
+describe("a line of the big home, under a pointer", () => {
+  it("stacks the hits the way the lines are drawn", async () => {
+    const wrapper = await open();
+    const drawn = strokes(wrapper).map(
+      (stroke) =>
+        stroke.attributes("data-xray-line") ??
+        `trunk:${stroke.attributes("data-xray-trunk")}`,
+    );
+    const hit = wrapper
+      .findAll("[data-xray-hits] path")
+      .map(
+        (each) =>
+          each.attributes("data-xray-line-hit") ??
+          `trunk:${each.attributes("data-xray-trunk-hit")}`,
+      );
+
+    // Where two lines cross, the one a pointer finds is the one on top.
+    expect(hit).toEqual(drawn);
+    // Not the order the keyboard walks: that one is its own.
+    expect(
+      hits(wrapper).map((each) => Number(each.attributes("data-xray-walk"))),
+    ).not.toEqual([...answer.lines.keys()]);
+  });
+});
+
 describe("a line of the big home, by keyboard", () => {
   it("has one tab stop for every line, and the arrows go from line to line", async () => {
     const wrapper = await open();
@@ -562,6 +589,22 @@ describe("the legend of the big home, on a phone", () => {
     expect(button.attributes("aria-expanded")).toBe("false");
     expect(legend.classes()).toContain("max-sm:hidden");
   });
+
+  it("shows when opened with a line picked, and lets go of the line", async () => {
+    const wrapper = await open();
+    const hit = hits(wrapper)[0]!;
+    await hit.trigger("keydown", { key: "Enter" });
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+
+    const button = wrapper.find("[data-xray-legend-open]");
+    await button.trigger("click");
+    const legend = wrapper.find("[data-xray-legend]");
+
+    expect(button.attributes("aria-expanded")).toBe("true");
+    expect(legend.classes()).not.toContain("invisible");
+    expect(legend.attributes("aria-hidden")).toBeUndefined();
+    expect(hit.attributes("aria-pressed")).toBe("false");
+  });
 });
 
 describe("a picked line of the big home, said and let go", () => {
@@ -571,6 +614,18 @@ describe("a picked line of the big home, said and let go", () => {
     hits(wrapper).find(
       (each) => each.attributes("data-xray-line-hit") === key,
     )!;
+  /** The words of the card, or of a line's own label: title and facts. */
+  const words = (text: string | undefined) => text?.replace(/\s+/gu, "");
+  const cardOf = (wrapper: VueWrapper) =>
+    words(wrapper.find("[data-xray-line-card]").text());
+  /** Two lines that say different things. */
+  const twoLines = (wrapper: VueWrapper) => {
+    const [one, ...rest] = hits(wrapper);
+    const other = rest.find(
+      (each) => each.attributes("aria-label") !== one!.attributes("aria-label"),
+    )!;
+    return [one!, other] as const;
+  };
 
   it("is said in a live region that is always there", async () => {
     const wrapper = await open();
@@ -643,8 +698,7 @@ describe("a picked line of the big home, said and let go", () => {
     await wrapper.vm.$nextTick();
 
     expect(picked!.attributes("aria-pressed")).toBe("true");
-    // Said only when the card is the picked line's.
-    expect(said(wrapper)).toContain("xray.connections.line.title");
+    expect(cardOf(wrapper)).toBe(words(picked!.attributes("aria-label")));
     Reflect.deleteProperty(document, "elementsFromPoint");
   });
 
@@ -684,6 +738,33 @@ describe("a picked line of the big home, said and let go", () => {
     await hit.trigger("pointerenter", { pointerType: "mouse" });
     await hits(wrapper)[1]!.trigger("keydown", { key: "Escape" });
     expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+  });
+
+  it("shows the line the keyboard went to, not one the mouse rests on", async () => {
+    const wrapper = await open();
+    const [pointed, focused] = twoLines(wrapper);
+    await pointed.trigger("pointerenter", { pointerType: "mouse" });
+
+    (focused.element as SVGElement).focus();
+    await wrapper.vm.$nextTick();
+
+    expect(cardOf(wrapper)).toBe(words(focused.attributes("aria-label")));
+    // A mouse that moves on points again.
+    await pointed.trigger("pointerenter", { pointerType: "mouse" });
+    expect(cardOf(wrapper)).toBe(words(pointed.attributes("aria-label")));
+  });
+
+  it("says the picked line once, whatever the mouse points at", async () => {
+    const wrapper = await open();
+    const [picked, pointed] = twoLines(wrapper);
+    await picked.trigger("keydown", { key: "Enter" });
+    const once = said(wrapper);
+    expect(once).not.toBe("");
+
+    await pointed.trigger("pointerenter", { pointerType: "mouse" });
+    expect(said(wrapper)).toBe(once);
+    await pointed.trigger("pointerleave", { pointerType: "mouse" });
+    expect(said(wrapper)).toBe(once);
   });
 
   it("puts the focus back on the line on Let go", async () => {
@@ -1009,6 +1090,48 @@ describe("a floor or a room where only lines to a hub are known", () => {
   });
 });
 
+describe("a floor whose only way to another floor is a line to a hub", () => {
+  // A Hue Bridge downstairs, its lamps upstairs, nothing else crossing:
+  // the line still leads up, and is drawn and picked there.
+  const crossing = Object.values(CASES.cases).filter(
+    (each) =>
+      each.scope.kind === "floor" &&
+      each.answer?.lines.some(
+        (line) =>
+          line.known_from === "through_hub" &&
+          [line.from.kind, line.to.kind].some((kind) =>
+            ["above", "below", "loose"].includes(kind),
+          ),
+      ),
+  );
+
+  it("draws every line it has, a line to a hub elsewhere too", async () => {
+    expect(crossing.length).toBeGreaterThan(0);
+    for (const each of crossing) {
+      const fake = homeAssistant();
+      fake.state.xray = structuredClone(CASES.overviews[each.overview]!);
+      fake.state.xrayLinks = structuredClone(CASES.links[each.links]!);
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray/floor/${each.scope.id}?view=picture&lens=connections`,
+      );
+      const drawn = new Set(
+        wrapper
+          .findAll("[data-xray-hits] [data-xray-line-hit]")
+          .map((hit) => hit.attributes("data-xray-line-hit")),
+      );
+
+      expect(
+        each
+          .answer!.lines.map((line) => line.key)
+          .filter((key) => !drawn.has(key)),
+        each.scope.id!,
+      ).toEqual([]);
+      wrapper.unmount();
+    }
+  });
+});
+
 describe("a line to a hub that does not reach its device, on a floor", () => {
   const floorCase = Object.values(CASES.cases).find(
     (each) =>
@@ -1057,6 +1180,14 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
       expect(facts, key).toMatch(
         new RegExp(`xray\\.connections\\.line\\.${word}[ >]`, "u"),
       );
+      // A bridge's word is no strength. A try, or a folded line of tries,
+      // did not get there: no weak signal to speak of.
+      if (word === "unreachable") {
+        expect(facts, key).not.toMatch(/line\.strength\.(none|failed)[ >]/u);
+      } else {
+        expect(facts, key).toMatch(/line\.strength\.failed[ >]/u);
+        expect(facts, key).not.toMatch(/line\.hub_weak[ >]/u);
+      }
       await hit.trigger("keydown", { key: "Enter" });
     }
   });
@@ -1154,6 +1285,15 @@ describe("a line with no signal to speak of", () => {
     // A box like Overkiz measures its devices' signal: nothing the device
     // reports itself. The sentence holds for either.
     expect(strings().line.hub_weak).not.toMatch(/report|itself/iu);
+  });
+
+  it("tells the keyboard both steps of Escape on a line", () => {
+    // Picked, the first lets go and the focus stays on it; the next goes
+    // back to the picture. See `onLineKeydown`.
+    const { group } = strings().line;
+
+    expect(group).toMatch(/Escape lets go/u);
+    expect(group).toMatch(/then goes back to the picture/u);
   });
 
   it("words both apart, and the legend both at once", () => {

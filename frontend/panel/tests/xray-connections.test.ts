@@ -16,9 +16,11 @@ import {
   type ConnectionNode,
   type Protocol,
 } from "../src/xray-connections";
+import { TUBE, widthOf } from "../src/xray-connections-drawing";
 import {
   connectionSizes,
   curve,
+  laneOffsets,
   placeConnections,
   runsOf,
 } from "../src/xray-connections-layout";
@@ -576,6 +578,7 @@ describe("a node with one network chosen", () => {
     throughHub: false,
     status: undefined,
     unreachableBy: undefined,
+    statusLast: false,
     backbone: true,
   });
 
@@ -678,6 +681,7 @@ describe("a room of devices behind a hub upstairs", () => {
       throughHub: true,
       status: undefined,
       unreachableBy: undefined,
+      statusLast: false,
       backbone: false,
     })),
     nodes: [],
@@ -716,4 +720,93 @@ describe("a room of devices behind a hub upstairs", () => {
       expect([...ends]).toEqual([start]);
     },
   );
+});
+
+describe("the lanes in a gap and along a wall", () => {
+  const drawnWide = (lane: string) =>
+    lane.startsWith("hub:") ? TUBE : widthOf("strong");
+
+  it.each([
+    // The big home: every network, and four of them with lines to a hub.
+    [
+      "zigbee",
+      "hub:zigbee",
+      "zwave",
+      "hub:zwave",
+      "thread",
+      "bluetooth",
+      "hub:io_homecontrol",
+      "wifi",
+      "wired",
+      "hub:hub",
+    ],
+    // A Hue Bridge and an Overkiz box, nothing else: two tubes side by side.
+    ["hub:io_homecontrol", "hub:hub"],
+    ["zigbee", "hub:zigbee"],
+  ])("lays no line on its neighbour: %j", (...lanes) => {
+    const offsets = laneOffsets(lanes);
+    for (let index = 1; index < lanes.length; index++) {
+      const apart =
+        offsets.get(lanes[index]!)! - offsets.get(lanes[index - 1]!)!;
+
+      expect(apart, lanes[index]).toBeGreaterThan(
+        (drawnWide(lanes[index - 1]!) + drawnWide(lanes[index]!)) / 2,
+      );
+    }
+  });
+});
+
+describe("No room yet under the areas on no floor", () => {
+  it("keeps the gap a row keeps, for the lines that run in it", () => {
+    const area = (id: string, floor: string | null, devices: string[]) => ({
+      id,
+      name: id,
+      floor,
+      icon: null,
+      outside: false,
+      outside_from: null,
+      devices,
+    });
+    const overview = xrayOverview({
+      floors: [
+        {
+          id: "down",
+          name: "Ground floor",
+          level: 0,
+          icon: null,
+          outside: false,
+          areas: ["kitchen"],
+        },
+      ],
+      areas: [
+        area("kitchen", "down", ["lamp"]),
+        area("shed", null, ["mower"]),
+        area("garden", null, ["pump"]),
+      ],
+      devices: [
+        device("lamp"),
+        device("mower"),
+        device("pump"),
+        device("stick"),
+      ],
+    });
+    overview.no_room = ["stick"];
+    const drawn = readHome(overview);
+    const rowGap = 40;
+
+    const layout = layoutLook(
+      drawn,
+      { tile: () => 100, corner: () => 80, rowGap, gutter: 0 },
+      390,
+      () => true,
+    );
+    const loose = layout.tiles.filter((tile) =>
+      ["shed", "garden"].includes(tile.area.id),
+    );
+    const bottom = Math.max(...loose.map((tile) => tile.y + tile.height));
+
+    // On a phone it does not fit beside them: under them, a row's gap on.
+    expect(layout.corner!.x).toBe(Math.min(...loose.map((tile) => tile.x)));
+    expect(layout.corner!.y).toBeGreaterThanOrEqual(bottom + rowGap);
+  });
 });

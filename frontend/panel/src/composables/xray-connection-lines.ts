@@ -88,6 +88,11 @@ export const useConnectionLines = <Line extends LineLook>(
   const legendOpen = ref(false);
   const toggleLegend = () => {
     legendOpen.value = !legendOpen.value;
+    // The card takes the legend's place: opened, the legend shows instead.
+    if (legendOpen.value) {
+      picked.value = undefined;
+      pointedLines.value = undefined;
+    }
   };
 
   // The components that draw them hand their elements over here.
@@ -197,9 +202,11 @@ export const useConnectionLines = <Line extends LineLook>(
 
   const onLineFocus = (event: FocusEvent, key: string) => {
     current.value = key;
-    // A press focuses a line too: only the keyboard's focus says it.
+    // A press focuses a line too: only the keyboard's focus says it, and
+    // goes before a line the mouse still rests on.
     if (focusShows(event.target as Element)) {
       focusedLine.value = key;
+      pointedLines.value = undefined;
     }
   };
   const onLineBlur = () => {
@@ -439,6 +446,15 @@ export const useConnectionLines = <Line extends LineLook>(
     }
   };
 
+  /** Where a picked line is among the lines under the same spot, if more. */
+  const hereOf = (pick: { index: number; count: number }) =>
+    pick.count > 1
+      ? t("xray.connections.line.here", {
+          index: pick.index + 1,
+          count: pick.count,
+        })
+      : undefined;
+
   /** The line the card says in words: one, never a bundle. */
   const carded = computed(() => {
     const keys = forward.value;
@@ -453,13 +469,7 @@ export const useConnectionLines = <Line extends LineLook>(
     return {
       line,
       ...options.sentences(line),
-      here:
-        pickedNow.value?.key === key && pickedNow.value.count > 1
-          ? t("xray.connections.line.here", {
-              index: pickedNow.value.index + 1,
-              count: pickedNow.value.count,
-            })
-          : undefined,
+      here: pickedNow.value?.key === key ? hereOf(pickedNow.value) : undefined,
     };
   });
 
@@ -468,10 +478,15 @@ export const useConnectionLines = <Line extends LineLook>(
    * the card says. Said once, in a live region that is always there.
    */
   const said = computed(() => {
-    const card = carded.value;
-    return card && pickedNow.value?.key === card.line.key
-      ? [card.title, ...card.facts, card.here ?? ""].join(" ").trim()
-      : "";
+    // By the pick alone: a line pointed at for a moment does not take it
+    // away, or say it again when the mouse leaves.
+    const pick = pickedNow.value;
+    const line = pick ? byKey.value.get(pick.key)?.line : undefined;
+    if (!pick || !line) {
+      return "";
+    }
+    const words = options.sentences(line);
+    return [words.title, ...words.facts, hereOf(pick) ?? ""].join(" ").trim();
   });
 
   /** A line as a screen reader hears it, with the focus on it. */

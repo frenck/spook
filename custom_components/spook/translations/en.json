@@ -9931,7 +9931,7 @@
         },
         "intro": "Every connection I know: from each device to the one it talks to, or to its hub when I do not know the hops between.",
         "line": {
-          "group": "Every line, one at a time. Arrow keys go from line to line, Escape goes back to the picture.",
+          "group": "Every line, one at a time. Arrow keys go from line to line. Escape lets go of the line picked, and then goes back to the picture.",
           "title": "{from} to {to}",
           "over": "Over {network}.",
           "over_other": "Over a network I only know the hub of.",

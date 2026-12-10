@@ -539,8 +539,13 @@ def read_floor(  # noqa: C901, PLR0915
 
     def crossing_of(place: str) -> dict[str, Any] | None:
         crossing = [device for device in entry_of if elsewhere(device) == place]
+        # A line to a hub leads there too, a Hue Bridge downstairs for the
+        # lamps upstairs: the place is drawn for it to end at, and it counts
+        # as no way in, its hops are not known.
         there = set(crossing) | {
-            device for device in found.reached if elsewhere(device) == place
+            device
+            for device in (*found.reached, *found.reached_through_hub)
+            if elsewhere(device) == place
         }
         if not there:
             return None

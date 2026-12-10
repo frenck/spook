@@ -313,7 +313,8 @@ export const layoutLook = (
       const cornerTop = besideLast
         ? top + height - (tiles[tiles.length - 1]?.height ?? 0)
         : outside.length > 0
-          ? bottom + GAP
+          ? // Under them, as a row under a row: lines run in the gap.
+            bottom + rowGap
           : top;
       corner = {
         x: x0 + WALL_PADDING + (besideLast ? lastEnd : 0),

@@ -53,6 +53,11 @@ export interface Line<Away> {
   status: XraySignalStatus | undefined;
   /** Who says it does not reach it: see `UnreachableBy`. */
   unreachableBy: UnreachableBy;
+  /**
+   * Its status is the bridge's last word, from before Home Assistant lost
+   * it: like a Hue Bridge whose stream dropped. Since when, nobody knows.
+   */
+  statusLast: boolean;
 }
 
 /** A node without a device, at the end of a line here. */

@@ -238,6 +238,12 @@ export interface PanZoomOptions {
     box: Size,
     top: number,
   ) => { dx: number; dy: number };
+  /**
+   * How much of the box shows the picture, for one cut shorter than its
+   * box: what the keyboard goes to is shown above the cut. Without, all
+   * of the box.
+   */
+  shown?: (box: Size) => Size;
 }
 
 /** A part of the picture, in its own pixels. */
@@ -609,15 +615,20 @@ export const usePanZoom = (
     };
     // A line goes only as far as it takes to show it: a room's whole row
     // would undo a pan by hand for nothing.
-    const reveal = target.closest("[data-xray-reveal-spot]")
-      ? revealSpot
-      : (options.reveal ?? revealSpot);
-    const { dx, dy } = reveal(
-      spot,
-      view.value,
-      boxSize.value,
-      toValue(options.top) ?? 0,
-    );
+    // Above the cut, for a picture cut shorter than its box.
+    const { dx, dy } = target.closest("[data-xray-reveal-spot]")
+      ? revealSpot(
+          spot,
+          view.value,
+          options.shown?.(boxSize.value) ?? boxSize.value,
+          toValue(options.top) ?? 0,
+        )
+      : (options.reveal ?? revealSpot)(
+          spot,
+          view.value,
+          boxSize.value,
+          toValue(options.top) ?? 0,
+        );
     if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
       panBy(dx, dy, true);
     }

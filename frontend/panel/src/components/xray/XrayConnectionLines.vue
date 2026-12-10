@@ -64,34 +64,50 @@ const isWeakRest = (stroke: Stroke<Line>) =>
  * Drawn in two bands: what steps back, then the rest, each in its order.
  * In a band, the tubes of a rank go together, cut hollow by one mask.
  */
+const groupsOf = (band: Stroke<Line>[], name: string) =>
+  [0, 1, 2, 3].flatMap((rank) => {
+    const inRank = band.filter((stroke) => stroke.rank === rank);
+    return [
+      {
+        key: `${name}-${rank}`,
+        tubes: false,
+        strokes: inRank.filter((stroke) => !isTube(stroke)),
+      },
+      {
+        key: `${name}-${rank}-tubes`,
+        tubes: true,
+        strokes: inRank.filter((stroke) => isTube(stroke)),
+      },
+    ].filter((group) => group.strokes.length > 0);
+  });
+// The rest of a network whose weak links show goes grey, not faint.
+const faint = (stroke: Stroke<Line>) =>
+  steppedBack(stroke) && !isWeakRest(stroke);
 const bands = computed(() => {
   const strokes = strokesOf(props.picture);
-  // The rest of a network whose weak links show goes grey, not faint.
-  const faint = (stroke: Stroke<Line>) =>
-    steppedBack(stroke) && !isWeakRest(stroke);
   const back = strokes.filter((stroke) => faint(stroke));
   const front = strokes.filter((stroke) => !faint(stroke));
-  const groups = (band: Stroke<Line>[], name: string) =>
-    [0, 1, 2, 3].flatMap((rank) => {
-      const inRank = band.filter((stroke) => stroke.rank === rank);
-      return [
-        {
-          key: `${name}-${rank}`,
-          tubes: false,
-          strokes: inRank.filter((stroke) => !isTube(stroke)),
-        },
-        {
-          key: `${name}-${rank}-tubes`,
-          tubes: true,
-          strokes: inRank.filter((stroke) => isTube(stroke)),
-        },
-      ].filter((group) => group.strokes.length > 0);
-    });
   return [
-    { key: "back", back: true, groups: groups(back, "back") },
-    { key: "front", back: false, groups: groups(front, "front") },
+    { key: "back", back: true, groups: groupsOf(back, "back") },
+    { key: "front", back: false, groups: groupsOf(front, "front") },
   ];
 });
+/**
+ * The hits stack the way the lines are drawn at rest: where two lines
+ * cross, a pointer finds the one on top of the picture first. Not by the
+ * bands: a line that steps back on a hover would move its hit, and a hit
+ * that moves loses the focus. The keyboard walks its own order, see
+ * `walkAt`.
+ */
+const hitsInOrder = computed(() =>
+  groupsOf(strokesOf(props.picture), "hits").flatMap((group) => group.strokes),
+);
+const walkAt = computed(
+  () =>
+    new Map(
+      props.lines.walked.value.map((placed, index) => [placed.line.key, index]),
+    ),
+);
 const strokeKey = (stroke: Stroke<Line>) =>
   stroke.kind === "line" ? stroke.placed.line.key : `trunk:${stroke.trunk.key}`;
 const strokeD = (stroke: Stroke<Line>) =>
@@ -306,34 +322,34 @@ useKeptFocus(hitsElement, (gone) => props.lines.nearestTo(gone));
       role="group"
       :aria-label="t('xray.connections.line.group')"
     >
-      <path
-        v-for="trunk in picture.trunks"
-        :key="`trunk:${trunk.key}`"
-        class="xray-line-hit"
-        :d="trunk.d"
-        :data-xray-trunk-hit="trunk.key"
-        aria-hidden="true"
-        @pointerenter="lines.point($event, trunk.lines)"
-        @pointerleave="lines.point($event, undefined)"
-      />
-      <path
-        v-for="(placed, index) in lines.walked.value"
-        :key="placed.line.key"
-        class="xray-line-hit"
-        :d="placed.d"
-        role="button"
-        :tabindex="placed.line.key === lines.tabStop.value ? 0 : -1"
-        :aria-label="lines.labelOf(placed.line)"
-        :aria-pressed="lines.pickedNow.value?.key === placed.line.key"
-        :data-xray-line-hit="placed.line.key"
-        :data-xray-walk="index"
-        data-xray-reveal-spot
-        @pointerenter="lines.point($event, [placed.line.key])"
-        @pointerleave="lines.point($event, undefined)"
-        @focus="lines.onLineFocus($event, placed.line.key)"
-        @blur="lines.onLineBlur()"
-        @keydown="lines.onLineKeydown($event, placed.line.key)"
-      />
+      <template v-for="stroke in hitsInOrder" :key="strokeKey(stroke)">
+        <path
+          v-if="stroke.kind === 'trunk'"
+          class="xray-line-hit"
+          :d="stroke.trunk.d"
+          :data-xray-trunk-hit="stroke.trunk.key"
+          aria-hidden="true"
+          @pointerenter="lines.point($event, stroke.trunk.lines)"
+          @pointerleave="lines.point($event, undefined)"
+        />
+        <path
+          v-else
+          class="xray-line-hit"
+          :d="stroke.placed.d"
+          role="button"
+          :tabindex="stroke.placed.line.key === lines.tabStop.value ? 0 : -1"
+          :aria-label="lines.labelOf(stroke.placed.line)"
+          :aria-pressed="lines.pickedNow.value?.key === stroke.placed.line.key"
+          :data-xray-line-hit="stroke.placed.line.key"
+          :data-xray-walk="walkAt.get(stroke.placed.line.key)"
+          data-xray-reveal-spot
+          @pointerenter="lines.point($event, [stroke.placed.line.key])"
+          @pointerleave="lines.point($event, undefined)"
+          @focus="lines.onLineFocus($event, stroke.placed.line.key)"
+          @blur="lines.onLineBlur()"
+          @keydown="lines.onLineKeydown($event, stroke.placed.line.key)"
+        />
+      </template>
     </svg>
   </div>
 </template>

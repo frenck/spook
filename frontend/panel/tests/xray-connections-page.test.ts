@@ -603,6 +603,71 @@ describe("the Connections lens on the whole home", () => {
     }
   });
 
+  it("says a bridge's word from before Home Assistant lost it as that, not as now", async () => {
+    // A Hue Bridge says it reaches two bulbs: one now, one the last it
+    // said before its stream dropped, since nobody knows when.
+    const fake = kitchen();
+    fake.state.xray.areas[0]!.devices.push("bridge", "bulb_now", "bulb_before");
+    fake.state.xray.devices.push(
+      device("bridge", { name: "Hue Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_now", { name: "Lamp", integration: "hue", hub: "bridge" }),
+      device("bulb_before", {
+        name: "Spot",
+        integration: "hue",
+        hub: "bridge",
+      }),
+    );
+    const word = (bulb: string, at: string | null) => ({
+      device: bulb,
+      node: `mac-${bulb}`,
+      protocol: "zigbee",
+      source: "hue",
+      entry_id: "hue-entry",
+      strength: null,
+      value: null,
+      unit: null,
+      rssi: null,
+      measured: { at, exact: at !== null },
+      status: "reached" as const,
+    });
+    fake.state.xrayLinks.signals.push(
+      word("bulb_now", "2026-12-05T10:00:00Z"),
+      word("bulb_before", null),
+    );
+    fake.state.xrayLinks.sources.push({
+      protocol: "zigbee",
+      integration: "hue",
+      entry_id: "hue-entry",
+      title: "Hue Bridge",
+      problem: null,
+      listen_only: [],
+    });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const factsOf = async (bulb: string) => {
+      const hit = wrapper
+        .findAll("[data-xray-hits] [data-xray-line-hit]")
+        .find(
+          (each) =>
+            each.attributes("data-xray-line-hit") ===
+            JSON.stringify(["zigbee", "through_hub", bulb, "bridge"]),
+        )!;
+      await hit.trigger("keydown", { key: "Enter" });
+      const facts = wrapper.find("[data-xray-line-card-facts]").text();
+      await hit.trigger("keydown", { key: "Enter" });
+      return facts;
+    };
+
+    const before = await factsOf("bulb_before");
+    expect(before).toContain("xray.connections.line.reached");
+    expect(before).toContain("xray.focus.route.reach_last");
+    const now = await factsOf("bulb_now");
+    expect(now).toContain("xray.connections.line.reached");
+    expect(now).not.toContain("xray.focus.route.reach_last");
+  });
+
   it("says None weak in words, with nothing to press", async () => {
     const fake = kitchen();
     fake.state.xrayLinks.links[1]!.strength = "strong";

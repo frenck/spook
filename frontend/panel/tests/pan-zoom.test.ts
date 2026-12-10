@@ -569,6 +569,26 @@ describe("focus in the picture", () => {
     stop();
   });
 
+  it("pans a line the keyboard went to out from under the cut of a picture", async () => {
+    // A picture cut at 400 in its box of 548: a line at 420 is hidden.
+    const { box, handlers, view, stop } = await panZoom({
+      shown: (size) => ({ ...size, height: 400 }),
+    });
+    const before = { ...view.value };
+    const line = inBox(
+      box,
+      { left: 100, top: 420, width: 80, height: 20 },
+      before,
+    );
+    line.dataset.xrayRevealSpot = "";
+
+    focusOn(handlers, line);
+
+    // Its end comes in over the cut, with the fit's margin.
+    expect(view.value.y).toBe(before.y - (440 - (400 - FIT_MARGIN)));
+    stop();
+  });
+
   it("leaves the picture where it is for focus from a pointer", async () => {
     const { box, handlers, view, stop } = await panZoom();
     const before = { ...view.value };

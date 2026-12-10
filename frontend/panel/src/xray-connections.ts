@@ -139,6 +139,11 @@ export interface HomeLine {
   status: XraySignalStatus | undefined;
   /** Who says a line to a hub does not reach its device: see `unreachableBy`. */
   unreachableBy: UnreachableBy;
+  /**
+   * Its status is the bridge's last word, from before Home Assistant lost
+   * it: like a Hue Bridge whose stream dropped. Since when, nobody knows.
+   */
+  statusLast: boolean;
   /** A hop of the backbone: the device it starts at passes others on. */
   backbone: boolean;
 }

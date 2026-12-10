@@ -272,13 +272,19 @@ export const lineSentences = (
     | "throughHub"
     | "status"
     | "unreachableBy"
+    | "statusLast"
   >,
   names: { from: string; to: string },
   t: Translate,
 ): { title: string; facts: string[] } => {
   // None is a reading at the floor, or a message that was tried and did
-  // not get through: then there is no signal to speak of, weak or not.
-  const failed = line.strength === "none" && line.unreachableBy === "tried";
+  // not get through: then there is no signal to speak of, weak or not. A
+  // bridge's word is no strength, so none that is not reached is a try,
+  // also on a line folded on a floor that cannot say whose.
+  const failed =
+    line.strength === "none" &&
+    line.status === "unreachable" &&
+    line.unreachableBy !== "bridge";
 
   // Over what, then how strong, each a sentence of its own: a word like
   // Weak is a label elsewhere, and reads wrong in the middle of one. A
@@ -328,6 +334,10 @@ export const lineSentences = (
     );
   } else if (line.status !== undefined) {
     facts.push(t(`xray.connections.line.${line.status}`, said));
+  }
+  // Not of now: the last word heard, and since when nobody knows.
+  if (line.statusLast) {
+    facts.push(t("xray.focus.route.reach_last", { by: names.to }));
   }
   return {
     title: t("xray.connections.line.title", names),

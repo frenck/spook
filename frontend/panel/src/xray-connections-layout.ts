@@ -31,6 +31,8 @@ import {
 } from "./xray-connections";
 import {
   REACH,
+  TUBE,
+  widthOf as lineWidthOf,
   type DrawnLine,
   type DrawnTrunk,
 } from "./xray-connections-drawing";
@@ -269,13 +271,52 @@ export const connectionSizes = (
   gutter: gutterFor(connections.lines),
 });
 
-/**
- * Between two lanes in a gap, at least: two lines further apart than the
- * widest of them, a tube, never lie on each other.
- */
+/** Between two lanes in a gap, at least: two lines of many networks. */
 const LANE_STEP = 2.6;
+/** Between the lines of two lanes side by side, at least. */
+const LANE_CLEAR = 0.36;
 /** What a gap keeps clear of the rooms on both sides of it. */
 const GAP_CLEAR = 3;
+
+/** As wide as the lines of a lane are drawn at most: a tube, or a strong line. */
+const laneWidth = (lane: string): number =>
+  lane.startsWith("hub:") ? TUBE : lineWidthOf("strong");
+
+/**
+ * Lanes spread out as far as `LANE` apart, closer when there are many: as
+ * far apart as each other, whatever is drawn in them.
+ */
+const evenLane = (lanes: number): number =>
+  lanes > 1
+    ? Math.min(
+        LANE,
+        Math.max(LANES_SPREAD, (lanes - 1) * LANE_STEP) / (lanes - 1),
+      )
+    : 0;
+
+/**
+ * Where each lane goes, from the middle of them all: `evenLane` apart, but
+ * never closer than both neighbours are drawn wide. A tube is wider than a
+ * line, and two side by side would lie on each other.
+ */
+export const laneOffsets = (lanes: readonly string[]): Map<string, number> => {
+  const even = evenLane(lanes.length);
+  const at = [0];
+  for (let index = 1; index < lanes.length; index++) {
+    const apart =
+      (laneWidth(lanes[index - 1]!) + laneWidth(lanes[index]!)) / 2 +
+      LANE_CLEAR;
+    at.push(at[index - 1]! + Math.max(even, apart));
+  }
+  const middle = at[at.length - 1]! / 2;
+  return new Map(lanes.map((lane, index) => [lane, at[index]! - middle]));
+};
+
+/** How far apart the outermost lanes are. */
+const lanesWidth = (lanes: readonly string[]): number => {
+  const offsets = [...laneOffsets(lanes).values()];
+  return offsets.length > 0 ? Math.max(...offsets) - Math.min(...offsets) : 0;
+};
 
 /**
  * The gap under a row of rooms: as wide as the house's, unless the lanes
@@ -283,11 +324,11 @@ const GAP_CLEAR = 3;
  * one more beside it.
  */
 export const rowGapFor = (lines: readonly HomeLine[]): number =>
-  Math.max(GAP, (lanesOf(lines).length - 1) * LANE_STEP + 2 * GAP_CLEAR);
+  Math.max(GAP, lanesWidth(lanesOf(lines)) + 2 * GAP_CLEAR);
 
 /** How far apart the outer lanes of these lines are, at most. */
-const spreadOf = (lanes: number): number =>
-  Math.max(LANES_SPREAD, (lanes - 1) * LANE_STEP);
+const spreadOf = (lanes: readonly string[]): number =>
+  Math.max(LANES_SPREAD, lanesWidth(lanes));
 
 /** Between the widest a line is drawn and a word, at least. */
 const WORD_CLEAR = 2;
@@ -299,7 +340,7 @@ const WORD_CLEAR = 2;
  * neither is touched, see `layoutLook`.
  */
 export const gutterFor = (lines: readonly HomeLine[]): number =>
-  spreadOf(lanesOf(lines).length) + 2 * (REACH + WORD_CLEAR);
+  spreadOf(lanesOf(lines)) + 2 * (REACH + WORD_CLEAR);
 
 /**
  * Control points of a line from a to b. Side by side: a soft bow. One
@@ -622,17 +663,20 @@ const routing = (
 ) => {
   const words = lineWords(layout, corner, nodes);
 
-  // Spread out as far as a lane may go, closer when there are many. A gap
-  // made wider for them has room for every lane.
-  const spread = spreadOf(ways.length);
-  const spacing =
-    ways.length > 1 ? Math.min(LANE, spread / (ways.length - 1)) : 0;
+  // Each lane its own, see `laneOffsets`. A gap made wider for them has
+  // room for every lane.
+  const spread = spreadOf(ways);
+  const offsets = laneOffsets(ways);
   // Along a wall the lanes spread as wide, in the gutter `layoutLook`
   // keeps: the innermost one, picked, still clear of the words over the
   // rooms.
   const wallLane = REACH + WORD_CLEAR + spread / 2;
-  const laneOf = (protocol: string) =>
-    (ways.indexOf(protocol) - (ways.length - 1) / 2) * spacing;
+  const laneOf = (lane: string) => offsets.get(lane) ?? 0;
+  // Out of an icon, each lane `evenLane` apart, not as wide as in a gap:
+  // further out, a line would leave beside its icon, or on the way out of
+  // the icon next to it.
+  const exitOf = (lane: string) =>
+    (ways.indexOf(lane) - (ways.length - 1) / 2) * evenLane(ways.length);
 
   // Outside everything, the words too: a floor's name may reach further
   // than its rooms.
@@ -694,12 +738,13 @@ const routing = (
     point: [number, number],
     gap: number,
     lane: number,
+    exit: number,
   ): [number, number][] => {
     if (corner && within(point, corner)) {
       const side = corner.x - GAP / 2 + lane;
       return [point, [side, point[1]], [side, gap]];
     }
-    const down = point[0] + lane;
+    const down = point[0] + exit;
     return [
       [down, point[1]],
       [down, gap],
@@ -723,13 +768,14 @@ const routing = (
     to: Point,
     toNode: boolean,
     lane: number,
+    exit: number,
     wall: number,
   ): Point[] => {
     if (toNode) {
       return [[wall, start[1]], [wall, to[1]], to];
     }
     const into = gapUnder(to) + lane;
-    const back = leg(to, into, lane).reverse();
+    const back = leg(to, into, lane, exit).reverse();
     if (Math.abs(start[1] - into) < 1) {
       return back;
     }
@@ -744,11 +790,12 @@ const routing = (
       }
 
       const lane = laneOf(key);
+      const exit = exitOf(key);
       const wall = wallFor(from, to, toNode, lane);
-      const away = leg(from, gapUnder(from) + lane, lane);
+      const away = leg(from, gapUnder(from) + lane, lane, exit);
       const points = [
         ...away,
-        ...onward(away[away.length - 1]!, to, toNode, lane, wall),
+        ...onward(away[away.length - 1]!, to, toNode, lane, exit, wall),
       ];
       return { d: around(points), end: endOf(points) };
     },
@@ -779,7 +826,7 @@ const routing = (
     /** A device's own part of a line to a hub: down out of its room, to the port. */
     toPort: (from: Point, port: Point, key: string) => {
       const lane = laneOf(key);
-      const points: Point[] = [...leg(from, port[1], lane), port];
+      const points: Point[] = [...leg(from, port[1], lane, exitOf(key)), port];
       return { d: around(points), end: endOf(points) };
     },
 
@@ -787,7 +834,10 @@ const routing = (
     trunk: (port: Point, to: Point, key: string): string => {
       const lane = laneOf(key);
       const wall = wallFor(port, to, false, lane);
-      return around([port, ...onward(port, to, false, lane, wall)]);
+      return around([
+        port,
+        ...onward(port, to, false, lane, exitOf(key), wall),
+      ]);
     },
   };
 };

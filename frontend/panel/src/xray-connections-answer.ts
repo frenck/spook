@@ -177,6 +177,16 @@ const unreachableBy = (
   return device.says?.status === "unreachable" ? "bridge" : "tried";
 };
 
+/**
+ * Whether the status of a line is a bridge's last word, from before Home
+ * Assistant lost it.
+ */
+const statusLast = (read: Reader, line: XrayConnectionsLine): boolean => {
+  const id = (line.from as { id?: string }).id;
+  const says = id === undefined ? undefined : read.devices.get(id)?.says;
+  return line.status !== null && says?.last === true;
+};
+
 /** The whole home through the Connections lens. */
 export const connectionsFromAnswer = (
   answer: XrayConnections,
@@ -204,6 +214,7 @@ export const connectionsFromAnswer = (
       throughHub: line.known_from === "through_hub",
       status: line.status ?? undefined,
       unreachableBy: unreachableBy(read, line),
+      statusLast: statusLast(read, line),
       backbone: line.backbone,
     })),
   };
@@ -248,6 +259,7 @@ const lineOf = <Away>(
     throughHub: line.known_from === "through_hub",
     status: line.status ?? undefined,
     unreachableBy: unreachableBy(read, line),
+    statusLast: statusLast(read, line),
   };
 };
 

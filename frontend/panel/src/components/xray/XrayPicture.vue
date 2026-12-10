@@ -307,6 +307,12 @@ const wholeView = (picture: Size, box: Size): View | undefined => {
  * More below, with what shares its row, and its flags in view. Anything
  * else, just far enough to show it whole.
  */
+/** The box as it is cut, under the last whole room. */
+const shownOf = (box: Size): Size => ({
+  ...box,
+  height: cutHeight.value || box.height,
+});
+
 const revealRoom = (spot: Spot, at: View, box: Size, top: number) => {
   const middle = { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 };
   const card = cards.value.find(
@@ -316,8 +322,7 @@ const revealRoom = (spot: Spot, at: View, box: Size, top: number) => {
       one.top <= middle.y &&
       middle.y <= one.bottom,
   );
-  // The box as it is cut, under the last whole room.
-  const shown = { ...box, height: cutHeight.value || box.height };
+  const shown = shownOf(box);
   return card
     ? revealCard(spot, card, blocks.value, at, shown, CUT_ROOM, top)
     : revealSpot(spot, at, shown, top);
@@ -347,6 +352,7 @@ const {
         fit: readableView,
         whole: wholeView,
         reveal: revealRoom,
+        shown: shownOf,
         top: () => props.readable?.top,
       }
     : {},
