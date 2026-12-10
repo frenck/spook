@@ -836,10 +836,16 @@ describe("on the page", () => {
     expect(item(wrapper, "device:stray").exists()).toBe(true);
     expect(item(wrapper, "device:lamp").exists()).toBe(false);
 
-    // Without the mark, the home asks for its first room again.
-    await wrapper.find("[data-xray-list-everything]").trigger("click");
+    // Without the mark, the home asks for its first room again, and its
+    // title holds the focus the list took along.
+    const everything = wrapper.find("[data-xray-list-everything]");
+    (everything.element as HTMLElement).focus();
+    await everything.trigger("click");
     await flushPromises();
     expect(wrapper.find("[data-xray-empty]").exists()).toBe(true);
+    expect(document.activeElement).toBe(
+      wrapper.find("[data-xray-empty-title]").element,
+    );
   });
 
   it("leaves the mark behind for the picture", async () => {

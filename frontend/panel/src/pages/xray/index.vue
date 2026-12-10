@@ -14,7 +14,7 @@
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
-import { computed, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
@@ -157,6 +157,22 @@ const empty = computed(
     lens.value !== "problems",
 );
 
+// A home without rooms that leaves its marked list shows the setup again:
+// the list and its focus went with it. Never lost to the page, the title
+// of the setup holds the focus.
+const emptyTitle = useTemplateRef<HTMLElement>("emptyTitle");
+watch(empty, async (now, before) => {
+  if (!now || before !== false) {
+    return;
+  }
+  await nextTick();
+  const lost =
+    document.activeElement === null || document.activeElement === document.body;
+  if (lost) {
+    emptyTitle.value?.focus();
+  }
+});
+
 const openAreas = (event: MouseEvent) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
     return;
@@ -192,7 +208,12 @@ const openAreas = (event: MouseEvent) => {
       data-xray-empty
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
-      <h2 class="font-display text-lg font-bold text-highlighted">
+      <h2
+        ref="emptyTitle"
+        tabindex="-1"
+        class="font-display text-lg font-bold text-highlighted focus:outline-none"
+        data-xray-empty-title
+      >
         {{ t("xray.empty.title") }}
       </h2>
       <p class="text-sm text-muted">{{ t("xray.empty.text") }}</p>
