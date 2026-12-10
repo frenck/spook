@@ -4,6 +4,7 @@
  * what is worth a look. Only what the overview says, nothing asked extra.
  */
 import { computed } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 import { useHass } from "../../hass";
 import { useStrings } from "../../composables/strings";
 import type { Home, Noted } from "../../xray";
@@ -56,7 +57,10 @@ interface Row {
   tone: "bad" | "warn" | "neutral";
   title: string;
   text: string;
-  to?: string;
+  /** Where the devices it counts are: a count always leads to what it counts. */
+  to?: RouteLocationRaw;
+  /** What a link is called: its title first, then where it goes. */
+  label?: string;
 }
 
 const worthALook = computed((): Row[] => {
@@ -69,6 +73,10 @@ const worthALook = computed((): Row[] => {
       tone: "bad",
       title: t("xray.side.unreachable", { count: home.unreachable.length }),
       text: sentence(home.unreachable.map(where)),
+      to: { path: "/xray", query: { lens: "problems", filter: "unreachable" } },
+      label: t("xray.side.unreachable_link", {
+        count: home.unreachable.length,
+      }),
     });
   }
   if (home.low.length > 0) {
@@ -78,6 +86,8 @@ const worthALook = computed((): Row[] => {
       tone: "warn",
       title: t("xray.side.low", { count: home.low.length }),
       text: sentence(home.low.map(level)),
+      to: { path: "/xray", query: { lens: "problems", filter: "low" } },
+      label: t("xray.side.low_link", { count: home.low.length }),
     });
   }
   if (home.noRoom.length > 0) {
@@ -97,6 +107,10 @@ const worthALook = computed((): Row[] => {
       tone: "neutral",
       title: t("xray.side.off", { count: home.off }),
       text: t("xray.side.off_text", { count: home.off }),
+      // Problems has no switched off: that is no problem. The list shows
+      // only them, in their rooms, for this visit.
+      to: { path: "/xray", query: { view: "list", mark: "off" } },
+      label: t("xray.side.off_link", { count: home.off }),
     });
   }
   return rows;
@@ -155,8 +169,14 @@ const BUBBLES = {
           <component
             :is="row.to ? 'RouterLink' : 'div'"
             :to="row.to"
+            :aria-label="row.label"
+            :aria-describedby="row.label ? `xray-look-${row.key}` : undefined"
             class="flex items-start gap-3 py-3"
-            :class="row.to ? 'group rounded-md hover:bg-elevated/50' : ''"
+            :class="
+              row.to
+                ? 'group rounded-md hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary'
+                : ''
+            "
           >
             <span
               class="grid size-7.5 shrink-0 place-items-center rounded-lg"
@@ -168,7 +188,9 @@ const BUBBLES = {
               <strong class="block font-semibold text-highlighted">
                 {{ row.title }}
               </strong>
-              <span class="text-muted">{{ row.text }}</span>
+              <span :id="`xray-look-${row.key}`" class="text-muted">
+                {{ row.text }}
+              </span>
             </span>
             <UIcon
               v-if="row.to"

@@ -25,6 +25,16 @@ import type { DrawnArea, DrawnDevice, Home, Mark } from "./xray";
 /** A room with more devices than this is long: its quiet devices fold away. */
 export const LONG_ROOM = 8;
 
+/**
+ * The marks the list shows on their own, by `mark` in the address. Only
+ * switched off: the other marks have Problems. The name in the address is
+ * for good, once shipped.
+ */
+export type ListMark = Extract<Mark, "off">;
+
+export const isListMark = (value: unknown): value is ListMark =>
+  value === "off";
+
 /** A device in the list: one row per physical thing, like in the picture. */
 export interface ListDevice {
   kind: "device";
@@ -116,7 +126,9 @@ export const saysSomething = (device: ListDevice): boolean =>
   device.roomFromTwin ||
   device.twinWithoutRoom !== undefined;
 
-const countsOf = (devices: readonly DrawnDevice[]): ListCounts => ({
+const countsOf = (
+  devices: readonly Pick<DrawnDevice, "mark">[],
+): ListCounts => ({
   devices: devices.length,
   unreachable: devices.filter((device) => device.mark === "unreachable").length,
   low: devices.filter((device) => device.mark === "low").length,
@@ -316,6 +328,57 @@ export const listHome = (home: Home, overview: XrayOverview): ListBranch[] => {
   }
 
   return branches;
+};
+
+/**
+ * Only the devices with this mark, in their rooms: the floors and rooms
+ * without one go. What a count of the whole home leads to, like the
+ * switched off devices. Their counts are of what shows, so a branch never
+ * says more than it holds. Every device left has something to say, so
+ * nothing folds away. Empty when no device has the mark.
+ */
+export const onlyMarked = (
+  tree: readonly ListBranch[],
+  mark: Mark,
+): ListBranch[] => {
+  const devicesOf = (children: readonly (ListDevice | ListMore)[]) =>
+    children
+      .flatMap((child) => (child.kind === "more" ? child.devices : [child]))
+      .filter((device) => device.mark === mark);
+
+  const areaOf = (area: ListArea): ListArea[] => {
+    const devices = devicesOf(area.children);
+    return devices.length > 0
+      ? [{ ...area, counts: countsOf(devices), children: devices }]
+      : [];
+  };
+
+  return tree.flatMap((branch): ListBranch[] => {
+    switch (branch.kind) {
+      case "floor":
+      case "loose": {
+        const areas = branch.children.flatMap(areaOf);
+        return areas.length > 0
+          ? [
+              {
+                ...branch,
+                areas: areas.length,
+                counts: sum(areas.map((area) => area.counts)),
+                children: areas,
+              },
+            ]
+          : [];
+      }
+      case "area":
+        return areaOf(branch);
+      case "no_room": {
+        const devices = devicesOf(branch.children);
+        return devices.length > 0
+          ? [{ ...branch, counts: countsOf(devices), children: devices }]
+          : [];
+      }
+    }
+  });
 };
 
 // ---------------------------------------------------------------------------

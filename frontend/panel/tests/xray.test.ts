@@ -335,6 +335,42 @@ describe("the picture", () => {
     expect(wrapper.find('[data-xray-glance="services"]').text()).toContain("1");
   });
 
+  it("leads every count worth a look to what it counts", async () => {
+    const { hass, state } = homeAssistant();
+    state.xray = twoFloors();
+    state.xray.devices.find((each) => each.id === "fridge")!.state = "disabled";
+    const { wrapper, router } = await mountPanel(hass, "/xray");
+
+    const linkOf = (key: string) => wrapper.find(`[data-xray-look="${key}"] a`);
+    // Where it goes, and what it is called: its title, then where.
+    const expected = {
+      unreachable: [
+        "/xray?lens=problems&filter=unreachable",
+        'xray.side.unreachable_link {"count":1}',
+      ],
+      low: ["/xray?lens=problems&filter=low", 'xray.side.low_link {"count":1}'],
+      off: ["/xray?view=list&mark=off", 'xray.side.off_link {"count":1}'],
+    };
+    for (const [key, [path, label]] of Object.entries(expected)) {
+      const link = linkOf(key);
+      expect(link.attributes("href"), key).toBe(path);
+      expect(link.attributes("aria-label"), key).toBe(
+        `<component.spook.config_panel.${label}>`,
+      );
+      // What the row says under its title is still heard, as its description.
+      const described = link.attributes("aria-describedby");
+      expect(link.find(`[id="${described}"]`).exists(), key).toBe(true);
+    }
+    expect(linkOf("no_room").attributes("href")).toBe("/xray/no-room");
+
+    await linkOf("unreachable").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({
+      lens: "problems",
+      filter: "unreachable",
+    });
+  });
+
   it("asks for the whole home again on every change", async () => {
     const { hass, state, callWS, tickXray } = homeAssistant();
     state.xray = twoFloors();
