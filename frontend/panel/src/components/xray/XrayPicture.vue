@@ -317,7 +317,7 @@ const revealRoom = (spot: Spot, at: View, box: Size, top: number) => {
       middle.y <= one.bottom,
   );
   // The box as it is cut, under the last whole room.
-  const shown = { ...box, height: boxHeight.value || box.height };
+  const shown = { ...box, height: cutHeight.value || box.height };
   return card
     ? revealCard(spot, card, blocks.value, at, shown, CUT_ROOM, top)
     : revealSpot(spot, at, shown, top);
@@ -454,11 +454,12 @@ const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
 };
 
 /**
- * How tall the box is with `readable`: all the room there is when the
- * picture fits at rest, nothing cut. Taller than the room: cut under the
- * last room that shows whole, see `restingHeight`, and More below leads on.
+ * Where the picture ends with `readable`: all the room there is when it
+ * fits at rest, nothing cut. Taller than the room: cut under the last room
+ * that shows whole, see `restingHeight`, and More below leads on. The box
+ * itself always runs on to the frame under it, so the frame stays put.
  */
-const boxHeight = computed(() => {
+const cutHeight = computed(() => {
   // Whole, it has all the room, also once moved: only Fit takes it back.
   if (!atRest.value || showingWhole.value) {
     return props.readable?.room ?? 0;
@@ -474,13 +475,23 @@ const boxHeight = computed(() => {
   );
 });
 
+/**
+ * The cut hides what overflows, so the browser scrolls it to show what got
+ * focus, like the box. The picture pans instead, so the cut goes back.
+ */
+const toTheTop = (event: Event) => {
+  const cut = event.currentTarget as HTMLElement;
+  cut.scrollTop = 0;
+  cut.scrollLeft = 0;
+};
+
 /** What the box shows across now. */
 const blocks = computed(() => blocksShown(view.value, beyond.value));
 
 /** The rooms below the box, not whole in view. Only with `readable`. */
 const below = computed(() =>
-  props.readable && boxHeight.value > 0
-    ? blocksBelow(blocks.value, view.value, boxHeight.value)
+  props.readable && cutHeight.value > 0
+    ? blocksBelow(blocks.value, view.value, cutHeight.value)
     : [],
 );
 
@@ -531,14 +542,14 @@ const showNext = () => {
   const row = rowOf(
     blocks.value[next]!,
     blocks.value,
-    (boxHeight.value - 2 * CUT_ROOM) / scale,
+    (cutHeight.value - 2 * CUT_ROOM) / scale,
   );
   panBy(
     0,
     panToNext(
       row,
       view.value,
-      boxHeight.value,
+      cutHeight.value,
       roomUnder(row, blocks.value, view.value, CUT_ROOM),
       CUT_ROOM + (row.rise ?? 0) * scale,
     ),
@@ -644,228 +655,230 @@ const place = (box: {
     role="group"
     :aria-label="t('xray.picture.label')"
     :data-readable="readable ? '' : undefined"
-    :style="
-      readable && boxHeight > 0
-        ? {
-            height: `${boxHeight}px`,
-            minHeight: 0,
-            flex: 'none',
-          }
-        : undefined
-    "
     v-on="handlers"
     @click.capture="onClickCapture"
   >
+    <!--
+      The cut: the picture ends under the last whole room, the box goes on
+      to the frame. What is under the cut is the same canvas, so no edge.
+    -->
     <div
-      ref="world"
-      class="xray-world absolute top-0 left-0"
-      :class="{ gliding }"
-      :style="{
-        width: `${layout.width}px`,
-        height: `${layout.height}px`,
-        transform,
-      }"
-      data-xray-world
-      :data-shape="layout.shape"
+      class="absolute inset-x-0 top-0 overflow-hidden"
+      :style="{ height: cutHeight > 0 ? `${cutHeight}px` : '100%' }"
+      data-xray-cut
+      @scroll="toTheTop"
     >
-      <svg
-        class="absolute inset-0"
-        :width="layout.width"
-        :height="layout.height"
-        aria-hidden="true"
+      <div
+        ref="world"
+        class="xray-world absolute top-0 left-0"
+        :class="{ gliding }"
+        :style="{
+          width: `${layout.width}px`,
+          height: `${layout.height}px`,
+          transform,
+        }"
+        data-xray-world
+        :data-shape="layout.shape"
       >
-        <path
-          v-for="(line, index) in layout.lines"
-          :key="index"
-          class="xray-line"
-          :data-kind="line.kind"
-          :d="line.d"
-        />
-      </svg>
-
-      <SpookGhost
-        :light="!hass.themes.darkMode"
-        class="absolute"
-        mood="happy"
-        :size="layout.ghost.size"
-        :style="{ left: `${layout.ghost.x}px`, top: `${layout.ghost.y}px` }"
-      />
-
-      <template v-for="rail in layout.rails" :key="rail.floor.id">
-        <RouterLink
-          v-if="railTo(rail.floor)"
-          :to="railTo(rail.floor)!"
-          class="xray-rail absolute hover:underline"
-          v-bind="railAt(rail)"
-          :aria-label="t(floorOpen, { floor: rail.floor.name })"
-          :data-xray-floor-link="rail.floor.id"
-        >
-          {{ rail.floor.name }}
-          <small>{{
-            t("xray.floor_devices", { count: rail.floor.devices })
-          }}</small>
-          <small
-            v-if="railNote?.(rail.floor)"
-            class="xray-rail-note"
-            data-xray-rail-note
-          >
-            <UIcon :name="railNote(rail.floor)!.icon" class="size-3.5" />
-            {{ railNote(rail.floor)!.text }}
-          </small>
-        </RouterLink>
-        <div
-          v-else
-          class="xray-rail absolute"
-          v-bind="railAt(rail)"
+        <svg
+          class="absolute inset-0"
+          :width="layout.width"
+          :height="layout.height"
           aria-hidden="true"
         >
-          {{ rail.floor.name }}
-          <small>{{
-            t("xray.floor_devices", { count: rail.floor.devices })
-          }}</small>
-          <small
-            v-if="railNote?.(rail.floor)"
-            class="xray-rail-note"
-            data-xray-rail-note
+          <path
+            v-for="(line, index) in layout.lines"
+            :key="index"
+            class="xray-line"
+            :data-kind="line.kind"
+            :d="line.d"
+          />
+        </svg>
+
+        <SpookGhost
+          :light="!hass.themes.darkMode"
+          class="absolute"
+          mood="happy"
+          :size="layout.ghost.size"
+          :style="{ left: `${layout.ghost.x}px`, top: `${layout.ghost.y}px` }"
+        />
+
+        <template v-for="rail in layout.rails" :key="rail.floor.id">
+          <RouterLink
+            v-if="railTo(rail.floor)"
+            :to="railTo(rail.floor)!"
+            class="xray-rail absolute hover:underline"
+            v-bind="railAt(rail)"
+            :aria-label="t(floorOpen, { floor: rail.floor.name })"
+            :data-xray-floor-link="rail.floor.id"
           >
-            <UIcon :name="railNote(rail.floor)!.icon" class="size-3.5" />
-            {{ railNote(rail.floor)!.text }}
-          </small>
-        </div>
-      </template>
+            {{ rail.floor.name }}
+            <small>{{
+              t("xray.floor_devices", { count: rail.floor.devices })
+            }}</small>
+            <small
+              v-if="railNote?.(rail.floor)"
+              class="xray-rail-note"
+              data-xray-rail-note
+            >
+              <UIcon :name="railNote(rail.floor)!.icon" class="size-3.5" />
+              {{ railNote(rail.floor)!.text }}
+            </small>
+          </RouterLink>
+          <div
+            v-else
+            class="xray-rail absolute"
+            v-bind="railAt(rail)"
+            aria-hidden="true"
+          >
+            {{ rail.floor.name }}
+            <small>{{
+              t("xray.floor_devices", { count: rail.floor.devices })
+            }}</small>
+            <small
+              v-if="railNote?.(rail.floor)"
+              class="xray-rail-note"
+              data-xray-rail-note
+            >
+              <UIcon :name="railNote(rail.floor)!.icon" class="size-3.5" />
+              {{ railNote(rail.floor)!.text }}
+            </small>
+          </div>
+        </template>
 
-      <div
-        v-for="empty in layout.emptyFloors"
-        :key="empty.floor.id"
-        class="absolute flex items-center justify-center rounded-[14px] border border-dashed border-(--xray-border) text-[12px] text-(--xray-dimmed)"
-        :style="place(empty)"
-      >
-        <span class="sr-only">
-          {{ t("xray.empty_floor_named", { floor: empty.floor.name }) }}
-        </span>
-        <span aria-hidden="true" data-xray-small>{{
-          t("xray.empty_floor")
-        }}</span>
-      </div>
-
-      <template v-for="tile in layout.tiles" :key="tile.area.id">
-        <slot
-          name="tile"
-          :tile="tile"
-          :floor="floorOf.get(tile.area.id)"
-          :heard="heardOf(tile.area)"
-          :beyond="beyond.has(tile.area.id)"
+        <div
+          v-for="empty in layout.emptyFloors"
+          :key="empty.floor.id"
+          class="absolute flex items-center justify-center rounded-[14px] border border-dashed border-(--xray-border) text-[12px] text-(--xray-dimmed)"
+          :style="place(empty)"
         >
-          <XrayTile
+          <span class="sr-only">
+            {{ t("xray.empty_floor_named", { floor: empty.floor.name }) }}
+          </span>
+          <span aria-hidden="true" data-xray-small>{{
+            t("xray.empty_floor")
+          }}</span>
+        </div>
+
+        <template v-for="tile in layout.tiles" :key="tile.area.id">
+          <slot
+            name="tile"
             :tile="tile"
             :floor="floorOf.get(tile.area.id)"
             :heard="heardOf(tile.area)"
-          />
-        </slot>
-      </template>
-
-      <component
-        :is="cornerShare ? 'section' : 'RouterLink'"
-        v-if="layout.corner"
-        v-bind="
-          cornerShare
-            ? {}
-            : {
-                to: { path: '/xray/no-room', query: keptQuery(route.query) },
-                draggable: 'false',
-              }
-        "
-        class="xray-corner absolute flex flex-col"
-        :style="place(layout.corner)"
-        :aria-label="
-          cornerLabel ??
-          (cornerShare
-            ? `${t('xray.corner.title')}. ${cornerShare.text}`
-            : t('xray.corner.label', { count: home.noRoom.length }))
-        "
-        :data-faded="cornerShare?.faded ? '' : undefined"
-        :data-fine="cornerFine ? '' : undefined"
-        :data-beyond="beyond.has(CORNER) ? '' : undefined"
-        data-xray-corner
-      >
-        <span
-          class="flex h-5 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
-          aria-hidden="true"
-        >
-          <UIcon
-            name="i-mdi-help-circle-outline"
-            class="size-4.5 text-(--xray-muted)"
-          />
-          {{ t("xray.corner.title") }}
-          <span v-if="!cornerShare" class="xray-count ms-auto">{{
-            home.noRoom.length
-          }}</span>
-        </span>
-        <!-- Its own line: beside the name it does not fit a narrow corner. -->
-        <span
-          v-if="cornerShare"
-          class="mt-0.5 text-[13px] leading-[18px] text-(--xray-muted)"
-          aria-hidden="true"
-          data-xray-corner-share
-        >
-          {{ cornerShare.text }}
-        </span>
-        <slot name="corner">
-          <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
-            <span
-              v-for="device in home.noRoom"
-              :key="device.id"
-              class="xray-square"
-              :data-mark="device.mark"
+            :beyond="beyond.has(tile.area.id)"
+          >
+            <XrayTile
+              :tile="tile"
+              :floor="floorOf.get(tile.area.id)"
+              :heard="heardOf(tile.area)"
             />
-          </span>
-        </slot>
-        <slot v-if="!cornerShare" name="corner-foot">
+          </slot>
+        </template>
+
+        <component
+          :is="cornerShare ? 'section' : 'RouterLink'"
+          v-if="layout.corner"
+          v-bind="
+            cornerShare
+              ? {}
+              : {
+                  to: { path: '/xray/no-room', query: keptQuery(route.query) },
+                  draggable: 'false',
+                }
+          "
+          class="xray-corner absolute flex flex-col"
+          :style="place(layout.corner)"
+          :aria-label="
+            cornerLabel ??
+            (cornerShare
+              ? `${t('xray.corner.title')}. ${cornerShare.text}`
+              : t('xray.corner.label', { count: home.noRoom.length }))
+          "
+          :data-faded="cornerShare?.faded ? '' : undefined"
+          :data-fine="cornerFine ? '' : undefined"
+          :data-beyond="beyond.has(CORNER) ? '' : undefined"
+          data-xray-corner
+        >
           <span
-            class="mt-auto flex items-center gap-1 pt-2 text-[12px] font-semibold text-(--xray-primary)"
+            class="flex h-5 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
             aria-hidden="true"
+          >
+            <UIcon
+              name="i-mdi-help-circle-outline"
+              class="size-4.5 text-(--xray-muted)"
+            />
+            {{ t("xray.corner.title") }}
+            <span v-if="!cornerShare" class="xray-count ms-auto">{{
+              home.noRoom.length
+            }}</span>
+          </span>
+          <!-- Its own line: beside the name it does not fit a narrow corner. -->
+          <span
+            v-if="cornerShare"
+            class="mt-0.5 text-[13px] leading-[18px] text-(--xray-muted)"
+            aria-hidden="true"
+            data-xray-corner-share
+          >
+            {{ cornerShare.text }}
+          </span>
+          <slot name="corner">
+            <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
+              <span
+                v-for="device in home.noRoom"
+                :key="device.id"
+                class="xray-square"
+                :data-mark="device.mark"
+              />
+            </span>
+          </slot>
+          <slot v-if="!cornerShare" name="corner-foot">
+            <span
+              class="mt-auto flex items-center gap-1 pt-2 text-[12px] font-semibold text-(--xray-primary)"
+              aria-hidden="true"
+              data-xray-small
+            >
+              {{ t("xray.corner.give") }}
+              <UIcon name="i-mdi-chevron-right" class="size-3.5" />
+            </span>
+          </slot>
+        </component>
+
+        <div
+          v-if="layout.looseHead"
+          class="absolute"
+          :style="place(layout.looseHead)"
+          data-xray-loose
+        >
+          <p class="xray-head flex items-center gap-1.5">
+            <UIcon name="i-mdi-help-circle-outline" class="size-3.5" />
+            {{ t("xray.loose.title") }}
+            <small v-if="!layout.looseHead.beside" class="ms-1">
+              {{ t(`xray.loose.${layout.shape}`) }}
+            </small>
+          </p>
+          <p
+            v-if="layout.looseHead.beside"
+            class="mt-1 text-xs leading-snug text-(--xray-dimmed)"
             data-xray-small
           >
-            {{ t("xray.corner.give") }}
-            <UIcon name="i-mdi-chevron-right" class="size-3.5" />
-          </span>
-        </slot>
-      </component>
-
-      <div
-        v-if="layout.looseHead"
-        class="absolute"
-        :style="place(layout.looseHead)"
-        data-xray-loose
-      >
-        <p class="xray-head flex items-center gap-1.5">
-          <UIcon name="i-mdi-help-circle-outline" class="size-3.5" />
-          {{ t("xray.loose.title") }}
-          <small v-if="!layout.looseHead.beside" class="ms-1">
             {{ t(`xray.loose.${layout.shape}`) }}
-          </small>
-        </p>
+          </p>
+        </div>
+
         <p
-          v-if="layout.looseHead.beside"
-          class="mt-1 text-xs leading-snug text-(--xray-dimmed)"
-          data-xray-small
+          v-if="layout.noFloors"
+          class="xray-head absolute"
+          :style="place(layout.noFloors)"
+          data-xray-no-floors
         >
-          {{ t(`xray.loose.${layout.shape}`) }}
+          {{ t("xray.no_floors.title") }}
+          <small class="ms-1">{{ t("xray.no_floors.text") }}</small>
         </p>
+
+        <!-- What a lens draws over the house, moving along with it. -->
+        <slot name="world" />
       </div>
-
-      <p
-        v-if="layout.noFloors"
-        class="xray-head absolute"
-        :style="place(layout.noFloors)"
-        data-xray-no-floors
-      >
-        {{ t("xray.no_floors.title") }}
-        <small class="ms-1">{{ t("xray.no_floors.text") }}</small>
-      </p>
-
-      <!-- What a lens draws over the house, moving along with it. -->
-      <slot name="world" />
     </div>
 
     <!-- What floats on the picture: it does not move along. -->
