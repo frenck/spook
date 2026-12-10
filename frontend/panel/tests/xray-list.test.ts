@@ -785,6 +785,39 @@ describe("on the page", () => {
     expect(document.activeElement?.getAttribute("tabindex")).toBe("0");
   });
 
+  it("moves the focus to the tree when a focused marked device turns on", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = home();
+    ha.state.xray.devices.find((each) => each.id === "lamp")!.state =
+      "disabled";
+    const { wrapper } = await mountPanel(ha.hass, "/xray?view=list&mark=off");
+    (item(wrapper, "device:console").element as HTMLElement).focus();
+
+    // The console is on again; the lamp is still off, the list still marked.
+    ha.state.xray.devices.find((each) => each.id === "console")!.state = "ok";
+    ha.tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(true);
+    expect(item(wrapper, "device:console").exists()).toBe(false);
+    expect(document.activeElement?.getAttribute("role")).toBe("treeitem");
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("leaves a focus outside the list where it is when the mark ends by itself", async () => {
+    const { wrapper, state, tickXray } = await mountList(
+      "/xray?view=list&mark=off",
+    );
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    state.xray.devices.find((each) => each.id === "console")!.state = "ok";
+    tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("leaves the remembered view alone when a count opens the list", async () => {
     window.localStorage.setItem(VIEW_KEY, "picture");
     const { wrapper, router } = await mountList("/xray");
