@@ -26,13 +26,24 @@ const key = readFileSync(
   "utf8",
 );
 
+/** Text that matches itself in a pattern, whatever characters it holds. */
+const literally = (text: string) =>
+  text.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&");
+
+/** The body of a rule, by the rule's selector. */
+const ruleBody = (css: string, selector: string) => {
+  const body = new RegExp(
+    `(?:^|\\})\\s*${literally(selector)}\\s*\\{([^}]*)\\}`,
+    "u",
+  ).exec(css)?.[1];
+  if (body === undefined) throw new Error(`No rule for ${selector}`);
+
+  return body;
+};
+
 /** The custom properties a rule sets, by the rule's selector. */
 const propertiesOf = (css: string, selector: string) => {
-  const escaped = selector.replace(/\./gu, "\\.");
-  const body = new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, "u").exec(
-    css,
-  )?.[1];
-  if (body === undefined) throw new Error(`No rule for ${selector}`);
+  const body = ruleBody(css, selector);
 
   return Object.fromEntries(
     [...body.matchAll(/(--[\w-]+):\s*([^;]+);/gu)].map(([, name, value]) => [
@@ -44,13 +55,9 @@ const propertiesOf = (css: string, selector: string) => {
 
 /** One declaration of a rule, or undefined when the rule does not set it. */
 const declarationOf = (css: string, selector: string, property: string) => {
-  const escaped = selector.replace(/\./gu, "\\.");
-  const body = new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, "u").exec(
-    css,
-  )?.[1];
-  if (body === undefined) throw new Error(`No rule for ${selector}`);
+  const body = ruleBody(css, selector);
 
-  return new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+);`, "u")
+  return new RegExp(`(?:^|;)\\s*${literally(property)}:\\s*([^;]+);`, "u")
     .exec(body)?.[1]
     ?.trim();
 };
