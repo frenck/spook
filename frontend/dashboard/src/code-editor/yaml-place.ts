@@ -506,8 +506,9 @@ export function mappingAt(
   // Every other key of the mapping on its column would read the very same
   // mapping: the walk up and down from it passes the same lines, to the
   // same ends. One object for all of them, instead of a copy per key. Not
-  // when the read says otherwise: see readMapping.
-  if (mapping && read.shareable) {
+  // when the read says otherwise (see readMapping), and not from a line
+  // without a key: the walk up from a key gives up on such a line.
+  if (mapping && read.shareable && lines[index]?.key !== undefined) {
     for (const entry of mapping.entries.values()) {
       if (entry.dash < 0 && entry.column === column) {
         const number = lineNumber(lines, entry, cache);

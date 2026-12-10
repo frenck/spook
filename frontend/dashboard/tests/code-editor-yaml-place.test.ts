@@ -511,6 +511,18 @@ describe("mappingAt with a cache", () => {
     },
   );
 
+  it("shares nothing read from a line without a key", () => {
+    // The walk up from the key gives up on the stray scalar; the read from
+    // the scalar does not, and must not hand its mapping to the key.
+    const lines = readLines("light.stray\nentity_id: light.kitchen");
+    const cache = newYamlCache();
+
+    mappingAt(lines, 0, lines[0]!.column, lines[0]!.dash, cache);
+    expect(mappingAt(lines, 1, 0, -1, cache)).toEqual(
+      mappingAt(lines, 1, 0, -1),
+    );
+  });
+
   it("holds one mapping for all keys of a long mapping", () => {
     const long = [
       "variables:",
