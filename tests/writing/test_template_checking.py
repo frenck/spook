@@ -2584,6 +2584,36 @@ async def test_a_split_device_is_marked_only_where_the_browser_looks(
     ]
 
 
+async def test_a_split_device_in_a_card_kept_at_the_root_is_not_marked(
+    hass: HomeAssistant, device_registry: dr.DeviceRegistry
+) -> None:
+    """Test the browser's own device lookups count only in what is read.
+
+    A card kept at the root of a dashboard, for another card to fill in, is
+    read where a view uses it, not at the root. The one in the view is
+    marked.
+    """
+    split_device(hass, device_registry)
+    location = (
+        "visibility:\n"
+        "  - condition: location\n"
+        "    target:\n"
+        f"      device_id: {OLD_DEVICE_ID}\n"
+    )
+    root = "decluttering_templates:\n  kept:\n    card:\n      type: button\n"
+    root += "".join(f"      {line}\n" for line in location.splitlines())
+    view = "views:\n  - cards:\n      - type: button\n"
+    view += "".join(f"        {line}\n" for line in location.splitlines())
+
+    assert await _found(hass, root + "views: []\n", "yaml", _DASHBOARD) == []
+
+    text = root + view
+    found = await _found(hass, text, "yaml", _DASHBOARD)
+    assert [(placed.key, placed.start) for placed in found] == [
+        ("unknown_device", text.rindex(OLD_DEVICE_ID))
+    ]
+
+
 async def test_a_dashboard_is_marked_for_what_its_draft_check_reports(
     hass: HomeAssistant,
 ) -> None:

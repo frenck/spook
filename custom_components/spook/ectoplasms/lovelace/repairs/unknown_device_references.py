@@ -41,7 +41,11 @@ def async_unknown_dashboard_device_ids(
         hass, device_ids=device_ids, known_device_ids=known_device_ids
     )
 
-    if looked_up := extract_devices_the_browser_looks_up(config) - unknown:
+    # Only those it targets: what the browser looks up in the rest of the
+    # root, like a card kept there for another card to fill in, is read
+    # where a view uses it.
+    looked_up = extract_devices_the_browser_looks_up(config) & device_ids
+    if looked_up := looked_up - unknown:
         unknown |= async_filter_known_device_ids(
             hass,
             device_ids=looked_up,

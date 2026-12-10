@@ -2087,14 +2087,18 @@ def _read_on_dashboard(config: Any) -> dict[str, dict[str, list[str]]]:
                 walk(part)
         read[label] = where
 
-    # These two the repairs read off all of it, and tell a dashboard, a view
-    # and a card apart themselves.
+    # This one the repair reads off all of it, and tells a dashboard, a view
+    # and a card apart itself.
     with noting_where_read() as where:
         extract_not_entity_ids_from_dashboard_node(config)
     read["not_entity_ids"] = where
 
+    # The devices the browser looks up itself, in the parts the device
+    # repair reads: like the rest, not in a card kept at the root.
+
     with noting_where_read() as where:
-        extract_devices_the_browser_looks_up(config)
+        for part in _dashboard_parts(config, with_strategy=True):
+            extract_devices_the_browser_looks_up(part)
     read["devices_the_browser_looks_up"] = where
 
     return read
@@ -2222,10 +2226,13 @@ class _PlacesRead:
         place of the text, and is not marked.
         """
         places: set[tuple[int, int]] = set()
-        for value in written:
-            if not isinstance(value, _Written):
-                continue
-
+        # A walk notes a value once for each time the reference is in it,
+        # like the same entity twice in one list with commas: each value of
+        # the YAML is looked at once.
+        nodes = {
+            id(value.node): value for value in written if isinstance(value, _Written)
+        }
+        for value in nodes.values():
             node = value.node
             if (template := self.mapped.get(id(node))) is None:
                 template = self.mapped[id(node)] = _template_in_yaml(node, self.text)
