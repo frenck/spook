@@ -136,6 +136,7 @@ class SpookTool(AbstractSpookTool):
     domain = ZWAVE_JS_DOMAIN
     name = "spook__zwave_config_parameters"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:z-wave"
     title = "Z-Wave configuration parameters"
     description = (
         "The configuration parameters of one Z-Wave device, as its device "

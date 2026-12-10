@@ -35,9 +35,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     ) -> None:
         """Answer with every tool this house has what for, and the switches.
 
-        `tools` holds each tool by `name`, with its `group`, its `kind`
-        (`looks`, `changes` or `removes`), `on` for its own switch, and
-        `handed_out` for whether an agent gets it right now. Next to them
+        `tools` holds each tool by `name`, with its `group`, its `icon`, its
+        `kind` (`looks`, `changes` or `removes`), `on` for its own switch,
+        and `handed_out` for whether an agent gets it right now. Next to them
         `groups_off`, `look_only` and `instructions`.
         """
         if not TOOLS_SUPPORTED:

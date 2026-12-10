@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
     domain = "assist_pipeline"
     name = "spook__list_pipelines"
     group = ToolGroup.VOICE_AND_AI
+    icon = "spook:voice-pipeline"
     title = "List voice pipelines"
     description = (
         "How each Assist voice pipeline is set up: its language, the "

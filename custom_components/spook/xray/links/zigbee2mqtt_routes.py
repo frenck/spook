@@ -519,6 +519,9 @@ class XrayZigbee2MqttRoutes:
             "bridge": bridge.id,
             "entry_id": bridge.config_entry_id,
             "topic": self._topic(key, bridge),
+            # For a page of one device, to find the network it is on: the
+            # frontend knows no device's bridge.
+            "devices": sorted(self._devices_on(bridge).values()),
             "asking_since": asking.since.isoformat() if asking else None,
             "taken": found.taken.isoformat() if found else None,
             "unanswered": found.unanswered if found else None,

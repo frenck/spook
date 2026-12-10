@@ -152,6 +152,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__update_entity_settings"
     group = ToolGroup.ORGANIZING
+    icon = "mdi:tune-variant"
     title = "Update entity settings"
     description = (
         "Change settings of the entity settings dialog for many entities at "

@@ -24,6 +24,7 @@ import {
 import { amountOf, amountText, shareSentence } from "../../xray-energy-words";
 import { focusPath } from "../../xray-focus";
 import SpookGhost from "../SpookGhost.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   reading: EnergyRoomReading;
@@ -135,7 +136,10 @@ const openEnergy = (event: MouseEvent) => {
       <h2
         class="flex items-center gap-2 font-display text-2xl font-bold text-highlighted"
       >
-        <UIcon :name="areaIcon(area.icon)" class="size-6 shrink-0 text-muted" />
+        <XrayIcon
+          :name="areaIcon(area.icon)"
+          class="size-6 shrink-0 text-muted"
+        />
         {{ area.name }}
       </h2>
       <p class="text-[13.5px] text-muted">{{ devicesLine }}</p>

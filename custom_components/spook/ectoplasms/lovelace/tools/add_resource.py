@@ -32,6 +32,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__add_resource"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:file-code-outline"
     title = "Add a dashboard resource"
     description = (
         "Add a file to the dashboard resources, like the Resources page under "

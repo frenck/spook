@@ -127,6 +127,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__test_trigger"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:automation-trigger"
     title = "Test a trigger"
     description = (
         "Listen for a trigger, written the way an automation writes it, "

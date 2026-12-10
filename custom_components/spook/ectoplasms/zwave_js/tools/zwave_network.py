@@ -219,6 +219,7 @@ class SpookTool(AbstractSpookTool):
     domain = ZWAVE_JS_DOMAIN
     name = "spook__zwave_network"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:z-wave"
     title = "Z-Wave network"
     description = (
         "How each Z-Wave network is doing: whether Home Assistant reaches "

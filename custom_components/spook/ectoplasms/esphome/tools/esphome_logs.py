@@ -60,6 +60,7 @@ class SpookTool(AbstractSpookTool):
     domain = ESPHOME_DOMAIN
     name = "spook__esphome_logs"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:console-line"
     title = "ESPHome device logs"
     description = (
         "Listen to the live logs of one ESPHome device (an ESP32, ESP8266 "

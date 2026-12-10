@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__check_draft"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:file-check-outline"
     title = "Check a draft"
     description = (
         "Check a draft automation, script, scene or dashboard card before "

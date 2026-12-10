@@ -43,6 +43,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_themes"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:palette-swatch-outline"
     title = "List themes"
     description = (
         "List the themes Home Assistant has loaded: the ones in the theme "

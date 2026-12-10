@@ -139,6 +139,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__app_info"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:package-variant-closed"
     title = "Show an app"
     description = (
         "Show one installed Home Assistant app (formerly add-on) in full: its "

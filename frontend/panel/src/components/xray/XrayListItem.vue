@@ -21,6 +21,7 @@ import {
   type ListNode,
 } from "../../xray-list";
 import { LIST } from "./xray-list-context";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   node: ListNode;
@@ -193,7 +194,7 @@ const toggle = () => {
         />
       </span>
       <span v-if="icon" class="xray-row-icon" aria-hidden="true">
-        <UIcon :name="icon" />
+        <XrayIcon :name="icon" />
       </span>
       <span
         v-else-if="node.kind === 'device'"

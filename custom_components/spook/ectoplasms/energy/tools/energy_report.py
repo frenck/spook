@@ -46,6 +46,7 @@ class SpookTool(AbstractSpookTool):
     domain = ENERGY_DOMAIN
     name = "spook__energy_report"
     group = ToolGroup.ENERGY
+    icon = "mdi:chart-bar"
     title = "Report on energy use"
     description = (
         "Report what the energy dashboard of Home Assistant measured over a "

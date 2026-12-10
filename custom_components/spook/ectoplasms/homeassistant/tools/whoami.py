@@ -118,6 +118,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__whoami"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:account-question-outline"
     title = "Who am I"
     description = (
         "Tell who is in this conversation. Use it when someone asks who am "

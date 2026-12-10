@@ -133,6 +133,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__sign_out"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:logout"
     title = "Sign out"
     description = (
         "Sign out one session, or remove one long-lived access token, by the "

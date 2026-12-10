@@ -87,6 +87,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__test_condition"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:automation-condition"
     title = "Test a condition"
     description = (
         "Say whether a condition, written the way an automation writes it, "

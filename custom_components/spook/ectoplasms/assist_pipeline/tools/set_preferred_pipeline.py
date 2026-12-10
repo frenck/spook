@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
     domain = "assist_pipeline"
     name = "spook__set_preferred_pipeline"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:star-outline"
     title = "Set the preferred voice pipeline"
     description = (
         "Make an Assist voice pipeline the preferred one: the one used "

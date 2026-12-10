@@ -110,6 +110,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__search"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:magnify"
     title = "Search the home"
     description = (
         "Find entities, devices, areas, floors, labels, automations, scripts "

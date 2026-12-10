@@ -20,6 +20,7 @@ import { roomCannotTell, roomWords } from "../../xray-always-on-words";
 import XrayAlwaysOnSide from "./XrayAlwaysOnSide.vue";
 import XrayAlwaysOnTotal from "./XrayAlwaysOnTotal.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   reading: AlwaysOnHome;
@@ -135,7 +136,7 @@ const labelledBy = computed(() => {
                   class="grid size-9.5 shrink-0 place-items-center rounded-[10px] border border-accented bg-muted text-default"
                   aria-hidden="true"
                 >
-                  <UIcon :name="row.icon" class="size-5" />
+                  <XrayIcon :name="row.icon" class="size-5" />
                 </span>
                 <span class="min-w-0 flex-1 leading-snug" aria-hidden="true">
                   <span
@@ -202,7 +203,7 @@ const labelledBy = computed(() => {
                   class="grid size-9.5 shrink-0 place-items-center rounded-[10px] border border-accented bg-muted text-default"
                   aria-hidden="true"
                 >
-                  <UIcon :name="row.icon" class="size-5" />
+                  <XrayIcon :name="row.icon" class="size-5" />
                 </span>
                 <span class="min-w-0 flex-1 leading-snug">
                   <span

@@ -130,6 +130,7 @@ declare module 'vue' {
     XrayHubCanvas: typeof import('./src/components/xray/XrayHubCanvas.vue')['default']
     XrayHubList: typeof import('./src/components/xray/XrayHubList.vue')['default']
     XrayHubSide: typeof import('./src/components/xray/XrayHubSide.vue')['default']
+    XrayIcon: typeof import('./src/components/xray/XrayIcon.vue')['default']
     XrayImpact: typeof import('./src/components/xray/XrayImpact.vue')['default']
     XrayImpactCanvas: typeof import('./src/components/xray/XrayImpactCanvas.vue')['default']
     XrayImpactList: typeof import('./src/components/xray/XrayImpactList.vue')['default']
@@ -179,5 +180,6 @@ declare module 'vue' {
     XrayUsesTile: typeof import('./src/components/xray/XrayUsesTile.vue')['default']
     XrayViews: typeof import('./src/components/xray/XrayViews.vue')['default']
     XrayWalk: typeof import('./src/components/xray/XrayWalk.vue')['default']
+    XrayZigbee2MqttRoutes: typeof import('./src/components/xray/XrayZigbee2MqttRoutes.vue')['default']
   }
 }

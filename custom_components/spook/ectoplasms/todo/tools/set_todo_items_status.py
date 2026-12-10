@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__set_todo_items_status"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:clipboard-check-outline"
     title = "Set the status of to-do items"
     description = (
         "Mark many items of one to-do list as completed, or as needs_action "

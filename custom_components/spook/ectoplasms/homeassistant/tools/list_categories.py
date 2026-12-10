@@ -134,6 +134,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_categories"
     group = ToolGroup.ORGANIZING
+    icon = "mdi:shape-outline"
     title = "List categories"
     description = (
         "List the categories of the automations, scripts, scenes and helpers "

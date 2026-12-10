@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__automation_runs"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:timeline-text-outline"
     title = "How an automation's runs ended"
     description = (
         "How the recent runs of one automation ended, newest first, from the "

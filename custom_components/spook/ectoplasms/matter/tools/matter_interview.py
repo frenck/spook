@@ -40,6 +40,7 @@ class SpookTool(AbstractSpookTool):
     domain = MATTER_DOMAIN
     name = "spook__matter_interview"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "spook:mesh-interview"
     title = "Interview Matter device"
     description = (
         "Have the Matter server interview the node of one Matter device "

@@ -95,6 +95,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__fire_event"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:automation-event"
     title = "Fire an event"
     description = (
         "Fire an event on Home Assistant's event bus, with the event type and "

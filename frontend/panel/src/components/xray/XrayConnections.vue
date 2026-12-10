@@ -17,15 +17,13 @@
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, ref, useTemplateRef, watch } from "vue";
-import { useRoute } from "vue-router";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
-import { keptQuery } from "../../composables/xray-lens";
 import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayConnections } from "../../composables/xray-connections";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
-import { type DrawnArea, type DrawnFloor, type Home } from "../../xray";
+import { type DrawnArea, type Home } from "../../xray";
 import { deviceIcon } from "../../xray-area-icons";
 import {
   MESH_NETWORK_ICON,
@@ -65,7 +63,6 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
 const t = useStrings();
 const hass = useHass();
 const now = useNow();
-const route = useRoute();
 const {
   connections: answer,
   problem,
@@ -202,12 +199,6 @@ const oldest = computed(() =>
     : undefined,
 );
 
-// A floor's name leads to that floor, through this lens and in this view.
-const floorTo = (floor: DrawnFloor) => ({
-  path: `/xray/floor/${floor.id}`,
-  query: keptQuery(route.query),
-});
-
 const WIDTH = { strong: 2.24, medium: 1.28, weak: 1.76, none: 1.76 };
 const widthOf = (strength: string | null) =>
   WIDTH[(strength ?? "medium") as keyof typeof WIDTH] ?? 1.28;
@@ -293,12 +284,12 @@ const dashOf = (strength: string | null, probably: boolean) =>
       class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
     >
       <XrayPicture
+        lens="connections"
         ref="drawn"
         class="min-w-0 flex-1"
         :home="home"
         :layout="sized ?? layout"
         :heard-of="() => []"
-        :floor-to="floorTo"
         :readable="readable"
         :more="picture.nodes ? [picture.nodes.box] : undefined"
       >

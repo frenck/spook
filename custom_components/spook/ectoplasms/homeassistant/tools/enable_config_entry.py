@@ -35,6 +35,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__enable_config_entry"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:puzzle-outline"
     title = "Enable an integration entry"
     description = (
         "Enable one disabled config entry of an integration again, like "

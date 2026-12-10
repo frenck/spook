@@ -20,6 +20,7 @@ import { amountOf, rowSentence, shareSentence } from "../../xray-energy-words";
 import XrayEnergySide from "./XrayEnergySide.vue";
 import XrayEnergyTotal from "./XrayEnergyTotal.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   reading: EnergyHome;
@@ -125,7 +126,7 @@ const nothing = computed(() =>
                 class="grid size-9.5 shrink-0 place-items-center rounded-[10px] border border-accented bg-muted text-default"
                 aria-hidden="true"
               >
-                <UIcon :name="row.icon" class="size-5" />
+                <XrayIcon :name="row.icon" class="size-5" />
               </span>
               <span class="min-w-0 flex-1 leading-snug">
                 <span class="block text-[14px] font-semibold text-highlighted">

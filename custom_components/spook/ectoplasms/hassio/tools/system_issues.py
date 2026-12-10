@@ -34,6 +34,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__system_issues"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "spook:wrench-alert"
     title = "List the system's issues"
     description = (
         "List what the Supervisor's resolution center finds wrong with the "

@@ -94,6 +94,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_power_now"
     group = ToolGroup.XRAY
+    icon = "mdi:meter-electric-outline"
     title = "Power right now, room by room"
     description = (
         "Show the power the home uses right now, in W, the way X-ray in "

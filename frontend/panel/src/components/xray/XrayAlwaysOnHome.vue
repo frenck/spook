@@ -167,6 +167,7 @@ const floorOf = (areaId: string) =>
       class="relative flex min-h-[80dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
     >
       <XrayPicture
+        lens="energy"
         ref="picture"
         class="min-w-0 flex-1"
         :home="home"

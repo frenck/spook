@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
     domain = ENERGY_DOMAIN
     name = "spook__remove_energy_device"
     group = ToolGroup.ENERGY
+    icon = "spook:smart-plug"
     title = "Take a device off the energy dashboard"
     description = (
         "Take one individual device off the energy dashboard of Home "

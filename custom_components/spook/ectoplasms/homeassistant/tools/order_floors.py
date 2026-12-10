@@ -40,6 +40,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__order_floors"
     group = ToolGroup.ORGANIZING
+    icon = "mdi:home-floor-1"
     title = "Order the floors"
     description = (
         "Put the floors of the house in the order the person wants, the way "

@@ -33,6 +33,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__fix_ghost"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:happy"
     title = "Fix a Spook ghost"
     description = (
         "Run one fix option of a fixable Spook repair issue, the same as "

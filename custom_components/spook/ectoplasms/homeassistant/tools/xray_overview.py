@@ -74,6 +74,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_overview"
     group = ToolGroup.XRAY
+    icon = "spook:xray"
     title = "X-ray of the home"
     description = (
         "Show how the devices of the home hang together, and what of it is "

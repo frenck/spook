@@ -79,6 +79,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
     domain = DOMAIN
     name = "spook__marketplace_uninstall"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:storefront-remove-outline"
     title = "Uninstall from the Marketplace"
     description = (
         "Uninstall a custom integration, dashboard card or resource, theme or "

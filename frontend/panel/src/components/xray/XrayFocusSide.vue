@@ -52,6 +52,7 @@ import {
 import type { FocusCounting } from "../../xray-focus-energy";
 import { kwhADayText, wattsText } from "../../xray-always-on-words";
 import SpookGhost from "../SpookGhost.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   focus: XrayFocus;
@@ -638,7 +639,7 @@ const entityPage = computed(() =>
             <span
               class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
             >
-              <UIcon
+              <XrayIcon
                 :name="
                   group.area
                     ? areaIcon(group.area.icon)

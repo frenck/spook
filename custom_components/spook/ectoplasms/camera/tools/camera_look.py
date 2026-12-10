@@ -78,6 +78,7 @@ class SpookTool(AbstractSpookTool):
     domain = Platform.CAMERA
     name = "spook__camera_look"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:cctv"
     title = "Look through a camera"
     description = (
         "Take a snapshot of one or more cameras and have the AI Task entity "

@@ -290,6 +290,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_connections"
     group = ToolGroup.XRAY
+    icon = "spook:mesh-network"
     title = "How the devices connect"
     description = (
         "Show how each device reaches Home Assistant, for the whole home, "
