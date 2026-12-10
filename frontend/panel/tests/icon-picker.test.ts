@@ -163,6 +163,118 @@ describe("drawing an icon", () => {
   });
 });
 
+describe("Material Design Icons while Home Assistant changes", () => {
+  /**
+   * The files Home Assistant serves right now, which a test swaps, and a
+   * module fresh without what an earlier test already loaded.
+   */
+  const serving = async (files: Record<string, unknown>) => {
+    const served = { files };
+    const asked: string[] = [];
+    const fetchMdi = vi.fn<
+      (url: URL | string, init?: RequestInit) => Promise<Response>
+    >(async (url) => {
+      const file = new URL(url).pathname.replace("/static/mdi/", "");
+      asked.push(file);
+      return file in served.files
+        ? new Response(JSON.stringify(served.files[file]))
+        : new Response("", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMdi);
+    vi.resetModules();
+    const icons = await import("../src/home-assistant-icons");
+    return { served, asked, fetchMdi, icons };
+  };
+
+  it("follows the index to the new chunks after an update", async () => {
+    const { served, asked, icons } = await serving({
+      "iconMetadata.json": {
+        parts: [{ file: "first-old" }, { start: "m", file: "second-old" }],
+      },
+      "first-old.json": { hammer: "M3" },
+      "second-old.json": { "robot-vacuum": "M5" },
+    });
+    expect(await icons.drawIcon("mdi:hammer")).toEqual({ path: "M3" });
+
+    // An update: other chunks, and the old ones are gone.
+    served.files = {
+      "iconMetadata.json": {
+        parts: [{ file: "first-new" }, { start: "m", file: "second-new" }],
+      },
+      "first-new.json": { hammer: "M3" },
+      "second-new.json": { "robot-vacuum": "M5-new" },
+    };
+
+    // The old index still points at the old chunk, once.
+    expect(await icons.drawIcon("mdi:robot-vacuum")).toBeUndefined();
+    expect(await icons.drawIcon("mdi:robot-vacuum")).toEqual({
+      path: "M5-new",
+    });
+    expect(asked.filter((file) => file === "iconMetadata.json")).toHaveLength(
+      2,
+    );
+  });
+
+  it("asks once for many icons while offline, and says nothing", async () => {
+    const consoleError = vi.spyOn(console, "error");
+    const { asked, fetchMdi, icons } = await serving({
+      "iconMetadata.json": { parts: [{ file: "first" }] },
+    });
+    fetchMdi.mockImplementation(async (url) => {
+      const file = new URL(url).pathname.replace("/static/mdi/", "");
+      asked.push(file);
+      if (file === "iconMetadata.json") {
+        return new Response(JSON.stringify({ parts: [{ file: "first" }] }));
+      }
+      throw new TypeError("Failed to fetch");
+    });
+
+    const names = Array.from({ length: 20 }, (_, index) => `mdi:icon-${index}`);
+    for (const round of [1, 2]) {
+      const drawings = await Promise.all(names.map(icons.drawIcon));
+
+      expect(drawings.every((drawing) => drawing === undefined)).toBe(true);
+      // Once for the index and once for the chunk, every round.
+      expect(asked).toHaveLength(2 * round);
+    }
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("gives up on a file that takes too long, and asks again later", async () => {
+    const consoleError = vi.spyOn(console, "error");
+    const { fetchMdi, icons } = await serving({
+      "iconMetadata.json": { parts: [{ file: "first" }] },
+      "first.json": { hammer: "M3" },
+    });
+    // Home Assistant restarts behind a proxy: no answer, ever.
+    const late = new AbortController();
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValueOnce(late.signal);
+    fetchMdi.mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(init.signal!.reason),
+          );
+        }),
+    );
+
+    const drawing = icons.drawIcon("mdi:hammer");
+    await flushPromises();
+    // The whole download, on a phone far from home too.
+    expect(timeout).toHaveBeenCalledWith(30_000);
+
+    late.abort(new DOMException("Too slow", "TimeoutError"));
+    expect(await drawing).toBeUndefined();
+    expect(await icons.drawIcon("mdi:hammer")).toEqual({ path: "M3" });
+    expect(consoleError).not.toHaveBeenCalled();
+    timeout.mockRestore();
+    consoleError.mockRestore();
+  });
+});
+
 describe("the icon", () => {
   const draw = async (icon: string | undefined) => {
     const wrapper = mount(HomeAssistantIcon, {
