@@ -559,6 +559,33 @@ describe("the picture", () => {
     }
   });
 
+  it("makes room for a lens's words over the open device, entities or not", () => {
+    const room = readRoom(
+      { ...livingRoom(), links: [], others: {} },
+      overview(),
+    );
+    const plain = layoutRoom(room, words, "tv-cast");
+    const said = layoutRoom(room, words, "tv-cast", undefined, 80);
+    // The words and their head stand in for the chips' head.
+    expect(said.open!.height - plain.open!.height).toBe(80 - 30);
+
+    // Without entities a device opens too, for the words alone.
+    expect(layoutRoom(room, words, "bridge").open).toBeUndefined();
+    expect(layoutRoom(room, words, "bridge", undefined, 80).open).toMatchObject(
+      { entities: [], height: 80 + 12 - 8 },
+    );
+
+    // Still the same size whichever device is open.
+    const closed = layoutRoom(room, words, undefined, undefined, 80);
+    for (const id of room.tileOf.keys()) {
+      const open = layoutRoom(room, words, id, undefined, 80);
+      expect([open.width, open.height], id).toEqual([
+        closed.width,
+        closed.height,
+      ]);
+    }
+  });
+
   it("draws a line from an open device to every door it goes through", () => {
     const room = readRoom(livingRoom(), overview());
     const layout = layoutRoom(room, words, "bridge");

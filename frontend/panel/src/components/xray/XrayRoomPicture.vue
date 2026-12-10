@@ -40,6 +40,7 @@ import {
 } from "../../xray-area";
 import { entityIcon, GROUP_ICONS } from "../../xray-area-icons";
 import type { RoomNames } from "../../xray-area-words";
+import type { UsesHome } from "../../xray-uses";
 import XrayDeviceTile from "./XrayDeviceTile.vue";
 import XrayDoor from "./XrayDoor.vue";
 import XrayLenses from "./XrayLenses.vue";
@@ -67,9 +68,46 @@ const props = defineProps<{
    * every device is drawn the same.
    */
   look?: ReadonlySet<string>;
+  /** Through the What uses it lens: what uses each device, for its mark. */
+  uses?: UsesHome;
+  /**
+   * Through a lens with words for the open device: they go over its chips,
+   * with a way to the side that says it in full. Null while they are still
+   * read, undefined for a lens without. The layout keeps room for them, see
+   * `lead`.
+   */
+  openSays?: string | null;
 }>();
-const emit = defineEmits<{ select: [id: string] }>();
+const emit = defineEmits<{
+  select: [id: string];
+  /** The way to the side, from the open device's words. */
+  side: [];
+  /** How tall the open device's words are, with the head over them. */
+  lead: [height: number];
+}>();
 const t = useStrings();
+
+// The words over the open device's chips are measured, so the layout
+// gives them exactly their room, whatever they wrap to.
+const openLead = useTemplateRef<HTMLElement>("openLead");
+let leadObserver: ResizeObserver | undefined;
+watch(openLead, (element) => {
+  leadObserver?.disconnect();
+  if (!element || typeof ResizeObserver === "undefined") {
+    return;
+  }
+  leadObserver = new ResizeObserver(() => emit("lead", element.offsetHeight));
+  leadObserver.observe(element);
+});
+onBeforeUnmount(() => leadObserver?.disconnect());
+
+/** The mark of a device and how many places use it, through What uses it. */
+const useOf = (id: string) => {
+  const mark = props.uses?.marks.get(id);
+  return mark === undefined
+    ? undefined
+    : { mark, places: props.uses!.things.get(id)?.places ?? 0 };
+};
 const hass = useHass();
 
 // The room's name wraps when it is long. The layout keeps room for one
@@ -487,6 +525,7 @@ const place = (box: {
             :tile="tile"
             :open="tile.device.id === openTile?.device.id"
             :faded="look !== undefined && !look.has(tile.device.id)"
+            :use="useOf(tile.device.id)"
             @select="emit('select', tile.device.id)"
           />
 
@@ -531,7 +570,35 @@ const place = (box: {
             <span class="xray-group-name" aria-hidden="true">
               {{ t("xray.room.open.title", { device: openTile.device.name }) }}
             </span>
-            <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
+            <!-- Under the side when the picture is narrow: so the answer is
+               here too, the same words, and a way to the rest of them. -->
+            <div
+              v-if="openSays !== undefined"
+              ref="openLead"
+              class="px-3 pt-7.5 pb-2"
+              data-xray-open-lead
+            >
+              <p
+                class="min-h-[1lh] max-w-70 text-[13px] leading-snug text-default"
+                data-xray-open-says
+              >
+                {{ openSays ?? "" }}
+              </p>
+              <button
+                type="button"
+                class="mt-1 text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                data-xray-open-side
+                @pointerdown.stop
+                @click="emit('side')"
+              >
+                {{ t("xray.uses.room.device.side") }}
+              </button>
+            </div>
+            <ul
+              v-if="layout.open.entities.length > 0"
+              class="flex flex-wrap gap-2 px-3"
+              :class="openSays === undefined ? 'pt-7.5' : undefined"
+            >
               <li
                 v-for="entity in chipsOf(layout.open, true)"
                 :key="entity.id"

@@ -190,6 +190,22 @@ describe("the What uses it page of one floor", () => {
     );
   });
 
+  it("speaks of this floor's devices, never of all of yours", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/up?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+
+    // Upstairs, the heater is the one device, and a script uses it.
+    const said = side(wrapper).find("[data-xray-uses-say]").text();
+    expect(said).toContain(
+      "<component.spook.config_panel.xray.uses.floor.say_every>",
+    );
+    expect(said).not.toContain("xray.uses.side.say_every");
+  });
+
   it("says the places by kind of the floor, not of the whole home", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(hass, DOWN);

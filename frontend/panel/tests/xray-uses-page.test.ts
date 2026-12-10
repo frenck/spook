@@ -417,17 +417,6 @@ describe("the What uses it lens", () => {
     expect(said[2]!.text()).toContain("xray.uses.side.nowhere_short");
   });
 
-  it("offers Rooms inside a room: it has no page for one yet", async () => {
-    const { hass, callWS } = home();
-    const { wrapper } = await mountPanel(
-      hass,
-      "/xray/area/kitchen?view=picture&lens=who_uses",
-    );
-
-    expect(wrapper.find("[data-xray-lens=who_uses]").exists()).toBe(false);
-    expect(asks(callWS, "spook/xray/usage_counts")).toBe(0);
-  });
-
   it("says when the counts could not be read, and tries again", async () => {
     const { hass, state, callWS } = home();
     state.refuseXrayUsageCounts = { code: "unknown_error", message: "Boom" };

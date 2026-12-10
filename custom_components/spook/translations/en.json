@@ -10437,8 +10437,31 @@
           "places": "Places that use something here: {count}",
           "apart": "A place counted here can also use devices on other floors, so the floors do not add up to your home.",
           "home_lead": "About the whole home, not this floor.",
+          "say_nothing": "I found nothing that uses the devices on this floor yet.",
+          "say_every": "Every device on this floor is used by something I can read.",
           "missing_title": "There is no such floor",
           "missing_text": "I looked through every storey, and this floor is not there. It may have been removed."
+        },
+        "room": {
+          "lead": "What uses the devices in this room.",
+          "used": "Used by something I can read: {used} of {total}",
+          "nowhere": "Found nowhere: {count}",
+          "places": "Places that use something here: {count}",
+          "loose": "Here without their device, so without a mark: {count}",
+          "apart": "A place counted here can also use devices in other rooms, so the rooms do not add up to your home.",
+          "apart_loose": "Entities here without their device count too.",
+          "say_nothing": "I found nothing that uses the devices in this room yet.",
+          "say_every": "Every device in this room is used by something I can read.",
+          "home_lead": "About the whole home, not this room.",
+          "tile": {
+            "used": "Used by: {count}",
+            "nowhere": "Found nowhere"
+          },
+          "device": {
+            "used": "Places that use it: {count}.",
+            "nowhere": "Found nowhere by what I can read.",
+            "side": "What uses it, in full"
+          }
         },
         "list": {
           "label": "Rooms, and what uses what in them",
