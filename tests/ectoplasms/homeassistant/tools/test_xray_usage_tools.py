@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers import entity_registry as er
 import pytest
 
+from custom_components.spook.ectoplasms.homeassistant.tools import xray_impact
 from custom_components.spook.xray.model import DATA_XRAY
 from custom_components.spook.xray.usage import DATA_XRAY_USAGE
 from tests.xray.xray_usage_home import async_set_up_home
@@ -114,6 +115,19 @@ async def test_impact_of_an_entity_and_of_a_hub(
 
     result = await call(IMPACT, hass_admin_user, thing="nothing at all")
     assert result.error
+
+
+@pytest.mark.usefixtures("home")
+async def test_impact_of_what_the_model_lost_is_said_as_me(
+    call: CallTool, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a thing gone from the model between two reads is said as "I"."""
+    monkeypatch.setattr(xray_impact, "async_impact", lambda *_, **__: None)
+
+    result = await call(IMPACT, hass_admin_user, thing="Lamp")
+
+    assert result.error
+    assert result.data["error"] == "I do not know 'Lamp' yet. Ask again."
 
 
 async def test_impact_of_an_entity_found_another_way(
