@@ -178,6 +178,22 @@ async def test_one_device_in_depth(
     assert "  name: kitchen-sensor" in yaml
 
 
+async def test_finding_the_device_reports_no_deprecation(
+    call: CallTool,
+    hass_admin_user: MockUser,
+    make_device: Callable[..., tuple[MockConfigEntry, dr.DeviceEntry]],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test finding the ESPHome entry of a device reads the registry as it is now."""
+    _, device = make_device()
+
+    result = await call(_NAME, hass_admin_user, device_id=device.id)
+
+    assert not result.error
+    assert result.data["device_id"] == device.id
+    assert "Detected that custom integration" not in caplog.text
+
+
 async def test_the_list_of_every_device(
     add_update: AddUpdate,
     call: CallTool,

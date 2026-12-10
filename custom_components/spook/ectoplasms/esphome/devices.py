@@ -108,7 +108,14 @@ def async_device(hass: HomeAssistant, device_id: str) -> EsphomeDevice:
         msg = f"There is no device with ID {device_id}."
         raise DeviceNotFoundError(msg)
 
-    for entry_id in device.config_entries:
+    # A composite device from before the split of Core 2026.8 still spans
+    # entries; any other device belongs to one.
+    entry_ids = (
+        device.config_entries
+        if device.is_composite_device
+        else {device.config_entry_id}
+    )
+    for entry_id in entry_ids:
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is not None and entry.domain == ESPHOME_DOMAIN:
             return async_device_of_entry(entry)

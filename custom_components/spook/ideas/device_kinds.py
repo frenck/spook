@@ -112,9 +112,16 @@ def is_not_of_the_building(hass: HomeAssistant, entity_id: str) -> bool:
     if (device := dr.async_get(hass).async_get(entry.device_id)) is None:
         return False
 
+    # A composite device from before the split of Core 2026.8 still spans
+    # entries; any other device belongs to one.
+    config_entry_ids = (
+        device.config_entries
+        if device.is_composite_device
+        else {device.config_entry_id}
+    )
     integrations = {
         config_entry.domain
-        for config_entry_id in device.config_entries
+        for config_entry_id in config_entry_ids
         if (config_entry := hass.config_entries.async_get_entry(config_entry_id))
     }
     if integrations & (_APPLIANCE_INTEGRATIONS | _VEHICLE_INTEGRATIONS):

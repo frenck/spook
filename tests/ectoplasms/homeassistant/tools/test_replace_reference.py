@@ -605,12 +605,16 @@ async def test_another_domain_is_refused(
 
 
 async def test_an_area_is_swapped_by_its_key_only(
-    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Test an area ID is only swapped where a setting holds an area.
 
     `kitchen` is a plain word: the same word in a message is not the area.
     What sits in the old area in the registries stays there, and says so.
+    Finding it there reports no deprecation of the device registry.
     """
     area_registry = ar.async_get(hass)
     area_registry.async_create("Living room")
@@ -661,6 +665,7 @@ async def test_an_area_is_swapped_by_its_key_only(
         assert "merge" in places[place]["why"]
     assert dr.async_get(hass).async_get(device.id).area_id == "kitchen"
     assert er.async_get(hass).async_get(_NEW).area_id == "kitchen"
+    assert "Detected that custom integration" not in caplog.text
 
 
 async def _add_automation(hass: HomeAssistant, config: dict[str, Any]) -> None:
