@@ -11,6 +11,7 @@
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, nextTick, provide, ref, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useHass } from "../../hass";
 import type { Home } from "../../xray";
@@ -252,19 +253,12 @@ const showEverything = async () => {
 };
 
 // The filter can also end under the person: the last one switched back
-// on. Its button goes with it, so focus on the button moves to the tree,
-// on the row that takes Tab, instead of getting lost. Asked before the
-// button leaves the page, while it still has the focus.
+// on. Its button goes with it, so a focus on the bar moves to the tree, on
+// the row that takes Tab, instead of getting lost.
 const markedBar = useTemplateRef<HTMLElement>("markedBar");
-watch(filtered, async (now, before) => {
-  if (now || !before || !markedBar.value?.contains(document.activeElement)) {
-    return;
-  }
-  await nextTick();
+useKeptFocus(markedBar, () => {
   const key = focusable.value;
-  if (key) {
-    await focus(key);
-  }
+  return key ? elementOf(key) : undefined;
 });
 
 /** On a phone, the home in one line, before the tree. */

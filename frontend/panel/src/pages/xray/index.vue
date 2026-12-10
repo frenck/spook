@@ -14,7 +14,7 @@
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, shallowRef, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
@@ -29,6 +29,7 @@ import XrayProblem from "../../components/xray/XrayProblem.vue";
 import XrayRoomsLegend from "../../components/xray/XrayRoomsLegend.vue";
 import XraySide from "../../components/xray/XraySide.vue";
 import SpookGhost from "../../components/SpookGhost.vue";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { keptQuery, useXrayLens } from "../../composables/xray-lens";
@@ -162,19 +163,7 @@ const empty = computed(
 // of the setup holds the focus, when the list had it.
 const listPane = useTemplateRef<HTMLElement>("listPane");
 const emptyTitle = useTemplateRef<HTMLElement>("emptyTitle");
-watch(empty, async (now, before) => {
-  // Before the setup is drawn: the list going still has the focus.
-  const heldByList = listPane.value?.contains(document.activeElement) ?? false;
-  if (!now || before !== false || !heldByList) {
-    return;
-  }
-  await nextTick();
-  const lost =
-    document.activeElement === null || document.activeElement === document.body;
-  if (lost) {
-    emptyTitle.value?.focus();
-  }
-});
+useKeptFocus(listPane, () => emptyTitle.value);
 
 const openAreas = (event: MouseEvent) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
