@@ -18,7 +18,6 @@
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import {
   computed,
-  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -26,6 +25,7 @@ import {
   watch,
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { useReadablePane } from "../../composables/xray-readable";
@@ -209,21 +209,8 @@ watch(connections, (now) => {
 // A network whose last device went takes its chip along. Had that chip
 // the focus, All holds it now: never lost to the page.
 const chips = useTemplateRef<HTMLElement>("chips");
-watch(
-  () => networks.value.map((summary) => summary.protocol).join(),
-  async () => {
-    // Before the chips are drawn again: the one going still has the focus.
-    const chip = document.activeElement?.closest<HTMLElement>(
-      "[data-xray-only]:not([role=group])",
-    );
-    if (!chip || !chips.value?.contains(chip)) {
-      return;
-    }
-    await nextTick();
-    if (!chip.isConnected) {
-      chips.value?.querySelector<HTMLElement>("[data-xray-only-all]")?.focus();
-    }
-  },
+useKeptFocus(chips, () =>
+  chips.value?.querySelector<HTMLElement>("[data-xray-only-all]"),
 );
 
 // Escape leaves the weak links, like Back to all networks.

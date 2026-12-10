@@ -11,8 +11,9 @@
  * Beside the whole home, a network's weak ones are a button: it picks that
  * network, and the side lists its weak links, each a link to its device.
  */
-import { computed, nextTick, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
@@ -108,69 +109,27 @@ const weakRows = computed(() =>
     })),
 );
 
-// The button pressed goes away with what it showed: the focus goes on to
-// what is there now, never lost to the page. Back to all networks, it
-// returns to the network's weak ones. A weak link that turned strong
-// takes its row along: the next weak one gets it. When that is gone too,
-// like the last weak link turned strong, the side's title holds it. Only
-// ever a focus the side had: one on the page stays there.
+// What goes takes the focus along when it had it: a weak row that turned
+// strong, the button pressed that leaves for what it showed, the weak
+// ones of a network whose links all turned strong. The focus goes on to
+// the nearest thing that stays: the next weak row, then Back to all
+// networks, then the network's weak ones it came from, then the side's
+// title. Never lost to the page, and a focus elsewhere stays there.
 const aside = useTemplateRef<HTMLElement>("aside");
-watch(
-  [() => props.weakOf, () => weakRows.value.map((row) => row.way.key).join()],
-  async ([shown], [before]) => {
-    // Before the side is drawn again: what goes still has the focus.
-    const held =
-      shown === before
-        ? document.activeElement?.closest("[data-xray-weak-row]") != null
-        : (aside.value?.contains(document.activeElement) ?? false);
-    if (!held) {
-      return;
-    }
-    await nextTick();
-    const lost =
-      document.activeElement === null ||
-      document.activeElement === document.body;
-    if (!lost) {
-      return;
-    }
-    const target =
-      shown === undefined
-        ? `[data-xray-show-weak="${before}"]`
-        : shown === before
-          ? "[data-xray-weak-row] a"
-          : "[data-xray-all-networks]";
-    (
-      aside.value?.querySelector<HTMLElement>(target) ??
-      aside.value?.querySelector<HTMLElement>("[data-xray-all-networks]") ??
-      aside.value?.querySelector<HTMLElement>("[data-xray-side-title]")
-    )?.focus();
-  },
-);
-
-// A network's weak ones that turned strong take their button along. Had
-// that button the focus, the side's title holds it now.
-watch(
-  () =>
-    rows.value
-      .filter((row) => row.weak > 0 && weakNetworks.value.has(row.protocol))
-      .map((row) => row.protocol)
-      .join(),
-  async () => {
-    // Before the side is drawn again: the button going still has the focus.
-    const button = document.activeElement?.closest<HTMLElement>(
-      "[data-xray-show-weak]",
-    );
-    if (!button || !aside.value?.contains(button)) {
-      return;
-    }
-    await nextTick();
-    if (!button.isConnected) {
-      aside.value
-        ?.querySelector<HTMLElement>("[data-xray-side-title]")
-        ?.focus();
-    }
-  },
-);
+useKeptFocus(aside, (gone) => {
+  const find = (selector: string) =>
+    aside.value?.querySelector<HTMLElement>(selector);
+  const network = gone.closest<HTMLElement>("[data-xray-weak-of]")?.dataset
+    .xrayWeakOf;
+  return (
+    (gone.closest("[data-xray-weak-row]")
+      ? find("[data-xray-weak-row] a")
+      : undefined) ??
+    find("[data-xray-all-networks]") ??
+    (network ? find(`[data-xray-show-weak="${network}"]`) : undefined) ??
+    find("[data-xray-side-title]")
+  );
+});
 
 interface Unseen {
   key: string;
