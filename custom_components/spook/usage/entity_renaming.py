@@ -491,7 +491,7 @@ def _find_device_id(hass: HomeAssistant, value: str) -> str | None:
     folded = value.strip().casefold()
     found = [
         device.id
-        for device in registry.devices.values()
+        for device in registry.devices
         if folded
         in {(device.name_by_user or "").casefold(), (device.name or "").casefold()}
     ]
