@@ -109,6 +109,9 @@ const AUTOMATION_ROOMS = {
 const DEVICE_SHOTS = {
   washingMachine: "Washing machine plug",
   homelab: "Homelab plug",
+  hueBridge: "Hue Bridge",
+  shedDoorSensor: "Shed door sensor",
+  livingRoomClimate: "Living room climate",
 };
 
 export interface XrayState {
@@ -199,7 +202,7 @@ export async function setUpXray(language: string): Promise<void> {
   });
 
   // The networks, added the way a user adds them: through their setup flow.
-  for (const handler of ["zha", "unifi"]) {
+  for (const handler of ["zha", "unifi", "hue", "zwave_js"]) {
     const flow = await post(
       "/api/config/config_entries/flow",
       { handler, show_advanced_options: false },
@@ -254,6 +257,7 @@ export async function setUpXray(language: string): Promise<void> {
     service: "dismiss_all",
   });
   connection.close();
+  await checkTheLog(tokens.access_token);
   checkStillInTheHour(startHour + HOUR);
 
   mkdirSync(dirname(STATE_FILE), { recursive: true });
@@ -356,10 +360,19 @@ async function deviceNamed(
   connection: Connection,
   name: string,
 ): Promise<string> {
-  const devices: { id: string; name: string }[] = await connection.call(
-    "config/device_registry/list",
-  );
-  const device = devices.find((device) => device.name === name);
+  const devices: {
+    id: string;
+    name: string;
+    identifiers: [string, string][];
+  }[] = await connection.call("config/device_registry/list");
+  // The Hue Bridge is two devices, one per network that knows it: the one
+  // of the bridge's own network has the lamps behind it.
+  const device =
+    devices.find(
+      (device) =>
+        device.name === name &&
+        device.identifiers.some(([domain]) => domain === "hue"),
+    ) ?? devices.find((device) => device.name === name);
   if (!device) {
     throw new Error(`The X-ray home has no device named ${name}`);
   }
@@ -420,12 +433,160 @@ async function checkTheStory(
           );
         }
 
+        wrong.push(...(await whatTheNetworksSay(connection, entityOf)));
         return wrong.length ? undefined : true;
       },
       60_000,
     );
   } catch {
     throw new Error(`The X-ray home tells another story: ${wrong.join("; ")}`);
+  }
+}
+
+interface Link {
+  from: string | null;
+  to: string | null;
+  source: string;
+  known_from: string;
+  strength: string;
+}
+
+/**
+ * Return what the networks of the home say that the pictures do not, or
+ * nothing when they all say it: what the energy now adds up from, the
+ * bedside lamp gone from the Hue Bridge, the shed door sensor's last message
+ * tried through both Z-Wave plugs and broken between them, ten lamps on the
+ * bridge, and the devices without a room on Zigbee and Hue only.
+ */
+async function whatTheNetworksSay(
+  connection: Connection,
+  entityOf: (uniqueId: string) => string,
+): Promise<string[]> {
+  const wrong: string[] = [];
+  const states: { entity_id: string; state: string }[] =
+    await connection.call("get_states");
+  const stateOf = (entityId: string) =>
+    states.find((state) => state.entity_id === entityId)?.state;
+  const devices: {
+    id: string;
+    name: string;
+    area_id: string | null;
+    via_device_id: string | null;
+    config_entries: string[];
+    disabled_by: string | null;
+    entry_type: string | null;
+  }[] = await connection.call("config/device_registry/list");
+  const named = (name: string) =>
+    devices.find((device) => device.name === name)?.id;
+  const found: {
+    links: Link[];
+    signals: { device: string; status: string | null }[];
+    sources: { domain?: string; problem: string | null }[];
+  } = await connection.call("spook/xray/links");
+
+  for (const [uniqueId, watts] of [
+    ["p1_meter_power", "1860"],
+    ["inverter_power", "1520"],
+  ]) {
+    if (stateOf(entityOf(uniqueId)) !== watts) {
+      wrong.push(`${uniqueId} is not at ${watts} W`);
+    }
+  }
+
+  const unread = found.sources.filter((source) => source.problem !== null);
+  if (unread.length) {
+    wrong.push(`networks Spook cannot read: ${JSON.stringify(unread)}`);
+  }
+
+  const bedsideLamp = named("Bedside lamp");
+  const bedsideWord = found.signals.find(
+    (signal) => signal.device === bedsideLamp,
+  )?.status;
+  if (bedsideWord !== "unreachable") {
+    wrong.push(`the bedside lamp is not gone from the bridge: ${bedsideWord}`);
+  }
+
+  const tried = found.links.filter(
+    (link) => link.source === "zwave_js" && link.known_from === "tried",
+  );
+  const broken = tried.filter((link) => link.strength === "none");
+  if (
+    tried.length !== 3 ||
+    broken.length !== 1 ||
+    broken[0].from !== named("Garden plug") ||
+    broken[0].to !== named("Basement plug")
+  ) {
+    wrong.push(
+      `the shed door sensor's last message is not tried and broken at the second hop: ${JSON.stringify(tried)}`,
+    );
+  }
+
+  // The Hue Bridge is two devices, one per network that knows it: X-ray
+  // makes them one thing by their MAC address.
+  const bridges = devices
+    .filter((device) => device.name === "Hue Bridge")
+    .map((device) => device.id);
+  const onTheBridge = devices.filter((device) =>
+    bridges.includes(device.via_device_id ?? ""),
+  );
+  if (onTheBridge.length !== 10) {
+    wrong.push(`lamps on the Hue Bridge: ${onTheBridge.length}`);
+  }
+
+  const entries: { entry_id: string; domain: string }[] =
+    await connection.call("config_entries/get");
+  const domainOf = new Map(
+    entries.map((entry) => [entry.entry_id, entry.domain]),
+  );
+  const withoutARoom = new Set(
+    devices
+      .filter(
+        (device) =>
+          device.area_id === null &&
+          !device.disabled_by &&
+          device.entry_type !== "service",
+      )
+      .flatMap((device) =>
+        device.config_entries.map((entryId) => domainOf.get(entryId)),
+      ),
+  );
+  if ([...withoutARoom].sort().join() !== "hue,zha") {
+    wrong.push(
+      `devices without a room come from: ${[...withoutARoom].sort().join(", ")}`,
+    );
+  }
+
+  return wrong;
+}
+
+/**
+ * Stop the run on an error in the log of Home Assistant from Spook or one
+ * of the stand-ins: a page can look fine while a reader behind it failed.
+ * Asked after the setup, and again after the shots.
+ */
+export async function checkTheLog(accessToken: string): Promise<void> {
+  const connection = await connect(accessToken);
+  const entries: {
+    name: string;
+    level: string;
+    message: string[];
+    source: [string, number];
+  }[] = await connection.call("system_log/list");
+  connection.close();
+
+  const ours = entries.filter(
+    (entry) =>
+      ["ERROR", "CRITICAL"].includes(entry.level) &&
+      (entry.name.startsWith("custom_components.") ||
+        entry.source[0].includes("custom_components/")),
+  );
+  if (ours.length) {
+    throw new Error(
+      "Spook or a stand-in logged an error: " +
+        ours
+          .map((entry) => `${entry.name}: ${entry.message.join(" ")}`)
+          .join("; "),
+    );
   }
 }
 

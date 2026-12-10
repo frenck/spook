@@ -14,6 +14,7 @@ import { test as base, type FrameLocator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import {
   checkStillInTheHour,
+  checkTheLog,
   readXrayState,
   type XrayState,
 } from "./xray-home";
@@ -32,6 +33,8 @@ interface Shot {
   viewport: { width: number; height: number };
   // What the shot starts at, when that is further down the page.
   top?: (panel: FrameLocator) => Locator;
+  // What a person does on the page first, like typing in the search field.
+  act?: (panel: FrameLocator) => Promise<void>;
 }
 
 // The clock of the browser is the home's: the setup picks a time zone in
@@ -115,6 +118,54 @@ const shots: Shot[] = [
     ready: (panel) => panel.locator("[data-xray-focus-always-on-week]"),
     viewport: DEVICE_WINDOW,
     top: (panel) => panel.locator("[data-xray-focus-entities]"),
+  },
+  {
+    // A hub: the Hue Bridge, and the lamps that go through it, by room.
+    name: "panel-xray-device-hub",
+    path: (state) => `/xray/device/${state.devices.hueBridge}`,
+    ready: (panel) => panel.locator("[data-xray-focus-entities]"),
+    // The whole page: the way home of the bridge, below it a card per room
+    // of what connects through it, and next to it who sees the bridge.
+    // Tall enough that the column on the right ends on its buttons.
+    viewport: { width: 1100, height: 1570 },
+  },
+  {
+    // A Z-Wave sensor whose last message did not get there: the way last
+    // tried, not a way that works.
+    name: "panel-xray-device-route-tried",
+    path: (state) => `/xray/device/${state.devices.shedDoorSensor}`,
+    ready: (panel) => panel.locator("[data-xray-focus-route]"),
+    // Four stops and three hops: narrower, and the stick scrolls out of
+    // view on the left.
+    viewport: { width: 1280, height: 830 },
+  },
+  {
+    // Inside a room, with one device open.
+    name: "panel-xray-room-device",
+    path: (state) =>
+      `/xray/area/living_room?device=${state.devices.livingRoomClimate}`,
+    ready: (panel) => panel.locator("[data-xray-focus-device]"),
+    // Tall enough that the card ends above the legend.
+    viewport: { width: 1100, height: 1100 },
+  },
+  {
+    // The devices without a room, by the integration they come from.
+    name: "panel-xray-no-room",
+    path: "/xray/no-room",
+    ready: (panel) => panel.locator("[data-xray-no-room-group]"),
+    // Ends just under the way to the areas of Home Assistant.
+    viewport: { width: 1100, height: 620 },
+  },
+  {
+    // Searching the home for its lamps.
+    name: "panel-xray-search",
+    path: "/xray",
+    ready: (panel) => panel.locator("[data-xray-search-field]"),
+    viewport: DEVICE_WINDOW,
+    act: async (panel) => {
+      await panel.locator("[data-xray-search-field]").fill("lamp");
+      await panel.locator("[data-xray-search-option]").first().waitFor();
+    },
   },
 ];
 
@@ -219,6 +270,11 @@ test.beforeEach(async ({ context }, testInfo) => {
   );
 });
 
+// A page can look fine while a reader behind it failed: the log says so.
+test.afterAll(async () => {
+  await checkTheLog(readXrayState().tokens.access_token);
+});
+
 for (const shot of shots) {
   test(shot.name, async ({ page }, testInfo) => {
     const { language, theme } = testInfo.project.metadata;
@@ -238,6 +294,10 @@ for (const shot of shots) {
     await page.waitForTimeout(2_000);
     if (shot.top) {
       await startAt(shot.top(xray(page)));
+    }
+    if (shot.act) {
+      await shot.act(xray(page));
+      await page.waitForTimeout(1_000);
     }
 
     const clip = await page.locator("ha-panel-custom iframe").boundingBox();

@@ -42,10 +42,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Hold the site, and make its devices."""
     home = hass.data["screenshots_home"]
     every = [*home.unifi, *home.clients]
-    mac = {
-        device.name: f"02:00:00:00:00:{index + 1:02x}"
-        for index, device in enumerate(every)
-    }
+    mac = {device.name: home.mac(device.name) for device in every}
 
     unifi_devices = []
     for device in home.unifi:
