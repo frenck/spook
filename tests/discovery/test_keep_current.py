@@ -424,7 +424,8 @@ def test_a_new_change_opens_an_issue() -> None:
     line = script.file_issue(github, "frenck/spook", change, [], dry_run=False)
 
     assert line == "meshtastic: opened #42"
-    [(kind, (title, _body))] = github.written
+    assert len(github.written) == 1
+    kind, (title, _body) = github.written[0]
     assert kind == "create"
     assert title == script.issue_title(change)
 
@@ -445,7 +446,7 @@ def test_the_same_change_is_never_filed_twice(state: str) -> None:
     line = script.file_issue(github, "frenck/spook", change, filed, dry_run=False)
 
     assert line == "meshtastic: #7 has this change already"
-    assert github.written == []
+    assert not github.written
 
 
 def test_an_open_issue_moves_on_when_upstream_does() -> None:
@@ -461,7 +462,8 @@ def test_an_open_issue_moves_on_when_upstream_does() -> None:
     line = script.file_issue(github, "frenck/spook", newer, filed, dry_run=False)
 
     assert line == "meshtastic: moved #7 on to v0.9.1"
-    [(kind, (number, title, _body))] = github.written
+    assert len(github.written) == 1
+    kind, (number, title, _body) = github.written[0]
     assert (kind, number) == ("update", 7)
     assert "v0.9.1" in title
 
@@ -492,7 +494,7 @@ def test_a_dry_run_writes_nothing() -> None:
     line = script.file_issue(github, "frenck/spook", _change(), [], dry_run=True)
 
     assert line == "meshtastic: would open an issue"
-    assert github.written == []
+    assert not github.written
 
 
 def test_the_run_fails_below_the_trust_bar(
@@ -624,7 +626,8 @@ def test_a_moved_issue_keeps_the_changes_it_had() -> None:
     ]
 
     script.file_issue(github, "frenck/spook", newer, filed, dry_run=False)
-    [(_kind, (_number, _title, moved))] = github.written
+    assert len(github.written) == 1
+    _kind, (_number, _title, moved) = github.written[0]
     filed[0]["body"] = moved
 
     assert script.markers(filed[0])[1:] == [

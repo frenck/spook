@@ -171,7 +171,7 @@ dev = [
   "numpy==2.5.5",  # Required by the trend integration exercised in tests
   "pre-commit-hooks==6.0.0",
   "pygbl==1.2.0",  # Required by Home Assistant Hardware, which ZHA depends on
-  "pylint==4.1.5",
+  "pylint==4.2.0",
   "pytest-homeassistant==2026.12.1",
   "prek==0.6.1",
   "pymicro-vad==2.1.0",  # Required by the mobile app integration, which the mobile_app.ask tests set up
