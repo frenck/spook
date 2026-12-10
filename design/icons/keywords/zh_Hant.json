@@ -4045,5 +4045,8 @@
     "zip-screen-50": "拉鏈窗簾, 外遮陽簾, 位置, 50%, 半開半閉",
     "zip-screen-closed": "拉鏈窗簾, 外遮陽簾, 關閉",
     "zip-screen-closing": "拉鏈窗簾, 外遮陽簾, 關閉中",
-    "zip-screen-opening": "拉鏈窗簾, 外遮陽簾, 開啟中"
+    "zip-screen-opening": "拉鏈窗簾, 外遮陽簾, 開啟中",
+    "camera-wall": "攝像頭牆, 攝像頭, 監控, 安防, 錄像機, NVR, 電視牆, 顯示器, 攝像頭網格",
+    "code-braces-format": "模板, 格式化, Jinja, 縮排, 整理",
+    "format-list-bulleted-alert": "問題, 錯誤, 警告, 程式碼檢查, 診斷, 清單, 警報"
 }
