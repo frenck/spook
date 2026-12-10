@@ -50,17 +50,19 @@
     },
     {
       "id": "how-it-works",
-      "hash": "a0901dfebb61458e",
-      "source": "c6bac0cb8b27a587",
+      "hash": "f07bed6223bb1983",
+      "source": "93e4357c160bcc22",
       "glossary": {
         "Factor": "Fator",
         "Offset": "Deslocamento",
         "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
         "helper": "helper",
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }

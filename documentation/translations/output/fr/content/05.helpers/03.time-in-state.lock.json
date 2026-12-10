@@ -31,8 +31,8 @@
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "efa63abd3987af5a",
-      "source": "2491db72b5272368",
+      "hash": "9d1207de27968101",
+      "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -42,32 +42,35 @@
         "Name": "Nom",
         "Source entity": "Entité source",
         "Only count becoming these states": "Ne compter que le passage à ces états",
+        "Tools": "Outils",
         "Submit": "Valider",
         "device": "appareil",
         "entity": "entité",
         "helper": "entrée",
         "integration": "intégration",
         "state": "état",
+        "tools": "outils",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-10"
     },
     {
       "id": "how-it-works",
-      "hash": "60ac095032be06b0",
-      "source": "521409ca3809b685",
+      "hash": "6547f5292af1ec69",
+      "source": "9d4951584480f269",
       "glossary": {
         "attribute": "attribut",
         "device": "appareil",
         "entity": "entité",
+        "entity ID": "ID d'entité",
         "helper": "entrée",
         "integration": "intégration",
         "restart": "redémarrer",
         "state": "état"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-10"
     },
     {
       "id": "since-it-last-became-a-state",

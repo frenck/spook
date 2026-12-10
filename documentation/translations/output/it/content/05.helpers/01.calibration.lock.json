@@ -50,18 +50,20 @@
     },
     {
       "id": "how-it-works",
-      "hash": "c600dbadd012a5ac",
-      "source": "c6bac0cb8b27a587",
+      "hash": "0db60eaae439505c",
+      "source": "93e4357c160bcc22",
       "glossary": {
         "Factor": "Fattore",
         "Offset": "Scostamento",
         "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità",
         "helper": "aiutante",
         "state": "stato",
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }

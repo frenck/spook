@@ -50,18 +50,20 @@
     },
     {
       "id": "how-it-works",
-      "hash": "8727c613795853f4",
-      "source": "c6bac0cb8b27a587",
+      "hash": "1b779eaeb9b68850",
+      "source": "93e4357c160bcc22",
       "glossary": {
         "Factor": "Facteur",
         "Offset": "Décalage",
         "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
         "helper": "entrée",
         "state": "état",
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }

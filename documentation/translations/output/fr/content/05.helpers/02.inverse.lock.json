@@ -33,8 +33,8 @@
     },
     {
       "id": "inverting-the-behavior-of-an-entity",
-      "hash": "13080d6888859e89",
-      "source": "9d315092b7219e73",
+      "hash": "75816ae819915dbe",
+      "source": "ab2cb7ab921ef5f9",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -54,12 +54,13 @@
         "cover": "ouverture",
         "device": "appareil",
         "entity": "entité",
+        "entity ID": "ID d'entité",
         "helper": "entrée",
         "integration": "intégration",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     },
     {
       "id": "what-can-be-inverted",
