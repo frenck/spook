@@ -419,16 +419,18 @@ function valuesOnLine(
   const items = written.startsWith("[")
     ? flowItems(written, line.valueFrom)
     : [scalarItem(written, line.valueFrom)];
-  const holder = items && holderOf(lines, index, line, walk?.yaml);
+  // A key without a value, like the entity of a scene that holds a
+  // mapping: nothing to name, and no mapping to work out for it.
+  const named = items?.filter((item) => item !== undefined);
+  if (!named?.length) {
+    return undefined;
+  }
+
+  const holder = holderOf(lines, index, line, walk?.yaml);
   if (!holder) {
     return undefined;
   }
-  return {
-    ...holder,
-    lines,
-    items: items.filter((item) => item !== undefined),
-    walk,
-  };
+  return { ...holder, lines, items: named, walk };
 }
 
 /** What one value names: an entity ID, or the script of an action. */

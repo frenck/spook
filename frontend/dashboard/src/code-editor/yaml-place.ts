@@ -447,10 +447,13 @@ function listHolder(
   let holder: YamlLine | undefined;
   for (let at = index - 1; at >= 0; at--) {
     const line = lines[at];
-    if (line && line.indent === dash && line.dash === dash && cache) {
-      // An item before in the same list: the walk up from here is the walk
-      // up from that item, so its holder is this one's.
-      holder = listHolder(lines, at, dash, cache);
+    // An item before in the same list, whose holder is known: the walk up
+    // from here is the walk up from that item, so it is this one's too.
+    // Not worked out for it here: a long run of items nobody asked about,
+    // like templates, would go as deep in the stack.
+    const known = cache?.holders.has(`${at}:${dash}`);
+    if (line && line.indent === dash && line.dash === dash && known) {
+      holder = cache!.holders.get(`${at}:${dash}`);
       break;
     }
     if (
