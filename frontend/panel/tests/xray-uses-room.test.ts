@@ -149,6 +149,51 @@ const asks = (
 const KITCHEN = "/xray/area/kitchen?view=picture&lens=who_uses";
 
 describe("the What uses it page of one room", () => {
+  it("draws an empty room something uses, and says what uses it, as the tool does", async () => {
+    const fake = house();
+    const hall = (id: string): XrayOverviewArea => ({
+      ...overviewArea(AREAS[0]),
+      id,
+      name: id[0]!.toUpperCase() + id.slice(1),
+      devices: [],
+    });
+    fake.state.xray = {
+      ...fake.state.xray,
+      floors: fake.state.xray.floors.map((floor) => ({
+        ...floor,
+        areas: [...floor.areas, "hall", "attic"],
+      })),
+      areas: [...fake.state.xray.areas, hall("hall"), hall("attic")],
+    };
+    // An automation turns on the lights of the hall by area; the hall has
+    // no device yet. Nothing names the attic.
+    fake.state.xrayUsageCounts = {
+      ...fake.state.xrayUsageCounts,
+      areas: {
+        ...fake.state.xrayUsageCounts.areas,
+        hall: { direct: 0, through: 1, kinds: { automation: 1 } },
+      },
+    };
+
+    const used = await mountPanel(
+      fake.hass,
+      "/xray/area/hall?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+    expect(used.wrapper.find("[data-xray-empty]").exists()).toBe(false);
+    expect(side(used.wrapper).find("[data-xray-uses-room-places]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.room.places {"count":1}>',
+    );
+    used.wrapper.unmount();
+
+    const unused = await mountPanel(
+      fake.hass,
+      "/xray/area/attic?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+    expect(unused.wrapper.find("[data-xray-empty]").exists()).toBe(true);
+  });
+
   it("is offered inside a room, and asks for the counts only there", async () => {
     const { hass, callWS } = house();
     const { wrapper } = await mountPanel(hass, KITCHEN);
