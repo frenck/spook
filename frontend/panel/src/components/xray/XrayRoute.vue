@@ -194,7 +194,13 @@ const placed = () => {
     return undefined;
   }
   const edge = row.getBoundingClientRect();
-  const steps = [...row.children].map((step) => step.getBoundingClientRect());
+  // A step is its stop and the link that leaves it: only the stop counts,
+  // a link cut off by the edge hides nothing.
+  const steps = [...row.children].map((step) =>
+    (
+      step.querySelector("[data-xray-route-stop]") ?? step
+    ).getBoundingClientRect(),
+  );
 
   // Half a pixel of slack: a stop that ends right at the edge is in view.
   return {
@@ -245,6 +251,9 @@ watch(
     const observer = new ResizeObserver(measure);
     observer.observe(row);
     onCleanup(() => observer.disconnect());
+    // A font that comes in late makes the stops wider, not the row: the
+    // observer misses that.
+    void document.fonts?.ready.then(measure);
   },
   { flush: "post" },
 );
@@ -390,11 +399,13 @@ watch(hops, () => nextTick(measure));
           :to="isPicked(node) ? undefined : toFocus(node.stop.id)"
           :picked="isPicked(node)"
           :icon="routeNodeIcon(hops, index, picked)"
+          data-xray-route-stop
         />
         <div
           v-else
           class="xray-node xray-focus-node"
           data-no-device
+          data-xray-route-stop
           :data-xray-route-address="node.address"
           :data-named="routerNamed(hops, index) || undefined"
         >
@@ -464,7 +475,7 @@ watch(hops, () => nextTick(measure));
         data-xray-route-home
       >
         <span class="xray-route-link" data-strength="home" />
-        <div class="xray-walk-home">
+        <div class="xray-walk-home" data-xray-route-stop>
           <span class="xray-walk-home-mark">
             <UIcon name="i-mdi-home-assistant" class="size-5" />
           </span>
@@ -478,7 +489,7 @@ watch(hops, () => nextTick(measure));
         data-xray-route-short
       >
         <span class="xray-route-link" data-strength="gap" />
-        <p class="xray-route-note max-w-60">
+        <p class="xray-route-note max-w-60" data-xray-route-stop>
           <UIcon name="i-mdi-help-circle-outline" class="size-4 shrink-0" />
           <span>
             {{ t("xray.focus.route.not_home", { device: last?.name ?? "" }) }}

@@ -1126,12 +1126,22 @@ describe("the frame of a room", () => {
     await expectPanEndsOverTheFrame(wrapper, "[data-xray-room-frame]");
   });
 
+  /** Measures everything again, as after something changed size. */
+  let measureAgain = () => {};
   /** A desktop as tall as `height`, measured at once: happy-dom lays nothing out. */
   const desktop = (height: number) => {
+    const measures: (() => void)[] = [];
+    measureAgain = () => {
+      for (const measure of measures) {
+        measure();
+      }
+    };
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        constructor(private readonly measure: () => void) {}
+        constructor(private readonly measure: () => void) {
+          measures.push(measure);
+        }
         observe() {
           this.measure();
         }
@@ -1160,6 +1170,30 @@ describe("the frame of a room", () => {
     const frame = wrapper.find("[data-xray-room-frame]");
     expect(frame.attributes("data-floats")).toBe("true");
     expect(frame.classes()).toContain("lg:absolute");
+  });
+
+  it("keeps the frame floating while a person pans, whatever it grows to", async () => {
+    desktop(5000);
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+    const frame = () => wrapper.find("[data-xray-room-frame]");
+    expect(frame().attributes("data-floats")).toBe("true");
+
+    // Panned, More to the right can come up over the zoom: the frame grows
+    // taller than the room leaves under it. Where it goes is the room at
+    // rest's to say, not the pan's.
+    await wrapper.find(".xray-canvas").trigger("keydown", { key: "ArrowLeft" });
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.matches("[data-xray-room-frame]") ? 4900 : 60;
+      },
+    );
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-floats")).toBe("true");
   });
 
   it("gives the frame a row of its own under a room that runs on under it, and keeps it there while a person pans and zooms", async () => {

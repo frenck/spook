@@ -636,6 +636,8 @@ export const usePanZoom = (
     canShowWhole,
     /** Moves the picture this far, gliding, as a person would. */
     panBy: (dx: number, dy: number) => panBy(dx, dy, true),
+    /** Whether a person moved the picture since it last came to rest. */
+    moved: computed(() => moved.value),
     canZoomIn: computed(() => view.value.scale < MAX_SCALE),
     canZoomOut: computed(() => view.value.scale > MIN_SCALE),
     handlers: {

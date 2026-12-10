@@ -103,7 +103,8 @@ const root = useTemplateRef<HTMLElement>("root");
 const frame = useTemplateRef<ComponentPublicInstance>("frame");
 // How tall the picture is with the frame floating: the whole of it.
 const rootHeight = ref(0);
-// How tall the frame is while it floats, kept while it has its own row.
+// How tall the frame is while it floats at rest, kept while it has its own
+// row. Panned, More to the right can come up in it: that is not the room's.
 const floatingHeight = ref(0);
 // The frame's own distance from the bottom, `lg:bottom-4`.
 const FRAME_BOTTOM = 16;
@@ -137,7 +138,10 @@ onMounted(() => {
   const frameElement = frame.value?.$el as HTMLElement | undefined;
   if (frameElement) {
     frameObserver = new ResizeObserver(() => {
-      if (getComputedStyle(frameElement).position === "absolute") {
+      if (
+        !moved.value &&
+        getComputedStyle(frameElement).position === "absolute"
+      ) {
         floatingHeight.value = frameElement.offsetHeight;
       }
     });
@@ -184,6 +188,7 @@ const {
   panBy,
   canZoomIn,
   canZoomOut,
+  moved,
   handlers,
   onClickCapture,
 } = usePanZoom(box, size, { top: underTheBar, fit: restingView });

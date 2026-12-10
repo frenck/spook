@@ -1888,10 +1888,17 @@ describe("the way home on the page", () => {
       rect(-90, 10),
       rect(-200, -100),
     ];
+    // A step is its stop and the link that leaves it, to the left: the
+    // coordinator's link runs past the edge, the coordinator itself not.
     hops.findAll(":scope > li").forEach((step, index) => {
+      const stop = places[index]!;
       vi.spyOn(step.element, "getBoundingClientRect").mockReturnValue(
-        places[index]!,
+        rect(stop.left - 25, stop.right),
       );
+      vi.spyOn(
+        step.find("[data-xray-route-stop]").element,
+        "getBoundingClientRect",
+      ).mockReturnValue(stop);
     });
     Object.defineProperty(hops.element, "scrollWidth", { value: 500 });
     Object.defineProperty(hops.element, "clientWidth", { value: 300 });
