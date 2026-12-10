@@ -8231,6 +8231,10 @@
                 },
                 "sidebar": {
                     "title": "侧边栏"
+                },
+                "code_editor": {
+                    "title": "代码编辑器",
+                    "intro": "我在 Home Assistant 的代码编辑器中如何帮你，只对你生效。其他登录的人各自保留自己的设置。"
                 }
             },
             "discovery": {
@@ -8261,6 +8265,14 @@
                     "restarting": "我正在重启。稍等一下再试这张图片。",
                     "refused": "我没能设置这个图标。"
                 }
+            },
+            "code_editor": {
+                "title": "代码编辑器",
+                "help": {
+                    "name": "代码编辑器中的 Spook",
+                    "description": "在你编写模板的地方，比如模板工具或卡片的 YAML 中，我会指出可以写得更好的地方，并给出一个按钮帮你改好。模板会多出一个按钮，用统一的风格格式化它；还有一个按钮列出编辑器中的所有问题。我的提示带有我的幽灵标记。关闭后，代码编辑器就完全恢复成 Home Assistant 自己的。设置只对你生效，在你登录的每个浏览器中都一样。"
+                },
+                "refused": "我无法保存。开关会显示当前状态。"
             }
         },
         "sidebar_page": {
@@ -8690,7 +8702,12 @@
                 "label": "你家中的图片。拖动它或使用方向键移动，使用加号和减号缩放，按 0 键重新适应屏幕。",
                 "zoom_in": "放大",
                 "zoom_out": "缩小",
-                "fit": "让家适应屏幕"
+                "fit": "让家适应屏幕",
+                "show_whole": "显示整张图，即使文字会变小",
+                "back_to_readable": "回到可读的大小",
+                "back_to_start": "回到图片打开时的位置",
+                "shown_whole": "已显示整张图。文字变小了。",
+                "shown_readable": "已回到可读的大小。"
             },
             "legend": {
                 "label": "方块的含意",
@@ -10068,6 +10085,166 @@
                 "only_here": "修复操作在你进入的那项修复里。",
                 "failed": "我无法读取你进入时所在的修复。",
                 "paths_failed": "我无法读取“在 X 光中显示”所指向的位置。全部修复都在这里。"
+            }
+        },
+        "template_badge": {
+            "error": "模板错误",
+            "not_a_mapping": "各模板无法一起渲染。是否有字段结束了并非由它开启的块，比如用了 endset？",
+            "editor": {
+                "content": {
+                    "name": "文本",
+                    "description": "徽章上的文字。不填时，徽章就只剩下图标。可用 entity 读取上面的实体，就像 states(entity) 那样。"
+                },
+                "label": {
+                    "name": "标签",
+                    "description": "小字，显示在文本上方。仅在填写文本时显示。"
+                },
+                "icon": {
+                    "name": "图标",
+                    "description": "图标，例如 mdi:thermometer，或用模板渲染出一个。"
+                },
+                "color": {
+                    "name": "颜色",
+                    "description": "图标的颜色：主题颜色，例如 red 或 amber，或 CSS 接受的任意颜色，例如 #ff9800。"
+                },
+                "picture": {
+                    "name": "图片",
+                    "description": "图片地址，用来代替图标显示。"
+                },
+                "visible": {
+                    "name": "可见",
+                    "description": "渲染结果为空，或为 false、off、no、0 时隐藏徽章。留空则始终显示。"
+                },
+                "area": {
+                    "name": "区域",
+                    "description": "在模板中用 area 读取它，就像 area_name(area) 那样。"
+                }
+            }
+        },
+        "badges_card": {
+            "empty": "目前没有徽章显示。在编辑器之外，有徽章显示之前卡片会隐藏。",
+            "no_helpers": "这个版本的 Home Assistant 无法为卡片创建徽章。请更新 Home Assistant 后使用徽章卡片。",
+            "load_failed": "Spook 无法加载生成徽章所需的内容。刷新页面重试。",
+            "editor": {
+                "badges": {
+                    "name": "徽章",
+                    "empty": "还没有徽章。在下方添加一个。"
+                },
+                "alignment": {
+                    "name": "对齐方式",
+                    "description": "徽章这一行在卡片中的位置。",
+                    "start": "起始",
+                    "center": "居中",
+                    "end": "末尾"
+                },
+                "add_entity": {
+                    "name": "添加实体徽章"
+                },
+                "add_other": {
+                    "name": "添加其他徽章"
+                },
+                "edit": "编辑徽章",
+                "remove": "移除徽章",
+                "move_up": "上移徽章",
+                "move_down": "下移徽章",
+                "back": "返回",
+                "code_editor": "显示代码编辑器",
+                "visual_editor": "显示可视化编辑器",
+                "entity": "实体",
+                "no_entity": "未选择实体",
+                "entity_not_found": "找不到实体",
+                "no_options": "此徽章没有选项。",
+                "no_visual_editor": "此徽章没有可视化编辑器。请在 YAML 中编辑。",
+                "refused": "此徽章的可视化编辑器无法处理它的配置。请在 YAML 中编辑。",
+                "not_a_badge": "这不是徽章。请写徽章的选项，或单独写一个实体 ID。",
+                "visibility": {
+                    "name": "可见性",
+                    "description": "仅当以下条件全部成立时才显示徽章。没有任何条件时，始终显示。",
+                    "unavailable": "这个版本的 Home Assistant 无法在此编辑条件。请使用代码编辑器。"
+                }
+            }
+        },
+        "camera_wall": {
+            "title": "摄像机墙",
+            "activity": "当前活动",
+            "events": "事件",
+            "no_place": "其他摄像机",
+            "no_cameras": "还没有摄像机。Home Assistant 有了摄像机后，就会显示在这里。",
+            "editor": {
+                "cameras": {
+                    "name": "摄像机",
+                    "description": "留空则显示所有摄像机。选择摄像机后只显示这些，并按此顺序排列。"
+                },
+                "group_by": {
+                    "name": "分组方式",
+                    "description": "按楼层或区域各加一个标题，没有归属的摄像机排在最后。"
+                },
+                "group_by_options": {
+                    "area": "区域",
+                    "floor": "楼层",
+                    "none": "不分组"
+                },
+                "max_columns": {
+                    "name": "列数",
+                    "description": "最多显示几列摄像机。手机上只显示一列。"
+                },
+                "camera_view": {
+                    "name": "画面",
+                    "description": "二十个摄像机同时播放实时视频，对平板来说负担很重。点击摄像机时总会实时播放。"
+                },
+                "camera_view_options": {
+                    "auto": "静态图像，每 10 秒刷新",
+                    "live": "实时视频"
+                },
+                "detection_classes": {
+                    "name": "标记活动的传感器",
+                    "description": "与摄像机同一设备上的二元传感器，按它们检测的内容。"
+                },
+                "promote_activity": {
+                    "name": "活动置顶",
+                    "description": "检测到动静的摄像机会在顶部以大画面实时显示，直到不再检测到。"
+                },
+                "show_events": {
+                    "name": "事件",
+                    "description": "过去 24 小时内传感器检测到的内容。"
+                },
+                "hide_unavailable": {
+                    "name": "隐藏不可用的摄像机",
+                    "description": "不可用的摄像机会从墙上去掉，直到恢复。"
+                }
+            }
+        },
+        "code_editor": {
+            "states_hint": {
+                "message": "这里请改用 {replacement}：这样在 {entity_id} 缺失时它仍然有效。",
+                "replace": "替换"
+            },
+            "format": {
+                "label": "👻 格式化模板"
+            },
+            "problems": {
+                "label": "👻 显示发现的 {count} 个问题"
+            },
+            "check": {
+                "unknown_entity": "{entity_id} 不存在。",
+                "unknown_entity_renamed": "{entity_id} 不存在。你是指 {did_you_mean} 吗？",
+                "unknown_entity_deleted": "{entity_id} 已不存在。它来自 {was_provided_by}，于 {deleted_on} 被删除。",
+                "not_entity_id": "{value} 不是实体 ID，因此这里什么也找不到。",
+                "unknown_area": "没有区域的 ID、名称或别名是 {value}。",
+                "unknown_floor": "没有楼层的 ID、名称或别名是 {value}。",
+                "unknown_label": "没有标签的 ID 或名称是 {value}。",
+                "unknown_device": "没有设备的 ID 是 {value}。",
+                "unknown_attribute": "{entity_id} 从来没有属性 {attribute}。",
+                "unknown_attribute_suggestion": "{entity_id} 从来没有属性 {attribute}。你是指 {suggestion} 吗？",
+                "unknown_state": "{entity_id} 从来不会是 {state}。",
+                "unknown_state_suggestion": "{entity_id} 从来不会是 {state}。你是指 {suggestion} 吗？",
+                "unknown_action": "Home Assistant 没有动作 {action}。",
+                "unknown_function": "Home Assistant 没有函数 {name}。每次执行到这里都会失败。",
+                "state_used_as_number": "状态是文本，因此 {comparison} 每次都会失败。请先把它转成数字，例如用 float(0)。",
+                "state_compared_with_number": "状态是文本，永远不是数字，因此 {comparison} 不会像字面那样成立。请改为与文本比较，或先把它转成数字。",
+                "never_true": "这永远不会通过：它永远不会渲染为 true。",
+                "never_fires": "这永远不会触发：它永远不会从 false 变为 true。",
+                "never_rendered": "Home Assistant 在这里不会渲染模板：它会自己把这段文本与状态比较，而没有任何状态是这段文本。请改用模板触发条件或条件。"
             }
         }
     }
