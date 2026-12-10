@@ -153,6 +153,35 @@ async def test_says_what_spook_saw_an_entity_renamed_to(
     }
 
 
+async def test_a_rename_beats_an_older_deletion_under_the_same_id(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a rename is said, also when an entity under that ID was deleted once.
+
+    The registry keeps its record of deleting the first `light.hallway`,
+    also once another entity took the ID and was renamed away from it.
+    """
+    freezer.move_to("2026-12-01 12:00:00+00:00")
+    await async_setup_entity_renames(hass)
+    first = entity_registry.async_get_or_create(
+        "light", "hue", "first", suggested_object_id="hallway"
+    ).entity_id
+    entity_registry.async_remove(first)
+    second = entity_registry.async_get_or_create(
+        "light", "hue", "second", suggested_object_id="hallway"
+    ).entity_id
+    assert second == "light.hallway"
+    entity_registry.async_update_entity(second, new_entity_id="light.hall")
+    await hass.async_block_till_done()
+
+    [placed] = await _found(hass, "{{ states('light.hallway') }}")
+
+    assert placed.key == "unknown_entity_renamed_to"
+    assert placed.placeholders["renamed_to"] == "light.hall"
+
+
 @pytest.mark.usefixtures("renamed")
 async def test_a_rename_beats_a_guess(hass: HomeAssistant) -> None:
     """Test a rename Spook saw is said, not a name that looks like it.

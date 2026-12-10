@@ -27,6 +27,11 @@ export interface QuickFix {
   replacement: string;
   /** Whether the replacement is an entity ID, the only kind with a dot. */
   entityId: boolean;
+  /**
+   * The quote around the wrong text when it was found, or none. Asked
+   * again when the button is pressed: the same quotes, or nothing.
+   */
+  quote?: string;
 }
 
 // The placeholder of each finding that holds the wrong text, and the one
@@ -64,6 +69,24 @@ const SAFE_ENTITY_ID = /^[a-z_]\w*\.[a-z_]\w*$/i;
 // quotes: Home Assistant reads YAML the way PyYAML does, with the booleans
 // of YAML 1.1. `y` and `n` too, to be safe.
 const YAML_NOT_TEXT = /^(?:true|false|yes|no|on|off|y|n|null)$/i;
+
+// What reading the attributes as a mapping finds before any attribute:
+// Jinja tries the method of that name first, so `.attributes.values` is the
+// method. Only inside quotes, `['values']`, is it the attribute. The same
+// list as `_MAPPING_METHODS` of `templates/reading.py`.
+const MAPPING_METHODS = new Set([
+  "clear",
+  "copy",
+  "fromkeys",
+  "get",
+  "items",
+  "keys",
+  "pop",
+  "popitem",
+  "setdefault",
+  "update",
+  "values",
+]);
 
 /** A finding's fix, when it has one that is certain. */
 export function quickFix(
@@ -106,6 +129,7 @@ export function quickFix(
     written,
     replacement,
     entityId: finding.key.startsWith("unknown_entity"),
+    quote: quoteAround(text, from, to),
   };
   return fitsAt(text, fix) ? fix : undefined;
 }
@@ -126,17 +150,36 @@ export function fitsAt(text: string, fix: QuickFix): boolean {
     return false;
   }
 
-  const quote = text[from - 1];
-  const quoted = (quote === "'" || quote === '"') && text[to] === quote;
-  if (quoted) {
+  // The quotes as they were when it was found: taken away, or the text
+  // in them grown, like `'brightnes-extra'`, and it is another value.
+  const quote = quoteAround(text, from, to);
+  if (fix.quote !== undefined && quote !== fix.quote) {
+    return false;
+  }
+  if (quote) {
     return SAFE_QUOTED.test(replacement);
+  }
+
+  // After a dot, a name of a mapping method is that method, not the
+  // attribute.
+  if (text[from - 1] === "." && MAPPING_METHODS.has(replacement)) {
+    return false;
   }
 
   const plain = fix.entityId ? SAFE_ENTITY_ID : SAFE_NAME;
   return plain.test(replacement) && !YAML_NOT_TEXT.test(replacement);
 }
 
+/** The quote right around a piece of text, or nothing when it has none. */
+function quoteAround(text: string, from: number, to: number): string {
+  const quote = text[from - 1];
+  return (quote === "'" || quote === '"') && text[to] === quote ? quote : "";
+}
+
 /** Whether a piece of text is not part of a longer name around it. */
 function standsAlone(text: string, at: number, length: number): boolean {
-  return !/\w/.test(text[at - 1] ?? "") && !/\w/.test(text[at + length] ?? "");
+  // A dash too: `brightnes-extra` is one plain YAML value.
+  return (
+    !/[\w-]/.test(text[at - 1] ?? "") && !/[\w-]/.test(text[at + length] ?? "")
+  );
 }

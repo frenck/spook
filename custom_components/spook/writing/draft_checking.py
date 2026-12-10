@@ -566,8 +566,8 @@ async def async_describe_unknown_entities(
 
     The same caches the repairs describe them from: when one was deleted and
     by what, what Spook saw it renamed to and when, or the entity it was
-    most likely meant to be. In that order, like the repairs: a rename
-    Spook saw beats any guess.
+    most likely meant to be. A rename Spook saw beats an older deletion
+    under the same ID and any guess, like in the repairs.
     """
     await async_warm_rename_suggestions(hass, entity_ids)
     deleted_by_entity_id = async_get_deleted_entities(hass)
@@ -577,12 +577,14 @@ async def async_describe_unknown_entities(
     described: list[dict[str, str]] = []
     for entity_id in entity_ids:
         detail = {"entity_id": entity_id}
-        if (deleted := deleted_by_entity_id.get(entity_id)) is not None:
-            detail["deleted_on"] = deleted.modified_at.date().isoformat()
-            detail["was_provided_by"] = deleted.platform
-        elif (rename := renames.async_renamed_to(entity_id)) is not None:
+        # A rename first: the registry keeps an older deletion under the same
+        # ID, also once another entity took the ID and was renamed away.
+        if (rename := renames.async_renamed_to(entity_id)) is not None:
             detail["renamed_to"] = rename.entity_id
             detail["renamed_on"] = rename.renamed_at.date().isoformat()
+        elif (deleted := deleted_by_entity_id.get(entity_id)) is not None:
+            detail["deleted_on"] = deleted.modified_at.date().isoformat()
+            detail["was_provided_by"] = deleted.platform
         elif suggestion := suggestions.get(entity_id):
             detail["did_you_mean"] = suggestion
         described.append(detail)

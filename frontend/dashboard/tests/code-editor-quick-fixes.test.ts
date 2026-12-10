@@ -56,6 +56,49 @@ describe("fitsAt", () => {
     // The quotes taken away since: `off` would read as false.
     expect(fitsAt("to: of\n", { ...fix, from: 4, to: 6 })).toBe(false);
   });
+
+  it("says no once the quoted value changed around the wrong text", () => {
+    const text = "{{ is_state('person.me', 'not_hom') }}";
+    const fix = quickFix(
+      finding(text, "not_hom", "unknown_state_suggestion", {
+        entity_id: "person.me",
+        state: "not_hom",
+        suggestion: "not_home",
+      }),
+      text,
+    )!;
+    const at = (changed: string) => ({
+      ...fix,
+      from: changed.indexOf("not_hom"),
+      to: changed.indexOf("not_hom") + 7,
+    });
+
+    expect(fitsAt(text, fix)).toBe(true);
+    // Unquoted, `not_home` would be a Jinja variable.
+    const unquoted = "{{ is_state('person.me', not_hom) }}";
+    expect(fitsAt(unquoted, at(unquoted))).toBe(false);
+    // Grown inside the quotes: only a part of the value would change.
+    for (const grown of [
+      "{{ is_state('person.me', 'not_hom-x') }}",
+      "{{ is_state('person.me', 'not_hom x') }}",
+    ]) {
+      expect(fitsAt(grown, at(grown))).toBe(false);
+    }
+  });
+
+  it("says no to a plain value grown with a dash", () => {
+    const text = "attribute: brightnes\n";
+    const fix = quickFix(
+      finding(text, "brightnes", "unknown_attribute_suggestion", {
+        entity_id: "light.hall",
+        attribute: "brightnes",
+        suggestion: "brightness",
+      }),
+      text,
+    )!;
+
+    expect(fitsAt("attribute: brightnes-extra\n", fix)).toBe(false);
+  });
 });
 
 describe("a renamed entity", () => {
@@ -223,6 +266,17 @@ describe("an attribute or a state", () => {
     expect(
       quickFix(attribute(plainYaml, "foo bar", "foo #bar"), plainYaml),
     ).toBeUndefined();
+
+    // After a dot, a mapping method's name is the method, not the
+    // attribute: only inside quotes is it the attribute.
+    const method = "{{ states.light.kitchen.attributes.Values }}";
+    expect(
+      quickFix(attribute(method, "Values", "values"), method),
+    ).toBeUndefined();
+    const subscripted = "{{ states.light.kitchen.attributes['Values'] }}";
+    expect(fixed(subscripted, attribute(subscripted, "Values", "values"))).toBe(
+      "{{ states.light.kitchen.attributes['values'] }}",
+    );
 
     // An attribute with a dot would read as two lookups after
     // `.attributes.`: only an entity ID has one.
