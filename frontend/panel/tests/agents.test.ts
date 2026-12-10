@@ -470,6 +470,40 @@ describe("what the people of this home tell agents", () => {
     expect(state.agentTools.instructions).toBe("The cat is called Boo.");
   });
 
+  it("saves the fixed text, let go while the refusal was on its way", async () => {
+    const { hass, callWS, state } = inEnglish();
+    const { wrapper } = await mountPanel(hass, "/settings/agents");
+
+    let answer = () => {};
+    const waited = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const ask = hass.callWS;
+    hass.callWS = (async (message: { type: string; instructions?: string }) => {
+      if (message.type !== "spook/agent_tools/update") {
+        return ask(message);
+      }
+      await waited;
+      if (message.instructions === "Too much.") {
+        throw { code: "invalid_format", message: "That is too much" };
+      }
+      return ask(message);
+    }) as typeof hass.callWS;
+
+    await type(wrapper, "Too much.");
+    await field(wrapper).trigger("change");
+    await type(wrapper, "Just enough.");
+    await field(wrapper).trigger("change");
+    answer();
+    await flushPromises();
+
+    expect(state.agentTools.instructions).toBe("Just enough.");
+    expect(wrapper.find("[data-instructions]").text()).not.toContain(
+      "That is too much",
+    );
+    expect(updates(callWS)).toHaveLength(1);
+  });
+
   it("keeps what is being typed when Spook is gone after a reconnect", async () => {
     const { hass, state } = inEnglish();
     const connection = new EventTarget();

@@ -54,13 +54,13 @@ const typed = (value: string) => {
   edited = true;
 };
 
-/** Saves what is in the field now. False when Spook refused it. */
-const saveDraft = async (): Promise<boolean> => {
+/** Saves what is in the field now, and shows why when Spook refuses it. */
+const saveDraft = async (): Promise<void> => {
   const wanted = draft.value;
   if (tidyText(wanted) === props.saved) {
     edited = false;
     refusal.value = undefined;
-    return true;
+    return;
   }
 
   try {
@@ -69,7 +69,7 @@ const saveDraft = async (): Promise<boolean> => {
     refusal.value =
       (error as { message?: string } | undefined)?.message ||
       t("agents_page.instructions.refused");
-    return false;
+    return;
   }
 
   refusal.value = undefined;
@@ -79,7 +79,6 @@ const saveDraft = async (): Promise<boolean> => {
     edited = false;
     draft.value = tidyText(wanted);
   }
-  return true;
 };
 
 const take = async () => {
@@ -93,11 +92,11 @@ const take = async () => {
 
   saving.value = true;
   try {
+    // Refused or not: when the field let go again meanwhile, what is there
+    // now is another text, and gets its own try.
     do {
       again = false;
-      if (!(await saveDraft())) {
-        break;
-      }
+      await saveDraft();
     } while (again && edited);
   } finally {
     again = false;
