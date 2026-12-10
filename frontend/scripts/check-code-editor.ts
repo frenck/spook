@@ -112,30 +112,38 @@ function spookEditorVariables(): string[] {
 }
 
 /**
- * The variables, and what their values lean on, as deep as it goes: what
- * Spook sets on the editor, with the aliases as Home Assistant has them.
+ * The names of the variables, and of what their values lean on in any of
+ * the maps, as deep as it goes. In any: an alias of light can meet a token
+ * that dark points elsewhere, and Spook needs both values of it.
  */
-function reachable(
-  variables: Map<string, string>,
-  start: string[],
-): Map<string, string> {
-  const found = new Map<string, string>();
-  const waiting = start.filter((name) => variables.has(name));
+function reachable(maps: Map<string, string>[], start: string[]): Set<string> {
+  const found = new Set<string>();
+  const waiting = [...start];
   while (waiting.length) {
     const name = waiting.pop()!;
-    if (found.has(name)) {
+    const values = maps
+      .map((variables) => variables.get(name))
+      .filter((value) => value !== undefined);
+    if (found.has(name) || !values.length) {
       continue;
     }
-    found.set(name, variables.get(name)!);
-    for (const [, referenced] of variables
-      .get(name)!
-      .matchAll(/var\(\s*--([\w-]+)/g)) {
-      if (variables.has(referenced)) {
+
+    found.add(name);
+    for (const value of values) {
+      for (const [, referenced] of value.matchAll(/var\(\s*--([\w-]+)/g)) {
         waiting.push(referenced);
       }
     }
   }
   return found;
+}
+
+/** The entries of the map for those names. */
+function only(
+  variables: Map<string, string>,
+  names: Set<string>,
+): Map<string, string> {
+  return new Map([...variables].filter(([name]) => names.has(name)));
 }
 
 /** What differs between two tables, one line each. */
@@ -538,12 +546,12 @@ const CHECKS: Check[] = [
         (name) => !USER_COLORS.has(name),
       );
 
-      const expectedLight = reachable(light, start);
-      const expectedDark = new Map(
-        [...reachable(new Map([...light, ...darkRules]), start)].filter(
-          ([name]) => darkRules.has(name),
-        ),
-      );
+      // Both tables hold every name the editor reaches in either mode, with
+      // its value of that mode: none sparse enough for a light value to
+      // survive in dark.
+      const names = reachable([light, darkRules], start);
+      const expectedLight = only(light, names);
+      const expectedDark = only(darkRules, names);
       const resources = await frontendFile(RESOURCES);
       const expectedFallbacks = new Map(
         start

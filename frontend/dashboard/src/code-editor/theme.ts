@@ -59,6 +59,8 @@ const EDITOR_VARIABLES = [
 /**
  * Home Assistant's default theme, as its stylesheet has it on every page,
  * light: only what the editor's variables reach, aliases kept as aliases.
+ * Reached through the light or the dark value: dark points
+ * `ha-color-text-primary` at `white-color`, so that one is here too.
  * From the frontend's `src/resources/theme/color/`: `core.globals.ts`
  * (`coreColorStyles`), `semantic.globals.ts` (`semanticColorStyles`) and
  * `color.globals.ts` (`colorStyles`).
@@ -73,6 +75,7 @@ const DEFAULT_LIGHT: EditorStyles = {
   "error-color": "#db4437",
   "ha-color-neutral-05": "#141414",
   "ha-color-neutral-40": "#5e5e5e",
+  "ha-color-neutral-80": "#cccccc",
   "ha-color-text-primary": "var(--ha-color-neutral-05)",
   "ha-color-text-secondary": "var(--ha-color-neutral-40)",
   "info-color": "#039be5",
@@ -83,12 +86,16 @@ const DEFAULT_LIGHT: EditorStyles = {
   "secondary-background-color": "#e5e5e5",
   "secondary-text-color": "var(--ha-color-text-secondary)",
   "warning-color": "#ffa600",
+  "white-color": "#ffffff",
 };
 
 /**
  * What Home Assistant lays over its stylesheet for dark: its
  * `darkColorVariables` (`color/index.ts`, made of `darkColorStyles` and
  * `darkSemanticColorStyles`), as far as the editor's variables reach.
+ * That counts the aliases of light too: a dark theme with
+ * `primary-text-color: var(--ha-color-text-primary)` is white in Home
+ * Assistant, and would be light's `#141414` without the dark token here.
  */
 const DEFAULT_DARK: EditorStyles = {
   "card-background-color": "#1c1c1c",
@@ -105,6 +112,8 @@ const DEFAULT_DARK: EditorStyles = {
   "codemirror-variable": "#f07178",
   "codemirror-variable-2": "#eeffff",
   "divider-color": "rgba(225, 225, 225, 0.12)",
+  "ha-color-text-primary": "var(--white-color)",
+  "ha-color-text-secondary": "var(--ha-color-neutral-80)",
   "primary-background-color": "#111111",
   "primary-text-color": "#e1e1e1",
   "scrollbar-thumb-color": "rgb(110, 110, 110)",

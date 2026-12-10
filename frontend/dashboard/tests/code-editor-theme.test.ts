@@ -36,6 +36,13 @@ const themes = (overrides: Record<string, unknown> = {}) => ({
       "primary-text-color": "#ffffff",
       "codemirror-string": "rgb(var(--rgb-primary-text-color))",
     },
+    // Dark, pointing the text back at Home Assistant's semantic token.
+    "dark alias": {
+      modes: {
+        light: {},
+        dark: { "primary-text-color": "var(--ha-color-text-primary)" },
+      },
+    },
   },
   ...overrides,
 });
@@ -152,6 +159,13 @@ describe("the colours of the code editor", () => {
 
     expect(styles["primary-text-color"]).toBe("var(--ha-color-text-primary)");
     expect(resolved(styles, "primary-text-color")).toBe("#ff00ff");
+  });
+
+  it("gives a semantic token its dark value in dark, like Home Assistant: white, not light's text", () => {
+    const styles = editorThemeStyles(themes(), "dark alias", "dark")!;
+
+    expect(resolved(styles, "primary-text-color")).toBe("#ffffff");
+    expect(resolved(styles, "card-background-color")).toBe("#1c1c1c");
   });
 
   it("makes the dark twin of the secondary text, like Home Assistant does", () => {
