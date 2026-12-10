@@ -180,7 +180,7 @@ dev = [
   "pyspeex-noise==2.0.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "python-otbr-api==3.2.0",  # Required by Thread and the Open Thread Border Router, which the thread tests set up
   "pyturbojpeg==2.6.1",  # Required by camera, which HomeKit Bridge imports
-  "ruff==0.17.6",
+  "ruff==0.17.7",
   "serialx==1.15.1",  # Required by usb, which the Bluetooth tests import
   "universal-silabs-flasher==1.3.0",  # Required by Home Assistant Hardware, which ZHA depends on
   "zha==2.5.2",  # Required by ZHA, which the zha tests set up
