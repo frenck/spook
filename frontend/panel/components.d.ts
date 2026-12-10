@@ -166,6 +166,7 @@ declare module 'vue' {
     XrayReadFailed: typeof import('./src/components/xray/XrayReadFailed.vue')['default']
     XrayRepairPaths: typeof import('./src/components/xray/XrayRepairPaths.vue')['default']
     XrayRoom: typeof import('./src/components/xray/XrayRoom.vue')['default']
+    XrayRoomOutside: typeof import('./src/components/xray/XrayRoomOutside.vue')['default']
     XrayRoomPicture: typeof import('./src/components/xray/XrayRoomPicture.vue')['default']
     XrayRoomSide: typeof import('./src/components/xray/XrayRoomSide.vue')['default']
     XrayRoomsLegend: typeof import('./src/components/xray/XrayRoomsLegend.vue')['default']

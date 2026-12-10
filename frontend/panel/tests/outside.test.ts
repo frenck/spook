@@ -281,6 +281,7 @@ describe("the Outside switch beside a room in X-ray", () => {
   const openRoom = async (
     outsideFrom: "area" | "floor" | null,
     admin = true,
+    empty = false,
   ) => {
     const fake = homeAssistant();
     fake.hass.user = admin ? ADMIN : { ...ADMIN, is_admin: false };
@@ -301,7 +302,9 @@ describe("the Outside switch beside a room in X-ray", () => {
     fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
       message.type === "spook/xray/area"
         ? // A room with nothing in it shows no side at all.
-          structuredClone(areaAnswer({ devices: [areaDevice("lamp")] }))
+          structuredClone(
+            areaAnswer({ devices: empty ? [] : [areaDevice("lamp")] }),
+          )
         : faked(message)) as typeof faked);
     const { wrapper } = await mountPanel(fake.hass, "/xray/area/living");
     return { fake, wrapper };
@@ -402,6 +405,23 @@ describe("the Outside switch beside a room in X-ray", () => {
     expect(outside.find("[data-xray-outside-why]").text()).toBe(
       "<component.spook.config_panel.xray.room.side.outside.by_floor>",
     );
+  });
+
+  it("is there in a room with nothing to draw, like an empty garden", async () => {
+    const { fake, wrapper } = await openRoom(null, true, true);
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(true);
+    await wrapper
+      .find("[data-xray-empty] [data-xray-outside] [role=switch]")
+      .trigger("click");
+    await flushPromises();
+
+    expect(fake.callWS).toHaveBeenCalledWith({
+      type: "spook/places/update",
+      kind: "area",
+      place_id: "living",
+      outside: true,
+    });
   });
 
   it("is not there for somebody who is not an administrator", async () => {

@@ -3,13 +3,11 @@
  * Beside the picture of a room: what I know of the open device, and the
  * links out of the room in words. Only what the answer says.
  *
- * And for an administrator, whether the room is outside, like a garden or
- * a porch: read from the overview the page has, written with
- * `spook/places/update`. Spook ticks then, and the overview says it.
+ * And for an administrator, whether the room is outside: see
+ * `XrayRoomOutside`.
  */
-import { setSpookPlaceOutside } from "@spook/shared/websocket/places-update";
 import type { XrayArea as XrayOverviewArea } from "@spook/shared/websocket/xray-overview";
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useRoute, type RouteLocationRaw } from "vue-router";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { useStrings } from "../../composables/strings";
@@ -19,6 +17,7 @@ import { focusPath } from "../../xray-focus";
 import { XRAY_ICON } from "../../spook-icons";
 import { batteryWords, type RoomNames } from "../../xray-area-words";
 import XrayIcon from "./XrayIcon.vue";
+import XrayRoomOutside from "./XrayRoomOutside.vue";
 
 const props = defineProps<{
   room: Room;
@@ -39,55 +38,6 @@ defineEmits<{ close: [] }>();
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
-const toast = useToast();
-
-const isAdmin = computed(() => hass.value.user?.is_admin === true);
-// What Spook answered, until the overview says it: Spook ticks a moment
-// later. Its answer, not the wish: taking back an area on a floor that is
-// outside leaves it outside, by its floor.
-const saved = ref<Pick<XrayOverviewArea, "outside" | "outside_from">>();
-const saving = ref(false);
-watch(
-  () => [props.place?.outside, props.place?.outside_from],
-  () => (saved.value = undefined),
-);
-const outside = computed(
-  () => saved.value?.outside ?? props.place?.outside ?? false,
-);
-const byFloor = computed(
-  () => (saved.value ?? props.place)?.outside_from === "floor",
-);
-
-const markOutside = async (wanted: boolean) => {
-  const place = props.place;
-  if (!place) {
-    return;
-  }
-
-  saving.value = true;
-  try {
-    const answer = await setSpookPlaceOutside(
-      hass.value,
-      "area",
-      place.id,
-      wanted,
-    );
-    const area = answer.areas.find((one) => one.id === place.id);
-    saved.value = area
-      ? { outside: area.outside, outside_from: area.outside_from }
-      : { outside: wanted, outside_from: wanted ? "area" : null };
-  } catch (error) {
-    toast.add({
-      color: "error",
-      icon: "i-mdi-alert-circle-outline",
-      title: t("settings_page.refused"),
-      description: (error as { message?: string } | undefined)?.message,
-    });
-  } finally {
-    saving.value = false;
-  }
-};
-
 interface Row {
   key: string;
   icon: string;
@@ -446,44 +396,7 @@ const notes = computed((): { key: string; text: string }[] => {
       </ul>
     </section>
 
-    <section v-if="isAdmin && place" data-xray-outside>
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
-        {{ t("xray.room.side.outside.title") }}
-      </h3>
-      <div class="flex items-start gap-3 py-2">
-        <div class="min-w-0 flex-1 text-[13px] leading-snug">
-          <label
-            for="spook-xray-outside"
-            class="block font-semibold text-highlighted"
-          >
-            {{ t("xray.room.side.outside.name") }}
-          </label>
-          <span
-            id="spook-xray-outside-why"
-            class="text-muted"
-            data-xray-outside-why
-          >
-            {{
-              byFloor
-                ? t("xray.room.side.outside.by_floor")
-                : t("xray.room.side.outside.description")
-            }}
-          </span>
-        </div>
-        <USwitch
-          id="spook-xray-outside"
-          :model-value="outside"
-          :loading="saving"
-          loading-icon="i-mdi-loading"
-          :disabled="byFloor || saving"
-          aria-describedby="spook-xray-outside-why"
-          class="mt-0.5"
-          @update:model-value="markOutside"
-        />
-      </div>
-    </section>
+    <XrayRoomOutside v-if="place" :place="place" />
 
     <p
       v-for="note in notes"

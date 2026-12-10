@@ -34,6 +34,7 @@ import XrayProblemsLegend from "./XrayProblemsLegend.vue";
 import XrayProblemsRoomSide from "./XrayProblemsRoomSide.vue";
 import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoomPicture from "./XrayRoomPicture.vue";
+import XrayRoomOutside from "./XrayRoomOutside.vue";
 import XrayRoomSide from "./XrayRoomSide.vue";
 import type { XrayRoomFloor } from "./XrayRoomWhere.vue";
 
@@ -310,6 +311,12 @@ const openDevices = (event: MouseEvent) => {
           :label="t('xray.room.back')"
         />
       </div>
+      <!-- A garden or a shed is often empty, and is still outside. -->
+      <XrayRoomOutside
+        v-if="place"
+        :place="place"
+        class="mt-6 w-full text-left"
+      />
     </div>
 
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
