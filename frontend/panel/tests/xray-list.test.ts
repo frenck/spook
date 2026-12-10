@@ -802,6 +802,46 @@ describe("on the page", () => {
     expect(wrapper.find("[data-xray-world]").exists()).toBe(true);
   });
 
+  it("shows the marked list in a home without rooms, not the setup", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = xrayOverview({
+      floors: [],
+      areas: [],
+      devices: [
+        device("stray", { name: "Stray plug", state: "disabled" }),
+        device("lamp", { name: "Floor lamp" }),
+      ],
+      no_room: ["stray", "lamp"],
+      services: [],
+      counts: {
+        floors: 0,
+        areas: 0,
+        devices: 2,
+        things: 2,
+        entities: 2,
+        hubs: 0,
+        no_room: 2,
+        services: 0,
+        unavailable: 0,
+        disabled: 1,
+      },
+    });
+    const { wrapper, router } = await mountPanel(
+      ha.hass,
+      "/xray?view=list&mark=off",
+    );
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(false);
+    expect(router.currentRoute.value.fullPath).toBe("/xray?view=list&mark=off");
+    expect(item(wrapper, "device:stray").exists()).toBe(true);
+    expect(item(wrapper, "device:lamp").exists()).toBe(false);
+
+    // Without the mark, the home asks for its first room again.
+    await wrapper.find("[data-xray-list-everything]").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(true);
+  });
+
   it("leaves the mark behind for the picture", async () => {
     const { wrapper } = await mountList("/xray?view=list&mark=off");
 

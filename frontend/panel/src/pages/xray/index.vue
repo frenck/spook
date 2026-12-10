@@ -146,11 +146,12 @@ const layout = computed(() =>
 
 // Without a single area, there is no picture to draw yet. The Energy, Who
 // uses it and Problems lenses still have something to say about the whole
-// home.
+// home, and so does a marked list: its devices without a room are there.
 const empty = computed(
   () =>
     home.value &&
     home.value.counts.areas === 0 &&
+    !mark.value &&
     lens.value !== "energy" &&
     lens.value !== "who_uses" &&
     lens.value !== "problems",
