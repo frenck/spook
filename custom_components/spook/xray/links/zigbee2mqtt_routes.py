@@ -321,7 +321,9 @@ def _map(kept: dict[str, Any]) -> _Map:
         coordinator=coordinator,
         taken=taken,
         unanswered=unanswered,
-        nodes=frozenset(types),
+        # A neighbour of another network, heard by a router, is in no
+        # database of this one: it is in `links` alone, and of the map too.
+        nodes=frozenset(types).union(*(rows.keys() for rows in heard.values())),
         had_device=frozenset(node_of(ieee) for ieee in kept["had_device"]),
         tables=ZigbeeTables(
             heard=heard,

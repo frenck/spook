@@ -335,6 +335,12 @@ class NetworkMap:
         self._types: dict[str, str] = {}
         self.node(coordinator, 0x0000, "Coordinator")
 
+    def stranger(self, ieee: str, nwk: int) -> NetworkMap:
+        """Add a router only a router hears: in no `nodes`, like one of another network."""
+        self._nwk[ieee] = nwk
+        self._types[ieee] = "Router"
+        return self
+
     def node(
         self, ieee: str, nwk: int, kind: str, *, failed: list[str] | None = None
     ) -> NetworkMap:

@@ -1046,3 +1046,39 @@ async def test_asked_all_the_same_when_the_broker_does_not_confirm(
 
     assert len(_asked(mqtt_mock)) == 1
     assert network["asking_since"] == ASKED.isoformat()
+
+
+async def test_a_neighbour_only_heard_that_joined_another_network(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,
+    freezer: FrozenDateTimeFactory,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test a node only in a router's table, now of another bridge, is gone.
+
+    Zigbee2MQTT lists in `nodes` only what is in its database: a neighbour
+    of another network, heard by a router, is in `links` alone.
+    """
+    home = await Home(hass).async_set_up()
+    await async_ask(hass, routes, home.bridge)
+    (asked,) = _asked(mqtt_mock)
+    stranger = "0x00158d0000000b01"
+    await _answer(
+        hass,
+        freezer,
+        _chain()
+        .stranger(stranger, 0x7A7A)
+        .hears(HALLWAY, stranger, 60)
+        .answer(asked["transaction"]),
+    )
+    found = await async_read_links(hass)
+    assert found is not None
+    assert (_node(stranger), _node(HALLWAY)) in _by_ends(list(found.links))
+
+    other = Zigbee2Mqtt(hass, base_topic="other", coordinator="0x00124b0000000002")
+    await other.async_bridge()
+    await other.async_device(stranger, "Neighbour's plug")
+
+    found = await async_read_links(hass)
+    assert found is not None
+    assert (_node(stranger), _node(HALLWAY)) not in _by_ends(list(found.links))
