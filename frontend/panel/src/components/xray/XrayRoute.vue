@@ -241,6 +241,21 @@ const showNext = (side: "left" | "right") => {
 };
 
 // The row comes and goes with the hops: measured whenever it is there.
+// Every stop is watched too, not only the row: a font that comes in late,
+// or the words of a new language that arrive after it, make the stops
+// wider while the row keeps its size.
+let observer: ResizeObserver | undefined;
+const observeStops = () => {
+  const row = stops.value;
+  observer?.disconnect();
+  if (!row || !observer) {
+    return;
+  }
+  observer.observe(row);
+  for (const step of row.children) {
+    observer.observe(step);
+  }
+};
 watch(
   stops,
   (row, _, onCleanup) => {
@@ -248,18 +263,22 @@ watch(
     if (!row || typeof ResizeObserver === "undefined") {
       return;
     }
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    onCleanup(() => observer.disconnect());
-    // A font that comes in late makes the stops wider, not the row: the
-    // observer misses that.
-    void document.fonts?.ready.then(measure);
+    observer = new ResizeObserver(measure);
+    observeStops();
+    onCleanup(() => {
+      observer?.disconnect();
+      observer = undefined;
+    });
   },
   { flush: "post" },
 );
-// Other hops, or another language: the stops can get wider while the row
-// keeps its size, and the observer misses that too.
-watch([hops, () => props.language], () => nextTick(measure));
+// Other hops are other stops to watch, and another measure.
+watch(hops, () =>
+  nextTick(() => {
+    observeStops();
+    measure();
+  }),
+);
 </script>
 
 <template>
