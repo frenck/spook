@@ -5,7 +5,8 @@
  * Each runs in light and in dark, like the shots in shots.spec.ts. A shot is
  * X-ray's own panel, without Home Assistant's sidebar around it, in a window
  * the size the website shows it at: the text in it stays readable next to
- * the text of the page.
+ * the text of the page. The one exception is the tour of Spook's panel, which
+ * shows the X-ray tab the way a person finds it: with the sidebar.
  */
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -43,6 +44,8 @@ interface Shot {
   // What the page must say before the shot is saved, like a number another
   // shot shows too.
   says?: (panel: FrameLocator) => Promise<void>;
+  // The whole window with Home Assistant's sidebar, not X-ray's panel alone.
+  sidebar?: boolean;
 }
 
 // The clock of the browser is the home's: the setup picks a time zone in
@@ -89,6 +92,14 @@ async function saysNow(block: Locator, room: keyof typeof ROOM_NOW) {
 }
 
 const shots: Shot[] = [
+  {
+    // The X-ray tab of Spook's panel, for the tour of the panel.
+    name: "panel-guide-xray",
+    path: "/spook/xray",
+    ready: (panel) => panel.locator("[data-xray-rooms-frame]"),
+    viewport: { width: 1280, height: 800 },
+    sidebar: true,
+  },
   {
     // Problems: what wants a look, and where.
     name: "panel-xray-problems",
@@ -439,21 +450,25 @@ function xray(page: Page): FrameLocator {
 test.beforeEach(async ({ context }, testInfo) => {
   const { language, theme } = testInfo.project.metadata;
   const { tokens } = readXrayState();
+  // Home Assistant's sidebar hidden, so the shot is X-ray's panel alone,
+  // unless the shot asks for the whole window.
+  const sidebar = shots.find((shot) => shot.name === testInfo.title)?.sidebar
+    ? "docked"
+    : "always_hidden";
 
   // What the frontend would have stored after logging in and picking a
   // theme and a language in the profile, like in shots.spec.ts.
   await context.addInitScript(
-    ({ tokens, language, dark }) => {
+    ({ tokens, language, dark, sidebar }) => {
       localStorage.setItem("hassTokens", JSON.stringify(tokens));
       localStorage.setItem(
         "selectedTheme",
         JSON.stringify({ theme: "default", dark }),
       );
       localStorage.setItem("selectedLanguage", JSON.stringify(language));
-      // Home Assistant's sidebar hidden: the shot is X-ray's panel alone.
-      localStorage.setItem("dockedSidebar", JSON.stringify("always_hidden"));
+      localStorage.setItem("dockedSidebar", JSON.stringify(sidebar));
     },
-    { tokens, language, dark: theme === "dark" },
+    { tokens, language, dark: theme === "dark", sidebar },
   );
 });
 
@@ -491,8 +506,10 @@ for (const shot of shots) {
     // page is there: never a shot with an empty box where one goes.
     await expect(xray(page).locator("[data-icon-loading]")).toHaveCount(0);
 
-    const clip = await page.locator("ha-panel-custom iframe").boundingBox();
-    if (!clip) {
+    const clip = shot.sidebar
+      ? undefined
+      : await page.locator("ha-panel-custom iframe").boundingBox();
+    if (clip === null) {
       throw new Error("X-ray's panel is not on the page");
     }
     const picture = await page.screenshot({
