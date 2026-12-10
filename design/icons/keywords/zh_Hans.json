@@ -4045,5 +4045,8 @@
     "zip-screen-50": "拉链窗帘, 外遮阳帘, 位置, 50%, 半开半闭",
     "zip-screen-closed": "拉链窗帘, 外遮阳帘, 关闭",
     "zip-screen-closing": "拉链窗帘, 外遮阳帘, 关闭中",
-    "zip-screen-opening": "拉链窗帘, 外遮阳帘, 开启中"
+    "zip-screen-opening": "拉链窗帘, 外遮阳帘, 开启中",
+    "camera-wall": "摄像头墙, 摄像头, 监控, 安防, 录像机, NVR, 视频墙, 显示器, 摄像头网格",
+    "code-braces-format": "模板, 格式化, Jinja, 缩进, 整理",
+    "format-list-bulleted-alert": "问题, 错误, 警告, 代码检查, 诊断, 列表, 警报"
 }
