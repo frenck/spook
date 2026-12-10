@@ -14,6 +14,9 @@ so a benign string under a recognized key is dropped rather than reported.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -37,9 +40,71 @@ from ..templates.reading import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from ..templates.reading import TemplateReading
+
+
+@dataclass(slots=True)
+class _WhereRead:
+    """Where each reference a walk took was written, see `noting_where_read`."""
+
+    read: dict[str, list[str]] = field(default_factory=dict)
+    # What a walk takes in passing and then lets go, like an entity under a
+    # domain nobody has on a custom card: only what passes all of these is
+    # noted.
+    keep: list[Callable[[str], bool]] = field(default_factory=list)
+
+
+# Who wants to know, while the walks run. Held per task, like the readings
+# themselves (`base.configuration_cache`).
+_WHERE_READ: ContextVar[_WhereRead | None] = ContextVar(
+    "spook_dashboard_where_read", default=None
+)
+
+
+@contextmanager
+def noting_where_read() -> Iterator[dict[str, list[str]]]:
+    """Note the text each reference the walks in here take was read from.
+
+    By the reference, as the walk returns it: the very strings of the
+    configuration it was taken from, one for each place. A comma list is
+    one string with more than one reference in it. For the code editor,
+    whose configuration knows where each of its strings is written: so it
+    marks exactly what the repairs read, and nothing they pass over.
+
+    Only for a configuration read once (`read_once`): a walk remembered
+    from before is not walked again, and notes nothing.
+    """
+    notes = _WhereRead()
+    token = _WHERE_READ.set(notes)
+    try:
+        yield notes.read
+    finally:
+        _WHERE_READ.reset(token)
+
+
+def _note(reference: str, written: str) -> None:
+    """Note where a walk took a reference from, if anybody asked."""
+    if (notes := _WHERE_READ.get()) is None:
+        return
+    if all(keep(reference) for keep in notes.keep):
+        notes.read.setdefault(reference, []).append(written)
+
+
+@contextmanager
+def _noted_only_if(keep: Callable[[str], bool]) -> Iterator[None]:
+    """Note only what passes ``keep`` in here, the way the walk keeps it."""
+    if (notes := _WHERE_READ.get()) is None:
+        yield
+        return
+
+    notes.keep.append(keep)
+    try:
+        yield
+    finally:
+        notes.keep.pop()
+
 
 # Keys whose value holds one or more entity references, anywhere in a
 # dashboard configuration. Values may be a single entity ID, a
@@ -121,14 +186,17 @@ _CARD_PLACEHOLDERS = frozenset({"config.entity"})
 
 def _collect_strings(value: Any, entities: set[str]) -> None:
     """Collect entity IDs from a recognized key's string or list value."""
-    if isinstance(value, str):
-        entities.update(split_comma_separated_entity_ids(value))
-    elif isinstance(value, list):
-        for item in value:
-            if isinstance(item, str):
-                entities.update(split_comma_separated_entity_ids(item))
+    written = [value] if isinstance(value, str) else value
+    if not isinstance(written, list):
+        return
 
-    entities.difference_update(_CARD_PLACEHOLDERS)
+    for item in written:
+        if not isinstance(item, str):
+            continue
+        for entity_id in split_comma_separated_entity_ids(item):
+            if entity_id not in _CARD_PLACEHOLDERS:
+                entities.add(entity_id)
+                _note(entity_id, item)
 
 
 _CUSTOM_PREFIX = "custom:"
@@ -166,9 +234,10 @@ _CUSTOM_CARD_ENTITY_KEY_SUFFIX = "_entity"
 def _collect_custom_card(node: dict[str, Any], entities: set[str]) -> None:
     """Collect the entities a custom card names under keys of its own."""
     found: set[str] = set()
-    for key, value in node.items():
-        if isinstance(key, str) and key.endswith(_CUSTOM_CARD_ENTITY_KEY_SUFFIX):
-            _collect_strings(value, found)
+    with _noted_only_if(_under_a_known_domain):
+        for key, value in node.items():
+            if isinstance(key, str) and key.endswith(_CUSTOM_CARD_ENTITY_KEY_SUFFIX):
+                _collect_strings(value, found)
 
     entities.update(
         entity_id for entity_id in found if _under_a_known_domain(entity_id)
@@ -258,7 +327,8 @@ def _walk(node: Any, entities: set[str]) -> None:
         # is read as on any other card.
         filters = {key: node[key] for key in _LOGBOOK_FILTER_KEYS if key in node}
         found: set[str] = set()
-        _walk_node(filters, found)
+        with _noted_only_if(_under_a_known_domain):
+            _walk_node(filters, found)
         entities.update(
             entity_id for entity_id in found if _under_a_known_domain(entity_id)
         )
@@ -390,11 +460,10 @@ def _check_value(value: Any, found: set[str]) -> None:
     if not isinstance(value, str):
         return
 
-    found.update(
-        item
-        for item in split_comma_separated_entity_ids(value)
-        if is_not_an_entity_id(item)
-    )
+    for item in split_comma_separated_entity_ids(value):
+        if is_not_an_entity_id(item):
+            found.add(item)
+            _note(item, value)
 
 
 def _check_entity_list(items: Any, found: set[str]) -> None:
@@ -417,12 +486,15 @@ def _check_logbook_card(card: dict[str, Any], found: set[str]) -> None:
     own entries.
     """
     candidates: set[str] = set()
-    _check_entity_list(card.get("entities"), candidates)
+    with _noted_only_if(_under_a_known_domain):
+        _check_entity_list(card.get("entities"), candidates)
 
-    if isinstance(target := card.get("target"), dict):
-        entity_ids = target.get("entity_id")
-        for entity_id in entity_ids if isinstance(entity_ids, list) else [entity_ids]:
-            _check_value(entity_id, candidates)
+        if isinstance(target := card.get("target"), dict):
+            entity_ids = target.get("entity_id")
+            for entity_id in (
+                entity_ids if isinstance(entity_ids, list) else [entity_ids]
+            ):
+                _check_value(entity_id, candidates)
 
     found.update(value for value in candidates if _under_a_known_domain(value))
 
@@ -606,13 +678,14 @@ def _collect_plain(value: Any, out: set[str]) -> None:
     if not isinstance(values, list):
         return
 
-    out.update(
-        item
-        for item in values
-        if isinstance(item, str)
-        and not is_pattern_reference(item)
-        and not any(mark in item for mark in FILLED_IN_LATER)
-    )
+    for item in values:
+        if (
+            isinstance(item, str)
+            and not is_pattern_reference(item)
+            and not any(mark in item for mark in FILLED_IN_LATER)
+        ):
+            out.add(item)
+            _note(item, item)
 
 
 def _walk_areas(node: Any, areas: set[str]) -> None:
@@ -991,6 +1064,7 @@ def _collect_action(name: Any, actions: set[str], card_domain: str | None) -> No
         and name.split(".", 1)[0] != card_domain
     ):
         actions.add(name)
+        _note(name, name)
 
 
 def _button_element_action(node: dict[str, Any]) -> Any:

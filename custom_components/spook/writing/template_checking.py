@@ -15,7 +15,8 @@ mapped back exactly goes on the whole template: never on a wrong spot.
 In an automation or a script, what YAML names outside of its templates is
 asked of the reference repairs too: an entity, area, device, floor or
 label written out, like in a target. Those repairs say what leads nowhere,
-this only finds where it is written.
+this only finds where it is written. On a dashboard the same goes for what
+its repairs read off a card, a badge or a view, by their own walks.
 
 Left out for now, on purpose: unknown variables and limited functions.
 Both depend on what renders the template and on the draft around it, like
@@ -42,6 +43,16 @@ from ..dashboards.extraction import (
     _MARKDOWN_CONTENT,
     _MARKDOWN_VARIABLES,
     cards_of_type,
+    extract_actions_from_dashboard_node,
+    extract_areas_from_dashboard_node,
+    extract_devices_from_dashboard_node,
+    extract_devices_the_browser_looks_up,
+    extract_entities_from_dashboard_node,
+    extract_not_entity_ids_from_dashboard_node,
+    extract_targeted_floors_from_dashboard_node,
+    extract_targeted_labels_from_dashboard_node,
+    noting_where_read,
+    views_and_strategy,
 )
 from ..references.attribute_checking import async_unknown_attributes
 from ..references.entity_filtering import (
@@ -94,7 +105,11 @@ from ..templates.reading import (
 )
 from ..templates.rendered_in_full import names_given_while_running
 from ..templates.unknown_functions import template_globals
-from .draft_checking import async_describe_unknown_entities, async_unknown_references
+from .draft_checking import (
+    async_describe_unknown_entities,
+    async_unknown_references,
+    async_unknown_written_on_dashboard,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -438,8 +453,10 @@ _REFERENCE_KEYS: Final = {
 }
 
 # The pages where a reference written out is judged, by the repairs of the
-# same name. A template entity and a dashboard have repairs of their own,
-# that read other keys: not here, yet.
+# same name. A dashboard has repairs of its own, that read other keys: see
+# `_async_dashboard_references`. Not the helpers page: the editor of every
+# helper there says the same, and only a template helper has repairs that
+# read what its YAML names.
 _REFERENCE_PAGES: Final = ("automation", "script")
 
 
@@ -1017,6 +1034,10 @@ async def async_check_text(
                 shadowed |= names_given_while_running(config)
             if context.kind == "dashboard":
                 templates = _markdown_in_yaml(found, config)
+                # The actions a dashboard performs are the ones its repair
+                # reads, not whatever sits under a key of that name.
+                actions = []
+                written_out = await _async_dashboard_references(hass, config, text)
             else:
                 templates = _rendered_in_yaml(found, config)
                 templates += _roles_in_yaml(templates, found.roles_config, text)
@@ -2013,3 +2034,207 @@ def _items(value: str) -> list[tuple[int, int]]:
         for match in _ITEM.finditer(value)
         if match.group().strip()
     ]
+
+
+# The walks of the dashboard repairs that read references written out, by
+# what the repairs call what they read, and whether the repair reads the
+# strategy of a whole dashboard too. The action repair reads only its views.
+_DASHBOARD_WALKS: Final[tuple[tuple[str, Callable[[Any], set[str]], bool], ...]] = (
+    ("entities", extract_entities_from_dashboard_node, True),
+    ("areas", extract_areas_from_dashboard_node, True),
+    ("devices", extract_devices_from_dashboard_node, True),
+    ("floors", extract_targeted_floors_from_dashboard_node, True),
+    ("labels", extract_targeted_labels_from_dashboard_node, True),
+    ("services", extract_actions_from_dashboard_node, False),
+)
+
+
+def _dashboard_parts(config: Any, *, with_strategy: bool) -> list[Any]:
+    """Return the parts of the YAML the dashboard repairs walk, one by one.
+
+    Of a whole dashboard its views, and the strategy that makes them, like
+    the repairs: a card kept at the root for another card to fill in is
+    only drawn where a view uses it, and read there. A view or a card is a
+    part of a view, and read whole. A dashboard root has no `type`, so a
+    card with options of those names is read whole too.
+    """
+    if (
+        not isinstance(config, dict)
+        or "type" in config
+        or ("views" not in config and "strategy" not in config)
+    ):
+        return [config]
+
+    if with_strategy:
+        return views_and_strategy(config)
+
+    views = config.get("views")
+    return list(views) if isinstance(views, list) else []
+
+
+def _read_on_dashboard(config: Any) -> dict[str, dict[str, list[str]]]:
+    """Return what the walks of the dashboard repairs take from YAML, and from where.
+
+    By what the repairs call it, each reference with the strings of the
+    YAML it was taken from. Walked by the repairs' own walks, so a key a
+    custom card has of its own, or what a `filter` picks by, is only read
+    where the repairs read it.
+    """
+    read: dict[str, dict[str, list[str]]] = {}
+    for label, walk, with_strategy in _DASHBOARD_WALKS:
+        with noting_where_read() as where:
+            for part in _dashboard_parts(config, with_strategy=with_strategy):
+                walk(part)
+        read[label] = where
+
+    # These two the repairs read off all of it, and tell a dashboard, a view
+    # and a card apart themselves.
+    with noting_where_read() as where:
+        extract_not_entity_ids_from_dashboard_node(config)
+    read["not_entity_ids"] = where
+
+    with noting_where_read() as where:
+        extract_devices_the_browser_looks_up(config)
+    read["devices_the_browser_looks_up"] = where
+
+    return read
+
+
+async def _async_dashboard_references(
+    hass: HomeAssistant, config: Any, text: str
+) -> list[Placed]:
+    """Return the references written out on a dashboard that lead nowhere.
+
+    The YAML is a whole dashboard, a view or a card. What leads nowhere is
+    judged the way the dashboard repairs judge it; here only where each one
+    is written is found, by the repairs' own walks. A value they do not
+    read, like a key a custom card has of its own, is never marked.
+    """
+    if not isinstance(config, (dict, list)):
+        return []
+
+    try:
+        read = _read_on_dashboard(config)
+        unknown = async_unknown_written_on_dashboard(hass, config, read)
+    except (AttributeError, KeyError, TypeError, ValueError) as err:
+        LOGGER.debug("Spook could not check the references of a dashboard: %s", err)
+        return []
+
+    places = _PlacesRead(text)
+    placed: list[Placed] = []
+
+    entities = {
+        entity_id: places.of(entity_id, read["entities"].get(entity_id, ()))
+        for entity_id in unknown["entities"]
+    }
+    for described in await async_describe_unknown_entities(hass, sorted(entities)):
+        placed.extend(
+            Placed(
+                start,
+                end,
+                "warning",
+                "unknown_entity",
+                _unknown_entity_key(described),
+                described,
+            )
+            for start, end in entities[described["entity_id"]]
+        )
+
+    # What a core card's entity field holds that is no entity ID: what the
+    # walk finds is what the repair reports.
+    for value, written in read["not_entity_ids"].items():
+        placed.extend(
+            Placed(
+                start,
+                end,
+                "warning",
+                "not_entity_id",
+                "not_entity_id",
+                {"value": value},
+            )
+            for start, end in places.of(value, written)
+        )
+
+    for label in ("areas", "floors", "labels"):
+        for value in unknown[label]:
+            placed.extend(
+                _unknown_ids(places.of(value, read[label].get(value, ())), label, value)
+            )
+
+    # The ID a split device had still works in an action, so there it is
+    # only marked when no device has it at all. Where the browser looks a
+    # device up itself, it finds nothing either way.
+    unknown_anywhere = async_filter_known_device_ids(
+        hass, device_ids=unknown["devices"]
+    )
+    for device_id in unknown["devices"]:
+        written = list(read["devices_the_browser_looks_up"].get(device_id, ()))
+        if device_id in unknown_anywhere:
+            written += read["devices"].get(device_id, ())
+        placed.extend(_unknown_ids(places.of(device_id, written), "devices", device_id))
+
+    placed.extend(
+        Placed(
+            start,
+            end,
+            "warning",
+            "unknown_action",
+            "unknown_action",
+            {"action": action},
+        )
+        for action, written in read["services"].items()
+        if action.lower() in unknown["services"]
+        for start, end in places.of(action, written)
+    )
+    return placed
+
+
+def _unknown_ids(places: list[tuple[int, int]], label: str, value: str) -> list[Placed]:
+    """Return the findings for an area, device, floor or label that leads nowhere."""
+    kind, key = _UNKNOWN_IDS[label]
+    return [
+        Placed(start, end, "warning", kind, key, {"value": value})
+        for start, end in places
+    ]
+
+
+@dataclass(slots=True)
+class _PlacesRead:
+    """Where in the editor the walks of the repairs read each reference.
+
+    Each value of the YAML is mapped into the text once, however many
+    references it holds.
+    """
+
+    text: str
+    mapped: dict[int, _Template] = field(default_factory=dict)
+
+    def of(self, reference: str, written: Iterable[str]) -> list[tuple[int, int]]:
+        """Return each place a reference is written, of the strings it was read from.
+
+        A string of the YAML that holds more than the reference, like text
+        with commas, has it marked as the item it is, or as a whole when it
+        is not found back as one. A string the walk made itself is in no
+        place of the text, and is not marked.
+        """
+        places: set[tuple[int, int]] = set()
+        for value in written:
+            if not isinstance(value, _Written):
+                continue
+
+            node = value.node
+            if (template := self.mapped.get(id(node))) is None:
+                template = self.mapped[id(node)] = _template_in_yaml(node, self.text)
+
+            if node.value == reference:
+                places.add(template.place(0, len(reference)))
+                continue
+
+            items = [
+                template.place(start, end)
+                for start, end in _items(node.value)
+                if node.value[start:end] == reference
+            ]
+            places.update(items or [(template.start, template.end)])
+
+        return sorted(places)
