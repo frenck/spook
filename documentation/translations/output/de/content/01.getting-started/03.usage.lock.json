@@ -40,8 +40,8 @@
     },
     {
       "id": "actions",
-      "hash": "f9dae048a6d55663",
-      "source": "1c2fad5c2d5bc56c",
+      "hash": "341bb67ea2eb1798",
+      "source": "514943eb6887ced0",
       "glossary": {
         "Settings": "Einstellungen",
         "Automations & scenes": "Automationen & Szenen",
@@ -53,8 +53,8 @@
         "script": "Skript",
         "snooze": "schlummern"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-10"
     },
     {
       "id": "devices-entities",

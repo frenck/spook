@@ -42,8 +42,8 @@
     },
     {
       "id": "actions",
-      "hash": "ffd95201387de7c1",
-      "source": "1c2fad5c2d5bc56c",
+      "hash": "ec0c0cd06ce33389",
+      "source": "514943eb6887ced0",
       "glossary": {
         "Settings": "Paramètres",
         "Automations & scenes": "Automatisations et scènes",
@@ -57,7 +57,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     },
     {
       "id": "devices-entities",
