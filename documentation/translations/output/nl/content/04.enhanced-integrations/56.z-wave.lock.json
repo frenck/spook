@@ -42,8 +42,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "1f5057272dd9a03a",
-      "source": "d1e41952ee76bb77",
+      "hash": "598326a34e455686",
+      "source": "08a9051c8daa6f51",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",
@@ -63,12 +63,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "f5429f450a3e505b",
-      "source": "7a0d51a0531d2bcb",
+      "hash": "df31beab18e5bacc",
+      "source": "8a2a7707f8cd6fcf",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",
@@ -85,12 +85,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     },
     {
       "id": "re-interview-devices",
-      "hash": "1457b5ae3a252c13",
-      "source": "fff399652dd26ec1",
+      "hash": "a999c80bd12aa18b",
+      "source": "c742ccf13c064141",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",
@@ -109,7 +109,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     }
   ]
 }

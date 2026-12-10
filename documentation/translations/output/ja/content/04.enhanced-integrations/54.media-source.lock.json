@@ -81,8 +81,8 @@
     },
     {
       "id": "delete-media",
-      "hash": "c4b133b5ab34b419",
-      "source": "ab8a1b8c5d0f6960",
+      "hash": "a458693b795a678d",
+      "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -107,6 +107,7 @@
         "Spook's influence": "Spookの影響",
         "tools": "ツール",
         "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
         "no targets": "対象なし",
         "optional": "任意",
         "string": "文字列",
@@ -115,7 +116,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

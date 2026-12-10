@@ -81,8 +81,8 @@
     },
     {
       "id": "delete-media",
-      "hash": "3f52edc6034e9445",
-      "source": "ab8a1b8c5d0f6960",
+      "hash": "8126fb3ca2fc8af7",
+      "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Save": "Enregistrer",
@@ -107,6 +107,7 @@
         "Spook's influence": "influence de Spook",
         "tools": "outils",
         "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
         "no targets": "pas de cibles",
         "string": "chaîne",
         "list of strings": "liste de chaînes",
@@ -114,7 +115,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }

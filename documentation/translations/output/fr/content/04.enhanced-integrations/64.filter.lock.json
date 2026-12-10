@@ -40,8 +40,8 @@
     },
     {
       "id": "set-options",
-      "hash": "9db071d5709c7c00",
-      "source": "1a817b8ef722360a",
+      "hash": "ca109efc43c2239d",
+      "source": "6279d22a2a855234",
       "glossary": {
         "Radius": "Rayon",
         "Add action": "Ajouter une action",
@@ -80,7 +80,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-09"
     }
   ]
 }

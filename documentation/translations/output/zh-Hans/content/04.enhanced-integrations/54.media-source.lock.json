@@ -81,8 +81,8 @@
     },
     {
       "id": "delete-media",
-      "hash": "d6ffe4deb6796648",
-      "source": "ab8a1b8c5d0f6960",
+      "hash": "149d42005fa0f0a7",
+      "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -107,6 +107,7 @@
         "Spook's influence": "Spook 的作用",
         "tools": "工具",
         "newly added action": "新增动作",
+        "no response": "无响应",
         "no targets": "无目标",
         "optional": "可选",
         "string": "字符串",
@@ -115,7 +116,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-09"
     }
   ]
 }
