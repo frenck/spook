@@ -35,11 +35,20 @@ const STATES_OBJECT_VALUE =
 // Then `states.` is that one, or the replacement would call that one, and
 // there is nothing to say. Also as one of several names, like
 // `{% for states, label in pairs %}`.
-const OWN_NAME = String.raw`(?:states|state_attr)`;
-export const OWN_STATES = new RegExp(
-  String.raw`\{%[-+]?\s*(?:set\s+\(?(?:\w+\s*,\s*)*${OWN_NAME}\s*(?:,\s*\w+\s*)*\)?\s*=|with\s[^%]*?\b${OWN_NAME}\s*=(?!=)|for\s+\(?(?:\w+\s*,\s*)*${OWN_NAME}\s*(?:,\s*\w+\s*)*\)?\s+in\b|macro\s+${OWN_NAME}\b|(?:macro\s+\w+|call)\s*\([^)]*\b${OWN_NAME}\b)`,
-);
-export const OWN_STATES_YAML = /^\s*(?:-\s+)?(?:states|state_attr)\s*:/m;
+export function ownDefinition(names: string): RegExp {
+  const name = `(?:${names})`;
+  return new RegExp(
+    String.raw`\{%[-+]?\s*(?:set\s+\(?(?:\w+\s*,\s*)*${name}\s*(?:,\s*\w+\s*)*\)?\s*=|with\s[^%]*?\b${name}\s*=(?!=)|for\s+\(?(?:\w+\s*,\s*)*${name}\s*(?:,\s*\w+\s*)*\)?\s+in\b|macro\s+${name}\b|(?:macro\s+\w+|call)\s*\([^)]*\b${name}\b)`,
+  );
+}
+
+/** The same, as a variable of the YAML around the template. */
+export function ownYamlVariable(names: string): RegExp {
+  return new RegExp(String.raw`^\s*(?:-\s+)?(?:${names})\s*:`, "m");
+}
+
+const OWN_STATES = ownDefinition("states|state_attr");
+const OWN_STATES_YAML = ownYamlVariable("states|state_attr");
 
 // What Jinja leaves out or prints as it is: a comment, and `{% raw %}` up
 // to `{% endraw %}`.

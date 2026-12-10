@@ -19,8 +19,8 @@ import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { completionSources, ownValue } from "./action-help";
 import {
   JINJA_BLOCK,
-  OWN_STATES,
-  OWN_STATES_YAML,
+  ownDefinition,
+  ownYamlVariable,
   type Quote,
   RAW_BLOCK,
   yamlQuoteAt,
@@ -200,6 +200,24 @@ const OPTIONS_ATTRIBUTES: Record<string, Record<string, string>> = {
 const MEASUREMENT = /^-?\d+(?:\.\d+)?$|^\d{4}-\d{2}-\d{2}/;
 
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
+// A template that makes its own one of these compares something else.
+const HELPERS = "states|state_attr|is_state|is_state_attr";
+const OWN_HELPERS = ownDefinition(HELPERS);
+const OWN_HELPERS_YAML = ownYamlVariable(HELPERS);
+
+// What can come right before the left side of a comparison, so the
+// comparison is all of it: `'a' ~ states('x') == 'b'` compares the joined
+// text, not the state.
+const BEFORE_COMPARED = new Set(["{{", "{%", "(", "[", ",", "="]);
+const NAMES_BEFORE_COMPARED = new Set([
+  "if",
+  "elif",
+  "else",
+  "and",
+  "or",
+  "not",
+]);
 const ATTRIBUTE = /^\w+$/;
 
 /** The entity, and its attribute, whose value goes at a place. */
@@ -411,8 +429,14 @@ function stringArguments(
   return values;
 }
 
-/** What `states('x')` or `state_attr('x', 'y')` closing at `close` reads. */
-function calledSlot(tokens: Token[], close: number): ValueSlot | undefined {
+/**
+ * What `states('x')` or `state_attr('x', 'y')` closing at `close` reads,
+ * and where its name starts.
+ */
+function calledSlot(
+  tokens: Token[],
+  close: number,
+): { slot: ValueSlot; start: number } | undefined {
   let open = close - 1;
   while (open >= 0 && !isSymbol(tokens[open], "(")) {
     open--;
@@ -421,10 +445,13 @@ function calledSlot(tokens: Token[], close: number): ValueSlot | undefined {
   const name = calledName(tokens, open);
   const values = stringArguments(tokens, open + 1, close);
   if (name === "states" && values?.length === 1) {
-    return { entityId: values[0] };
+    return { slot: { entityId: values[0] }, start: open - 1 };
   }
   if (name === "state_attr" && values?.length === 2) {
-    return { entityId: values[0], attribute: values[1] };
+    return {
+      slot: { entityId: values[0], attribute: values[1] },
+      start: open - 1,
+    };
   }
   return undefined;
 }
@@ -436,6 +463,24 @@ function calledSlot(tokens: Token[], close: number): ValueSlot | undefined {
  * `| lower` changes the value.
  */
 function comparedSlot(tokens: Token[], end: number): ValueSlot | undefined {
+  const found = leftSide(tokens, end);
+  if (!found) {
+    return undefined;
+  }
+
+  const before = tokens[found.start - 1];
+  const alone =
+    before === undefined ||
+    (before.kind === "symbol" && BEFORE_COMPARED.has(before.value)) ||
+    (before.kind === "name" && NAMES_BEFORE_COMPARED.has(before.value));
+  return alone ? found.slot : undefined;
+}
+
+/** The left side of a comparison ending at `end`, and where it starts. */
+function leftSide(
+  tokens: Token[],
+  end: number,
+): { slot: ValueSlot; start: number } | undefined {
   if (isSymbol(tokens[end - 1], ")")) {
     return calledSlot(tokens, end - 1);
   }
@@ -456,10 +501,13 @@ function comparedSlot(tokens: Token[], end: number): ValueSlot | undefined {
 
   const [, domain, objectId, field, attribute] = names;
   if (names.length === 4 && field === "state") {
-    return { entityId: `${domain}.${objectId}` };
+    return { slot: { entityId: `${domain}.${objectId}` }, start: at };
   }
   if (names.length === 5 && field === "attributes") {
-    return { entityId: `${domain}.${objectId}`, attribute };
+    return {
+      slot: { entityId: `${domain}.${objectId}`, attribute },
+      start: at,
+    };
   }
   return undefined;
 }
@@ -547,8 +595,7 @@ export function valuePlaceAt(
   position: number,
   yaml: boolean,
 ): ValuePlace | undefined {
-  // A template that makes its own `states` compares something else.
-  if (OWN_STATES.test(text) || (yaml && OWN_STATES_YAML.test(text))) {
+  if (OWN_HELPERS.test(text) || (yaml && OWN_HELPERS_YAML.test(text))) {
     return undefined;
   }
 
@@ -609,10 +656,12 @@ function placeInBlock(
 
   // The quote as the text writes it: `''` in a single quoted YAML string,
   // `\"` in a double quoted one. Closed where it is not closed yet. In the
-  // middle of a word, the rest of it would stay behind: nothing then.
+  // middle of a value, like `'clear‸-night'`, the rest of it would stay
+  // behind: nothing then. Only the end of the value, or what Jinja has
+  // after an argument, may follow.
   const quote = text.slice(typed.opening.from, typed.opening.to);
   const after = text.slice(position);
-  if (!after.startsWith(quote) && /^\w/.test(after)) {
+  if (!after.startsWith(quote) && /^[^\s)\],}%]/.test(after)) {
     return undefined;
   }
 
@@ -652,7 +701,7 @@ function stateValues(
   domain: string,
 ): string[] {
   const { attributes } = entity;
-  const values = [entity.state];
+  const values: string[] = [];
 
   const features = ownValue(FEATURE_STATES, domain) ?? {};
   values.push(
@@ -708,9 +757,7 @@ function attributeValues(
     return [];
   }
 
-  const now = ownValue(attributes, attribute);
-  const values = typeof now === "string" ? [now] : [];
-  values.push(...options);
+  const values = [...options];
   if (has) {
     values.push(
       ...(ownValue(DOMAIN_ATTRIBUTE_STATES, domain)?.[attribute] ?? []),
@@ -778,16 +825,15 @@ export function entityValues(
       ? stateValues(hass, entity, domain)
       : attributeValues(entity, domain, slot.attribute);
 
-  // What it has now is no suggestion when it is a measurement.
+  // What it has now comes first, but is no suggestion when it is a
+  // measurement. Listed as an option too, it stays: a select can have `1`.
   const now =
     slot.attribute === undefined
       ? entity.state
       : ownValue(entity.attributes, slot.attribute);
-  const unique = new Set(
-    values.filter(
-      (value) => value && !(value === now && MEASUREMENT.test(value)),
-    ),
-  );
+  const current =
+    typeof now === "string" && !MEASUREMENT.test(now) ? [now] : [];
+  const unique = new Set([...current, ...values].filter(Boolean));
   if (slot.attribute === undefined) {
     UNAVAILABLE_STATES.forEach((state) => unique.delete(state));
   }

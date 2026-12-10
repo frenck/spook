@@ -38,6 +38,7 @@ const STATES: Record<string, HassEntity> = Object.fromEntries(
     }),
     entity("sensor.season", "winter", { options: ["summer"] }),
     entity("sensor.temperature", "21.5", { unit_of_measurement: "°C" }),
+    entity("select.speed", "1", { options: ["1", "2"] }),
     entity("lock.front", "locked", { supported_features: 0 }),
     entity("lock.back", "locked", { supported_features: 1 }),
     entity("alarm_control_panel.house", "disarmed", {
@@ -201,8 +202,24 @@ describe("valuePlaceAt", () => {
       "{{ trigger.states.light.x.state == '‸' }}",
       "{{ states('light.x', rounded=true) == '‸' }}",
       "{{ is_state('light.x', ‸) }}",
+      "{{ 'prefix_' ~ states('light.x') == '‸' }}",
+      "{{ 1 + states.sensor.x.state == '‸' }}",
+      "{{ states('weather.home') == 'clear‸-night' }}",
+      "{{ is_state('weather.home', 'clear‸-night') }}",
     ]) {
       expect(place(marked), marked).toBeUndefined();
+    }
+  });
+
+  it("finds a comparison that stands alone in the expression", () => {
+    for (const marked of [
+      "{% if x and states('light.x') == '‸' %}",
+      "{{ (states('light.x') == '‸') }}",
+      "{% set on = states.light.x.state == '‸' %}",
+      "{{ not states('light.x') == '‸' }}",
+      "{{ is_state('light.x', '‸') }}",
+    ]) {
+      expect(place(marked), marked).toMatchObject({ entityId: "light.x" });
     }
   });
 
@@ -226,6 +243,17 @@ describe("valuePlaceAt", () => {
   it("finds nothing where the template has its own states", () => {
     expect(
       place("{% set states = x %}{{ states('light.x') == '‸' }}"),
+    ).toBeUndefined();
+    expect(
+      place(
+        "{% macro is_state(a, b) %}{% endmacro %}{{ is_state('light.x', '‸') }}",
+      ),
+    ).toBeUndefined();
+    expect(
+      place(
+        "is_state_attr: x\nvalue: \"{{ is_state_attr('light.x', 'a', '‸') }}\"",
+        true,
+      ),
     ).toBeUndefined();
   });
 });
@@ -302,6 +330,15 @@ describe("entityValues", () => {
 
   it("leaves out a measurement the entity has now", () => {
     expect(values({ entityId: "sensor.temperature" })).toEqual([
+      "unavailable",
+      "unknown",
+    ]);
+  });
+
+  it("keeps an option that looks like a number", () => {
+    expect(values({ entityId: "select.speed" })).toEqual([
+      "1",
+      "2",
       "unavailable",
       "unknown",
     ]);
