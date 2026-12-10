@@ -20,6 +20,14 @@ export const protocolName = (protocol: Protocol, t: Translate): string =>
   t(`xray.connections.protocols.${protocol}`);
 
 /**
+ * Under a minute, `timeAgo` says "now". Fine for a moment known exactly,
+ * but "at least now" says nothing: that is at least a moment ago, with a
+ * sentence of its own.
+ */
+const underAMinute = (at: string, now: Date): boolean =>
+  now.getTime() - Date.parse(at) < 60 * 1000;
+
+/**
  * How old a reading is, as a sentence: since a moment when it is known
  * exactly, at least that old when it is not, and that I do not know when
  * nobody does, or the moment cannot be believed.
@@ -34,10 +42,18 @@ export const ageSentence = (
   if (!measured || at === null) {
     return t("xray.focus.route.age.unknown");
   }
-  const when = timeAgo(at, language, now);
-  return measured.exact
-    ? t("xray.focus.route.age.exact", { when })
-    : t("xray.focus.route.age.at_least", { when });
+
+  if (measured.exact) {
+    return t("xray.focus.route.age.exact", {
+      when: timeAgo(at, language, now),
+    });
+  }
+  if (underAMinute(at, now)) {
+    return t("xray.focus.route.age.at_least_moment");
+  }
+  return t("xray.focus.route.age.at_least", {
+    when: timeAgo(at, language, now),
+  });
 };
 
 /** The oldest reading of the whole home, for the pill over the picture. */
@@ -52,10 +68,20 @@ export const oldestWords = (
   if (at === null) {
     return t("xray.connections.oldest.unknown", { network });
   }
-  const when = timeAgo(at, language, now);
-  return oldest.measured.exact
-    ? t("xray.connections.oldest.exact", { when, network })
-    : t("xray.connections.oldest.at_least", { when, network });
+
+  if (oldest.measured.exact) {
+    return t("xray.connections.oldest.exact", {
+      when: timeAgo(at, language, now),
+      network,
+    });
+  }
+  if (underAMinute(at, now)) {
+    return t("xray.connections.oldest.at_least_moment", { network });
+  }
+  return t("xray.connections.oldest.at_least", {
+    when: timeAgo(at, language, now),
+    network,
+  });
 };
 
 /** A piece of a sentence: a name stands out, the rest is plain. */

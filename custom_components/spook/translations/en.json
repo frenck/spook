@@ -9503,6 +9503,7 @@
           "age": {
             "exact": "Measured {when}.",
             "at_least": "Measured at least {when}.",
+            "at_least_moment": "Measured at least a moment ago.",
             "unknown": "I do not know when this was measured."
           },
           "say": {
@@ -9785,6 +9786,7 @@
         "oldest": {
           "exact": "Oldest reading: {when}, {network}",
           "at_least": "Oldest reading: at least {when}, {network}",
+          "at_least_moment": "Oldest reading: at least a moment ago, {network}",
           "unknown": "Oldest reading: I do not know when, {network}"
         },
         "only": {

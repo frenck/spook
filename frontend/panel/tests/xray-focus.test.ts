@@ -1414,6 +1414,15 @@ describe("how old the route is", () => {
     expect(words(null, false)).toBe("xray.focus.route.age.unknown");
   });
 
+  it("says at least a moment ago, never at least now", () => {
+    expect(words("2026-12-04T11:59:30Z", false)).toBe(
+      "xray.focus.route.age.at_least_moment",
+    );
+    expect(words("2026-12-04T11:59:30Z", true)).toBe(
+      'xray.focus.route.age.exact {"when":"now"}',
+    );
+  });
+
   it("does not believe a clock that is ahead, or one never set", () => {
     // A minute ahead is a clock a bit off: that is now.
     expect(words("2026-12-04T12:01:00Z", true)).toBe(
