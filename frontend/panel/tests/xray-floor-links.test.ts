@@ -228,6 +228,12 @@ describe("the names of floors on the whole home", () => {
         expect(link.attributes("href")).toBe(
           `/xray/floor/down?view=picture&lens=${lens}`,
         );
+        // A screen reader hears where it leads, in the words of the lens.
+        expect(link.attributes("aria-label")).toContain(
+          lens === "who_uses"
+            ? "xray.uses.floor.open"
+            : "xray.connections.floor.open",
+        );
       } else {
         expect(link.exists()).toBe(false);
       }

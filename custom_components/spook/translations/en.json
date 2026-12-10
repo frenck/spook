@@ -10140,6 +10140,7 @@
           "not_set_up_found_text": "The squares in each room show which devices measure."
         },
         "floor": {
+          "open": "{floor}: what its rooms use",
           "lead_now": "What its rooms use right now.",
           "lead_today": "What its rooms used since midnight.",
           "lead_always_on": "What its rooms never go below, from the last seven days.",
@@ -10403,6 +10404,7 @@
           "drawn": "Dashboards Home Assistant draws by itself: {count}"
         },
         "floor": {
+          "open": "{floor}: what uses its devices",
           "lead": "What uses the devices in the rooms on this floor.",
           "used": "Used by something I can read: {used} of {total}",
           "nowhere": "Found nowhere: {count}",
