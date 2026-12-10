@@ -14,10 +14,7 @@ from typing import TYPE_CHECKING
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.dispatcher import (
-    async_dispatcher_connect,
-    async_dispatcher_send,
-)
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
@@ -41,6 +38,7 @@ from custom_components.spook.xray.links.link import (
     Unnamed,
 )
 from custom_components.spook.xray.links.unifi import UnifiLinks
+from tests.dispatcher_helpers import listen
 from tests.xray.links.xray_unifi import (
     GARDEN_AP,
     GATEWAY,
@@ -399,7 +397,7 @@ async def test_ticks_on_a_count_a_port_or_a_cable_not_a_number(
     A signal that wobbles does not: the same word, another number.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     unifi = Unifi(hass)
     stop = await async_setup_xray_links(hass)
 

@@ -23,7 +23,6 @@ from homeassistant.helpers import (
     floor_registry as fr,
     label_registry as lr,
 )
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 from homeassistant.helpers.target import (
     TargetSelection,
@@ -69,6 +68,7 @@ from custom_components.spook.xray.usage import (
     async_single_points,
 )
 from tests.device_registry_helpers import OLD_DEVICE_ID, split_device
+from tests.dispatcher_helpers import listen
 from tests.xray.xray_usage_home import async_set_up_home
 
 if TYPE_CHECKING:
@@ -1350,9 +1350,7 @@ async def test_a_change_an_ask_read_first_still_ticks(
     Whoever asked has it, the other subscribers do not.
     """
     told: list[list[str]] = []
-    async_dispatcher_connect(
-        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed)
-    )
+    listen(hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed))
     usage = async_get_xray_usage(hass)
     first = await usage.async_usages()
 
@@ -1382,9 +1380,7 @@ async def test_a_change_while_first_read_is_looked_at_after(
     The tick reads the places again itself, before anybody asks.
     """
     told: list[list[str]] = []
-    async_dispatcher_connect(
-        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed)
-    )
+    listen(hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed))
     usage = async_get_xray_usage(hass)
     taken = asyncio.Event()
     go_on = asyncio.Event()
@@ -1435,9 +1431,7 @@ async def test_a_change_while_a_check_runs_is_checked_after(
     The debouncer drops a call that comes due while one runs.
     """
     told: list[list[str]] = []
-    async_dispatcher_connect(
-        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed)
-    )
+    listen(hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed))
     usage = async_get_xray_usage(hass)
     await usage.async_usages()
     held = asyncio.Event()
@@ -1552,9 +1546,7 @@ async def test_a_reload_or_other_members_tick(
     )
     await hass.async_block_till_done()
     told: list[list[str]] = []
-    async_dispatcher_connect(
-        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed)
-    )
+    listen(hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed))
     usage = async_get_xray_usage(hass)
     await usage.async_usages()
 

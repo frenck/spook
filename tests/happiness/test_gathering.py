@@ -24,7 +24,6 @@ from pytest_homeassistant.common import (
 from homeassistant.config_entries import ConfigEntryState, ConfigFlow
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from custom_components import spook
 from custom_components.spook.const import DOMAIN
@@ -39,6 +38,7 @@ from custom_components.spook.happiness.gathering import (
 )
 from custom_components.spook.happiness.lasts import DATA_HAPPINESS_LASTS
 from custom_components.spook.happiness.readings import CheckState
+from tests.dispatcher_helpers import listen
 
 from .happiness_helpers import (
     StandInRepairManager,
@@ -97,7 +97,7 @@ def fixture_stuck(hass: HomeAssistant) -> Iterator[_Stuck]:
 def _follow(hass: HomeAssistant) -> list[Happiness]:
     """Return a list that collects every happiness that is sent."""
     sent: list[Happiness] = []
-    async_dispatcher_connect(hass, SIGNAL_HAPPINESS_CHANGED, sent.append)
+    listen(hass, SIGNAL_HAPPINESS_CHANGED, sent.append)
     return sent
 
 

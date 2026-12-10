@@ -21,7 +21,6 @@ from aiohue.v2.controllers.events import EventType
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 
@@ -41,6 +40,7 @@ from custom_components.spook.xray.links.link import (
     route_of,
 )
 from custom_components.spook.xray.links.hue import HueLinks
+from tests.dispatcher_helpers import listen
 from tests.xray.links.xray_hue import (
     BRIDGE,
     BUTTON,
@@ -295,7 +295,7 @@ async def test_ticks_when_the_bridge_says_another_word(
     word that changed.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     hue = Hue(hass)
     await hue.async_load()
 
@@ -328,7 +328,7 @@ async def test_ticks_when_the_stream_goes_and_comes_back(
     it says the last word. Back, the words are of now again.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     hue = Hue(hass)
     await hue.async_load()
     every_device = {

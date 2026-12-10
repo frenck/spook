@@ -13,10 +13,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers.dispatcher import (
-    async_dispatcher_connect,
-    async_dispatcher_send,
-)
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from pytest_homeassistant.common import async_fire_time_changed
 import pytest
 
@@ -42,6 +39,7 @@ from custom_components.spook.xray.links.link import (
 from custom_components.spook.xray.links.mikrotik import ROUTER_NODE, MikrotikLinks
 from custom_components.spook.xray.links.omada import OmadaLinks
 from custom_components.spook.xray.links.router import LOOK_AGAIN
+from tests.dispatcher_helpers import listen
 from tests.xray.links.xray_routers import (
     ACCESS_POINT,
     BOX,
@@ -577,7 +575,7 @@ async def test_fritz_a_renamed_fritz_ticks(
     Scanned again with the same name, nothing changed.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     fritz = Fritz(hass, [fritz_client(LAPTOP)])
     stop = await async_setup_xray_links(hass)
 

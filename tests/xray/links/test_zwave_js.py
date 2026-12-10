@@ -23,7 +23,6 @@ from zwave_js_server.model.node.statistics import NodeStatisticsDataType
 from zwave_js_server.model.statistics import RouteStatisticsDataType
 
 from homeassistant import const as ha_const
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 
@@ -48,6 +47,7 @@ from custom_components.spook.xray.links.link import (
     route_of,
 )
 from custom_components.spook.xray.links.zwave_js import _RSSI_MARKERS, ZWAVE_RSSI
+from tests.dispatcher_helpers import listen
 from tests.xray.links.zwave_network import (  # noqa: F401
     ASLEEP,
     HOME_ID,
@@ -698,7 +698,7 @@ async def test_ticks_on_a_new_route_not_a_new_number(
 ) -> None:
     """Test a new route, or a new word, ticks once. A number that wobbles does not."""
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     stop = await async_setup_xray_links(hass)
 
     async def settle() -> None:
@@ -729,7 +729,7 @@ async def test_ticks_when_a_route_stops_and_starts_working(
 ) -> None:
     """Test a route that stops working ticks once, and once when it works again."""
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     stop = await async_setup_xray_links(hass)
 
     async def settle() -> None:
@@ -759,7 +759,7 @@ async def test_ticks_for_whose_route_a_hop_is_on(
     sensor's way home changed, not only the light's and the lock's.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     stop = await async_setup_xray_links(hass)
 
     async def settle() -> None:
@@ -793,7 +793,7 @@ async def test_ticks_on_a_new_word_of_the_route_before(
     lock over.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     stop = await async_setup_xray_links(hass)
 
     async def settle() -> None:
@@ -823,7 +823,7 @@ async def test_ticks_when_a_node_is_marked_dead(
     Before any message X-ray saw, the status says whether it got through.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     stop = await async_setup_xray_links(hass)
 
     async def settle() -> None:

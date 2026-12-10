@@ -20,7 +20,6 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 from homeassistant.core import State
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
 
 from custom_components.spook.xray.model import (
@@ -44,6 +43,7 @@ from custom_components.spook.xray.energy import (
     power_answer,
     power_in_watts,
 )
+from tests.dispatcher_helpers import listen
 from tests.xray.xray_energy_home import (
     HOME_WATTS,
     NOT_PLACED_WATTS,
@@ -585,7 +585,7 @@ async def test_power_now_with_a_home_meter_without_a_number(
 def _ticks(hass: HomeAssistant) -> list[tuple[list[str], set[str | None]]]:
     """Return where the ticks of X-ray go, as they come."""
     heard: list[tuple[list[str], set[str | None]]] = []
-    async_dispatcher_connect(
+    listen(
         hass, SIGNAL_XRAY_CHANGED, lambda changed, areas: heard.append((changed, areas))
     )
     return heard

@@ -135,6 +135,7 @@ CROSS_CUTTING: Final = frozenset(
         "test_action_references.py",
         "test_brand.py",
         "test_check_guide_links.py",
+        "test_dispatcher_listeners.py",
         "test_documentation_index.py",
         "test_documentation_markup.py",
         "test_documentation_translations.py",

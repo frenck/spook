@@ -15,7 +15,6 @@ from homeassistant.components.energy.data import (
 )
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.spook.energy_dashboard.home_batteries import (
@@ -25,6 +24,7 @@ from custom_components.spook.energy_dashboard.home_batteries import (
     async_setup_home_batteries,
     home_battery_names,
 )
+from tests.dispatcher_helpers import listen
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -145,7 +145,7 @@ async def test_saving_the_energy_settings_reads_them_again(
 
     # What was heard, at each change.
     heard: list[frozenset[str]] = []
-    async_dispatcher_connect(
+    listen(
         hass,
         SIGNAL_HOME_BATTERIES_CHANGED,
         lambda: heard.append(async_home_battery_devices(hass)),
@@ -216,7 +216,7 @@ async def test_a_meter_that_moves_or_comes_later_is_followed(
     assert async_home_battery_devices(hass) == frozenset()
 
     heard: list[frozenset[str]] = []
-    async_dispatcher_connect(
+    listen(
         hass,
         SIGNAL_HOME_BATTERIES_CHANGED,
         lambda: heard.append(async_home_battery_devices(hass)),

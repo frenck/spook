@@ -20,7 +20,6 @@ import zigpy.types as t
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 
@@ -67,7 +66,7 @@ from custom_components.spook.xray.links.link import (
 )
 from custom_components.spook.xray.links.behind import links_answer
 from custom_components.spook.xray.links.zha import ZIGBEE_LQI
-
+from tests.dispatcher_helpers import listen
 from tests.xray.links.xray_zigbee import COORDINATOR, Zigbee
 
 if TYPE_CHECKING:
@@ -823,7 +822,7 @@ async def test_ticks_on_a_new_word_not_a_new_number(
     A whole scan is one change: it waits a while for the next router.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     zigbee = house.zigbee
     # Loaded before X-ray started following, like at Home Assistant's start.
@@ -871,7 +870,7 @@ async def test_ticks_when_who_leans_on_a_route_changes(
     counts that on its line, so it has to ask again.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     zigbee = house.zigbee
     stop = await async_setup_xray_links(hass)
@@ -919,7 +918,7 @@ async def test_ticks_when_a_route_turns_out_sure(
     says "probably" for the one and not the other.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     zigbee = Zigbee(hass)
     plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
     zigbee.hears(COORDINATOR, KITCHEN_PLUG, 230)
@@ -944,7 +943,7 @@ async def test_a_change_right_after_the_start_ticks(
     the baseline, not what is there a while later.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     zigbee = house.zigbee
     stop = await async_setup_xray_links(hass)
@@ -968,7 +967,7 @@ async def test_ticks_when_a_network_comes_back_the_same(
     In between, a page may have read it as not loaded.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     entry = house.zigbee.entry
     stop = await async_setup_xray_links(hass)
@@ -993,7 +992,7 @@ async def test_ticks_when_a_network_without_links_loads(
     It is no longer "not loaded": a page says so.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     zigbee = Zigbee(hass, loaded=False)
 
     zigbee.entry.mock_state(hass, ConfigEntryState.LOADED)
@@ -1013,7 +1012,7 @@ async def test_ticks_on_what_else_an_answer_says(
     and a link between two nodes Home Assistant has no device for.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     zigbee = Zigbee(hass)
     plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug", lqi=150)
     zigbee.add(STRANGER, 0xEEEE, "router", None)
@@ -1057,7 +1056,7 @@ async def test_ticks_when_a_network_not_loaded_is_removed(
     A page may show it as not loaded: it is not there at all any more.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     zigbee = Zigbee(hass, loaded=False)
 
     await hass.config_entries.async_remove(zigbee.entry.entry_id)
@@ -1100,7 +1099,7 @@ async def test_a_change_while_a_read_waits_is_not_lost(
 
     monkeypatch.setitem(xray_links.READERS, "slow", Slow)
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     zigbee = house.zigbee
     slow = MockConfigEntry(domain="slow", title="Slow")
@@ -1208,7 +1207,7 @@ async def test_ticks_when_a_network_loads_later(
     A page may have drawn it as not loaded by then.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     zigbee = Zigbee(hass, loaded=False)
     plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
     zigbee.hears(COORDINATOR, KITCHEN_PLUG, 230)
@@ -1232,7 +1231,7 @@ async def test_ticks_when_a_network_comes_back(
     which is a change to what the page drew by then.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     entry = house.zigbee.entry
     stop = await async_setup_xray_links(hass)
@@ -1263,7 +1262,7 @@ async def test_a_signal_ticks_on_a_new_word(
 ) -> None:
     """Test how well a device's last message arrived ticks on a new word too."""
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     zigbee = house.zigbee
 
@@ -1337,7 +1336,7 @@ async def test_how_a_read_went_ticks_when_it_changes(
     told.add_to_hass(hass)
     told.mock_state(hass, ConfigEntryState.LOADED)
     heard: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, heard.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, heard.append)
 
     readers = XrayLinks(hass)
     readers.async_start()
@@ -1455,9 +1454,7 @@ async def test_a_reader_names_its_network(
 async def test_xray_ticks_about_links(hass: HomeAssistant) -> None:
     """Test X-ray ticks `links` for a link that changed, keeping its model."""
     heard: list[list[str]] = []
-    async_dispatcher_connect(
-        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: heard.append(changed)
-    )
+    listen(hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: heard.append(changed))
     xray = Xray(hass)
 
     xray.async_links_changed({"device"})
