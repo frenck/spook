@@ -20,7 +20,12 @@ import {
   placeConnections,
   runsOf,
 } from "../src/xray-connections-layout";
-import { weakSentence, withNames } from "../src/xray-connections-words";
+import {
+  ageSentence,
+  oldestWords,
+  weakSentence,
+  withNames,
+} from "../src/xray-connections-words";
 import { recordedConnections } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
@@ -358,6 +363,39 @@ describe("saying it", () => {
     );
     expect(keys(weakSentence({ ...way, strength: "none" }, (key) => key))).toBe(
       "xray.connections.weak_row.signal_between_none",
+    );
+  });
+});
+
+describe("how old a reading is", () => {
+  const now = new Date("2026-12-05T12:00:00Z");
+  const t = (key: string, values?: Record<string, unknown>) =>
+    values ? `${key} ${JSON.stringify(values)}` : key;
+  const oldest = (at: string, exact: boolean) =>
+    oldestWords({ protocol: "zigbee", measured: { at, exact } }, "en", now, t);
+
+  it("says at least a moment ago, never at least now", () => {
+    // A network that has not been heard since Home Assistant started: the
+    // reading is at least as old as the start, a few seconds ago.
+    const justStarted = { at: "2026-12-05T11:59:30Z", exact: false };
+
+    expect(ageSentence(justStarted, "en", now, t)).toBe(
+      "xray.focus.route.age.at_least_moment",
+    );
+    expect(oldest(justStarted.at, false)).toBe(
+      'xray.connections.oldest.at_least_moment {"network":"xray.connections.protocols.zigbee"}',
+    );
+  });
+
+  it("says now when the moment is exact, and the minutes once there are", () => {
+    expect(
+      ageSentence({ at: "2026-12-05T11:59:30Z", exact: true }, "en", now, t),
+    ).toBe('xray.focus.route.age.exact {"when":"now"}');
+    expect(
+      ageSentence({ at: "2026-12-05T11:59:00Z", exact: false }, "en", now, t),
+    ).toBe('xray.focus.route.age.at_least {"when":"1 minute ago"}');
+    expect(oldest("2026-12-05T11:50:00Z", false)).toBe(
+      'xray.connections.oldest.at_least {"when":"10 minutes ago","network":"xray.connections.protocols.zigbee"}',
     );
   });
 });

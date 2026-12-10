@@ -3,12 +3,12 @@
  * hop as a screen reader hears it, how strong in one word for the pill,
  * how old the route is, and what I tell beside it.
  */
-import { timeAgo } from "@spook/shared/time";
 import type {
   XrayLinkSource,
   XrayLinkStrength,
 } from "@spook/shared/websocket/xray-focus";
 import type { Translate } from "./composables/strings";
+import { ageSentence } from "./xray-connections-words";
 import { believableAt, type RouteHop, type RouteRead } from "./xray-route";
 
 /**
@@ -80,10 +80,8 @@ export const measuredWords = (
   if (at === null || doubted) {
     return t("xray.focus.route.age.unknown");
   }
-  const when = timeAgo(at, language, now);
-  return read.measured.exact
-    ? t("xray.focus.route.age.exact", { when })
-    : t("xray.focus.route.age.at_least", { when });
+
+  return ageSentence(read.measured, language, now, t);
 };
 
 /**
