@@ -510,6 +510,15 @@ describe("installTemplateHover", () => {
     expect(subscribeMessage).toHaveBeenCalledOnce();
   });
 
+  it("stops a render when the mouse rests off the expression", async () => {
+    const { ask, unsubscribe } = install(true);
+    const pending = ask("value: '{{ now‸() }}'");
+    await Promise.resolve();
+    expect(await ask("val‸ue: '{{ now() }}'")).toBeNull();
+    expect(await pending).toBeNull();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it("stops a render when the mouse leaves the editor", async () => {
     const { ask, dom, unsubscribe } = install(true);
     const pending = ask("value: '{{ now‸() }}'");

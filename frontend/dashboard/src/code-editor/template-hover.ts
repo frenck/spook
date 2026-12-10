@@ -491,12 +491,15 @@ export function installTemplateHover(
     return current.rendered;
   };
 
-  // The mouse left the editor: a render still on its way is not wanted.
-  view.dom?.addEventListener?.("mouseleave", () => {
+  // A render still on its way that nobody looks at any more is stopped.
+  const stopPending = () => {
     if (last && last.settledAt === undefined) {
       last.controller.abort();
     }
-  });
+  };
+
+  // The mouse left the editor.
+  view.dom?.addEventListener?.("mouseleave", stopPending);
 
   const hover = async (hoverView: any, position: number) => {
     try {
@@ -515,6 +518,11 @@ export function installTemplateHover(
         position,
         yaml,
       );
+      // The mouse rests somewhere else now: away from the expression it
+      // waited on, or on one that renders nothing.
+      if (!found || found.needs) {
+        stopPending();
+      }
       if (!found) {
         return null;
       }
