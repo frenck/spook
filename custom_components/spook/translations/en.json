@@ -8657,6 +8657,19 @@
           "name": "Spook in the code editor",
           "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
         },
+        "theme": {
+          "name": "Editor theme",
+          "description": "The colors of the code editor, from another theme than the rest of Home Assistant. Only the editor changes.",
+          "same": "Same as Home Assistant",
+          "default": "Home Assistant's default"
+        },
+        "mode": {
+          "name": "Editor mode",
+          "description": "A light or dark code editor, whatever the rest of Home Assistant shows. A theme with only one look keeps it.",
+          "same": "Same as Home Assistant",
+          "light": "Light",
+          "dark": "Dark"
+        },
         "refused": "I could not save that. The switch shows how it is now."
       },
       "browser_tab": {

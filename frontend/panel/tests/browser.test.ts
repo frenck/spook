@@ -50,7 +50,7 @@ const browserHomeAssistant = () => {
 };
 
 const field = (wrapper: Awaited<ReturnType<typeof mountPanel>>["wrapper"]) =>
-  wrapper.findComponent({ name: "Select" });
+  wrapper.find("[data-opens-on]").findComponent({ name: "Select" });
 
 beforeEach(() => {
   document.cookie = `${BROWSER_DASHBOARD_COOKIE}=; Path=/; Max-Age=0`;

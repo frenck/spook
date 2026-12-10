@@ -96,6 +96,15 @@ export interface HassPanel {
   config?: unknown;
 }
 
+/**
+ * One installed theme: CSS custom properties without their `--`, like
+ * `primary-color`. One with `modes` has a light and a dark look, or one of
+ * the two. Written by a person in YAML, so anything can be in it.
+ */
+export type ThemeDefinition = Record<string, unknown> & {
+  modes?: { light?: Record<string, unknown>; dark?: Record<string, unknown> };
+};
+
 export interface HomeAssistant {
   /** The language the frontend shows, like `en` or `pt-BR`. */
   language: string;
@@ -145,9 +154,13 @@ export interface HomeAssistant {
     is_admin: boolean;
   };
 
-  /** Whether the frontend is dark right now. */
+  /** Whether the frontend is dark right now, and the themes it has. */
   themes: {
     darkMode: boolean;
+    /** The name of the theme the frontend shows now, `default` for its own. */
+    theme?: string;
+    /** Every installed theme, by name: what `frontend/get_themes` sends. */
+    themes?: Record<string, ThemeDefinition>;
   };
 
   /** The websocket connection the frontend holds to Home Assistant. */

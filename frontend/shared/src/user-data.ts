@@ -17,7 +17,19 @@ export const USER_DATA_KEY = "spook";
 export interface SpookUserData {
   /** Whether Spook helps in the code editor. On unless switched off. */
   code_editor?: boolean;
+  /**
+   * The theme of the code editor alone: the name of an installed theme, or
+   * `default` for Home Assistant's own. Missing: the theme of the page.
+   */
+  code_editor_theme?: string;
+  /** The code editor light or dark. Missing: as the page is. */
+  code_editor_mode?: CodeEditorMode;
 }
+
+export type CodeEditorMode = "light" | "dark";
+
+/** Home Assistant's name for its own theme, in `hass.themes.theme` too. */
+export const DEFAULT_THEME = "default";
 
 /** What is kept, minus what makes no sense, like a value set by hand. */
 export const readUserData = (value: unknown): SpookUserData =>
@@ -28,6 +40,20 @@ export const readUserData = (value: unknown): SpookUserData =>
 /** Whether Spook helps in the code editor of this user. */
 export const codeEditorOn = (data: SpookUserData): boolean =>
   data.code_editor !== false;
+
+/** The theme of the code editor of this user, unless it follows the page. */
+export const codeEditorTheme = (data: SpookUserData): string | undefined =>
+  typeof data.code_editor_theme === "string" && data.code_editor_theme
+    ? data.code_editor_theme
+    : undefined;
+
+/** Light or dark for the code editor of this user, unless it follows the page. */
+export const codeEditorMode = (
+  data: SpookUserData,
+): CodeEditorMode | undefined =>
+  data.code_editor_mode === "light" || data.code_editor_mode === "dark"
+    ? data.code_editor_mode
+    : undefined;
 
 /**
  * Calls back with what is kept for the signed in user, right away and on

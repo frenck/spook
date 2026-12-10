@@ -2,12 +2,14 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * Four things. `states.light.kitchen.state` flagged, with a button that
+ * Five things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
  * Assistant: see `template-checks.ts`. A Format button on the toolbar of an
  * editor that holds a template: see `format-button.ts`. And a Problems
- * button that opens the list of them all: see `problems-button.ts`.
+ * button that opens the list of them all: see `problems-button.ts`. And
+ * the colours of another theme, or of light or dark, when the user picked
+ * those for the code editor: see `theme.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -20,7 +22,13 @@
  * see `@spook/shared/user-data`.
  */
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
-import { codeEditorOn, subscribeSpookUserData } from "@spook/shared/user-data";
+import {
+  codeEditorMode,
+  codeEditorOn,
+  codeEditorTheme,
+  type SpookUserData,
+  subscribeSpookUserData,
+} from "@spook/shared/user-data";
 import { keepFormatButton } from "./format-button";
 import { keepProblemsButton } from "./problems-button";
 import { findStatesHints, knownDomains } from "./states-hints";
@@ -30,6 +38,7 @@ import {
   checkMessages,
   NOT_LOADED,
 } from "./template-checks";
+import { applyEditorStyles, editorThemeStyles } from "./theme";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
    Assistant's copy, and its types are not ours to import. */
@@ -80,12 +89,18 @@ const problemCounters = new WeakMap<object, () => number>();
 // Whether the user has Spook in the code editor: unknown until Home
 // Assistant answers, and nothing is said before that.
 let switchedOn: boolean | undefined;
+let userData: SpookUserData = {};
 let followingSwitch = false;
 let strings: Promise<LocalizeFunc> | undefined;
 
 // What every enriched editor does when the switch flips. Held weakly: the
 // editor holds its own, and a closed editor takes it along when it goes.
 const switchListeners = new Set<WeakRef<() => void>>();
+
+// Every editor that has been coloured, read-only ones too, to colour again
+// when the settings change. Held weakly, like the listeners.
+const themedEditors = new Set<WeakRef<CodeEditorElement>>();
+const themed = new WeakSet<CodeEditorElement>();
 
 function getHass(): HomeAssistant | undefined {
   return (document.querySelector("home-assistant") as any)?.hass;
@@ -98,6 +113,12 @@ export function enrich(editor: CodeEditorElement): void {
   } catch {
     // Something of Home Assistant's was not what Spook expected: the
     // editor stays Home Assistant's own.
+  }
+
+  try {
+    keepTheme(editor);
+  } catch {
+    // The same: the editor keeps the colours of the page.
   }
 
   // After the update, not inside it: the toolbar is a property of the
@@ -132,6 +153,52 @@ function keepButtons(editor: CodeEditorElement): void {
     .catch(() => {
       // No icon, or no strings: no Problems button then.
     });
+}
+
+/**
+ * Colours the editor as the user picked, or takes Spook's colours off it
+ * again. Asked on every update: Home Assistant does not say when its theme
+ * changes, and an update finds that out cheaply.
+ */
+function keepTheme(editor: CodeEditorElement): void {
+  const hass = getHass();
+  if (!hass) {
+    return;
+  }
+
+  followSwitch(hass);
+  if (!themed.has(editor)) {
+    themed.add(editor);
+    themedEditors.add(new WeakRef(editor));
+  }
+
+  // Nothing before Home Assistant answered, and nothing while switched off.
+  const styles =
+    switchedOn && hass.themes
+      ? editorThemeStyles(
+          hass.themes,
+          codeEditorTheme(userData),
+          codeEditorMode(userData),
+        )
+      : undefined;
+  applyEditorStyles(editor, styles);
+}
+
+/** Colours every editor again, after a change of the settings or system. */
+function keepThemes(): void {
+  for (const reference of themedEditors) {
+    const editor = reference.deref();
+    if (!editor) {
+      themedEditors.delete(reference);
+      continue;
+    }
+
+    try {
+      keepTheme(editor);
+    } catch {
+      // That editor keeps the colours it has; the next one is coloured.
+    }
+  }
 }
 
 function enrichEditor(editor: CodeEditorElement): void {
@@ -184,11 +251,23 @@ function followSwitch(hass: HomeAssistant): void {
     }
   };
 
-  subscribeSpookUserData(hass, (data) => flip(codeEditorOn(data))).catch(() => {
+  subscribeSpookUserData(hass, (data) => {
+    userData = data;
+    flip(codeEditorOn(data));
+    keepThemes();
+  }).catch(() => {
     // A Home Assistant without the store, or a connection that went:
     // the switch is on by default.
     flip(true);
+    keepThemes();
   });
+
+  // Home Assistant follows light and dark of the system by itself, and a
+  // theme of the editor with both looks goes along. Once Home Assistant
+  // has: its listener came first, and runs before this one.
+  window
+    .matchMedia?.("(prefers-color-scheme: dark)")
+    ?.addEventListener?.("change", () => setTimeout(keepThemes));
 }
 
 /**

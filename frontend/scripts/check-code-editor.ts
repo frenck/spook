@@ -66,6 +66,131 @@ function frontendFile(path: string): Promise<string> {
 
 const EDITOR = "src/components/ha-code-editor.ts";
 const RESOURCES = "src/resources/codemirror.ts";
+const STYLES = "src/resources/styles.ts";
+const COLORS = "src/resources/theme/color/color.globals.ts";
+const SEMANTIC_COLORS = "src/resources/theme/color/semantic.globals.ts";
+const CORE_COLORS = "src/resources/theme/color/core.globals.ts";
+
+// Spook's tables of the editor's colours, read as text: the canary runs in
+// Node.js, without the bundle's imports.
+const SPOOK_THEME = new URL(
+  "../dashboard/src/code-editor/theme.ts",
+  import.meta.url,
+);
+
+// What Home Assistant lets the user pick in their profile, over the default
+// theme. Spook leaves those to the page, unless the picked theme sets them.
+const USER_COLORS = new Set([
+  "primary-color",
+  "rgb-primary-color",
+  "accent-color",
+  "rgb-accent-color",
+  "text-primary-color",
+]);
+
+/** The `"name": "value"` pairs of one of Spook's tables, by its name. */
+function spookTable(name: string): Map<string, string> {
+  const source = readFileSync(SPOOK_THEME, "utf8");
+  const block = new RegExp(
+    `^const ${name}: EditorStyles = \\{\\n([\\s\\S]*?)^\\};`,
+    "m",
+  ).exec(source)?.[1];
+  expect(block, `no ${name} in theme.ts`);
+  return new Map(
+    [...block.matchAll(/^ {2}"([\w-]+)": "([^"]+)",/gm)].map(
+      ([, key, value]) => [key, value],
+    ),
+  );
+}
+
+/** The variables Spook starts from: `EDITOR_VARIABLES` of theme.ts. */
+function spookEditorVariables(): string[] {
+  const source = readFileSync(SPOOK_THEME, "utf8");
+  const list = /^const EDITOR_VARIABLES = \[([\s\S]*?)^\];/m.exec(source)?.[1];
+  expect(list, "no EDITOR_VARIABLES in theme.ts");
+  return [...list.matchAll(/"([\w-]+)"/g)].map(([, name]) => name);
+}
+
+/**
+ * The names of the variables, and of what their values lean on in any of
+ * the maps, as deep as it goes. In any: an alias of light can meet a token
+ * that dark points elsewhere, and Spook needs both values of it.
+ */
+function reachable(maps: Map<string, string>[], start: string[]): Set<string> {
+  const found = new Set<string>();
+  const waiting = [...start];
+  while (waiting.length) {
+    const name = waiting.pop()!;
+    const values = maps
+      .map((variables) => variables.get(name))
+      .filter((value) => value !== undefined);
+    if (found.has(name) || !values.length) {
+      continue;
+    }
+
+    found.add(name);
+    for (const value of values) {
+      for (const [, referenced] of value.matchAll(/var\(\s*--([\w-]+)/g)) {
+        waiting.push(referenced);
+      }
+    }
+  }
+  return found;
+}
+
+/** The entries of the map for those names. */
+function only(
+  variables: Map<string, string>,
+  names: Set<string>,
+): Map<string, string> {
+  return new Map([...variables].filter(([name]) => names.has(name)));
+}
+
+/** What differs between two tables, one line each. */
+function differences(
+  table: string,
+  spook: Map<string, string>,
+  homeAssistant: Map<string, string | undefined>,
+): string[] {
+  const names = new Set([...spook.keys(), ...homeAssistant.keys()]);
+  return [...names]
+    .filter(
+      (name) =>
+        spook.get(name)?.toLowerCase() !==
+        homeAssistant.get(name)?.toLowerCase(),
+    )
+    .map(
+      (name) =>
+        `${table} --${name}: Spook has ${spook.get(name)}, Home Assistant ${homeAssistant.get(name)}`,
+    );
+}
+
+/** The custom properties of a `css` block the frontend exports, by name. */
+async function cssVariables(
+  path: string,
+  name: string,
+): Promise<Map<string, string>> {
+  const source = await frontendFile(path);
+  const start = source.indexOf(`export const ${name} = css\``);
+  expect(start !== -1, `${path} has no ${name}`);
+  const block = source.slice(start, source.indexOf("`;", start));
+  return new Map(
+    [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, key, value]) => [
+      key,
+      value.trim(),
+    ]),
+  );
+}
+
+/** The fallback a `var(--name, fallback)` of the editor's styles gives. */
+function editorFallback(source: string, name: string): string | undefined {
+  const fallback = new RegExp(
+    `var\\(--${name},\\s*(var\\(--[\\w-]+(?:,[^)]*)?\\)|[^)]+)\\)`,
+  ).exec(source)?.[1];
+  // Only the variable of a nested fallback: its own fallback is for a page
+  // that lacks it, and Spook sets it.
+  return fallback?.replace(/^var\((--[\w-]+),[^)]*\)$/, "var($1)");
+}
 
 function expect(condition: unknown, failure: string): asserts condition {
   if (!condition) {
@@ -383,6 +508,67 @@ const CHECKS: Check[] = [
         ),
         "HassBaseEl has no `public hass?: HomeAssistant`",
       );
+    },
+  },
+
+  // The colours of the editor: src/resources/theme/.
+  {
+    what: "The editor still reads every colour Spook sets for its theme and mode",
+    why: "Spook colours the editor alone by setting those custom properties on it. One the editor no longer reads, and that colour stays the page's.",
+    async check() {
+      const sources = (
+        await Promise.all([EDITOR, RESOURCES, STYLES].map(frontendFile))
+      ).join("\n");
+      for (const name of spookEditorVariables()) {
+        expect(
+          sources.includes(`var(--${name}`),
+          `the editor no longer reads --${name}`,
+        );
+      }
+    },
+  },
+  {
+    what: "Spook's tables of the default theme for the editor match Home Assistant's, light, dark and fallbacks",
+    why: "With another mode or theme picked for the editor, Spook sets Home Assistant's default colours itself, aliases and all. A colour or alias Home Assistant changed would make the editor look off, or ignore a theme.",
+    async check() {
+      // What the stylesheet gives every page, and what `darkColorVariables`
+      // of `color/index.ts` lays over it for dark, in that order.
+      const light = new Map([
+        ...(await cssVariables(CORE_COLORS, "coreColorStyles")),
+        ...(await cssVariables(SEMANTIC_COLORS, "semanticColorStyles")),
+        ...(await cssVariables(COLORS, "colorStyles")),
+      ]);
+      const darkRules = new Map([
+        ...(await cssVariables(COLORS, "darkColorStyles")),
+        ...(await cssVariables(SEMANTIC_COLORS, "darkSemanticColorStyles")),
+      ]);
+      const start = spookEditorVariables().filter(
+        (name) => !USER_COLORS.has(name),
+      );
+
+      // Both tables hold every name the editor reaches in either mode, with
+      // its value of that mode: none sparse enough for a light value to
+      // survive in dark.
+      const names = reachable([light, darkRules], start);
+      const expectedLight = only(light, names);
+      const expectedDark = only(darkRules, names);
+      const resources = await frontendFile(RESOURCES);
+      const expectedFallbacks = new Map(
+        start
+          .filter((name) => !light.has(name))
+          .map((name) => [name, editorFallback(resources, name)]),
+      );
+
+      const wrong = [
+        ...differences("light", spookTable("DEFAULT_LIGHT"), expectedLight),
+        ...differences("dark", spookTable("DEFAULT_DARK"), expectedDark),
+        ...differences(
+          "fallback",
+          spookTable("EDITOR_FALLBACKS"),
+          expectedFallbacks,
+        ),
+      ];
+      expect(!wrong.length, wrong.join("\n   "));
     },
   },
 
