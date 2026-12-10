@@ -3887,14 +3887,10 @@ async def test_it_works_in_an_automation_without_a_target(
     assert ran == [door.entity_id]
 
 
-def test_category_only_filter_can_be_empty(hass: HomeAssistant) -> None:
-    """Ignoring entity categories also ignores a category-only filter."""
+def test_a_category_only_filter_is_not_empty(hass: HomeAssistant) -> None:
+    """A filter that only lists categories still filters on them."""
     entity_filter = _EntityFilter(entity_categories=frozenset({"diagnostic"}))
-    entity_ids = ["sensor.diagnostic"]
 
     assert not entity_filter.is_empty
-    assert entity_filter.keep(
-        hass,
-        entity_ids,
-        include_entity_categories=False,
-    ) == set(entity_ids)
+    # Without a registry entry, an entity counts as primary.
+    assert entity_filter.keep(hass, ["sensor.unregistered"]) == set()

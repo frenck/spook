@@ -250,7 +250,7 @@
         },
         "entity_category": {
           "name": "Entity categories",
-          "description": "Only entities of these categories."
+          "description": "Only entities of these categories, like diagnostic. Through a device, area or floor, only primary entities count unless you list another category here."
         },
         "exclude_target": {
           "name": "Exclude",
@@ -274,7 +274,7 @@
         },
         "exclude_entity_category": {
           "name": "Exclude entity categories",
-          "description": "Exclude entities of these categories."
+          "description": "Exclude entities of these categories, like diagnostic."
         },
         "attribute": {
           "name": "Attribute",

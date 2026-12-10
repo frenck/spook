@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -83,10 +83,12 @@ _EXCLUDE_TARGET_SCHEMA = vol.Schema(cv.TARGET_FIELDS)
 # brightness of 255 and a "255" typed into a field are the same thing.
 _VALUES = vol.All(cv.ensure_list, [cv.string])
 
-# HA's ENTITY_CATEGORIES list augmented with a label for the default primary
-# entity category (eg. when the entity does not have an entity category)
-_EXTENDED_ENTITY_CATEGORIES = vol.All(
-    cv.ensure_list, [vol.In(["primary", *ENTITY_CATEGORIES])]
+# Home Assistant has no name for an entity without a category, the one a
+# dashboard shows first. The lists call it primary, so it can be asked for,
+# and left out, like the other two.
+ENTITY_CATEGORY_PRIMARY = "primary"
+_ENTITY_CATEGORIES = vol.All(
+    cv.ensure_list, [vol.In([ENTITY_CATEGORY_PRIMARY, *ENTITY_CATEGORIES])]
 )
 
 
@@ -145,13 +147,13 @@ _OPTIONS_SCHEMA = vol.All(
             vol.Optional(CONF_INTEGRATION): _VALUES,
             vol.Optional(CONF_CONFIG_ENTRY): _VALUES,
             vol.Optional(CONF_DEVICE_CLASS): _VALUES,
-            vol.Optional(CONF_ENTITY_CATEGORY): _EXTENDED_ENTITY_CATEGORIES,
+            vol.Optional(CONF_ENTITY_CATEGORY): _ENTITY_CATEGORIES,
             vol.Optional(CONF_EXCLUDE_TARGET): _EXCLUDE_TARGET_SCHEMA,
             vol.Optional(CONF_EXCLUDE_DOMAIN): _VALUES,
             vol.Optional(CONF_EXCLUDE_INTEGRATION): _VALUES,
             vol.Optional(CONF_EXCLUDE_CONFIG_ENTRY): _VALUES,
             vol.Optional(CONF_EXCLUDE_DEVICE_CLASS): _VALUES,
-            vol.Optional(CONF_EXCLUDE_ENTITY_CATEGORY): _EXTENDED_ENTITY_CATEGORIES,
+            vol.Optional(CONF_EXCLUDE_ENTITY_CATEGORY): _ENTITY_CATEGORIES,
             vol.Optional(CONF_ATTRIBUTE): cv.string,
             vol.Optional(CONF_FROM): _VALUES,
             vol.Optional(CONF_NOT_FROM): _VALUES,
@@ -232,75 +234,51 @@ class _EntityFilter:
     config_entries: frozenset[str] = frozenset()
     device_classes: frozenset[str] = frozenset()
     entity_categories: frozenset[str] = frozenset()
-    entity_categories_explicit: bool = False
 
     @classmethod
     def from_options(cls, options: dict[str, Any], prefix: str = "") -> _EntityFilter:
         """Build the filter from the options, with or without `exclude_`."""
-        entity_category_key = f"{prefix}{CONF_ENTITY_CATEGORY}"
         return cls(
             domains=frozenset(options.get(f"{prefix}{CONF_DOMAIN}", [])),
             integrations=frozenset(options.get(f"{prefix}{CONF_INTEGRATION}", [])),
             config_entries=frozenset(options.get(f"{prefix}{CONF_CONFIG_ENTRY}", [])),
             device_classes=frozenset(options.get(f"{prefix}{CONF_DEVICE_CLASS}", [])),
             entity_categories=frozenset(
-                options.get(entity_category_key, ["primary"] if not prefix else [])
+                options.get(f"{prefix}{CONF_ENTITY_CATEGORY}", [])
             ),
-            entity_categories_explicit=entity_category_key in options,
         )
 
     @property
     def is_empty(self) -> bool:
         """Return whether this filter asks for nothing at all."""
-        return self._is_empty()
-
-    def _is_empty(
-        self,
-        *,
-        include_entity_categories: bool = True,
-    ) -> bool:
-        """Return whether this filter has no active criteria."""
         return not (
             self.domains
             or self.integrations
             or self.config_entries
             or self.device_classes
-            or (include_entity_categories and self.entity_categories)
+            or self.entity_categories
         )
 
     @callback
-    def keep(
-        self,
-        hass: HomeAssistant,
-        entity_ids: Iterable[str],
-        *,
-        include_entity_categories: bool = True,
-    ) -> set[str]:
+    def keep(self, hass: HomeAssistant, entity_ids: Iterable[str]) -> set[str]:
         """Return the entities that pass every list that was given."""
-        entity_categories = (
-            self.entity_categories if include_entity_categories else frozenset()
-        )
-        if self._is_empty(include_entity_categories=include_entity_categories):
+        if self.is_empty:
             return set(entity_ids)
 
         registry = er.async_get(hass)
         return {
             entity_id
             for entity_id in entity_ids
-            if self._passes(entity_id, registry.async_get(entity_id), entity_categories)
+            if self._passes(entity_id, registry.async_get(entity_id))
         }
 
-    def _passes(
-        self,
-        entity_id: str,
-        entry: er.RegistryEntry | None,
-        entity_categories: frozenset[str],
-    ) -> bool:
+    def _passes(self, entity_id: str, entry: er.RegistryEntry | None) -> bool:
         """Return whether one entity passes every list that was given.
 
-        Integration, entry, device class and entity category come from the entity registry,
-        because a change there is what makes the target look again. An entity
-        without a registry entry has none of them, so it never passes those.
+        Integration, entry, device class and entity category come from the
+        entity registry, because a change there is what makes the target look
+        again. An entity without a registry entry has none of them, so it
+        never passes the first three, and counts as primary for the last.
         Reading the device class from its state instead would be a filter that
         only looks once, and keeps a door that has since become a window.
         """
@@ -324,10 +302,12 @@ class _EntityFilter:
         ):
             return False
 
-        if entity_categories:
+        if self.entity_categories:
             category = entry.entity_category if entry is not None else None
-            cat_str = category.value if category is not None else "primary"
-            if cat_str not in entity_categories:
+            entity_category = (
+                category.value if category is not None else ENTITY_CATEGORY_PRIMARY
+            )
+            if entity_category not in self.entity_categories:
                 return False
 
         return True
@@ -499,8 +479,7 @@ class _StateWatcher(StateChangeWatcher):
             target_selection,
             entity_filter=self._wanted,
             primary_entities_only=not (
-                settings.include.entity_categories_explicit
-                and settings.include.entity_categories - {"primary"}
+                settings.include.entity_categories - {ENTITY_CATEGORY_PRIMARY}
             ),
         )
 
@@ -524,16 +503,15 @@ class _StateWatcher(StateChangeWatcher):
         Leaving out too much does no harm here, too little does.
         """
         settings = self._settings
+        include = settings.include
         if self._picking:
             entity_ids = self._everything()
-        included = settings.include.keep(
-            self._hass,
-            entity_ids,
-            include_entity_categories=(
-                settings.include.entity_categories_explicit
-                or (self._picking and not settings.include.domains)
-            ),
-        )
+            if not include.domains and not include.entity_categories:
+                include = replace(
+                    include, entity_categories=frozenset({ENTITY_CATEGORY_PRIMARY})
+                )
+
+        included = include.keep(self._hass, entity_ids)
 
         if settings.exclude_target:
             selected = async_extract_referenced_entity_ids(
@@ -552,12 +530,12 @@ class _StateWatcher(StateChangeWatcher):
 
     @callback
     def _everything(self) -> set[str]:
-        """Return all registered and unregistered entities.
+        """Return everything the include lists can pick from.
 
-        The include and exclude filters in `_wanted()` decide which of these
-        entities are actually watched. The entities without a registry entry
-        can only be picked by domain. Those are found when the registry changes,
-        not the moment their first state is written.
+        Every entity in the registry, whatever its category, and the entities
+        without a registry entry, which only a domain can pick. Those are
+        found when the registry changes, not the moment their first state is
+        written. Which categories count is up to `_wanted`.
         """
         registry = er.async_get(self._hass)
         registered = set(registry.entities.keys())
@@ -873,8 +851,9 @@ class _StateWatcher(StateChangeWatcher):
 # What `async_watched_entity_ids` reads of an entity registry entry, for the
 # repairs that ask it: a target by area, device or label, hidden and config
 # or diagnostic entities left out, disabled ones too for a device, and the
-# integration, entry and device class filters. Next to the reader, so a new
-# filter comes with its field. The entity ID wakes a repair anyway.
+# integration, entry, device class and entity category filters. Next to the
+# reader, so a new filter comes with its field. The entity ID wakes a repair
+# anyway.
 WATCHED_ENTITY_REGISTRY_FIELDS = frozenset(
     {
         "area_id",
