@@ -45,11 +45,11 @@ def auto_enable_custom_integrations(
 
 
 async def _attributes_found(
-    hass: HomeAssistant, issue_registry: ir.IssueRegistry, *cards: Any
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, *cards: Any, **view: Any
 ) -> str | None:
     """Inspect a dashboard with these cards, and return the attributes reported."""
     repair = SpookRepair(hass)
-    repair._dashboards = {"lovelace": dashboard(*cards)}  # noqa: SLF001
+    repair._dashboards = {"lovelace": dashboard(*cards, **view)}  # noqa: SLF001
     await repair.async_inspect()
 
     if (issue := async_issue_about(issue_registry, ISSUE)) is None:
@@ -305,6 +305,38 @@ async def test_every_place_an_attribute_is_named_is_read(
                 {"type": "entity", "entity": "light.kitchen", "attribute": "Brightness"}
             ],
         },
+        # Nor does it in a heading card, with a type or without.
+        {
+            "type": "heading",
+            "badges": [
+                {
+                    "type": "entity",
+                    "entity": "light.kitchen",
+                    "attribute": "Brightness",
+                },
+                {"entity": "light.kitchen", "attribute": "Brightness"},
+            ],
+        },
+        # What an action hands on is no card, whatever it looks like.
+        {
+            "type": "tile",
+            "entity": "light.kitchen",
+            "tap_action": {
+                "action": "fire-dom-event",
+                "data": {"entity": "light.kitchen", "state_content": "Brightness"},
+            },
+        },
+        {
+            "type": "entities",
+            "entities": [
+                {
+                    "type": "call-service",
+                    "name": "Kitchen",
+                    "action": "light.turn_on",
+                    "data": {"entity": "light.kitchen", "state_content": "Brightness"},
+                }
+            ],
+        },
         # Templates and placeholders.
         {
             "type": "entity",
@@ -332,6 +364,61 @@ async def test_what_is_not_an_attribute_is_left_alone(
     _kitchen_light(hass)
 
     assert await _attributes_found(hass, issue_registry, card) is None
+
+
+@pytest.mark.parametrize(
+    ("badge", "found"),
+    [
+        # What an entity badge shows, with a type or without.
+        ({"entity": "light.kitchen", "state_content": "Brightness"}, FOUND),
+        (
+            {
+                "type": "entity",
+                "entity": "light.kitchen",
+                "state_content": "Brightness",
+            },
+            FOUND,
+        ),
+        # The entity badge has no `attribute`, unlike the entity card.
+        (
+            {"type": "entity", "entity": "light.kitchen", "attribute": "Brightness"},
+            None,
+        ),
+        # The state label badge drops its `attribute` (`hui-state-label-badge`).
+        (
+            {
+                "type": "state-label",
+                "entity": "light.kitchen",
+                "attribute": "Brightness",
+            },
+            None,
+        ),
+        # What an action of a badge hands on is no setting of that badge.
+        (
+            {
+                "type": "entity",
+                "entity": "light.kitchen",
+                "tap_action": {
+                    "action": "fire-dom-event",
+                    "data": {"entity": "light.kitchen", "state_content": "Brightness"},
+                },
+            },
+            None,
+        ),
+        # Nothing to read in a bare entity ID.
+        ("light.kitchen", None),
+    ],
+)
+async def test_view_badges_are_read_as_badges(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    badge: Any,
+    found: str | None,
+) -> None:
+    """Test the badges of a view are read the way the frontend makes them."""
+    _kitchen_light(hass)
+
+    assert await _attributes_found(hass, issue_registry, badges=[badge]) == found
 
 
 async def test_shared_filter_is_fine_when_one_entity_has_it(

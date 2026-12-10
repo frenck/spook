@@ -12,12 +12,13 @@ filter of an entity filter card is held against every entity it lists. A
 filter like that is fine as long as one of them can pass it, so those come
 back as a group, reported only when every entity in it is found wanting.
 
-Never judged: custom cards and everything inside them, which can mean
-anything by any key, anything with a template or a placeholder in it, and
-any condition whose entity the frontend works out in a way Spook cannot
-follow for sure. One template is read: that of Home Assistant's markdown
-card, for the attributes and states it pairs with an entity, all three
-written out in full.
+Never judged: custom cards and badges and everything inside them, which
+can mean anything by any key, all but the visibility Home Assistant reads
+around every card and badge. Nor anything with a template or a placeholder
+in it, what an action hands on, and any condition whose entity the frontend
+works out in a way Spook cannot follow for sure. One template is read: that
+of Home Assistant's markdown card, for the attributes and states it pairs
+with an entity, all three written out in full.
 """
 
 from __future__ import annotations
@@ -104,6 +105,30 @@ _CUSTOM_PREFIX = "custom:"
 _SPOOK_BADGES_CARD = "custom:spook-badges-card"
 _ENTITY_BADGE = "entity"
 _ENTITY_FILTER = "entity-filter"
+
+# The heading card lists its badges under `badges`, and under `entities`
+# before that (`migrateHeadingCardConfig` in `hui-heading-card`).
+_HEADING_CARD = "heading"
+_HEADING_BADGE_KEYS = frozenset({"badges", "entities"})
+
+# What Home Assistant puts in a wrapper of its own, `hui-card` or
+# `hui-section`, which reads the visibility of whatever is in it, a custom
+# card or section too: the cards of a view, a section or a stack, the card
+# of a conditional card, an entity filter card, a view's header and footer,
+# and the sections of a view.
+_WRAPPED_KEYS = frozenset({"card", "cards", "sections"})
+
+# Every action of the frontend sits under a key ending in this:
+# `tap_action`, `hold_action`, `icon_tap_action` and the rest. What is in
+# one is handed to the action, and is no setting of a card.
+_ACTION_KEY_SUFFIX = "_action"
+
+# The rows and elements that run an action named at their top level hand it
+# these as they are, next to their own settings.
+_RUNS_AN_ACTION = frozenset(
+    {"action-button", "call-service", "perform-action", "service-button"}
+)
+_ACTION_PAYLOAD_KEYS = frozenset({"data", "service_data", "target"})
 
 # Templates of any kind: Jinja's, button-card's `[[[ ]]]` and the `${ }` of
 # the cards that run JavaScript. What they end up as is not known up front.
@@ -560,12 +585,16 @@ def _add_markdown_names(found: _Found, node: dict[str, Any]) -> None:
             found.add(_STATES, [(entity_id, state)])
 
 
-def _walk_card_badges(badges: Any, found: _Found) -> None:
-    """Collect what the badges of Spook's badges card name.
+def _walk_badges(badges: Any, found: _Found, *, of_heading: bool = False) -> None:
+    """Collect what the badges of a view, a heading card or Spook's badges card name.
 
     Only the badge itself is read: a mapping under it, like the data an
     action hands on, is no badge. The entity filter badge is the one that
     holds more: it makes an entity badge of each of its entities.
+
+    A bare entity ID is an entity badge with nothing more to read in a view
+    (`ensureBadgeConfig`), and no badge at all in a heading card, which
+    shows an error in its place.
     """
     if not isinstance(badges, list):
         return
@@ -574,43 +603,65 @@ def _walk_card_badges(badges: Any, found: _Found) -> None:
         if not isinstance(badge, dict):
             continue
 
+        # The heading badge falls back on the entity badge just the same
+        # (`createHeadingBadgeElement`).
         type_of_badge = badge_type(badge)
         if not isinstance(type_of_badge, str):
             continue
 
+        # Home Assistant reads the conditions of every badge, a custom one
+        # and one showing an error included, with the badge's entity
+        # (`hui-badge`, `hui-heading-badge`). The rest of a custom badge is
+        # its author's.
         own_entity = _entity(badge.get("entity"))
-
-        # The card reads the conditions of every badge in it, with the
-        # badge's entity. The rest of a custom badge is its author's.
-        if type_of_badge.startswith(_CUSTOM_PREFIX):
-            _add_visibility(found, badge, own_entity)
-            continue
+        _add_visibility(found, badge, own_entity)
 
         # The entity badge shows its `state_content`, and has no `attribute`
-        # to show, unlike the entity card of the same type (`hui-entity-badge`).
+        # to show, unlike the entity card of the same type: in a view
+        # (`hui-entity-badge`) and in a heading card
+        # (`hui-entity-heading-badge`) alike.
         if type_of_badge == _ENTITY_BADGE:
-            _add_visibility(found, badge, own_entity)
             # As a node without a type: only its `state_content` is read.
             if own_entity is not None:
                 _add_own_entity_names(found, badge, None, own_entity)
             continue
 
-        if type_of_badge == _ENTITY_FILTER:
-            # Known to be the badge, which holds an entity to the conditions
-            # before a state filter of its own (`hui-entity-filter-badge`).
-            _add_visibility(found, badge, own_entity)
+        # A heading card has no entity filter badge, and shows an error in
+        # its place. Elsewhere it is known to be the badge, which holds an
+        # entity to the conditions before a state filter of its own
+        # (`hui-entity-filter-badge`).
+        if type_of_badge == _ENTITY_FILTER and not of_heading:
             _add_entity_filter(found, badge, is_badge=True)
-            _walk_card_badges(badge.get("entities"), found)
-            continue
+            _walk_badges(badge.get("entities"), found)
 
-        _collect(badge, type_of_badge, found, is_section=False)
+        # None of the other badges shows an attribute or compares a state.
+        # The state label badge is an entity badge that drops its
+        # `attribute` and `state_content` both (`hui-state-label-badge`).
 
 
-def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
-    """Collect what a dashboard node names, and everything under it."""
+def _holds_settings(node_type: Any, key: Any) -> bool:
+    """Return whether what is under a key of a node can hold settings to read."""
+    # A strategy stores options for cards it makes, not cards.
+    if key == "strategy":
+        return False
+
+    # What an action hands on is the action's, whatever shape it has.
+    if isinstance(key, str) and key.endswith(_ACTION_KEY_SUFFIX):
+        return False
+    return not (node_type in _RUNS_AN_ACTION and key in _ACTION_PAYLOAD_KEYS)
+
+
+def _walk(
+    node: Any, found: _Found, *, is_section: bool = False, is_wrapped: bool = True
+) -> None:
+    """Collect what a dashboard node names, and everything under it.
+
+    `is_wrapped` says Home Assistant puts the node in a wrapper that reads
+    its visibility. A node handed over on its own is taken as a card.
+    """
     if isinstance(node, list):
         for item in node:
-            _walk(item, found, is_section=is_section)
+            _walk(item, found, is_section=is_section, is_wrapped=is_wrapped)
         return
 
     if not isinstance(node, dict):
@@ -623,35 +674,79 @@ def _walk(node: Any, found: _Found, *, is_section: bool = False) -> None:
     if node_type is not None and not isinstance(node_type, str):
         return
 
+    # A card or badge hands its own entity to its visibility conditions. A
+    # section has none to hand, whatever it says.
+    own_entity = None if is_section else _entity(node.get("entity"))
+
     # Custom, but Spook's own: Home Assistant reads the visibility of the
     # card around it like any card's, and the card makes its badges the way
     # a view does.
     if node_type == _SPOOK_BADGES_CARD:
-        _add_visibility(found, node, _entity(node.get("entity")))
-        _walk_card_badges(node.get("badges"), found)
+        _add_visibility(found, node, own_entity)
+        _walk_badges(node.get("badges"), found)
         return
 
+    # Home Assistant reads the visibility of a custom card or section like
+    # that of any other (`hui-card`, `hui-section`), with the card's own
+    # entity. The rest of it is its author's. A custom row or element has no
+    # such wrapper, so nothing reads its visibility.
     if node_type is not None and node_type.startswith(_CUSTOM_PREFIX):
+        if is_wrapped:
+            _add_visibility(found, node, own_entity)
         return
 
     _collect(node, node_type, found, is_section=is_section)
+    _walk_children(node, node_type, found)
 
+
+def _walk_children(node: dict[str, Any], node_type: Any, found: _Found) -> None:
+    """Collect what everything a dashboard node holds names."""
     for key, value in node.items():
-        # A strategy stores options for cards it makes, not cards.
-        if key == "strategy":
+        if not isinstance(value, (dict, list)):
             continue
-        if isinstance(value, (dict, list)):
-            _walk(value, found, is_section=key == "sections")
+        if not _holds_settings(node_type, key):
+            continue
+
+        # The badges of a view and of a heading card are badges, not cards.
+        if key == "badges" or (
+            node_type == _HEADING_CARD and key in _HEADING_BADGE_KEYS
+        ):
+            _walk_badges(value, found, of_heading=node_type == _HEADING_CARD)
+            continue
+
+        _walk(
+            value,
+            found,
+            is_section=key == "sections",
+            is_wrapped=key in _WRAPPED_KEYS,
+        )
 
 
 @per_dashboard_node
 def extract_names_from_dashboard_node(node: Any) -> DashboardNames:
     """Return the attributes and states named anywhere in a dashboard node.
 
-    Takes any part of a dashboard: a whole one, a view, a card.
+    Takes any part of a dashboard: a whole one, a view, a card. A node handed
+    over on its own is taken as a card. See `extract_names_from_dashboard_view`
+    for one known to be a view.
     """
+    return _names_in(node, is_wrapped=True)
+
+
+@per_dashboard_node
+def extract_names_from_dashboard_view(view: Any) -> DashboardNames:
+    """Return the attributes and states named anywhere in a dashboard view.
+
+    Unlike a card, a view sits in no wrapper that reads its visibility, so
+    the `visibility` of a custom view is its author's.
+    """
+    return _names_in(view, is_wrapped=False)
+
+
+def _names_in(node: Any, *, is_wrapped: bool) -> DashboardNames:
+    """Return the attributes and states named in a node and under it."""
     found = _Found()
-    _walk(node, found)
+    _walk(node, found, is_wrapped=is_wrapped)
     return DashboardNames(
         attributes=frozenset(found.attributes), states=frozenset(found.states)
     )

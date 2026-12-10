@@ -26,6 +26,7 @@ from ...dashboards.names import (
     StatePair,
     as_written,
     extract_names_from_dashboard_node,
+    extract_names_from_dashboard_view,
     reported,
 )
 from ...references.attribute_checking import (
@@ -253,7 +254,7 @@ class AbstractSpookDashboardEntityNamesRepair(AbstractSpookRepair, ABC):
             if not isinstance(view, dict):
                 continue
             view_path: int | str = view.get("path") or view_index
-            names = extract_names_from_dashboard_node(view)
+            names = extract_names_from_dashboard_view(view)
             groups.extend((view_path, group) for group in self._groups(names))
         return groups
 
