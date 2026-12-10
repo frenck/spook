@@ -6,6 +6,7 @@ import type { SpookPlaces } from "@spook/shared/websocket/places-list";
 import type { XrayArea } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RETRY_AFTER } from "../src/composables/rules";
 import { groupPlaces } from "../src/places";
 import {
   homeAssistant,
@@ -18,6 +19,7 @@ import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 enableAutoUnmount(afterEach);
 
@@ -227,6 +229,35 @@ describe("the Outside part of the Settings page", () => {
         .find("[role=switch]")
         .attributes("aria-checked"),
     ).toBe("false");
+  });
+
+  it("asks again when Spook was not there yet, without a toast", async () => {
+    vi.useFakeTimers();
+    const fake = homeAssistant();
+    fake.state.places = places();
+    fake.state.refusePlaceUpdate = { code: "not_loaded", message: "Reloading" };
+    const { wrapper } = await mountPanel(fake.hass, "/settings");
+    const kitchen = () =>
+      wrapper.find("[data-outside-area=kitchen]").find("[role=switch]");
+
+    await kitchen().trigger("click");
+    await flushPromises();
+
+    // Not refused, only asked too early: no toast, and the switch waits.
+    expect(document.body.textContent).not.toContain("Reloading");
+    expect(kitchen().attributes("disabled")).toBeDefined();
+
+    fake.state.refusePlaceUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(
+      fake.callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/places/update",
+      ),
+    ).toHaveLength(2);
+    expect(kitchen().attributes("aria-checked")).toBe("true");
+    expect(kitchen().attributes("disabled")).toBeUndefined();
   });
 
   it("follows a change made elsewhere, on a tick of floors or areas", async () => {

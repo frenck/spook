@@ -7,10 +7,10 @@
  * Beside the picture of a room, and in a room with nothing to draw: a
  * garden or a shed is often empty, and is still outside.
  */
-import { setSpookPlaceOutside } from "@spook/shared/websocket/places-update";
 import type { XrayArea as XrayOverviewArea } from "@spook/shared/websocket/xray-overview";
-import { computed, ref, watch } from "vue";
+import { computed, onScopeDispose, ref, watch } from "vue";
 import { useHass } from "../../hass";
+import { markPlaceOnceLoaded } from "../../composables/places";
 import { useStrings } from "../../composables/strings";
 
 const props = defineProps<{
@@ -27,6 +27,9 @@ const isAdmin = computed(() => hass.value.user?.is_admin === true);
 // outside leaves it outside, by its floor.
 const saved = ref<Pick<XrayOverviewArea, "outside" | "outside_from">>();
 const saving = ref(false);
+// The room went: a mark asked too early is not asked again.
+let gone = false;
+onScopeDispose(() => (gone = true));
 watch(
   () => [props.place.outside, props.place.outside_from],
   () => (saved.value = undefined),
@@ -40,12 +43,19 @@ const markOutside = async (wanted: boolean) => {
   const place = props.place;
   saving.value = true;
   try {
-    const answer = await setSpookPlaceOutside(
-      hass.value,
+    const answer = await markPlaceOnceLoaded(
+      hass,
       "area",
       place.id,
       wanted,
+      () => gone,
     );
+    // The room went, or another one is open now: its switch says nothing
+    // of this one.
+    if (!answer || props.place.id !== place.id) {
+      return;
+    }
+
     const area = answer.areas.find((one) => one.id === place.id);
     saved.value = area
       ? { outside: area.outside, outside_from: area.outside_from }
