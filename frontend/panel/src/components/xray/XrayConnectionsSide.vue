@@ -147,6 +147,31 @@ watch(
   },
 );
 
+// A network's weak ones that turned strong take their button along. Had
+// that button the focus, the side's title holds it now.
+watch(
+  () =>
+    rows.value
+      .filter((row) => row.weak > 0 && weakNetworks.value.has(row.protocol))
+      .map((row) => row.protocol)
+      .join(),
+  async () => {
+    // Before the side is drawn again: the button going still has the focus.
+    const button = document.activeElement?.closest<HTMLElement>(
+      "[data-xray-show-weak]",
+    );
+    if (!button || !aside.value?.contains(button)) {
+      return;
+    }
+    await nextTick();
+    if (!button.isConnected) {
+      aside.value
+        ?.querySelector<HTMLElement>("[data-xray-side-title]")
+        ?.focus();
+    }
+  },
+);
+
 interface Unseen {
   key: string;
   icon: Icon;
