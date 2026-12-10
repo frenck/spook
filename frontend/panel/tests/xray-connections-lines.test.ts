@@ -135,7 +135,7 @@ describe("the backbone on the whole home, laid out to read down", () => {
         pointsOf(line.d)
           .filter((point) => words.some((each) => inside(point, each)))
           .slice(0, 1)
-          .map((point) => `${line.backbone.key} at ${point.join(",")}`),
+          .map((point) => `${line.line.key} at ${point.join(",")}`),
       );
       expect(crossings).toEqual([]);
     },
@@ -164,13 +164,11 @@ describe("the backbone on the whole home, laid out to read down", () => {
           .slice(index + 1)
           .filter(
             (other) =>
-              other.line.backbone.protocol !== one.line.backbone.protocol &&
+              other.line.line.protocol !== one.line.line.protocol &&
               [...one.points].filter((point) => other.points.has(point))
                 .length > 4,
           )
-          .map(
-            (other) => `${one.line.backbone.key} on ${other.line.backbone.key}`,
-          ),
+          .map((other) => `${one.line.line.key} on ${other.line.line.key}`),
       );
       expect(onAnother).toEqual([]);
     },

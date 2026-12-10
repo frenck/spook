@@ -14,16 +14,20 @@
  */
 import { onBeforeUpdate, onUpdated, type Ref } from "vue";
 
+/** What takes the focus: an element of the page, or one of a drawing. */
+type Focusable = HTMLElement | SVGElement;
+
 export const useKeptFocus = (
   within: Readonly<Ref<HTMLElement | null>>,
-  nearest: (gone: HTMLElement) => HTMLElement | null | undefined,
+  nearest: (gone: Focusable) => Focusable | null | undefined,
 ): void => {
-  let held: HTMLElement | null = null;
+  let held: Focusable | null = null;
 
   onBeforeUpdate(() => {
     const active = document.activeElement;
     held =
-      active instanceof HTMLElement && within.value?.contains(active)
+      (active instanceof HTMLElement || active instanceof SVGElement) &&
+      within.value?.contains(active)
         ? active
         : null;
   });

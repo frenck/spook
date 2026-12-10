@@ -1,0 +1,873 @@
+/**
+ * Every line of the whole home, on the biggest home of the backend's
+ * cases: 203 lines over seven networks and a hub, lines to a hub that
+ * bundle into trunks between rooms, and what a network says of them.
+ *
+ * What is drawn weak is what is counted weak, the way the backend's
+ * `_weak_agrees` holds its answer to it, and the weak links of a network
+ * show exactly those. A line is walked with the keyboard, picked with a
+ * tap, and said in words in the place of the legend.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { XrayConnections } from "@spook/shared/websocket/xray-connections";
+import { enableAutoUnmount, type VueWrapper } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { readHome, type DrawnArea } from "../src/xray";
+import { isWeak } from "../src/xray-connections";
+import { connectionsFromAnswer } from "../src/xray-connections-answer";
+import { nextPick, strokesOf } from "../src/xray-connections-drawing";
+import {
+  connectionSizes,
+  placeConnections,
+} from "../src/xray-connections-layout";
+import { layoutLook } from "../src/xray-look-layout";
+import { homeAssistant, mountPanel } from "./home-assistant";
+import { loadCases } from "./connections-cases";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+enableAutoUnmount(afterEach);
+
+const CASES = loadCases();
+
+/** The home case with the most lines: the big home of `xray_big_home.py`. */
+const [bigKey, big] = Object.entries(CASES.cases)
+  .filter(([, each]) => each.scope.kind === "home" && each.answer !== null)
+  .sort(
+    ([, one], [, other]) =>
+      other.answer!.lines.length - one.answer!.lines.length,
+  )[0]!;
+const answer = big.answer as XrayConnections;
+
+const bigHome = () => {
+  const fake = homeAssistant();
+  fake.state.xray = structuredClone(CASES.overviews[big.overview]!);
+  fake.state.xrayLinks = structuredClone(CASES.links[big.links]!);
+  return fake;
+};
+
+const open = (query = "") =>
+  mountPanel(
+    bigHome().hass,
+    `/xray?view=picture&lens=connections${query}`,
+  ).then(({ wrapper }) => wrapper);
+
+const strokes = (wrapper: VueWrapper) =>
+  wrapper.findAll("[data-xray-lines] [data-xray-stroke]");
+
+/** The strokes of a device's own part, by line: never a trunk. */
+const ownStrokes = (wrapper: VueWrapper) =>
+  strokes(wrapper).filter(
+    (stroke) => stroke.attributes("data-xray-line") !== undefined,
+  );
+
+const strengthOf = (stroke: ReturnType<typeof strokes>[number]) =>
+  stroke.find("path.xray-backbone").attributes("data-strength");
+
+const hits = (wrapper: VueWrapper) =>
+  wrapper.findAll("[data-xray-hits] [data-xray-line-hit]");
+
+/** A device the answer has a line from. */
+const starts = new Set(
+  answer.lines.flatMap((line) =>
+    line.from.kind === "device" ? [line.from.id] : [],
+  ),
+);
+
+/**
+ * The devices weak on a network the way the backend counts them, that
+ * have a line of their own on it to draw it on. A try on a network the
+ * device draws no line on is weak with nothing to draw: meant, as the
+ * backend's `_weak_agrees` says.
+ */
+const countedWeakWithALine = (protocol?: string) => {
+  const drawnOver = new Map<string, Set<string>>();
+  for (const line of answer.lines) {
+    if (line.from.kind === "device") {
+      const over = drawnOver.get(line.from.id) ?? new Set<string>();
+      over.add(line.protocol);
+      drawnOver.set(line.from.id, over);
+    }
+  }
+  const elsewhere = new Set(
+    answer.weak
+      .filter(
+        (way) =>
+          way.kind === "tried" && !drawnOver.get(way.device)?.has(way.protocol),
+      )
+      .map((way) => way.device),
+  );
+  return new Set(
+    answer.devices
+      .filter(
+        (device) =>
+          isWeak(device.strength ?? undefined) &&
+          starts.has(device.id) &&
+          !elsewhere.has(device.id) &&
+          (protocol === undefined || device.way === protocol),
+      )
+      .map((device) => device.id),
+  );
+};
+
+describe("every line of the big home", () => {
+  it("is the big home", () => {
+    expect(bigKey).toBeDefined();
+    expect(answer.lines.length).toBeGreaterThanOrEqual(200);
+  });
+
+  it("draws every line once, and one place to hit it", async () => {
+    const wrapper = await open();
+
+    const drawn = new Set(
+      ownStrokes(wrapper).map((stroke) => stroke.attributes("data-xray-line")),
+    );
+    expect(drawn.size).toBe(answer.lines.length);
+    expect(ownStrokes(wrapper).length).toBe(answer.lines.length);
+    expect(hits(wrapper).length).toBe(answer.lines.length);
+  });
+
+  it("draws weak exactly the devices it counts weak", async () => {
+    const wrapper = await open();
+
+    const drawnWeak = new Set(
+      ownStrokes(wrapper)
+        .filter((stroke) => isWeak(strengthOf(stroke) as never))
+        .map((stroke) => stroke.attributes("data-from")!),
+    );
+    expect([...drawnWeak].sort()).toEqual([...countedWeakWithALine()].sort());
+    // Every network counts what it draws weak, by the way of the device.
+    for (const network of answer.networks) {
+      const counted = answer.devices.filter(
+        (device) =>
+          device.way === network.protocol &&
+          isWeak(device.strength ?? undefined),
+      ).length;
+      expect(network.weak, network.protocol).toBe(counted);
+    }
+  });
+
+  it.each(
+    answer.networks
+      .filter(
+        (network) =>
+          network.weak > 0 &&
+          answer.weak.some((way) => way.protocol === network.protocol),
+      )
+      .map((network) => network.protocol),
+  )(
+    "shows exactly what is drawn weak in the weak links of %s",
+    async (protocol) => {
+      const wrapper = await open(`&network=${protocol}&weak=1`);
+
+      const forward = ownStrokes(wrapper).filter(
+        (stroke) =>
+          stroke.attributes("data-stepped-back") === undefined &&
+          stroke.attributes("data-weak-rest") === undefined,
+      );
+      for (const stroke of forward) {
+        expect(stroke.attributes("data-way")).toBe(protocol);
+        expect(isWeak(strengthOf(stroke) as never)).toBe(true);
+      }
+      const drawnWeak = answer.lines.filter(
+        (line) =>
+          line.protocol === protocol && isWeak(line.strength ?? undefined),
+      );
+      expect(forward.length).toBe(drawnWeak.length);
+      // The count the side says is the number of weak lines drawn.
+      const side = wrapper.find(`[data-xray-weak-of="${protocol}"]`);
+      expect(side.text()).toContain(`"count":${forward.length}`);
+      expect(side.findAll("[data-xray-weak-row]").length).toBe(forward.length);
+      expect(
+        new Set(forward.map((stroke) => stroke.attributes("data-from"))),
+      ).toEqual(countedWeakWithALine(protocol));
+    },
+  );
+
+  it("puts what a network says of a line to a hub on that line, never on a trunk", async () => {
+    const wrapper = await open();
+
+    const said = answer.lines.filter(
+      (line) => line.status !== null && line.status !== "reached",
+    );
+    const marks = wrapper.findAll("[data-xray-status]");
+    expect(marks.length).toBe(said.length);
+    const trunks = new Set(
+      strokes(wrapper)
+        .map((stroke) => stroke.attributes("data-xray-trunk"))
+        .filter(Boolean),
+    );
+    expect(trunks.size).toBeGreaterThan(0);
+    for (const mark of marks) {
+      const key = mark.attributes("data-xray-status")!;
+      expect(trunks.has(key)).toBe(false);
+      expect(
+        ownStrokes(wrapper).some(
+          (stroke) => stroke.attributes("data-xray-line") === key,
+        ),
+      ).toBe(true);
+    }
+    // Never a dash for it: a status is a shape at the device end.
+    for (const stroke of ownStrokes(wrapper)) {
+      const line = answer.lines.find(
+        (each) => each.key === stroke.attributes("data-xray-line"),
+      )!;
+      if (line.status !== null && line.strength === null) {
+        expect(
+          stroke.find("path.xray-backbone").attributes("stroke-dasharray"),
+        ).toBeUndefined();
+      }
+    }
+  });
+
+  it("pulls every line of a trunk forward when the trunk is pointed at", async () => {
+    const wrapper = await open();
+
+    const trunk = wrapper.find("[data-xray-hits] [data-xray-trunk-hit]");
+    const key = trunk.attributes("data-xray-trunk-hit")!;
+    await trunk.trigger("pointerenter");
+
+    const members = strokes(wrapper).filter(
+      (stroke) => stroke.attributes("data-forward") !== undefined,
+    );
+    expect(members.length).toBeGreaterThan(0);
+    const drawnTrunk = strokes(wrapper).find(
+      (stroke) => stroke.attributes("data-xray-trunk") === key,
+    )!;
+    expect(drawnTrunk.attributes("data-stepped-back")).toBeUndefined();
+    // The rest steps back, the trunk and its lines do not.
+    const back = strokes(wrapper).filter(
+      (stroke) => stroke.attributes("data-stepped-back") !== undefined,
+    );
+    expect(back.length).toBeGreaterThan(0);
+    for (const member of members) {
+      expect(member.attributes("data-stepped-back")).toBeUndefined();
+    }
+  });
+});
+
+describe("a finger on the big home", () => {
+  it("pulls nothing forward on its own: a finger does not hover", async () => {
+    const wrapper = await open();
+    const forward = () =>
+      strokes(wrapper).filter(
+        (stroke) => stroke.attributes("data-forward") !== undefined,
+      );
+
+    const hit = hits(wrapper)[0]!;
+    await hit.trigger("pointerenter", { pointerType: "touch" });
+    expect(forward()).toEqual([]);
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+
+    await hit.trigger("pointerenter", { pointerType: "mouse" });
+    expect(forward().length).toBe(1);
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+  });
+});
+
+describe("the picture of the big home", () => {
+  it.each([390, 1100, 1440])(
+    "lays out every line in a blink, %s wide",
+    (width) => {
+      const overview = CASES.overviews[big.overview]!;
+      const home = readHome(overview);
+      const started = performance.now();
+
+      const connections = connectionsFromAnswer(answer, home, overview);
+      const layout = layoutLook(
+        home,
+        connectionSizes(connections, home.noRoom),
+        width,
+        (area: DrawnArea) => area.devices.length > 0,
+      );
+      const picture = placeConnections(layout, connections, home.noRoom, {
+        under: true,
+      });
+      const strokes = strokesOf(picture);
+
+      // A ceiling, not a benchmark: it takes a few milliseconds, the
+      // first time some 15. Well over it, something went quadratic.
+      expect(performance.now() - started).toBeLessThan(500);
+      expect(picture.lines.length).toBe(answer.lines.length);
+      expect(strokes.length).toBe(picture.lines.length + picture.trunks.length);
+    },
+  );
+});
+
+describe("a line of the big home, by keyboard", () => {
+  it("has one tab stop for every line, and the arrows go from line to line", async () => {
+    const wrapper = await open();
+    const stops = () =>
+      hits(wrapper).filter((hit) => hit.attributes("tabindex") === "0");
+
+    expect(stops().length).toBe(1);
+    const first = stops()[0]!;
+    expect(first.attributes("data-xray-walk")).toBe("0");
+    expect(first.attributes("aria-label")).toBeTruthy();
+
+    (first.element as SVGElement).focus();
+    await first.trigger("keydown", { key: "ArrowRight" });
+    await wrapper.vm.$nextTick();
+    expect(document.activeElement?.getAttribute("data-xray-walk")).toBe("1");
+    expect(stops().length).toBe(1);
+
+    await wrapper
+      .find("[data-xray-line-hit][data-xray-walk='1']")
+      .trigger("keydown", { key: "End" });
+    await wrapper.vm.$nextTick();
+    expect(document.activeElement?.getAttribute("data-xray-walk")).toBe(
+      String(answer.lines.length - 1),
+    );
+
+    await wrapper
+      .find(`[data-xray-line-hit][data-xray-walk='${answer.lines.length - 1}']`)
+      .trigger("keydown", { key: "Home" });
+    await wrapper.vm.$nextTick();
+    expect(document.activeElement?.getAttribute("data-xray-walk")).toBe("0");
+  });
+
+  it("picks a line on Enter, says it in the place of the legend, and lets go", async () => {
+    const wrapper = await open();
+    const first = wrapper.find("[data-xray-line-hit][data-xray-walk='0']");
+    const place = wrapper.find("[data-xray-legend-place]");
+
+    (first.element as SVGElement).focus();
+    await first.trigger("focus");
+    await first.trigger("keydown", { key: "Enter" });
+
+    expect(first.attributes("aria-pressed")).toBe("true");
+    const card = place.find("[data-xray-line-card]");
+    expect(card.exists()).toBe(true);
+    // The legend keeps its place, so the frame keeps its height.
+    const legend = place.find("[data-xray-legend]");
+    expect(legend.classes()).toContain("invisible");
+    expect(legend.attributes("aria-hidden")).toBe("true");
+    expect(card.classes()).toEqual(
+      expect.arrayContaining(["col-start-1", "row-start-1"]),
+    );
+    expect(legend.classes()).toEqual(
+      expect.arrayContaining(["col-start-1", "row-start-1"]),
+    );
+
+    await first.trigger("blur");
+    await first.trigger("keydown", { key: "Enter" });
+    expect(first.attributes("aria-pressed")).toBe("false");
+    expect(place.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(place.find("[data-xray-legend]").classes()).not.toContain(
+      "invisible",
+    );
+  });
+
+  it("lets go of a picked line on Escape, before anything else", async () => {
+    const wrapper = await open();
+    const first = wrapper.find("[data-xray-line-hit][data-xray-walk='0']");
+    await first.trigger("keydown", { key: "Enter" });
+    expect(first.attributes("aria-pressed")).toBe("true");
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.vm.$nextTick();
+
+    expect(first.attributes("aria-pressed")).toBe("false");
+  });
+});
+
+describe("a line of the big home, by tap", () => {
+  it("goes on to the next line under the finger, and lets go after the last", () => {
+    expect(nextPick(["a", "b"], undefined)).toEqual({
+      key: "a",
+      index: 0,
+      count: 2,
+    });
+    expect(nextPick(["a", "b"], "a")?.key).toBe("b");
+    expect(nextPick(["a", "b"], "b")).toBeUndefined();
+    // A picked line no longer under the finger: start over here.
+    expect(nextPick(["a", "b"], "c")?.key).toBe("a");
+    expect(nextPick([], undefined)).toBeUndefined();
+  });
+
+  it("picks the line under a tap, then the next, then lets go", async () => {
+    const wrapper = await open();
+    const under = hits(wrapper)
+      .slice(0, 2)
+      .map((hit) => hit.element);
+    const pointAt = vi.fn<(x: number, y: number) => Element[]>(() => under);
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: pointAt,
+    });
+    const picture = wrapper.find(".xray-canvas");
+    const pressed = () =>
+      hits(wrapper)
+        .filter((hit) => hit.attributes("aria-pressed") === "true")
+        .map((hit) => hit.attributes("data-xray-line-hit"));
+    const [one, other] = under.map((hit) =>
+      hit.getAttribute("data-xray-line-hit"),
+    );
+
+    await picture.trigger("click");
+    expect(pressed()).toEqual([one]);
+    expect(wrapper.find("[data-xray-line-card]").text()).toContain("1");
+
+    await picture.trigger("click");
+    expect(pressed()).toEqual([other]);
+
+    await picture.trigger("click");
+    expect(pressed()).toEqual([]);
+
+    // A tap on empty canvas lets go too.
+    await picture.trigger("click");
+    expect(pressed()).toEqual([one]);
+    pointAt.mockReturnValue([]);
+    await picture.trigger("click");
+    expect(pressed()).toEqual([]);
+
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+});
+
+describe("a picked line of the big home, easy to find", () => {
+  /** The one way line to a hub: short, a tube of dots, an arrow at its end. */
+  const oneWay = answer.lines.find(
+    (line) => line.known_from === "through_hub" && line.status === "one_way",
+  )!;
+
+  const pick = async (wrapper: VueWrapper, key: string) => {
+    const hit = hits(wrapper).find(
+      (each) => each.attributes("data-xray-line-hit") === key,
+    )!;
+    await hit.trigger("keydown", { key: "Enter" });
+    return hit;
+  };
+
+  it("draws it again over all, heavier, in its own look, with its trunk", async () => {
+    const wrapper = await open();
+    expect(wrapper.find("[data-xray-emphasis]").exists()).toBe(false);
+
+    await pick(wrapper, oneWay.key);
+
+    const emphasis = wrapper.find("[data-xray-emphasis]");
+    expect(emphasis.attributes("data-xray-emphasis")).toBe(oneWay.key);
+    const line = emphasis.find("path.xray-backbone");
+    // Still a tube of dots, only heavier.
+    expect(line.attributes("data-tube")).toBeDefined();
+    expect(line.attributes("data-strength")).toBe("weak");
+    expect(line.attributes("stroke-dasharray")).toBe("4 6");
+    expect(Number(line.attributes("stroke-width"))).toBeGreaterThan(4.5);
+    expect(line.attributes("mask")).toContain("emphasis");
+    expect(emphasis.find(".xray-emphasis-halo").exists()).toBe(true);
+    // Over every line, under what its network says of it.
+    const drawn = wrapper.find("[data-xray-lines]").element;
+    const order = [...drawn.children].map(
+      (child) =>
+        (child.hasAttribute("data-xray-emphasis") && "emphasis") ||
+        (child.hasAttribute("data-xray-band") && "band") ||
+        (child.classList.contains("xray-status") && "status") ||
+        "other",
+    );
+    expect(order.lastIndexOf("band")).toBeLessThan(order.indexOf("emphasis"));
+    expect(order.indexOf("emphasis")).toBeLessThan(order.indexOf("status"));
+    // Both its ends ringed.
+    for (const end of [oneWay.from, oneWay.to]) {
+      const id = (end as { id: string }).id;
+      const icon = wrapper
+        .findAll("[data-xray-icon]")
+        .find((each) => each.attributes("data-xray-icon") === id)!;
+      expect(icon.attributes("data-end")).toBeDefined();
+    }
+  });
+
+  it("shows the line's own look on its card, not a bar", async () => {
+    const wrapper = await open();
+    await pick(wrapper, oneWay.key);
+
+    const swatch = wrapper.find(
+      "[data-xray-line-card] [data-xray-line-sample]",
+    );
+    const line = swatch.find("path.xray-backbone");
+    expect(line.attributes("data-tube")).toBeDefined();
+    expect(line.attributes("data-strength")).toBe("weak");
+    expect(line.attributes("stroke-dasharray")).toBe("4 6");
+    expect(swatch.find(".xray-status").attributes("data-status")).toBe(
+      "one_way",
+    );
+  });
+
+  it("says how strong in a sentence of its own, for every kind of line", async () => {
+    const wrapper = await open();
+    // One line of each: by cable, and each strength, none read too.
+    const kinds = new Map<string, string>();
+    for (const line of answer.lines) {
+      const kind =
+        line.protocol === "wired" ? "wired" : (line.strength ?? "unknown");
+      if (!kinds.has(kind)) {
+        kinds.set(kind, line.key);
+      }
+    }
+    expect([...kinds.keys()].sort()).toEqual(
+      ["medium", "none", "strong", "unknown", "weak", "wired"].sort(),
+    );
+    for (const [kind, key] of kinds) {
+      const hit = hits(wrapper).find(
+        (each) => each.attributes("data-xray-line-hit") === key,
+      )!;
+      (hit.element as SVGElement).focus();
+      await wrapper.vm.$nextTick();
+      const words = wrapper.find("[data-xray-line-card]").text();
+
+      expect(words, kind).toContain(
+        kind === "wired"
+          ? "xray.connections.line.by_cable"
+          : `xray.connections.line.strength.${kind}>`,
+      );
+      // A label like Weak never goes in the middle of a sentence.
+      expect(words, kind).not.toContain("focus.route.strength");
+      (hit.element as SVGElement).blur();
+    }
+  });
+});
+
+describe("the legend of the big home, on a phone", () => {
+  it("waits behind a button with a name, a finger's size, that says it is open", async () => {
+    const wrapper = await open();
+    const button = wrapper.find("[data-xray-legend-open]");
+    const legend = wrapper.find("[data-xray-legend]");
+
+    expect(button.attributes("aria-label")).toContain(
+      "xray.connections.legend.label",
+    );
+    // 44 pixels: size-11 is 2.75rem.
+    expect(button.classes()).toContain("size-11");
+    expect(button.attributes("aria-controls")).toBe(legend.attributes("id"));
+    expect(button.attributes("aria-expanded")).toBe("false");
+    expect(legend.classes()).toContain("max-sm:hidden");
+
+    await button.trigger("click");
+    expect(button.attributes("aria-expanded")).toBe("true");
+    expect(legend.classes()).not.toContain("max-sm:hidden");
+
+    // A second tap closes it.
+    await button.trigger("click");
+    expect(button.attributes("aria-expanded")).toBe("false");
+    expect(legend.classes()).toContain("max-sm:hidden");
+
+    // And so does Escape.
+    await button.trigger("click");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.vm.$nextTick();
+    expect(button.attributes("aria-expanded")).toBe("false");
+    expect(legend.classes()).toContain("max-sm:hidden");
+  });
+});
+
+describe("a picked line of the big home, said and let go", () => {
+  const said = (wrapper: VueWrapper) =>
+    wrapper.find("[data-xray-line-said]").text();
+  const hitOf = (wrapper: VueWrapper, key: string) =>
+    hits(wrapper).find(
+      (each) => each.attributes("data-xray-line-hit") === key,
+    )!;
+
+  it("is said in a live region that is always there", async () => {
+    const wrapper = await open();
+    const region = wrapper.find("[data-xray-line-said]");
+
+    expect(region.exists()).toBe(true);
+    expect(region.attributes("aria-live")).toBe("polite");
+    expect(region.text()).toBe("");
+    // The card itself is no live region: it comes and goes with its words.
+    const first = hits(wrapper)[0]!;
+    await first.trigger("keydown", { key: "Enter" });
+    expect(
+      wrapper.find("[data-xray-line-card]").attributes("aria-live"),
+    ).toBeUndefined();
+  });
+
+  it("says a line picked by keyboard, and nothing once let go", async () => {
+    const wrapper = await open();
+    const first = hits(wrapper)[0]!;
+    (first.element as SVGElement).focus();
+    // With the focus only, the card shows, and nothing is said yet.
+    expect(said(wrapper)).toBe("");
+
+    await first.trigger("keydown", { key: "Enter" });
+
+    const card = wrapper.find("[data-xray-line-card]").text();
+    expect(said(wrapper)).not.toBe("");
+    expect(card).toContain(said(wrapper).split(" ")[0]);
+    expect(said(wrapper)).toContain("xray.connections.line.title");
+
+    await first.trigger("keydown", { key: "Enter" });
+    expect(said(wrapper)).toBe("");
+  });
+
+  it("says a line picked with a tap or a mouse, never one only pointed at", async () => {
+    const wrapper = await open();
+    const hit = hits(wrapper)[0]!;
+
+    // Pointed at with a mouse: the card shows, nothing is said.
+    await hit.trigger("pointerenter", { pointerType: "mouse" });
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+    expect(said(wrapper)).toBe("");
+    await hit.trigger("pointerleave", { pointerType: "mouse" });
+
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [hit.element],
+    });
+    await wrapper.find(".xray-canvas").trigger("click");
+    await wrapper.vm.$nextTick();
+
+    expect(hit.attributes("aria-pressed")).toBe("true");
+    expect(said(wrapper)).toContain("xray.connections.line.title");
+    // The focus goes with the pick, so a let go has a place to come back to.
+    expect(document.activeElement).toBe(hit.element);
+
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("puts the focus back on the line on Let go", async () => {
+    const wrapper = await open();
+    const key = hits(wrapper)[3]!.attributes("data-xray-line-hit")!;
+    await hitOf(wrapper, key).trigger("keydown", { key: "Enter" });
+
+    const letGo = wrapper.find("[data-xray-let-go]");
+    (letGo.element as HTMLElement).focus();
+    await letGo.trigger("click");
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+
+    expect(hitOf(wrapper, key).attributes("aria-pressed")).toBe("false");
+    expect(wrapper.find("[data-xray-let-go]").exists()).toBe(false);
+    expect(document.activeElement).toBe(hitOf(wrapper, key).element);
+    // It is the tab stop again, so Tab comes back to it.
+    expect(hitOf(wrapper, key).attributes("tabindex")).toBe("0");
+  });
+
+  it("puts the focus back on the line on Escape", async () => {
+    const wrapper = await open();
+    const key = hits(wrapper)[5]!.attributes("data-xray-line-hit")!;
+    await hitOf(wrapper, key).trigger("keydown", { key: "Enter" });
+    (wrapper.find("[data-xray-let-go]").element as HTMLElement).focus();
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+
+    expect(hitOf(wrapper, key).attributes("aria-pressed")).toBe("false");
+    expect(document.activeElement).toBe(hitOf(wrapper, key).element);
+  });
+
+  // jsdom matches `:focus-visible` on any `.focus()`, a tap's too: the ring
+  // after a tap versus after Tab is checked in the live browser script.
+  it("shows the focus a tap gives only through :focus-visible", () => {
+    const sheet = readFileSync(
+      join(import.meta.dirname, "../src/assets/xray.css"),
+      "utf8",
+    );
+    const rest = /\.xray-line-hit\s*\{([^}]*)\}/u.exec(sheet)?.[1] ?? "";
+    expect(rest).toMatch(/outline:\s*none/u);
+    expect(sheet).toMatch(/\.xray-line-hit:focus-visible\s*\{[^}]*stroke:/u);
+    expect(sheet).not.toMatch(/\.xray-line-hit:focus(?!-visible)/u);
+  });
+});
+
+describe("what I cannot see, on the big home", () => {
+  it("has no note left for what a line now says itself", async () => {
+    const overview = CASES.overviews[big.overview]!;
+    const connections = connectionsFromAnswer(
+      answer,
+      readHome(overview),
+      overview,
+    );
+    // The big home has all three: a hub that keeps its own network, a
+    // bridge that only says whether it reaches a device, and io-homecontrol.
+    expect(connections.hidden.length).toBeGreaterThan(0);
+    expect(connections.reachOnly.length).toBeGreaterThan(0);
+    expect(
+      answer.lines.some((line) => line.protocol === "io_homecontrol"),
+    ).toBe(true);
+
+    const wrapper = await open();
+    const notes = wrapper
+      .findAll("[data-xray-unseen]")
+      .map((note) => note.attributes("data-xray-unseen")!);
+    expect(
+      notes.filter(
+        (note) =>
+          note.startsWith("hub:") ||
+          note.startsWith("reach_only:") ||
+          note.includes("io_homecontrol"),
+      ),
+    ).toEqual([]);
+    const said = wrapper.text();
+    for (const gone of ["hub", "reach_only", "io_homecontrol"]) {
+      expect(said).not.toContain(`xray.connections.side.${gone}`);
+    }
+
+    // And their words are gone from the source too.
+    const strings = JSON.parse(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          "../../../custom_components/spook/translations/en.json",
+        ),
+        "utf8",
+      ),
+    );
+    const side = strings.config_panel.xray.connections.side;
+    for (const gone of [
+      "hub",
+      "hub_text",
+      "reach_only",
+      "reach_only_text",
+      "io_homecontrol",
+      "io_homecontrol_text",
+    ]) {
+      expect(side, gone).not.toHaveProperty(gone);
+    }
+  });
+});
+
+describe("a line of the big home, the same on a floor and in a room", () => {
+  const FLOOR = "/xray/floor/floor_0";
+  const ROOMS = ["/xray/area/room_0_0", "/xray/area/room_0_1"];
+
+  const openAt = (path: string) =>
+    mountPanel(bigHome().hass, `${path}?view=picture&lens=connections`).then(
+      ({ wrapper }) => wrapper,
+    );
+
+  /** How a line looks, and what its card says, picked. */
+  const lookOf = async (wrapper: VueWrapper, key: string) => {
+    const stroke = wrapper
+      .findAll("[data-xray-lines] [data-xray-stroke]")
+      .find((each) => each.attributes("data-xray-line") === key)!;
+    const line = stroke.find("path.xray-backbone");
+    const status = wrapper
+      .findAll("[data-xray-lines] [data-xray-status]")
+      .find((each) => each.attributes("data-xray-status") === key);
+    const look = {
+      way: stroke.attributes("data-way"),
+      tube: line.attributes("data-tube") !== undefined,
+      masked: line.attributes("mask") !== undefined,
+      strength: line.attributes("data-strength"),
+      width: line.attributes("stroke-width"),
+      dash: line.attributes("stroke-dasharray"),
+      status: status?.find("path").attributes("d"),
+    };
+
+    const hit = wrapper
+      .findAll("[data-xray-hits] [data-xray-line-hit]")
+      .find((each) => each.attributes("data-xray-line-hit") === key)!;
+    await hit.trigger("keydown", { key: "Enter" });
+    const emphasis = wrapper.find("[data-xray-emphasis] path.xray-backbone");
+    const card = wrapper.find("[data-xray-line-card]");
+
+    return {
+      ...look,
+      picked: {
+        width: emphasis.attributes("stroke-width"),
+        dash: emphasis.attributes("stroke-dasharray"),
+        halo: wrapper.find("[data-xray-emphasis] .xray-emphasis-halo").exists(),
+        card: card.find("[data-xray-line-card-facts]").text(),
+        sample: card.find("[data-xray-line-sample]").html(),
+        letGo: card.find("[data-xray-let-go]").exists(),
+      },
+      legend: wrapper
+        .findAll("[data-xray-legend] [data-xray-legend-line]")
+        .map((each) => each.attributes("data-xray-legend-line")),
+      legendButton: wrapper.find("[data-xray-legend-open]").exists(),
+    };
+  };
+
+  /** The keys of the lines a view can be picked by. */
+  const keysAt = async (path: string) => {
+    const wrapper = await openAt(path);
+    const keys = new Set(
+      wrapper
+        .findAll("[data-xray-hits] [data-xray-line-hit]")
+        .map((hit) => hit.attributes("data-xray-line-hit")!),
+    );
+    wrapper.unmount();
+    return keys;
+  };
+
+  /**
+   * A line to a hub with what its network says of it, one without, and a
+   * device's own line, each with a room it is drawn in whole. A line out
+   * of the room ends elsewhere there, and is another line.
+   */
+  const shared = async () => {
+    const floor = await keysAt(FLOOR);
+    const inRooms = [];
+    for (const room of ROOMS) {
+      const keys = await keysAt(room);
+      inRooms.push(
+        ...answer.lines
+          .filter((line) => keys.has(line.key) && floor.has(line.key))
+          .map((line) => ({ line, room })),
+      );
+    }
+    return [
+      inRooms.find(
+        ({ line }) => line.known_from === "through_hub" && line.status,
+      ),
+      inRooms.find(
+        ({ line }) => line.known_from === "through_hub" && !line.status,
+      ),
+      inRooms.find(({ line }) => line.known_from !== "through_hub"),
+    ].filter((each) => each !== undefined);
+  };
+
+  it.each([FLOOR, ROOMS[1]!])(
+    "keeps the legend under the picture on %s: no card under it at rest",
+    async (path) => {
+      const wrapper = await openAt(path);
+      const frame = wrapper.find("[data-xray-floor-frame]");
+      const picture = wrapper.find("[data-xray-floor] .xray-see-through");
+
+      // The frame comes after the picture, in its column, in the flow: the
+      // picture ends where the legend starts, and what it clips is not
+      // under it. jsdom lays nothing out: the classes say it.
+      expect(picture.element.nextElementSibling).toBe(frame.element);
+      expect(picture.element.parentElement!.className).toMatch(/\bflex-col\b/u);
+      expect(
+        frame.classes().filter((name) => /absolute|fixed/u.test(name)),
+      ).toEqual([]);
+      const place = wrapper.find("[data-xray-legend-place]");
+      expect(
+        place
+          .classes()
+          .filter((name) => /absolute|fixed|bottom-full/u.test(name))
+          .every((name) => name.startsWith("max-sm:")),
+      ).toBe(true);
+      wrapper.unmount();
+    },
+  );
+
+  it("draws, picks and says it the same, with the same legend", async () => {
+    const lines = await shared();
+    expect(lines.length).toBe(3);
+
+    for (const { line, room } of lines) {
+      const looks = [];
+      for (const path of ["/xray", FLOOR, room]) {
+        const wrapper = await openAt(path);
+        looks.push([path, await lookOf(wrapper, line.key)] as const);
+        wrapper.unmount();
+      }
+      const [[, home], ...rest] = looks;
+      expect(home.width, line.key).toBeDefined();
+      expect(home.tube, line.key).toBe(line.known_from === "through_hub");
+      expect(home.status !== undefined, line.key).toBe(Boolean(line.status));
+      expect(home.picked.card, line.key).not.toBe("");
+      expect(home.legend.length).toBeGreaterThan(0);
+      for (const [path, look] of rest) {
+        expect(look, `${line.key} on ${path}`).toEqual(home);
+      }
+    }
+  });
+});

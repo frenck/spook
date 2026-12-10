@@ -576,6 +576,8 @@ defineExpose({
   canShowWhole,
   showingWhole,
   restsWhole,
+  // For what floats over the picture, to move the picture from under it.
+  panBy,
   // For the frame under the picture: it passes the keyboard and a
   // pointer that comes up over it on to the picture.
   handlers,

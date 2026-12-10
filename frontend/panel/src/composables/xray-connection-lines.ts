@@ -1,0 +1,505 @@
+/**
+ * The lines of Connections as something to point at, walk and pick: the
+ * same on the whole home, a floor and a room. Which lines step forward,
+ * which one the card under the picture says in words, the keyboard's walk
+ * from line to line, and a tap that picks the line under it, then the next
+ * one there.
+ *
+ * `XrayConnectionLines.vue` draws them, `XrayConnectionsKey.vue` is the
+ * legend and the card. Each page gives what only it knows: where a line's
+ * device is in its order, a line's ends and its words, and how to move
+ * its picture.
+ *
+ * Picked by any means, a line is said once, in a live region: a screen
+ * reader hears what the card says. Let go, the focus goes back to the
+ * line, or to the picture when the line is gone. A tap focuses the line
+ * too, and only the keyboard shows that: `:focus-visible`.
+ */
+import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import {
+  cardPlacement,
+  EMPHASIS,
+  dashOf,
+  linesOf,
+  nextPick,
+  TUBE,
+  walkOrder,
+  widthOf,
+  type LineLook,
+  type LinePicture,
+} from "../xray-connections-drawing";
+import type { Translate } from "./strings";
+
+export interface ConnectionLinesOptions<Line extends LineLook> {
+  /** The lines as placed, with the trunks they share. */
+  picture: () => LinePicture<Line> | undefined;
+  /** Where a line's device is in the order of the picture, for the walk. */
+  placeOf: (line: Line) => number | undefined;
+  /** The devices at the ends of a line. */
+  endsOf: (line: Line) => readonly (string | undefined)[];
+  /** A line in words: who to whom, then the rest. */
+  sentences: (line: Line) => { title: string; facts: string[] };
+  /** The picture: the focus goes there when its line is gone. */
+  pictureElement: () => HTMLElement | null | undefined;
+  /** What is pinned over the top of the picture: its bars, and words. */
+  overTop: () => Element | null | undefined;
+  /** Moves the picture, by this much on the screen. */
+  panBy: (dx: number, dy: number) => void;
+  t: Translate;
+}
+
+/**
+ * Whether the focus shows: given by the keyboard, not by a press. A
+ * browser that cannot say is taken at its word: it shows.
+ */
+const focusShows = (element: Element): boolean => {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+};
+
+export const useConnectionLines = <Line extends LineLook>(
+  options: ConnectionLinesOptions<Line>,
+) => {
+  const { t } = options;
+
+  /** Where the lines can be hit, one tab stop for all of them. */
+  const hits = shallowRef<HTMLElement | null>(null);
+  /** Where the legend and the card share a place, under the picture. */
+  const place = shallowRef<HTMLElement | null>(null);
+
+  const placed = computed(() => options.picture()?.lines ?? []);
+  const byKey = computed(
+    () => new Map(placed.value.map((each) => [each.line.key, each])),
+  );
+  const lineKeys = computed(() => new Set(byKey.value.keys()));
+
+  /**
+   * The lines pulled forward, by key: the ones pointed at (a line, a trunk
+   * with all its lines, a device with every line it ends), else the line
+   * with the focus the keyboard gave, else the one picked.
+   */
+  const pointedLines = ref<string[]>();
+  const focusedLine = ref<string>();
+  const picked = ref<{ key: string; index: number; count: number }>();
+  /** Whether the legend is open on a phone; anywhere wider it always is. */
+  const legendOpen = ref(false);
+  const toggleLegend = () => {
+    legendOpen.value = !legendOpen.value;
+  };
+
+  // The components that draw them hand their elements over here.
+  const holdHits = (element: unknown) => {
+    hits.value = element instanceof HTMLElement ? element : null;
+  };
+  const holdPlace = (element: unknown) => {
+    place.value = element instanceof HTMLElement ? element : null;
+  };
+
+  // A line that went is no line to show: a live change can take it.
+  const pickedNow = computed(() =>
+    picked.value && lineKeys.value.has(picked.value.key)
+      ? picked.value
+      : undefined,
+  );
+  const forward = computed((): Set<string> | undefined => {
+    const pointedNow = pointedLines.value?.filter((key) =>
+      lineKeys.value.has(key),
+    );
+    if (pointedNow?.length) {
+      return new Set(pointedNow);
+    }
+    if (focusedLine.value && lineKeys.value.has(focusedLine.value)) {
+      return new Set([focusedLine.value]);
+    }
+    return pickedNow.value ? new Set([pickedNow.value.key]) : undefined;
+  });
+  /** The ends of what is pulled forward: their icons stand out. */
+  const forwardEnds = computed(() => {
+    const ends = new Set<string>();
+    for (const { line } of placed.value) {
+      if (forward.value?.has(line.key)) {
+        for (const end of options.endsOf(line)) {
+          if (end !== undefined) {
+            ends.add(end);
+          }
+        }
+      }
+    }
+    return ends;
+  });
+
+  /**
+   * Point at lines, with a mouse or a pen. A finger does not hover: its
+   * enter comes with the tap, and would open the card under the finger
+   * before the tap lands. A tap picks instead.
+   */
+  const point = (event: PointerEvent, keys: string[] | undefined) => {
+    if (event.pointerType !== "touch") {
+      pointedLines.value = keys;
+    }
+  };
+  /** Point at a device: every line it ends steps forward. */
+  const pointAtDevice = (event: PointerEvent, device: string | undefined) =>
+    point(
+      event,
+      device === undefined
+        ? undefined
+        : linesOf(
+            placed.value.map((each) => each.line),
+            options.endsOf,
+            device,
+          ),
+    );
+
+  /** The lines in the order the keyboard walks them. */
+  const walked = computed(() => walkOrder(placed.value, options.placeOf));
+  const current = ref<string>();
+  const tabStop = computed(() =>
+    current.value !== undefined && byKey.value.has(current.value)
+      ? current.value
+      : walked.value[0]?.line.key,
+  );
+  // A key is JSON, quotes and all: compared as it is, never put in a selector.
+  const hitOf = (key: string) =>
+    [
+      ...(hits.value?.querySelectorAll<SVGElement>("[data-xray-line-hit]") ??
+        []),
+    ].find((hit) => hit.dataset.xrayLineHit === key);
+  const walkTo = async (index: number) => {
+    const next = walked.value[index];
+    if (!next) {
+      return;
+    }
+    current.value = next.line.key;
+    await nextTick();
+    hitOf(next.line.key)?.focus();
+  };
+
+  /** Let go of the picked line: the focus goes back to it, or the picture. */
+  const letGo = async () => {
+    const key = picked.value?.key;
+    picked.value = undefined;
+    if (key === undefined) {
+      return;
+    }
+    await nextTick();
+    const hit = hitOf(key);
+    if (hit) {
+      current.value = key;
+      hit.focus({ preventScroll: true });
+    } else {
+      options.pictureElement()?.focus({ preventScroll: true });
+    }
+  };
+
+  const onLineFocus = (event: FocusEvent, key: string) => {
+    current.value = key;
+    // A press focuses a line too: only the keyboard's focus says it.
+    if (focusShows(event.target as Element)) {
+      focusedLine.value = key;
+    }
+  };
+  const onLineBlur = () => {
+    focusedLine.value = undefined;
+  };
+
+  const onLineKeydown = (event: KeyboardEvent, key: string) => {
+    const at = walked.value.findIndex((each) => each.line.key === key);
+    const last = walked.value.length - 1;
+    const to: Record<string, () => number> = {
+      ArrowRight: () => Math.min(last, at + 1),
+      ArrowDown: () => Math.min(last, at + 1),
+      ArrowLeft: () => Math.max(0, at - 1),
+      ArrowUp: () => Math.max(0, at - 1),
+      Home: () => 0,
+      End: () => last,
+    };
+    const step = to[event.key];
+    if (step) {
+      event.preventDefault();
+      // The picture pans on the arrows: here they go from line to line.
+      event.stopPropagation();
+      void walkTo(step());
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      // A picked line is let go first, and the focus stays on it.
+      if (pickedNow.value) {
+        void letGo();
+        return;
+      }
+      options.pictureElement()?.focus();
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      picked.value =
+        pickedNow.value?.key === key ? undefined : { key, index: 0, count: 1 };
+    }
+  };
+
+  /**
+   * Escape anywhere on the page: lets go of a picked line first, then
+   * closes the legend of a phone. Says whether it did.
+   */
+  const escape = (): boolean => {
+    if (pickedNow.value) {
+      void letGo();
+      return true;
+    }
+    if (legendOpen.value) {
+      legendOpen.value = false;
+      return true;
+    }
+    return false;
+  };
+
+  /**
+   * A tap or a select on the picture: on lines, the first under it is
+   * picked, and a next one on the same spot goes on to the next line
+   * there. After the last it lets go. Anywhere else, it lets go. A drag is
+   * a pan, and never ends in a select: the picture sees to that.
+   */
+  const linesUnder = (event: MouseEvent): string[] => {
+    const root = (event.currentTarget as Element).getRootNode() as
+      Document | ShadowRoot;
+    const keys: string[] = [];
+    // Not every browser finds what is under a point: then nothing is.
+    const under = root.elementsFromPoint?.(event.clientX, event.clientY) ?? [];
+    for (const element of under) {
+      const data = (element as SVGElement).dataset ?? {};
+      const hit = data.xrayLineHit ?? data.xrayTrunkHit;
+      if (hit === undefined) {
+        continue;
+      }
+      const members = data.xrayTrunkHit
+        ? (options.picture()?.trunks.find((trunk) => trunk.key === hit)
+            ?.lines ?? [])
+        : [hit];
+      for (const key of members) {
+        if (!keys.includes(key)) {
+          keys.push(key);
+        }
+      }
+    }
+    return keys;
+  };
+  const onPictureClick = async (event: MouseEvent) => {
+    // A link or a button on the picture does its own thing.
+    if ((event.target as Element | null)?.closest?.("a, button")) {
+      return;
+    }
+    const under = linesUnder(event);
+    if (under.length === 0) {
+      picked.value = undefined;
+      return;
+    }
+    picked.value = nextPick(under, pickedNow.value?.key);
+    if (!picked.value) {
+      return;
+    }
+
+    // The focus goes with the pick: let go, it is where it comes back to.
+    current.value = picked.value.key;
+    await nextTick();
+    hitOf(picked.value.key)?.focus({ preventScroll: true });
+    await placeTheCard(picked.value.key);
+  };
+
+  /** Where the card floats on a phone, from the top of its frame: unset at its foot. */
+  const cardTop = ref<number>();
+  watch(pickedNow, async (now) => {
+    if (now) {
+      return;
+    }
+    cardTop.value = undefined;
+
+    // A live change took the picked line, not a let go: its card goes, and
+    // Let go with it. The focus would be nowhere: the picture gets it.
+    if (picked.value === undefined) {
+      return;
+    }
+    picked.value = undefined;
+    await nextTick();
+    if (!document.activeElement || document.activeElement === document.body) {
+      options.pictureElement()?.focus({ preventScroll: true });
+    }
+  });
+
+  /** Where the ends of a line are, down the screen; none when it cannot say. */
+  const endsOnScreen = (key: string): number[] => {
+    const hit = hitOf(key);
+    if (!(hit instanceof SVGGeometryElement)) {
+      return [];
+    }
+    const matrix = hit.getScreenCTM();
+    if (!matrix) {
+      return [];
+    }
+    const length = hit.getTotalLength();
+    return [0, length].map((along) => {
+      const at = hit.getPointAtLength(along);
+      return at.x * matrix.b + at.y * matrix.d + matrix.f;
+    });
+  };
+
+  /**
+   * On a phone the card floats over the picture: right under the bars
+   * pinned over it, and the picture moves down until both ends of the line
+   * are out from under it. See `cardPlacement`. Under the picture, as
+   * wider, it covers nothing.
+   */
+  const placeTheCard = async (key: string) => {
+    const frame = place.value?.offsetParent;
+    const bars = options.overTop();
+    if (
+      !frame ||
+      !bars ||
+      getComputedStyle(place.value!).position !== "absolute"
+    ) {
+      return;
+    }
+    // The bars, not the words under them: those the card may cover.
+    const barsBottom = Math.max(
+      ...[...bars.querySelectorAll(".xray-float")].map(
+        (bar) => bar.getBoundingClientRect().bottom,
+      ),
+    );
+    if (!Number.isFinite(barsBottom)) {
+      return;
+    }
+
+    const { top } = cardPlacement({ barsBottom, cardHeight: 0, ends: [] });
+    cardTop.value = top - frame.getBoundingClientRect().top;
+    await nextTick();
+    const card = place.value?.querySelector("[data-xray-line-card]");
+    if (!(card instanceof HTMLElement)) {
+      return;
+    }
+    const { panDown } = cardPlacement({
+      barsBottom,
+      cardHeight: card.getBoundingClientRect().height,
+      ends: endsOnScreen(key),
+    });
+    if (panDown > 0) {
+      options.panBy(0, panDown);
+    }
+  };
+
+  /** The line the card says in words: one, never a bundle. */
+  const carded = computed(() => {
+    const keys = forward.value;
+    if (keys === undefined || keys.size !== 1) {
+      return undefined;
+    }
+    const [key] = keys;
+    const line = byKey.value.get(key!)?.line;
+    if (!line) {
+      return undefined;
+    }
+    return {
+      line,
+      ...options.sentences(line),
+      here:
+        pickedNow.value?.key === key && pickedNow.value.count > 1
+          ? t("xray.connections.line.here", {
+              index: pickedNow.value.index + 1,
+              count: pickedNow.value.count,
+            })
+          : undefined,
+    };
+  });
+
+  /**
+   * What a screen reader hears when a line is picked, by any means: what
+   * the card says. Said once, in a live region that is always there.
+   */
+  const said = computed(() => {
+    const card = carded.value;
+    return card && pickedNow.value?.key === card.line.key
+      ? [card.title, ...card.facts, card.here ?? ""].join(" ").trim()
+      : "";
+  });
+
+  /** A line as a screen reader hears it, with the focus on it. */
+  const labelOf = (line: Line) => {
+    const words = options.sentences(line);
+    return [words.title, ...words.facts].join(" ");
+  };
+
+  /**
+   * The one line pulled forward, drawn again over everything: heavier, on
+   * a halo of the canvas, its trunk with it to the hub. Stepping the rest
+   * back is not enough for a short line of dots: this one has to be found.
+   * Still in its own look, so the dots and the tube say what they say.
+   */
+  const emphasised = computed(() => {
+    const line = carded.value?.line;
+    const drawn = line ? byKey.value.get(line.key) : undefined;
+    if (!line || !drawn) {
+      return undefined;
+    }
+    const trunk = drawn.trunk
+      ? options.picture()?.trunks.find((each) => each.key === drawn.trunk)
+      : undefined;
+    const tube = line.throughHub;
+    return {
+      line,
+      d: trunk ? `${drawn.d} ${trunk.d}` : drawn.d,
+      tube,
+      width: (tube ? TUBE : widthOf(line.strength)) * EMPHASIS,
+      dash: dashOf(line.strength, line.probably, tube),
+    };
+  });
+
+  /**
+   * After a live change took the line with the focus: the line now in its
+   * place in the walk, or the last one, and with no line left the picture.
+   */
+  const nearestTo = (gone: Element) => {
+    const index = Number((gone as SVGElement).dataset?.xrayWalk ?? 0);
+    const next = walked.value[Math.min(index, walked.value.length - 1)];
+    if (!next) {
+      return options.pictureElement() ?? null;
+    }
+    current.value = next.line.key;
+    return hitOf(next.line.key);
+  };
+
+  return {
+    hits,
+    place,
+    byKey,
+    pointedLines,
+    focusedLine,
+    picked,
+    pickedNow,
+    forward,
+    forwardEnds,
+    legendOpen,
+    toggleLegend,
+    holdHits,
+    holdPlace,
+    walked,
+    tabStop,
+    carded,
+    said,
+    emphasised,
+    cardTop,
+    point,
+    pointAtDevice,
+    labelOf,
+    letGo,
+    escape,
+    onLineFocus,
+    onLineBlur,
+    onLineKeydown,
+    onPictureClick,
+    nearestTo,
+  };
+};
+
+export type ConnectionLines<Line extends LineLook = LineLook> = ReturnType<
+  typeof useConnectionLines<Line>
+>;

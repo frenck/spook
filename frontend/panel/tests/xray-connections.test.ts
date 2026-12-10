@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { layoutHome, readHome } from "../src/xray";
 import {
   nodeOn,
-  type Backbone,
+  type HomeLine,
   type ConnectionNode,
   type Protocol,
 } from "../src/xray-connections";
@@ -184,7 +184,7 @@ describe("drawing the whole home", () => {
     );
   });
 
-  it("draws a line of the backbone from icon to icon", () => {
+  it("draws every line from icon to icon", () => {
     const { overview, home: drawn } = home();
     const connections = recordedConnections(drawn, overview, answer());
     const layout = layoutHome(
@@ -197,8 +197,10 @@ describe("drawing the whole home", () => {
       picture.icons.find((icon) => icon.device.id === id)!;
 
     expect(picture.icons).toHaveLength(6);
-    expect(picture.lines).toHaveLength(1);
-    expect(picture.lines[0]!.d).toBe(
+    expect(picture.lines).toHaveLength(connections.lines.length);
+    const backbone = picture.lines.find((placed) => placed.line.backbone)!;
+    expect(backbone.line.from).toBe("plug");
+    expect(backbone.d).toBe(
       curve(
         [at("plug").x, at("plug").y],
         [at("coordinator").x, at("coordinator").y],
@@ -463,7 +465,7 @@ describe("the place of nodes without a device on the whole home", () => {
     expect(placed!.y).toBeGreaterThan(box.y);
     expect(placed!.y).toBeLessThan(box.y + box.height);
 
-    const line = picture.lines.find((each) => each.backbone.node)!;
+    const line = picture.lines.find((each) => each.line.node)!;
     expect(line.d).toBe(curve([router.x, router.y], [placed!.x, placed!.y]));
   });
 
@@ -560,7 +562,7 @@ describe("a node with one network chosen", () => {
     name: "Box",
     home: false,
   };
-  const line = (protocol: Protocol, from: string): Backbone => ({
+  const line = (protocol: Protocol, from: string): HomeLine => ({
     key: `${protocol}:${from}`,
     protocol,
     from,
@@ -568,6 +570,9 @@ describe("a node with one network chosen", () => {
     node: box.key,
     strength: null,
     probably: false,
+    throughHub: false,
+    status: undefined,
+    backbone: true,
   });
 
   it("stays when a line on that network ends at it", () => {

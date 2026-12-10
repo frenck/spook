@@ -13,7 +13,14 @@
  * floor: the others lead back to the whole home. A room keeps the lenses
  * that have a page for one.
  */
-import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { useRoute } from "vue-router";
 import {
   FIT_MARGIN,
@@ -25,6 +32,7 @@ import {
 } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
+import { useConnectionLines } from "../../composables/xray-connection-lines";
 import { keptQuery } from "../../composables/xray-lens";
 import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayView } from "../../composables/xray-view";
@@ -49,10 +57,12 @@ import {
   STRIP_HEIGHT,
 } from "../../xray-connections-floor-layout";
 import { WAY_ICONS } from "../../xray-connections-icons";
-import { protocolName } from "../../xray-connections-words";
+import { lineSentences, protocolName } from "../../xray-connections-words";
 import { focusPath } from "../../xray-focus";
 import SpookGhost from "../SpookGhost.vue";
 import XrayBar from "./XrayBar.vue";
+import XrayConnectionLines from "./XrayConnectionLines.vue";
+import XrayConnectionsKey from "./XrayConnectionsKey.vue";
 import XrayConnectionsList from "./XrayConnectionsList.vue";
 import XrayConnectionsSide from "./XrayConnectionsSide.vue";
 import XrayCrumb, { type XrayCrumbStep } from "./XrayCrumb.vue";
@@ -554,12 +564,68 @@ const zoomable = computed(() => ({
   canZoomOut: canZoomOut.value,
 }));
 
-const WIDTH = { strong: 2.6, medium: 1.6, weak: 2, none: 2 };
-const widthOf = (strength: string | null) =>
-  WIDTH[(strength ?? "medium") as keyof typeof WIDTH] ?? 1.6;
-const DASH: Partial<Record<string, string>> = { weak: "0.1 6", none: "7 6" };
-const dashOf = (strength: string | null, probably: boolean) =>
-  DASH[strength ?? ""] ?? (probably ? "6 5" : undefined);
+/** The devices at the ends of a line that are drawn here. */
+const endsOf = (line: FloorLine) =>
+  [line.from, line.to].map((end) =>
+    end.kind === "device" ? end.id : undefined,
+  );
+/** Where each device is in the order of the picture: the keyboard's walk. */
+const devicePlace = computed(
+  () =>
+    new Map(
+      picture.value?.devices.map((placed, index) => [placed.device.id, index]),
+    ),
+);
+
+/**
+ * Pointing at a line, giving it the focus or picking it: the lines, as
+ * every view of Connections has them, the whole home's too.
+ */
+const lines = useConnectionLines<FloorLine>({
+  picture: () => picture.value,
+  // By its device here: the one it starts at, else the one it comes in to.
+  placeOf: (line) => {
+    const [from, to] = endsOf(line);
+    return devicePlace.value.get(from ?? to ?? "");
+  },
+  endsOf,
+  sentences: (line) =>
+    lineSentences(
+      line,
+      { from: endName(line.from), to: endName(line.to) },
+      line.from.kind === "device"
+        ? floor.value?.connections.devices.get(line.from.id)
+        : undefined,
+      t,
+    ),
+  pictureElement: () => box.value,
+  overTop: () => bar.value,
+  panBy: (dx, dy) => panBy(dx, dy),
+  t,
+});
+
+const lineStepsBack = (line: FloorLine) =>
+  (line.protocol === "hub" ? only.value !== undefined : faded(line.protocol)) ||
+  (lines.forward.value !== undefined && !lines.forward.value.has(line.key));
+
+/** Whether a line runs over a network I only know the hub of. */
+const hasOther = computed(() =>
+  picture.value?.lines.some((placed) => placed.line.protocol === "hub"),
+);
+/** The network the legend's samples are in: the one picked, or the first. */
+const legendWay = computed(
+  () =>
+    only.value ?? floor.value?.connections.protocols[0]?.protocol ?? "zigbee",
+);
+
+// Escape lets go of a picked line first, then closes the legend of a phone.
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === "Escape" && !event.defaultPrevented && lines.escape()) {
+    event.preventDefault();
+  }
+};
+onMounted(() => document.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 
 const deviceLink = (id: string) => ({
   path: focusPath(id),
@@ -799,6 +865,7 @@ const place = (placed: {
           "
           v-on="handlers"
           @click.capture="onClickCapture"
+          @click="lines.onPictureClick"
         >
           <div
             ref="world"
@@ -840,6 +907,7 @@ const place = (placed: {
                 aria-hidden="true"
               />
 
+              <!-- From Home Assistant to where its networks reach it here. -->
               <svg
                 class="pointer-events-none absolute inset-0 overflow-visible"
                 :width="picture.width"
@@ -847,27 +915,6 @@ const place = (placed: {
                 aria-hidden="true"
                 data-xray-floor-lines
               >
-                <g
-                  v-for="placed in picture.lines"
-                  :key="placed.line.key"
-                  :data-way="placed.line.protocol"
-                  :opacity="faded(placed.line.protocol) ? 0.14 : undefined"
-                >
-                  <path
-                    class="xray-backbone-halo"
-                    :d="placed.d"
-                    :stroke-width="widthOf(placed.line.strength) + 4"
-                  />
-                  <path
-                    class="xray-backbone"
-                    :d="placed.d"
-                    :data-strength="placed.line.strength ?? 'unknown'"
-                    :stroke-width="widthOf(placed.line.strength)"
-                    :stroke-dasharray="
-                      dashOf(placed.line.strength, placed.line.probably)
-                    "
-                  />
-                </g>
                 <path
                   v-for="(d, index) in picture.homeLines"
                   :key="index"
@@ -875,6 +922,14 @@ const place = (placed: {
                   :d="d"
                 />
               </svg>
+              <XrayConnectionLines
+                :picture="picture"
+                :width="picture.width"
+                :height="picture.height"
+                :lines="lines"
+                :steps-back="lineStepsBack"
+                :from-of="(line) => endsOf(line)[0]"
+              />
 
               <!-- Over the lines: the words of the strips, on their band. -->
               <p
@@ -953,9 +1008,14 @@ const place = (placed: {
                 }"
                 :data-way="placed.device.way"
                 :data-xray-floor-device="placed.device.id"
+                @pointerenter="lines.pointAtDevice($event, placed.device.id)"
+                @pointerleave="lines.pointAtDevice($event, undefined)"
               >
                 <span
                   class="xray-floor-icon"
+                  :data-end="
+                    lines.forwardEnds.value.has(placed.device.id) || undefined
+                  "
                   :data-passes-on="placed.device.passesOn || undefined"
                   :data-weak="isWeak(placed.device.strength) || undefined"
                   :data-sleeps="
@@ -1108,7 +1168,7 @@ const place = (placed: {
           in, the arrows still move it, and a drag let go over it ends.
         -->
         <XrayPictureFrame
-          class="flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:relative lg:mx-4 lg:mb-4 lg:flex-nowrap"
+          class="relative flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:mx-4 lg:mb-4 lg:flex-nowrap"
           data-xray-floor-frame
           :picture="zoomable"
           :handlers="handlers"
@@ -1126,55 +1186,15 @@ const place = (placed: {
           >
             {{ t("xray.room.more_left", { count: past.left.length }) }}
           </UButton>
-          <ul
-            class="xray-float flex max-w-full min-w-0 flex-auto flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs font-medium text-(--xray-muted) sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px]"
-            :aria-label="t('xray.connections.legend.label')"
-            @pointerdown.stop
-            @wheel.stop
+          <XrayConnectionsKey
+            :lines="lines"
+            :way="legendWay"
+            :has-other="hasOther ?? false"
           >
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-passes-on
-                style="--xray-way: var(--xray-muted)"
-                aria-hidden="true"
-              />
-              <span>
-                <b class="font-semibold text-(--xray-text)">
-                  {{ t("xray.connections.legend.passes_on") }}
-                </b>
-                <span class="max-sm:hidden" data-xray-legend-text>{{
-                  ` ${t("xray.connections.legend.passes_on_text")}`
-                }}</span>
-              </span>
-            </li>
             <li class="flex items-center gap-2">
               <span class="xray-lean" data-sample aria-hidden="true">13</span>
               <b class="font-semibold text-(--xray-text)">
                 {{ t("xray.connections.floor.legend_lean") }}
-              </b>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-weak
-                aria-hidden="true"
-              />
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.legend.weak") }}
-              </b>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-sleeps
-                aria-hidden="true"
-              />
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.legend.sleeps") }}
               </b>
             </li>
             <li
@@ -1195,7 +1215,7 @@ const place = (placed: {
                 }}</span>
               </span>
             </li>
-          </ul>
+          </XrayConnectionsKey>
 
           <template #beside>
             <UButton

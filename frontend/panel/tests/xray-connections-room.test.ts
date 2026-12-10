@@ -416,7 +416,8 @@ describe("one room's picture", () => {
     // Not on the channel where every line to elsewhere runs: on its own
     // way down from the landing plug, between the cards and the channel.
     expect(trunk.middle[1]).toBeGreaterThan(bottom);
-    expect(Math.abs(trunk.middle[0] - landing.x)).toBeLessThanOrEqual(60);
+    // Beside its slot: half a slot of 120 over, and a lane.
+    expect(Math.abs(trunk.middle[0] - landing.x)).toBeLessThanOrEqual(64);
   });
 
   it("is as tall as its lowest line, the channel under the cards too", () => {

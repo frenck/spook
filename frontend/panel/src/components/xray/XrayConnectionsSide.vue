@@ -5,8 +5,8 @@
  * Then the routes of each Zigbee2MQTT, and the button that asks for them
  * (beside the list, the list shows them after its rows).
  * Then what part of the home has to say, like a room's ways in and out.
- * Then what I cannot see: a hub that keeps its own network, a network I
- * could not read, one that tells how well, not which way.
+ * Then what I cannot see: a network I could not read, one that tells how
+ * well, not which way.
  *
  * Beside the whole home, a network's weak ones are a button: it picks that
  * network, and the side lists its weak links, each a link to its device.
@@ -150,24 +150,9 @@ const unseen = computed((): Unseen[] => {
       });
     }
   }
-  for (const hub of props.connections.hidden) {
-    said.push({
-      key: `hub:${hub.id}`,
-      icon: WAY_ICONS.hub,
-      title: t("xray.connections.side.hub", { hub: hub.name }),
-      text: t("xray.connections.side.hub_text", { count: hub.devices }),
-    });
-  }
-  for (const bridge of props.connections.reachOnly) {
-    said.push({
-      key: `reach_only:${bridge.entry_id}`,
-      icon: WAY_ICONS.hub,
-      title: t("xray.connections.side.reach_only", { network: bridge.title }),
-      text: t("xray.connections.side.reach_only_text", {
-        count: bridge.devices.length,
-      }),
-    });
-  }
+  // A hub that keeps its own network, a bridge that only says whether it
+  // reaches a device, the box of io-homecontrol: their lines are drawn, a
+  // line to the hub, and say so themselves.
   if (props.connections.listenOnly.length > 0) {
     // How RTS works, never a problem: said as plainly as a fact.
     said.push({
@@ -181,21 +166,24 @@ const unseen = computed((): Unseen[] => {
   }
   for (const summary of props.connections.protocols) {
     // Only a network that gave numbers gives how well without routes: one
-    // that could not be read gave nothing, and says so above, and a bridge
-    // that only says whether it reaches a device says so in its own note.
-    // The ghost may have said it for all of them already.
+    // that could not be read gave nothing, and says so above. The ghost may
+    // have said it for all of them already. io-homecontrol draws a line to
+    // its box for every device, and that line says it. Bluetooth's note
+    // says it has no lines: never where its lines are drawn, like on the
+    // whole home.
     if (
       props.words?.waysUnsaid ||
       summary.devices === 0 ||
       summary.routes ||
-      !summary.heard
+      !summary.heard ||
+      summary.protocol === "io_homecontrol" ||
+      props.connections.lines.some((line) => line.protocol === summary.protocol)
     ) {
       continue;
     }
     const network = protocolName(summary.protocol, t);
-    // Bluetooth and io-homecontrol have no mesh at all: their own note.
-    const own =
-      summary.protocol === "bluetooth" || summary.protocol === "io_homecontrol";
+    // Bluetooth has no mesh at all: its own note.
+    const own = summary.protocol === "bluetooth";
     said.push({
       key: `no_routes:${summary.protocol}`,
       icon: WAY_ICONS[summary.protocol],

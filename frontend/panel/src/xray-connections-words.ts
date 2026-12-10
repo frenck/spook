@@ -8,8 +8,11 @@ import type { XrayMeasured } from "@spook/shared/websocket/xray-focus";
 import type { Translate } from "./composables/strings";
 import type { DrawnArea } from "./xray";
 import {
+  isWeak,
   WAYS,
+  type ConnectedDevice,
   type Connections,
+  type HomeLine,
   type Protocol,
   type WeakWay,
 } from "./xray-connections";
@@ -249,4 +252,66 @@ export const tileSentence = (
     said.push(t("xray.connections.tile.weak", { count: weak }));
   }
   return said.join(" ");
+};
+
+/**
+ * A line in words, for the card under the picture and a screen reader: who
+ * to whom, over what, how strong, and what its network says of it.
+ *
+ * The words on a line to a hub follow what the backend means by them:
+ * only the hub's own word on all of the way, or `unreachable` for a
+ * message that was tried and did not arrive, never a guess. A weak one is
+ * weak by the device's own reading: of the hops before the hub, I know
+ * nothing.
+ */
+export const lineSentences = (
+  line: Pick<
+    HomeLine,
+    "protocol" | "strength" | "probably" | "throughHub" | "status"
+  >,
+  names: { from: string; to: string },
+  device: ConnectedDevice | undefined,
+  t: Translate,
+): { title: string; facts: string[] } => {
+  // Over what, then how strong, each a sentence of its own: a word like
+  // Weak is a label elsewhere, and reads wrong in the middle of one. A
+  // cable has no strength, and a line to a hub nothing rates has none
+  // either: that is no reading.
+  const facts =
+    line.protocol === "wired"
+      ? [t("xray.connections.line.by_cable")]
+      : [
+          line.protocol === "hub"
+            ? t("xray.connections.line.over_other")
+            : t("xray.connections.line.over", {
+                network: protocolName(line.protocol, t),
+              }),
+          t(`xray.connections.line.strength.${line.strength ?? "unknown"}`),
+        ];
+  if (line.probably) {
+    facts.push(t("xray.connections.line.probably"));
+  }
+  if (line.throughHub) {
+    facts.push(
+      isWeak(line.strength)
+        ? t("xray.connections.line.hub_weak")
+        : t("xray.connections.line.hub"),
+    );
+  }
+  const said = { hub: names.to, device: names.from };
+  if (line.status === "unreachable") {
+    // The bridge's own word, or a message that was tried: only the device
+    // says which, by what its network says of it.
+    facts.push(
+      device?.says?.status === "unreachable"
+        ? t("xray.connections.line.unreachable", said)
+        : t("xray.connections.line.tried", said),
+    );
+  } else if (line.status !== undefined) {
+    facts.push(t(`xray.connections.line.${line.status}`, said));
+  }
+  return {
+    title: t("xray.connections.line.title", names),
+    facts,
+  };
 };

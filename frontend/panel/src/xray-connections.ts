@@ -6,8 +6,8 @@
  *
  * Per device: the network it talks over, whether it passes others on, how
  * strong its own way in is, and whether it sleeps. Per network: how many
- * devices, how many weak, and how old the oldest reading is. And the hops
- * of the backbone: the ways home of the devices that pass others on.
+ * devices, how many weak, and how old the oldest reading is. And every
+ * line: each device's own hop in, or the line to its hub.
  *
  * Only what the networks say. A device nothing is known of is not drawn
  * as fine, and a way worked out from who hears whom is never drawn as one
@@ -105,10 +105,15 @@ export interface ConnectedDevice {
   onNetwork?: boolean;
 }
 
-/** One hop of the backbone: a device that passes others on, on its way in. */
-export interface Backbone {
+/**
+ * A line of the whole home: a hop a device takes on its way in, or the line
+ * to the hub Home Assistant registers it behind, when no network names a
+ * hop of it.
+ */
+export interface HomeLine {
   key: string;
-  protocol: Protocol;
+  /** Its network: `hub` for a hub whose own network nobody reads. */
+  protocol: Protocol | "hub";
   /** A drawn device. */
   from: string;
   /**
@@ -117,14 +122,28 @@ export interface Backbone {
    */
   to: string | undefined;
   node?: string;
+  /**
+   * How strong. Unknown on a line to a hub, unless something says so of
+   * all of the way: its box, or a weak reading on the device.
+   */
   strength: XrayLinkStrength;
   /** Worked out from who hears whom: the likely way, not a sure one. */
   probably: boolean;
+  /** To its hub: the hops in between are not known. */
+  throughHub: boolean;
+  /**
+   * On a line to a hub, the network's own word on whether it reaches the
+   * device: a bridge's, or `unreachable` for a message that was tried and
+   * did not arrive. Undefined when nobody says.
+   */
+  status: XraySignalStatus | undefined;
+  /** A hop of the backbone: the device it starts at passes others on. */
+  backbone: boolean;
 }
 
 /**
  * A node a network knows that Home Assistant has no device for, like a
- * Thread border router: the end of a hop of the backbone, with no room.
+ * Thread border router: the end of a line, with no room.
  */
 export interface ConnectionNode {
   /** Its network's entry and its node, as `nodeKey` keys it. */
@@ -209,8 +228,9 @@ export interface WeakWay {
 export interface Connections {
   /** Every drawn device, by ID. */
   devices: Map<string, ConnectedDevice>;
-  backbones: Backbone[];
-  /** The nodes without a device a hop of the backbone ends at. */
+  /** On the whole home, every line. A floor or room has its own. */
+  lines: HomeLine[];
+  /** The nodes without a device a line ends at. */
   nodes: ConnectionNode[];
   /** The networks with a device or a source, in the order of `PROTOCOLS`. */
   protocols: ProtocolSummary[];
@@ -238,17 +258,14 @@ export const isWeak = (strength: XrayLinkStrength | undefined): boolean =>
   strength === "weak" || strength === "none";
 
 /**
- * Whether a node belongs with one network: its own, or one of a line of the
- * backbone that ends at it. A FRITZ! with a repeater on its Wi-Fi and an
- * access point on its cable goes under Wi-Fi, and is still where the cable
- * line ends.
+ * Whether a node belongs with one network: its own, or one of a line that
+ * ends at it. A FRITZ! with a repeater on its Wi-Fi and an access point on
+ * its cable goes under Wi-Fi, and is still where the cable line ends.
  */
 export const nodeOn = (
   node: ConnectionNode,
-  backbones: readonly Backbone[],
+  lines: readonly HomeLine[],
   protocol: Protocol,
 ): boolean =>
   node.protocol === protocol ||
-  backbones.some(
-    (backbone) => backbone.node === node.key && backbone.protocol === protocol,
-  );
+  lines.some((line) => line.node === node.key && line.protocol === protocol);

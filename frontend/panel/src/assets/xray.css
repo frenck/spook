@@ -39,13 +39,17 @@
   --xray-wifi: #047857;
   --xray-wired: #4d7c0f;
   --xray-other: var(--color-ink-500);
-  --xray-zigbee-line: #d19a0a;
+  /*
+   * At least 3 to 1 on the canvas, a tile and the halo, in both themes:
+   * tests/xray-connections-contrast.test.ts holds them to it.
+   */
+  --xray-zigbee-line: #a16207;
   --xray-zwave-line: #3b82f6;
   --xray-thread-line: #8b5cf6;
   --xray-bluetooth-line: #ec4899;
   --xray-io-homecontrol-line: #0891b2;
-  --xray-wifi-line: #10b981;
-  --xray-wired-line: #65a30d;
+  --xray-wifi-line: #059669;
+  --xray-wired-line: #4d7c0f;
 }
 
 .dark .xray {
@@ -484,12 +488,19 @@
   pointer-events: none;
 }
 
-/* A line of the backbone, and the halo that lifts it off a tile. */
+/*
+ * A line, and the halo that lifts one of the backbone off a tile. Every
+ * line at full strength: the order they are drawn in ranks them.
+ */
 .xray-backbone {
   fill: none;
   stroke-linecap: round;
   stroke: var(--xray-way-line);
-  opacity: 0.95;
+}
+
+/* A line to a hub: a tube, cut hollow by a mask, its rails in colour. */
+.xray-backbone[data-tube] {
+  stroke-linecap: butt;
 }
 
 .xray-backbone[data-strength="weak"] {
@@ -508,11 +519,83 @@
   stroke: var(--xray-other);
 }
 
+/* Under the one line pulled forward: the canvas, so it lifts off all. */
+.xray-emphasis-halo {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: var(--xray-canvas);
+}
+
 .xray-backbone-halo {
   fill: none;
   stroke-linecap: round;
   stroke: var(--xray-panel);
   opacity: 0.82;
+}
+
+/*
+ * What a network says of a line to a hub, at the device end: not reached
+ * a cross, trouble a hollow triangle, one way an arrowhead.
+ */
+.xray-status path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.xray-status[data-status="unreachable"] path {
+  stroke: var(--xray-bad);
+}
+
+.xray-status[data-status="issue"] path {
+  fill: var(--xray-tile);
+  stroke: var(--xray-warn);
+  stroke-width: 1.6;
+}
+
+.xray-status[data-status="one_way"] path {
+  stroke: var(--xray-warn);
+}
+
+/*
+ * Where a line is hit: invisible, and wide enough for a finger. Never
+ * wider on the screen as the picture zooms out.
+ */
+.xray-line-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 24px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+  cursor: pointer;
+  outline: none;
+}
+
+/* A mouse is precise: a narrower hit leaves the rooms to point at. */
+@media (pointer: fine) {
+  .xray-line-hit {
+    stroke-width: 12px;
+  }
+}
+
+.xray-line-hit:focus-visible {
+  stroke: color-mix(in oklab, var(--xray-primary) 28%, transparent);
+}
+
+/*
+ * The two ends of what is pulled forward: a ring in its colour, a gap of
+ * the tile between, so an end reads on any row of icons.
+ */
+.xray-icon[data-end],
+.xray-floor-icon[data-end] {
+  box-shadow:
+    0 0 0 2px var(--xray-tile),
+    0 0 0 4.5px var(--xray-way),
+    0 0 0 9px color-mix(in oklab, var(--xray-primary) 28%, transparent);
+  z-index: 1;
 }
 
 /* A lens or a network to pick, in a row of them. */
@@ -616,6 +699,20 @@
     0 0 4px var(--xray-strip-halo);
 }
 
+/*
+ * Words over the picture without a card of their own: a halo of the
+ * canvas, so a line panned under them never runs through a letter.
+ */
+.xray-over-words {
+  text-shadow:
+    -1px -1px 0 var(--xray-canvas),
+    1px -1px 0 var(--xray-canvas),
+    -1px 1px 0 var(--xray-canvas),
+    1px 1px 0 var(--xray-canvas),
+    0 0 6px var(--xray-canvas),
+    0 0 6px var(--xray-canvas);
+}
+
 /* A device on a floor: its icon, named. */
 .xray-floor-device {
   position: absolute;
@@ -709,8 +806,12 @@
 }
 
 /* A name sits on the room's own colour: a line that has to pass goes behind it. */
+/*
+ * As wide as `NAME_WIDTH` of xray-connections-floor-layout.ts at most: the
+ * rest of a slot is for the lines beside it, the widest of them picked.
+ */
 .xray-floor-name {
-  max-width: 100px;
+  max-width: 96px;
   padding: 0 3px;
   border-radius: 4px;
   background: var(--xray-panel);
@@ -1012,4 +1113,9 @@
 .xray-segments > button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* On the whole home's Connections, pointing at a device pulls its lines forward. */
+.xray-icon[data-xray-icon] {
+  pointer-events: auto;
 }

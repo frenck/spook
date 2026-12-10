@@ -12,6 +12,7 @@ import type {
   XrayMeasured,
   XrayRealLink,
 } from "@spook/shared/websocket/xray-focus";
+import type { XraySignalStatus } from "@spook/shared/websocket/xray-links";
 import type { Protocol } from "./xray-connections";
 
 /**
@@ -29,7 +30,8 @@ export type End<Away> =
 
 export interface Line<Away> {
   key: string;
-  protocol: Protocol;
+  /** Its network: `hub` for a hub whose own network nobody reads. */
+  protocol: Protocol | "hub";
   /** `to` is the end nearer Home Assistant. */
   from: End<Away>;
   to: End<Away>;
@@ -41,6 +43,14 @@ export interface Line<Away> {
   probably: boolean;
   /** The drawn devices that lean on it. Empty when its network does not say. */
   behind: string[];
+  /**
+   * To the hub Home Assistant registers its device behind: the hops in
+   * between are not known. On a floor, two devices elsewhere behind the
+   * same hub here are one line, and the backend says it as one.
+   */
+  throughHub: boolean;
+  /** On a line to a hub, its network's word on whether it reaches it. */
+  status: XraySignalStatus | undefined;
 }
 
 /** A node without a device, at the end of a line here. */

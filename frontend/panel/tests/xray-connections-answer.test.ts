@@ -85,6 +85,10 @@ describe("the answer of the backend, read back", () => {
         ? floorFromAnswer(answer, home, overview, scope.id!)
         : roomFromAnswer(answer, home, overview, scope.id!, "No room yet");
     expect(scoped).toBeDefined();
+    // Every line the answer has, lines to a hub too: none is left out.
+    expect(scoped!.lines.map((line) => line.key)).toEqual(
+      answer.lines.map((line) => line.key),
+    );
     expect([...scoped!.connections.devices.keys()].sort()).toEqual(here);
     expectCarried(answer, scoped!.connections.devices);
     // And on the cards: a floor's rooms, or the room itself, never the far
@@ -279,7 +283,7 @@ describe("who passes others on over Wi-Fi or a cable", () => {
 
 describe("the lines the picture draws", () => {
   // The backend says every line it knows of: a device's own hop, and one to
-  // its hub. The picture draws them next; until then it draws what it drew.
+  // its hub. The picture draws them all.
   const readBack = (key: string) => {
     const { answer, overview } = CASES.cases[key]!;
     const rows = CASES.overviews[overview]!;
@@ -287,28 +291,50 @@ describe("the lines the picture draws", () => {
   };
 
   it.each([
-    // A Zigbee mesh with its end devices: 27 lines of the backbone, of 58.
+    // A Zigbee mesh with its end devices: 27 of the backbone, 58 in all.
     ["c2ce934a8df3", 27, 58],
     // Thirty Hue bulbs on their bridge: no backbone, thirty lines to a hub.
     ["42169b8f2ace", 0, 30],
     // A coordinator, its plug, and the Hue bulb on its bridge.
     ["14ec1098dc04", 1, 6],
-  ])("draws only the backbone of the whole home %s", (key, drawn, every) => {
+  ])("draws every line of the whole home %s", (key, backbone, every) => {
     const { answer, home, overview } = readBack(key);
 
     const connections = connectionsFromAnswer(answer, home, overview);
 
     expect(answer.lines).toHaveLength(every);
-    expect(connections.backbones).toHaveLength(drawn);
-    // A node only a device's own hop ends at is no node of the backbone.
+    expect(connections.lines).toHaveLength(every);
+    expect(connections.lines.filter((line) => line.backbone)).toHaveLength(
+      backbone,
+    );
+    expect(
+      connections.lines
+        .filter((line) => line.throughHub)
+        .map((line) => line.key),
+    ).toEqual(
+      answer.lines
+        .filter((line) => line.known_from === "through_hub")
+        .map((line) => line.key),
+    );
+    // A node is drawn only where a line ends at it.
     for (const node of connections.nodes) {
-      expect(
-        connections.backbones.some((backbone) => backbone.node === node.key),
-      ).toBe(true);
+      expect(connections.lines.some((line) => line.node === node.key)).toBe(
+        true,
+      );
     }
   });
 
-  it("draws no line to a hub on a floor or in a room", () => {
+  it("carries what a network says of a line to its hub", () => {
+    const { answer, home, overview } = readBack("42169b8f2ace");
+
+    const connections = connectionsFromAnswer(answer, home, overview);
+
+    expect(connections.lines.map((line) => line.status ?? null)).toEqual(
+      answer.lines.map((line) => line.status),
+    );
+  });
+
+  it("draws a line to a hub on a floor and in a room too", () => {
     const key = Object.keys(CASES.cases)
       .sort()
       .find((each) => {
@@ -326,6 +352,7 @@ describe("the lines the picture draws", () => {
           ...line!,
           key: "hub-line",
           known_from: "through_hub",
+          status: "issue",
           backbone: false,
         },
       ],
@@ -333,9 +360,10 @@ describe("the lines the picture draws", () => {
 
     const floor = floorFromAnswer(withHub, home, overview, scope.id!);
 
-    expect(floor!.lines.map((each) => each.key)).toEqual(
-      answer.lines.map((each) => each.key),
-    );
+    const hubLine = floor!.lines.find((each) => each.key === "hub-line")!;
+    expect(floor!.lines).toHaveLength(answer.lines.length + 1);
+    expect(hubLine.throughHub).toBe(true);
+    expect(hubLine.status).toBe("issue");
   });
 
   it("counts what is on a device by the backbone only", () => {

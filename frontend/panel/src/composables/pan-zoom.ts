@@ -574,8 +574,9 @@ export const usePanZoom = (
     onScroll();
     const target = event.target;
     const element = box.value;
+    // A line of a picture is an SVG element, and takes the focus too.
     if (
-      !(target instanceof HTMLElement) ||
+      !(target instanceof HTMLElement || target instanceof SVGElement) ||
       !element ||
       target === element ||
       !target.matches(":focus-visible")
@@ -606,7 +607,12 @@ export const usePanZoom = (
       width: rect.width / scale,
       height: rect.height / scale,
     };
-    const { dx, dy } = (options.reveal ?? revealSpot)(
+    // A line goes only as far as it takes to show it: a room's whole row
+    // would undo a pan by hand for nothing.
+    const reveal = target.closest("[data-xray-reveal-spot]")
+      ? revealSpot
+      : (options.reveal ?? revealSpot);
+    const { dx, dy } = reveal(
       spot,
       view.value,
       boxSize.value,

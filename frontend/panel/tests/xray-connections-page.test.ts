@@ -249,7 +249,7 @@ describe("the Connections lens on the whole home", () => {
     const plug = () =>
       wrapper.find("[data-xray-icon=plug]").attributes("style");
     const line = () =>
-      wrapper.find("[data-xray-backbone] path.xray-backbone").attributes("d");
+      wrapper.find("[data-xray-lines] path.xray-backbone").attributes("d");
     const [before, lineBefore] = [plug(), line()];
 
     // The plug moves to the hallway: a tick of the areas asks again, as a
@@ -265,7 +265,7 @@ describe("the Connections lens on the whole home", () => {
     expect(line()).not.toBe(lineBefore);
   });
 
-  it("draws an icon per device and the backbone over the house", async () => {
+  it("draws an icon per device and every line over the house", async () => {
     const { hass } = kitchen();
     const { wrapper } = await mountPanel(
       hass,
@@ -276,9 +276,18 @@ describe("the Connections lens on the whole home", () => {
     expect(wrapper.find("[data-xray-icon][data-passes-on]").exists()).toBe(
       true,
     );
+    // The plug's hop of the backbone, with its halo, and the sensor's own.
     expect(
-      wrapper.findAll("[data-xray-backbone] path.xray-backbone"),
+      wrapper.findAll("[data-xray-lines] path.xray-backbone"),
+    ).toHaveLength(2);
+    expect(
+      wrapper.findAll("[data-xray-lines] path.xray-backbone-halo"),
     ).toHaveLength(1);
+    expect(
+      wrapper
+        .find("[data-xray-stroke][data-from=sensor] path.xray-backbone")
+        .attributes("data-strength"),
+    ).toBe("weak");
     expect(wrapper.find("[data-xray-connections-side]").exists()).toBe(true);
     expect(wrapper.find("[data-xray-network=zigbee]").exists()).toBe(true);
   });
@@ -313,9 +322,10 @@ describe("the Connections lens on the whole home", () => {
     expect(nodes.text()).toContain("Kitchen border router");
     expect(nodes.text()).toContain("connections.nodes.title>");
     expect(nodes.text()).toContain("connections.nodes.home");
+    // The plug to the border router, and the sensor to the plug.
     expect(
-      wrapper.findAll("[data-xray-backbone] path.xray-backbone"),
-    ).toHaveLength(1);
+      wrapper.findAll("[data-xray-lines] path.xray-backbone"),
+    ).toHaveLength(2);
   });
 
   it("shows one network on its own, and all again", async () => {
@@ -954,15 +964,17 @@ describe("the Connections lens on the whole home", () => {
       "/xray?view=picture&lens=connections",
     );
 
+    // The bulb's line to its bridge says it now: no note of the bridge,
+    // and never one that it says how well.
     expect(
       wrapper.find("[data-xray-unseen='reach_only:hue-entry']").exists(),
-    ).toBe(true);
+    ).toBe(false);
     expect(wrapper.find("[data-xray-unseen='no_routes:zigbee']").exists()).toBe(
       false,
     );
   });
 
-  it("gives io-homecontrol its row and note, and says RTS only listens", async () => {
+  it("gives io-homecontrol its row and its lines, and says RTS only listens", async () => {
     const fake = kitchen();
     fake.state.xray.areas[0]!.devices.push("blinds", "shutter");
     fake.state.xray.devices.push(
@@ -998,9 +1010,10 @@ describe("the Connections lens on the whole home", () => {
     expect(
       wrapper.find("[data-xray-network='io_homecontrol']").text(),
     ).toContain("xray.connections.protocols.io_homecontrol");
-    const note = wrapper.find("[data-xray-unseen='no_routes:io_homecontrol']");
-    expect(note.text()).toContain("xray.connections.side.io_homecontrol");
-    expect(note.text()).toContain("xray.connections.side.io_homecontrol_text");
+    // Its line to the box says it: no note that it has none.
+    expect(
+      wrapper.find("[data-xray-unseen='no_routes:io_homecontrol']").exists(),
+    ).toBe(false);
     const listening = wrapper.find("[data-xray-unseen='listen_only']");
     expect(listening.text()).toContain("xray.connections.side.listen_only");
     expect(listening.text()).toContain(
@@ -1811,7 +1824,7 @@ describe("the whole home of Connections, readable", () => {
     );
     // Both lines to the box are drawn: the longest way of the house.
     const lines = wrapper.findAll(
-      "[data-xray-backbone] g[data-way=thread] path.xray-backbone",
+      "[data-xray-lines] [data-xray-stroke][data-way=thread] path.xray-backbone",
     );
     expect(lines.length).toBeGreaterThanOrEqual(2);
   });
@@ -1827,7 +1840,7 @@ describe("the whole home of Connections, readable", () => {
       "Border router 8",
     );
     expect(
-      wrapper.findAll("[data-xray-backbone] path.xray-backbone").length,
+      wrapper.findAll("[data-xray-lines] path.xray-backbone").length,
     ).toBeGreaterThan(8);
   });
 
@@ -1839,7 +1852,7 @@ describe("the whole home of Connections, readable", () => {
     );
 
     expect(
-      wrapper.findAll("[data-xray-backbone] path.xray-backbone").length,
+      wrapper.findAll("[data-xray-lines] path.xray-backbone").length,
     ).toBeGreaterThan(1);
   });
 
@@ -1885,18 +1898,19 @@ describe("the whole home of Connections, readable", () => {
       "/xray?view=picture&lens=connections",
     );
     const back = () =>
-      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
-    const all = wrapper.findAll("[data-xray-backbone] g").length;
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke][data-stepped-back]")
+        .length;
+    const all = wrapper.findAll("[data-xray-lines] [data-xray-stroke]").length;
     const bedroom = wrapper
       .findAll("[data-xray-area]")
       .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
     expect(back()).toBe(0);
 
     await bedroom.trigger("pointerenter");
-    // The bed plug's way to its border router stays, drawn last, on top:
-    // every other line steps back. The bed sensor passes nothing on.
-    expect(back()).toBe(all - 1);
-    const groups = wrapper.findAll("[data-xray-backbone] g");
+    // The bed plug's way to its border router and the bed sensor's own way
+    // to the plug stay, drawn last, on top: every other line steps back.
+    expect(back()).toBe(all - 2);
+    const groups = wrapper.findAll("[data-xray-lines] [data-xray-stroke]");
     const last = groups[groups.length - 1]!;
     expect(last.attributes("data-stepped-back")).toBeUndefined();
     expect(last.attributes("data-way")).toBe("thread");
@@ -1905,7 +1919,7 @@ describe("the whole home of Connections, readable", () => {
     expect(back()).toBe(0);
 
     await bedroom.trigger("focusin");
-    expect(back()).toBe(all - 1);
+    expect(back()).toBe(all - 2);
     await bedroom.trigger("focusout");
     expect(back()).toBe(0);
 
@@ -1914,10 +1928,10 @@ describe("the whole home of Connections, readable", () => {
     await bedroom.trigger("focusin");
     await bedroom.trigger("pointerenter");
     await bedroom.trigger("pointerleave");
-    expect(back()).toBe(all - 1);
+    expect(back()).toBe(all - 2);
     await bedroom.trigger("pointerenter");
     await bedroom.trigger("focusout");
-    expect(back()).toBe(all - 1);
+    expect(back()).toBe(all - 2);
     await bedroom.trigger("pointerleave");
     expect(back()).toBe(0);
   });
@@ -1929,24 +1943,28 @@ describe("the whole home of Connections, readable", () => {
       "/xray?view=picture&lens=connections",
     );
     const back = () =>
-      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke][data-stepped-back]")
+        .length;
     const bedroom = () =>
       wrapper
         .findAll("[data-xray-area]")
         .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
     await bedroom().trigger("focusin");
-    const all = wrapper.findAll("[data-xray-backbone] g").length;
-    expect(back()).toBe(all - 1);
+    const all = wrapper.findAll("[data-xray-lines] [data-xray-stroke]").length;
+    expect(back()).toBe(all - 2);
 
     // The bed plug moves to the office: the bedroom keeps the focus, but
-    // its line is no longer the bedroom's.
+    // its line is no longer the bedroom's. The bed sensor's own way to it
+    // still is.
     const areas = fake.state.xray.areas;
     areas.find((area) => area.id === "bedroom")!.devices = ["bed_sensor"];
     areas.find((area) => area.id === "office")!.devices.push("bed_plug");
     fake.tickXray();
     await flushPromises();
 
-    expect(back()).toBe(wrapper.findAll("[data-xray-backbone] g").length);
+    expect(back()).toBe(
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke]").length - 1,
+    );
   });
 
   it("steps nothing back once the room followed is gone", async () => {
@@ -1956,7 +1974,8 @@ describe("the whole home of Connections, readable", () => {
       "/xray?view=picture&lens=connections",
     );
     const back = () =>
-      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke][data-stepped-back]")
+        .length;
     const bedroom = wrapper
       .findAll("[data-xray-area]")
       .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
@@ -1977,7 +1996,9 @@ describe("the whole home of Connections, readable", () => {
     fake.tickXray();
     await flushPromises();
 
-    expect(wrapper.findAll("[data-xray-backbone] g").length).toBeGreaterThan(0);
+    expect(
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke]").length,
+    ).toBeGreaterThan(0);
     expect(back()).toBe(0);
   });
 
@@ -1990,7 +2011,7 @@ describe("the whole home of Connections, readable", () => {
       "/xray?view=picture&lens=connections&network=zigbee&weak=1",
     );
 
-    const groups = wrapper.findAll("[data-xray-backbone] g");
+    const groups = wrapper.findAll("[data-xray-lines] [data-xray-stroke]");
     const weak = groups.filter(
       (group) =>
         group.find(".xray-backbone").attributes("data-strength") === "weak",
@@ -2003,15 +2024,15 @@ describe("the whole home of Connections, readable", () => {
     for (const group of groups) {
       if (weak.includes(group)) {
         expect(group.attributes("data-weak-rest")).toBeUndefined();
-        expect(group.attributes("opacity")).toBeUndefined();
+        expect(group.attributes("data-stepped-back")).toBeUndefined();
       } else if (others.includes(group)) {
         // Another network steps back, as it does for the Zigbee chip.
         expect(group.attributes("data-weak-rest")).toBeUndefined();
-        expect(group.attributes("opacity")).toBe("0.16");
+        expect(group.attributes("data-stepped-back")).toBe("true");
       } else {
         // The rest of Zigbee: grey, never faint, so it keeps its contrast.
         expect(group.attributes("data-weak-rest")).toBe("true");
-        expect(group.attributes("opacity")).toBeUndefined();
+        expect(group.attributes("data-stepped-back")).toBeUndefined();
       }
     }
     // On top of the rest.
@@ -2030,14 +2051,14 @@ describe("the whole home of Connections, readable", () => {
     );
     const weak = () =>
       wrapper
-        .findAll("[data-xray-backbone] g")
+        .findAll("[data-xray-lines] [data-xray-stroke]")
         .find(
           (group) =>
             group.find(".xray-backbone").attributes("data-strength") === "weak",
         )!;
     const others = () =>
       wrapper
-        .findAll("[data-xray-backbone] g")
+        .findAll("[data-xray-lines] [data-xray-stroke]")
         .filter((group) => group.attributes("data-way") !== "zigbee");
     // The bedroom has no end of the weak link.
     const bedroom = wrapper
@@ -2046,16 +2067,16 @@ describe("the whole home of Connections, readable", () => {
 
     await bedroom.trigger("pointerenter");
     expect(weak().attributes("data-stepped-back")).toBeUndefined();
-    expect(weak().attributes("opacity")).toBeUndefined();
+    expect(weak().attributes("data-stepped-back")).toBeUndefined();
     await bedroom.trigger("pointerleave");
 
     await bedroom.trigger("focusin");
     expect(weak().attributes("data-stepped-back")).toBeUndefined();
-    expect(weak().attributes("opacity")).toBeUndefined();
+    expect(weak().attributes("data-stepped-back")).toBeUndefined();
     // Other networks still step back, also the bedroom's own.
     expect(others().length).toBeGreaterThan(0);
     for (const group of others()) {
-      expect(group.attributes("opacity")).toBe("0.16");
+      expect(group.attributes("data-stepped-back")).toBe("true");
     }
   });
 
@@ -2069,12 +2090,59 @@ describe("the whole home of Connections, readable", () => {
     await wrapper.find("[data-xray-only=thread]").trigger("click");
     await flushPromises();
 
-    const groups = wrapper.findAll("[data-xray-backbone] g");
+    const groups = wrapper.findAll("[data-xray-lines] [data-xray-stroke]");
     expect(groups.length).toBeGreaterThan(0);
     for (const group of groups) {
       expect(group.attributes("data-stepped-back")).toBe(
         group.attributes("data-way") === "thread" ? undefined : "true",
       );
     }
+  });
+});
+
+describe("the focus on a line of the whole home", () => {
+  it("goes to the line in its place when the line with the focus is gone", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const last = wrapper.findAll("[data-xray-line-hit]").slice(-1)[0]!;
+    const key = last.attributes("data-xray-line-hit")!;
+    (last.element as SVGElement).focus();
+    expect(document.activeElement).toBe(last.element);
+
+    // The sensor's link goes: its line with it.
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.filter(
+      (each) => each.from !== "sensor",
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    const hits = wrapper.findAll("[data-xray-line-hit]");
+    expect(
+      hits.map((hit) => hit.attributes("data-xray-line-hit")),
+    ).not.toContain(key);
+    expect(document.activeElement).toBe(hits[hits.length - 1]!.element);
+    expect(hits[hits.length - 1]!.attributes("tabindex")).toBe("0");
+  });
+
+  it("leaves a focus elsewhere where it is when a line goes", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const picture = wrapper.find(".xray-canvas");
+    (picture.element as HTMLElement).focus();
+
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.filter(
+      (each) => each.from !== "sensor",
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-xray-line-hit]").length).toBe(1);
+    expect(document.activeElement).toBe(picture.element);
   });
 });
