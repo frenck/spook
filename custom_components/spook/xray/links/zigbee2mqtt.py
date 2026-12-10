@@ -27,12 +27,15 @@ What that gives, and what it does not:
   `_measured` for why the link quality's own state time is no answer.
 - Two Zigbee2MQTT on one broker share the one MQTT entry, so their signals
   share its `entry_id`: harmless for a signal, as a device is in one
-  network at a time. Routes from Zigbee2MQTT, should they ever come, need
-  a key of their own per network: its bridge device.
+  network at a time.
 
-Nothing here publishes or subscribes to anything on MQTT. Zigbee2MQTT can
-draw its network map when asked, but that makes the whole mesh answer, and
-takes minutes.
+Routes come only when a person asks Zigbee2MQTT for its network map, in
+X-ray: that makes the whole mesh answer, and takes minutes. The request
+and the answer kept are in `zigbee2mqtt_routes.py`, by bridge: the key of
+each network. This reads the routes from there, as links of a map with
+its age, next to the signals.
+
+Nothing here publishes or subscribes to anything on MQTT.
 """
 
 from __future__ import annotations
@@ -48,6 +51,7 @@ from homeassistant.core import Event, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from .link import (
     PROBLEM_LINK_QUALITY_OFF,
@@ -55,6 +59,7 @@ from .link import (
     UNKNOWN,
     CouldNotReadError,
     Found,
+    Link,
     LinkReader,
     Measured,
     NothingHereError,
@@ -65,7 +70,7 @@ from .link import (
 # of the last frame (its `linkquality` expose, `withValueMin(0)` and
 # `withValueMax(255)`, unit "lqi", in Zigbee2MQTT's `lib/model/device.ts`).
 # So the same words, from the same table.
-from .zha import ZIGBEE_LQI
+from .zigbee import ZIGBEE_LQI
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -78,12 +83,19 @@ if TYPE_CHECKING:
         State,
     )
 
+    from .zigbee2mqtt_routes import XrayZigbee2MqttRoutes
+
 MQTT: Final = "mqtt"
 
-_DEVICE_PREFIX: Final = "zigbee2mqtt_"
-_BRIDGE_PREFIX: Final = "zigbee2mqtt_bridge_"
+# The routes a person asked Zigbee2MQTT for, kept while Spook is loaded.
+DATA_XRAY_ZIGBEE2MQTT_ROUTES: HassKey[XrayZigbee2MqttRoutes] = HassKey(
+    "spook_xray_zigbee2mqtt_routes"
+)
+
+DEVICE_PREFIX: Final = "zigbee2mqtt_"
+BRIDGE_PREFIX: Final = "zigbee2mqtt_bridge_"
 # The IEEE address the way Zigbee2MQTT writes it.
-_IEEE: Final = re.compile(r"0x[0-9a-f]{16}")
+IEEE: Final = re.compile(r"0x[0-9a-f]{16}")
 _LINK_QUALITY: Final = "linkquality"
 _LAST_SEEN: Final = "last_seen"
 _NO_VALUE: Final = (STATE_UNKNOWN, STATE_UNAVAILABLE)
@@ -102,30 +114,30 @@ class _Device:
     last_seen: str | None
 
 
-def _node(ieee: str) -> str:
+def node_of(ieee: str) -> str:
     """Return an IEEE address of Zigbee2MQTT the way ZHA writes it."""
     digits = ieee.removeprefix("0x")
     return ":".join(digits[index : index + 2] for index in range(0, 16, 2))
 
 
-def _bridges(devices: Iterable[dr.DeviceEntry]) -> set[str]:
+def bridges_of(devices: Iterable[dr.DeviceEntry]) -> set[str]:
     """Return the IDs of the Zigbee2MQTT bridges among devices."""
     return {
         device.id
         for device in devices
         if any(
-            domain == MQTT and identifier.startswith(_BRIDGE_PREFIX)
+            domain == MQTT and identifier.startswith(BRIDGE_PREFIX)
             for domain, identifier in device.identifiers
         )
     }
 
 
-def _ieee_of(device: dr.DeviceEntry) -> str | None:
+def ieee_of(device: dr.DeviceEntry) -> str | None:
     """Return the IEEE address of a Zigbee2MQTT device, None for anything else."""
     for domain, identifier in device.identifiers:
-        if domain != MQTT or not identifier.startswith(_DEVICE_PREFIX):
+        if domain != MQTT or not identifier.startswith(DEVICE_PREFIX):
             continue
-        if _IEEE.fullmatch(ieee := identifier.removeprefix(_DEVICE_PREFIX)):
+        if IEEE.fullmatch(ieee := identifier.removeprefix(DEVICE_PREFIX)):
             return ieee
     return None
 
@@ -187,7 +199,7 @@ class Zigbee2MqttLinks(LinkReader):
     def has_network(cls, hass: HomeAssistant, entry: ConfigEntry) -> bool:
         """Return whether a Zigbee2MQTT bridge is on this broker, loaded or not."""
         return bool(
-            _bridges(
+            bridges_of(
                 dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
             )
         )
@@ -198,11 +210,11 @@ class Zigbee2MqttLinks(LinkReader):
         cls, hass: HomeAssistant, entry: ConfigEntry, device: dr.DeviceEntry
     ) -> bool:
         """Return whether a device on this broker is a bridge, or hangs on one."""
-        bridges = _bridges(
+        bridges = bridges_of(
             dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
         )
         return device.id in bridges or (
-            device.via_device_id in bridges and _ieee_of(device) is not None
+            device.via_device_id in bridges and ieee_of(device) is not None
         )
 
     def _devices(self) -> list[_Device]:
@@ -216,14 +228,14 @@ class Zigbee2MqttLinks(LinkReader):
         devices = dr.async_entries_for_config_entry(
             dr.async_get(self.hass), self.entry.entry_id
         )
-        if not (bridges := _bridges(devices)):
+        if not (bridges := bridges_of(devices)):
             raise NothingHereError
 
         found: list[_Device] = []
         for device in devices:
             if device.via_device_id not in bridges:
                 continue
-            if (ieee := _ieee_of(device)) is None:
+            if (ieee := ieee_of(device)) is None:
                 continue
 
             entities = er.async_entries_for_device(
@@ -232,7 +244,7 @@ class Zigbee2MqttLinks(LinkReader):
             found.append(
                 _Device(
                     device_id=device.id,
-                    node=_node(ieee),
+                    node=node_of(ieee),
                     link_quality=_entity(entities, ieee, _LINK_QUALITY),
                     last_seen=_entity(entities, ieee, _LAST_SEEN),
                 )
@@ -243,12 +255,15 @@ class Zigbee2MqttLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Follow the link quality entities, and the registries that have them.
+        """Follow the link quality entities, their registries, and the routes.
 
-        No MQTT: the states Home Assistant has already say it.
+        No MQTT: the states Home Assistant has already say it. The routes
+        come when a person asks for them, and are kept elsewhere.
         """
         bus = self.hass.bus
+        routes = self.hass.data.get(DATA_XRAY_ZIGBEE2MQTT_ROUTES)
         self._stop_registries = (
+            *((routes.async_listen(self.changed),) if routes is not None else ()),
             bus.async_listen(
                 er.EVENT_ENTITY_REGISTRY_UPDATED,
                 self._async_registry_changed,
@@ -334,7 +349,7 @@ class Zigbee2MqttLinks(LinkReader):
         else:
             return False
         return self.entry.entry_id in config_entries and any(
-            domain == MQTT and identifier.startswith(_DEVICE_PREFIX)
+            domain == MQTT and identifier.startswith(DEVICE_PREFIX)
             for domain, identifier in identifiers
         )
 
@@ -351,12 +366,27 @@ class Zigbee2MqttLinks(LinkReader):
         """Return how well each device's last message arrived, as Home Assistant knows.
 
         From the registries and the states, in one go: nothing here waits.
+        With the routes of the last network map a person asked for, when
+        there is one. Those say how the devices are heard too, as old as
+        the map: without link quality, that is all there is, and no
+        problem.
         """
         devices = self._devices()
-        if devices and all(device.link_quality is None for device in devices):
+        links = self._routes()
+        if (
+            not links
+            and devices
+            and all(device.link_quality is None for device in devices)
+        ):
             raise CouldNotReadError(PROBLEM_LINK_QUALITY_OFF)
 
-        return Found(signals=tuple(self._signals(devices)))
+        return Found(links=tuple(links), signals=tuple(self._signals(devices)))
+
+    def _routes(self) -> list[Link]:
+        """Return the links of the network maps kept for this broker."""
+        if (routes := self.hass.data.get(DATA_XRAY_ZIGBEE2MQTT_ROUTES)) is None:
+            return []
+        return routes.async_links(self.entry)
 
     def _signals(self, devices: Iterable[_Device]) -> Iterable[Signal]:
         """Return the signal of each device whose link quality says one."""

@@ -9,6 +9,10 @@ Read from what each integration already knows, never by asking the network.
 Nothing here starts a scan, wakes a sleeping device or sends a frame. What
 is old is said to be old. What is not known is absent, never "fine".
 
+One exception, and only when a person says so: X-ray can ask Zigbee2MQTT
+for its network map, on a press in the panel. Never by itself, on a timer
+or on a start. See `zigbee2mqtt_routes.py`.
+
 ## Writing a reader for another network
 
 One module per network in this package, with one class, based on
@@ -121,6 +125,7 @@ from .overkiz import OverkizLinks
 from .unifi import UnifiLinks
 from .zha import ZhaLinks
 from .zigbee2mqtt import Zigbee2MqttLinks
+from .zigbee2mqtt_routes import async_setup_zigbee2mqtt_routes
 from .zwave_js import ZwaveJsLinks
 
 if TYPE_CHECKING:
@@ -589,7 +594,12 @@ async def async_read_links(
 
 
 async def async_setup_xray_links(hass: HomeAssistant) -> CALLBACK_TYPE:
-    """Start following every network's links, and return how to stop."""
+    """Start following every network's links, and return how to stop.
+
+    The routes a person asked Zigbee2MQTT for are loaded first: they are
+    links of its network from the start.
+    """
+    stop_routes = await async_setup_zigbee2mqtt_routes(hass)
     links = hass.data[DATA_XRAY_LINKS] = XrayLinks(hass)
     links.async_start()
     await links.async_note_start()
@@ -600,5 +610,6 @@ async def async_setup_xray_links(hass: HomeAssistant) -> CALLBACK_TYPE:
         links.async_stop()
         if hass.data.get(DATA_XRAY_LINKS) is links:
             del hass.data[DATA_XRAY_LINKS]
+        stop_routes()
 
     return _async_stop

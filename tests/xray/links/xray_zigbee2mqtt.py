@@ -247,3 +247,140 @@ async def async_unload_mqtt(
         mqtt_client_mock, None, Mock(fileno=Mock(return_value=-1))
     )
     await hass.async_block_till_done()
+
+
+class NetworkMap:
+    """An answer of Zigbee2MQTT to a request for its network map.
+
+    Written by hand, in the shape Zigbee2MQTT builds it in
+    `lib/extension/networkMap.ts` (`networkScan`, `raw`) and answers it in
+    `lib/util/utils.ts` (`getResponse`). Not copied from Zigbee2MQTT's own
+    tests: those are GPL-3.0.
+
+    Two shapes. From 2.7.0 on (`new`), every row of a routing table is
+    there with its status, as `nextHopAddress`, and each link says the
+    node's `deviceType` and `rxOnWhenIdle`. Before (`old`, from 1.35.0),
+    a route row has `nextHop`, only the active ones are there, and a link
+    says neither.
+    """
+
+    _TYPES = {"Coordinator": 0, "Router": 1, "EndDevice": 2}
+    _RELATIONSHIP = {"parent": 0, "child": 1, "sibling": 2, "none": 3}
+
+    def __init__(self, coordinator: str = "0x00124b0000000001") -> None:
+        """Start with the coordinator."""
+        self.nodes: list[dict[str, Any]] = []
+        self.links: list[dict[str, Any]] = []
+        self._nwk: dict[str, int] = {}
+        self._types: dict[str, str] = {}
+        self.node(coordinator, 0x0000, "Coordinator")
+
+    def node(
+        self, ieee: str, nwk: int, kind: str, *, failed: list[str] | None = None
+    ) -> NetworkMap:
+        """Add a node: `Coordinator`, `Router` or `EndDevice`."""
+        self._nwk[ieee] = nwk
+        self._types[ieee] = kind
+        self.nodes.append(
+            {
+                "ieeeAddr": ieee,
+                "friendlyName": ieee,
+                "type": kind,
+                "networkAddress": nwk,
+                "manufacturerName": "Made up",
+                "modelID": "Made up",
+                "failed": failed or [],
+                "lastSeen": 1765000000000,
+            }
+        )
+        return self
+
+    def hears(  # noqa: PLR0913 # pylint: disable=too-many-arguments
+        self,
+        router: str,
+        ieee: str,
+        lqi: int,
+        *,
+        relationship: str = "sibling",
+        sleeps: bool = False,
+        routes_home: str | None = None,
+    ) -> NetworkMap:
+        """Add a row of a router's neighbour table: it hears `ieee`.
+
+        `routes_home` is the status of the router's route to the
+        coordinator through `ieee`, like `ACTIVE`.
+        """
+        self.links.append(
+            {
+                "router": router,
+                "node": ieee,
+                "lqi": lqi,
+                "relationship": self._RELATIONSHIP[relationship],
+                "sleeps": sleeps,
+                "routes_home": routes_home,
+            }
+        )
+        return self
+
+    def value(self, shape: str = "new") -> dict[str, Any]:
+        """Return the network map, in one of the two shapes."""
+        links = []
+        for row in self.links:
+            nwk = self._nwk[row["node"]]
+            link: dict[str, Any] = {
+                "source": {"ieeeAddr": row["node"], "networkAddress": nwk},
+                "target": {
+                    "ieeeAddr": row["router"],
+                    "networkAddress": self._nwk[row["router"]],
+                },
+                "linkquality": row["lqi"],
+                "lqi": row["lqi"],
+                "depth": 1,
+                "relationship": row["relationship"],
+                "routes": [],
+                "sourceIeeeAddr": row["node"],
+                "targetIeeeAddr": row["router"],
+                "sourceNwkAddr": nwk,
+            }
+            status = row["routes_home"]
+            if shape == "new":
+                link |= {
+                    "deviceType": self._TYPES[self._types[row["node"]]],
+                    "rxOnWhenIdle": 0 if row["sleeps"] else 1,
+                    "permitJoining": 0,
+                }
+                if status is not None:
+                    link["routes"].append(
+                        {
+                            "destinationAddress": 0x0000,
+                            "status": status,
+                            "nextHopAddress": nwk,
+                            "memoryConstrained": 0,
+                            "manyToOne": 1,
+                            "routeRecordRequired": 0,
+                            "reserved1": 0,
+                        }
+                    )
+            elif status == "ACTIVE":
+                link["routes"].append(
+                    {"destinationAddress": 0x0000, "status": status, "nextHop": nwk}
+                )
+            links.append(link)
+        return {"nodes": self.nodes, "links": links}
+
+    def answer(self, transaction: str | None, shape: str = "new") -> str:
+        """Return Zigbee2MQTT's answer, with the transaction it was asked with."""
+        answer: dict[str, Any] = {
+            "data": {"type": "raw", "routes": True, "value": self.value(shape)},
+            "status": "ok",
+        }
+        if transaction is not None:
+            answer["transaction"] = transaction
+        return json.dumps(answer)
+
+
+def error_answer(transaction: str, error: str) -> str:
+    """Return Zigbee2MQTT's answer when it could not make its network map."""
+    return json.dumps(
+        {"data": {}, "status": "error", "error": error, "transaction": transaction}
+    )
