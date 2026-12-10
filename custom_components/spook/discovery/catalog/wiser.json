@@ -6,12 +6,12 @@
   "name": "Drayton Wiser Integration for Home Assistant",
   "device": "Drayton Wiser heat hub",
   "reviewed": {
-    "ref": "v4.1.1",
-    "manifest_sha256": "59bf9c6bceb90b7d30764b7f37f0a4588b7c715d7297d9c1f3be5c26387c63b4",
-    "config_flow_sha256": "e49dff0e019728b3f375c1b3d70cd09dbff97af795b557bc8f33eaf87bf28490",
-    "date": "2026-12-02",
+    "ref": "v4.1.2",
+    "manifest_sha256": "c2bf66b5323d87894b677367d8d7da927fc2e81e90cb1c2a8c3a07355a1249a1",
+    "config_flow_sha256": "ee69ad90532191844fe2ab46b757b1217123a909daae571cfc948e96f2ec43e4",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "manifest.json:28-33 has one rule, _http._tcp named wiser*. config_flow.py:448-453 turns away every name that does not start with WiserHeat, capitals and all, then takes the hub by its name"
+    "evidence": "manifest.json:28-33 has one rule, _http._tcp named wiser*. config_flow.py:449-454 turns away every name that does not start with WiserHeat, capitals and all, then takes the hub by its name"
   },
   "rules": [
     {
@@ -27,7 +27,7 @@
         }
       ],
       "class": "b",
-      "evidence": "config_flow.py:452: the name has to start with WiserHeat, as written. Home Assistant matches wiser* on the name in lower case, which also lets through wiser-, WISERHEAT and wiserheat, so Spook adds the prefix exactly as upstream checks it"
+      "evidence": "config_flow.py:453: the name has to start with WiserHeat, as written. Home Assistant matches wiser* on the name in lower case, which also lets through wiser-, WISERHEAT and wiserheat, so Spook adds the prefix exactly as upstream checks it"
     }
   ]
 }

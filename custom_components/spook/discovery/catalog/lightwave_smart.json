@@ -6,10 +6,10 @@
   "name": "Lightwave Smart",
   "device": "Lightwave Link Plus",
   "reviewed": {
-    "ref": "v5.5.3",
-    "manifest_sha256": "81906e373e316c0a262034cbd917eeea7152956ed710f4cb94892d522ac17958",
+    "ref": "v5.5.9",
+    "manifest_sha256": "a216bca0fd576913dd98629e23094d4a068986d4e9bad038ade0b7ac33046f05",
     "config_flow_sha256": "3f97a86dc170e91f332cd87d790d8101a172b4ace0276f5d8710affde59a032e",
-    "date": "2026-12-01",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "manifest.json:15-17 announces only _lightwave._tcp. config_flow.py:776-798 aborts only for a hub an account already has, then opens the account login. config_flow.py:77-92 describes the announcement: Lightwave Link Plus and the end of its cloud number as name, the cloud number as TXT id"
   },

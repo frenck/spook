@@ -6,10 +6,10 @@
   "name": "Azimut Energy",
   "device": "Azimut Energy battery (Azen)",
   "reviewed": {
-    "ref": "azimut-energy-v1.6.3",
-    "manifest_sha256": "276e18a5d9b513e3a075ab99616cfdc1095bbd7374d5f833dee5fcc4e5e73e7b",
+    "ref": "azimut-energy-v1.8.0",
+    "manifest_sha256": "3c7736e94f9bba8de0c00a7c319f828344ac9873fd1470b7c6b34a1e72016648",
     "config_flow_sha256": "b89315287f5212664c698ceb25de702382d1bf3fa8bc973b45dcc7af1846b898",
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "manifest.json:17-19 announces _azimut-broker._tcp. config_flow.py:56-90 reads the serial from azen-<digits> anywhere in the service name (66, with config_flow.py:31-37), falls back to a TXT serial (68-70) and aborts when both are missing (72-77). Upstream's tests/test_config_flow.py announces Zephyr Azimut Broker on azen-504589"
   },

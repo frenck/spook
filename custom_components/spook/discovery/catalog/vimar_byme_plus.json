@@ -6,10 +6,10 @@
   "name": "VIMAR By-me Plus HUB",
   "device": "Vimar By-me Plus gateway",
   "reviewed": {
-    "ref": "v3.3.1",
-    "manifest_sha256": "d21e048698caa4b6c320e982a364dc7f94a99108eff3fbacd82397d984b641f2",
+    "ref": "v3.4.0",
+    "manifest_sha256": "c86434c013c7dc8b21c8afc70c4364346b728e55c61c066c5619f4e5aebdfa9e",
     "config_flow_sha256": "a780fba7b613740271d310f2ab17855169a7ee01a026e6bc8107a8e050157a5d",
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "manifest.json:12 announces _vimar-devctrl._tcp. config_flow.py:77-98 reads the TXT keys deviceuid, model and plantname (158-170), aborts unless model is exactly AG+ (84-85) and shows the confirm form for the rest"
   },

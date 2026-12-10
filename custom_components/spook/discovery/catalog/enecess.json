@@ -6,15 +6,15 @@
   "name": "enecess",
   "device": "enecess ecoMain energy monitor",
   "reviewed": {
-    "ref": "v1.1.1",
-    "manifest_sha256": "8d65864efe28c09ae2ae601263b6404834871bd259bc555104deb00d96047e2b",
-    "config_flow_sha256": "91526b46a7d63a78f346297aad62d8e5ca8c23610accc4048fd2571af1ea0744",
+    "ref": "v1.2.0",
+    "manifest_sha256": "affe012fcc0d4eb74f297153ba90baf59aefad71991cbc913fda3291ea7876bb",
+    "config_flow_sha256": "cf5bde1e278bd58cd966abada3530bd3aa17e8e35586308346ba149c6a693b86",
     "other_files_sha256": {
-      "const.py": "26d3e9b966c3516ef4f71e36a43a828f0ae053eb55f8427063e14fe322844ef1"
+      "const.py": "8d3d32dc2d99f924b083f3a36e56521cb90f898284aca769038d3e3818a15d34"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "manifest.json:18-23 has one rule, _http._tcp named enecess-main-*. config_flow.py:540-572 takes an announcement only when its type is const.py:48 and its name starts with const.py:47, enecess-main-, capitals and all, with a serial after that prefix in the first label (config_flow.py:530-538); config_flow.py:578-580 aborts otherwise. config_flow.py:595-605 takes the ecoMain by that serial and config_flow.py:631-648 shows the card, nothing asked of the device first"
+    "evidence": "manifest.json:23-28 has one rule, _http._tcp named enecess-main-*. config_flow.py:625-657 takes an announcement only when its type is const.py:49 and its name starts with const.py:48, enecess-main-, capitals and all, with a serial after that prefix in the first label (config_flow.py:615-623); config_flow.py:663-665 aborts otherwise. config_flow.py:680-690 takes the ecoMain by that serial and config_flow.py:716-733 shows the card, nothing asked of the device first"
   },
   "rules": [
     {
@@ -30,7 +30,7 @@
         }
       ],
       "class": "b",
-      "evidence": "config_flow.py:534-538 and 552: the name has to start with enecess-main-, as written, and the first label has to go on after it, or there is no serial. Home Assistant matches the name in lower case, so Spook adds the prefix as upstream checks it, and the matcher wants one character that is not a dot after the prefix, where the manifest's * also takes none"
+      "evidence": "config_flow.py:619-623 and 637: the name has to start with enecess-main-, as written, and the first label has to go on after it, or there is no serial. Home Assistant matches the name in lower case, so Spook adds the prefix as upstream checks it, and the matcher wants one character that is not a dot after the prefix, where the manifest's * also takes none"
     }
   ]
 }

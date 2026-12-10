@@ -6,10 +6,10 @@
   "name": "WeLock Smart Lock BLE",
   "device": "WeLock smart lock",
   "reviewed": {
-    "ref": "v3.0.2",
-    "manifest_sha256": "a8230da9205b1c42859be8a91363296cc9434ae343d40331411dbf79641ded4f",
+    "ref": "v3.1.0",
+    "manifest_sha256": "1b858a912a8b944f2a308ee59b8e779c91b279494b0d210446616455f5ff61e6",
     "config_flow_sha256": "c74a3e88998c393cf9925984479895e9eca26dba704e06a318a570135ac06784",
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "manifest.json:4-9 matches a connectable name starting with WeLock. config_flow.py:116-125 takes it by address and shows the WeLock account form (128-157); the cloud is only asked after the person fills it in, and a lock not in their account is turned away then (149-152)"
   },

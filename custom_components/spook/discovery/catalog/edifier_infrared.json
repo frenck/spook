@@ -5,14 +5,14 @@
   "name": "Edifier Infrared",
   "device": "Edifier speakers",
   "reviewed": {
-    "ref": "2026.12.0",
+    "ref": "2026.12.1",
     "manifest_sha256": "cf9f9b0689fcce0b5d95a85e4277a5f327c942a44e0821c6505b9028f49256ec",
     "config_flow_sha256": "8798273a6082036e1ad15c1f513b0c96e37032cc98fee5139ed323c615972e39",
     "other_files_sha256": {
       "const.py": "8bee825311c2c7ebe2111db192c7c1be0790eb8cd2f1c8a206a1c61ddbfc5567",
       "media_player.py": "ef69225c11ff274fe468b96426fc5f4a3e68613572868ee37cd1a6f1e3aff228"
     },
-    "date": "2026-12-03",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "config_flow.py:37-43 sets up from the user step and aborts without an infrared emitter, then asks the speaker model. const.py:21-35 lists the 13 command sets it supports. const.py:11 and const.py:15 take the R2600 and the S360DB from EdifierR2600Code and EdifierS360DBCode, NEC commands on address 0x0E78. const.py:4-10, const.py:12-14 and const.py:16 take the other eleven from their own tables, NEC commands on address 0xE710. media_player.py:38-183 and media_player.py:231 send the codes of each set. EdifierS351DBCode is on 0xE710 too, but no command set the integration supports uses it, so it stays out"
   },
@@ -30,7 +30,7 @@
       },
       "commands": 2,
       "device": "Edifier speakers (S360DB, R2600)",
-      "evidence": "NEC 0x0E78. Flipper-IRDB@d126fb1: 5 of 5 files edifier. Rule A, 2 codes. infrared-protocols 10.8.0."
+      "evidence": "NEC 0x0E78. Flipper-IRDB@d126fb1: 5 of 5 files edifier. Rule A, 2 codes. infrared-protocols 10.9.0."
     },
     {
       "protocol": "infrared",
@@ -62,7 +62,7 @@
         ]
       },
       "commands": 3,
-      "evidence": "NEC 0xE710. Flipper-IRDB@d126fb1: 13 of 22 files edifier, 9 others (insigna 2, lg 2, corlitec 1); SmartIR@3dca407: Edifier 2. Rule B, 3 codes, one exclusive. infrared-protocols 10.8.0."
+      "evidence": "NEC 0xE710. Flipper-IRDB@d126fb1: 13 of 22 files edifier, 9 others (insigna 2, lg 2, corlitec 1); SmartIR@3dca407: Edifier 2. Rule B, 3 codes, one exclusive. infrared-protocols 10.9.0."
     }
   ]
 }

@@ -6,12 +6,12 @@
   "name": "iDotMatrix Display",
   "device": "iDotMatrix display",
   "reviewed": {
-    "ref": "v1.10.8",
-    "manifest_sha256": "86492c89d2eece50640c64d79c6d67c035c8601af5921dcb2131f93c9fd1d7f0",
-    "config_flow_sha256": "385a08dadcaee148b8d46eb58b77b885388d158dc7406466675f8482f9d00d7d",
-    "date": "2026-12-04",
+    "ref": "v1.10.9",
+    "manifest_sha256": "d2494cfe602713ae14643c9c62c02629583ba6ad71e3d901d9f857240b930738",
+    "config_flow_sha256": "748d6febf716c8d963a683af8c40dc18ce442f42f9ca59b998b1ac5203352ee7",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "manifest.json:4-8 matches names starting IDM-. config_flow.py:43-55 takes every one of them by address and shows the confirm form"
+    "evidence": "manifest.json:4-8 matches names starting IDM-. config_flow.py:48-60 takes every one of them by address and shows the confirm form"
   },
   "rules": [
     {

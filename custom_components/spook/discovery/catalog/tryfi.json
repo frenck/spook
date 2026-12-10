@@ -7,12 +7,12 @@
   "device": "Fi dog collar",
   "card": "integration",
   "reviewed": {
-    "ref": "v0.1.1",
-    "manifest_sha256": "238bfcab8e5f86bb83e90a3372318013e8c67b4f4078d631c3dea818457238fc",
-    "config_flow_sha256": "9c9ffddbc107b5fe0c6776c3b0c5731f900861192fdb3d30b2ba0da2e9ea17d5",
-    "date": "2026-12-03",
+    "ref": "v0.2.0",
+    "manifest_sha256": "db9a0a74019f81c74a9ac426de8be56cf347765df77984402823d569dfca851b",
+    "config_flow_sha256": "fb0204c23ab150738ecf2742a302fcc9bdf30ffe78fa0a110235c4fe374d18ea",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "manifest.json:4-8 matches the collar's own service UUID. config_flow.py:129-144 aborts once any account is set up (138-139) and sets one unique ID for every Bluetooth discovery (141-142): a collar does not say whose account it is on, so the card leads to the sign-in form"
+    "evidence": "manifest.json:4-8 matches the collar's own service UUID. config_flow.py:130-145 aborts once any account is set up (139-140) and sets one unique ID for every Bluetooth discovery (142-143): a collar does not say whose account it is on, so the card leads to the sign-in form"
   },
   "rules": [
     {
