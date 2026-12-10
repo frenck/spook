@@ -154,6 +154,7 @@ const CORE_SCRIPT_VARIABLES = "helpers/script_variables.py";
 const CORE_AUTOMATION = "components/automation/entity.py";
 const CORE_SCRIPT_ENTITY = "components/script/entity.py";
 const CORE = "core.py";
+const CORE_CONSTANTS = "const.py";
 
 /**
  * A table of strings, lists of them, or tables of those, written as an
@@ -194,13 +195,240 @@ function stringList(source: string, name: string): string[] {
 }
 
 /**
- * Whether Python source sets a key: written as text, like `"payload"`, or
- * as one of Home Assistant's constants, like `ATTR_ENTITY_ID`.
+ * The keys of a mapping core builds in Python, read from its source. Only
+ * what is literally in the dict, or assigned to it by name. Anything the
+ * reader cannot follow lands in `unreadable`, so the check fails on it
+ * instead of guessing.
  */
-function setsKey(source: string, key: string): boolean {
-  const constant = key.toUpperCase();
-  return new RegExp(`"${key}"|\\b(?:ATTR|CONF)_${constant}\\b`).test(source);
+interface PythonMapping {
+  keys: Set<string>;
+  // Spreads `trigger_data`: the `id`, `idx` and `alias` of every trigger.
+  fromTriggerData: boolean;
+  unreadable: string[];
 }
+
+/** Where the Python string opening at `start` ends. */
+function pythonStringEnd(source: string, start: number): number {
+  const quote = source[start];
+  for (let at = start + 1; at < source.length; at++) {
+    if (source[at] === "\\") {
+      at++;
+    } else if (source[at] === quote) {
+      return at;
+    }
+  }
+  return source.length;
+}
+
+/** The top-level entries of the Python dict literal opening at `open`. */
+function pythonDictEntries(source: string, open: number): string[] {
+  const entries: string[] = [];
+  let depth = 0;
+  let start = open + 1;
+
+  for (let at = open; at < source.length; at++) {
+    const char = source[at];
+    if (char === '"' || char === "'") {
+      at = pythonStringEnd(source, at);
+    } else if (char === "#") {
+      at = source.indexOf("\n", at);
+    } else if ("([{".includes(char)) {
+      depth++;
+    } else if (")]}".includes(char) && --depth === 0) {
+      entries.push(source.slice(start, at));
+      break;
+    } else if (char === "," && depth === 1) {
+      entries.push(source.slice(start, at));
+      start = at + 1;
+    }
+  }
+
+  return entries
+    .map((entry) => entry.replace(/^\s*#.*$/gm, "").trim())
+    .filter(Boolean);
+}
+
+/** Core's string constants, like `ATTR_ENTITY_ID: Final = "entity_id"`. */
+function pythonConstants(...sources: string[]): Map<string, string> {
+  const constants = new Map<string, string>();
+  for (const source of sources) {
+    for (const [, name, value] of source.matchAll(
+      /^([A-Z][A-Z0-9_]*)(?:: Final(?:\[str\])?)? = "([^"]*)"$/gm,
+    )) {
+      constants.set(name, value);
+    }
+  }
+  return constants;
+}
+
+/**
+ * Reads Python mappings of one module. A spread of a name is followed to
+ * that name's dict in the same scope; `spreads` names the ones that live
+ * elsewhere, like an attribute set from a constructor argument.
+ */
+class PythonMappings {
+  private readonly constants: Map<string, string>;
+  private readonly spreads: Record<string, PythonMapping>;
+
+  constructor(
+    constants: Map<string, string>,
+    spreads: Record<string, PythonMapping> = {},
+  ) {
+    this.constants = constants;
+    this.spreads = spreads;
+  }
+
+  /** The dict literal opening at `open` in `scope`. */
+  at(scope: string, open: number): PythonMapping {
+    const mapping: PythonMapping = {
+      keys: new Set(),
+      fromTriggerData: false,
+      unreadable: [],
+    };
+
+    for (const entry of pythonDictEntries(scope, open)) {
+      const spread = /^\*\*(.+)$/s.exec(entry)?.[1].trim();
+      if (spread !== undefined) {
+        const known = this.spreads[spread];
+        if (known) {
+          this.merge(mapping, known);
+        } else if (/\btrigger_data\b/.test(spread)) {
+          mapping.fromTriggerData = true;
+        } else if (/^\w+$/.test(spread)) {
+          this.merge(mapping, this.named(scope, spread));
+        } else {
+          mapping.unreadable.push(`a spread of ${spread}`);
+        }
+        continue;
+      }
+
+      const key = /^(?:"(\w+)"|'(\w+)'|([A-Z][A-Z0-9_]*))\s*:/.exec(entry);
+      const name = key?.[1] ?? key?.[2] ?? this.constants.get(key?.[3] ?? "");
+      if (name === undefined) {
+        mapping.unreadable.push(`the key of ${entry.split(":")[0]}`);
+        continue;
+      }
+      mapping.keys.add(name);
+    }
+
+    return mapping;
+  }
+
+  /** The dict after `anchor`, which ends on its opening brace. */
+  after(scope: string, anchor: RegExp): PythonMapping {
+    const found = anchor.exec(scope);
+    if (!found) {
+      return {
+        keys: new Set(),
+        fromTriggerData: false,
+        unreadable: [`no ${anchor.source}`],
+      };
+    }
+    return this.at(scope, found.index + found[0].length - 1);
+  }
+
+  /**
+   * The dict a name holds: its one `name = {...}`, and the keys assigned
+   * after, like `data["payload_json"] = ...`.
+   */
+  named(scope: string, name: string): PythonMapping {
+    const made = [
+      ...scope.matchAll(new RegExp(`\\b${name}(?:: [^=\\n]+)? = \\{`, "g")),
+    ];
+    if (made.length !== 1) {
+      return {
+        keys: new Set(),
+        fromTriggerData: false,
+        unreadable: [`${name}, made ${made.length} times instead of once`],
+      };
+    }
+
+    const mapping = this.at(scope, made[0].index + made[0][0].length - 1);
+    for (const [, key] of scope.matchAll(
+      new RegExp(`\\b${name}\\["(\\w+)"\\] =`, "g"),
+    )) {
+      mapping.keys.add(key);
+    }
+    return mapping;
+  }
+
+  /**
+   * Every mapping handed to the action as `trigger`: `{"trigger": {...}}`
+   * or `{"trigger": name}`. Only the ones that spread `trigger_data` are
+   * what the action sees. Core builds `trigger` for templates of the
+   * trigger's own options too (`for:`, `value_template:`), without it.
+   */
+  emitted(scope: string): PythonMapping[] {
+    const mappings: PythonMapping[] = [];
+    for (const found of scope.matchAll(/"trigger": (?:(\{)|(\w+))/g)) {
+      const mapping =
+        found[1] === undefined
+          ? this.named(scope, found[2])
+          : this.at(scope, found.index + found[0].length - 1);
+      if (mapping.fromTriggerData || mapping.unreadable.length) {
+        mappings.push(mapping);
+      }
+    }
+    return mappings;
+  }
+
+  private merge(into: PythonMapping, from: PythonMapping) {
+    for (const key of from.keys) {
+      into.keys.add(key);
+    }
+    into.fromTriggerData ||= from.fromTriggerData;
+    into.unreadable.push(...from.unreadable);
+  }
+}
+
+/** The body of a Python class: up to the next class at the top level. */
+function pythonClass(source: string, name: string): string | undefined {
+  const start = source.indexOf(`\nclass ${name}(`);
+  if (start === -1) {
+    return undefined;
+  }
+  const end = source.indexOf("\nclass ", start + 1);
+  return source.slice(start, end === -1 ? undefined : end);
+}
+
+/**
+ * What a trigger of the new kind hands its action runner, read from the
+ * class `trigger: <type>` runs (the `"_"` of its `TRIGGERS`). Core adds
+ * the common fields, `platform` and `description` to it.
+ */
+const NEW_KIND_PAYLOADS: Record<
+  string,
+  (
+    source: string,
+    trigger: string,
+    constants: Map<string, string>,
+  ) => PythonMapping
+> = {
+  sun: (_source, trigger, constants) =>
+    new PythonMappings(constants).after(
+      trigger,
+      /def _action_payload\(self\)[^:]*:\s*(?:"""[\s\S]*?"""\s*)?return \{/,
+    ),
+  zone: (_source, trigger, constants) =>
+    new PythonMappings(constants).after(trigger, /run_action\(\s*\{/),
+  // The listener spreads what it was given; the trigger gives it its own
+  // `trigger_data`.
+  calendar: (source, trigger, constants) => {
+    const handed =
+      /CalendarEventListener\(\s*self\._hass,\s*run_action,\s*trigger_data,/.test(
+        trigger,
+      ) && /self\._trigger_payload = trigger_payload\b/.test(source)
+        ? new PythonMappings(constants).named(trigger, "trigger_data")
+        : {
+            keys: new Set<string>(),
+            fromTriggerData: false,
+            unreadable: ["what the trigger hands CalendarEventListener"],
+          };
+    return new PythonMappings(constants, {
+      "self._trigger_payload": handed,
+    }).after(source, /\bpayload = \{/);
+  },
+};
 
 /** `PLAIN_YAML_NODES` of action-help.ts. */
 function spookPlainYamlNodes(): Set<string> {
@@ -1369,6 +1597,7 @@ const CHECKS: Check[] = [
         );
       }
 
+      const coreConstants = await coreFile(CORE_CONSTANTS);
       for (const [type, fields] of Object.entries(tables)) {
         const path = CORE_TRIGGERS[type];
         if (!path) {
@@ -1377,19 +1606,38 @@ const CHECKS: Check[] = [
         }
 
         const source = await coreFile(path);
+        const constants = pythonConstants(coreConstants, source);
         const newKind = NEW_KIND_TRIGGERS.has(type);
-        if (newKind && !/"_": \w+Trigger,/.test(source)) {
-          found.push(`${type}: \`trigger: ${type}\` runs something else now`);
-        }
-        if (!newKind && !setsKey(source, "platform")) {
-          found.push(`${type}: sets no platform`);
-        }
-        for (const field of fields) {
-          if (newKind && field === "description") {
+        let mappings: PythonMapping[];
+        let wanted: string[];
+
+        if (newKind) {
+          const legacy = /"_": (\w+),/.exec(source)?.[1];
+          const trigger = legacy && pythonClass(source, legacy);
+          if (!trigger) {
+            found.push(`${type}: \`trigger: ${type}\` runs something else now`);
             continue;
           }
-          if (!setsKey(source, field)) {
-            found.push(`${type}: sets no ${field}`);
+          mappings = [NEW_KIND_PAYLOADS[type](source, trigger, constants)];
+          wanted = fields.filter((field) => field !== "description");
+        } else {
+          mappings = new PythonMappings(constants).emitted(source);
+          wanted = ["platform", ...fields];
+          if (!mappings.length) {
+            found.push(`${type}: hands no \`trigger\` with trigger_data`);
+          }
+        }
+
+        // Every mapping the action can get: a field one of them lacks is
+        // one Spook offers where it is not there.
+        for (const mapping of mappings) {
+          for (const what of mapping.unreadable) {
+            found.push(`${type}: cannot read ${what} in ${path}`);
+          }
+          for (const field of wanted) {
+            if (!mapping.keys.has(field)) {
+              found.push(`${type}: hands a \`trigger\` without ${field}`);
+            }
           }
         }
       }
@@ -1492,6 +1740,36 @@ const CHECKS: Check[] = [
           !new RegExp(`^ {4}${field}: |def ${field}\\(self\\)`, "m").test(state)
         ) {
           found.push(`State has no ${field}`);
+        }
+      }
+
+      // The fields of a context: an object on a state (`trigger.to_state`),
+      // a dictionary on `this`.
+      const context =
+        /^class Context:\n([\s\S]*?)^class /m.exec(core)?.[1] ?? "";
+      const slots = new Set(
+        [
+          ...(/__slots__ = \(([^)]*)\)/.exec(context)?.[1] ?? "").matchAll(
+            /"(\w+)"/g,
+          ),
+        ].map(([, slot]) => slot),
+      );
+      const contextDict =
+        /def _as_dict\(self\)[^:]*:[\s\S]*?return \{([\s\S]*?)\n {8}\}/.exec(
+          context,
+        )?.[1];
+      const contextKeys = [...(contextDict ?? "").matchAll(/"(\w+)":/g)]
+        .map(([, key]) => key)
+        .sort()
+        .join();
+      if (contextKeys !== [...objects.context].sort().join()) {
+        found.push(
+          `Context._as_dict has ${contextKeys || "nothing Spook reads"}`,
+        );
+      }
+      for (const field of objects.context) {
+        if (!slots.has(field)) {
+          found.push(`Context has no ${field}`);
         }
       }
 

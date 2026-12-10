@@ -222,6 +222,41 @@ actions: []
 `),
     ).toContain("payload");
   });
+
+  it("offers the trigger of its own in the variables of a merged list", () => {
+    const options = offered(`triggers:
+  - triggers:
+      - trigger: mqtt
+        topic: x
+        variables:
+          room: kitchen
+          floor: "{{ x‸ }}"
+actions: []
+`);
+    expect(options).toEqual(["trigger [trigger]", "room [variable]"]);
+
+    const fields = labels(`triggers:
+  - triggers:
+      - trigger: mqtt
+        topic: x
+        variables:
+          room: "{{ trigger.‸ }}"
+actions: []
+`);
+    expect(fields).toContain("payload");
+  });
+
+  it("offers the trigger of its own in the variables of a single trigger", () => {
+    const text = `trigger:
+  platform: mqtt
+  topic: x
+  variables:
+    room: "{{ x‸ }}"
+action: []
+`;
+    expect(offered(text)).toEqual(["trigger [trigger]"]);
+    expect(labels(text.replace("{{ x‸", "{{ trigger.‸"))).toContain("payload");
+  });
 });
 
 describe("this", () => {
@@ -622,6 +657,41 @@ sequence:
     expect(options).toContain("chosen");
   });
 
+  it("offers what a sequence step before leaves behind", () => {
+    const text = automation(
+      STATE_TRIGGER,
+      `  - sequence:
+      - variables:
+          inner: 1
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.home
+        data:
+          type: daily
+        response_variable: forecast
+      - wait_template: "{{ true }}"
+      - variables:
+          skipped: 1
+        enabled: false
+      - if:
+          - condition: state
+            entity_id: light.x
+            state: "on"
+        then:
+          - variables:
+              branched: 1
+  - action: notify.notify
+    data:
+      message: "{{ ‸ }}"`,
+    ).replace("{{ ‸ }}", "{{ x‸ }}");
+    const options = offered(text);
+    expect(options).toContain("inner [variable]");
+    expect(options).toContain("forecast [response]");
+    expect(options).toContain("wait [wait]");
+    expect(options).not.toContain("skipped [variable]");
+    expect(options).not.toContain("branched [variable]");
+  });
+
   it("skips a disabled step", () => {
     expect(
       labels(
@@ -638,19 +708,38 @@ sequence:
     ).not.toContain("off");
   });
 
-  it("offers trigger variables only in the triggers", () => {
-    const text = (inTriggers: string, inActions: string) => `trigger_variables:
+  it("offers trigger variables in the triggers, the conditions and the actions", () => {
+    const text = (
+      inTriggers: string,
+      inConditions: string,
+      inActions: string,
+    ) => `trigger_variables:
   topic: some/topic
+  shared: 1
+variables:
+  shared: 2
 triggers:
   - trigger: mqtt
     topic: "${inTriggers}"
+conditions:
+  - condition: template
+    value_template: "${inConditions}"
 actions:
   - action: notify.notify
     data:
       message: "${inActions}"
 `;
-    expect(labels(text("{{ to‸ }}", "x"))).toEqual(["this", "topic"]);
-    expect(labels(text("x", "{{ to‸ }}"))).not.toContain("topic");
+    expect(offered(text("{{ to‸ }}", "x", "x"))).toEqual([
+      "this [this_automation]",
+      "topic [variable]",
+      "shared [variable]",
+    ]);
+    expect(labels(text("x", "{{ to‸ }}", "x"))).toContain("topic");
+
+    // Once, where the variables have the same name.
+    const options = labels(text("x", "x", "{{ to‸ }}"));
+    expect(options).toContain("topic");
+    expect(options?.filter((name) => name === "shared")).toHaveLength(1);
   });
 });
 
@@ -717,6 +806,31 @@ describe("variablePlaceAt", () => {
     }
   });
 
+  it("reads a name made by the template only in its own value, before the place", () => {
+    const text = (other: string, own: string) =>
+      automation(
+        STATE_TRIGGER,
+        `  - action: notify.notify
+    data:
+      message: "${other}"
+  # "{% set trigger = 1 %}"
+  - action: notify.notify
+    data:
+      message: >
+        ${own}`,
+      );
+
+    // In another value, or in a comment of the YAML: no matter.
+    expect(labels(text("{% set trigger = 1 %}", "{{ trigger.‸ }}"))).toContain(
+      "to_state",
+    );
+
+    // Earlier in the same value: that one is meant.
+    expect(
+      offered(text("x", "{% set trigger = 1 %} {{ trigger.‸ }}")),
+    ).toBeUndefined();
+  });
+
   it("offers nothing where a variable of the draft has the name", () => {
     expect(
       offered(`variables:
@@ -761,12 +875,17 @@ content: "{{ trigger.‸ }}"
   });
 
   it("offers nothing in the alias, or outside a template", () => {
-    expect(
-      offered(`alias: "{{ trigger.‸ }}"
-triggers: []
-actions: []
-`),
-    ).toBeUndefined();
+    // The same draft offers in an action: it is the alias that says no,
+    // not a draft Spook cannot read.
+    const draft = (alias: string, message: string) =>
+      automation(
+        STATE_TRIGGER,
+        `  - action: notify.notify
+    data:
+      message: "{{ ${message} }}"`,
+      ).replace("alias: Test", `alias: "{{ ${alias} }}"`);
+    expect(labels(draft("x", "trigger.‸"))).toContain("entity_id");
+    expect(labels(draft("trigger.‸", "x"))).toBeUndefined();
     expect(offered(ACTION("trigger.‸"))).toBeUndefined();
   });
 });
@@ -784,7 +903,18 @@ describe("scopeAt", () => {
 });
 
 describe("installVariables", () => {
-  const install = (on: boolean, mode = "yaml") => {
+  const SCRIPT = `sequence:
+  - action: notify.notify
+    data:
+      message: "{{ this.`;
+
+  const install = (
+    on: boolean,
+    mode = "yaml",
+    path = "/config/script/edit/1",
+    text = SCRIPT,
+  ) => {
+    history.replaceState(null, "", path);
     const override: ((completion: unknown) => Promise<unknown>)[] = [];
     // `autocompletion` provides a facet whose config holds `override`.
     const facet = {};
@@ -802,17 +932,13 @@ describe("installVariables", () => {
       source: context.source,
     });
 
-    const text = `sequence:
-  - action: notify.notify
-    data:
-      message: "{{ this.`;
-    const ask = () =>
+    const ask = (position = text.length) =>
       override[0]({
         state: { doc: { toString: () => text } },
-        pos: text.length,
+        pos: position,
         explicit: false,
       });
-    return { override, ask };
+    return { override, ask, editor, strings };
   };
 
   it("adds a source next to Home Assistant's, marked with the ghost", async () => {
@@ -831,5 +957,39 @@ describe("installVariables", () => {
   it("offers nothing while switched off, or outside YAML", async () => {
     expect(await install(false).ask()).toBeNull();
     expect(await install(true, "jinja2").ask()).toBeNull();
+  });
+
+  it("offers only in the editor of the kind of draft", async () => {
+    // A script draft anywhere else, like a helper, or the automation
+    // editor, is no script being edited.
+    expect(await install(true, "yaml", "/config/helpers").ask()).toBeNull();
+    expect(
+      await install(true, "yaml", "/config/automation/edit/1").ask(),
+    ).toBeNull();
+    expect(await install(true, "yaml", "/").ask()).toBeNull();
+    expect(
+      await install(true, "yaml", "/config/script/edit/1").ask(),
+    ).not.toBeNull();
+  });
+
+  it("offers nothing when the mode changed while the strings loaded", async () => {
+    const installed = install(true);
+    installed.strings.mockImplementation(() => {
+      installed.editor.mode = "jinja2";
+      return Promise.resolve(context.translate);
+    });
+    expect(await installed.ask()).toBeNull();
+  });
+
+  it("replaces the whole name when the cursor is in the middle of it", async () => {
+    const text = `${SCRIPT}state }}"`;
+    const position = SCRIPT.length + "st".length;
+    const result = (await install(true, "yaml", undefined, text).ask(
+      position,
+    )) as { from: number; to: number; options: { label: string }[] };
+
+    expect(result.from).toBe(SCRIPT.length);
+    expect(result.to).toBe(SCRIPT.length + "state".length);
+    expect(result.options.map(({ label }) => label)).toContain("state");
   });
 });

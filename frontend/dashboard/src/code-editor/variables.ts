@@ -18,7 +18,8 @@
  *   Core sets them in the scope where they were defined before, or at the
  *   top: one inside an `if` or a `choose` is there too, but only when that
  *   branch ran. Only the steps right in the sequences around the place
- *   count, never one nested in a branch before it, nor one in another
+ *   count, and those of a `sequence` step before, which always runs to
+ *   its end. Never one nested in a branch before it, nor one in another
  *   branch of a `parallel`.
  * - `repeat` is the innermost repeat whose `sequence`, `while` or `until`
  *   holds the place. Its `count` and `for_each` are rendered before it
@@ -28,11 +29,13 @@
  *   kinds of wait have, never `wait.trigger`.
  * - `trigger` has the fields of the trigger types of the draft, all of them
  *   together. Not in the triggers themselves, which render before there is
- *   a `trigger`. `trigger_variables` only there: core does not hand those
- *   to the actions.
+ *   a `trigger`, except a trigger's own `variables`: those see only their
+ *   own trigger. `trigger_variables` are there in the triggers, and core
+ *   renders them again for the conditions and actions.
  *
  * Nowhere in a comment of Jinja or YAML, `{% raw %}`, a key, or a template
- * that makes its own name, like `{% set trigger = ... %}`. Home Assistant's
+ * that makes its own name before the place, like `{% set trigger = ... %}`
+ * earlier in the same value. Home Assistant's
  * own completion offers none of these names: the canary checks it stays
  * that way. The source goes into Home Assistant's completion sources the
  * way the ones of `action-help.ts` do.
@@ -53,6 +56,7 @@ import {
   RAW_BLOCK,
   yamlQuoteAt,
 } from "./states-hints";
+import { checkContext } from "./template-checks";
 import {
   COMMON_TRIGGER_FIELDS,
   OBJECT_FIELDS,
@@ -121,12 +125,23 @@ export interface VariableScope {
   names: Map<string, NameKind>;
   /** Every name the draft defines anywhere: those win over the context. */
   everywhere: Set<string>;
+  /**
+   * Where the YAML value the template is in starts. A `{% set %}` or a loop
+   * in that value, before the place, makes its own name; one in another
+   * value of the draft does not reach here.
+   */
+  valueFrom: number;
 }
 
 /** What is typed at a place: a field after a chain of names, or a name. */
 export interface VariablePlace {
   /** Where what is typed starts. */
   from: number;
+  /**
+   * Where the name at the place ends: past the cursor when it is in the
+   * middle of one, like `this.st‸ate`, so a pick replaces all of it.
+   */
+  to: number;
   /** The names before the dot, like `["trigger", "to_state"]`; empty for a bare name. */
   chain: string[];
   scope: VariableScope;
@@ -142,6 +157,7 @@ export interface VariableCompletion {
 
 export interface VariableCompletions {
   from: number;
+  to: number;
   options: VariableCompletion[];
   validFor: RegExp;
 }
@@ -512,6 +528,10 @@ class ScopeReader {
     const trigger = triggersKey
       ? triggerTypes(this.lines, this.lines.indexOf(triggersKey))
       : [];
+    // Core renders the trigger variables again for every run, with the
+    // variables after them: `components/automation/util.py` merges the two,
+    // and the variables win a name both have.
+    const triggerVariables = this.keysOf(top.mapping, "trigger_variables");
     const variables = this.keysOf(top.mapping, "variables");
     this.scope.this = true;
 
@@ -520,17 +540,17 @@ class ScopeReader {
       case "trigger": {
         // A trigger's own `variables` render once it fired, with only what
         // it fired with: `trigger`, and the variables above them.
-        const item = top.items?.[top.at ?? -1];
-        if (this.path[1]?.key === "variables" && item?.mapping) {
+        const own = this.triggerVariables();
+        if (own !== undefined) {
           this.scope.this = false;
-          this.scope.trigger = [triggerType(item.mapping)];
-          this.add(this.keysBefore(1), "variable");
+          this.scope.trigger = [triggerType(this.path[own].mapping)];
+          this.add(this.keysBefore(own), "variable");
           return this.scope;
         }
 
         // The rest renders before anything triggered: with `this`, and the
         // trigger variables.
-        this.add(this.keysOf(top.mapping, "trigger_variables"), "variable");
+        this.add(triggerVariables, "variable");
         return this.scope;
       }
 
@@ -540,18 +560,21 @@ class ScopeReader {
 
       case "variables":
         this.scope.trigger = trigger;
+        this.add(triggerVariables, "variable");
         this.add(this.keysBefore(0), "variable");
         return this.scope;
 
       case "conditions":
       case "condition":
         this.scope.trigger = trigger;
+        this.add(triggerVariables, "variable");
         this.add(variables, "variable");
         return this.scope;
 
       case "actions":
       case "action":
         this.scope.trigger = trigger;
+        this.add(triggerVariables, "variable");
         this.add(variables, "variable");
         this.sequence(0);
         return this.scope;
@@ -559,6 +582,24 @@ class ScopeReader {
       default:
         return undefined;
     }
+  }
+
+  /**
+   * The segment of a trigger's own `variables` the place is in, if it is in
+   * one: down the triggers, a list of them or one, and the `triggers` of a
+   * trigger that is a list of them itself.
+   */
+  private triggerVariables(): number | undefined {
+    for (let at = 1; at < this.path.length; at++) {
+      const { mapping, key } = this.path[at];
+      if (isTrigger(mapping)) {
+        return key === "variables" ? at : undefined;
+      }
+      if (key !== "triggers") {
+        return undefined;
+      }
+    }
+    return undefined;
   }
 
   readScript(): VariableScope | undefined {
@@ -598,9 +639,21 @@ class ScopeReader {
   }
 
   /** What a step that ran before the place leaves behind. */
-  private stepBefore(item: ListItem): void {
+  private stepBefore(item: ListItem, depth = 0): void {
     const step = item.mapping;
     if (!step || disabled(step)) {
+      return;
+    }
+
+    // A `sequence` step runs its steps, every one, and the next step waits
+    // for it: `_async_step_sequence` of `helpers/script.py`. What they leave
+    // behind is there after it, the same as their own.
+    const sequence = step.entries.get("sequence");
+    if (sequence && depth < MAX_DEPTH) {
+      const child = this.lines.childOf(this.lines.indexOf(sequence));
+      for (const inner of child?.kind === "list" ? child.items : []) {
+        this.stepBefore(inner, depth + 1);
+      }
       return;
     }
 
@@ -751,6 +804,7 @@ export function scopeAt(
     this: false,
     names: new Map(),
     everywhere: definedEverywhere(lines),
+    valueFrom: lines.lines[owner]!.valueFrom,
   });
   return automation ? reader.readAutomation() : reader.readScript();
 }
@@ -854,7 +908,8 @@ export function variablePlaceAt(
     }
 
     const scope = scopeAt(text, start);
-    return scope && { ...typed, scope };
+    const rest = /^\w*/.exec(code.slice(position))?.[0] ?? "";
+    return scope && { ...typed, to: position + rest.length, scope };
   }
 
   return undefined;
@@ -864,12 +919,12 @@ export function variablePlaceAt(
 function contextHolds(
   name: ContextName,
   scope: VariableScope,
-  code: string,
+  before: string,
 ): boolean {
   if (
     scope.names.has(name) ||
     scope.everywhere.has(name) ||
-    ownDefinition(name).test(code)
+    ownDefinition(name).test(before)
   ) {
     return false;
   }
@@ -997,13 +1052,15 @@ export function variableCompletions(
   context: VariablesContext,
 ): VariableCompletions | undefined {
   const { scope, chain } = place;
+  // Only the value the place is in, up to it, can make a name of its own.
+  const before = code.slice(scope.valueFrom, place.from);
   const translate = (key: string) =>
     context.translate(context.stringKey(`variables.${key}`)) || undefined;
   const options: VariableCompletion[] = [];
 
   if (!chain.length) {
     for (const name of CONTEXT_NAMES) {
-      if (contextHolds(name, scope, code)) {
+      if (contextHolds(name, scope, before)) {
         options.push({
           label: name,
           detail: translate(name === "this" ? `this_${scope.kind}` : name),
@@ -1024,7 +1081,7 @@ export function variableCompletions(
   } else {
     const [root, ...rest] = chain;
     const fields =
-      isContextName(root) && contextHolds(root, scope, code)
+      isContextName(root) && contextHolds(root, scope, before)
         ? fieldsUnder(root, rest, scope, translate("every_trigger"))
         : undefined;
 
@@ -1039,13 +1096,14 @@ export function variableCompletions(
   }
 
   return options.length
-    ? { from: place.from, options, validFor: /^\w*$/ }
+    ? { from: place.from, to: place.to, options, validFor: /^\w*$/ }
     : undefined;
 }
 
 /**
  * Adds the completions to an editor. Each asks, every time, whether the
- * switch is on and the editor holds YAML.
+ * switch is on, the editor holds YAML, and it is the editor of the kind
+ * of draft: another YAML editor with a `sequence:` is no script.
  */
 export function installVariables(
   editor: CodeEditorElement,
@@ -1061,13 +1119,14 @@ export function installVariables(
 
       const text = completion.state.doc.toString();
       const place = variablePlaceAt(text, completion.pos);
-      if (!place) {
+      if (!place || checkContext(editor).kind !== place.scope.kind) {
         return null;
       }
 
       // Without Spook's strings, the completions go without their detail.
+      // The switch or the mode may have changed while they loaded.
       const translate = await options.strings().catch(() => () => "");
-      if (!options.on()) {
+      if (!options.on() || editor.mode !== "yaml") {
         return null;
       }
 
