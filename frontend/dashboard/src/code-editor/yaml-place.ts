@@ -499,16 +499,15 @@ export function mappingAt(
     return cache.mappings.get(key);
   }
 
-  const read = { duplicateKey: false };
+  const read = { shareable: true };
   const mapping = readMapping(lines, index, column, dash, cache, read);
   cache.mappings.set(key, mapping);
 
   // Every other key of the mapping on its column would read the very same
   // mapping: the walk up and down from it passes the same lines, to the
   // same ends. One object for all of them, instead of a copy per key. Not
-  // when a key is written twice: which of the two a mapping holds depends
-  // on the line it was read from.
-  if (mapping && !read.duplicateKey) {
+  // when the read says otherwise: see readMapping.
+  if (mapping && read.shareable) {
     for (const entry of mapping.entries.values()) {
       if (entry.dash < 0 && entry.column === column) {
         const number = lineNumber(lines, entry, cache);
@@ -528,16 +527,19 @@ function readMapping(
   column: number,
   dash: number,
   cache?: YamlCache,
-  read?: { duplicateKey: boolean },
+  read?: { shareable: boolean },
 ): YamlMapping | undefined {
   const mapping: YamlMapping = { entries: new Map(), item: false };
   const add = (line: YamlLine) => {
     if (line.key === undefined) {
       return;
     }
+
+    // A key written twice: which of the two the mapping holds depends on
+    // the line it was read from.
     if (mapping.entries.has(line.key)) {
       if (read) {
-        read.duplicateKey = true;
+        read.shareable = false;
       }
       return;
     }
@@ -611,6 +613,13 @@ function readMapping(
     }
     if (line.key === undefined) {
       return undefined;
+    }
+
+    // A list in a list, like `- - c: 1`, on the column: taken here, but the
+    // walk up gives up on it. A key below it reads no mapping at all, so it
+    // cannot have this one.
+    if (line.dash >= 0 && read) {
+      read.shareable = false;
     }
     add(line);
   }
