@@ -803,8 +803,9 @@ class XrayZigbee2MqttRoutes:
 
         A node that left its network since the map, or moved to another
         one, takes every link it had along: a route over it ends there. A
-        node that never had a device stays, by its address. A node in more
-        than one map is of the newest: a node is in one network at a time.
+        node that never had a device stays, by its address. A node without a
+        device in more than one map is of the newest: a node is in one
+        network at a time.
         """
         if not self._maps:
             return []
@@ -823,7 +824,11 @@ class XrayZigbee2MqttRoutes:
 
         links: list[Link] = []
         for key, found in maps.items():
-            elsewhere = {node for node in found.nodes if newest[node] != key}
+            # The registry knows where a device is: the maps only say it for
+            # a node without one.
+            elsewhere = {
+                node for node in found.nodes if node not in now and newest[node] != key
+            }
             links.extend(
                 _links_now(
                     entry.entry_id, key, keys[key].id, found, now, elsewhere=elsewhere
