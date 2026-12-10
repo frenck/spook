@@ -41,7 +41,7 @@ import {
 // The keys that name the action of a step, in the order they win. A card
 // has `perform_action` next to `action: perform-action`, `service` is the
 // old name.
-const ACTION_KEYS = ["perform_action", "action", "service"];
+export const ACTION_KEYS = ["perform_action", "action", "service"];
 
 // Somewhere under these, `action` is something else: the action of a
 // button on a notification, say, or anything somebody keeps in a variable.
@@ -179,7 +179,7 @@ function stepAction(
  * Whether `key` of this mapping names the action of a step. Every source
  * asks this, the fields, values and hovers under `data:` too.
  */
-function namesAction(
+export function namesAction(
   key: string | undefined,
   mapping: YamlMapping,
   lines: YamlPlace["lines"],
