@@ -91,6 +91,13 @@ const rows = computed(() =>
     })),
 );
 
+// A device is counted by the network it is drawn on, a weak link by the
+// network it runs over. A count without a link of its own would open an
+// empty list: no button then, the count in words.
+const weakNetworks = computed(
+  () => new Set(props.connections.weak.map((way) => way.protocol)),
+);
+
 const weakRows = computed(() =>
   props.connections.weak
     .filter((way) => way.protocol === props.weakOf)
@@ -103,7 +110,8 @@ const weakRows = computed(() =>
 
 // The button pressed goes away with what it showed: the focus goes on to
 // what is there now, never lost to the page. Back to all networks, it
-// returns to the network's weak ones.
+// returns to the network's weak ones. When that is gone too, like the
+// last weak link turned strong, the side's title holds it.
 const aside = useTemplateRef<HTMLElement>("aside");
 watch(
   () => props.weakOf,
@@ -119,7 +127,10 @@ watch(
       shown === undefined
         ? `[data-xray-show-weak="${before}"]`
         : "[data-xray-all-networks]";
-    aside.value?.querySelector<HTMLElement>(target)?.focus();
+    (
+      aside.value?.querySelector<HTMLElement>(target) ??
+      aside.value?.querySelector<HTMLElement>("[data-xray-side-title]")
+    )?.focus();
   },
 );
 
@@ -225,6 +236,8 @@ const unseen = computed((): Unseen[] => {
     <div>
       <h2
         class="font-display text-2xl font-bold tracking-tight text-highlighted"
+        tabindex="-1"
+        data-xray-side-title
       >
         {{ words?.title ?? t("xray.connections.side.title") }}
       </h2>
@@ -331,7 +344,12 @@ const unseen = computed((): Unseen[] => {
             <span class="block text-[12px] text-dimmed">{{ row.age }}</span>
           </span>
           <UButton
-            v-if="picksWeak && row.weak > 0 && row.protocol !== 'wired'"
+            v-if="
+              picksWeak &&
+              row.weak > 0 &&
+              row.protocol !== 'wired' &&
+              weakNetworks.has(row.protocol)
+            "
             class="-my-1 shrink-0 rounded-full text-[12px] font-semibold"
             color="warning"
             variant="outline"

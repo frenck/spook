@@ -390,6 +390,30 @@ describe("the Connections lens on the whole home", () => {
     );
   });
 
+  it("goes back to what was shown before on the browser's Back, after the weak links", async () => {
+    const { hass } = kitchen();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    await wrapper.find("[data-xray-show-weak=zigbee]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.weak).toBe("1");
+
+    // Not out of X-ray: back to all networks, where the person came from.
+    router.back();
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.query).toEqual({
+      view: "picture",
+      lens: "connections",
+    });
+    expect(wrapper.find("[data-xray-weak-of]").exists()).toBe(false);
+  });
+
   it("leaves the weak links on Escape", async () => {
     const { hass } = kitchen();
     const { wrapper, router } = await mountPanel(
@@ -467,6 +491,69 @@ describe("the Connections lens on the whole home", () => {
     // Nothing weak to show: the network alone, as a link to it says.
     expect(wrapper.find("[data-xray-weak-of]").exists()).toBe(false);
     expect(router.currentRoute.value.query.network).toBe("zigbee");
+  });
+
+  it("keeps the focus on the side when the weak links it showed are gone", async () => {
+    const fake = kitchen();
+    const { wrapper, router } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections&network=zigbee&weak=1",
+    );
+    const back = wrapper.find("[data-xray-all-networks]");
+    (back.element as HTMLElement).focus();
+
+    // The last weak link turns strong: no weak links, and no button for
+    // them to go back to.
+    fake.state.xrayLinks.links[1]!.strength = "strong";
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-weak-of]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-show-weak]").exists()).toBe(false);
+    expect(router.currentRoute.value.query.weak).toBe("1");
+    expect(document.activeElement).toBe(
+      wrapper.find("[data-xray-side-title]").element,
+    );
+  });
+
+  it("has no button for weak ones whose weak links run over another network", async () => {
+    // The plug is drawn on Bluetooth, its twin's way home, and its only
+    // weak way in is the one Z-Wave last tried.
+    const fake = kitchen();
+    fake.state.xray.areas[0]!.devices.push("plug-bluetooth");
+    fake.state.xray.devices.push(
+      device("plug-bluetooth", { integration: "bluetooth", twin_of: "plug" }),
+    );
+    fake.state.xrayLinks.links = [
+      link("plug-bluetooth", "coordinator", {
+        protocol: "bluetooth",
+        to_home: true,
+      }),
+      link("plug", "sensor", {
+        protocol: "zwave",
+        entry_id: "zwave-entry",
+        known_from: "tried",
+        uses: false,
+        strength: null,
+      }),
+    ];
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections&network=bluetooth&weak=1",
+    );
+
+    // The count stays, in words: nothing behind it to list.
+    const row = wrapper.find("[data-xray-network=bluetooth]");
+    expect(row.text()).toContain('xray.connections.side.weak {"count":1}');
+    expect(row.find("button").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-show-weak=bluetooth]").exists()).toBe(
+      false,
+    );
+    // A link to them shows the network alone, never an empty list.
+    expect(wrapper.find("[data-xray-weak-of]").exists()).toBe(false);
+    expect(
+      wrapper.find("[data-xray-only=bluetooth]").attributes("aria-pressed"),
+    ).toBe("true");
   });
 
   it("has no network without a device, and still says what it could not read", async () => {
@@ -1698,6 +1785,45 @@ describe("the whole home of Connections, readable", () => {
     expect(
       groups[groups.length - 1]!.attributes("data-weak-rest"),
     ).toBeUndefined();
+  });
+
+  it("keeps the weak links in colour while a room is pointed at or has the focus", async () => {
+    const { hass, state } = house();
+    state.xrayLinks.links.find((each) => each.from === "desk_plug")!.strength =
+      "weak";
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections&network=zigbee&weak=1",
+    );
+    const weak = () =>
+      wrapper
+        .findAll("[data-xray-backbone] g")
+        .find(
+          (group) =>
+            group.find(".xray-backbone").attributes("data-strength") === "weak",
+        )!;
+    const others = () =>
+      wrapper
+        .findAll("[data-xray-backbone] g")
+        .filter((group) => group.attributes("data-way") !== "zigbee");
+    // The bedroom has no end of the weak link.
+    const bedroom = wrapper
+      .findAll("[data-xray-area]")
+      .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
+
+    await bedroom.trigger("pointerenter");
+    expect(weak().attributes("data-stepped-back")).toBeUndefined();
+    expect(weak().attributes("opacity")).toBeUndefined();
+    await bedroom.trigger("pointerleave");
+
+    await bedroom.trigger("focusin");
+    expect(weak().attributes("data-stepped-back")).toBeUndefined();
+    expect(weak().attributes("opacity")).toBeUndefined();
+    // Other networks still step back, also the bedroom's own.
+    expect(others().length).toBeGreaterThan(0);
+    for (const group of others()) {
+      expect(group.attributes("opacity")).toBe("0.16");
+    }
   });
 
   it("steps the lines of the other networks back when one is picked", async () => {

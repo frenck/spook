@@ -646,7 +646,6 @@ const place = (box: {
     role="group"
     :aria-label="t('xray.picture.label')"
     :data-readable="readable ? '' : undefined"
-    :style="readable ? { minHeight: 0 } : undefined"
     v-on="handlers"
     @click.capture="onClickCapture"
   >

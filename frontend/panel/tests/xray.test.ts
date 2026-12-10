@@ -469,6 +469,10 @@ describe("the whole home at rest", () => {
     const canvas = wrapper.find(".xray-canvas").element as HTMLElement;
     expect(canvas.style.height).toBe("");
     expect(canvas.style.flex).toBe("");
+    // Never shorter than the least room the pane keeps for it (360), like
+    // on a phone on its side: the cut is in it, and would be clipped.
+    expect(canvas.style.minHeight).toBe("");
+    expect(canvas.classList).toContain("min-h-90");
     // The cut is a layer in it, with no edge of its own: under it, the
     // same canvas goes on.
     const cut = wrapper.find("[data-xray-cut]");

@@ -172,21 +172,31 @@ const weakOnly = computed(
     route.query.weak === "1" &&
     networks.value.some(
       (summary) => summary.protocol === only.value && summary.weak > 0,
-    ),
+    ) &&
+    // A device is counted by the network it is drawn on, a weak link by
+    // the network it runs over: without a link of its own, nothing to show.
+    (connections.value?.weak.some((way) => way.protocol === only.value) ??
+      false),
 );
 
+/** The address for one network, or all of them. */
+const pickedQuery = (network: Protocol | undefined, weak = false) => ({
+  ...route.query,
+  network,
+  weak: weak ? "1" : undefined,
+});
+
+// A person's pick is a step of its own: Back goes to what was shown before.
 const pick = (network: Protocol | undefined, weak = false) => {
-  void router.replace({
-    query: { ...route.query, network, weak: weak ? "1" : undefined },
-  });
+  void router.push({ query: pickedQuery(network, weak) });
 };
 
 // A network that went is no network to show on its own: all again, and
-// the address says so. A read that failed says nothing of what went: the
-// choice stays.
+// the address says so, in place, as nobody picked it. A read that failed
+// says nothing of what went: the choice stays.
 watch(connections, (now) => {
   if (now !== undefined && route.query.network && only.value === undefined) {
-    pick(undefined);
+    void router.replace({ query: pickedQuery(undefined) });
   }
 });
 
@@ -223,9 +233,11 @@ const followed = computed(() => {
 });
 const steppedBack = (line: PlacedBackbone) =>
   faded(line.backbone.protocol) ||
-  // The weak links of the network picked: only those step forward.
+  // The weak links of the network picked: only those step forward, and
+  // a room followed takes none of them away.
   (weakOnly.value && !isWeak(line.backbone.strength)) ||
-  (followed.value !== undefined &&
+  (!weakOnly.value &&
+    followed.value !== undefined &&
     !followed.value.has(line.backbone.from) &&
     !(line.backbone.to !== undefined && followed.value.has(line.backbone.to)));
 // With the weak links of a network: the rest of that network goes grey,
