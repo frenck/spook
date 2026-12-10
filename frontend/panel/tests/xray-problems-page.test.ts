@@ -1218,6 +1218,81 @@ describe("the frame of a room", () => {
     expect(frame().attributes("data-floats")).toBeUndefined();
   });
 
+  it("measures the frame again on a wider desktop, also once it has a row of its own", async () => {
+    desktop(5000);
+    // The frame floats only while it is drawn floating, like a browser says.
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element: Element) =>
+        ({
+          position: element.classList.contains("lg:absolute")
+            ? "absolute"
+            : "static",
+        }) as CSSStyleDeclaration,
+    );
+    // Narrow, the legend wraps: the floating frame is too tall for the room.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.matches("[data-xray-room-frame]") ? 4900 : 60;
+      },
+    );
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+    const frame = () => wrapper.find("[data-xray-room-frame]");
+    expect(frame().attributes("data-floats")).toBeUndefined();
+
+    // Wider, the legend fits on one line and the frame would clear the room.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(60);
+    measureAgain();
+    await flushPromises();
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-floats")).toBe("true");
+  });
+
+  it("measures the frame again once back at rest, when the desktop got wider while panned", async () => {
+    desktop(5000);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element: Element) =>
+        ({
+          position: element.classList.contains("lg:absolute")
+            ? "absolute"
+            : "static",
+        }) as CSSStyleDeclaration,
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.matches("[data-xray-room-frame]") ? 4900 : 60;
+      },
+    );
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+    const frame = () => wrapper.find("[data-xray-room-frame]");
+    expect(frame().attributes("data-floats")).toBeUndefined();
+
+    // Panned, then wider: the frame stays put while the person pans.
+    const canvas = wrapper.find(".xray-canvas");
+    await canvas.trigger("keydown", { key: "ArrowLeft" });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(60);
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-floats")).toBeUndefined();
+
+    // Back at rest, it is measured at the new width, and fits.
+    await canvas.trigger("keydown", { key: "0" });
+    await flushPromises();
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-floats")).toBe("true");
+  });
+
   it("keeps the legend and the controls on one row on a desktop", async () => {
     const { hass } = home(WANTS_A_LOOK);
     const { wrapper } = await mountPanel(

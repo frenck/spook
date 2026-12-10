@@ -13,6 +13,7 @@ import {
   onMounted,
   ref,
   useTemplateRef,
+  watch,
   type ComponentPublicInstance,
 } from "vue";
 import { areaIcon } from "../../area-icons";
@@ -114,6 +115,9 @@ let barObserver: ResizeObserver | undefined;
 let boxObserver: ResizeObserver | undefined;
 let rootObserver: ResizeObserver | undefined;
 let frameObserver: ResizeObserver | undefined;
+// The width changed while the picture was panned: measure the frame again
+// once it is back at rest.
+let measureAtRest = false;
 onMounted(() => {
   if (typeof ResizeObserver === "undefined") {
     return;
@@ -126,7 +130,20 @@ onMounted(() => {
   }
   if (box.value) {
     boxObserver = new ResizeObserver(() => {
-      boxWidth.value = box.value?.clientWidth ?? 0;
+      const width = box.value?.clientWidth ?? 0;
+
+      // At another width the legend wraps differently: how tall the frame
+      // floated before says nothing now, and a frame with a row of its own
+      // is never measured floating. At rest, it floats once more to be
+      // measured again. Panned, the frame stays put until it is back.
+      if (width !== boxWidth.value) {
+        if (moved.value) {
+          measureAtRest = true;
+        } else {
+          floatingHeight.value = 0;
+        }
+      }
+      boxWidth.value = width;
     });
     boxObserver.observe(box.value);
   }
@@ -193,6 +210,13 @@ const {
   handlers,
   onClickCapture,
 } = usePanZoom(box, size, { top: underTheBar, fit: restingView });
+
+watch(moved, (now) => {
+  if (!now && measureAtRest) {
+    measureAtRest = false;
+    floatingHeight.value = 0;
+  }
+});
 
 /**
  * Whether the frame floats: judged on the room at rest, in the picture as
