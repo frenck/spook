@@ -50,9 +50,12 @@ import {
   yamlQuoteReader,
 } from "./states-hints";
 import {
+  lineNumber,
   mappingAt,
+  newYamlCache,
   parentMapping,
   readLines,
+  type YamlCache,
   type YamlLine,
   type YamlMapping,
 } from "./yaml-place";
@@ -303,27 +306,39 @@ function scalarItem(written: string, offset: number): Named | undefined {
     : { value: trimmed, from, to: from + trimmed.length };
 }
 
+/**
+ * What a walk over every line of a text has worked out already: the
+ * mappings and list holders, and whether the `entity_id` of a mapping is
+ * what an action acts on. The items of a long list share all of those.
+ */
+interface Walk {
+  yaml: YamlCache;
+  actsOn: WeakMap<YamlMapping, boolean>;
+}
+
 /** The key that holds a value on a line, and the mapping that key is in. */
 function holderOf(
   lines: (YamlLine | undefined)[],
   index: number,
   line: YamlLine,
+  cache?: YamlCache,
 ): { key: string; mapping: YamlMapping } | undefined {
   if (line.key !== undefined) {
-    const mapping = mappingAt(lines, index, line.column, line.dash);
+    const mapping = mappingAt(lines, index, line.column, line.dash, cache);
     return mapping && { key: line.key, mapping };
   }
 
   // A list item: the key that holds the list.
-  const holder = mappingAt(lines, index, line.column, line.dash)?.parent;
+  const holder = mappingAt(lines, index, line.column, line.dash, cache)?.parent;
   if (holder?.key === undefined) {
     return undefined;
   }
   const mapping = mappingAt(
     lines,
-    lines.indexOf(holder),
+    cache ? lineNumber(lines, holder, cache) : lines.indexOf(holder),
     holder.column,
     holder.dash,
+    cache,
   );
   return mapping && { key: holder.key, mapping };
 }
@@ -376,6 +391,7 @@ interface YamlValues {
   mapping: YamlMapping;
   lines: (YamlLine | undefined)[];
   items: Named[];
+  walk?: Walk;
 }
 
 /**
@@ -388,6 +404,7 @@ function valuesOnLine(
   text: string,
   lines: (YamlLine | undefined)[],
   index: number,
+  walk?: Walk,
 ): YamlValues | undefined {
   const line = lines[index];
   if (!line) {
@@ -402,7 +419,7 @@ function valuesOnLine(
   const items = written.startsWith("[")
     ? flowItems(written, line.valueFrom)
     : [scalarItem(written, line.valueFrom)];
-  const holder = items && holderOf(lines, index, line);
+  const holder = items && holderOf(lines, index, line, walk?.yaml);
   if (!holder) {
     return undefined;
   }
@@ -410,6 +427,7 @@ function valuesOnLine(
     ...holder,
     lines,
     items: items.filter((item) => item !== undefined),
+    walk,
   };
 }
 
@@ -418,7 +436,7 @@ function yamlTarget(
   values: YamlValues,
   { from, to, value }: Named,
 ): NavigateTarget | undefined {
-  const { key, mapping, lines } = values;
+  const { key, mapping, lines, walk } = values;
 
   // The value of `action:` names an action, or on a card something like
   // `toggle`: never an entity. Only the action of a step is a script.
@@ -437,9 +455,24 @@ function yamlTarget(
         entityId: value,
         from,
         to,
-        actedOn: key === "entity_id" && actsOn(mapping, lines),
+        actedOn: key === "entity_id" && actsOnOnce(mapping, lines, walk),
       }
     : undefined;
+}
+
+/** `actsOn`, worked out once a mapping during a walk. */
+function actsOnOnce(
+  mapping: YamlMapping,
+  lines: (YamlLine | undefined)[],
+  walk: Walk | undefined,
+): boolean {
+  if (!walk) {
+    return actsOn(mapping, lines);
+  }
+  if (!walk.actsOn.has(mapping)) {
+    walk.actsOn.set(mapping, actsOn(mapping, lines));
+  }
+  return walk.actsOn.get(mapping)!;
 }
 
 /** What a YAML value names at a place: an entity ID, or the script of an action. */
@@ -471,14 +504,17 @@ export function* yamlValues(
   const count = text.split("\n").length;
   let lines: (YamlLine | undefined)[] = [];
   let documentEnd = -1;
+  let walk: Walk | undefined;
 
   for (let index = 0; index < count; index++) {
+    // What a walk works out is about the lines of one document.
     if (index > documentEnd) {
       lines = readLines(text, index);
       documentEnd = documentEndOf(text, index);
+      walk = { yaml: newYamlCache(), actsOn: new WeakMap() };
     }
 
-    const values = valuesOnLine(text, lines, index);
+    const values = valuesOnLine(text, lines, index, walk);
     for (const named of values?.items ?? []) {
       yield { key: values!.key, named, target: yamlTarget(values!, named) };
     }

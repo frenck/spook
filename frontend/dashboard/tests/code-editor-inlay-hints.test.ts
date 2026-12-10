@@ -5,6 +5,7 @@ import {
   installInlayHints,
   MAX_HINTS,
 } from "../src/code-editor/inlay-hints";
+import { yamlTargetAt, yamlValues } from "../src/code-editor/navigate";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- a fake of Home
    Assistant's CodeMirror, as loose as the real one is to Spook. */
@@ -177,6 +178,66 @@ describe("findHints on a huge text", () => {
   });
 });
 
+describe("findHints with a cap", () => {
+  // Values of YAML and templates in between, so the cap has to count both
+  // in the order they are written.
+  const text = [
+    "entity_id: light.hallway",
+    "value_template: \"{{ states('light.kitchen_main') }}\"",
+    "entity_id: sensor.temp",
+    "value_template: \"{{ states('light.hallway') }}\"",
+    "entity_id: [light.kitchen_main, switch.no_state]",
+  ].join("\n");
+
+  it("keeps the first hints of both kinds, the way it would without one", () => {
+    const all = findHints(text, true, HASS, Infinity);
+    expect(all).toHaveLength(6);
+    for (let limit = 1; limit <= 6; limit++) {
+      expect(findHints(text, true, HASS, limit), `limit ${limit}`).toEqual(
+        all.slice(0, limit),
+      );
+    }
+  });
+});
+
+describe("yamlValues on long lists", () => {
+  // Lists in lists, items with mappings, a list right on its key's column:
+  // what a walk works out once is used again for each item.
+  const text = [
+    "actions:",
+    "  - action: light.turn_on",
+    "    target:",
+    "      entity_id:",
+    ...Array.from({ length: 30 }, (_, n) => `        - light.a_${n}`),
+    "  - choose:",
+    "      - conditions: []",
+    "        sequence:",
+    "          - action: light.toggle",
+    "            entity_id:",
+    ...Array.from({ length: 30 }, (_, n) => `            - light.b_${n}`),
+    "entities:",
+    ...Array.from({ length: 30 }, (_, n) =>
+      n % 3 ? `- light.c_${n}` : `- entity: light.c_${n}\n  name: x`,
+    ),
+    // A second document: the walk starts over there.
+    "---",
+    "- action: light.turn_on",
+    "  target:",
+    "    entity_id:",
+    ...Array.from({ length: 30 }, (_, n) => `      - light.d_${n}`),
+  ].join("\n");
+
+  it("says what `yamlTargetAt` says about every value", () => {
+    const walked = [...yamlValues(text)];
+    expect(walked.length).toBeGreaterThan(90);
+    for (const { named, target } of walked) {
+      expect(target, `at ${named.from}`).toEqual(
+        yamlTargetAt(text, named.from, 1),
+      );
+    }
+  });
+});
+
 describe("installInlayHints", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -210,8 +271,53 @@ describe("installInlayHints", () => {
       text = next;
       listener?.({ docChanged: true });
     };
-    return { refresh, type, switchedOn };
+    return { refresh, type, switchedOn, editor };
   };
+
+  it("draws anew after an edit that leaves the same hints", () => {
+    // Enter right behind an ID: CodeMirror moved its hint to the next
+    // line, where the same hint does not belong.
+    const { type } = install("entity_id: light.hallway", { current: HASS });
+
+    type("entity_id: light.hallway\n");
+    vi.advanceTimersByTime(300);
+    expect(drawn).toEqual([
+      [{ at: 24, text: "Hall light" }],
+      [{ at: 24, text: "Hall light" }],
+    ]);
+  });
+
+  it("takes the hints off a view made read-only, and back once editable", () => {
+    const { refresh, editor } = install("entity_id: light.hallway", {
+      current: HASS,
+    });
+
+    editor.readOnly = true;
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[1]).toEqual([]);
+
+    editor.readOnly = false;
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[2]).toEqual([{ at: 24, text: "Hall light" }]);
+  });
+
+  it("draws anew when Home Assistant names entities another way", () => {
+    // A device or a floor renamed: `formatEntityName` is new, the states
+    // are not.
+    const hass = { current: HASS };
+    const { refresh } = install("entity_id: light.hallway", hass);
+
+    hass.current = {
+      ...HASS,
+      formatEntityName: (stateObj: any) =>
+        `Hallway ${stateObj.attributes.friendly_name}`,
+    };
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[1]).toEqual([{ at: 24, text: "Hallway Hall light" }]);
+  });
 
   it("draws at once, and again a moment after the text changes", () => {
     const { type } = install("entity_id: light.hallway", { current: HASS });

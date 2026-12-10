@@ -69,6 +69,7 @@ export interface InlayHintsOptions {
 
 interface CodeEditorElement extends HTMLElement {
   mode?: string;
+  readOnly?: boolean;
 }
 
 /**
@@ -83,14 +84,22 @@ export function findHints(
 ): InlayHint[] {
   const hints = new Map<number, string>();
 
+  // In the order they are written, like the values of the YAML below.
+  const inTemplates: number[] = [];
   for (const named of templateNames(text, yaml)) {
     const name = entityName(hass, named.value);
     if (name) {
       hints.set(named.to, name);
+      inTemplates.push(named.to);
     }
   }
 
   if (yaml) {
+    // The values come in the order they are written. Once `limit` hints
+    // lie before the one at hand, of both kinds, none further on makes the
+    // list: the rest of a huge dashboard is not read.
+    let fromYaml = 0;
+    let templatesBefore = 0;
     for (const { key, named, target } of yamlValues(text)) {
       const name =
         target?.kind === "entity"
@@ -98,8 +107,20 @@ export function findHints(
           : key === "area_id"
             ? areaName(hass, named.value)
             : undefined;
-      if (name) {
-        hints.set(named.to, name);
+      if (!name) {
+        continue;
+      }
+
+      hints.set(named.to, name);
+      fromYaml++;
+      while (
+        templatesBefore < inTemplates.length &&
+        inTemplates[templatesBefore] < named.to
+      ) {
+        templatesBefore++;
+      }
+      if (fromYaml + templatesBefore >= limit) {
+        break;
       }
     }
   }
@@ -169,19 +190,24 @@ export function installInlayHints(
   }
   const { Decoration, EditorView, StateEffect } = layer.kit;
 
-  let drawn = "";
+  // The hints drawn, as one text. Undefined once an edit moved them.
+  let drawn: string | undefined = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   // What the hints were last found with: a change in any of them can
-  // change a name, or whether there are hints at all.
+  // change a name, or whether there are hints at all. Home Assistant makes
+  // an editor read-only on the same view, and builds `formatEntityName`
+  // anew when a device or a floor changes a name.
   let seen: unknown[] = [];
   const sources = () => {
     const hass = options.hass();
     return [
       options.on(),
       editor.mode,
+      editor.readOnly,
       hass?.states,
       hass?.entities,
       hass?.areas,
+      hass?.formatEntityName,
     ];
   };
 
@@ -195,7 +221,10 @@ export function installInlayHints(
     const hass = options.hass();
     const yaml = editor.mode === "yaml";
     const hints =
-      options.on() && hass?.states && (yaml || editor.mode === "jinja2")
+      options.on() &&
+      !editor.readOnly &&
+      hass?.states &&
+      (yaml || editor.mode === "jinja2")
         ? findHints(view.state.doc.toString(), yaml, hass)
         : [];
 
@@ -220,6 +249,10 @@ export function installInlayHints(
     effects: StateEffect.appendConfig.of(
       EditorView.updateListener.of((update: any) => {
         if (update.docChanged) {
+          // What is drawn moved with the edit, and can sit somewhere else
+          // than the same hints would go now: after Enter right behind an
+          // ID, its hint is on the next line. Drawn anew whatever comes out.
+          drawn = undefined;
           // Typing on pushes the redraw back: the hints move along with
           // the text meanwhile.
           clearTimeout(timer);

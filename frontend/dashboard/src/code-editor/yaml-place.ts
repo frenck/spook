@@ -417,14 +417,42 @@ function isEmptyItem(line: YamlLine): boolean {
   return line.dash >= 0 && line.key === undefined && !line.value;
 }
 
+/**
+ * What one walk over all the lines of a text has worked out already, to
+ * use again: the items of a long list share their holder, and the keys of
+ * a mapping their mapping. Only for the same lines, read once.
+ */
+export interface YamlCache {
+  holders: Map<string, YamlLine | undefined>;
+  mappings: Map<string, YamlMapping | undefined>;
+  numbers: Map<YamlLine, number>;
+}
+
+export function newYamlCache(): YamlCache {
+  return { holders: new Map(), mappings: new Map(), numbers: new Map() };
+}
+
 /** The key line that holds the list whose items start at column `dash`. */
 function listHolder(
   lines: (YamlLine | undefined)[],
   index: number,
   dash: number,
+  cache?: YamlCache,
 ): YamlLine | undefined {
+  const key = `${index}:${dash}`;
+  if (cache?.holders.has(key)) {
+    return cache.holders.get(key);
+  }
+
+  let holder: YamlLine | undefined;
   for (let at = index - 1; at >= 0; at--) {
     const line = lines[at];
+    if (line && line.indent === dash && line.dash === dash && cache) {
+      // An item before in the same list: the walk up from here is the walk
+      // up from that item, so its holder is this one's.
+      holder = listHolder(lines, at, dash, cache);
+      break;
+    }
     if (
       !line ||
       line.indent > dash ||
@@ -439,10 +467,12 @@ function listHolder(
       line.key !== undefined &&
       !line.value &&
       (line.column < dash || (line.column === dash && line.dash < 0));
-    return holds ? line : undefined;
+    holder = holds ? line : undefined;
+    break;
   }
 
-  return undefined;
+  cache?.holders.set(key, holder);
+  return holder;
 }
 
 /**
@@ -455,6 +485,25 @@ export function mappingAt(
   index: number,
   column: number,
   dash: number,
+  cache?: YamlCache,
+): YamlMapping | undefined {
+  if (!cache) {
+    return readMapping(lines, index, column, dash);
+  }
+
+  const key = `${index}:${column}:${dash}`;
+  if (!cache.mappings.has(key)) {
+    cache.mappings.set(key, readMapping(lines, index, column, dash, cache));
+  }
+  return cache.mappings.get(key);
+}
+
+function readMapping(
+  lines: (YamlLine | undefined)[],
+  index: number,
+  column: number,
+  dash: number,
+  cache?: YamlCache,
 ): YamlMapping | undefined {
   const mapping: YamlMapping = { entries: new Map(), item: false };
   const add = (line: YamlLine) => {
@@ -472,7 +521,7 @@ export function mappingAt(
   // of a list item starts its mapping.
   if (dash >= 0) {
     mapping.item = true;
-    mapping.parent = listHolder(lines, index, dash);
+    mapping.parent = listHolder(lines, index, dash, cache);
   } else {
     for (let at = index - 1; at >= 0; at--) {
       const line = lines[at];
@@ -489,7 +538,7 @@ export function mappingAt(
       // mapping is, written on the lines below it.
       if (line.dash >= 0 && line.dash < column && isEmptyItem(line)) {
         mapping.item = true;
-        mapping.parent = listHolder(lines, at, line.dash);
+        mapping.parent = listHolder(lines, at, line.dash, cache);
         break;
       }
 
@@ -500,7 +549,7 @@ export function mappingAt(
         add(line);
         if (line.dash >= 0) {
           mapping.item = true;
-          mapping.parent = listHolder(lines, at, line.dash);
+          mapping.parent = listHolder(lines, at, line.dash, cache);
           break;
         }
         continue;
@@ -541,15 +590,34 @@ export function mappingAt(
 export function parentMapping(
   lines: (YamlLine | undefined)[],
   mapping: YamlMapping,
+  cache?: YamlCache,
 ): YamlMapping | undefined {
   const parent = mapping.parent;
   if (!parent) {
     return undefined;
   }
 
-  const index = lines.indexOf(parent);
+  const index = cache
+    ? lineNumber(lines, parent, cache)
+    : lines.indexOf(parent);
   // The first key of a list item has the `-` of the item.
-  return mappingAt(lines, index, parent.column, parent.dash);
+  return mappingAt(lines, index, parent.column, parent.dash, cache);
+}
+
+/** Where a line is in the lines, found once a walk. */
+export function lineNumber(
+  lines: (YamlLine | undefined)[],
+  line: YamlLine,
+  cache: YamlCache,
+): number {
+  if (!cache.numbers.size) {
+    for (const [number, each] of lines.entries()) {
+      if (each) {
+        cache.numbers.set(each, number);
+      }
+    }
+  }
+  return cache.numbers.get(line) ?? -1;
 }
 
 // Deeper than this, and the walk up gives up.
