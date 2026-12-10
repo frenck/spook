@@ -434,6 +434,12 @@ const onAPhone = async (overview: XrayOverview, height = 600) => {
   return mounted;
 };
 
+/** Where the picture ends: the box runs on to the frame, the cut does not. */
+const cutOf = (wrapper: VueWrapper) =>
+  Number.parseFloat(
+    (wrapper.find("[data-xray-cut]").element as HTMLElement).style.height,
+  );
+
 const transformOf = (element: Element) => {
   const transform = (element as HTMLElement).style.transform;
   const [, x, y, scale] = transform
@@ -456,12 +462,27 @@ describe("the whole home at rest", () => {
     expect(wrapper.find("[data-xray-picture-more-right]").exists()).toBe(false);
   });
 
+  it("cuts the picture, not the box: the frame stays at the bottom", async () => {
+    const { wrapper } = await onAPhone(threeFloors());
+
+    // The box runs on to the frame under it, whatever the cut.
+    const canvas = wrapper.find(".xray-canvas").element as HTMLElement;
+    expect(canvas.style.height).toBe("");
+    expect(canvas.style.flex).toBe("");
+    // The cut is a layer in it, with no edge of its own: under it, the
+    // same canvas goes on.
+    const cut = wrapper.find("[data-xray-cut]");
+    expect(cutOf(wrapper)).toBeGreaterThan(0);
+    expect(cutOf(wrapper)).toBeLessThan(600);
+    expect(cut.classes()).toContain("overflow-hidden");
+    expect(cut.attributes("class")).not.toMatch(/border|bg-|shadow/);
+    expect(cut.find("[data-xray-world]").exists()).toBe(true);
+  });
+
   it("cuts the picture under a whole row, never through a room", async () => {
     const { wrapper } = await onAPhone(threeFloors());
 
-    const height = Number.parseFloat(
-      (wrapper.find(".xray-canvas").element as HTMLElement).style.height,
-    );
+    const height = cutOf(wrapper);
     const { y, scale } = transformOf(wrapper.find("[data-xray-world]").element);
     const tiles = wrapper.findAll("[data-xray-area]").map((tile) => {
       const style = tile.attributes("style")!;
@@ -633,7 +654,7 @@ describe("the whole home on request", () => {
     const fit = wrapper.find("[data-xray-frame-fit]");
     const status = wrapper.find("[data-xray-frame-status]");
     const rest = transformOf(world);
-    const cut = Number.parseFloat(canvas.style.height);
+    const cut = cutOf(wrapper);
 
     // Readable at rest: nothing said yet, Fit says what it will do.
     expect(fit.attributes("aria-label")).toContain("xray.picture.show_whole");
@@ -647,7 +668,7 @@ describe("the whole home on request", () => {
     // Whole: smaller, never cut, every room in view, nothing more to see.
     const whole = transformOf(world);
     expect(whole.scale).toBeLessThan(rest.scale);
-    const room = Number.parseFloat(canvas.style.height);
+    const room = cutOf(wrapper);
     expect(room).toBeGreaterThanOrEqual(cut);
     for (const shown of roomsOnScreen(wrapper)) {
       expect(shown.top).toBeGreaterThanOrEqual(0);
@@ -659,11 +680,12 @@ describe("the whole home on request", () => {
     );
     expect(status.text()).toContain("xray.picture.shown_whole");
 
-    // Moved, it keeps its room: Fit shows it whole again first, and only
-    // then goes back.
+    // Moved, it keeps its room, the cut the whole box: Fit shows it whole
+    // again first, and only then goes back.
     canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "+" }));
     await flushPromises();
-    expect(Number.parseFloat(canvas.style.height)).toBe(room);
+    expect(cutOf(wrapper)).toBe(room);
+    expect(canvas.style.height).toBe("");
     expect(fit.attributes("aria-label")).toContain("xray.picture.show_whole");
     // Said again on the next press: the same words would be silent.
     expect(status.text()).toBe("");
@@ -679,7 +701,7 @@ describe("the whole home on request", () => {
     canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "0" }));
     await flushPromises();
     expect(transformOf(world)).toEqual(rest);
-    expect(Number.parseFloat(canvas.style.height)).toBe(cut);
+    expect(cutOf(wrapper)).toBe(cut);
     expect(status.text()).toContain("xray.picture.shown_readable");
     expect(fit.attributes("aria-label")).toContain("xray.picture.show_whole");
   });
@@ -719,18 +741,23 @@ describe("tabbing to a room under the cut", () => {
   it("pans the picture to its row and never scrolls the box", async () => {
     const { wrapper } = await onAPhone(threeFloors());
     const canvas = wrapper.find(".xray-canvas").element as HTMLElement;
-    const height = Number.parseFloat(canvas.style.height);
+    const height = cutOf(wrapper);
     placeOnScreen(wrapper);
     const under = roomsOnScreen(wrapper).find((room) => room.top >= height)!;
 
-    // What the browser does to a box that hides what overflows.
+    // What the browser does to a box that hides what overflows: the box,
+    // and the cut in it.
+    const cut = wrapper.find("[data-xray-cut]").element as HTMLElement;
     under.element.focus();
     canvas.scrollTop = 200;
     canvas.dispatchEvent(new Event("scroll"));
+    cut.scrollTop = 200;
+    cut.dispatchEvent(new Event("scroll"));
     under.element.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await flushPromises();
 
     expect(canvas.scrollTop).toBe(0);
+    expect(cut.scrollTop).toBe(0);
     const shown = roomsOnScreen(wrapper).find(
       (room) => room.element === under.element,
     )!;
@@ -742,9 +769,8 @@ describe("tabbing to a room under the cut", () => {
 
   it("moves nothing for a press, so the select lands on the room", async () => {
     const { wrapper, router } = await onAPhone(threeFloors());
-    const canvas = wrapper.find(".xray-canvas").element as HTMLElement;
     const world = wrapper.find("[data-xray-world]").element;
-    const height = Number.parseFloat(canvas.style.height);
+    const height = cutOf(wrapper);
     placeOnScreen(wrapper);
     const half = roomsOnScreen(wrapper).find((room) => room.top >= height)!;
     const before = transformOf(world);

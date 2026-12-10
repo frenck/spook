@@ -5,15 +5,26 @@
  * Then what part of the home has to say, like a room's ways in and out.
  * Then what I cannot see: a hub that keeps its own network, a network I
  * could not read, one that tells how well, not which way.
+ *
+ * Beside the whole home, a network's weak ones are a button: it picks that
+ * network, and the side lists its weak links, each a link to its device.
  */
-import { computed } from "vue";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
+import { useRoute } from "vue-router";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
 import type { Icon } from "../../spook-icons";
-import type { Connections } from "../../xray-connections";
+import type { Connections, Protocol } from "../../xray-connections";
 import { WAY_ICONS } from "../../xray-connections-icons";
-import { ageSentence, protocolName } from "../../xray-connections-words";
+import {
+  ageSentence,
+  protocolName,
+  weakDetail,
+  weakSentence,
+} from "../../xray-connections-words";
+import { focusPath } from "../../xray-focus";
 import { problemSentence } from "../../xray-route-words";
 import SpookGhost from "../SpookGhost.vue";
 import type { SideWords } from "./xray-side-words";
@@ -24,10 +35,16 @@ const props = defineProps<{
   inList?: boolean;
   /** For part of the home, like a floor: its own words over the rest. */
   words?: SideWords;
+  /** Beside the whole home: a network's weak ones are a button. */
+  picksWeak?: boolean;
+  /** The network whose weak links the side lists, picked with that button. */
+  weakOf?: Protocol;
 }>();
+const emit = defineEmits<{ weak: [network: Protocol]; all: [] }>();
 const t = useStrings();
 const hass = useHass();
 const now = useNow();
+const route = useRoute();
 
 const language = computed(() => hass.value.language || "en");
 
@@ -35,22 +52,58 @@ const weakDevices = computed(() =>
   props.connections.protocols.reduce((sum, each) => sum + each.weak, 0),
 );
 
+// A network without a device has no row: nothing of it to count. One I
+// could not read still says so under what I cannot see.
 const rows = computed(() =>
-  props.connections.protocols.map((summary) => ({
-    ...summary,
-    name: protocolName(summary.protocol, t),
-    age: ageSentence(summary.measured, language.value, now.value, t),
-    // Strength in words: weak ones counted, never "fine" without a reading.
-    // A cable has no strength: nothing to count, and nothing missing.
-    tail:
-      summary.protocol === "wired"
-        ? t("xray.focus.route.strength.cable")
-        : summary.weak > 0
-          ? t("xray.connections.side.weak", { count: summary.weak })
-          : summary.rated === 0
-            ? t("xray.focus.route.strength.unknown")
-            : t("xray.connections.side.none_weak"),
-  })),
+  props.connections.protocols
+    .filter((summary) => summary.devices > 0)
+    .map((summary) => ({
+      ...summary,
+      name: protocolName(summary.protocol, t),
+      age: ageSentence(summary.measured, language.value, now.value, t),
+      // Strength in words: weak ones counted, never "fine" without a reading.
+      // A cable has no strength: nothing to count, and nothing missing.
+      tail:
+        summary.protocol === "wired"
+          ? t("xray.focus.route.strength.cable")
+          : summary.weak > 0
+            ? t("xray.connections.side.weak", { count: summary.weak })
+            : summary.rated === 0
+              ? t("xray.focus.route.strength.unknown")
+              : t("xray.connections.side.none_weak"),
+    })),
+);
+
+const weakRows = computed(() =>
+  props.connections.weak
+    .filter((way) => way.protocol === props.weakOf)
+    .map((way) => ({
+      way,
+      sentence: weakSentence(way, t),
+      detail: weakDetail(way, language.value, now.value, t),
+    })),
+);
+
+// The button pressed goes away with what it showed: the focus goes on to
+// what is there now, never lost to the page. Back to all networks, it
+// returns to the network's weak ones.
+const aside = useTemplateRef<HTMLElement>("aside");
+watch(
+  () => props.weakOf,
+  async (shown, before) => {
+    await nextTick();
+    const lost =
+      document.activeElement === null ||
+      document.activeElement === document.body;
+    if (!lost) {
+      return;
+    }
+    const target =
+      shown === undefined
+        ? `[data-xray-show-weak="${before}"]`
+        : "[data-xray-all-networks]";
+    aside.value?.querySelector<HTMLElement>(target)?.focus();
+  },
 );
 
 interface Unseen {
@@ -145,7 +198,11 @@ const unseen = computed((): Unseen[] => {
 </script>
 
 <template>
-  <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-connections-side>
+  <aside
+    ref="aside"
+    class="flex flex-col gap-6 p-5 sm:p-6"
+    data-xray-connections-side
+  >
     <div>
       <h2
         class="font-display text-2xl font-bold tracking-tight text-highlighted"
@@ -157,7 +214,7 @@ const unseen = computed((): Unseen[] => {
           words?.lead ??
           t("xray.connections.side.lead", {
             devices: connections.devices.size,
-            networks: connections.protocols.length,
+            networks: rows.length,
           })
         }}
       </p>
@@ -177,7 +234,59 @@ const unseen = computed((): Unseen[] => {
       </p>
     </div>
 
-    <section v-if="rows.length > 0">
+    <section v-if="weakOf !== undefined" :data-xray-weak-of="weakOf">
+      <UButton
+        icon="i-mdi-arrow-left"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        :label="t('xray.connections.side.all_networks')"
+        data-xray-all-networks
+        @click="emit('all')"
+      />
+      <h3
+        class="mt-4 mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{
+          t("xray.connections.side.weak_of", {
+            network: protocolName(weakOf, t),
+            count: weakRows.length,
+          })
+        }}
+      </h3>
+      <ul class="divide-y divide-default">
+        <li
+          v-for="row in weakRows"
+          :key="row.way.key"
+          :data-way="row.way.protocol"
+          :data-xray-weak-row="row.way.device.id"
+        >
+          <RouterLink
+            :to="{
+              path: focusPath(row.way.device.id),
+              query: keptQuery(route.query),
+            }"
+            class="-mx-2 block rounded-md px-2 py-2.5 text-[13px] leading-snug hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <span class="block text-default">
+              <template v-for="(part, index) in row.sentence" :key="index">
+                <strong
+                  v-if="part.name"
+                  class="font-semibold text-highlighted"
+                  >{{ part.text }}</strong><template v-else>{{
+                  part.text
+                }}</template>
+              </template>
+            </span>
+            <small class="block text-[12px] text-dimmed">
+              {{ row.detail }}
+            </small>
+          </RouterLink>
+        </li>
+      </ul>
+    </section>
+
+    <section v-else-if="rows.length > 0">
       <h3
         class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
       >
@@ -202,7 +311,26 @@ const unseen = computed((): Unseen[] => {
             </span>
             <span class="block text-[12px] text-dimmed">{{ row.age }}</span>
           </span>
+          <UButton
+            v-if="picksWeak && row.weak > 0 && row.protocol !== 'wired'"
+            class="-my-1 shrink-0 rounded-full text-[12px] font-semibold"
+            color="warning"
+            variant="outline"
+            size="xs"
+            trailing-icon="i-mdi-chevron-right"
+            :aria-label="
+              t('xray.connections.side.show_weak', {
+                network: row.name,
+                count: row.weak,
+              })
+            "
+            :data-xray-show-weak="row.protocol"
+            @click="emit('weak', row.protocol)"
+          >
+            {{ row.tail }}
+          </UButton>
           <span
+            v-else
             class="shrink-0 text-[12px]"
             :class="row.weak > 0 ? 'font-semibold text-warning' : 'text-dimmed'"
           >

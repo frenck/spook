@@ -500,6 +500,14 @@
   stroke: var(--xray-bad);
 }
 
+/*
+ * Behind the weak links of one network: the rest goes grey, not faint, so
+ * it still stands out from what is under it.
+ */
+[data-weak-rest] .xray-backbone {
+  stroke: var(--xray-other);
+}
+
 .xray-backbone-halo {
   fill: none;
   stroke-linecap: round;

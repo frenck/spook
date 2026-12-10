@@ -16,8 +16,15 @@
  * `composables/xray-connections.ts`.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import { computed, ref, useTemplateRef, watch } from "vue";
-import { useRoute } from "vue-router";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
@@ -66,6 +73,7 @@ const t = useStrings();
 const hass = useHass();
 const now = useNow();
 const route = useRoute();
+const router = useRouter();
 const {
   connections: answer,
   problem,
@@ -140,19 +148,58 @@ const sized = computed(() =>
     : undefined,
 );
 
-/** One network on its own, or all of them. */
-const only = ref<Protocol>();
-// A network that went is no network to show on its own: all again. A read
-// that failed says nothing of what went: the choice stays.
-watch(connections, (now) => {
-  if (
+/**
+ * The networks to pick: those with a device. One that only has a source I
+ * could not read has nothing to show, and says so under what I cannot see.
+ */
+const networks = computed(
+  () =>
+    connections.value?.protocols.filter((summary) => summary.devices > 0) ?? [],
+);
+
+/**
+ * One network on its own, or all of them: in the address, so a link or a
+ * reload shows the same. With `weak=1`, only its weak links step forward.
+ * Both names are forever: links to them are out there.
+ */
+const only = computed(
+  () =>
+    networks.value.find((summary) => summary.protocol === route.query.network)
+      ?.protocol,
+);
+const weakOnly = computed(
+  () =>
     only.value !== undefined &&
-    now !== undefined &&
-    !now.protocols.some((summary) => summary.protocol === only.value)
-  ) {
-    only.value = undefined;
+    route.query.weak === "1" &&
+    networks.value.some(
+      (summary) => summary.protocol === only.value && summary.weak > 0,
+    ),
+);
+
+const pick = (network: Protocol | undefined, weak = false) => {
+  void router.replace({
+    query: { ...route.query, network, weak: weak ? "1" : undefined },
+  });
+};
+
+// A network that went is no network to show on its own: all again, and
+// the address says so. A read that failed says nothing of what went: the
+// choice stays.
+watch(connections, (now) => {
+  if (now !== undefined && route.query.network && only.value === undefined) {
+    pick(undefined);
   }
 });
+
+// Escape leaves the weak links, like Back to all networks.
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === "Escape" && weakOnly.value && !event.defaultPrevented) {
+    pick(undefined);
+  }
+};
+onMounted(() => document.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
+
 const faded = (way: string) =>
   only.value !== undefined && way !== only.value ? true : undefined;
 
@@ -177,9 +224,17 @@ const followed = computed(() => {
 });
 const steppedBack = (line: PlacedBackbone) =>
   faded(line.backbone.protocol) ||
+  // The weak links of the network picked: only those step forward.
+  (weakOnly.value && !isWeak(line.backbone.strength)) ||
   (followed.value !== undefined &&
     !followed.value.has(line.backbone.from) &&
     !(line.backbone.to !== undefined && followed.value.has(line.backbone.to)));
+// With the weak links of a network: the rest of that network goes grey,
+// still in view. Other networks step back as they do for its chip.
+const weakRest = (line: PlacedBackbone) =>
+  weakOnly.value &&
+  line.backbone.protocol === only.value &&
+  !isWeak(line.backbone.strength);
 // Drawn last, so on top: what is followed, or the network picked.
 const lines = computed(() =>
   picture.value
@@ -335,21 +390,22 @@ const dashOf = (strength: string | null, probably: boolean) =>
                 <button
                   type="button"
                   :aria-pressed="only === undefined"
-                  @click="only = undefined"
+                  @click="pick(undefined)"
                 >
                   <UIcon name="i-mdi-layers-outline" class="size-4" />
                   {{ t("xray.connections.only.all") }}
                 </button>
                 <button
-                  v-for="summary in connections.protocols"
+                  v-for="summary in networks"
                   :key="summary.protocol"
                   type="button"
                   :aria-pressed="only === summary.protocol"
                   :data-way="summary.protocol"
                   :data-xray-only="summary.protocol"
                   @click="
-                    only =
-                      only === summary.protocol ? undefined : summary.protocol
+                    pick(
+                      only === summary.protocol ? undefined : summary.protocol,
+                    )
                   "
                 >
                   <UIcon
@@ -400,8 +456,9 @@ const dashOf = (strength: string | null, probably: boolean) =>
               v-for="line in lines"
               :key="line.backbone.key"
               :data-way="line.backbone.protocol"
-              :opacity="steppedBack(line) ? 0.16 : undefined"
+              :opacity="steppedBack(line) && !weakRest(line) ? 0.16 : undefined"
               :data-stepped-back="steppedBack(line) || undefined"
+              :data-weak-rest="weakRest(line) || undefined"
             >
               <path
                 class="xray-backbone-halo"
@@ -627,6 +684,10 @@ const dashOf = (strength: string | null, probably: boolean) =>
     <XrayConnectionsSide
       class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
       :connections="connections"
+      :weak-of="weakOnly ? only : undefined"
+      picks-weak
+      @weak="pick($event, true)"
+      @all="pick(undefined)"
     />
   </div>
 </template>
