@@ -289,6 +289,7 @@ describe("placeAt, where comments, strings and markers hide structure", () => {
       "  message: {text: don't forget}",
       '  sizes: [12" pizza, 6" sub]',
       "  names: [&label 'x[y']",
+      "  names: [!<tag:example.com,2026:name> 'x[y']",
       "  names: [!!str \"x{y\", &a !!str 'b]']",
     ]) {
       const place = at(

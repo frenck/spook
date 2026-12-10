@@ -186,7 +186,12 @@ function flowDepth(text: string, depth: number): number {
     const boundary = previous === undefined || "[{,:?".includes(previous);
     if (boundary && (character === "&" || character === "!")) {
       // An anchor or a tag comes before its scalar, like `&label 'x[y'`:
-      // a quote after it still starts a string.
+      // a quote after it still starts a string. A verbatim tag, like
+      // `!<tag:a,b>`, ends at its `>`.
+      const verbatim = text.startsWith("!<", at) ? text.indexOf(">", at) : -1;
+      if (verbatim >= 0) {
+        at = verbatim;
+      }
       while (at + 1 < text.length && !/[\s,[\]{}]/.test(text[at + 1])) {
         at++;
       }
