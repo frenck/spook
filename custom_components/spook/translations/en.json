@@ -9687,6 +9687,9 @@
         "no_room_text": "Give each one a room, and it shows up in the picture.",
         "off": "Switched off: {count}",
         "off_text": "Drawn hollow. Nothing to do, unless that was not on purpose.",
+        "unreachable_link": "Not reachable: {count}. Show them in Problems",
+        "low_link": "Batteries low: {count}. Show them in Problems",
+        "off_link": "Switched off: {count}. Show them in the list",
         "in_area": "{device} in {area}",
         "in_no_room": "{device}, in no room yet",
         "at_level": "{device} at {level}%",
@@ -9700,6 +9703,11 @@
         "label": "Your home: floors, areas and devices",
         "summary": "Devices: {devices}. Areas: {areas}.",
         "more": "and {count} more",
+        "marked": {
+          "off": "Switched off: {count}",
+          "off_text": "Only these show, in their rooms.",
+          "everything": "Show everything"
+        },
         "branch": {
           "floor": "Areas: {areas}. Devices: {devices}.",
           "empty": "No devices yet.",

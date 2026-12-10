@@ -12,7 +12,8 @@ The ground floor has the kitchen and the hall, the first floor the attic:
 - Hall: a TV that is not reachable while its twin says its battery is low,
   both at once; a door sensor that is not reachable.
 - Attic: a switched off heater; a thermostat whose twin says low on its own.
-- No room yet: a remote whose battery is low, and a weather service.
+- No room yet: a remote whose battery is low, and a weather service that
+  is down. A service is drawn nowhere, so it is never one not reachable.
 """
 
 from __future__ import annotations
@@ -111,7 +112,7 @@ class ProblemsHouse:
         self._device("Remote", "zha")
         self._battery("Remote", "remote_battery", "5")
         self._device("Weather", "met", entry_type=dr.DeviceEntryType.SERVICE)
-        self._entity("Weather", "weather", "home", "sunny")
+        self._entity("Weather", "weather", "home", STATE_UNAVAILABLE)
 
         # Switched off the way the device page does it. Its entities follow
         # once the event loop had a turn.
@@ -189,7 +190,8 @@ def by_name(overview: dict[str, Any], devices: dict[str, str]) -> dict[str, Any]
         if isinstance(value, list):
             return [named(item) for item in value]
         if isinstance(value, dict):
-            return {key: named(item) for key, item in value.items()}
+            # Problems keys its devices by ID: those keys get the name too.
+            return {names.get(key, key): named(item) for key, item in value.items()}
         return value
 
     return named(overview)

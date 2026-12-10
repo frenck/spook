@@ -133,7 +133,9 @@ async def test_rooms_and_problems_count_the_same(
 
     The heart of it: `xray_problems_cases.json` is this home's overview,
     and the panel's test reads it with `readHome` and `readRoom`. Both
-    halves hold the same expected counts, so neither can drift alone.
+    halves hold the same expected counts, so neither can drift alone. The
+    cases hold this home's Problems answer too, which the panel's Problems
+    lens draws next to Rooms.
     """
     model = await async_get_xray(hass).async_index()
     overview = async_overview(hass, model)
@@ -148,6 +150,10 @@ async def test_rooms_and_problems_count_the_same(
     assert cases["expected"] == EXPECTED
 
     found = await _problems(hass)
+    # The panel's Problems lens draws this very answer, next to Rooms
+    # reading the overview: the same number on both is then a fact.
+    assert by_name(found, house.devices) == cases["problems"]
+
     places = {
         str(place["area"]).replace("None", "null"): place for place in found["places"]
     }

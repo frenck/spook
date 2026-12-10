@@ -17,6 +17,18 @@ const VIEWS = [
   { view: "picture", icon: "i-mdi-home-outline" },
   { view: "list", icon: "i-mdi-format-list-bulleted" },
 ] as const;
+
+// A mark filters the list alone: the picture leaves it behind, so the list
+// is whole again on the way back.
+const queryOf = (chosen: XrayView) =>
+  chosen === "list"
+    ? { ...route.query, view: chosen }
+    : {
+        ...Object.fromEntries(
+          Object.entries(route.query).filter(([key]) => key !== "mark"),
+        ),
+        view: chosen,
+      };
 </script>
 
 <template>
@@ -24,7 +36,7 @@ const VIEWS = [
     <RouterLink
       v-for="item in VIEWS"
       :key="item.view"
-      :to="{ query: { ...route.query, view: item.view } }"
+      :to="{ query: queryOf(item.view) }"
       :aria-current="item.view === view ? 'page' : undefined"
       :data-xray-view="item.view"
       @click="emit('choose', item.view)"

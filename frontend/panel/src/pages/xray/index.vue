@@ -14,8 +14,8 @@
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
-import { computed, shallowRef, useTemplateRef } from "vue";
-import { useRoute } from "vue-router";
+import { computed, shallowRef, useTemplateRef, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
 import XrayEnergy from "../../components/xray/XrayEnergy.vue";
@@ -29,6 +29,7 @@ import XrayProblem from "../../components/xray/XrayProblem.vue";
 import XrayRoomsLegend from "../../components/xray/XrayRoomsLegend.vue";
 import XraySide from "../../components/xray/XraySide.vue";
 import SpookGhost from "../../components/SpookGhost.vue";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { keptQuery, useXrayLens } from "../../composables/xray-lens";
@@ -36,10 +37,12 @@ import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayView } from "../../composables/xray-view";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { readHome, squaresSaid, type DrawnArea } from "../../xray";
+import { isListMark } from "../../xray-list";
 import { layoutLook } from "../../xray-look-layout";
 
 const t = useStrings();
 const route = useRoute();
+const router = useRouter();
 const hass = useHass();
 const { overview, problem, retrying, retry } = useXrayOverview();
 const { view, remember } = useXrayView();
@@ -50,6 +53,28 @@ const AREAS_PATH = "/config/areas/dashboard";
 
 const home = computed(() =>
   overview.value ? readHome(overview.value) : undefined,
+);
+
+// The list shows only what a count of the side led to, by `mark` in the
+// address: for this visit, never as the remembered view. A mark the list
+// does not know, or one nothing has any more, reads as none and leaves the
+// address, so a reload or a shared link does not carry it along.
+const mark = computed(() => {
+  const asked = route.query.mark;
+  return isListMark(asked) && (home.value?.off ?? 0) > 0 ? asked : undefined;
+});
+watch(
+  [() => route.query.mark, home],
+  () => {
+    if (route.query.mark === undefined || !home.value || mark.value) {
+      return;
+    }
+    const query = Object.fromEntries(
+      Object.entries(route.query).filter(([key]) => key !== "mark"),
+    );
+    void router.replace({ query });
+  },
+  { immediate: true },
 );
 
 /**
@@ -122,15 +147,23 @@ const layout = computed(() =>
 
 // Without a single area, there is no picture to draw yet. The Energy, Who
 // uses it and Problems lenses still have something to say about the whole
-// home.
+// home, and so does a marked list: its devices without a room are there.
 const empty = computed(
   () =>
     home.value &&
     home.value.counts.areas === 0 &&
+    !mark.value &&
     lens.value !== "energy" &&
     lens.value !== "who_uses" &&
     lens.value !== "problems",
 );
+
+// A home without rooms that leaves its marked list shows the setup again:
+// the list and its focus went with it. Never lost to the page, the title
+// of the setup holds the focus, when the list had it.
+const listPane = useTemplateRef<HTMLElement>("listPane");
+const emptyTitle = useTemplateRef<HTMLElement>("emptyTitle");
+useKeptFocus(listPane, () => emptyTitle.value);
 
 const openAreas = (event: MouseEvent) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
@@ -167,7 +200,12 @@ const openAreas = (event: MouseEvent) => {
       data-xray-empty
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
-      <h2 class="font-display text-lg font-bold text-highlighted">
+      <h2
+        ref="emptyTitle"
+        tabindex="-1"
+        class="font-display text-lg font-bold text-highlighted focus:outline-none"
+        data-xray-empty-title
+      >
         {{ t("xray.empty.title") }}
       </h2>
       <p class="text-sm text-muted">{{ t("xray.empty.text") }}</p>
@@ -226,10 +264,11 @@ const openAreas = (event: MouseEvent) => {
 
     <div
       v-else-if="view === 'list' && overview"
+      ref="listPane"
       class="min-h-0 flex-1 overflow-y-auto"
     >
       <XrayNoRoomHero view="list" :home="home" :overview="overview">
-        <XrayList :home="home" :overview="overview">
+        <XrayList :home="home" :overview="overview" :mark="mark">
           <template #views>
             <XrayBar lens="rooms" :view="view" @choose="remember" />
           </template>

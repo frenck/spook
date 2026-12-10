@@ -11,12 +11,14 @@ import {
   LONG_ROOM,
   labelOf,
   listHome,
+  onlyMarked,
   sentenceOf,
   visibleRows,
   walk,
   type ListArea,
   type ListBranch,
   type ListDevice,
+  type ListFloor,
   type ListMore,
   type ListNode,
 } from "../src/xray-list";
@@ -595,6 +597,48 @@ describe("the keyboard", () => {
   });
 });
 
+describe("only what a count led to", () => {
+  const keysOf = (nodes: readonly ListNode[]): string[] =>
+    nodes.flatMap((node) => [
+      node.key,
+      ...("children" in node ? keysOf(node.children) : []),
+    ]);
+
+  it("keeps the floors and rooms of the switched off devices, and only those", () => {
+    const tree = onlyMarked(listOf(home()), "off");
+
+    expect(keysOf(tree)).toEqual(["floor:up", "area:office", "device:console"]);
+    const up = tree[0] as ListFloor;
+    // What it says is what shows, not what the whole floor has.
+    expect(up.areas).toBe(1);
+    expect(up.counts).toEqual({ devices: 1, unreachable: 0, low: 0, off: 1 });
+  });
+
+  it("finds them in a long room and in no room yet too", () => {
+    const overview = home();
+    for (const id of ["quiet3", "stray"]) {
+      overview.devices.find((each) => each.id === id)!.state = "disabled";
+    }
+
+    expect(keysOf(onlyMarked(listOf(overview), "off"))).toEqual([
+      "floor:up",
+      "area:kids",
+      "device:quiet3",
+      "area:office",
+      "device:console",
+      "no_room",
+      "device:stray",
+    ]);
+  });
+
+  it("is empty when nothing is switched off", () => {
+    const overview = home();
+    overview.devices.find((each) => each.id === "console")!.state = "ok";
+
+    expect(onlyMarked(listOf(overview), "off")).toEqual([]);
+  });
+});
+
 describe("on the page", () => {
   const mountList = async (path = "/xray?view=list") => {
     const ha = homeAssistant();
@@ -692,6 +736,236 @@ describe("on the page", () => {
     await wrapper.find('[data-xray-view="list"]').trigger("click");
     await flushPromises();
     expect(wrapper.find("[role=tree]").exists()).toBe(true);
+  });
+
+  it("shows only the switched off devices, in their rooms, from the address", async () => {
+    const { wrapper, router } = await mountList("/xray?view=list&mark=off");
+
+    const marked = wrapper.find("[data-xray-list-marked]");
+    expect(marked.text()).toContain('xray.list.marked.off {"count":1}');
+    expect(item(wrapper, "floor:down").exists()).toBe(false);
+    // Open from the start: the few devices left are the point.
+    expect(item(wrapper, "area:office").attributes("aria-expanded")).toBe(
+      "true",
+    );
+    expect(item(wrapper, "device:console").exists()).toBe(true);
+
+    await wrapper.find("[data-xray-list-everything]").trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe("/xray?view=list");
+    expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(false);
+    expect(item(wrapper, "floor:down").exists()).toBe(true);
+    // The button went: focus is on the tree, on the row that takes Tab.
+    expect(document.activeElement?.getAttribute("role")).toBe("treeitem");
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("0");
+
+    router.back();
+    await flushPromises();
+    expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(true);
+  });
+
+  it("reads a mark it does not know as none, and takes it out of the address", async () => {
+    const { wrapper, router } = await mountList("/xray?view=list&mark=low");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe("/xray?view=list");
+    expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(false);
+    expect(item(wrapper, "floor:down").exists()).toBe(true);
+  });
+
+  it("shows everything again once the last switched off device is on", async () => {
+    const { wrapper, router, state, tickXray } = await mountList(
+      "/xray?view=list&mark=off",
+    );
+    expect(item(wrapper, "floor:down").exists()).toBe(false);
+    (
+      wrapper.find("[data-xray-list-everything]").element as HTMLElement
+    ).focus();
+
+    state.xray.devices.find((each) => each.id === "console")!.state = "ok";
+    tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(false);
+    expect(item(wrapper, "floor:down").exists()).toBe(true);
+    expect(router.currentRoute.value.fullPath).toBe("/xray?view=list");
+    // Show everything went with the filter: its focus is on the tree.
+    expect(document.activeElement?.getAttribute("role")).toBe("treeitem");
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("moves the focus to the tree when a focused marked device turns on", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = home();
+    ha.state.xray.devices.find((each) => each.id === "lamp")!.state =
+      "disabled";
+    const { wrapper } = await mountPanel(ha.hass, "/xray?view=list&mark=off");
+    (item(wrapper, "device:console").element as HTMLElement).focus();
+
+    // The console is on again; the lamp is still off, the list still marked.
+    ha.state.xray.devices.find((each) => each.id === "console")!.state = "ok";
+    ha.tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(true);
+    expect(item(wrapper, "device:console").exists()).toBe(false);
+    expect(document.activeElement?.getAttribute("role")).toBe("treeitem");
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("leaves a focus outside the list where it is when the mark ends by itself", async () => {
+    const { wrapper, state, tickXray } = await mountList(
+      "/xray?view=list&mark=off",
+    );
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    state.xray.devices.find((each) => each.id === "console")!.state = "ok";
+    tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-list-marked]").exists()).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves the remembered view alone when a count opens the list", async () => {
+    window.localStorage.setItem(VIEW_KEY, "picture");
+    const { wrapper, router } = await mountList("/xray");
+    expect(wrapper.find("[data-xray-world]").exists()).toBe(true);
+
+    await wrapper.find('[data-xray-look="off"] a').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/xray?view=list&mark=off");
+    expect(item(wrapper, "device:console").exists()).toBe(true);
+    expect(window.localStorage.getItem(VIEW_KEY)).toBe("picture");
+
+    // The next visit without a view in the address: the remembered one.
+    await router.push("/xray");
+    await flushPromises();
+    expect(wrapper.find("[data-xray-world]").exists()).toBe(true);
+  });
+
+  it("shows the marked list in a home without rooms, not the setup", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = xrayOverview({
+      floors: [],
+      areas: [],
+      devices: [
+        device("stray", { name: "Stray plug", state: "disabled" }),
+        device("lamp", { name: "Floor lamp" }),
+      ],
+      no_room: ["stray", "lamp"],
+      services: [],
+      counts: {
+        floors: 0,
+        areas: 0,
+        devices: 2,
+        things: 2,
+        entities: 2,
+        hubs: 0,
+        no_room: 2,
+        services: 0,
+        unavailable: 0,
+        disabled: 1,
+      },
+    });
+    const { wrapper, router } = await mountPanel(
+      ha.hass,
+      "/xray?view=list&mark=off",
+    );
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(false);
+    expect(router.currentRoute.value.fullPath).toBe("/xray?view=list&mark=off");
+    expect(item(wrapper, "device:stray").exists()).toBe(true);
+    expect(item(wrapper, "device:lamp").exists()).toBe(false);
+
+    // Without the mark, the home asks for its first room again, and its
+    // title holds the focus the list took along.
+    const everything = wrapper.find("[data-xray-list-everything]");
+    (everything.element as HTMLElement).focus();
+    await everything.trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(true);
+    expect(document.activeElement).toBe(
+      wrapper.find("[data-xray-empty-title]").element,
+    );
+  });
+
+  it("leaves the focus alone when a home without rooms loses its marked list by itself", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = xrayOverview({
+      floors: [],
+      areas: [],
+      devices: [device("stray", { name: "Stray plug", state: "disabled" })],
+      no_room: ["stray"],
+      services: [],
+      counts: {
+        floors: 0,
+        areas: 0,
+        devices: 1,
+        things: 1,
+        entities: 1,
+        hubs: 0,
+        no_room: 1,
+        services: 0,
+        unavailable: 0,
+        disabled: 1,
+      },
+    });
+    const { wrapper } = await mountPanel(ha.hass, "/xray?view=list&mark=off");
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    // The plug is on again: no mark, the setup, and the focus where it was.
+    ha.state.xray.devices[0]!.state = "ok";
+    ha.tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(true);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("gives the setup the focus when the marked list that had it goes by itself", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = xrayOverview({
+      floors: [],
+      areas: [],
+      devices: [device("stray", { name: "Stray plug", state: "disabled" })],
+      no_room: ["stray"],
+      services: [],
+      counts: {
+        floors: 0,
+        areas: 0,
+        devices: 1,
+        things: 1,
+        entities: 1,
+        hubs: 0,
+        no_room: 1,
+        services: 0,
+        unavailable: 0,
+        disabled: 1,
+      },
+    });
+    const { wrapper } = await mountPanel(ha.hass, "/xray?view=list&mark=off");
+    (
+      wrapper.find("[data-xray-list-everything]").element as HTMLElement
+    ).focus();
+
+    ha.state.xray.devices[0]!.state = "ok";
+    ha.tickXray();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(true);
+    expect(document.activeElement).toBe(
+      wrapper.find("[data-xray-empty-title]").element,
+    );
+  });
+
+  it("leaves the mark behind for the picture", async () => {
+    const { wrapper } = await mountList("/xray?view=list&mark=off");
+
+    expect(wrapper.find('[data-xray-view="picture"]').attributes("href")).toBe(
+      "/xray?view=picture",
+    );
   });
 
   it("is a tree with levels, positions, groups, and one row to Tab to", async () => {

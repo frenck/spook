@@ -10,7 +10,8 @@
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, nextTick, provide, ref, useTemplateRef, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useHass } from "../../hass";
 import type { Home } from "../../xray";
@@ -19,30 +20,52 @@ import {
   isBranch,
   listHome,
   nameOf,
+  onlyMarked,
   visibleRows,
   walk,
   type ListBranch,
+  type ListMark,
   type ListNode,
 } from "../../xray-list";
 import SpookGhost from "../SpookGhost.vue";
 import XrayListItem from "./XrayListItem.vue";
 import { LIST, type ListContext } from "./xray-list-context";
 
-const props = defineProps<{ home: Home; overview: XrayOverview }>();
+const props = defineProps<{
+  home: Home;
+  overview: XrayOverview;
+  /** Only the devices with this mark, in their rooms: what a count led to. */
+  mark?: ListMark;
+}>();
 const t = useStrings();
 const hass = useHass();
+const route = useRoute();
 const router = useRouter();
 
-const tree = computed(() => listHome(props.home, props.overview));
+const everything = computed(() => listHome(props.home, props.overview));
+const marked = computed(() =>
+  props.mark ? onlyMarked(everything.value, props.mark) : [],
+);
+// Once the last of them is gone, like switched on while the list is open,
+// the whole home shows again. The page takes the mark out of the address.
+const filtered = computed(() => marked.value.length > 0);
+const tree = computed(() => (filtered.value ? marked.value : everything.value));
+const markedCount = computed(() =>
+  marked.value.reduce((total, branch) => total + branch.counts.devices, 0),
+);
 
 // The floors start open, so the areas show; everything else starts closed.
+// Filtered, everything starts open: the few devices left are the point.
 // What someone opened or closed is kept as a flip of that, so a floor that
 // is new starts open too.
 const flipped = ref(new Set<string>());
 const unfolded = ref(new Set<string>());
+watch(filtered, () => {
+  flipped.value = new Set();
+});
 
 const opensByDefault = (node: ListBranch) =>
-  node.kind === "floor" || node.kind === "loose";
+  filtered.value || node.kind === "floor" || node.kind === "loose";
 
 const isOpen = (node: ListBranch) =>
   opensByDefault(node) !== flipped.value.has(node.key);
@@ -213,6 +236,31 @@ provide(LIST, {
   format: (count: number) => number.value.format(count),
 } satisfies ListContext);
 
+/**
+ * Back to the whole home: the mark leaves the address, the way back goes
+ * back to the filtered list. The button goes with the filter, so focus
+ * moves to the tree, on the row that takes Tab.
+ */
+const showEverything = async () => {
+  const query = Object.fromEntries(
+    Object.entries(route.query).filter(([key]) => key !== "mark"),
+  );
+  await router.push({ query });
+  const key = focusable.value;
+  if (key) {
+    await focus(key);
+  }
+};
+
+// The filter can also end under the person: the last one switched back
+// on. Its button goes with it, so a focus on the bar moves to the tree, on
+// the row that takes Tab, instead of getting lost.
+const markedBar = useTemplateRef<HTMLElement>("markedBar");
+useKeptFocus(markedBar, () => {
+  const key = focusable.value;
+  return key ? elementOf(key) : undefined;
+});
+
 /** On a phone, the home in one line, before the tree. */
 const summary = computed(() =>
   [
@@ -260,6 +308,30 @@ const summary = computed(() =>
       <p class="px-1 text-[12.5px] leading-snug text-muted sm:hidden">
         {{ summary }}
       </p>
+    </div>
+
+    <div
+      v-if="filtered"
+      ref="markedBar"
+      class="mb-3 flex max-w-230 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-default bg-muted px-3.5 py-2.5"
+      data-xray-list-marked
+    >
+      <p class="min-w-0 flex-1 text-[13px] leading-snug">
+        <strong class="font-semibold text-highlighted">
+          {{ t(`xray.list.marked.${mark}`, { count: markedCount }) }}
+        </strong>
+        {{ " " }}
+        <span class="text-muted">{{ t(`xray.list.marked.${mark}_text`) }}</span>
+      </p>
+      <UButton
+        icon="i-mdi-arrow-left"
+        color="neutral"
+        variant="outline"
+        size="xs"
+        :label="t('xray.list.marked.everything')"
+        data-xray-list-everything
+        @click="showEverything"
+      />
     </div>
 
     <ul
