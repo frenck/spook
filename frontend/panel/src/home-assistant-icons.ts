@@ -100,13 +100,23 @@ const customIconSets = (): Record<string, CustomIconSet> => {
  * the index of the chunks do not: after an update of Home Assistant, a
  * cached index points at chunks that are gone. Those two are asked again
  * every time, which costs a "not modified" while they are the same.
+ *
+ * A file that takes longer than this, the whole download included, is
+ * given up on: one that never answers, like while Home Assistant restarts
+ * behind a proxy, would otherwise hold every icon after it. Long enough
+ * for the list, the biggest, on a phone far from home.
  */
+const MDI_TIMEOUT = 30_000;
+
 const fetchJson = async <Answer>(
   file: string,
   cache: RequestCache = "default",
 ): Promise<Answer> => {
   const url = new URL(MDI_FILES + file, homeAssistantWindow().location.origin);
-  const response = await fetch(url, { cache });
+  const response = await fetch(url, {
+    cache,
+    signal: AbortSignal.timeout(MDI_TIMEOUT),
+  });
   if (!response.ok) {
     throw new Error(`${url} answered ${response.status}`);
   }
@@ -180,7 +190,12 @@ const mdiDrawing = async (name: string): Promise<IconDrawing | undefined> => {
   if (!chunk) {
     chunk = remembered(
       () => fetchJson<Record<string, string>>(`${file}.json`),
-      () => mdiChunks.delete(file),
+      () => {
+        mdiChunks.delete(file);
+        // A chunk that is gone, after an update of Home Assistant, means
+        // the index is old too: the next icon asks for both again.
+        mdiParts = undefined;
+      },
     );
     mdiChunks.set(file, chunk);
   }
