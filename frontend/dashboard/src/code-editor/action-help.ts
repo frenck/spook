@@ -414,7 +414,11 @@ function exampleText(example: unknown): string | undefined {
     : String(example);
 }
 
-function element(tag: string, style: string, text?: string): HTMLElement {
+export function element(
+  tag: string,
+  style: string,
+  text?: string,
+): HTMLElement {
   const created = document.createElement(tag);
   created.style.cssText = style;
   if (text !== undefined) {
@@ -423,8 +427,8 @@ function element(tag: string, style: string, text?: string): HTMLElement {
   return created;
 }
 
-const SECONDARY = "color: var(--secondary-text-color);";
-const CODE = "font-family: var(--ha-font-family-code, monospace);";
+export const SECONDARY = "color: var(--secondary-text-color);";
+export const CODE = "font-family: var(--ha-font-family-code, monospace);";
 
 /**
  * The help of an action or a field: its ID and name, what it does, and for

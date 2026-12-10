@@ -8723,6 +8723,13 @@
         "required": "Required",
         "example": "Example: {example}"
       },
+      "template_hover": {
+        "now": "Renders right now:",
+        "blank": "Renders right now as blank text.",
+        "shortened": "Shortened here, characters in all: {count}",
+        "context": "This renders only where it runs: {name} comes from there.",
+        "error": "This does not render: {error}"
+      },
       "check": {
         "unknown_entity": "{entity_id} does not exist.",
         "unknown_entity_renamed": "{entity_id} does not exist. Did you mean {did_you_mean}?",
