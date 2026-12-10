@@ -235,6 +235,22 @@ watch(moved, (now) => {
   }
 });
 
+// Another room, or the room changed live: what the frame holds at rest
+// can change with it, like More that goes with the last door past the
+// edge. A frame with a row of its own is never measured floating, so it
+// floats once more to be measured. Never on the frame's own docking: that
+// leaves the layout as it is.
+watch(
+  () => props.layout,
+  () => {
+    if (moved.value) {
+      measureAtRest = true;
+    } else {
+      void measureFloating();
+    }
+  },
+);
+
 /**
  * Whether the frame floats: judged on the room at rest, in the picture as
  * tall as it is with the frame floating. Never on where a person panned or

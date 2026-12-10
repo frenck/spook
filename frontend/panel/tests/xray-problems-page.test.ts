@@ -1332,6 +1332,59 @@ describe("the frame of a room", () => {
     expect(frame().attributes("data-floats")).toBeUndefined();
   });
 
+  it("measures a frame with a row of its own again when the room changes live", async () => {
+    desktop(5000);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element: Element) =>
+        ({
+          position: element.classList.contains("lg:absolute")
+            ? "absolute"
+            : "static",
+        }) as CSSStyleDeclaration,
+    );
+    // With what it holds now, the floating frame is too tall for the room.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.matches("[data-xray-room-frame]") ? 4900 : 60;
+      },
+    );
+    const fake = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/area/hallway?lens=problems",
+    );
+    const frame = () => wrapper.find("[data-xray-room-frame]");
+    expect(frame().attributes("data-floats")).toBeUndefined();
+
+    // The lamp leaves the hallway, and with it what made the frame tall.
+    // No word from the frame's observer: in its own row it says nothing.
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
+      message.type === "spook/xray/area"
+        ? areaAnswer({
+            area: {
+              id: "hallway",
+              name: "Hallway",
+              floor: "ground",
+              icon: null,
+            },
+            devices: [
+              areaDevice("plug", { name: "Hall plug", state: "unavailable" }),
+              areaDevice("lock", {
+                name: "Front door lock",
+                battery_low: true,
+              }),
+            ],
+          })
+        : faked(message)) as typeof faked);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(60);
+    fake.tickXray({ changed: ["devices"], areas: ["hallway"] });
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-device=lamp]").exists()).toBe(false);
+    expect(frame().attributes("data-floats")).toBe("true");
+  });
+
   it("keeps the legend and the controls on one row on a desktop", async () => {
     const { hass } = home(WANTS_A_LOOK);
     const { wrapper } = await mountPanel(
