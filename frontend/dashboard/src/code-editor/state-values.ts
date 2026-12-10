@@ -763,7 +763,11 @@ function attributeValues(
   attribute: string,
 ): string[] {
   const { attributes } = entity;
-  const optionsAttribute = ownValue(OPTIONS_ATTRIBUTES, domain)?.[attribute];
+  // `_` stands for the state in the table of options, it is no attribute.
+  const optionsAttribute =
+    attribute === "_"
+      ? undefined
+      : ownValue(OPTIONS_ATTRIBUTES, domain)?.[attribute];
   const options = listed(attributes, optionsAttribute);
   const has = Object.prototype.hasOwnProperty.call(attributes, attribute);
 

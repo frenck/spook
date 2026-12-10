@@ -341,6 +341,12 @@ describe("entityValues", () => {
     ]);
   });
 
+  it("offers nothing for an attribute named like the state's options", () => {
+    expect(values({ entityId: "climate.living_room", attribute: "_" })).toEqual(
+      [],
+    );
+  });
+
   it("keeps an option that looks like a number", () => {
     expect(values({ entityId: "select.speed" })).toEqual([
       "1",
