@@ -13,16 +13,18 @@
     },
     {
       "id": "intro",
-      "hash": "4dc1ba5eb951a76d",
-      "source": "163c6ec3ae077ba9",
+      "hash": "5efc7c7169868148",
+      "source": "de2c27dbe07c043c",
       "glossary": {
+        "device": "dispositivo",
+        "entity": "entità",
         "integration": "integrazione",
         "repair": "riparazione",
         "template": "modello",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }

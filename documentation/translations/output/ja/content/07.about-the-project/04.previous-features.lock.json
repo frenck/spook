@@ -13,16 +13,18 @@
     },
     {
       "id": "intro",
-      "hash": "4a39ff152932c0bc",
-      "source": "163c6ec3ae077ba9",
+      "hash": "2409cc44d5b5199d",
+      "source": "de2c27dbe07c043c",
       "glossary": {
+        "device": "デバイス",
+        "entity": "エンティティ",
         "integration": "統合",
         "repair": "修復",
         "template": "テンプレート",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }

@@ -13,16 +13,18 @@
     },
     {
       "id": "intro",
-      "hash": "15b2b69f8aa3fdc7",
-      "source": "163c6ec3ae077ba9",
+      "hash": "7d8d2fa3978351e5",
+      "source": "de2c27dbe07c043c",
       "glossary": {
+        "device": "设备",
+        "entity": "实体",
         "integration": "集成",
         "repair": "修复",
         "template": "模板",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     }
   ]
 }
