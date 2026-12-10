@@ -15,6 +15,12 @@
  *
  * `HOME_ASSISTANT_FRONTEND_REF` picks the branch, tag or commit of
  * home-assistant/frontend. `dev` by default.
+ *
+ * The variables Spook offers in a template, like the fields of `trigger`,
+ * are what Home Assistant's core sets when an automation or a script runs.
+ * Those checks read core's source on GitHub the same way:
+ * `HOME_ASSISTANT_CORE_REF` picks its branch, tag or commit, `dev` by
+ * default.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -26,6 +32,7 @@ import { pathToFileURL } from "node:url";
    installed when this runs, its types are not there to import. */
 
 const REF = process.env.HOME_ASSISTANT_FRONTEND_REF || "dev";
+const CORE_REF = process.env.HOME_ASSISTANT_CORE_REF || "dev";
 
 const CODEMIRROR_PACKAGES = [
   "@codemirror/autocomplete",
@@ -54,20 +61,30 @@ interface Check {
 
 const sources = new Map<string, Promise<string>>();
 
-/** A file of home-assistant/frontend, fetched once. */
-function frontendFile(path: string): Promise<string> {
-  let source = sources.get(path);
+/** A file of a repository of Home Assistant, fetched once. */
+function githubFile(repository: string, ref: string, path: string) {
+  const url = `https://raw.githubusercontent.com/home-assistant/${repository}/${ref}/${path}`;
+  let source = sources.get(url);
   if (!source) {
-    const url = `https://raw.githubusercontent.com/home-assistant/frontend/${REF}/${path}`;
     source = fetch(url).then((response) => {
       if (!response.ok) {
         throw new Error(`${path}: ${response.status} from GitHub`);
       }
       return response.text();
     });
-    sources.set(path, source);
+    sources.set(url, source);
   }
   return source;
+}
+
+/** A file of home-assistant/frontend, fetched once. */
+function frontendFile(path: string): Promise<string> {
+  return githubFile("frontend", REF, path);
+}
+
+/** A file of home-assistant/core, fetched once. */
+function coreFile(path: string): Promise<string> {
+  return githubFile("core", CORE_REF, `homeassistant/${path}`);
 }
 
 const EDITOR = "src/components/ha-code-editor.ts";
@@ -98,6 +115,46 @@ const SPOOK_STATE_VALUES = new URL(
 );
 const GET_STATES = "src/common/entity/get_states.ts";
 const JINJA_COMPLETIONS = "src/resources/jinja_ha_completions.ts";
+const AUTOMATION_EDITOR =
+  "src/panels/config/automation/ha-automation-editor.ts";
+const SCRIPT_EDITOR = "src/panels/config/script/ha-script-editor.ts";
+
+// The fields Spook offers after `trigger.`, `this.`, `repeat.` and `wait.`,
+// copied from Home Assistant's core, read as text too.
+const SPOOK_TRIGGER_FIELDS = new URL(
+  "../dashboard/src/code-editor/trigger-fields.ts",
+  import.meta.url,
+);
+
+// Where core sets the fields of `trigger`, per trigger type. The ones of
+// the new kind (`sun`, `zone` and `calendar`) get their `platform` and
+// `description` from `helpers/trigger/__init__.py`.
+const CORE_TRIGGERS: Record<string, string> = {
+  state: "components/homeassistant/triggers/state.py",
+  numeric_state: "components/homeassistant/triggers/numeric_state.py",
+  event: "components/homeassistant/triggers/event.py",
+  homeassistant: "components/homeassistant/triggers/homeassistant.py",
+  time: "components/homeassistant/triggers/time.py",
+  time_pattern: "components/homeassistant/triggers/time_pattern.py",
+  template: "components/template/trigger.py",
+  mqtt: "components/mqtt/trigger.py",
+  webhook: "components/webhook/trigger.py",
+  sun: "components/sun/trigger.py",
+  zone: "components/zone/trigger.py",
+  calendar: "components/calendar/trigger.py",
+  tag: "components/tag/trigger.py",
+  persistent_notification: "components/persistent_notification/trigger.py",
+  conversation: "components/conversation/trigger.py",
+  geo_location: "components/geo_location/trigger.py",
+};
+const NEW_KIND_TRIGGERS = new Set(["sun", "zone", "calendar"]);
+const CORE_TRIGGER_HELPER = "helpers/trigger/__init__.py";
+const CORE_SCRIPT = "helpers/script.py";
+const CORE_SCRIPT_VARIABLES = "helpers/script_variables.py";
+const CORE_AUTOMATION = "components/automation/entity.py";
+const CORE_SCRIPT_ENTITY = "components/script/entity.py";
+const CORE = "core.py";
+const CORE_CONSTANTS = "const.py";
 
 /**
  * A table of strings, lists of them, or tables of those, written as an
@@ -127,6 +184,251 @@ function objectLiteral(source: string, name: string): any {
     .replace(/,(\s*[}\]])/g, "$1");
   return JSON.parse(json);
 }
+
+/** A list of strings, written as `const <name> = [...]` in TypeScript. */
+function stringList(source: string, name: string): string[] {
+  const list = new RegExp(`const ${name}\\b[^=]*=\\s*\\[([^\\]]*)\\]`).exec(
+    source,
+  )?.[1];
+  expect(list, `no ${name}`);
+  return [...list.matchAll(/"([^"]+)"/g)].map(([, value]) => value);
+}
+
+/**
+ * The keys of a mapping core builds in Python, read from its source. Only
+ * what is literally in the dict, or assigned to it by name. Anything the
+ * reader cannot follow lands in `unreadable`, so the check fails on it
+ * instead of guessing.
+ */
+interface PythonMapping {
+  keys: Set<string>;
+  // Spreads `trigger_data`: the `id`, `idx` and `alias` of every trigger.
+  fromTriggerData: boolean;
+  unreadable: string[];
+}
+
+/** Where the Python string opening at `start` ends. */
+function pythonStringEnd(source: string, start: number): number {
+  const quote = source[start];
+  for (let at = start + 1; at < source.length; at++) {
+    if (source[at] === "\\") {
+      at++;
+    } else if (source[at] === quote) {
+      return at;
+    }
+  }
+  return source.length;
+}
+
+/** The top-level entries of the Python dict literal opening at `open`. */
+function pythonDictEntries(source: string, open: number): string[] {
+  const entries: string[] = [];
+  let depth = 0;
+  let start = open + 1;
+
+  for (let at = open; at < source.length; at++) {
+    const char = source[at];
+    if (char === '"' || char === "'") {
+      at = pythonStringEnd(source, at);
+    } else if (char === "#") {
+      at = source.indexOf("\n", at);
+    } else if ("([{".includes(char)) {
+      depth++;
+    } else if (")]}".includes(char) && --depth === 0) {
+      entries.push(source.slice(start, at));
+      break;
+    } else if (char === "," && depth === 1) {
+      entries.push(source.slice(start, at));
+      start = at + 1;
+    }
+  }
+
+  return entries
+    .map((entry) => entry.replace(/^\s*#.*$/gm, "").trim())
+    .filter(Boolean);
+}
+
+/** Core's string constants, like `ATTR_ENTITY_ID: Final = "entity_id"`. */
+function pythonConstants(...sources: string[]): Map<string, string> {
+  const constants = new Map<string, string>();
+  for (const source of sources) {
+    for (const [, name, value] of source.matchAll(
+      /^([A-Z][A-Z0-9_]*)(?:: Final(?:\[str\])?)? = "([^"]*)"$/gm,
+    )) {
+      constants.set(name, value);
+    }
+  }
+  return constants;
+}
+
+/**
+ * Reads Python mappings of one module. A spread of a name is followed to
+ * that name's dict in the same scope; `spreads` names the ones that live
+ * elsewhere, like an attribute set from a constructor argument.
+ */
+class PythonMappings {
+  private readonly constants: Map<string, string>;
+  private readonly spreads: Record<string, PythonMapping>;
+
+  constructor(
+    constants: Map<string, string>,
+    spreads: Record<string, PythonMapping> = {},
+  ) {
+    this.constants = constants;
+    this.spreads = spreads;
+  }
+
+  /** The dict literal opening at `open` in `scope`. */
+  at(scope: string, open: number): PythonMapping {
+    const mapping: PythonMapping = {
+      keys: new Set(),
+      fromTriggerData: false,
+      unreadable: [],
+    };
+
+    for (const entry of pythonDictEntries(scope, open)) {
+      const spread = /^\*\*(.+)$/s.exec(entry)?.[1].trim();
+      if (spread !== undefined) {
+        const known = this.spreads[spread];
+        if (known) {
+          this.merge(mapping, known);
+        } else if (/\btrigger_data\b/.test(spread)) {
+          mapping.fromTriggerData = true;
+        } else if (/^\w+$/.test(spread)) {
+          this.merge(mapping, this.named(scope, spread));
+        } else {
+          mapping.unreadable.push(`a spread of ${spread}`);
+        }
+        continue;
+      }
+
+      const key = /^(?:"(\w+)"|'(\w+)'|([A-Z][A-Z0-9_]*))\s*:/.exec(entry);
+      const name = key?.[1] ?? key?.[2] ?? this.constants.get(key?.[3] ?? "");
+      if (name === undefined) {
+        mapping.unreadable.push(`the key of ${entry.split(":")[0]}`);
+        continue;
+      }
+      mapping.keys.add(name);
+    }
+
+    return mapping;
+  }
+
+  /** The dict after `anchor`, which ends on its opening brace. */
+  after(scope: string, anchor: RegExp): PythonMapping {
+    const found = anchor.exec(scope);
+    if (!found) {
+      return {
+        keys: new Set(),
+        fromTriggerData: false,
+        unreadable: [`no ${anchor.source}`],
+      };
+    }
+    return this.at(scope, found.index + found[0].length - 1);
+  }
+
+  /**
+   * The dict a name holds: its one `name = {...}`, and the keys assigned
+   * after, like `data["payload_json"] = ...`.
+   */
+  named(scope: string, name: string): PythonMapping {
+    const made = [
+      ...scope.matchAll(new RegExp(`\\b${name}(?:: [^=\\n]+)? = \\{`, "g")),
+    ];
+    if (made.length !== 1) {
+      return {
+        keys: new Set(),
+        fromTriggerData: false,
+        unreadable: [`${name}, made ${made.length} times instead of once`],
+      };
+    }
+
+    const mapping = this.at(scope, made[0].index + made[0][0].length - 1);
+    for (const [, key] of scope.matchAll(
+      new RegExp(`\\b${name}\\["(\\w+)"\\] =`, "g"),
+    )) {
+      mapping.keys.add(key);
+    }
+    return mapping;
+  }
+
+  /**
+   * Every mapping handed to the action as `trigger`: `{"trigger": {...}}`
+   * or `{"trigger": name}`. Only the ones that spread `trigger_data` are
+   * what the action sees. Core builds `trigger` for templates of the
+   * trigger's own options too (`for:`, `value_template:`), without it.
+   */
+  emitted(scope: string): PythonMapping[] {
+    const mappings: PythonMapping[] = [];
+    for (const found of scope.matchAll(/"trigger": (?:(\{)|(\w+))/g)) {
+      const mapping =
+        found[1] === undefined
+          ? this.named(scope, found[2])
+          : this.at(scope, found.index + found[0].length - 1);
+      if (mapping.fromTriggerData || mapping.unreadable.length) {
+        mappings.push(mapping);
+      }
+    }
+    return mappings;
+  }
+
+  private merge(into: PythonMapping, from: PythonMapping) {
+    for (const key of from.keys) {
+      into.keys.add(key);
+    }
+    into.fromTriggerData ||= from.fromTriggerData;
+    into.unreadable.push(...from.unreadable);
+  }
+}
+
+/** The body of a Python class: up to the next class at the top level. */
+function pythonClass(source: string, name: string): string | undefined {
+  const start = source.indexOf(`\nclass ${name}(`);
+  if (start === -1) {
+    return undefined;
+  }
+  const end = source.indexOf("\nclass ", start + 1);
+  return source.slice(start, end === -1 ? undefined : end);
+}
+
+/**
+ * What a trigger of the new kind hands its action runner, read from the
+ * class `trigger: <type>` runs (the `"_"` of its `TRIGGERS`). Core adds
+ * the common fields, `platform` and `description` to it.
+ */
+const NEW_KIND_PAYLOADS: Record<
+  string,
+  (
+    source: string,
+    trigger: string,
+    constants: Map<string, string>,
+  ) => PythonMapping
+> = {
+  sun: (_source, trigger, constants) =>
+    new PythonMappings(constants).after(
+      trigger,
+      /def _action_payload\(self\)[^:]*:\s*(?:"""[\s\S]*?"""\s*)?return \{/,
+    ),
+  zone: (_source, trigger, constants) =>
+    new PythonMappings(constants).after(trigger, /run_action\(\s*\{/),
+  // The listener spreads what it was given; the trigger gives it its own
+  // `trigger_data`.
+  calendar: (source, trigger, constants) => {
+    const handed =
+      /CalendarEventListener\(\s*self\._hass,\s*run_action,\s*trigger_data,/.test(
+        trigger,
+      ) && /self\._trigger_payload = trigger_payload\b/.test(source)
+        ? new PythonMappings(constants).named(trigger, "trigger_data")
+        : {
+            keys: new Set<string>(),
+            fromTriggerData: false,
+            unreadable: ["what the trigger hands CalendarEventListener"],
+          };
+    return new PythonMappings(constants, {
+      "self._trigger_payload": handed,
+    }).after(source, /\bpayload = \{/);
+  },
+};
 
 /** `PLAIN_YAML_NODES` of action-help.ts. */
 function spookPlainYamlNodes(): Set<string> {
@@ -1223,6 +1525,255 @@ const CHECKS: Check[] = [
         !Object.keys(placeholders).some((name) => /value|state/.test(name)),
         `PLACEHOLDER_TYPES types a value: ${Object.keys(placeholders).join(", ")}`,
       );
+    },
+  },
+  {
+    what: "Home Assistant's code editor completes none of `trigger`, `this`, `repeat` and `wait`",
+    why: "Spook offers those names, and their fields, in a template of an automation or a script. Once Home Assistant offers them too, every one shows twice: Spook's are to go.",
+    async check() {
+      const completions = await frontendFile(JINJA_COMPLETIONS);
+      const editor = await frontendFile(EDITOR);
+      expect(
+        !/label: "(?:trigger|this|repeat|wait)"/.test(completions),
+        "jinja_ha_completions.ts completes one of them now",
+      );
+      expect(
+        !/\b(?:trigger|repeat|wait)\./.test(editor),
+        "ha-code-editor.ts completes a field of one of them now",
+      );
+    },
+  },
+  {
+    what: "The YAML mode of the automation and script editors holds the whole config",
+    why: "Spook reads the triggers, steps and variables of the draft from the text of the editor. In the YAML mode that is the whole automation or script, as it is being edited.",
+    async check() {
+      const automation = await frontendFile(AUTOMATION_EDITOR);
+      expect(
+        /<ha-yaml-editor\s+\.defaultValue=\$\{this\._preprocessYaml\(\)\}/.test(
+          automation,
+        ) &&
+          /_preprocessYaml\(\) \{(?:(?!\n {2}\}\n)[\s\S])*\{ \.\.\.this\.config \};/.test(
+            automation,
+          ),
+        "the automation editor's YAML mode no longer holds its config",
+      );
+
+      const script = await frontendFile(SCRIPT_EDITOR);
+      expect(
+        /<ha-yaml-editor\s+\.defaultValue=\$\{this\._preprocessYaml\(\)\}/.test(
+          script,
+        ) && /_preprocessYaml\(\) \{\s*return this\.config;/.test(script),
+        "the script editor's YAML mode no longer holds its config",
+      );
+    },
+  },
+  {
+    what: "Core still sets every field of `trigger` Spook offers, per trigger type",
+    why: "Spook offers the fields of `trigger` from a copy of what core's triggers set. A field core dropped is a completion that says something that is not there.",
+    async check() {
+      const spook = readFileSync(SPOOK_TRIGGER_FIELDS, "utf8");
+      const tables = objectLiteral(spook, "TRIGGER_FIELDS") as Record<
+        string,
+        string[]
+      >;
+      const found: string[] = [];
+
+      const helper = await coreFile(CORE_TRIGGER_HELPER);
+      for (const key of stringList(spook, "COMMON_TRIGGER_FIELDS")) {
+        if (
+          key !== "platform" &&
+          !new RegExp(`^ {4}${key}: `, "m").test(helper)
+        ) {
+          found.push(`TriggerData has no ${key}`);
+        }
+      }
+      if (
+        !/\*\*trigger_info\["trigger_data"\],\s*CONF_PLATFORM: trigger_key,\s*"description": description,/.test(
+          helper,
+        )
+      ) {
+        found.push(
+          "a trigger of the new kind no longer gets platform and description",
+        );
+      }
+
+      const coreConstants = await coreFile(CORE_CONSTANTS);
+      for (const [type, fields] of Object.entries(tables)) {
+        const path = CORE_TRIGGERS[type];
+        if (!path) {
+          found.push(`${type}: the canary does not know where core sets it`);
+          continue;
+        }
+
+        const source = await coreFile(path);
+        const constants = pythonConstants(coreConstants, source);
+        const newKind = NEW_KIND_TRIGGERS.has(type);
+        let mappings: PythonMapping[];
+        let wanted: string[];
+
+        if (newKind) {
+          const legacy = /"_": (\w+),/.exec(source)?.[1];
+          const trigger = legacy && pythonClass(source, legacy);
+          if (!trigger) {
+            found.push(`${type}: \`trigger: ${type}\` runs something else now`);
+            continue;
+          }
+          mappings = [NEW_KIND_PAYLOADS[type](source, trigger, constants)];
+          wanted = fields.filter((field) => field !== "description");
+        } else {
+          mappings = new PythonMappings(constants).emitted(source);
+          wanted = ["platform", ...fields];
+          if (!mappings.length) {
+            found.push(`${type}: hands no \`trigger\` with trigger_data`);
+          }
+        }
+
+        // Every mapping the action can get: a field one of them lacks is
+        // one Spook offers where it is not there.
+        for (const mapping of mappings) {
+          for (const what of mapping.unreadable) {
+            found.push(`${type}: cannot read ${what} in ${path}`);
+          }
+          for (const field of wanted) {
+            if (!mapping.keys.has(field)) {
+              found.push(`${type}: hands a \`trigger\` without ${field}`);
+            }
+          }
+        }
+      }
+
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "Core's runs set `this`, `repeat`, `wait` and the variables the way Spook reads them",
+    why: "Spook offers the fields of `this`, `repeat` and `wait`, and the variables of the steps before, from how core's scripts set them. Another field, or another scope, and Spook offers what is not there.",
+    async check() {
+      const spook = readFileSync(SPOOK_TRIGGER_FIELDS, "utf8");
+      const script = await coreFile(CORE_SCRIPT);
+      const found: string[] = [];
+      const holds = (source: string, pattern: RegExp, failure: string) => {
+        if (!pattern.test(source)) {
+          found.push(failure);
+        }
+      };
+
+      // `repeat`: index and first always, last with a count, item with a list.
+      holds(
+        script,
+        /repeat_vars = \{"first": iteration == 1, "index": iteration\}\s*if count:\s*repeat_vars\["last"\]/,
+        "repeat no longer sets first and index, and last with a count",
+      );
+      holds(script, /repeat_vars\["item"\] = item/, "repeat sets no item");
+      holds(
+        script,
+        /self\._variables\.define_local\("repeat", repeat_vars\)/,
+        "repeat is no longer a variable of the repeat's own scope",
+      );
+      const repeat = objectLiteral(spook, "REPEAT_FIELDS");
+      if (
+        repeat.count.join() !== "index,first,last" ||
+        repeat.while.join() !== "index,first"
+      ) {
+        found.push("Spook's REPEAT_FIELDS do not say what is checked here");
+      }
+
+      // `wait`: what each kind sets, kept apart in each branch of a parallel.
+      holds(
+        script,
+        /assign_parallel_protected\(\s*"wait", \{"remaining": timeout, "completed": False\}\s*\)/,
+        "a wait template no longer sets remaining and completed",
+      );
+      holds(
+        script,
+        /assign_parallel_protected\(\s*"wait",\s*\{\s*"remaining": timeout,\s*"completed": False,\s*"trigger": None,\s*\}/,
+        "a wait for a trigger no longer sets remaining, completed and trigger",
+      );
+
+      // A variables step and a response: in the scope that has the name, or
+      // at the top. Never only in the sequence they are in.
+      holds(
+        script,
+        /self\._variables\.update\(\s*self\._action\[CONF_VARIABLES\]\.async_simple_render/,
+        "a variables step no longer assigns its variables",
+      );
+      holds(
+        script,
+        /self\._variables\[response_variable\] = response_data/,
+        "a response no longer becomes a variable",
+      );
+      holds(
+        await coreFile(CORE_SCRIPT_VARIABLES),
+        /If the variable is not\s*defined at all, it is created in the top-level scope\./,
+        "a variable is no longer created at the top",
+      );
+
+      // `this`: the state of the automation or script, as a dictionary.
+      holds(
+        await coreFile(CORE_AUTOMATION),
+        /this = state\.as_dict\(\)\s*variables: dict\[str, Any\] = \{"this": this, \*\*\(run_variables or \{\}\)\}/,
+        "an automation's this is no longer its state as a dictionary",
+      );
+      holds(
+        await coreFile(CORE_SCRIPT_ENTITY),
+        /this = state\.as_dict\(\)\s*script_vars = \{"this": this, \*\*\(variables or \{\}\)\}/,
+        "a script's this is no longer its state as a dictionary",
+      );
+
+      // The fields of a state, as an object and as a dictionary.
+      const core = await coreFile(CORE);
+      const asDict =
+        /def _as_dict\(self\) -> dict\[str, Any\]:\s*"""Return a dict representation of the State\.[\s\S]*?return \{([\s\S]*?)\n {8}\}/.exec(
+          core,
+        )?.[1];
+      const dictKeys = [...(asDict ?? "").matchAll(/"(\w+)":/g)]
+        .map(([, key]) => key)
+        .sort()
+        .join();
+      const objects = objectLiteral(spook, "OBJECT_FIELDS");
+      if (dictKeys !== [...objects.state_dict].sort().join()) {
+        found.push(`State._as_dict has ${dictKeys || "nothing Spook reads"}`);
+      }
+      const state = /^class State:\n([\s\S]*?)^class /m.exec(core)?.[1] ?? "";
+      for (const field of objects.state) {
+        if (
+          !new RegExp(`^ {4}${field}: |def ${field}\\(self\\)`, "m").test(state)
+        ) {
+          found.push(`State has no ${field}`);
+        }
+      }
+
+      // The fields of a context: an object on a state (`trigger.to_state`),
+      // a dictionary on `this`.
+      const context =
+        /^class Context:\n([\s\S]*?)^class /m.exec(core)?.[1] ?? "";
+      const slots = new Set(
+        [
+          ...(/__slots__ = \(([^)]*)\)/.exec(context)?.[1] ?? "").matchAll(
+            /"(\w+)"/g,
+          ),
+        ].map(([, slot]) => slot),
+      );
+      const contextDict =
+        /def _as_dict\(self\)[^:]*:[\s\S]*?return \{([\s\S]*?)\n {8}\}/.exec(
+          context,
+        )?.[1];
+      const contextKeys = [...(contextDict ?? "").matchAll(/"(\w+)":/g)]
+        .map(([, key]) => key)
+        .sort()
+        .join();
+      if (contextKeys !== [...objects.context].sort().join()) {
+        found.push(
+          `Context._as_dict has ${contextKeys || "nothing Spook reads"}`,
+        );
+      }
+      for (const field of objects.context) {
+        if (!slots.has(field)) {
+          found.push(`Context has no ${field}`);
+        }
+      }
+
+      expect(!found.length, found.join("\n   "));
     },
   },
 ];
