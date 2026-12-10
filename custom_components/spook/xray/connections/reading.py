@@ -781,8 +781,13 @@ def read(  # noqa: C901, PLR0912, PLR0915
             if (weakest_here := weakest_of_hop[pair_of(link)]) is not link
         ]
         # A try that did not get there counts, unless the same node of the
-        # same network got there after all.
-        arrived = {node_key(link["entry_id"], link["from_node"]) for link in ways}
+        # same network got there after all, on a route of its own: a hop on
+        # the route of another is no message of its own that arrived.
+        arrived = {
+            node_key(link["entry_id"], link["from_node"])
+            for link in ways
+            if link.get("route_for") in (None, link["from_node"])
+        }
         tried = [
             link
             for link in tries.get(radio, [])

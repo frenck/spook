@@ -1683,6 +1683,54 @@ def test_a_hub_behind_a_hub_carries_the_devices_routed_to_it() -> None:
     assert {"coordinator", "plug", "sensor"} <= set(line["behind"])
 
 
+def test_a_repeater_whose_own_route_failed_says_it_tried() -> None:
+    """Test a hop on the route of another is no message of its own arriving.
+
+    The radiator gets home over the repeater. The repeater's own last
+    message did not: its row says it tried, like the weak list.
+    """
+    overview = _home(
+        _device("stick", kind="hub", integration="zwave_js"),
+        _device("repeater", integration="zwave_js", hub="stick"),
+        _device("radiator", integration="zwave_js", hub="stick"),
+    )
+    links = _links([])
+    links["links"] += [
+        _link("radiator", "repeater") | _ZWAVE | {"route_for": "radiator"},
+        _link("repeater", "stick")
+        | _ZWAVE
+        | {"route_for": "radiator", "to_home": True},
+        _link("repeater", "stick")
+        | _ZWAVE
+        | {
+            "route_for": "repeater",
+            "uses": False,
+            "known_from": "tried",
+            "strength": None,
+            "to_home": True,
+        },
+    ]
+    reading = read(overview, links)
+
+    assert reading.devices["repeater"]["tried"] is True
+    assert [way["kind"] for way in reading.weak if way["device"] == "repeater"] == [
+        "tried"
+    ]
+
+
+def test_a_room_says_where_the_hub_it_is_behind_reaches_home() -> None:
+    """Test a hub elsewhere, the end of a network, is a home end of the room.
+
+    The button in the hallway has no hop, only its coordinator in the
+    kitchen, which is where Zigbee reaches Home Assistant.
+    """
+    overview = _home(_device("button", hub="coordinator"))
+
+    found = answer(read(overview, _links([])), area="hallway")
+
+    assert "coordinator" in found["home_ends"]
+
+
 def test_a_floor_draws_a_line_to_a_hub_upstairs() -> None:
     """Test a hub line to a device on another floor ends above, and says where."""
     overview = _two_floors(

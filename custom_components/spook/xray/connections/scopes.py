@@ -611,8 +611,8 @@ def read_room(reading: Reading, area: str) -> dict[str, Any] | None:
     )
 
     # Where a network reaches Home Assistant, of every device drawn: here,
-    # or at the far end of a line.
-    drawn = own | set(found.reached)
+    # or at the far end of a line, a line to a hub too.
+    drawn = own | set(found.reached) | set(found.reached_through_hub)
     home_ends = list(
         dict.fromkeys(
             end
