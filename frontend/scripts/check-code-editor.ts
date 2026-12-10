@@ -622,6 +622,26 @@ const CHECKS: Check[] = [
       );
     },
   },
+  {
+    what: "The frontend renders templates with `render_template`, and can ask it `strict` and `report_errors`",
+    why: "Spook's hover over `{{ ... }}` renders it with that command, strict, and reads its errors. A frontend that stopped using it is a sign core changed it.",
+    async check() {
+      const source = await frontendFile("src/data/ws-templates.ts");
+      expect(
+        /type: "render_template"/.test(source),
+        "subscribeRenderTemplate no longer sends `render_template`",
+      );
+      expect(/\bstrict\?: boolean;/.test(source), "no `strict` parameter");
+      expect(
+        /\breport_errors\?: boolean;/.test(source),
+        "no `report_errors` parameter",
+      );
+      expect(
+        /\berror: string;\s*level: "ERROR" \| "WARNING";/.test(source),
+        "an error of a render no longer comes as `error` and `level`",
+      );
+    },
+  },
 
   // The colours of the editor: src/resources/theme/.
   {
