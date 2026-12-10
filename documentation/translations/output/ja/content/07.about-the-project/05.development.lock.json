@@ -57,14 +57,30 @@
     },
     {
       "id": "developing-spook",
-      "hash": "7e47564105d24894",
-      "source": "351eb910958bdab1",
+      "hash": "116d0cdfc7ab0740",
+      "source": "f56b4900d31f5258",
       "glossary": {
         "custom integration": "カスタム統合",
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
+    },
+    {
+      "id": "building-the-dashboard-and-the-panel",
+      "hash": "6a6843833b831956",
+      "source": "eb78dd2f63492f5f",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "icon": "アイコン",
+        "integration": "統合",
+        "user": "ユーザー"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
     },
     {
       "id": "opening-a-pull-request",

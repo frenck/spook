@@ -57,14 +57,30 @@
     },
     {
       "id": "developing-spook",
-      "hash": "3d6098eae0e3fb8f",
-      "source": "351eb910958bdab1",
+      "hash": "4a0161c25ba376d4",
+      "source": "f56b4900d31f5258",
       "glossary": {
         "custom integration": "integração personalizada",
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
+    },
+    {
+      "id": "building-the-dashboard-and-the-panel",
+      "hash": "302e11bfad914916",
+      "source": "eb78dd2f63492f5f",
+      "glossary": {
+        "Settings": "Configurações",
+        "Devices & services": "Dispositivos e serviços",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "icon": "ícone",
+        "integration": "integração",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
     },
     {
       "id": "opening-a-pull-request",
