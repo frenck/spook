@@ -340,14 +340,14 @@ class Zigbee2MqttLinks(LinkReader):
         """Return whether a registry change is of a Zigbee2MQTT device here."""
         if data["action"] == "remove":
             identifiers = data["device"]["identifiers"]
-            config_entries = data["device"]["config_entries"]
+            config_entry_id = data["device"]["config_entry_id"]
         elif (
             device := dr.async_get(self.hass).async_get(data["device_id"])
         ) is not None:
-            identifiers, config_entries = device.identifiers, device.config_entries
+            identifiers, config_entry_id = device.identifiers, device.config_entry_id
         else:
             return False
-        return self.entry.entry_id in config_entries and any(
+        return config_entry_id == self.entry.entry_id and any(
             domain == MQTT and identifier.startswith(DEVICE_PREFIX)
             for domain, identifier in identifiers
         )

@@ -12,12 +12,16 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pytest_homeassistant.common import async_fire_mqtt_message, async_fire_time_changed
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_mqtt_message,
+    async_fire_time_changed,
+)
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
 
 from custom_components.spook.xray.links import SIGNAL_XRAY_LINKS_CHANGED, XrayLinks
@@ -34,6 +38,7 @@ from custom_components.spook.xray.links.link import (
     route_of,
 )
 from custom_components.spook.xray.links.zigbee2mqtt import Zigbee2MqttLinks
+from tests.dispatcher_helpers import listen
 from tests.xray.links.xray_zigbee import COORDINATOR, Zigbee
 from tests.xray.links.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
 
@@ -43,7 +48,7 @@ if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
     from pytest_homeassistant.typing import MqttMockHAClient, MqttMockPahoClient
 
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import Event, HomeAssistant
 
 KITCHEN = "0x00158d0001a2b3c4"
 BEDROOM = "0x00158d0001a2b3c5"
@@ -296,6 +301,44 @@ async def test_a_device_of_the_broker_is_no_device_of_zigbee2mqtt(
     assert not is_of(plug)
 
 
+async def test_a_removed_device_is_known_by_its_config_entry(
+    hass: HomeAssistant,
+) -> None:
+    """Test the removal of a Zigbee2MQTT device is noticed, of another not.
+
+    A removed device is no longer in the registry: what the event says of
+    it is all there is. Removing the kitchen sensor also removes its link
+    quality entity, which ticks on its own, so the check is asked directly.
+    """
+    zigbee2mqtt = Zigbee2Mqtt(hass)
+    await zigbee2mqtt.async_bridge()
+    kitchen = await zigbee2mqtt.async_device(KITCHEN, "Kitchen sensor")
+    (entry,) = hass.config_entries.async_entries("mqtt")
+    other_entry = MockConfigEntry(domain="other")
+    other_entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    # Says it is of Zigbee2MQTT, but not of this broker.
+    stranger = registry.async_get_or_create(
+        config_entry_id=other_entry.entry_id,
+        identifiers={("mqtt", f"zigbee2mqtt_{BEDROOM}")},
+    )
+    removed: list[dr.EventDeviceRegistryUpdatedData] = []
+
+    @callback
+    def _removed(event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
+        if event.data["action"] == "remove":
+            removed.append(event.data)
+
+    hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, _removed)
+    registry.async_remove_device(kitchen)
+    registry.async_remove_device(stranger.id)
+    await hass.async_block_till_done()
+
+    reader = Zigbee2MqttLinks(hass, entry, lambda: None)
+    is_change = reader._is_zigbee2mqtt_device_change  # noqa: SLF001 # pylint: disable=protected-access
+    assert [is_change(data) for data in removed] == [True, False]
+
+
 async def test_only_what_hangs_on_a_bridge(
     hass: HomeAssistant, readers: XrayLinks
 ) -> None:
@@ -447,7 +490,7 @@ async def test_ticks_on_a_new_word_not_a_new_number(
     Also for link quality turned on after X-ray started following.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     zigbee2mqtt = Zigbee2Mqtt(hass)
     await zigbee2mqtt.async_bridge()
     kitchen = await zigbee2mqtt.async_device(KITCHEN, "Kitchen sensor")
@@ -479,7 +522,7 @@ async def test_follows_link_quality_turned_on_later(
 ) -> None:
     """Test a device that got link quality later ticks with its first word."""
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     zigbee2mqtt = Zigbee2Mqtt(hass)
     await zigbee2mqtt.async_bridge()
     # Announced after X-ray started following.
@@ -504,7 +547,7 @@ async def test_ticks_when_link_quality_is_turned_off(
 ) -> None:
     """Test a signal that goes, as its link quality is turned off, ticks."""
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     zigbee2mqtt = Zigbee2Mqtt(hass)
     await zigbee2mqtt.async_bridge()
     kitchen = await zigbee2mqtt.async_device(KITCHEN, "Kitchen sensor")
@@ -539,7 +582,7 @@ async def test_follows_zigbee2mqtt_installed_later(
 ) -> None:
     """Test a broker with no Zigbee2MQTT at the start ticks once one comes."""
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
 
     async def settle() -> None:
         freezer.tick(_PAST_COMPARE)
@@ -571,7 +614,7 @@ async def test_zigbee2mqtt_installed_later_with_link_quality_off(
 ) -> None:
     """Test Zigbee2MQTT coming with its link quality off ticks, for its problem."""
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
 
     async def settle() -> None:
         freezer.tick(_PAST_COMPARE)

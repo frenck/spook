@@ -28,7 +28,6 @@ from pytest_homeassistant.components.bluetooth import (
 from homeassistant import const as ha_const
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 
@@ -57,6 +56,7 @@ from custom_components.spook.xray.links.link import (
     route_known,
     route_of,
 )
+from tests.dispatcher_helpers import listen
 from tests.xray.links.xray_bluetooth import LOCAL_ADAPTER, Bluetooth
 
 if TYPE_CHECKING:
@@ -489,7 +489,7 @@ async def test_looking_again(hass: HomeAssistant, home: Home) -> None:
     its word does not.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     reads: list[str] = []
     original = BluetoothLinks.async_read
 
@@ -645,9 +645,7 @@ class Followed:
 
     async def start(self) -> Followed:
         """Follow, and let what it knows at the start settle: no change."""
-        async_dispatcher_connect(
-            self.hass, SIGNAL_XRAY_LINKS_CHANGED, self.ticks.append
-        )
+        listen(self.hass, SIGNAL_XRAY_LINKS_CHANGED, self.ticks.append)
         self._stop = await async_setup_xray_links(self.hass)
         await self.look()
         self.ticks.clear()

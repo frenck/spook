@@ -15,7 +15,6 @@ from homeassistant.helpers import (
     entity_registry as er,
     floor_registry as fr,
 )
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
@@ -49,6 +48,7 @@ from custom_components.spook.xray.model import _ENTITY_FIELDS  # pylint: disable
 import pytest
 from tests import registry_reads
 from tests.device_registry_helpers import simulate_composite_split
+from tests.dispatcher_helpers import listen
 from tests.home_battery_helpers import async_make_home_battery
 
 if TYPE_CHECKING:
@@ -105,7 +105,7 @@ async def stop_xray(hass: HomeAssistant) -> Any:
 def ticks(hass: HomeAssistant) -> list[tuple[list[str], set[str | None]]]:
     """Return the ticks sent, as they come."""
     sent: list[tuple[list[str], set[str | None]]] = []
-    async_dispatcher_connect(
+    listen(
         hass,
         SIGNAL_XRAY_CHANGED,
         lambda changed, areas: sent.append((changed, set(areas))),

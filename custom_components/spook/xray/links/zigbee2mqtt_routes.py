@@ -485,7 +485,7 @@ class XrayZigbee2MqttRoutes:
     def _bridge_keys(self) -> dict[str, dr.DeviceEntry]:
         """Return every Zigbee2MQTT bridge in the registry, by its coordinator."""
         bridges: dict[str, dr.DeviceEntry] = {}
-        for device in dr.async_get(self.hass).devices.values():
+        for device in dr.async_get(self.hass).devices:
             for domain, identifier in device.identifiers:
                 if domain == MQTT and identifier.startswith(BRIDGE_PREFIX):
                     ieee = identifier.removeprefix(BRIDGE_PREFIX)

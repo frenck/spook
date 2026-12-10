@@ -20,7 +20,6 @@ from homeassistant.auth.models import (
     TOKEN_TYPE_NORMAL,
 )
 from homeassistant.components.websocket_api.const import SIGNAL_WEBSOCKET_CONNECTED
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant.common import ensure_auth_manager_loaded
@@ -28,6 +27,7 @@ from pytest_homeassistant.common import ensure_auth_manager_loaded
 # Importing Spook puts it in `sys.modules`, which is what lets Home Assistant's
 # loader resolve the integration when it goes looking for the trigger platform.
 import custom_components.spook  # noqa: F401  # pylint: disable=unused-import
+from tests.dispatcher_helpers import listen
 
 if TYPE_CHECKING:
     from aiohttp import ClientWebSocketResponse
@@ -210,9 +210,7 @@ async def test_home_assistant_says_when_a_websocket_connects(
 ) -> None:
     """Test the signal the trigger listens to comes once a websocket signs in."""
     connected: list[bool] = []
-    async_dispatcher_connect(
-        hass, SIGNAL_WEBSOCKET_CONNECTED, lambda: connected.append(True)
-    )
+    listen(hass, SIGNAL_WEBSOCKET_CONNECTED, lambda: connected.append(True))
     tokens = await _sign_in(client, "anna")
     assert not connected
 
