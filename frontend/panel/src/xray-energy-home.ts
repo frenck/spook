@@ -1,7 +1,7 @@
 /**
  * The Energy lens, read for the page: per room what its meters place, how
  * many of its devices measure, and what is not known; for the whole home
- * what it uses, what the meters place, and who uses the most.
+ * what it uses, what the meters place, and what uses the most.
  *
  * Now from the states (`xray-energy.ts`), Today from the recorder's
  * statistics (`spook/xray/energy_today`). Both count what the energy

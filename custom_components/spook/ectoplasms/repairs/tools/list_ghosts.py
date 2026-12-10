@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_ghosts"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:ghost"
     title = "List Spook's ghosts"
     description = (
         "List the open repair issues Spook raised: references to entities, "

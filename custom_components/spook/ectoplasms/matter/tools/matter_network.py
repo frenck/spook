@@ -234,6 +234,7 @@ class SpookTool(AbstractSpookTool):
     domain = MATTER_DOMAIN
     name = "spook__matter_network"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "spook:mesh-network"
     title = "Matter network"
     description = (
         "How the Matter network is doing: the Matter server's SDK and schema "

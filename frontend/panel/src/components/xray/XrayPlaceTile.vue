@@ -5,7 +5,7 @@
  * that is, and what it does there in words. A room it does not come to is
  * only its name, faded.
  *
- * Each icon opens that device under Who uses it. The room itself is no
+ * Each icon opens that device under What uses it. The room itself is no
  * link: the icons in it are.
  */
 import { computed } from "vue";
@@ -14,6 +14,7 @@ import { useStrings } from "../../composables/strings";
 import { saidKey, type PlacedTile } from "../../xray";
 import type { PlaceRoom } from "../../xray-place";
 import XrayPlaceChips from "./XrayPlaceChips.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   tile: PlacedTile;
@@ -65,7 +66,7 @@ const label = computed(() =>
       class="flex h-5 min-w-0 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
       aria-hidden="true"
     >
-      <UIcon
+      <XrayIcon
         :name="areaIcon(area.icon)"
         class="size-4.5 shrink-0 text-(--xray-muted)"
       />

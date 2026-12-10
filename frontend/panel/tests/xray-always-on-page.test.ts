@@ -191,6 +191,8 @@ const home = (always: XrayAlwaysOn = ALWAYS_ON) => {
       name,
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: [...devices],
     })),
     devices: Object.keys(NAMES).map(device),

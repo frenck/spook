@@ -37,7 +37,7 @@ sections:
     screenshot: panel-xray
     alt: X-ray. A house with three floors, a square for every device in each room, and the garden under the house. Next to it, the counts of the home and what is worth a look, like the devices that are not reachable and two low batteries.
     features:
-      - title: Who uses it
+      - title: What uses it
         description: Open a device, and see every automation, script, scene and dashboard that uses it.
         icon: i-mdi-transit-connection-variant
       - title: From a repair

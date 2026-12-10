@@ -110,6 +110,8 @@ const overview = xrayOverview({
       name: "Kitchen",
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: ["plug", "plug_tasmota", "boiler", "fridge"],
     },
   ],

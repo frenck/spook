@@ -43,6 +43,7 @@ class SpookTool(AbstractSpookTool):
     domain = "conversation"
     name = "spook__assistant_setup_check"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:message-alert-outline"
     title = "Check how assistants are set up"
     description = (
         "Finds conversation agents and MCP servers set up in a way that cannot "

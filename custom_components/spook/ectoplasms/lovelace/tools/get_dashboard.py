@@ -206,6 +206,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__get_dashboard"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:monitor-dashboard"
     title = "Get a dashboard view or card"
     description = (
         "Show one view of a dashboard, or one card in it, never the whole "

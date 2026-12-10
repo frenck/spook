@@ -177,6 +177,7 @@ class SpookTool(AbstractSpookTool):
     domain = ENERGY_DOMAIN
     name = "spook__add_to_energy"
     group = ToolGroup.ENERGY
+    icon = "spook:card-energy-distribution"
     title = "Add a sensor to the energy dashboard"
     description = (
         "Put one sensor on the energy dashboard of Home Assistant, with the "

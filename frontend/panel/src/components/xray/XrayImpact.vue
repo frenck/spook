@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One device under the Who uses it lens: what uses it, grouped by what it
+ * One device under the What uses it lens: what uses it, grouped by what it
  * does with it, as a picture or a list, and beside it in words. Asked only
  * here, so the walk home pays nothing for it. See `xray-impact.ts`.
  *

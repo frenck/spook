@@ -26,6 +26,8 @@ const props = defineProps<{
    * the whole home. Without, the same page.
    */
   away?: string;
+  /** On a floor: the lenses with a page for one stay on it, not `away`. */
+  floor?: boolean;
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -46,7 +48,11 @@ const lenses = computed(() =>
     return {
       ...item,
       to: {
-        ...(props.away && item.lens !== props.lens ? { path: props.away } : {}),
+        ...(props.away &&
+        item.lens !== props.lens &&
+        !(props.floor && item.floor)
+          ? { path: props.away }
+          : {}),
         query: item.lens === FIRST_LENS ? query : { ...query, lens: item.lens },
       },
     };

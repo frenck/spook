@@ -67,6 +67,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__check_template"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:code-braces-alert"
     title = "Check templates"
     description = (
         "Check Home Assistant templates (Jinja) for mistakes before using or "

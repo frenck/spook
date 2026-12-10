@@ -76,6 +76,7 @@ class SpookTool(AbstractSpookTool):
     domain = PERSON_DOMAIN
     name = "spook__list_people"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:home-account"
     title = "List people"
     description = (
         "List the people of the house, by name, and where each is right "

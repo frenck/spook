@@ -99,7 +99,7 @@ _NEXT: Final = {
     NO_AREA: "config__update_device_settings with area_id",
     DEFAULT_NAME: "config__update_device_settings with name_by_user",
     NOT_USED: (
-        "spook__list_ideas for what to do with it; spook__xray_impact for who uses it"
+        "spook__list_ideas for what to do with it; spook__xray_impact for what uses it"
     ),
     NOT_EXPOSED: "spook__set_exposure",
     ENTITIES_UNAVAILABLE: "spook__why with one of the entity_ids",
@@ -322,6 +322,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__new_devices_review"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "spook:devices-plus"
     title = "Review new devices"
     description = (
         "What came into this house lately, and what is still to do for it. "

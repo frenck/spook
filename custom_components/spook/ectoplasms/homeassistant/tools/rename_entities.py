@@ -202,6 +202,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__rename_entities"
     group = ToolGroup.ORGANIZING
+    icon = "mdi:rename-outline"
     title = "Rename entities"
     description = (
         "Rename many entities in one go: the names people see, from a list "

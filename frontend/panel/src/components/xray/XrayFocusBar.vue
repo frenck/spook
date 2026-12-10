@@ -2,13 +2,13 @@
 /**
  * On top of one thing: where it is, from the whole home down, and for a
  * device the lenses that have a page for one, the way a room offers its
- * own. Under Who uses it, Picture or List as well.
+ * own. Under What uses it, Picture or List as well.
  */
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
-import { keptQuery, type XrayLens } from "../../composables/xray-lens";
+import { floorTo, keptQuery, type XrayLens } from "../../composables/xray-lens";
 import type { XrayView } from "../../composables/xray-view";
 import XrayCrumb, { type XrayCrumbStep } from "./XrayCrumb.vue";
 import XrayLenses from "./XrayLenses.vue";
@@ -44,10 +44,20 @@ const areaRoute = computed(() => {
   };
 });
 
-/** Its floor where there is room for it, its room, and the thing itself. */
+/**
+ * Its floor where there is room for it, its room, and the thing itself.
+ * The floor leads there for a lens with a page for one floor: on a page
+ * with lenses, the one it shows.
+ */
 const crumbSteps = computed((): XrayCrumbStep[] => [
   ...(props.focus.floor
-    ? [{ name: props.focus.floor.name, hide: "md" as const }]
+    ? [
+        {
+          name: props.focus.floor.name,
+          to: props.lens && floorTo(props.focus.floor, props.lens, route.query),
+          hide: "md" as const,
+        },
+      ]
     : []),
   {
     name: props.focus.area?.name ?? t("xray.room.door.no_room"),

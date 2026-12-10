@@ -21,7 +21,10 @@ from ....xray.energy import async_energy_today, async_get_xray_energy, today_ans
 from ....xray.model import async_get_xray
 from ....xray.tools import (
     ENERGY_COUNTING_DESCRIPTION,
+    ENERGY_FLOORS_DESCRIPTION,
+    KWH_FLOORS,
     device_row,
+    energy_floors,
     energy_rooms,
     not_on_energy_dashboard,
     rooms_not_counted,
@@ -103,17 +106,18 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_energy_today"
     group = ToolGroup.XRAY
+    icon = "spook:energy-monitor"
     title = "Energy today, room by room"
     description = (
         "Show the energy the home used since midnight, in kWh, from the "
         "statistics of Home Assistant, the way X-ray in Spook's panel shows "
         "it. Use it when someone asks how much energy, electricity or kWh "
-        "the house used today, or which room or device used the most today; "
+        "the house used today, or which room, floor or device used the most today; "
         "for another period, solar, gas, water or cost, use "
         "spook__energy_report. This tool gives the whole home (`home`), what the "
         "meters place (`placed`) and "
-        "what they do not (`not_placed`), each room, and the devices that "
-        "used the most: only what the energy settings count as a device's "
+        "what they do not (`not_placed`), each room, each floor, and the "
+        "devices that used the most: only what the energy settings count as a device's "
         "consumption. A row the settings name goes by that name, its device "
         "in `device`. `since` is midnight, `until` the end of the last "
         "statistics there are: the recorder compiles every five minutes, so "
@@ -123,7 +127,7 @@ class SpookTool(AbstractSpookTool):
         "`always_on_kwh` is the part of today that never goes off: what is "
         "always on in the home times the hours since midnight, null when "
         "that is not known yet (spook__xray_always_on says why). "
-        f"{ENERGY_COUNTING_DESCRIPTION}"
+        f"{ENERGY_COUNTING_DESCRIPTION} {ENERGY_FLOORS_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -181,6 +185,9 @@ class SpookTool(AbstractSpookTool):
                 "not_placed": answer["not_placed"],
                 "over": answer["over"],
                 "rooms": energy_rooms(model, energy, answer["areas"], "kwh"),
+                "floors": energy_floors(
+                    model, answer["areas"], KWH_FLOORS, answer["home"]
+                ),
                 "rooms_not_counted": rooms_not_counted(model, energy, answer["areas"]),
                 "using_most": _biggest(model, answer["devices"], limit),
             }

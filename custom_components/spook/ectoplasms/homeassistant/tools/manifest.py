@@ -29,12 +29,14 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__manifest"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:file-document-outline"
     title = "Map of the house"
     description = (
         "The starting point for a house: what it has, on one page. Its floors "
-        "with the areas on each (and how many devices each area has; every "
-        "floor is listed, one cut by the limit says how many areas it left "
-        "out), the integrations set up in the UI with their number of config "
+        "with the areas on each (and how many devices each area has, and "
+        "whether a floor or area is outside, like a garden, porch or shed; "
+        "every floor is listed, one cut by the limit says how many areas it "
+        "left out), the integrations set up in the UI with their number of config "
         "entries, and how many entities, devices, automations, scripts, "
         "scenes, helpers, dashboards and people there are. Use it when "
         "someone asks what is in their house, how it is set up, which rooms, "

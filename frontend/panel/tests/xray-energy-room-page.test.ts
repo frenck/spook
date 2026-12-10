@@ -171,6 +171,8 @@ const home = (energy: XrayEnergy = ENERGY) => {
       name,
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: [...devices],
     })),
     devices: Object.entries(NAMES).map(([id, name]) =>

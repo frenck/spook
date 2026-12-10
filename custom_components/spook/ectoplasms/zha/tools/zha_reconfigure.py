@@ -51,6 +51,7 @@ class SpookTool(AbstractSpookTool):
     domain = ZHA_DOMAIN
     name = "spook__zha_reconfigure"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:zigbee"
     title = "Reconfigure Zigbee device"
     description = (
         "Start reconfiguring one Zigbee device of ZHA, the same as the "

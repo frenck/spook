@@ -480,8 +480,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "0d5c0bd55fc3fe0b",
-      "source": "0e54aa47f76536d8",
+      "hash": "aa9ab04618e12618",
+      "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -517,7 +517,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-10"
     },
     {
       "id": "user-added",

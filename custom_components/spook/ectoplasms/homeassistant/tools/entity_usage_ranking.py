@@ -131,6 +131,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__entity_usage_ranking"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:podium"
     title = "Most used entities"
     description = (
         "Count usages of every entity in one call: in how many automations, "

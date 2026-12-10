@@ -1,4 +1,4 @@
-"""Tests for Spook's X-ray tools about who uses what: impact, reach and single points.
+"""Tests for Spook's X-ray tools about what uses what: impact, reach and single points.
 
 The home of `tests.xray.xray_usage_home`: the model behind these is tested
 there, so these hold what a model reads.
@@ -59,7 +59,7 @@ def _place(rows: list[dict[str, Any]], place_id: str) -> dict[str, Any]:
 async def test_impact_of_a_device(
     call: CallTool, hass_admin_user: MockUser, home: dict[str, str]
 ) -> None:
-    """Test who uses the lamp, said the short way, by name or through a room."""
+    """Test what uses the lamp, said the short way, by name or through a room."""
     result = await call(IMPACT, hass_admin_user, thing="Lamp")
 
     assert not result.error, result.data

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The Who uses it lens on the whole home: the same house as Rooms, a
+ * The What uses it lens on the whole home: the same house as Rooms, a
  * square per thing for how much it is used, and at the foot of each room
  * what uses something in it. Beside it, what is used the most, what is
  * found nowhere, and what I could not read. Or the same as a list.
@@ -242,28 +242,12 @@ const cornerLabel = computed(() =>
             <li class="flex items-center gap-2">
               <span
                 class="xray-uses-chip"
-                data-use="lots"
-                data-sample
-                aria-hidden="true"
-              />
-              <span>
-                <b class="font-semibold text-(--xray-text)">
-                  {{ t("xray.uses.legend.lots") }}
-                </b>
-                <span class="max-sm:hidden" data-xray-legend-text>{{
-                  ` ${t("xray.uses.legend.lots_text", { count: LOTS })}`
-                }}</span>
-              </span>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-uses-chip"
                 data-use="used"
                 data-sample
                 aria-hidden="true"
               />
               <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.uses.legend.used") }}
+                {{ t("xray.uses.legend.used_count", { count: reading.used }) }}
               </b>
             </li>
             <li class="flex items-center gap-2">
@@ -275,12 +259,28 @@ const cornerLabel = computed(() =>
               />
               <span>
                 <b class="font-semibold text-(--xray-text)">
-                  {{ t("xray.uses.legend.nowhere") }}
+                  {{
+                    t("xray.uses.legend.nowhere_count", {
+                      count: reading.nowhere.length,
+                    })
+                  }}
                 </b>
                 <span class="max-sm:hidden" data-xray-legend-text>{{
                   ` ${t("xray.uses.legend.nowhere_text")}`
                 }}</span>
               </span>
+            </li>
+            <!-- A rule, not a count: said as a sentence, never bold. -->
+            <li class="flex items-center gap-2" data-xray-legend-rule>
+              <span
+                class="xray-uses-chip"
+                data-use="lots"
+                data-sample
+                aria-hidden="true"
+              />
+              <span>{{
+                t("xray.uses.legend.lots_rule", { count: LOTS })
+              }}</span>
             </li>
           </ul>
         </div>

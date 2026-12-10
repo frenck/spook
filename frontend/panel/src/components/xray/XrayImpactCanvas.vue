@@ -31,6 +31,7 @@ import type {
 } from "../../xray-impact";
 import { GROUP_ICONS } from "../../xray-impact-words";
 import XrayImpactRow from "./XrayImpactRow.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 /** A thing in the room, the device itself or a neighbour. */
 export interface ImpactRoomThing {
@@ -187,7 +188,7 @@ const legend = computed(() =>
         <header
           class="mb-4 flex items-baseline gap-2 text-[15px] font-semibold text-(--xray-highlighted)"
         >
-          <UIcon
+          <XrayIcon
             :name="room.icon"
             class="size-4.5 shrink-0 self-center text-(--xray-muted)"
           />

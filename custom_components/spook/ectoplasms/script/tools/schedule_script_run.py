@@ -49,6 +49,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__schedule_script_run"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:script-text-clock"
     title = "Schedule a script run"
     description = (
         "Start one script once, later: after a duration, or at a time. "

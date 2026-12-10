@@ -60,6 +60,7 @@ import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayRoomWays from "./XrayRoomWays.vue";
 import type { SideWords } from "./xray-side-words";
+import XrayIcon from "./XrayIcon.vue";
 
 /** One floor, or one room: one of the two. */
 const props = defineProps<{ floorId?: string; areaId?: string }>();
@@ -769,6 +770,7 @@ const place = (placed: {
             lens="connections"
             :view="view"
             :away="room ? undefined : '/xray'"
+            :floor="!room"
             :room="room !== undefined"
             @choose="remember"
           />
@@ -816,33 +818,18 @@ const place = (placed: {
                 height: `${picture.height}px`,
               }"
             >
-              <p
+              <!--
+                A strip's band, under the lines that cross it. Its words come
+                over the lines, below: a line never runs through them.
+              -->
+              <div
                 v-for="strip in strips"
                 :key="strip.key"
-                class="xray-floor-band absolute flex items-center gap-2.5 py-3 text-[16px]"
-                :style="{
-                  ...place(strip.box),
-                  height: undefined,
-                  minHeight: `${STRIP_HEIGHT}px`,
-                  paddingInlineStart: `${stripStart(strip.box)}px`,
-                }"
-                :data-xray-floor-strip="strip.key"
-              >
-                <UIcon
-                  :name="strip.icon"
-                  class="mt-0.5 size-5 shrink-0 self-start text-(--xray-dimmed)"
-                  aria-hidden="true"
-                />
-                <span
-                  class="break-words text-(--xray-text)"
-                  :style="{ width: `${stripText - STRIP_ICON}px` }"
-                >
-                  <strong class="font-semibold text-(--xray-highlighted)">
-                    {{ list(strip.crossing.names) }}
-                  </strong>
-                  {{ crossingWords(strip.crossing) }}
-                </span>
-              </p>
+                class="xray-floor-band absolute"
+                :style="place(strip.box)"
+                :data-xray-floor-strip-band="strip.key"
+                aria-hidden="true"
+              />
 
               <div
                 v-for="placedRoom in picture.rooms"
@@ -889,6 +876,35 @@ const place = (placed: {
                 />
               </svg>
 
+              <!-- Over the lines: the words of the strips, on their band. -->
+              <p
+                v-for="strip in strips"
+                :key="strip.key"
+                class="xray-floor-strip absolute flex items-center gap-2.5 py-3 text-[16px]"
+                :style="{
+                  ...place(strip.box),
+                  height: undefined,
+                  minHeight: `${STRIP_HEIGHT}px`,
+                  paddingInlineStart: `${stripStart(strip.box)}px`,
+                }"
+                :data-xray-floor-strip="strip.key"
+              >
+                <UIcon
+                  :name="strip.icon"
+                  class="mt-0.5 size-5 shrink-0 self-start text-(--xray-dimmed)"
+                  aria-hidden="true"
+                />
+                <span
+                  class="break-words text-(--xray-text)"
+                  :style="{ width: `${stripText - STRIP_ICON}px` }"
+                >
+                  <strong class="font-semibold text-(--xray-highlighted)">
+                    {{ list(strip.crossing.names) }}
+                  </strong>
+                  {{ crossingWords(strip.crossing) }}
+                </span>
+              </p>
+
               <!-- Over the lines: the names of the rooms. -->
               <RouterLink
                 v-for="placedRoom in picture.rooms"
@@ -906,7 +922,7 @@ const place = (placed: {
                 :data-xray-floor-room="placedRoom.area.id"
                 :data-other="isOther(placedRoom.area.id) || undefined"
               >
-                <UIcon
+                <XrayIcon
                   :name="
                     placedRoom.area.id === NO_ROOM
                       ? 'i-mdi-help-circle-outline'
@@ -1205,6 +1221,7 @@ const place = (placed: {
             lens="connections"
             :view="view"
             :away="room ? undefined : '/xray'"
+            :floor="!room"
             :room="room !== undefined"
             floating
             @choose="remember"

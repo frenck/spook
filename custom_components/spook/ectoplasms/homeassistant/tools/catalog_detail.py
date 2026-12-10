@@ -93,6 +93,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__catalog_detail"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:book-open-page-variant-outline"
     title = "Details of an action, trigger or condition"
     description = (
         "All Home Assistant says about one action, trigger, condition, "

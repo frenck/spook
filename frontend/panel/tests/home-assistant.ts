@@ -47,6 +47,7 @@ import {
   type AgentToolsChanges,
 } from "@spook/shared/websocket/agent-tools-update";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
+import type { SpookPlaces } from "@spook/shared/websocket/places-list";
 import { flushPromises, mount } from "@vue/test-utils";
 import { onTestFinished, vi } from "vitest";
 import { ref, shallowRef } from "vue";
@@ -67,6 +68,7 @@ import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
+import type { XrayZigbee2MqttNetwork } from "@spook/shared/websocket/xray-zigbee2mqtt-routes";
 import { recordedAnswer } from "./connections-cases";
 import {
   BROWSER_TAB_ICON_UPLOAD,
@@ -251,6 +253,7 @@ const LIST_KEYS: Record<string, keyof SpookExclusionList> = {
 export const agentTool = (overrides: Partial<AgentTool> = {}): AgentTool => ({
   name: "spook__list_ghosts",
   group: "repairs_and_ideas",
+  icon: "spook:ghost",
   kind: "looks",
   on: true,
   handed_out: true,
@@ -260,18 +263,32 @@ export const agentTool = (overrides: Partial<AgentTool> = {}): AgentTool => ({
 /** What AI agents can do in a small home: three groups, every kind. */
 export const AGENT_TOOLS: AgentTool[] = [
   agentTool({ name: "spook__list_ghosts" }),
-  agentTool({ name: "spook__ignore_ghost", kind: "changes" }),
-  agentTool({ name: "spook__fix_ghost", kind: "removes" }),
-  agentTool({ name: "spook__xray_overview", group: "xray" }),
-  agentTool({ name: "spook__energy_report", group: "energy" }),
+  agentTool({
+    name: "spook__ignore_ghost",
+    icon: "spook:asleep",
+    kind: "changes",
+  }),
+  agentTool({ name: "spook__fix_ghost", icon: "spook:happy", kind: "removes" }),
+  agentTool({
+    name: "spook__xray_overview",
+    group: "xray",
+    icon: "spook:xray",
+  }),
+  agentTool({
+    name: "spook__energy_report",
+    group: "energy",
+    icon: "mdi:chart-bar",
+  }),
   agentTool({
     name: "spook__add_to_energy",
     group: "energy",
+    icon: "spook:card-energy-distribution",
     kind: "changes",
   }),
   agentTool({
     name: "spook__remove_energy_device",
     group: "energy",
+    icon: "spook:smart-plug",
     kind: "removes",
   }),
 ];
@@ -396,6 +413,16 @@ export const homeAssistant = (
     } as SpookStarAsk,
     /** Set to make `spook/star_ask/answer` fail with this error. */
     refuseStarAnswer: undefined as
+      { code: string; message: string } | undefined,
+    /**
+     * The floors and areas, as `spook/places/list` answers them: none yet.
+     * Marked the way the backend marks them, see `markPlace`.
+     */
+    places: { floors: [], areas: [] } as SpookPlaces,
+    /** Set to make `spook/places/list` fail with this error. */
+    refusePlaces: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/places/update` fail with this error. */
+    refusePlaceUpdate: undefined as
       { code: string; message: string } | undefined,
     /** What `spook/xray/overview` answers: a home without anything yet. */
     xray: xrayOverview(),
@@ -547,6 +574,17 @@ export const homeAssistant = (
      * the Kept out list or with Spook's label.
      */
     keptMeantOn: [] as string[],
+    /** What `spook/xray/zigbee2mqtt_routes` answers: no Zigbee2MQTT. */
+    zigbee2mqttRoutes: [] as XrayZigbee2MqttNetwork[],
+    /** Set to make `spook/xray/zigbee2mqtt_routes` fail with this. */
+    failZigbee2MqttRoutes: undefined as unknown,
+    /** Every bridge `spook/xray/zigbee2mqtt_routes_ask` was sent for. */
+    zigbee2mqttAsked: [] as string[],
+    /** Set to make `spook/xray/zigbee2mqtt_routes_ask` refuse with this. */
+    refuseZigbee2MqttAsk: undefined as
+      { code: string; message: string } | undefined,
+    /** Set to hold `spook/xray/zigbee2mqtt_routes_ask` until this settles. */
+    holdZigbee2MqttAsk: undefined as Promise<void> | undefined,
     /** Set to make `spook/xray/overview` fail with this error. */
     refuseXray: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/xray/subscribe` fail with this error. */
@@ -930,6 +968,61 @@ export const homeAssistant = (
             .filter((item) => item.state === "set_up")
             .map((item) => item.rule_id);
         return { rules: [...asked].sort() };
+      }
+      case "spook/xray/zigbee2mqtt_routes":
+        if (state.failZigbee2MqttRoutes) {
+          throw state.failZigbee2MqttRoutes;
+        }
+        return { networks: structuredClone(state.zigbee2mqttRoutes) };
+      case "spook/xray/zigbee2mqtt_routes_ask": {
+        // Every ask that reached Home Assistant, also one it refused.
+        const bridge = message.bridge as string;
+        state.zigbee2mqttAsked.push(bridge);
+        await state.holdZigbee2MqttAsk;
+        if (state.refuseZigbee2MqttAsk) {
+          throw state.refuseZigbee2MqttAsk;
+        }
+        const network = state.zigbee2mqttRoutes.find(
+          (each) => each.bridge === bridge,
+        );
+        if (network === undefined) {
+          throw { code: "not_found", message: "There is no bridge." };
+        }
+        // A request that runs already is answered, not sent again.
+        network.asking_since ??= new Date().toISOString();
+        return structuredClone(network);
+      }
+      case "spook/places/list":
+        if (state.refusePlaces) {
+          throw state.refusePlaces;
+        }
+        return structuredClone(state.places);
+      case "spook/places/update": {
+        if (state.refusePlaceUpdate) {
+          throw state.refusePlaceUpdate;
+        }
+        // Spook ticks `floors` or `areas` then: a test sends that tick itself.
+        const {
+          kind,
+          place_id: placeId,
+          outside,
+        } = message as {
+          kind: "floor" | "area";
+          place_id: string;
+          outside: boolean;
+        };
+        const known =
+          kind === "floor"
+            ? state.places.floors.some((floor) => floor.id === placeId)
+            : state.places.areas.some((area) => area.id === placeId);
+        if (!known) {
+          throw {
+            code: "not_found",
+            message: `There is no ${kind} ${placeId}.`,
+          };
+        }
+        state.places = markPlace(state.places, kind, placeId, outside);
+        return structuredClone(state.places);
       }
       case "spook/xray/overview":
         if (state.refuseXray) {
@@ -1352,6 +1445,42 @@ export const problemsAnswer = (
   ...overrides,
 });
 
+/**
+ * The floors and areas with one marked outside, or no longer, by the rule of
+ * the backend (`house/outside.py`): an area marked itself is outside by
+ * `area`, one on a floor marked outside by `floor`.
+ */
+export const markPlace = (
+  places: SpookPlaces,
+  kind: "floor" | "area",
+  placeId: string,
+  outside: boolean,
+): SpookPlaces => {
+  const floors = places.floors.map((floor) =>
+    kind === "floor" && floor.id === placeId ? { ...floor, outside } : floor,
+  );
+  const floorOutside = new Set(
+    floors.filter((floor) => floor.outside).map((floor) => floor.id),
+  );
+  const areas = places.areas.map((area) => {
+    const marked =
+      kind === "area" && area.id === placeId
+        ? outside
+        : area.outside_from === "area";
+    const byFloor = area.floor !== null && floorOutside.has(area.floor);
+    return {
+      ...area,
+      outside: marked || byFloor,
+      outside_from: marked
+        ? ("area" as const)
+        : byFloor
+          ? ("floor" as const)
+          : null,
+    };
+  });
+  return { floors, areas };
+};
+
 export const xrayOverview = (
   overrides: Partial<XrayOverview> = {},
 ): XrayOverview => ({
@@ -1426,7 +1555,11 @@ export const MDI_FILES: Record<string, unknown> = {
     parts: [{ file: "first" }, { start: "m", file: "second" }],
   },
   "first.json": { "chart-box": "M1", ghost: "M2", hammer: "M3" },
-  "second.json": { "math-log": "M4", "robot-vacuum": "M5" },
+  "second.json": {
+    "math-log": "M4",
+    "robot-vacuum": "M5",
+    "rocket-launch": "M6",
+  },
   "iconList.json": [
     { name: "chart-box", keywords: ["graph"] },
     { name: "ghost", keywords: ["halloween"] },

@@ -25,7 +25,10 @@ from ....xray.energy import (
 from ....xray.model import async_get_xray
 from ....xray.tools import (
     ENERGY_COUNTING_DESCRIPTION,
+    ENERGY_FLOORS_DESCRIPTION,
+    WATTS_FLOORS,
     device_row,
+    energy_floors,
     energy_rooms,
     not_on_energy_dashboard,
     rooms_measuring_nothing,
@@ -94,23 +97,24 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_power_now"
     group = ToolGroup.XRAY
+    icon = "mdi:meter-electric-outline"
     title = "Power right now, room by room"
     description = (
         "Show the power the home uses right now, in W, the way X-ray in "
         "Spook's panel shows it. Use it when someone asks what uses so much "
         "power or electricity right now, how many watts the house draws, or "
-        "which room or device uses the most now; for the energy used today, "
+        "which room, floor or device uses the most now; for the energy used today, "
         "use spook__xray_energy_today, for another period "
         "spook__energy_report. "
         "It gives the whole home (`home`), what the meters "
         "place (`placed`) and what they do not (`not_placed`), each room with "
         "how many devices measure there, the rooms where nothing measures, "
-        "and the devices that use the most now: only what the energy settings "
+        "each floor, and the devices that use the most now: only what the energy settings "
         "count as a device's consumption, empty without energy settings. A "
         "row the settings name goes by that name, its device in `device`. "
         "`over` true means the meters "
         "place more than the home uses, measured a moment apart. "
-        f"{ENERGY_COUNTING_DESCRIPTION}"
+        f"{ENERGY_COUNTING_DESCRIPTION} {ENERGY_FLOORS_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -148,6 +152,9 @@ class SpookTool(AbstractSpookTool):
                     "not_placed": answer["not_placed"],
                     "over": answer["over"],
                     "rooms": energy_rooms(model, energy, answer["areas"], "watts"),
+                    "floors": energy_floors(
+                        model, answer["areas"], WATTS_FLOORS, answer["home"]
+                    ),
                 }
             )
             if power.home is None:

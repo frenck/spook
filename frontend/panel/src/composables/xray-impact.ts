@@ -1,5 +1,5 @@
 /**
- * Who uses one device, followed live while its page shows the Who uses it
+ * What uses one device, followed live while its page shows the What uses it
  * lens. Only then: the walk home never asks for it.
  *
  * Asks `spook/xray/impact` again on the same ticks as the counts of the

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Beside one device under the Who uses it lens, in words: its name and
+ * Beside one device under the What uses it lens, in words: its name and
  * where it is, what uses it kind by kind, what I am sure of, and what I
  * could not read in this home. That last part is about the whole home,
  * never this device: it says so.

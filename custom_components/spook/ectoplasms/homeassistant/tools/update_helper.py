@@ -200,6 +200,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__update_helper"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:tools"
     title = "Update a helper"
     description = (
         "Change the settings of one helper made in the UI: a toggle, "

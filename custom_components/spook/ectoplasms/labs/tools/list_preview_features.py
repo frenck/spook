@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
     domain = LABS_DOMAIN
     name = "spook__list_preview_features"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:flask-outline"
     title = "List preview features"
     description = (
         "List the preview features of Home Assistant Labs, as its page under "

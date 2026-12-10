@@ -512,6 +512,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__organizing_audit"
     group = ToolGroup.ORGANIZING
+    icon = "mdi:broom"
     title = "Check how the house is organized"
     description = (
         "Check how this house is sorted against the organizing and naming "

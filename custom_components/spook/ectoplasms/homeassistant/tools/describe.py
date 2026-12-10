@@ -124,6 +124,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__describe"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:information-outline"
     title = "Describe one thing"
     description = (
         "Everything around one thing in the house, in one answer: an entity "
@@ -135,6 +136,9 @@ class SpookTool(AbstractSpookTool):
         "device, area and "
         "floor, labels, integration and config entry; for a device its "
         "entities, for an area what is in it, for a label what carries it. "
+        "A floor or area says whether it is outside, like a garden or "
+        "porch; an area's outside_from says if it was marked itself (area) "
+        "or is outside by its floor (floor). "
         "Where it is used, read the way Spook's repairs read it, and Spook's "
         "open issues about it or naming it. The notes people wrote on why it "
         "is the way it is. Takes an ID, or the name of a device, area, floor "

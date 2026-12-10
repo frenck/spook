@@ -46,6 +46,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__find_usages"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:uses"
     title = "Find where something is used"
     description = (
         "Find where an entity ID, an action (domain.action), or the ID of a "

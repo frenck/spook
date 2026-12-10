@@ -36,6 +36,7 @@ class SpookTool(AbstractSpookTool):
     domain = "assist_pipeline"
     name = "spook__create_pipeline"
     group = ToolGroup.VOICE_AND_AI
+    icon = "spook:voice-pipeline"
     title = "Create a voice pipeline"
     description = (
         "Create an Assist voice pipeline, like the voice assistants page does. "

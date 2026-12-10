@@ -1,4 +1,4 @@
-/** The Who uses it lens of X-ray, on the page of the whole home. */
+/** The What uses it lens of X-ray, on the page of the whole home. */
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
@@ -48,6 +48,8 @@ const home = () => {
       name,
       floor: null,
       icon: null,
+      outside: false,
+      outside_from: null,
       devices: [...devices],
     })),
     devices: areas.flatMap(([, , devices]) => devices).map(device),
@@ -95,7 +97,7 @@ const tile = (
   area: string,
 ) => wrapper.find(`[data-xray-uses-room=${area}]`);
 
-describe("the Who uses it lens", () => {
+describe("the What uses it lens", () => {
   it("is offered in the switch, after Rooms", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, "/xray?view=picture");
@@ -171,11 +173,42 @@ describe("the Who uses it lens", () => {
       "nowhere",
     ]);
     // Only used by a lot says by how many: the lamp, in five automations.
+    // A number on every used one, at 200 devices, hid the icons under them.
     expect(
       tile(wrapper, "kitchen")
         .findAll("[data-xray-uses-count]")
         .map((count) => count.text()),
     ).toEqual(["5"]);
+  });
+
+  it("says in its legend how many things are used and how many found nowhere", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=who_uses",
+    );
+
+    const legend = wrapper.find('ul[aria-label*="uses.legend.label"]');
+    expect(legend.text()).toContain('xray.uses.legend.used_count {"count":3}>');
+    expect(legend.text()).toContain(
+      'xray.uses.legend.nowhere_count {"count":1}>',
+    );
+  });
+
+  it("says when a thing is used by a lot as a rule after the counts, not a count", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=who_uses",
+    );
+
+    const legend = wrapper.find('ul[aria-label*="uses.legend.label"]');
+    const items = legend.findAll("li");
+    const rule = items[items.length - 1]!;
+    expect(rule.attributes("data-xray-legend-rule")).toBeDefined();
+    expect(rule.text()).toContain('xray.uses.legend.lots_rule {"count":4}>');
+    // Never bold like the counts beside it.
+    expect(rule.find("b").exists()).toBe(false);
   });
 
   it("keeps its legend small on a phone, with the names of the marks", async () => {
@@ -187,7 +220,7 @@ describe("the Who uses it lens", () => {
 
     const legend = wrapper.find('ul[aria-label*="uses.legend.label"]');
     expectCompactLegend(legend);
-    expect(legend.findAll("[data-xray-legend-text]")).toHaveLength(2);
+    expect(legend.findAll("[data-xray-legend-text]")).toHaveLength(1);
   });
 
   it("opens readable, with the legend and the zoom under the house, and no crumb", async () => {

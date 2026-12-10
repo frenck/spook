@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The Who uses it lens as a list: per floor its rooms, each with what uses
+ * The What uses it lens as a list: per floor its rooms, each with what uses
  * something in it and how many of its things are found nowhere. For a
  * phone, a screen reader, or anyone who would rather read.
  *
@@ -17,6 +17,7 @@ import type { DrawnArea, DrawnDevice, Home } from "../../xray";
 import type { UsesHome } from "../../xray-uses";
 import { roomSentence, thingSentence } from "../../xray-uses-words";
 import XrayUsesSide from "./XrayUsesSide.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   home: Home;
@@ -138,7 +139,7 @@ const groups = computed(() => {
                   class="grid size-9.5 shrink-0 place-items-center rounded-[10px] border border-accented bg-muted text-default"
                   aria-hidden="true"
                 >
-                  <UIcon :name="row.icon" class="size-5" />
+                  <XrayIcon :name="row.icon" class="size-5" />
                 </span>
                 <span class="min-w-0 flex-1 leading-snug">
                   <span

@@ -93,6 +93,9 @@ def _line(model: Model, line: dict[str, Any], nodes: dict[str, Any]) -> JsonObje
         "strength": line["strength"],
         "measured": line["measured"],
         "probably": line["probably"],
+        "known_from": line["known_from"],
+        "status": line["status"],
+        "backbone": line["backbone"],
         "behind": [
             row
             for device_id in line["behind"][:_NAMED_BEHIND]
@@ -290,6 +293,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_connections"
     group = ToolGroup.XRAY
+    icon = "spook:mesh-network"
     title = "How the devices connect"
     description = (
         "Show how each device reaches Home Assistant, for the whole home, "
@@ -327,12 +331,25 @@ class SpookTool(AbstractSpookTool):
         "service', never 'it is in the cloud'. `clients_without_device` counts the "
         "devices on an access point or switch Home Assistant has no device "
         "for: only a number, never who. In a room, the devices at "
-        "the far end of a line come along with `here` false. `lines` in the "
-        "whole home are only the hops of the devices that pass others on; "
-        "on a floor or in a room, every hop that touches it, most leaned on "
-        "first, `behind` naming the devices whose way goes over it. A floor's "
+        "the far end of a line come along with `here` false. `lines` are "
+        "every hop a device takes in, of the whole home or touching the "
+        "floor or room, most leaned on first, `behind` naming the devices "
+        "whose way goes over it. `backbone` says the device a line starts "
+        "at passes others on. `known_from` says how the network knows it: "
+        "`route_table`, `child`, `hearing`, `client_table`, or `through_hub`: "
+        "the hub Home Assistant registers this device behind; the hops in "
+        "between are not known. Only the hub's own word on the device, or "
+        "a weak reading on the way, rates such a line, and its `status` is "
+        "the network's word on whether it reaches the device: `unreachable` "
+        "for a bridge that does not reach it, or a message that was tried "
+        "and did not arrive. A weak `through_hub` line means the device's "
+        "own last hop reads weak; the hops between it and the hub are not "
+        "known. Never say the link to the hub itself is weak, and never say "
+        "a `through_hub` line is a route or direct: say the device is "
+        "behind that hub. A floor's "
         "line that leaves it ends `elsewhere`: `above`, `below` or `loose` "
-        "(an area on no floor), counted in `leaves`. `weak` are the weak "
+        "(an area on no floor). `leaves` counts the hops that leave it, "
+        "never a `through_hub` line. `weak` are the weak "
         "ways in, weakest first: `kind` `link` a weak hop, `signal` a last "
         "message that arrived weakly, `tried` one that did not get there. "
         "A `signal` with `box` is a box's word on the signal between it and "

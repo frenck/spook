@@ -307,6 +307,7 @@ class _ElsewhereTool(llm_tools.AbstractSpookTool):
     domain = "not_loaded_here"
     name = "spook__elsewhere"
     group = llm_tools.ToolGroup.TROUBLESHOOTING
+    icon = "mdi:help"
     description = "Stands in for a tool of an integration that is not set up."
     annotations = llm_tools.READ_ONLY
 
@@ -463,6 +464,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__update_my_icon",
         "spook__list_categories",
         "spook__set_category",
+        "spook__set_outside",
         "spook__house_layout",
         "spook__order_floors",
         "spook__order_areas",
@@ -579,6 +581,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__set_exposure",
         "spook__update_entity_settings",
         "spook__set_category",
+        "spook__set_outside",
         "spook__house_layout",
         "spook__order_floors",
         "spook__order_areas",
@@ -628,6 +631,10 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     # Only the order changes, and the same order again changes nothing.
     assert tools["spook__order_floors"].annotations.idempotent
     assert tools["spook__order_areas"].annotations.idempotent
+    # Marking a place outside again changes nothing, and taking it back is
+    # one call.
+    assert tools["spook__set_outside"].annotations.idempotent
+    assert not tools["spook__set_outside"].annotations.destructive
     # Each call fires the event again.
     assert not tools["spook__fire_event"].annotations.idempotent
     assert not tools["spook__ignore_discovery"].annotations.destructive

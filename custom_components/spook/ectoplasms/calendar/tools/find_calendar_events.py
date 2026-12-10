@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__find_calendar_events"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:calendar-search"
     title = "Find calendar events"
     description = (
         "Find events in the calendars, by text in their title, description "

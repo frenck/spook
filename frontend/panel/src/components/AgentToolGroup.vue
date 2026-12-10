@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
- * A group of what AI agents can do: its name, what it is about, how much of
- * it is on, and a switch for all of it. Opened, a row for each tool.
+ * A group of what AI agents can do: its icon and name, what it is about,
+ * how much of it is on, and a switch for all of it. Opened, a row for each
+ * tool.
  *
  * The head is a button that opens and closes the group, with the switch
  * next to it and not in it: one press, one thing.
  */
 import { useId } from "vue";
+import { groupIcon } from "../agent-tool-icons";
 import type { AgentGroup, TitledTool } from "../agent-tools";
 import { useStrings } from "../composables/strings";
 import AgentToolRow from "./AgentToolRow.vue";
@@ -50,6 +52,12 @@ const toolsId = useId();
           name="i-mdi-chevron-right"
           class="mt-0.5 size-4.5 shrink-0 text-dimmed transition-transform"
           :class="{ 'rotate-90': open }"
+        />
+        <UIcon
+          :name="groupIcon(group.key)"
+          class="size-5 shrink-0 text-muted"
+          aria-hidden="true"
+          data-group-icon
         />
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium text-highlighted" data-name>

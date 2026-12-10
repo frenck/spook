@@ -52,13 +52,22 @@ const area = (
   id: string,
   floor: string | null,
   devices: string[] = [],
-): XrayArea => ({ id, name: id, floor, icon: null, devices });
+): XrayArea => ({
+  id,
+  name: id,
+  floor,
+  icon: null,
+  outside: false,
+  outside_from: null,
+  devices,
+});
 
 const floor = (id: string, areas: string[]): XrayFloor => ({
   id,
   name: id,
   level: null,
   icon: null,
+  outside: false,
   areas,
 });
 

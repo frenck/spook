@@ -22,8 +22,14 @@ import { useXrayConnections } from "../../composables/xray-connections";
 import { useXrayFocus } from "../../composables/xray-focus";
 import { FROM_REPAIR, useFromRepair } from "../../composables/xray-from-repair";
 import { useXrayProblemsWhile } from "../../composables/xray-problems";
+import { useXrayZigbee2MqttRoutes } from "../../composables/xray-zigbee2mqtt-routes";
 import { entityIcon } from "../../xray-area-icons";
-import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
+import {
+  focusPath,
+  oneThing,
+  readFocus,
+  type FocusStop,
+} from "../../xray-focus";
 import {
   focusCounting,
   hasToday,
@@ -45,12 +51,24 @@ import XrayProblem from "./XrayProblem.vue";
 import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoute from "./XrayRoute.vue";
 import XrayWalk from "./XrayWalk.vue";
+import XrayZigbee2MqttRoutes from "./XrayZigbee2MqttRoutes.vue";
 
 const props = defineProps<{ on: XrayFocusOn }>();
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 const { view, problem, retrying, retry } = useXrayFocus(props.on);
+const zigbee2mqttRoutes = useXrayZigbee2MqttRoutes();
+// The picked device with its twins and what it is part of: its way home may
+// be of any of them, and so may its Zigbee2MQTT.
+const thing = computed(() =>
+  read.value?.picked
+    ? oneThing(read.value.picked.id, [
+        ...(focus.value?.device ? [focus.value.device] : []),
+        ...Object.values(focus.value?.others ?? {}),
+      ])
+    : [],
+);
 const { settings } = useSpookSettings();
 
 const focus = computed(() => view.value?.focus);
@@ -212,7 +230,7 @@ const title = computed(
 // On arrival the keyboard goes to the name of the thing, or to the heading
 // that says it is not there, unless it is somewhere on purpose already. A
 // link that brought it here is gone with the page it was on, and so is the
-// lens switch when Who uses it takes the page over, or gives it back.
+// lens switch when What uses it takes the page over, or gives it back.
 const page = useTemplateRef<HTMLElement>("page");
 watch(
   () => {
@@ -447,6 +465,12 @@ const behindLabel = (stop: FocusStop) =>
               :language="language"
               :now="now"
               :when="when"
+            />
+
+            <!-- A device of Zigbee2MQTT: its routes come when asked. -->
+            <XrayZigbee2MqttRoutes
+              :routes="zigbee2mqttRoutes"
+              :devices="thing"
             />
 
             <header

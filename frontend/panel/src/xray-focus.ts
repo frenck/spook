@@ -374,6 +374,31 @@ export const readFocus = (
   };
 };
 
+/**
+ * A device and its twins: the one physical thing, like `one_thing` of the
+ * backend, which reads the way home of all of them. A part, like one socket
+ * of a power strip, shares the radio of the device it is part of: that
+ * device and its twins count too.
+ */
+export const oneThing = (
+  deviceId: string,
+  devices: readonly XrayDevice[],
+): string[] => {
+  const byId = new Map(devices.map((device) => [device.id, device]));
+  const thing: string[] = [];
+  let device = byId.get(deviceId);
+  if (!device) {
+    return [deviceId];
+  }
+
+  while (device && !thing.includes(device.id)) {
+    thing.push(device.id);
+    thing.push(...device.same_as.filter((twin) => !thing.includes(twin)));
+    device = device.part_of ? byId.get(device.part_of) : undefined;
+  }
+  return thing;
+};
+
 /** The page of a device in X-ray. */
 export const focusPath = (deviceId: string): string =>
   `/xray/device/${encodeURIComponent(deviceId)}`;

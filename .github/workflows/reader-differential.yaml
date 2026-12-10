@@ -12,7 +12,7 @@ on:
   pull_request:
     paths:
       # The modules of the readers it compares (the readers, X-ray's doubt
-      # next to them, the dashboards and who uses what), and every module of
+      # next to them, the dashboards and what uses what), and every module of
       # Spook those import, however far down, with the packages they sit
       # in: a change in any of them can change an answer. A test keeps this
       # list equal to the imports.

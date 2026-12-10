@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__update_sidebar_item"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:dock-left"
     title = "Update a sidebar item"
     description = (
         "Change one item of Home Assistant's sidebar, like History, Energy, a "

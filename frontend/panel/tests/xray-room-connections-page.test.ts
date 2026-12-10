@@ -89,6 +89,7 @@ const house = (links?: XrayRealLink[], signals: XraySignal[] = []) => {
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["bedroom"],
       },
       {
@@ -96,6 +97,7 @@ const house = (links?: XrayRealLink[], signals: XraySignal[] = []) => {
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["hallway", "meter"],
       },
     ],
@@ -105,6 +107,8 @@ const house = (links?: XrayRealLink[], signals: XraySignal[] = []) => {
         name: "Bedroom",
         floor: "up",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["lamp"],
       },
       {
@@ -112,6 +116,8 @@ const house = (links?: XrayRealLink[], signals: XraySignal[] = []) => {
         name: "Hallway",
         floor: "down",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["plug"],
       },
       {
@@ -119,6 +125,8 @@ const house = (links?: XrayRealLink[], signals: XraySignal[] = []) => {
         name: "Meter cupboard",
         floor: "down",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["coordinator"],
       },
     ],

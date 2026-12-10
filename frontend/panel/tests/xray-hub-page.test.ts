@@ -1,4 +1,4 @@
-/** A hub under the Who uses it lens of X-ray: if it went away. */
+/** A hub under the What uses it lens of X-ray: if it went away. */
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import type { XrayBehindPlace } from "@spook/shared/websocket/xray-impact";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
@@ -89,6 +89,8 @@ const home = (state: XrayDevice["state"] = "ok") => {
         name: "Landing",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["stick", ...LAMPS],
       },
     ],
@@ -125,7 +127,7 @@ const home = (state: XrayDevice["state"] = "ok") => {
 
 const PAGE = "/xray/device/stick?view=list&lens=who_uses";
 
-describe("a hub under the Who uses it lens", () => {
+describe("a hub under the What uses it lens", () => {
   it("says what leans on it, titled with the device's own name", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);

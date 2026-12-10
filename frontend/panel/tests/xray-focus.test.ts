@@ -57,6 +57,7 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 enableAutoUnmount(afterEach);
 
@@ -943,6 +944,8 @@ describe("which ticks ask again", () => {
             name: "Bedroom",
             floor: null,
             icon: null,
+            outside: false,
+            outside_from: null,
             devices: ["motion"],
           },
         ],
@@ -965,6 +968,8 @@ describe("which ticks ask again", () => {
             name: "Attic",
             floor: null,
             icon: null,
+            outside: false,
+            outside_from: null,
             devices: ["sensor"],
           },
         ],
@@ -1491,14 +1496,26 @@ const withFocus = (answer: (() => XrayFocus) | "not_found" | "fails") => {
         name: "Living room",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [],
       },
-      { id: "hallway", name: "Hallway", floor: null, icon: null, devices: [] },
+      {
+        id: "hallway",
+        name: "Hallway",
+        floor: null,
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: [],
+      },
       {
         id: "utility",
         name: "Utility room",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: [],
       },
     ],
@@ -1550,6 +1567,97 @@ const withFocus = (answer: (() => XrayFocus) | "not_found" | "fails") => {
 };
 
 describe("the page of a device", () => {
+  it("shows the routes row of its own Zigbee2MQTT only, and reads again when they change", async () => {
+    const { hass, state, tick, asks } = withFocus(climate);
+    hass.user = { id: "frenck", name: "Frenck", is_admin: true };
+    const bridge = (id: string, devices: string[]) => ({
+      bridge: id,
+      entry_id: "mqtt-entry",
+      topic: id,
+      devices,
+      asking_since: null,
+      taken: null,
+      unanswered: null,
+      failure: null,
+    });
+    state.zigbee2mqttRoutes = [
+      bridge("downstairs", ["climate", "plug"]),
+      bridge("upstairs", ["bedroom_sensor"]),
+    ];
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const rows = wrapper.findAll("[data-xray-zigbee2mqtt-network]");
+    expect(
+      rows.map((row) => row.attributes("data-xray-zigbee2mqtt-network")),
+    ).toEqual(["downstairs"]);
+    expect(rows[0]!.text()).toContain(
+      "<component.spook.config_panel.xray.zigbee2mqtt_routes.never_device>",
+    );
+    expect(state.zigbee2mqttAsked).toEqual([]);
+
+    // Routes that came again, the same but newer, tick no `links`.
+    const before = asks().length;
+    tick({ changed: ["zigbee2mqtt_routes"], areas: [] });
+    await flushPromises();
+    expect(asks()).toHaveLength(before + 1);
+    expect(state.zigbee2mqttAsked).toEqual([]);
+  });
+
+  it("shows the routes row of the Zigbee2MQTT of a twin or of what it is part of", async () => {
+    // The climate sensor is part of a strip, whose twin is the Zigbee2MQTT
+    // device: the way home of the page is that one's.
+    const { hass, state } = withFocus(() => {
+      const focus = climate();
+      focus.device!.part_of = "strip";
+      focus.others.strip = row("strip", { same_as: ["strip-z2m"] });
+      focus.others["strip-z2m"] = row("strip-z2m", { twin_of: "strip" });
+      return focus;
+    });
+    hass.user = { id: "frenck", name: "Frenck", is_admin: true };
+    state.zigbee2mqttRoutes = [
+      {
+        bridge: "downstairs",
+        entry_id: "mqtt-entry",
+        topic: "zigbee2mqtt",
+        devices: ["strip-z2m"],
+        asking_since: null,
+        taken: null,
+        unanswered: null,
+        failure: null,
+      },
+    ];
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(
+      wrapper
+        .findAll("[data-xray-zigbee2mqtt-network]")
+        .map((each) => each.attributes("data-xray-zigbee2mqtt-network")),
+    ).toEqual(["downstairs"]);
+    expect(wrapper.find("[data-xray-zigbee2mqtt-ask]").exists()).toBe(true);
+  });
+
+  it("shows the routes row on the page of the bridge itself", async () => {
+    const { hass, state } = withFocus(climate);
+    hass.user = { id: "frenck", name: "Frenck", is_admin: true };
+    state.zigbee2mqttRoutes = [
+      {
+        bridge: "climate",
+        entry_id: "mqtt-entry",
+        topic: "zigbee2mqtt",
+        devices: ["plug"],
+        asking_since: null,
+        taken: null,
+        unanswered: null,
+        failure: null,
+      },
+    ];
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(
+      wrapper.find('[data-xray-zigbee2mqtt-network="climate"]').exists(),
+    ).toBe(true);
+  });
+
   it("asks for the device once followed, and again when a tick matters", async () => {
     const { hass, tick, asks } = withFocus(climate);
     await mountPanel(hass, "/xray/device/climate");
@@ -1832,6 +1940,35 @@ describe("the page of a device", () => {
 });
 
 describe("the way home on the page", () => {
+  it("names Zigbee2MQTT for its routes, not the MQTT of its devices", async () => {
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      for (const each of [focus.device!, ...Object.values(focus.others)]) {
+        each.integration = "mqtt";
+        each.integration_name = "MQTT";
+      }
+      focus.route = focus.route.map((link) => ({
+        ...link,
+        source: "mqtt",
+        entry_id: "broker",
+      }));
+      focus.route_sources = [
+        {
+          ...zigbee,
+          integration: "mqtt",
+          entry_id: "broker",
+          title: "Zigbee2MQTT",
+        },
+      ];
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-registry]").text()).toContain(
+      '"integration":"Zigbee2MQTT"',
+    );
+  });
+
   it("draws the measured route with a sentence a hop, next to the walk", async () => {
     const { hass } = withFocus(measuredClimate);
     const { wrapper } = await mountPanel(hass, "/xray/device/climate");
@@ -1868,6 +2005,134 @@ describe("the way home on the page", () => {
     expect(wrapper.find("[data-xray-focus-route-age]").text()).toContain(
       "route.age.exact",
     );
+  });
+
+  it("says how many stops are past the edge of a way that scrolls, and shows the next", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const hops = wrapper.find("[data-xray-route-hops]");
+    const rect = (left: number, right: number) =>
+      ({ left, right, top: 0, bottom: 80, width: right - left }) as DOMRect;
+    vi.spyOn(hops.element, "getBoundingClientRect").mockReturnValue(
+      rect(0, 300),
+    );
+    // A row from right to left: the device on the right, home on the left.
+    // Home is out of view, the coordinator half.
+    const places = [
+      rect(160, 290),
+      rect(20, 140),
+      rect(-90, 10),
+      rect(-200, -100),
+    ];
+    // A step is its stop and the link that leaves it, to the left: the
+    // coordinator's link runs past the edge, the coordinator itself not.
+    hops.findAll(":scope > li").forEach((step, index) => {
+      const stop = places[index]!;
+      vi.spyOn(step.element, "getBoundingClientRect").mockReturnValue(
+        rect(stop.left - 25, stop.right),
+      );
+      vi.spyOn(
+        step.find("[data-xray-route-stop]").element,
+        "getBoundingClientRect",
+      ).mockReturnValue(stop);
+    });
+    Object.defineProperty(hops.element, "scrollWidth", { value: 500 });
+    Object.defineProperty(hops.element, "clientWidth", { value: 300 });
+    const scrollBy = vi.fn();
+    hops.element.scrollBy = scrollBy;
+    await hops.trigger("scroll");
+
+    // A row that scrolls is reached by the keyboard, and says what it is.
+    expect(hops.attributes("tabindex")).toBe("0");
+    expect(hops.attributes("aria-label")).toContain("route.stops");
+
+    const left = wrapper.find("[data-xray-route-more-left]");
+    expect(left.element.tagName).toBe("BUTTON");
+    expect(left.text()).toContain('xray.room.more_left {"count":2}');
+    expect(wrapper.find("[data-xray-route-more-right]").exists()).toBe(false);
+
+    // The next stop shows whole: the coordinator's start at the edge.
+    await left.trigger("click");
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ left: -90 - 6 }),
+    );
+  });
+
+  it("gives a way that fits no pill and no stop for the keyboard", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const hops = wrapper.find("[data-xray-route-hops]");
+    expect(hops.attributes("tabindex")).toBeUndefined();
+    expect(wrapper.find("[data-xray-route-more-left]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-route-more-right]").exists()).toBe(false);
+  });
+
+  it("measures the way again when its stops grow and the row does not, like when the words of a new language arrive", async () => {
+    // A browser's observer, told which element grew: here only the stops.
+    const watched: { measure: () => void; targets: Element[] }[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private readonly entry: { measure: () => void; targets: Element[] };
+        constructor(measure: () => void) {
+          this.entry = { measure, targets: [] };
+          watched.push(this.entry);
+        }
+        observe(target: Element) {
+          this.entry.targets.push(target);
+        }
+        disconnect() {
+          this.entry.targets = [];
+        }
+      },
+    );
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper, hassRef } = await mountPanel(hass, "/xray/device/climate");
+    const hops = wrapper.find("[data-xray-route-hops]");
+    expect(wrapper.find("[data-xray-route-more-left]").exists()).toBe(false);
+
+    // The language changes first; its words come in after, and make the
+    // stops wider than the row, which keeps its size.
+    hassRef.value = { ...hassRef.value, language: "nl" };
+    await flushPromises();
+    const rect = (left: number, right: number) =>
+      ({ left, right, top: 0, bottom: 80, width: right - left }) as DOMRect;
+    vi.spyOn(hops.element, "getBoundingClientRect").mockReturnValue(
+      rect(0, 300),
+    );
+    const places = [
+      rect(160, 290),
+      rect(20, 140),
+      rect(-90, 10),
+      rect(-200, -100),
+    ];
+    const steps = hops.findAll(":scope > li");
+    steps.forEach((step, index) => {
+      const stop = places[index]!;
+      vi.spyOn(step.element, "getBoundingClientRect").mockReturnValue(
+        rect(stop.left - 25, stop.right),
+      );
+      vi.spyOn(
+        step.find("[data-xray-route-stop]").element,
+        "getBoundingClientRect",
+      ).mockReturnValue(stop);
+    });
+    Object.defineProperty(hops.element, "scrollWidth", { value: 500 });
+    Object.defineProperty(hops.element, "clientWidth", { value: 300 });
+
+    // Only a stop's own observer says so.
+    const grown = steps[0]!.element;
+    const observers = watched.filter((each) => each.targets.includes(grown));
+    expect(observers).toHaveLength(1);
+    observers[0]!.measure();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-route-more-left]").text()).toContain(
+      'xray.room.more_left {"count":2}',
+    );
+    expect(hops.attributes("tabindex")).toBe("0");
   });
 
   it("links a device on the route to its own page, and an address to none", async () => {
@@ -2979,6 +3244,8 @@ describe("the page of a device under Problems", () => {
           name: "Living room",
           floor: null,
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: ["leader"],
         },
       ],
@@ -3191,7 +3458,7 @@ describe("the page of a device under Problems", () => {
     ).toContain(`/repairs/findings?repair=${REPAIR}`);
   });
 
-  it("keeps the repair it came from under Who uses too", async () => {
+  it("keeps the repair it came from under What uses too", async () => {
     const fake = withLook();
     const { wrapper } = await mountPanel(
       fake.hass,
@@ -3211,7 +3478,7 @@ describe("the page of a device under Problems", () => {
     ).toBe(true);
   });
 
-  it("keeps What is gone beside Who uses when its own read fails", async () => {
+  it("keeps What is gone beside What uses when its own read fails", async () => {
     const fake = withLook();
     fake.state.xrayProblems.repairs[REPAIR]!.gone = ["light.gone"];
     fake.state.xrayProblems.repairs[REPAIR]!.gone_kinds = {
@@ -3268,7 +3535,7 @@ describe("the page of a device under Problems", () => {
     ).toContain(`/repairs/findings?repair=${REPAIR}`);
   });
 
-  it("puts no empty side beside a failed Who uses without a repair", async () => {
+  it("puts no empty side beside a failed What uses without a repair", async () => {
     const fake = withLook();
     fake.state.refuseXrayImpact = { code: "unknown_error", message: "Nope" };
     const { wrapper } = await mountPanel(
@@ -3295,7 +3562,7 @@ describe("the page of a device under Problems", () => {
     expect(href).not.toContain("lens=");
   });
 
-  it("says when it could not read the repair it came from under Rooms and Who uses, and tries again", async () => {
+  it("says when it could not read the repair it came from under Rooms and What uses, and tries again", async () => {
     for (const lens of ["rooms", "who_uses"]) {
       const fake = withLook();
       fake.state.refuseXrayProblems = {

@@ -2,7 +2,11 @@
 /**
  * Beside the picture of a room: what I know of the open device, and the
  * links out of the room in words. Only what the answer says.
+ *
+ * And for an administrator, whether the room is outside: see
+ * `XrayRoomOutside`.
  */
+import type { XrayArea as XrayOverviewArea } from "@spook/shared/websocket/xray-overview";
 import { computed } from "vue";
 import { useRoute, type RouteLocationRaw } from "vue-router";
 import { navigateInHomeAssistant, useHass } from "../../hass";
@@ -12,6 +16,8 @@ import type { Room, RoomDevice } from "../../xray-area";
 import { focusPath } from "../../xray-focus";
 import { XRAY_ICON } from "../../spook-icons";
 import { batteryWords, type RoomNames } from "../../xray-area-words";
+import XrayIcon from "./XrayIcon.vue";
+import XrayRoomOutside from "./XrayRoomOutside.vue";
 
 const props = defineProps<{
   room: Room;
@@ -25,12 +31,13 @@ const props = defineProps<{
   doorIcons: string[];
   /** The level a battery is low at, by Spook's setting, once known. */
   lowAt: number | undefined;
+  /** The room in the overview, for whether it is outside. */
+  place?: XrayOverviewArea;
 }>();
 defineEmits<{ close: [] }>();
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
-
 interface Row {
   key: string;
   icon: string;
@@ -368,7 +375,7 @@ const notes = computed((): { key: string; text: string }[] => {
             <span
               class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
             >
-              <UIcon :name="doorIcons[index] ?? ''" class="size-4" />
+              <XrayIcon :name="doorIcons[index] ?? ''" class="size-4" />
             </span>
             <span class="min-w-0 flex-1 text-[13px] leading-snug">
               <strong class="block font-semibold text-highlighted">
@@ -388,6 +395,8 @@ const notes = computed((): { key: string; text: string }[] => {
         </li>
       </ul>
     </section>
+
+    <XrayRoomOutside v-if="place" />
 
     <p
       v-for="note in notes"

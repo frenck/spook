@@ -142,6 +142,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__dashboard_problems"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:card-bulleted-off-outline"
     title = "List dashboard problems"
     description = (
         "List what Spook's dashboard repairs found, by dashboard: cards "

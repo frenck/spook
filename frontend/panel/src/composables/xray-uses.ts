@@ -1,6 +1,6 @@
 /**
  * How many places use each thing and each area, followed live while the
- * Who uses it lens shows it. Only then: Rooms never asks for it.
+ * What uses it lens shows it. Only then: Rooms never asks for it.
  *
  * Asks `spook/xray/usage_counts` again on a tick that says `usages`: an
  * automation, script, scene, group, helper, template or dashboard came,
@@ -25,7 +25,7 @@ const USES_CHANGE = new Set([
   "floors",
 ]);
 
-/** Whether a tick changes what the Who uses it lens shows. */
+/** Whether a tick changes what the What uses it lens shows. */
 export const usesMatter = (tick: XrayTick): boolean =>
   tick.changed.some((what) => USES_CHANGE.has(what));
 

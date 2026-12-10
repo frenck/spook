@@ -78,6 +78,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_users"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:account-outline"
     title = "List users"
     description = (
         "List the users who can sign in to Home Assistant, by name: their "

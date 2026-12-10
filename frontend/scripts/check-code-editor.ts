@@ -41,6 +41,9 @@ interface LoadedCodeMirror {
   packages: Record<string, any>;
   // The types of `@codemirror/lint`, for what only a browser draws.
   lintTypes: string;
+  // The code of `@codemirror/view`, for how it handles a select: no
+  // browser here to make one.
+  viewSource: string;
 }
 
 interface Check {
@@ -86,6 +89,44 @@ const SPOOK_ACTION_HELP = new URL(
   "../dashboard/src/code-editor/action-help.ts",
   import.meta.url,
 );
+
+// The states Spook offers in a template, copied from Home Assistant's
+// frontend, read as text too.
+const SPOOK_STATE_VALUES = new URL(
+  "../dashboard/src/code-editor/state-values.ts",
+  import.meta.url,
+);
+const GET_STATES = "src/common/entity/get_states.ts";
+const JINJA_COMPLETIONS = "src/resources/jinja_ha_completions.ts";
+
+/**
+ * A table of strings, lists of them, or tables of those, written as an
+ * object literal after `const <name>` in TypeScript. Read as JSON, never
+ * run: it comes from GitHub.
+ */
+function objectLiteral(source: string, name: string): any {
+  const start = new RegExp(`const ${name}\\b[^=]*=\\s*\\{`).exec(source);
+  expect(start, `no ${name}`);
+
+  const open = start.index + start[0].length - 1;
+  let depth = 0;
+  let end = open;
+  for (; end < source.length; end++) {
+    if (source[end] === "{") {
+      depth++;
+    } else if (source[end] === "}" && --depth === 0) {
+      break;
+    }
+  }
+
+  const json = source
+    .slice(open, end + 1)
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/^(\s*)(\w+):/gm, '$1"$2":')
+    .replace(/([{,]\s*)(\w+):/g, '$1"$2":')
+    .replace(/,(\s*[}\]])/g, "$1");
+  return JSON.parse(json);
+}
 
 /** `PLAIN_YAML_NODES` of action-help.ts. */
 function spookPlainYamlNodes(): Set<string> {
@@ -311,6 +352,10 @@ async function loadCodeMirror(): Promise<LoadedCodeMirror> {
       ),
       lintTypes: readFileSync(
         join(directory, "node_modules/@codemirror/lint/dist/index.d.ts"),
+        "utf8",
+      ),
+      viewSource: readFileSync(
+        join(directory, "node_modules/@codemirror/view/dist/index.js"),
         "utf8",
       ),
     };
@@ -584,6 +629,130 @@ const CHECKS: Check[] = [
       );
     },
   },
+  {
+    what: "The frontend renders templates with `render_template`, and can ask it `strict` and `report_errors`",
+    why: "Spook's hover over `{{ ... }}` renders it with that command, strict, and reads its errors. A frontend that stopped using it is a sign core changed it.",
+    async check() {
+      const source = await frontendFile("src/data/ws-templates.ts");
+      expect(
+        /type: "render_template"/.test(source),
+        "subscribeRenderTemplate no longer sends `render_template`",
+      );
+      expect(/\bstrict\?: boolean;/.test(source), "no `strict` parameter");
+      expect(
+        /\breport_errors\?: boolean;/.test(source),
+        "no `report_errors` parameter",
+      );
+      expect(
+        /\berror: string;\s*level: "ERROR" \| "WARNING";/.test(source),
+        "an error of a render no longer comes as `error` and `level`",
+      );
+    },
+  },
+
+  {
+    what: "The code editor does nothing on a select itself, and adds a cursor on Mod",
+    why: "Spook takes a Ctrl select (Cmd on macOS) on an entity ID or a script to open it. Once Home Assistant does something with that select itself, the two fight over it.",
+    async check() {
+      for (const path of [EDITOR, RESOURCES]) {
+        expect(
+          !/\bdomEventHandlers\b|\bclickAddsSelectionRange\b|"mousedown"/.test(
+            await frontendFile(path),
+          ),
+          `${path} handles a select itself now`,
+        );
+      }
+      expect(
+        /EditorState\.allowMultipleSelections\.of\(true\)/.test(
+          await frontendFile(EDITOR),
+        ),
+        "the editor no longer allows more cursors",
+      );
+    },
+  },
+  {
+    what: "The hover of the code editor shows an entity's name and state only in a template",
+    why: "Spook's hover on an entity ID says only where X-ray finds it, never the name and state again. Once Home Assistant says where an entity is used, or hovers YAML values too, Spook's card is to change.",
+    async check() {
+      const source = await frontendFile(JINJA_COMPLETIONS);
+      expect(
+        /if \(node\.name !== "StringLiteral"\) return null;/.test(source),
+        "the hover of an entity ID is no longer only on a string of a template",
+      );
+      expect(
+        !/xray|used_by|usage/i.test(source),
+        "the hover says something about where things are used now",
+      );
+    },
+  },
+  {
+    what: "`home-assistant` opens the more-info dialog on `hass-more-info`, fired from anywhere",
+    why: "Spook opens an entity's more-info dialog by firing that event from the code editor, bubbling and composed, the way the frontend's `fireEvent` does.",
+    async check() {
+      const mixin = await frontendFile("src/state/more-info-mixin.ts");
+      expect(
+        /this\.addEventListener\("hass-more-info", \(ev\) =>\s*this\._handleMoreInfo\(ev\)\s*\);/.test(
+          mixin,
+        ),
+        "`home-assistant` no longer listens to hass-more-info",
+      );
+      expect(
+        /entityId: ev\.detail\.entityId,/.test(mixin),
+        "the dialog no longer reads `entityId` of the event",
+      );
+      const fire = await frontendFile("src/common/dom/fire_event.ts");
+      expect(
+        /bubbles: options\.bubbles === undefined \? true/.test(fire) &&
+          /composed: options\.composed === undefined \? true/.test(fire),
+        "fireEvent no longer bubbles and composes by default",
+      );
+    },
+  },
+  {
+    what: "A select on a link of the same origin goes through the frontend's `navigate`",
+    why: "Spook goes to a script's editor, and X-ray links to its page, by a select on a link. Home Assistant catches it on the window and hands it to `navigate`, which asks first when a page has unsaved changes.",
+    async check() {
+      expect(
+        /window\.addEventListener\("click", \(ev\) => \{\s*const href = isNavigationClick\(ev\);\s*if \(href\) \{\s*navigate\(href\);/.test(
+          await frontendFile("src/layouts/home-assistant.ts"),
+        ),
+        "`home-assistant` no longer hands a select on a link to navigate",
+      );
+      expect(
+        /\.composedPath\(\)\s*\.find\(\(n\) => \(n as HTMLElement\)\.tagName === "A"\)/.test(
+          await frontendFile("src/common/dom/is-navigation-click.ts"),
+        ),
+        "isNavigationClick no longer finds the link through shadow roots",
+      );
+      expect(
+        /ensureUnsavedChangesConfirmed\(\)/.test(
+          await frontendFile("src/common/navigate.ts"),
+        ),
+        "navigate no longer asks about unsaved changes: a link is no better than pushState then",
+      );
+    },
+  },
+  {
+    what: "A script's editor is `/config/script/edit/<unique_id>`, and the registry hands out `unique_id`",
+    why: "Spook opens a script's editor at that address. For the script an action names, the key is in the action; for an entity ID, Spook asks `config/entity_registry/get`, like the frontend does.",
+    async check() {
+      expect(
+        /navigate\(`\/config\/script\/edit\/\$\{entry\.unique_id\}`\)/.test(
+          await frontendFile("src/panels/config/script/ha-script-picker.ts"),
+        ),
+        "the script picker no longer opens /config/script/edit/<unique_id>",
+      );
+      const registry = await frontendFile("src/data/entity/entity_registry.ts");
+      expect(
+        /type: "config\/entity_registry\/get",/.test(registry),
+        "the frontend no longer asks config/entity_registry/get",
+      );
+      expect(
+        /^ {2}unique_id: string;/m.test(registry),
+        "an entry of the entity registry has no unique_id",
+      );
+    },
+  },
 
   // The colours of the editor: src/resources/theme/.
   {
@@ -664,6 +833,51 @@ const CHECKS: Check[] = [
       expect(
         typeof EditorView.updateListener?.of === "function",
         "no EditorView.updateListener",
+      );
+    },
+  },
+  {
+    what: "A Mod select adds a cursor, and a handler of `EditorView.domEventHandlers` that takes it runs first",
+    why: "Spook opens what an entity ID or a script names on Ctrl select (Cmd on macOS), by a `mousedown` handler of its own. It takes the select only there: CodeMirror then adds no cursor. Everywhere else CodeMirror adds one, on the same keys Spook reads.",
+    async check() {
+      const { EditorView } = await pkg("@codemirror/view");
+      expect(
+        typeof EditorView.domEventHandlers === "function",
+        "no EditorView.domEventHandlers",
+      );
+
+      const source = (await loadOnce()).viewSource;
+      expect(
+        /facet\[0\]\(event\) : browser\.mac \? event\.metaKey : event\.ctrlKey;/.test(
+          source,
+        ),
+        "a select no longer adds a cursor on Cmd on macOS and Ctrl elsewhere",
+      );
+      expect(
+        /mac: ios \|\| \/\*@__PURE__\*\/\/Mac\/\.test\(nav\.platform\)/.test(
+          source,
+        ),
+        "CodeMirror no longer tells macOS by `/Mac/` in the platform, and iOS",
+      );
+
+      // The handlers of extensions first, the editor's own after them,
+      // and one that returns true ends it.
+      const compute =
+        /function computeHandlers\(plugins\) \{([\s\S]*?)\n\}/.exec(
+          source,
+        )?.[1];
+      expect(compute, "no computeHandlers");
+      const extensionsAt = compute.indexOf("spec.plugin.domEventHandlers");
+      const ownAt = compute.indexOf("for (let type in handlers)");
+      expect(
+        extensionsAt >= 0 && ownAt >= 0 && extensionsAt < ownAt,
+        "the editor's own handlers no longer come after those of extensions",
+      );
+      expect(
+        /if \(handler\(this\.view, event\)\) \{\s*event\.preventDefault\(\);\s*break;/.test(
+          source,
+        ),
+        "a handler that returns true no longer ends the handling",
       );
     },
   },
@@ -930,6 +1144,85 @@ const CHECKS: Check[] = [
           `${text} reads as plain YAML: ${all.join(" < ")}`,
         );
       }
+    },
+  },
+
+  // The values of states in a template: src/common/entity/get_states.ts.
+  {
+    what: "Spook's states of a domain, and the attributes listing options, match Home Assistant's `get_states.ts`",
+    why: "Spook offers the values a state or an attribute can have from copies of the tables Home Assistant's state picker uses. A state Home Assistant added is missing in Spook; one it dropped, and Spook offers a value no entity has.",
+    async check() {
+      const source = await frontendFile(GET_STATES);
+      const spook = readFileSync(SPOOK_STATE_VALUES, "utf8");
+      const found: string[] = [];
+
+      // Spook leaves out a domain without states, like `radio_frequency`.
+      const states: Record<string, string[]> = Object.fromEntries(
+        Object.entries(
+          objectLiteral(source, "FIXED_DOMAIN_STATES") as Record<
+            string,
+            string[]
+          >,
+        ).filter(([, list]) => list.length),
+      );
+      const ours = objectLiteral(spook, "DOMAIN_STATES");
+      for (const domain of new Set([
+        ...Object.keys(states),
+        ...Object.keys(ours),
+      ])) {
+        const theirs = [...(states[domain] ?? [])].sort().join(", ");
+        const mine = [...(ours[domain] ?? [])].sort().join(", ");
+        if (theirs !== mine) {
+          found.push(`${domain}: Spook has ${mine}, Home Assistant ${theirs}`);
+        }
+      }
+
+      // In any order: each domain, and each of its attributes, as one line.
+      const lines = (table: Record<string, Record<string, string>>) =>
+        Object.entries(table)
+          .flatMap(([domain, attributes]) =>
+            Object.entries(attributes).map(
+              ([attribute, list]) => `${domain}.${attribute}: ${list}`,
+            ),
+          )
+          .sort()
+          .join("\n");
+      const options = lines(objectLiteral(source, "DOMAIN_OPTIONS_ATTRIBUTES"));
+      if (options !== lines(objectLiteral(spook, "OPTIONS_ATTRIBUTES"))) {
+        found.push(`options attributes: Home Assistant has\n${options}`);
+      }
+
+      // Spook takes the attributes that change while an entity runs only.
+      const attributes = objectLiteral(source, "FIXED_DOMAIN_ATTRIBUTE_STATES");
+      for (const [domain, lists] of Object.entries(
+        objectLiteral(spook, "DOMAIN_ATTRIBUTE_STATES") as Record<
+          string,
+          Record<string, string[]>
+        >,
+      )) {
+        for (const [attribute, list] of Object.entries(lists)) {
+          const theirs = attributes[domain]?.[attribute];
+          if (JSON.stringify(theirs) !== JSON.stringify(list)) {
+            found.push(
+              `${domain}.${attribute}: Spook has ${list.join(", ")}, Home Assistant ${theirs?.join(", ")}`,
+            );
+          }
+        }
+      }
+
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "Home Assistant does not complete the value of a state in a template itself",
+    why: "Spook offers the values in `is_state('x', '‸')` next to Home Assistant's completions. Once Home Assistant offers them too, every value shows twice: Spook's are to go.",
+    async check() {
+      const source = await frontendFile(JINJA_COMPLETIONS);
+      const placeholders = objectLiteral(source, "PLACEHOLDER_TYPES");
+      expect(
+        !Object.keys(placeholders).some((name) => /value|state/.test(name)),
+        `PLACEHOLDER_TYPES types a value: ${Object.keys(placeholders).join(", ")}`,
+      );
     },
   },
 ];

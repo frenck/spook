@@ -70,6 +70,7 @@ const house = () => {
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["landing"],
       },
       {
@@ -77,6 +78,7 @@ const house = () => {
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["hallway", "meter"],
       },
     ],
@@ -86,6 +88,8 @@ const house = () => {
         name: "Landing",
         floor: "up",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["landing_plug", "lamp"],
       },
       {
@@ -93,6 +97,8 @@ const house = () => {
         name: "Hallway",
         floor: "down",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["hallway_plug", "hallway_lamp"],
       },
       {
@@ -100,6 +106,8 @@ const house = () => {
         name: "Meter cupboard",
         floor: "down",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["coordinator"],
       },
       {
@@ -107,6 +115,8 @@ const house = () => {
         name: "Garden",
         floor: null,
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["garden_sensor"],
       },
     ],

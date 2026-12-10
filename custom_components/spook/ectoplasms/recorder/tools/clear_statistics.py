@@ -53,6 +53,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__clear_statistics"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "spook:chart-line-off"
     title = "Clear statistics"
     description = (
         "Delete the long-term statistics of one or more statistic IDs, the "

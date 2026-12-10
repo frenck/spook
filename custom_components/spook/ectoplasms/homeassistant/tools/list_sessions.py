@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_sessions"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:monitor-account"
     title = "List sessions"
     description = (
         "List where the users of Home Assistant are signed in: each session "

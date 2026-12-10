@@ -41,7 +41,7 @@ import {
 // The keys that name the action of a step, in the order they win. A card
 // has `perform_action` next to `action: perform-action`, `service` is the
 // old name.
-const ACTION_KEYS = ["perform_action", "action", "service"];
+export const ACTION_KEYS = ["perform_action", "action", "service"];
 
 // Somewhere under these, `action` is something else: the action of a
 // button on a notification, say, or anything somebody keeps in a variable.
@@ -129,7 +129,7 @@ function loadServiceStrings(hass: HomeAssistant): Promise<LocalizeFunc[]> {
 }
 
 /** What an object holds under a key itself, not what its prototype has. */
-function ownValue<T>(
+export function ownValue<T>(
   object: Record<string, T> | null | undefined,
   key: string,
 ): T | undefined {
@@ -179,7 +179,7 @@ function stepAction(
  * Whether `key` of this mapping names the action of a step. Every source
  * asks this, the fields, values and hovers under `data:` too.
  */
-function namesAction(
+export function namesAction(
   key: string | undefined,
   mapping: YamlMapping,
   lines: YamlPlace["lines"],
@@ -414,7 +414,11 @@ function exampleText(example: unknown): string | undefined {
     : String(example);
 }
 
-function element(tag: string, style: string, text?: string): HTMLElement {
+export function element(
+  tag: string,
+  style: string,
+  text?: string,
+): HTMLElement {
   const created = document.createElement(tag);
   created.style.cssText = style;
   if (text !== undefined) {
@@ -423,8 +427,8 @@ function element(tag: string, style: string, text?: string): HTMLElement {
   return created;
 }
 
-const SECONDARY = "color: var(--secondary-text-color);";
-const CODE = "font-family: var(--ha-font-family-code, monospace);";
+export const SECONDARY = "color: var(--secondary-text-color);";
+export const CODE = "font-family: var(--ha-font-family-code, monospace);";
 
 /**
  * The help of an action or a field: its ID and name, what it does, and for

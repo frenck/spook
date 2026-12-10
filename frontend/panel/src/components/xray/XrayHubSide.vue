@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Beside a hub under the Who uses it lens, in words: how much of the home
+ * Beside a hub under the What uses it lens, in words: how much of the home
  * talks through it, what goes quiet with it, what is not behind it, what I
  * could not read in this home, and how I count.
  *

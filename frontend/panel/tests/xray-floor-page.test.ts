@@ -68,6 +68,7 @@ const house = () => {
         name: "First floor",
         level: 1,
         icon: null,
+        outside: false,
         areas: ["bedroom"],
       },
       {
@@ -75,6 +76,7 @@ const house = () => {
         name: "Ground floor",
         level: 0,
         icon: null,
+        outside: false,
         areas: ["hallway"],
       },
     ],
@@ -84,6 +86,8 @@ const house = () => {
         name: "Bedroom",
         floor: "up",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["lamp"],
       },
       {
@@ -91,6 +95,8 @@ const house = () => {
         name: "Hallway",
         floor: "down",
         icon: null,
+        outside: false,
+        outside_from: null,
         devices: ["coordinator", "plug"],
       },
     ],
@@ -407,6 +413,26 @@ describe("one floor", () => {
     expect(wrapper.find("[data-xray-floor-link]").exists()).toBe(false);
   });
 
+  it("writes the words of a strip over the lines that cross it, on its own band", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const lines = wrapper.find("[data-xray-floor-lines]").element;
+    const words = wrapper.find("[data-xray-floor-strip=above]").element;
+    const band = wrapper.find("[data-xray-floor-strip-band=above]").element;
+    // The band under the lines, the words over them.
+    expect(
+      band.compareDocumentPosition(lines) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      lines.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(band.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("draws the devices of the floor, Home Assistant, and what comes in from above", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(
@@ -450,7 +476,7 @@ describe("one floor", () => {
     expect(router.currentRoute.value.query).toEqual({ view: "picture" });
   });
 
-  it("leads Energy back to the whole home too, in Energy", async () => {
+  it("keeps Energy on the floor: it has a floor page of its own", async () => {
     const { hass } = house();
     const { wrapper, router } = await mountPanel(
       hass,
@@ -459,7 +485,7 @@ describe("one floor", () => {
 
     await wrapper.find("[data-xray-lens=energy]").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.path).toBe("/xray/floor/down");
     expect(router.currentRoute.value.query).toEqual({
       view: "picture",
       lens: "energy",
@@ -653,6 +679,8 @@ describe("one floor", () => {
           name: room,
           floor: "down",
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: [`${room}-lamp`],
         });
         overview.devices.push(device(`${room}-lamp`));

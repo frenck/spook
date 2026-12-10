@@ -24,6 +24,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_sidebar"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:dock-left"
     title = "List the sidebar"
     description = (
         "List what is in Home Assistant's sidebar, for everybody. Use it when "

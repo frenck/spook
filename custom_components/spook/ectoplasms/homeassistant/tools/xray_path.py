@@ -39,6 +39,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_path"
     group = ToolGroup.XRAY
+    icon = "mdi:map-marker-path"
     title = "The way home of a device"
     description = (
         "Show how one device reaches the rest of the home: the chain up "
@@ -54,7 +55,9 @@ class SpookTool(AbstractSpookTool):
         "sensor to its coordinator. `chain` lists the devices in order, "
         "starting with this one, and `links` the link between each two: "
         "`from` connects `through`, is `part_of`, or is the `same_thing` as "
-        "`to`. A device that connects through nothing itself goes on "
+        "`to`. A `through` link is the hub Home Assistant registers the "
+        "device behind; the hops in between are not known. "
+        "A device that connects through nothing itself goes on "
         "through its twin, the same physical device seen by another "
         "integration, and so does a hub: a light goes through its bridge, "
         "then through the router's view of that bridge to the access "
@@ -69,7 +72,7 @@ class SpookTool(AbstractSpookTool):
         "Assistant: there `route_known` is false and that is how such a "
         "network is, not a problem. An empty route means "
         "no network Spook reads knows it, not that there is none: like a "
-        "device of Zigbee2MQTT, a Z-Wave device whose last message did not "
+        "device of a Zigbee2MQTT nobody asked for its routes, a Z-Wave device whose last message did not "
         "get there, or a network Spook could not read right now. "
         "`spook__xray_weak_links` lists the hop where that Z-Wave message "
         "broke, when Z-Wave says, if it is among the weakest it returns. "

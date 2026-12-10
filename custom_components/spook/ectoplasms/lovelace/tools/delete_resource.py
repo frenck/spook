@@ -106,6 +106,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_resource"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:file-code-outline"
     title = "Delete a dashboard resource"
     description = (
         "Delete a file from the dashboard resources, like the Resources page "

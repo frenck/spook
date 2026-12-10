@@ -329,6 +329,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_dashboard"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:view-dashboard-outline"
     title = "Delete a dashboard"
     description = (
         "Delete a dashboard made on the dashboards page, with all of its views "

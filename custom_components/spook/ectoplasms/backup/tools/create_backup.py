@@ -68,6 +68,7 @@ class SpookTool(AbstractSpookBackupTool):
     domain = BACKUP_DOMAIN
     name = "spook__create_backup"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "spook:backup-plus"
     title = "Make a backup"
     description = (
         "Make a backup now, with the automatic backup settings of the user: "

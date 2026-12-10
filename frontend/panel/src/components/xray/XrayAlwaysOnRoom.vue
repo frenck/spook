@@ -15,12 +15,12 @@ import XrayAlwaysOnRoomView from "./XrayAlwaysOnRoomView.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayLenses from "./XrayLenses.vue";
 import XrayProblem from "./XrayProblem.vue";
-import XrayRoomWhere from "./XrayRoomWhere.vue";
+import XrayRoomWhere, { type XrayRoomFloor } from "./XrayRoomWhere.vue";
 
 defineProps<{
   view: XrayAreaView & { area: NonNullable<XrayAreaView["area"]> };
   area: { id: string; name: string; icon: string | null };
-  floor: string | undefined;
+  floor: XrayRoomFloor | undefined;
   energy: XrayEnergy;
 }>();
 
@@ -35,7 +35,12 @@ const hass = useHass();
   >
     <div class="flex flex-col items-start gap-3 px-3 pt-4 sm:px-8">
       <div class="flex flex-wrap items-start gap-3">
-        <XrayRoomWhere :area="area" :floor="floor" class="xray-float" />
+        <XrayRoomWhere
+          :area="area"
+          :floor="floor"
+          lens="energy"
+          class="xray-float"
+        />
         <XrayLenses lens="energy" room class="xray-float" />
       </div>
       <XrayEnergyWhen when="always_on" class="xray-float" />
@@ -55,7 +60,12 @@ const hass = useHass();
     >
       <div class="flex flex-col items-start gap-3 px-3 pt-4 sm:px-8">
         <div class="flex flex-wrap items-start gap-3">
-          <XrayRoomWhere :area="area" :floor="floor" class="xray-float" />
+          <XrayRoomWhere
+            :area="area"
+            :floor="floor"
+            lens="energy"
+            class="xray-float"
+          />
           <XrayLenses lens="energy" room class="xray-float" />
         </div>
         <XrayEnergyWhen when="always_on" class="xray-float" />

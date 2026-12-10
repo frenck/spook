@@ -171,6 +171,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_config"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:robot-outline"
     title = "Delete an automation, script or scene"
     description = (
         "Delete one automation, script or scene made in the UI, the way the "

@@ -110,6 +110,7 @@ describe("where a floor's lines leave to", () => {
           name: "First floor",
           level: 1,
           icon: null,
+          outside: false,
           areas: ["bedroom"],
         },
         {
@@ -117,6 +118,7 @@ describe("where a floor's lines leave to", () => {
           name: "Outside",
           level: 0,
           icon: null,
+          outside: false,
           areas: ["patio"],
         },
       ],
@@ -126,6 +128,8 @@ describe("where a floor's lines leave to", () => {
           name: "Bedroom",
           floor: "up",
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: [],
         },
         {
@@ -133,9 +137,19 @@ describe("where a floor's lines leave to", () => {
           name: "Patio",
           floor: "garden",
           icon: null,
+          outside: false,
+          outside_from: null,
           devices: [],
         },
-        { id: "garden", name: "Garden", floor: null, icon: null, devices: [] },
+        {
+          id: "garden",
+          name: "Garden",
+          floor: null,
+          icon: null,
+          outside: false,
+          outside_from: null,
+          devices: [],
+        },
       ],
     });
     const crossing = {
@@ -179,6 +193,9 @@ describe("how many are on a device or behind it, as its network says", () => {
     measured: { at: null, exact: false },
     probably: false,
     behind,
+    known_from: "client_table",
+    status: null,
+    backbone: true,
   });
   const answer = (
     lines: ReturnType<typeof line>[],
@@ -257,5 +274,76 @@ describe("who passes others on over Wi-Fi or a cable", () => {
     // On the Wi-Fi itself, passing on Bluetooth only.
     expect(passesOnRouter(over("bluetooth"))).toBe(false);
     expect(passesOnRouter(over())).toBe(false);
+  });
+});
+
+describe("the lines the picture draws", () => {
+  // The backend says every line it knows of: a device's own hop, and one to
+  // its hub. The picture draws them next; until then it draws what it drew.
+  const readBack = (key: string) => {
+    const { answer, overview } = CASES.cases[key]!;
+    const rows = CASES.overviews[overview]!;
+    return { answer: answer!, home: readHome(rows), overview: rows };
+  };
+
+  it.each([
+    // A Zigbee mesh with its end devices: 27 lines of the backbone, of 58.
+    ["c2ce934a8df3", 27, 58],
+    // Thirty Hue bulbs on their bridge: no backbone, thirty lines to a hub.
+    ["42169b8f2ace", 0, 30],
+    // A coordinator, its plug, and the Hue bulb on its bridge.
+    ["14ec1098dc04", 1, 6],
+  ])("draws only the backbone of the whole home %s", (key, drawn, every) => {
+    const { answer, home, overview } = readBack(key);
+
+    const connections = connectionsFromAnswer(answer, home, overview);
+
+    expect(answer.lines).toHaveLength(every);
+    expect(connections.backbones).toHaveLength(drawn);
+    // A node only a device's own hop ends at is no node of the backbone.
+    for (const node of connections.nodes) {
+      expect(
+        connections.backbones.some((backbone) => backbone.node === node.key),
+      ).toBe(true);
+    }
+  });
+
+  it("draws no line to a hub on a floor or in a room", () => {
+    const key = Object.keys(CASES.cases)
+      .sort()
+      .find((each) => {
+        const { scope, answer } = CASES.cases[each]!;
+        return scope.kind === "floor" && (answer?.lines.length ?? 0) > 0;
+      })!;
+    const { answer, home, overview } = readBack(key);
+    const { scope } = CASES.cases[key]!;
+    const [line] = answer.lines;
+    const withHub: XrayConnections = {
+      ...answer,
+      lines: [
+        ...answer.lines,
+        {
+          ...line!,
+          key: "hub-line",
+          known_from: "through_hub",
+          backbone: false,
+        },
+      ],
+    };
+
+    const floor = floorFromAnswer(withHub, home, overview, scope.id!);
+
+    expect(floor!.lines.map((each) => each.key)).toEqual(
+      answer.lines.map((each) => each.key),
+    );
+  });
+
+  it("counts what is on a device by the backbone only", () => {
+    const { answer } = readBack("c2ce934a8df3");
+    const leaf = answer.lines.find((line) => !line.backbone)!;
+    const id = (leaf.from as { id: string }).id;
+
+    // Its own hop starts no line of the backbone: no count, as before.
+    expect(onOrBehind(answer, new Set([id]))).toBeUndefined();
   });
 });

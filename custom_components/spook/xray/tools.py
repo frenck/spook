@@ -127,7 +127,11 @@ MEASURED_DESCRIPTION = (
     "them. Always tell the age with the "
     "strength: Zigbee Home Automation reads its tables every four hours "
     "unless you set it otherwise, and a device that sleeps is as old as "
-    "its last word. Spook never makes a network read sooner."
+    "its last word. A Zigbee2MQTT route is as old as the last network map "
+    "Zigbee2MQTT gave a person who asked in X-ray: its `measured.at`, not "
+    "exact, is when that answer came. A later request that failed leaves "
+    "that map as it was. Spook never makes a network read sooner, and you "
+    "cannot ask for one."
 )
 
 #: Why a network could not be read, the way the panel says it
@@ -166,9 +170,13 @@ LINK_PROBLEMS: Final = {
 #: What a model needs to know about which networks have links at all.
 NETWORKS_DESCRIPTION = (
     "Spook reads these networks. Zigbee through Zigbee Home Automation: "
-    "routes. Zigbee through Zigbee2MQTT: only how well each device's last "
-    "message arrived, never a route. Zigbee through Philips Hue: only "
-    "whether a device reaches the bridge, in the bridge's word. Matter and "
+    "routes. Zigbee through Zigbee2MQTT: how well each device's last "
+    "message arrived, and its route through the mesh (which router it "
+    "goes through) only once a person asked Zigbee2MQTT for its network "
+    "map in X-ray, as old as the last map it gave. You cannot ask for it: "
+    "say the person can, with the button in X-ray. Zigbee through Philips "
+    "Hue: only whether a device reaches the bridge, in the bridge's word. "
+    "Matter and "
     "Thread: who hears whom, an end device's parent, and a router "
     "probably straight to a border router it hears; a Wi-Fi device only "
     "how well it hears its access point. "
@@ -384,7 +392,7 @@ def place_rows(grouped: Mapping[str, list[dict[str, Any]]]) -> list[JsonObjectTy
     return [place_row(kind, row) for kind, rows in grouped.items() for row in rows]
 
 
-# What is never read for who uses what, like `spook__find_usages` does not.
+# What is never read for what uses what, like `spook__find_usages` does not.
 _ALWAYS_NOT_READ: Final = (
     "A device by its ID is only looked for in automations and scripts. "
     "Template entities from YAML are only read for the areas, floors and "
@@ -412,7 +420,7 @@ def not_read_says(
     """Return what was not read, the way a model reads it, so nothing passes for unused.
 
     With `unsure_places`, the places that may use more than they name: an
-    answer about who uses something leaves them out when they do not name it.
+    answer about what uses something leaves them out when they do not name it.
     """
     said = [_ALWAYS_NOT_READ]
     if unsure_places and (unsure := not_read["unsure"]):
@@ -503,6 +511,116 @@ def energy_rooms(
             }
         )
     return found
+
+
+#: What a model needs to know about the floors of an energy answer.
+ENERGY_FLOORS_DESCRIPTION = (
+    "`floors` gives each floor, level or storey (like upstairs or the "
+    "ground floor), biggest first, with the rooms on it: its total is the "
+    "sum of the totals of its rooms, never measured per floor, with the "
+    "same rules as the rooms. `share` is its part of what the whole home "
+    "uses, from 0 to 1, null when either is not known. The rooms on no "
+    "floor, and what is in no room yet, are the last row, with a null `id` "
+    "and `name`."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class FloorsOf:
+    """How the rows of an energy answer read, to add them up per floor."""
+
+    #: The key of a room's number in the answer.
+    value: str
+    #: What that number is called in a floor's row, like `watts`.
+    unit: str
+    #: The key of the flag that says a part of a room's number is missing.
+    lower: str
+    #: How the floor's number is rounded: the way the rooms are.
+    digits: int
+    #: A room of 0 with a part missing has no number: what can tell is off,
+    #: the rest cannot tell yet. The panel reads Always on so.
+    zero_with_a_part_missing_is_none: bool = False
+
+    def number(self, room: Mapping[str, Any]) -> float | None:
+        """Return the number of a room, None when it has none to add up."""
+        said: float | None = room[self.value]
+        if self.zero_with_a_part_missing_is_none and said == 0 and room[self.lower]:
+            return None
+        return said
+
+
+#: Power now and energy today, from `power_answer` and `today_answer`.
+WATTS_FLOORS: Final = FloorsOf(value="value", unit="watts", lower="at_least", digits=1)
+KWH_FLOORS: Final = FloorsOf(value="value", unit="kwh", lower="at_least", digits=3)
+#: What is always on, from `always_on_answer`.
+ALWAYS_ON_FLOORS: Final = FloorsOf(
+    value="watts",
+    unit="watts",
+    lower="part_missing",
+    digits=1,
+    zero_with_a_part_missing_is_none=True,
+)
+
+
+def energy_floors(
+    model: Model,
+    rooms: Iterable[Mapping[str, Any]],
+    floors_of: FloorsOf,
+    home: float | None,
+) -> list[JsonObjectType]:
+    """Return what each floor adds up to: the sum of its rooms, not measured.
+
+    `rooms` are the rows of the answer, by area ID, None for no room yet. A
+    floor has a part missing when one of its rooms does, or when one of its
+    rooms has no number. Biggest first, a floor not known after them, and
+    what is on no floor or in no room last, so the rows add up to what the
+    rooms add up to. A floor without a room in `rooms` is not a row: nothing
+    is counted there.
+    """
+    number, lower = floors_of.number, floors_of.lower
+
+    def biggest_first(room: Mapping[str, Any]) -> tuple[bool, float]:
+        return number(room) is None, -(number(room) or 0.0)
+
+    on_floor: dict[str | None, list[Mapping[str, Any]]] = defaultdict(list)
+    for room in sorted(rooms, key=biggest_first):
+        area = model.areas.get(room["area"]) if room["area"] else None
+        floor_id = area.floor_id if area is not None else None
+        on_floor[floor_id if floor_id in model.floors else None].append(room)
+
+    found: list[JsonObjectType] = []
+    for floor_id, on_it in on_floor.items():
+        known = [number(room) for room in on_it if number(room) is not None]
+        total = round(sum(known), floors_of.digits) if known else None
+        found.append(
+            {
+                "id": floor_id,
+                "name": model.floors[floor_id].name if floor_id else None,
+                floors_of.unit: total,
+                lower: len(known) < len(on_it) or any(room[lower] for room in on_it),
+                "share": (
+                    round(min(total / home, 1.0), 3)
+                    if total is not None and home is not None and home > 0
+                    else None
+                ),
+                # A room removed since the answer was asked has no name now.
+                "rooms": [
+                    model.areas[room["area"]].name
+                    if room["area"] in model.areas
+                    else None
+                    for room in on_it
+                ],
+            }
+        )
+
+    return sorted(
+        found,
+        key=lambda row: (
+            row["id"] is None,
+            row[floors_of.unit] is None,
+            -(row[floors_of.unit] or 0.0),
+        ),
+    )
 
 
 def rooms_measuring_nothing(model: Model, energy: EnergyMap) -> list[str]:

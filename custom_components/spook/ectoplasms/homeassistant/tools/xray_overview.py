@@ -47,6 +47,8 @@ def _area_row(
     row: JsonObjectType = {
         "id": area["id"],
         "name": area["name"],
+        "outside": area["outside"],
+        "outside_from": area["outside_from"],
         "devices": len(area["devices"]),
         "things": len(
             {
@@ -74,6 +76,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_overview"
     group = ToolGroup.XRAY
+    icon = "spook:xray"
     title = "X-ray of the home"
     description = (
         "Show how the devices of the home hang together, and what of it is "
@@ -84,7 +87,9 @@ class SpookTool(AbstractSpookTool):
         "areas on each with how many devices they hold and which of those "
         "are unavailable, the hubs other devices connect through (like a "
         "Zigbee coordinator or a bridge) with how many do, and the devices "
-        "in no area yet. Devices that are one physical thing seen by several "
+        "in no area yet. Each floor and area says whether it is outside, "
+        "like a garden, porch or shed; an area's outside_from says if it "
+        "was marked itself (area) or is outside by its floor (floor). Devices that are one physical thing seen by several "
         "integrations, like a plug that the router also sees, count once in "
         "`things`, and as many times as they are seen in `devices`. For what "
         "a house has in all, its integrations and how many automations, "
@@ -120,6 +125,7 @@ class SpookTool(AbstractSpookTool):
                 "id": floor["id"],
                 "name": floor["name"],
                 "level": floor["level"],
+                "outside": floor["outside"],
                 "areas": [
                     _area_row(areas[area_id], devices) for area_id in floor["areas"]
                 ],

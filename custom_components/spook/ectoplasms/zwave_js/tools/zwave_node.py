@@ -251,6 +251,7 @@ class SpookTool(AbstractSpookTool):
     domain = ZWAVE_JS_DOMAIN
     name = "spook__zwave_node"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:z-wave"
     title = "Z-Wave node"
     description = (
         "One Z-Wave device in depth: its node status, interview, when it was "

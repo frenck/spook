@@ -1,5 +1,5 @@
 /**
- * Which lens X-ray looks at the home through: Rooms, Who uses it, Problems,
+ * Which lens X-ray looks at the home through: Rooms, What uses it, Problems,
  * Connections or Energy. Each answers its own question about the same home.
  *
  * The address says which, so a link opens the lens it was made in, and
@@ -10,7 +10,11 @@
  * switch has its place for it, and nothing else knows it.
  */
 import { computed, type ComputedRef } from "vue";
-import { useRoute, type LocationQuery } from "vue-router";
+import {
+  useRoute,
+  type LocationQuery,
+  type RouteLocationRaw,
+} from "vue-router";
 import {
   DEVICES_ALERT_ICON,
   ENERGY_MONITOR_ICON,
@@ -37,6 +41,18 @@ export interface XrayLensItem {
   device: boolean;
   /** Has a page for one automation or script, the same way. */
   place: boolean;
+  /**
+   * Has a page for one floor, at `/xray/floor/<id>?lens=<lens>`. Without,
+   * a floor's name is only a name, and a floor asked through this lens is
+   * shown through `FLOOR_FALLBACK`.
+   *
+   * Giving a lens its floor page: turn this on, and add its branch to
+   * `pages/xray/floor/[floor].vue`. The names of floors then lead there on
+   * their own: the rails of the whole home and the floor in where you are
+   * ask `floorTo` with the lens their page shows. When Rooms gets one,
+   * `FLOOR_FALLBACK` becomes Rooms.
+   */
+  floor: boolean;
 }
 
 /** Every lens, in the order of the switch. */
@@ -50,6 +66,7 @@ export const LENSES: readonly XrayLensItem[] = [
     room: true,
     device: true,
     place: false,
+    floor: false,
   },
   // No page for one room yet: inside a room the switch offers Rooms.
   // The only lens with a page for one automation or script: what it reaches.
@@ -60,6 +77,7 @@ export const LENSES: readonly XrayLensItem[] = [
     room: false,
     device: true,
     place: true,
+    floor: false,
   },
   // A device under Problems is its walk home with what wants a look on
   // top: the way back keeps the lens.
@@ -70,6 +88,7 @@ export const LENSES: readonly XrayLensItem[] = [
     room: true,
     device: true,
     place: false,
+    floor: false,
   },
   {
     lens: "connections",
@@ -78,6 +97,7 @@ export const LENSES: readonly XrayLensItem[] = [
     room: true,
     device: false,
     place: false,
+    floor: true,
   },
   {
     lens: "energy",
@@ -86,6 +106,7 @@ export const LENSES: readonly XrayLensItem[] = [
     room: true,
     device: false,
     place: false,
+    floor: true,
   },
 ];
 
@@ -123,6 +144,47 @@ export const useXrayPageLens = (page: XrayLensPage): ComputedRef<XrayLens> => {
 
 export const useXrayRoomLens = (): ComputedRef<XrayLens> =>
   useXrayPageLens("room");
+
+/** A lens with a page for one floor. */
+const hasFloorPage = (lens: XrayLens): boolean =>
+  LENSES.some((item) => item.live && item.floor && item.lens === lens);
+
+/**
+ * The lens a floor is shown in for a lens without a floor page: the one
+ * that had the first. Rooms, once it has one, as Rooms is where X-ray
+ * starts.
+ */
+export const FLOOR_FALLBACK: XrayLens = "connections";
+
+/**
+ * The lens a floor is shown in: the one asked when it has a page for one,
+ * else `FLOOR_FALLBACK`. Unlike a room, a floor does not fall back on Rooms
+ * while Rooms has no floor page: that would put another lens's picture
+ * under the Rooms tab.
+ */
+export const floorLens = (asked: unknown): XrayLens =>
+  isLiveLens(asked) && hasFloorPage(asked) ? asked : FLOOR_FALLBACK;
+
+/**
+ * Where the name of a floor leads, on a page shown through this lens: that
+ * floor, through the same lens, keeping what the way back keeps. Undefined
+ * for a lens without a floor page: then the name is only a name.
+ *
+ * The lens the page shows, not the one in the address: a device asked for
+ * through a lens without a device page shows Rooms, and its floor leads
+ * where Rooms leads.
+ */
+export const floorTo = (
+  floor: { id: string },
+  lens: XrayLens,
+  query: LocationQuery,
+): RouteLocationRaw | undefined =>
+  hasFloorPage(lens)
+    ? {
+        path: `/xray/floor/${encodeURIComponent(floor.id)}`,
+        query: { ...keptQuery(query), lens },
+      }
+    : undefined;
 
 /**
  * What a link inside X-ray carries along: the view and the lens it was

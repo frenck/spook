@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_single_points"
     group = ToolGroup.XRAY
+    icon = "mdi:hub-outline"
     title = "What the home depends on most"
     description = (
         "Show the devices the most depends on. Use it when someone asks "
@@ -47,7 +48,8 @@ class SpookTool(AbstractSpookTool):
         "like a Zigbee "
         "coordinator, a bridge or an access point, with how many devices "
         "go for certain with each (`behind`: what connects through it in "
-        "its own network, parts and twins included) and how many "
+        "its own network, parts and twins included, by the hub Home "
+        "Assistant registers each device behind, not by a route) and how many "
         "automations, scripts, scenes, groups, helpers and dashboards name "
         "one of those (`places`, by kind). What connects through another "
         "network, like the lights behind a bridge that is a Wi-Fi client of "

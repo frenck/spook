@@ -57,6 +57,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__statistics_problems"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "spook:chart-line-alert"
     title = "Statistics problems"
     description = (
         "Broken long-term statistics, the ones the energy dashboard and "

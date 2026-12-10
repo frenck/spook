@@ -183,6 +183,7 @@ class SpookTool(AbstractSpookTool):
     domain = ZWAVE_JS_DOMAIN
     name = "spook__zwave_ping"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:z-wave"
     title = "Ping Z-Wave devices"
     description = (
         "Ping the nodes of one or more Z-Wave devices, one after the other, "

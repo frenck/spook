@@ -32,6 +32,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_updates"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:package-up"
     title = "List updates"
     description = (
         "List the updates waiting in Home Assistant: Home Assistant itself, "

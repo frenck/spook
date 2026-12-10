@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import async_fire_mqtt_message, async_fire_time_changed
 
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -234,6 +235,7 @@ async def test_asks_once_with_routes_and_its_own_transaction(
         "bridge": home.bridge,
         "entry_id": hass.config_entries.async_entries("mqtt")[0].entry_id,
         "topic": "zigbee2mqtt",
+        "devices": sorted(home.devices.values()),
         "asking_since": ASKED.isoformat(),
         "taken": None,
         "unanswered": None,
@@ -768,13 +770,22 @@ async def test_ticks_on_the_request_and_on_the_routes(
 ) -> None:
     """Test a request ticks when it starts and ends, and its routes as links."""
     home = await Home(hass).async_set_up()
+    # Callbacks, so they run in the loop as the signal is sent. A plain
+    # function goes to the executor, and an assert can beat it there.
     ticks: list[str] = []
     links_ticks: list[set[str]] = []
+
+    @callback
+    def links_tick(changed: set[str]) -> None:
+        links_ticks.append(changed)
+
     stops: list[Callable[[], None]] = [
         async_dispatcher_connect(
-            hass, SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED, lambda: ticks.append("tick")
+            hass,
+            SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED,
+            callback(lambda: ticks.append("tick")),
         ),
-        async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, links_ticks.append),
+        async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, links_tick),
     ]
     freezer.tick(_PAST_COMPARE)
     async_fire_time_changed(hass)
@@ -947,7 +958,9 @@ async def test_a_failed_send_ticks(
     home = await Home(hass).async_set_up()
     ticks: list[str] = []
     stop = async_dispatcher_connect(
-        hass, SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED, lambda: ticks.append("tick")
+        hass,
+        SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED,
+        callback(lambda: ticks.append("tick")),
     )
     mqtt_mock.async_publish.side_effect = HomeAssistantError("Broker went away")
 
@@ -972,7 +985,9 @@ async def test_a_bridge_removed_while_asking_ticks(
     await async_ask(hass, routes, home.bridge)
     ticks: list[str] = []
     stop = async_dispatcher_connect(
-        hass, SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED, lambda: ticks.append("tick")
+        hass,
+        SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED,
+        callback(lambda: ticks.append("tick")),
     )
 
     dr.async_get(hass).async_remove_device(home.bridge)

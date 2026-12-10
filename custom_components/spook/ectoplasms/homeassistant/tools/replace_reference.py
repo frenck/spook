@@ -88,6 +88,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__replace_reference"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:find-replace"
     title = "Replace a reference everywhere"
     description = (
         "Swap an old entity ID, device ID, area, floor or label for a new "

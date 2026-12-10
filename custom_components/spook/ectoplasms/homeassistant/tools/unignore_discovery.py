@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__unignore_discovery"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:radar"
     title = "Stop ignoring a discovery"
     description = (
         "Stop ignoring a discovered device or service, like Stop ignoring "

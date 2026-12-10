@@ -137,6 +137,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__add_note"
     group = ToolGroup.ORGANIZING
+    icon = "mdi:note-text-outline"
     title = "Add a note"
     description = (
         "Write down why something in the house is the way it is, on that "
