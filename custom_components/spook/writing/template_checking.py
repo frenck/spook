@@ -190,6 +190,11 @@ class _Template:  # pylint: disable=too-many-instance-attributes
     # What the configuration around it gives the names it leaves open, like
     # a plain variable.
     given: Mapping[str, Iterable[Any]] | None = None
+    # Each place YAML uses it, through an alias: whether what it writes out
+    # is a reference there, and what it is given there. Two loops can give
+    # one alias other items, and each is checked with its own, see
+    # `_each_use`.
+    uses: tuple[tuple[bool, Mapping[str, Iterable[Any]] | None], ...] = ()
     # All the reader says, and what of it counts as a reference here: on a
     # dashboard only what is sure to be looked up.
     reading: TemplateReading = field(default_factory=TemplateReading)
@@ -808,25 +813,77 @@ def _rendered_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
     """
     # Like the repairs: a variable a step switched off sets is never set.
     running = without_never_rendered(without_disabled_steps(config))
-    rendered: dict[int, bool] = {}
-    for template, reference in templates_in_configuration(running):
-        if isinstance(template, _Written):
-            rendered[id(template.node)] = rendered.get(id(template.node), False) or (
-                reference
-            )
-    given = {
-        id(template.node): values
-        for template, values in values_given_to_each_template(running)
-        if isinstance(template, _Written)
-    }
+
+    # Both lists hold each use of each template, in the same order. An
+    # alias is one node used in many places, and each of them can be
+    # another kind of key, in another loop: each use is kept apart, the
+    # way the repairs read them one by one.
+    uses: dict[int, list[tuple[bool, Mapping[str, Iterable[Any]]]]] = {}
+    # The same kind of key in the same loop gives the same: once. Looked up,
+    # not searched for, as an alias can be used many times. Every mapping
+    # seen is kept in `uses`, so its identity is not handed to another.
+    seen: set[tuple[int, bool, int]] = set()
+    for (template, reference), (_same_template, values) in zip(
+        templates_in_configuration(running),
+        values_given_to_each_template(running),
+        strict=True,
+    ):
+        if not isinstance(template, _Written):
+            continue
+
+        use = (id(template.node), reference, id(values))
+        if use in seen:
+            continue
+        seen.add(use)
+        uses.setdefault(id(template.node), []).append((reference, values))
 
     kept: list[_Template] = []
     for template in [*found.templates, *found.keys]:
-        if (reference := rendered.get(id(template.node))) is not None:
-            template.reference = reference
-            template.given = given.get(id(template.node))
+        if held := uses.get(id(template.node)):
+            template.reference, template.given = held[0]
+            template.uses = tuple(held)
             kept.append(template)
     return kept
+
+
+def _each_use(templates: list[_Template]) -> list[_Template]:
+    """Return a template for each use of one, with what it is given there.
+
+    An alias used in two loops is one template, looked up with the items
+    of each loop: a lookup that finds nothing in one of them is marked,
+    even when the other finds it. The reading is shared, it is the same
+    text. What two uses both say is said once, see `_said_once`.
+    """
+    each: list[_Template] = []
+    for template in templates:
+        each.append(template)
+        each.extend(
+            replace(template, reference=reference, given=given)
+            for reference, given in template.uses[1:]
+        )
+    return each
+
+
+def _said_once(placed: list[Placed]) -> list[Placed]:
+    """Return what is found, without what two uses of one alias both found.
+
+    The same thing, at the same place, about the same value.
+    """
+    seen: set[tuple[Any, ...]] = set()
+    once: list[Placed] = []
+    for one in placed:
+        said = (
+            one.start,
+            one.end,
+            one.severity,
+            one.kind,
+            one.key,
+            tuple(sorted(one.placeholders.items())),
+        )
+        if said not in seen:
+            seen.add(said)
+            once.append(one)
+    return once
 
 
 def _template_in_yaml(node: yaml.ScalarNode, text: str) -> _Template:
@@ -983,11 +1040,14 @@ async def async_check_text(
         )
         template.tokens = tokens_in_template(template.template) or []
 
+    # What a template looks up can hang on where it is used; the rest is
+    # the same text, read the same, wherever it is.
+    each_use = _each_use(templates)
     placed = [
-        *await _async_entities(hass, templates),
-        *_registry_lookups(hass, templates),
-        *await _async_attributes(hass, templates),
-        *await _async_states(hass, templates),
+        *await _async_entities(hass, each_use),
+        *_registry_lookups(hass, each_use),
+        *await _async_attributes(hass, each_use),
+        *await _async_states(hass, each_use),
         *_functions(hass, templates, shadowed),
         *_numbers(templates, shadowed),
         *_never_true(hass, templates),
@@ -995,7 +1055,7 @@ async def async_check_text(
         *_actions(hass, actions),
         *written_out,
     ]
-    return sorted(placed, key=lambda one: (one.start, one.end, one.key))
+    return sorted(_said_once(placed), key=lambda one: (one.start, one.end, one.key))
 
 
 def _unquoted(template: _Template, start: int, end: int) -> tuple[int, int]:
