@@ -402,12 +402,7 @@ export function tokenize(characters: Character[]): Token[] {
 
     const pair = character + (characters[at + 1]?.character ?? "");
     const symbol = SYMBOLS.has(pair) ? pair : character;
-    tokens.push({
-      kind: "symbol",
-      value: symbol,
-      from: characters[at].from,
-      to: endBefore(at + symbol.length),
-    });
+    const from = characters[at].from;
     at += symbol.length;
 
     // The whitespace control of an opening, like `{{-`, is part of it.
@@ -417,6 +412,7 @@ export function tokenize(characters: Character[]): Token[] {
     ) {
       at++;
     }
+    tokens.push({ kind: "symbol", value: symbol, from, to: endBefore(at) });
   }
 
   return tokens;

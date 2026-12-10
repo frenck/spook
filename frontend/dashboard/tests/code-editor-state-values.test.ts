@@ -3,7 +3,9 @@ import type { HassEntity } from "@spook/shared/hass";
 import {
   entityValues,
   installStateValues,
+  jinjaCharacters,
   type StateValuesContext,
+  tokenize,
   valueCompletions,
   valuePlaceAt,
 } from "../src/code-editor/state-values";
@@ -88,6 +90,14 @@ const place = (marked: string, yaml = false) =>
 
 const values = (slot: { entityId: string; attribute?: string }) =>
   entityValues(context.hass, slot).map(({ value }) => value);
+
+describe("tokenize", () => {
+  it("places an opening with its whitespace control over both", () => {
+    const tokens = tokenize(jinjaCharacters("{{- x }}", 0, undefined)!);
+    expect(tokens[0]).toMatchObject({ value: "{{", from: 0, to: 3 });
+    expect(tokens[1]).toMatchObject({ value: "x", from: 4, to: 5 });
+  });
+});
 
 describe("valuePlaceAt", () => {
   it("finds the value of is_state and is_state_attr", () => {

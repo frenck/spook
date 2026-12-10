@@ -106,6 +106,16 @@ describe("targetAt in YAML", () => {
     const trigger =
       "triggers:\n  - trigger: state\n    entity_id: script.wake‸_up\n";
     expect(at(trigger)).toMatchObject({ actedOn: false });
+
+    // A script run by its own action takes `data:` as its variables.
+    const variables = [
+      "- action: script.morning",
+      "  data:",
+      "    entity_id: script.wake‸_up",
+    ].join("\n");
+    expect(at(variables)).toMatchObject({ actedOn: false });
+    const turnOn = variables.replace("script.morning", "script.turn_on");
+    expect(at(turnOn)).toMatchObject({ actedOn: true });
   });
 
   it("finds the script of an action, by the old key too", () => {
@@ -154,6 +164,10 @@ describe("targetAt in YAML", () => {
 
   it("finds nothing in a flow list it does not read", () => {
     expect(at("entity_id: [[light.kit‸chen]]")).toBeUndefined();
+    // An apostrophe inside a plain item opens no quote.
+    expect(at("entity_id: [Bob's light, light.kit‸chen]")).toMatchObject({
+      entityId: "light.kitchen",
+    });
     expect(at("entity_id: [light.kit‸chen,\n  sun.sun]")).toBeUndefined();
   });
 
@@ -380,7 +394,7 @@ describe("opener", () => {
 });
 
 describe("readUsage", () => {
-  it("counts the places by kind, and the ones X-ray is not sure of", () => {
+  it("counts the places by kind", () => {
     expect(
       readUsage({
         uses: {
@@ -390,7 +404,7 @@ describe("readUsage", () => {
         },
         not_read: { unsure: [{}, {}] },
       }),
-    ).toEqual({ kinds: { automation: 4, dashboard: 1 }, unsure: 2 });
+    ).toEqual({ kinds: { automation: 4, dashboard: 1 } });
   });
 
   it("reads nothing from an answer of another shape", () => {
@@ -413,12 +427,11 @@ describe("navigateCard", () => {
     );
 
   it("says by what the entity is used, with a link to X-ray", () => {
-    const shown = card({ kinds: { automation: 4, script: 1 }, unsure: 2 });
+    const shown = card({ kinds: { automation: 4, script: 1 } });
     expect(shown.textContent).toContain("navigate.used_by");
     expect(shown.textContent).toContain(
       'navigate.kinds.automation{\\"count\\":4}, navigate.kinds.script{\\"count\\":1}',
     );
-    expect(shown.textContent).not.toContain("navigate.maybe_more");
     expect(shown.querySelector("a")?.getAttribute("href")).toBe(
       "/spook/xray/entity/light.kitchen",
     );
@@ -426,10 +439,10 @@ describe("navigateCard", () => {
     expect(shown.textContent).toContain("👻 Spook");
   });
 
-  it("says found nowhere, never unused, and maybe more where X-ray is not sure", () => {
-    const shown = card({ kinds: {}, unsure: 3 });
+  it("says found nowhere, never unused", () => {
+    const shown = card({ kinds: {} });
     expect(shown.textContent).toContain("navigate.found_nowhere");
-    expect(shown.textContent).toContain('navigate.maybe_more{"count":3}');
+    expect(shown.textContent).not.toContain("count");
   });
 
   it("says only how to open it without what X-ray said", () => {
@@ -454,6 +467,13 @@ describe("installNavigate", () => {
         not_read: { unsure: [] },
       }),
     ),
+    strings = () => Promise.resolve((key: string) => key),
+  }: {
+    on?: boolean;
+    mode?: string;
+    isAdmin?: boolean;
+    callWS?: ReturnType<typeof vi.fn>;
+    strings?: () => Promise<(key: string) => string>;
   } = {}) => {
     const appended: unknown[] = [];
     class StateEffect {
@@ -513,7 +533,7 @@ describe("installNavigate", () => {
       {
         on: () => on,
         hass: () => hass as never,
-        strings: () => Promise.resolve((key: string) => key),
+        strings: strings as never,
         stringKey: (key) => key,
         source: "👻 Spook",
       },
@@ -609,6 +629,18 @@ describe("installNavigate", () => {
     const pending = ask("entity_id: light.kit‸chen");
     await Promise.resolve();
     dom.dispatchEvent(new Event("mouseleave"));
+    expect(await pending).toBeNull();
+  });
+
+  it("shows nothing when the mouse left while the strings still loaded", async () => {
+    let loaded: (translate: (key: string) => string) => void = () => {};
+    const { ask, dom } = install({
+      strings: () => new Promise((resolve) => (loaded = resolve)),
+    });
+    const pending = ask("entity_id: light.kit‸chen");
+    await new Promise((resolve) => setTimeout(resolve));
+    dom.dispatchEvent(new Event("mouseleave"));
+    loaded((key) => key);
     expect(await pending).toBeNull();
   });
 

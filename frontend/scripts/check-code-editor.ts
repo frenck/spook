@@ -867,9 +867,10 @@ const CHECKS: Check[] = [
           source,
         )?.[1];
       expect(compute, "no computeHandlers");
+      const extensionsAt = compute.indexOf("spec.plugin.domEventHandlers");
+      const ownAt = compute.indexOf("for (let type in handlers)");
       expect(
-        compute.indexOf("spec.plugin.domEventHandlers") <
-          compute.indexOf("for (let type in handlers)"),
+        extensionsAt >= 0 && ownAt >= 0 && extensionsAt < ownAt,
         "the editor's own handlers no longer come after those of extensions",
       );
       expect(

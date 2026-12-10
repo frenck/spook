@@ -116,8 +116,6 @@ interface Named {
 export interface EntityUsage {
   /** How many places use it, by kind. */
   kinds: Partial<Record<(typeof PLACE_KINDS)[number], number>>;
-  /** Places that work out part of what they use only when they run. */
-  unsure: number;
 }
 
 interface CodeEditorElement extends HTMLElement {
@@ -237,7 +235,12 @@ function flowItems(raw: string, offset: number): Named[] | undefined {
       }
       continue;
     }
-    if (character === "'" || character === '"') {
+    // A quote opens a quoted item only where the item starts: in
+    // `[Bob's light, light.kitchen]` it is part of the text.
+    if (
+      (character === "'" || character === '"') &&
+      !raw.slice(start, at).trim()
+    ) {
       quote = character;
     } else if ("[]{}".includes(character) && at !== raw.length - 1) {
       return undefined;
@@ -317,11 +320,28 @@ function actsOn(
   if (isStep(mapping, lines)) {
     return true;
   }
-  if (mapping.item || !TARGET_MAPPINGS.has(mapping.parent?.key ?? "")) {
+  const holder = mapping.parent?.key ?? "";
+  if (mapping.item || !TARGET_MAPPINGS.has(holder)) {
     return false;
   }
   const step = parentMapping(lines, mapping);
-  return step !== undefined && isStep(step, lines);
+  if (step === undefined || !isStep(step, lines)) {
+    return false;
+  }
+
+  // `action: script.morning` runs that script itself: what is under its
+  // `data:` are the script's variables, never what it acts on.
+  return !(holder === "data" && runsScriptItself(step));
+}
+
+/** Whether a step runs a script by its own action, like `script.morning`. */
+function runsScriptItself(step: YamlMapping): boolean {
+  return ACTION_KEYS.some((key) => {
+    const scriptId = /^script\.([a-z0-9_]+)$/.exec(
+      step.entries.get(key)?.value ?? "",
+    )?.[1];
+    return scriptId !== undefined && !SCRIPT_ACTIONS.has(scriptId);
+  });
 }
 
 /**
@@ -536,10 +556,7 @@ export function readUsage(answer: unknown): EntityUsage | undefined {
       kinds[kind] = places.length;
     }
   }
-
-  const unsure = (answer as { not_read?: { unsure?: unknown } }).not_read
-    ?.unsure;
-  return { kinds, unsure: Array.isArray(unsure) ? unsure.length : 0 };
+  return { kinds };
 }
 
 /** The words of a list in the language of the user, or with commas. */
@@ -589,11 +606,6 @@ export function navigateCard(
         ? words("used_by", { kinds: listed(parts, language) })
         : words("found_nowhere"),
     );
-    // X-ray's unsure places are those of the whole home, not of this
-    // entity: only next to found nowhere do they change what it means.
-    if (!parts.length && usage.unsure) {
-      line(words("maybe_more", { count: usage.unsure }), SECONDARY);
-    }
 
     const label = words("show_in_xray");
     if (label) {
@@ -655,21 +667,20 @@ export function installNavigate(
     return usage;
   };
 
-  // The hover that waits for X-ray. Home Assistant cannot take a question
-  // back, but a hover nobody looks at any more stops waiting for it.
+  // The hover that waits, for X-ray and for Spook's strings. Home
+  // Assistant cannot take a question back, but a hover nobody looks at any
+  // more stops waiting, and shows nothing when the answer comes after all.
   let waiting: AbortController | undefined;
   const stopWaiting = () => waiting?.abort();
   view.dom?.addEventListener?.("mouseleave", stopWaiting);
 
   const awaitUsage = (
     usage: Promise<EntityUsage | undefined>,
-  ): Promise<EntityUsage | undefined | "stopped"> => {
-    stopWaiting();
-    const controller = new AbortController();
-    waiting = controller;
-    return new Promise((resolve) => {
+    stopped: AbortSignal,
+  ): Promise<EntityUsage | undefined | "stopped"> =>
+    new Promise((resolve) => {
       const timer = setTimeout(() => resolve(undefined), ANSWER_TIMEOUT_IN_MS);
-      controller.signal.addEventListener("abort", () => {
+      stopped.addEventListener("abort", () => {
         clearTimeout(timer);
         resolve("stopped");
       });
@@ -678,7 +689,6 @@ export function installNavigate(
         resolve(read);
       });
     });
-  };
 
   const hover = async (hoverView: any, position: number, side: -1 | 1) => {
     try {
@@ -698,13 +708,17 @@ export function installNavigate(
         return null;
       }
 
+      stopWaiting();
+      const controller = new AbortController();
+      waiting = controller;
+
       const { hass } = found;
       const usage =
         hass.user?.is_admin === true
-          ? await awaitUsage(usageOf(hass, target.entityId))
+          ? await awaitUsage(usageOf(hass, target.entityId), controller.signal)
           : undefined;
       const translate = usage !== "stopped" && (await options.strings());
-      if (usage === "stopped" || !translate || !options.on()) {
+      if (controller.signal.aborted || !translate || !options.on()) {
         return null;
       }
 

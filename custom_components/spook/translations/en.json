@@ -8734,7 +8734,6 @@
         "open": "{key} select to open",
         "used_by": "Used by {kinds}",
         "found_nowhere": "Found nowhere by what I can read. That is not the same as unused.",
-        "maybe_more": "Places that work out what they use only when they run, which may include this one: {count}",
         "show_in_xray": "Show in X-ray",
         "kinds": {
           "automation": "automations: {count}",
