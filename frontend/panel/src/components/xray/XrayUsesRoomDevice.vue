@@ -59,39 +59,35 @@ const devicePage = computed(
 </script>
 
 <template>
-  <XrayImpactSide
-    v-if="reading"
-    :reading="reading"
-    :name="name"
-    :where="where"
-    :way-home="wayHome"
-    :device-page="devicePage"
-    closable
-    tabindex="-1"
-    class="outline-none"
-    data-xray-uses-room-device
-    @close="emit('close')"
-  />
-  <aside
-    v-else
-    class="flex flex-col gap-6 p-5 outline-none sm:p-6"
-    tabindex="-1"
-    data-xray-uses-room-device
-  >
-    <XrayProblem
-      v-if="problem"
-      :problem="problem"
-      :retrying="retrying"
-      @retry="retry"
+  <!-- One element across loading, failure and the answer: the strip's link
+       focuses it, and focus stays when what is inside changes. -->
+  <div class="outline-none" tabindex="-1" data-xray-uses-room-device>
+    <XrayImpactSide
+      v-if="reading"
+      :reading="reading"
+      :name="name"
+      :where="where"
+      :way-home="wayHome"
+      :device-page="devicePage"
+      closable
+      @close="emit('close')"
     />
-    <div
-      v-else
-      class="flex flex-col items-center gap-4 py-10 text-center"
-      role="status"
-      data-xray-loading
-    >
-      <SpookGhost :light="!hass.themes.darkMode" mood="looking" :size="58" />
-      <p class="text-sm text-muted">{{ t("xray.loading") }}</p>
-    </div>
-  </aside>
+    <aside v-else class="flex flex-col gap-6 p-5 sm:p-6">
+      <XrayProblem
+        v-if="problem"
+        :problem="problem"
+        :retrying="retrying"
+        @retry="retry"
+      />
+      <div
+        v-else
+        class="flex flex-col items-center gap-4 py-10 text-center"
+        role="status"
+        data-xray-loading
+      >
+        <SpookGhost :light="!hass.themes.darkMode" mood="looking" :size="58" />
+        <p class="text-sm text-muted">{{ t("xray.loading") }}</p>
+      </div>
+    </aside>
+  </div>
 </template>

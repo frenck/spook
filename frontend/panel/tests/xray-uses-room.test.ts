@@ -479,6 +479,37 @@ describe("a device picked in the room", () => {
     );
   });
 
+  it("keeps focus on the side when what uses the device arrives", async () => {
+    const fake = house();
+    // What uses the lamp answers only when let go: until then, the side
+    // says it is looking.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      if (message.type === "spook/xray/impact") {
+        await held;
+      }
+      return faked(message);
+    }) as typeof faked);
+    const { wrapper } = await mountPanel(fake.hass, `${KITCHEN}&device=lamp`);
+    await flushPromises();
+
+    const side = wrapper.find("[data-xray-uses-room-device]");
+    expect(side.find("[data-xray-loading]").exists()).toBe(true);
+    await wrapper.find("[data-xray-open-side]").trigger("click");
+    expect(document.activeElement).toBe(side.element);
+
+    answer();
+    await flushPromises();
+    expect(side.find("[data-xray-impact-side]").exists()).toBe(true);
+    expect(document.activeElement).toBe(side.element);
+  });
+
   it("has no words over the chips under Rooms", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(
