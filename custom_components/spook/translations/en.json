@@ -7859,6 +7859,7 @@
     "timer_adjust_feature": {
       "add": "Add {duration}",
       "take_off": "Take off {duration}",
+      "ends_at": "Ends at {time}",
       "refused": {
         "not_running": "Only a running timer can change.",
         "too_little_left": "Less left than this takes off.",
@@ -7868,6 +7869,10 @@
         "adjustments": {
           "name": "Buttons",
           "description": "Time to add to the timer, or to take off, while it runs."
+        },
+        "show_end_time": {
+          "name": "Show the end time",
+          "description": "The time the timer ends at, next to the buttons, while it runs."
         }
       }
     },

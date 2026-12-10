@@ -14,10 +14,18 @@
  * hover. A timer changes between those cases without a state change, just
  * by time passing, so the feature looks again at the moment the first button
  * would. Not every second: nothing else on it moves.
+ *
+ * Next to the buttons, the time the timer ends at, while it runs. That
+ * moves with a change, not with time passing: it is read from the state,
+ * and drawn again when the state is.
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
-import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import type {
+  HassEntity,
+  HomeAssistant,
+  LocalizeFunc,
+} from "@spook/shared/hass";
 import {
   loadTranslations,
   localize,
@@ -39,6 +47,7 @@ import {
   type Adjustment,
   type Refusal,
 } from "./timer-adjust/adjustments";
+import { formatUntil } from "./automation-actions/until";
 
 const TAG = "spook-timer-adjust-feature";
 
@@ -54,6 +63,8 @@ export interface TimerAdjustFeatureConfig {
   type: string;
   /** Offered to add, or with a `-` to take off, as `HH:MM:SS`. */
   adjustments?: string[];
+  /** The time the timer ends at, next to the buttons. On when left out. */
+  show_end_time?: boolean;
 }
 
 /** One field of the editor form, as much of it as Spook reads. */
@@ -121,6 +132,7 @@ class SpookTimerAdjustFeature extends LitElement {
             },
           },
         },
+        { name: "show_end_time", selector: { boolean: {} } },
       ],
       computeLabel: (schema: FormField, localizeFunc: LocalizeFunc) =>
         localizeFunc(translationKey(field(schema, "name"))),
@@ -217,14 +229,46 @@ class SpookTimerAdjustFeature extends LitElement {
     const version = this.hass.config.version;
 
     return html`
-      <div class="buttons">
-        ${usableAdjustments(this._config.adjustments).map((adjustment) =>
-          this._button(
-            adjustment,
-            refusalOf(stateObj, adjustment, now, version, this._takingOff()),
-          ),
-        )}
+      <div class="row">
+        <div class="buttons">
+          ${usableAdjustments(this._config.adjustments).map((adjustment) =>
+            this._button(
+              adjustment,
+              refusalOf(stateObj, adjustment, now, version, this._takingOff()),
+            ),
+          )}
+        </div>
+        ${this._config.show_end_time === false ? nothing : this._endsAt(stateObj)}
       </div>
+    `;
+  }
+
+  /**
+   * When a running timer ends: "Ends at 14:35", with the day when that is
+   * not today. Paused or idle, nothing: a paused timer has no end, and the
+   * tile says how much is left already.
+   */
+  private _endsAt(stateObj: HassEntity) {
+    const finishesAt = stateObj.attributes.finishes_at;
+    if (stateObj.state !== "active" || typeof finishesAt !== "string") {
+      return nothing;
+    }
+
+    const end = new Date(finishesAt);
+    if (Number.isNaN(end.getTime())) {
+      return nothing;
+    }
+
+    const time = formatUntil(this.hass!, end);
+    const text = localize(this.hass!, "timer_adjust_feature.ends_at", {
+      time,
+    });
+
+    return html`
+      <time class="ends-at" datetime=${finishesAt} title=${text}>
+        <span class="text">${text}</span>
+        <span class="narrow">${time}</span>
+      </time>
     `;
   }
 
@@ -389,10 +433,37 @@ class SpookTimerAdjustFeature extends LitElement {
     :host {
       display: block;
     }
-    .buttons {
+    .row {
       display: flex;
+      align-items: center;
       gap: var(--feature-button-spacing, 12px);
       height: var(--feature-height, 42px);
+      container-type: inline-size;
+    }
+    .buttons {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      gap: var(--feature-button-spacing, 12px);
+      height: 100%;
+    }
+    /* Secondary, like the line under the name on the tile. It gives way to
+       the buttons: on a narrow tile only the time is left. */
+    .ends-at {
+      flex: 0 1 auto;
+      min-width: 0;
+      color: var(--secondary-text-color);
+      font-family: var(--ha-font-family-body);
+      font-size: var(--ha-font-size-s, 12px);
+      font-weight: var(--ha-font-weight-medium, 500);
+    }
+    @container (max-width: 300px) {
+      .ends-at .text {
+        display: none;
+      }
+      .ends-at .narrow {
+        display: inline;
+      }
     }
     /* Drawn like Home Assistant's own control buttons, from the same
        variables a card hands its features. */

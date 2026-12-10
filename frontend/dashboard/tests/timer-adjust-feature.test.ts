@@ -117,7 +117,10 @@ describe("in the features editor", () => {
     const form = element.getConfigForm();
     const localize = vi.fn((key: string) => `<${key}>`);
 
-    expect(form.schema.map((field) => field.name)).toEqual(["adjustments"]);
+    expect(form.schema.map((field) => field.name)).toEqual([
+      "adjustments",
+      "show_end_time",
+    ]);
     expect(form.schema[0].selector.select.options).toContainEqual({
       value: "-00:01:00",
       label: "-1 minute",
@@ -499,5 +502,118 @@ describe("on a tile", () => {
     await element.updateComplete;
 
     expect(buttons(element)).toEqual([]);
+  });
+});
+
+describe("the end time", () => {
+  // 13:30 in UTC is 14:30 in Amsterdam, in November.
+  const NOW = new Date("2026-11-28T09:00:00Z");
+
+  /** A running tea that ends at this moment, in this person's locale. */
+  const endingAt = (
+    finishesAt: string,
+    locale: Partial<HomeAssistant["locale"]> = {},
+  ) => {
+    const hass = hassWith({
+      ...tea("active"),
+      attributes: { ...tea("active").attributes, finishes_at: finishesAt },
+    });
+    hass.locale = {
+      language: "en-GB",
+      time_format: "24",
+      time_zone: "server",
+      ...locale,
+    };
+    return hass;
+  };
+
+  const endsAt = (element: FeatureElement) =>
+    element.shadowRoot!.querySelector(".ends-at");
+
+  const endTime = (element: FeatureElement) =>
+    endsAt(element)?.querySelector(".narrow")?.textContent?.trim();
+
+  it("says when a running timer ends, next to the buttons", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const hass = endingAt("2026-11-28T13:30:00Z");
+    const element = await show(hass);
+
+    expect(endTime(element)).toBe("14:30");
+    expect(endsAt(element)!.getAttribute("datetime")).toBe(
+      "2026-11-28T13:30:00Z",
+    );
+    expect(hass.localize).toHaveBeenCalledWith(
+      "component.spook.config_panel.timer_adjust_feature.ends_at",
+      { time: "14:30" },
+    );
+  });
+
+  it("follows the 12 or 24 hours the person picked", async () => {
+    vi.useFakeTimers({ now: NOW });
+
+    const twelve = await show(
+      endingAt("2026-11-28T13:30:00Z", { time_format: "12" }),
+    );
+    expect(endTime(twelve)).toMatch(/^2:30\spm$/i);
+
+    const twentyFour = await show(
+      endingAt("2026-11-28T13:30:00Z", {
+        language: "en-US",
+        time_format: "24",
+      }),
+    );
+    expect(endTime(twentyFour)).toBe("14:30");
+  });
+
+  it("says the day too, when it ends on another one", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const element = await show(endingAt("2026-11-29T13:30:00Z"));
+
+    expect(endTime(element)).toBe("29 Nov, 14:30");
+  });
+
+  it("moves once the state of a change arrives, not before", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const hass = endingAt("2026-11-28T13:30:00Z");
+    const element = await show(hass);
+
+    buttons(element)[2].click();
+    await element.updateComplete;
+    expect(endTime(element)).toBe("14:30");
+
+    const stateObj = hass.states[ENTITY_ID];
+    element.hass = {
+      ...hass,
+      states: {
+        [ENTITY_ID]: {
+          ...stateObj,
+          attributes: {
+            ...stateObj.attributes,
+            finishes_at: "2026-11-28T13:35:00Z",
+          },
+        },
+      },
+    };
+    await element.updateComplete;
+
+    expect(endTime(element)).toBe("14:35");
+  });
+
+  it("is not there while the timer is paused or idle", async () => {
+    for (const state of ["paused", "idle"]) {
+      const element = await show(hassWith(tea(state)));
+
+      expect(endsAt(element)).toBeNull();
+    }
+  });
+
+  it("is not there when switched off", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const element = await show(endingAt("2026-11-28T13:30:00Z"), {
+      show_end_time: false,
+    });
+
+    expect(endsAt(element)).toBeNull();
+    expect(buttons(element)).toHaveLength(3);
   });
 });
