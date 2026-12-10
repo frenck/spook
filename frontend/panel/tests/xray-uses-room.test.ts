@@ -464,6 +464,34 @@ describe("a device picked in the room", () => {
     expect(wrapper.find("[data-xray-open-lead]").findAll("a")).toHaveLength(0);
   });
 
+  it("keeps its words when the pick moves to a twin of the same tile", async () => {
+    const fake = house();
+    // A second integration sees the lamp too: both IDs open the one tile.
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      const answer = await faked(message);
+      if (message.type === "spook/xray/area" && message.area_id === "kitchen") {
+        (answer as XrayArea).devices.push(
+          areaDevice("lamp-hue", { name: "Lamp", twin_of: "lamp" }),
+        );
+      }
+      return answer;
+    }) as typeof faked);
+    const { wrapper, router } = await mountPanel(
+      fake.hass,
+      `${KITCHEN}&device=lamp`,
+    );
+    await flushPromises();
+    const said = wrapper.find("[data-xray-impact-say] p").text();
+    expect(wrapper.find("[data-xray-open-says]").text()).toBe(said);
+
+    await router.push(`${KITCHEN}&device=lamp-hue`);
+    await flushPromises();
+    expect(wrapper.find("[data-xray-open-says]").text()).toBe(said);
+  });
+
   it("leads from the words over the chips to the side, by focus", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(hass, `${KITCHEN}&device=lamp`);

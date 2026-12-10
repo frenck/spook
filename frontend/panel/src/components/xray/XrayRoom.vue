@@ -236,9 +236,14 @@ const open = computed(() =>
 // so the two never differ: under a narrow picture the side is out of
 // sight, and the pick is the question.
 const pickedReading = shallowRef<ImpactReading>();
-watch(openId, () => {
-  pickedReading.value = undefined;
-});
+// By the tile, not the ID in the address: a twin opens the same tile, and
+// the side, keyed by it, reads nothing new to say again.
+watch(
+  () => open.value?.id,
+  () => {
+    pickedReading.value = undefined;
+  },
+);
 const openSays = computed(() => {
   if (props.lens !== "who_uses" || !open.value) {
     return undefined;
