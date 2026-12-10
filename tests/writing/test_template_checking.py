@@ -1581,6 +1581,80 @@ async def test_an_alias_is_marked_once_where_it_is_written(
     ]
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "unknown"),
+    [
+        ("light.gone", "light.kitchen", ["light.gone"]),
+        ("light.kitchen", "light.gone", ["light.gone"]),
+        ("light.gone", "light.gone", ["light.gone"]),
+        ("light.gone", "light.away", ["light.away", "light.gone"]),
+        ("light.kitchen", "light.kitchen", []),
+    ],
+)
+async def test_an_alias_in_two_loops_is_checked_with_the_items_of_each(
+    hass: HomeAssistant, first: str, second: str, unknown: list[str]
+) -> None:
+    """Test a template used in two loops through an alias looks up the items of both.
+
+    Only the items of the last loop were looked up: a lamp gone in the
+    other loop was not marked. What both loops find is marked once.
+    """
+    text = (
+        "sequence:\n"
+        "  - repeat:\n"
+        f"      for_each: [{first}]\n"
+        "      sequence:\n"
+        "        - action: light.turn_on\n"
+        "          data:\n"
+        '            message: &lookup "{{ states(repeat.item) }}"\n'
+        "  - repeat:\n"
+        f"      for_each: [{second}]\n"
+        "      sequence:\n"
+        "        - action: light.turn_on\n"
+        "          data:\n"
+        "            message: *lookup\n"
+    )
+
+    found = await _found(hass, text, "yaml", _SCRIPT)
+
+    assert [
+        (placed.key, text[placed.start : placed.end], placed.placeholders["entity_id"])
+        for placed in found
+    ] == [
+        ("unknown_entity", '"{{ states(repeat.item) }}"', entity_id)
+        for entity_id in unknown
+    ]
+
+
+async def test_an_alias_is_a_reference_only_where_it_is_used_as_one(
+    hass: HomeAssistant,
+) -> None:
+    """Test what an alias writes out is an entity only in the loop where it is one.
+
+    Under `entity_id` in a loop over the kitchen lamp, in a message in a
+    loop over a lamp that is gone: the message names no entity, nothing
+    is marked. Taken as a reference everywhere, with the items of the
+    last loop, the lamp in the message was.
+    """
+    text = (
+        "sequence:\n"
+        "  - repeat:\n"
+        "      for_each: [light.kitchen]\n"
+        "      sequence:\n"
+        "        - action: light.turn_on\n"
+        "          target:\n"
+        '            entity_id: &item "{{ repeat.item }}"\n'
+        "  - repeat:\n"
+        "      for_each: [light.gone]\n"
+        "      sequence:\n"
+        "        - action: light.turn_on\n"
+        "          data:\n"
+        "            message: *item\n"
+    )
+
+    assert await _marked(hass, text, "yaml", _SCRIPT) == []
+
+
 async def test_a_merged_target_is_read(hass: HomeAssistant) -> None:
     """Test a target merged in with `<<` is read, and marked where it is written."""
     text = (
