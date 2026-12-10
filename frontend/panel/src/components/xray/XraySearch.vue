@@ -36,6 +36,7 @@ import { useHass } from "../../hass";
 import { readHome } from "../../xray";
 import { placesOf, searchHome, SHOWN, type Found } from "../../xray-search";
 import SpookGhost from "../SpookGhost.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 withDefaults(
   defineProps<{
@@ -464,7 +465,7 @@ const heard = computed(() => {
             @click="go(found)"
             @mousemove="picked = group.start + index"
           >
-            <UIcon
+            <XrayIcon
               v-if="found.kind === 'area'"
               :name="areaIcon(found.icon)"
               class="size-4.5 shrink-0 text-muted"

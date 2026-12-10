@@ -32,6 +32,7 @@ import XrayEnergyRoomTile from "./XrayEnergyRoomTile.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayLenses from "./XrayLenses.vue";
 import XrayRoomWhere from "./XrayRoomWhere.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   reading: EnergyRoomReading;
@@ -235,7 +236,7 @@ const place = (box: {
             class="flex min-w-0 grow flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-semibold"
           >
             <span class="flex min-w-0 items-center gap-2">
-              <UIcon
+              <XrayIcon
                 :name="areaIcon(area.icon)"
                 class="size-4.5 shrink-0 text-(--xray-muted)"
               />

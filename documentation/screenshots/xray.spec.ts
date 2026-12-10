@@ -10,7 +10,12 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test as base, type FrameLocator, type Page } from "@playwright/test";
+import {
+  expect,
+  test as base,
+  type FrameLocator,
+  type Page,
+} from "@playwright/test";
 import sharp from "sharp";
 import {
   checkStillInTheHour,
@@ -463,6 +468,9 @@ for (const shot of shots) {
       await page.waitForTimeout(1_000);
     }
     await shot.says?.(xray(page));
+    // The icons people gave their rooms come from Home Assistant once the
+    // page is there: never a shot with an empty box where one goes.
+    await expect(xray(page).locator("[data-icon-loading]")).toHaveCount(0);
 
     const clip = await page.locator("ha-panel-custom iframe").boundingBox();
     if (!clip) {

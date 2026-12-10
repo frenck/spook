@@ -21,6 +21,7 @@ import {
   type FocusNames,
 } from "../../xray-focus-words";
 import XrayFocusTile from "./XrayFocusTile.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   read: FocusRead;
@@ -90,7 +91,7 @@ const hub = computed(
         :data-no-room="card.area === null || undefined"
       >
         <header class="xray-walk-head" aria-hidden="true">
-          <UIcon
+          <XrayIcon
             :name="
               card.area === null
                 ? 'i-mdi-help-circle-outline'

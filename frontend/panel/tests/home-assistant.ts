@@ -1426,7 +1426,11 @@ export const MDI_FILES: Record<string, unknown> = {
     parts: [{ file: "first" }, { start: "m", file: "second" }],
   },
   "first.json": { "chart-box": "M1", ghost: "M2", hammer: "M3" },
-  "second.json": { "math-log": "M4", "robot-vacuum": "M5" },
+  "second.json": {
+    "math-log": "M4",
+    "robot-vacuum": "M5",
+    "rocket-launch": "M6",
+  },
   "iconList.json": [
     { name: "chart-box", keywords: ["graph"] },
     { name: "ghost", keywords: ["halloween"] },

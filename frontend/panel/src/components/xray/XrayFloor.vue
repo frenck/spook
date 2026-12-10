@@ -60,6 +60,7 @@ import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayRoomWays from "./XrayRoomWays.vue";
 import type { SideWords } from "./xray-side-words";
+import XrayIcon from "./XrayIcon.vue";
 
 /** One floor, or one room: one of the two. */
 const props = defineProps<{ floorId?: string; areaId?: string }>();
@@ -906,7 +907,7 @@ const place = (placed: {
                 :data-xray-floor-room="placedRoom.area.id"
                 :data-other="isOther(placedRoom.area.id) || undefined"
               >
-                <UIcon
+                <XrayIcon
                   :name="
                     placedRoom.area.id === NO_ROOM
                       ? 'i-mdi-help-circle-outline'

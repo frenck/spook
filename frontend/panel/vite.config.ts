@@ -5,7 +5,6 @@ import { defineConfig } from "vite";
 import router from "vue-router/vite";
 import { compress } from "../scripts/compress.ts";
 import { spookIcon } from "../scripts/spook-icons.ts";
-import { AREA_ICONS } from "./src/area-icons.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
@@ -38,12 +37,12 @@ export default defineConfig({
       // offline, so none of them are fetched from the Iconify API. The scan
       // finds the names in the code, `.ts` files too: out of the box it
       // reads templates only, and an icon named in code was left out, then
-      // asked of the Iconify API, and drawn as nothing offline. The icons of
-      // areas X-ray draws come from the user, so they are listed.
+      // asked of the Iconify API, and drawn as nothing offline. The icons
+      // people pick themselves, like an area's, are no part of it: those
+      // come from Home Assistant (src/home-assistant-icons.ts).
       icon: {
         clientBundle: {
           scan: { globInclude: ["src/**/*.{vue,ts}"] },
-          icons: AREA_ICONS.map((name) => `mdi:${name}`),
         },
       },
       // Dark or light is Home Assistant's call, not the browser's. The panel
