@@ -6,6 +6,7 @@ import asyncio
 from datetime import timedelta
 import gc
 from importlib import import_module
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -1030,6 +1031,140 @@ async def test_reloading_spook_keeps_no_more_with_an_automation(
 
     # And read the same copy of the helper's options every time.
     assert len({id(options) for options in helper_options_read}) == 1
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+# A blueprint that switches one of its steps with a template, the way
+# blueprints pick one of several ways of doing the same thing.
+_SWITCHING_BLUEPRINT = """\
+blueprint:
+  name: Motion light
+  domain: automation
+  input:
+    motion_entity:
+    light_target:
+    use_scene:
+      default: false
+triggers:
+  - trigger: state
+    entity_id: !input motion_entity
+    to: "on"
+variables:
+  use_scene: !input use_scene
+actions:
+  - action: light.turn_on
+    target: !input light_target
+    enabled: "{{ not use_scene }}"
+  - action: scene.turn_on
+    target:
+      entity_id: scene.evening
+    enabled: "{{ use_scene }}"
+"""
+
+
+def _write_blueprint(path: Path) -> None:
+    """Write the blueprint that switches one of its steps, to be used."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_SWITCHING_BLUEPRINT, encoding="utf-8")
+
+
+class _NeverTrueTemplatesRepairManager(SpookRepairManager):
+    """Repair manager setting up only the repair about never true templates.
+
+    One of the repairs that judges a blueprint automation on a copy of its
+    configuration, without what the blueprint switches off.
+    """
+
+    async def async_setup(self, *, spread_first_inspections: bool = False) -> None:
+        """Set up the repair about never true templates, and nothing else."""
+        del spread_first_inspections
+        await self._async_setup_repair_module(
+            import_module(
+                "custom_components.spook.ectoplasms.automation.repairs.never_true_templates"
+            )
+        )
+
+
+@pytest.mark.usefixtures("skip_dependency_setup")
+async def test_reloading_automations_keeps_no_more_with_a_blueprint_automation(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    owned: WeakKeyDictionary[Any, Any],
+) -> None:
+    """Test a reload of automations that changed nothing keeps nothing new.
+
+    A blueprint automation is judged on a copy of its configuration, and that
+    copy was made again on every look. A reload that changes nothing keeps
+    the automation, and every reload has the repairs look again. So every
+    save in the automation editor kept another set of readings with every
+    blueprint automation, for as long as Home Assistant ran. #2811.
+    """
+    _set_up_spook_with_only_the_repairs_reading_the_house(monkeypatch)
+    monkeypatch.setattr(spook, "SpookRepairManager", _NeverTrueTemplatesRepairManager)
+    hass.set_state(CoreState.running)
+
+    await hass.async_add_executor_job(
+        _write_blueprint,
+        Path(
+            hass.config.path("blueprints", "automation", "spook", "motion_light.yaml")
+        ),
+    )
+
+    def _automations() -> dict[str, Any]:
+        """Return the automations as read from YAML, the same every time."""
+        return {
+            "automation": [
+                {
+                    "id": f"motion_{room}",
+                    "alias": f"Motion {room}",
+                    "use_blueprint": {
+                        "path": "spook/motion_light.yaml",
+                        "input": {
+                            "motion_entity": f"binary_sensor.motion_{room}",
+                            "light_target": {"entity_id": f"light.{room}"},
+                        },
+                    },
+                }
+                for room in ("hall", "kitchen")
+            ]
+        }
+
+    assert await async_setup_component(hass, "automation", _automations())
+    await hass.async_block_till_done()
+    automations = hass.data[DATA_INSTANCES]["automation"]
+    hall = automations.get_entity("automation.motion_hall")
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await _async_let_the_repairs_look(hass, freezer)
+
+    def _kept() -> int:
+        gc.collect()
+        return sum(
+            len(readings) for readers in owned.values() for readings in readers.values()
+        )
+
+    # The premise: the repair read the blueprint automation, and kept that.
+    assert hall.referenced_blueprint == "spook/motion_light.yaml"
+    assert owned[hall]
+    kept_after_one_look = _kept()
+
+    for _ in range(3):
+        with patch(
+            "homeassistant.config.load_yaml_config_file",
+            autospec=True,
+            return_value=_automations(),
+        ):
+            await hass.services.async_call("automation", "reload", blocking=True)
+        await _async_let_the_repairs_look(hass, freezer)
+
+    # Nothing changed, so the reload kept the very same automation.
+    assert automations.get_entity("automation.motion_hall") is hall
+
+    assert _kept() == kept_after_one_look
 
     assert await hass.config_entries.async_unload(entry.entry_id)
 

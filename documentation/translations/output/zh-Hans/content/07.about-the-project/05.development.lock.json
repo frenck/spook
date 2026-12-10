@@ -55,14 +55,30 @@
     },
     {
       "id": "developing-spook",
-      "hash": "9a89b41c0608998b",
-      "source": "351eb910958bdab1",
+      "hash": "3524d798e1beedf3",
+      "source": "f56b4900d31f5258",
       "glossary": {
         "custom integration": "自定义集成",
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
+    },
+    {
+      "id": "building-the-dashboard-and-the-panel",
+      "hash": "b782493c5b8f0ae1",
+      "source": "eb78dd2f63492f5f",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "icon": "图标",
+        "integration": "集成",
+        "user": "用户"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
     },
     {
       "id": "opening-a-pull-request",

@@ -20,7 +20,6 @@ from matter_server.client.client import MatterClient
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 import pytest
@@ -53,6 +52,7 @@ from custom_components.spook.xray.links.matter import (
     WIFI_RSSI,
     MatterLinks,
 )
+from tests.dispatcher_helpers import listen
 from tests.xray.links.xray_matter import Matter
 
 if TYPE_CHECKING:
@@ -469,7 +469,7 @@ async def test_a_server_too_old_ticks_when_it_comes_and_goes(
     matter = Matter(hass, schema_version=before)
     await matter.async_load()
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
 
     async def settle() -> None:
         freezer.tick(timedelta(seconds=31))

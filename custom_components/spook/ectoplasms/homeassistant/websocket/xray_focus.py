@@ -173,7 +173,13 @@ def _sources_of(
         source
         for device_id in thing
         if (registered := registry.async_get(device_id)) is not None
-        for entry_id in sorted(registered.config_entries)
+        for entry_id in sorted(
+            # A composite device from before the split of Core 2026.8 still
+            # spans entries; any other device belongs to one.
+            registered.config_entries
+            if registered.is_composite_device
+            else {registered.config_entry_id}
+        )
         if (source := by_entry.get(entry_id)) is not None
         and _in_network(hass, source, registered)
     )

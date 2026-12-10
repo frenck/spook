@@ -321,6 +321,27 @@ async def test_a_rule_names_the_entities_of_an_area(
     assert "Nothing was changed" in again.data["note"]
 
 
+async def test_a_rule_finds_a_device_by_its_name(
+    call: CallTool, hass_admin_user: MockUser, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test a rule naming a device by its name finds it, without a warning.
+
+    Not an ID: every device is looked at for its name, the way Home
+    Assistant asks for now. No deprecation of its registry is reported.
+    """
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        rule={"entities": {"device": "kitchen sensor"}, "name_format": "{area} {what}"},
+    )
+
+    assert {row["entity_id"] for row in result.data["renames"]} == {
+        _TEMPERATURE,
+        _HUMIDITY,
+    }
+    assert "Detected that custom integration" not in caplog.text
+
+
 async def test_a_rule_skips_what_has_no_area(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:

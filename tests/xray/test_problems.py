@@ -19,7 +19,6 @@ from homeassistant.helpers import (
     entity_registry as er,
     issue_registry as ir,
 )
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 import pytest
 
@@ -56,6 +55,7 @@ from custom_components.spook.xray.problems import (
 )
 from custom_components.spook.xray.unreachable import UNKNOWN, Unreachable
 from custom_components.spook.xray.usage import async_get_xray_usage, async_reach
+from tests.dispatcher_helpers import listen
 from tests.home_battery_helpers import async_make_home_battery
 from tests.xray.xray_problems_house import EXPECTED, ProblemsHouse, by_name
 
@@ -690,7 +690,7 @@ async def test_a_repair_ticks(
     _ = house
     await async_get_xray(hass).async_index()
     ticks: list[tuple[list[str], set[str | None]]] = []
-    async_dispatcher_connect(
+    listen(
         hass, SIGNAL_XRAY_CHANGED, lambda changed, areas: ticks.append((changed, areas))
     )
 
@@ -1047,9 +1047,7 @@ async def test_a_repair_moves_with_its_automation_on_a_usages_tick(
         async_fire_time_changed(hass)
         await hass.async_block_till_done()
     ticks: list[list[str]] = []
-    async_dispatcher_connect(
-        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: ticks.append(changed)
-    )
+    listen(hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: ticks.append(changed))
 
     with patch(
         "homeassistant.config.load_yaml_config_file",

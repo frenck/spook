@@ -16,7 +16,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from custom_components.spook.happiness.catalogue import (
     CAP_NOT_OKAY,
@@ -47,6 +46,7 @@ from custom_components.spook.happiness.timeline import (
     async_remove_timeline,
     what_moved,
 )
+from tests.dispatcher_helpers import listen
 
 from .happiness_helpers import pass_time, set_up_rules, stand_in_rule
 
@@ -393,7 +393,7 @@ async def test_the_gathering_notes_a_move_before_it_tells(
     def _count_moves(_: Happiness) -> None:
         seen.append(len(hass.data[DATA_HAPPINESS_TIMELINE].async_moves()))
 
-    async_dispatcher_connect(hass, SIGNAL_HAPPINESS_CHANGED, _count_moves)
+    listen(hass, SIGNAL_HAPPINESS_CHANGED, _count_moves)
 
     manager = await set_up_rules(
         hass, freezer, stand_in_rule("unknown_icons", "homeassistant")

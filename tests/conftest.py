@@ -16,7 +16,8 @@ from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
 
 from homeassistant import config_entries, loader, setup
 from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
-from homeassistant.helpers import translation
+from homeassistant.core import HassJobType, get_hassjob_callable_job_type
+from homeassistant.helpers import dispatcher, translation
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
@@ -57,6 +58,43 @@ def entity_registry_reads_declared() -> Iterator[None]:
             f"{repair} read {field} at {where}"
             for repair, field, where in sorted(set(registry_reads.undeclared))
         )
+    )
+
+
+@pytest.fixture(autouse=True)
+def dispatcher_listeners_are_callbacks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[list[str]]:
+    """Fail a test in which a signal reached a listener that is no callback.
+
+    The dispatcher runs a plain function, like `ticks.append`, in the
+    executor: it is heard a moment later, from another thread, and a test
+    that counts it counts what it happened to catch. Connect it with
+    `listen` of `dispatcher_helpers`, or decorate it with `@callback`.
+
+    Yields the listeners noted, for the test of this guard.
+    """
+    plain: list[str] = []
+    # A private name of Home Assistant's dispatcher. Gone or renamed, this
+    # guard would check nothing: better every test fails and says so.
+    generate_job = getattr(dispatcher, "_generate_job", None)
+    if generate_job is None:
+        pytest.fail(
+            "Home Assistant's dispatcher has no `_generate_job` anymore: "
+            "the guard on plain listeners in tests/conftest.py checks "
+            "nothing until it follows where the dispatcher makes its jobs now"
+        )
+
+    def _generate_job_of_a_callback(signal: Any, target: Any) -> Any:
+        """Note a listener the dispatcher would run in the executor."""
+        if get_hassjob_callable_job_type(target) is HassJobType.Executor:
+            plain.append(f"{target!r} on {signal}")
+        return generate_job(signal, target)
+
+    monkeypatch.setattr(dispatcher, "_generate_job", _generate_job_of_a_callback)
+    yield plain
+    assert not plain, "Signals reached listeners that are no callback: " + ", ".join(
+        sorted(set(plain))
     )
 
 

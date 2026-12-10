@@ -16,7 +16,6 @@ from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
 
 from custom_components.spook.xray.links import SIGNAL_XRAY_LINKS_CHANGED, XrayLinks
@@ -36,6 +35,7 @@ from custom_components.spook.xray.links.link import (
 )
 from custom_components.spook.xray.links.overkiz import OverkizLinks
 from custom_components.spook.xray.links.router import LOOK_AGAIN
+from tests.dispatcher_helpers import listen
 from tests.xray.links.xray_overkiz import SECOND_BOX, TAHOMA, Overkiz, device
 
 if TYPE_CHECKING:
@@ -493,7 +493,7 @@ async def test_ticks_when_the_box_has_news(
     Heard when the reader looks again: it never listens to the coordinator.
     """
     ticks: list[set[str]] = []
-    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    listen(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     overkiz = Overkiz(hass, _home())
 
     async def settle() -> None:

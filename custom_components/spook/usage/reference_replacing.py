@@ -816,7 +816,7 @@ def _holder_places(hass: HomeAssistant, replacing: Replacing) -> list[Place]:
                 device.id,
                 device.name_by_user or device.name or device.id,
             ).leave(why)
-            for device in dr.async_get(hass).devices.values()
+            for device in dr.async_get(hass).devices
             if (device.area_id == old if kind == "area" else old in device.labels)
         )
 

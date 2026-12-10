@@ -23,7 +23,6 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from homeassistant.components import websocket_api
 from homeassistant.core import CoreState
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -49,6 +48,7 @@ from custom_components.spook.base.settings import (
     async_get_settings,
 )
 from custom_components.spook.base.websocket import ERR_NOT_LOADED
+from tests.dispatcher_helpers import listen
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -1246,7 +1246,7 @@ async def test_subscribe_sends_nothing_for_a_look_let_go(
     hass.set_state(CoreState.running)
     entry = await _async_set_up_spook(hass, freezer, monkeypatch, _PatientRepairManager)
     told: list[str] = []
-    async_dispatcher_connect(hass, SIGNAL_RULE_STATUS_CHANGED, told.append)
+    listen(hass, SIGNAL_RULE_STATUS_CHANGED, told.append)
     client = await hass_ws_client(hass)
     await _subscribe(client)
     await client.receive_json()
