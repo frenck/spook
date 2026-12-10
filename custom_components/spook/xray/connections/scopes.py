@@ -18,7 +18,13 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from ..links.link import KNOWN_THROUGH_HUB, STATUS_UNREACHABLE
+from ..links.link import (
+    KNOWN_THROUGH_HUB,
+    STATUS_ISSUE,
+    STATUS_ONE_WAY,
+    STATUS_REACHED,
+    STATUS_UNREACHABLE,
+)
 from .reading import (
     Reading,
     first_protocol,
@@ -226,6 +232,27 @@ _HUB_LINE_FIELDS = (
 )
 
 
+# The network's word on a device, the most telling first: a line that
+# carries more than one device says the worst of them.
+_STATUS_ORDER = (STATUS_UNREACHABLE, STATUS_ISSUE, STATUS_ONE_WAY, STATUS_REACHED)
+
+
+def _worse_status(one: str | None, other: str | None) -> str | None:
+    """Return the worse of two words on a device, a word over none."""
+    said = [status for status in (one, other) if status is not None]
+    if not said:
+        return None
+    return min(
+        said,
+        # A word this Spook does not know yet ranks with reached.
+        key=lambda status: (
+            _STATUS_ORDER.index(status)
+            if status in _STATUS_ORDER
+            else _STATUS_ORDER.index(STATUS_REACHED)
+        ),
+    )
+
+
 def _merged_hub_line(known: dict[str, Any], line: dict[str, Any]) -> dict[str, Any]:
     """Return two lines to a hub that a floor draws as one, as one line.
 
@@ -237,11 +264,7 @@ def _merged_hub_line(known: dict[str, Any], line: dict[str, Any]) -> dict[str, A
         **known,
         "strength": weaker(known["strength"], line["strength"]),
         "measured": older(known["measured"], line["measured"]),
-        "status": (
-            STATUS_UNREACHABLE
-            if STATUS_UNREACHABLE in (known["status"], line["status"])
-            else known["status"] or line["status"]
-        ),
+        "status": _worse_status(known["status"], line["status"]),
         "behind": {**known["behind"], **line["behind"]},
     }
 

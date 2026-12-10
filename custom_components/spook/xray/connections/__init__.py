@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from ..links import async_read_links
 from ..links.behind import links_answer
+from ..links.link import KNOWN_THROUGH_HUB
 from ..model import async_get_xray, async_overview
 from .reached import async_reached
 from .reading import Reading, read
@@ -130,11 +131,16 @@ def _home_lines(reading: Reading) -> list[dict[str, Any]]:
 
 
 def _busiest(lines: list[dict[str, Any]]) -> str | None:
-    """Return the key of the line the most lean on, of one more than its start."""
+    """Return the key of the hop the most lean on, of one more than its start.
+
+    Never a line to a hub: the hops between are not known, so it is no hop.
+    """
     carrying = [
         line
         for line in lines
-        if line["protocol"] != "bluetooth" and carries_others(line)
+        if line["protocol"] != "bluetooth"
+        and line["known_from"] != KNOWN_THROUGH_HUB
+        and carries_others(line)
     ]
     # The first of the busiest, in the order of the lines.
     busiest = max(carrying, key=lambda line: len(line["behind"]), default=None)

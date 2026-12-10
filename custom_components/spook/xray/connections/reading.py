@@ -551,6 +551,9 @@ def read(  # noqa: C901, PLR0912, PLR0915
 
     # Per device, everything that says how it reaches Home Assistant.
     own_ways: dict[str, list[dict[str, Any]]] = {}
+    # The hops other routes name from a device: its way in, for a repeater
+    # with no route of its own.
+    on_routes_of_others: dict[str, list[dict[str, Any]]] = {}
     tries: dict[str, list[dict[str, Any]]] = {}
     mentioned: dict[str, list[str]] = {}
     # The networks a device says something on itself: a link from it, or a
@@ -581,8 +584,17 @@ def read(  # noqa: C901, PLR0912, PLR0915
             sleepers.add(source)
         if link["uses"] and own:
             own_ways.setdefault(source, []).append(link)
+        elif link["uses"]:
+            on_routes_of_others.setdefault(source, []).append(link)
         elif link["known_from"] == "tried" and own:
             tries.setdefault(source, []).append(link)
+
+    # A repeater no network gives a route of its own still has a known way
+    # in: the hops the routes through it name from it. The same that gives
+    # it no line to a hub: a hop a network names always wins.
+    for source, hops in on_routes_of_others.items():
+        if source not in own_ways:
+            own_ways[source] = list({pair_of(hop): hop for hop in hops}.values())
 
     signals_of: dict[str, list[dict[str, Any]]] = {}
     for signal in signals:
@@ -885,7 +897,9 @@ def read(  # noqa: C901, PLR0912, PLR0915
                     else link["protocol"]
                 ),
                 "name": link.get("to_name") or link["to_node"],
-                "home": bool(known_node and known_node["home"]) or link["to_home"],
+                # A Bluetooth scanner hears: it is no place a network ends.
+                "home": bool(known_node and known_node["home"])
+                or (link["to_home"] and link["protocol"] != "bluetooth"),
             }
 
         key = js_key([link["protocol"], source, to if to is not None else node])

@@ -1705,6 +1705,70 @@ def test_a_floor_draws_two_devices_behind_one_hub_upstairs_as_one_line() -> None
     assert found["below"] is None
 
 
+@pytest.mark.parametrize("order", ["reached first", "issue first"])
+def test_two_hue_devices_on_one_floor_line_say_the_worse_word(order: str) -> None:
+    """Test a merged line to a hub says the bridge's worst word, in any order."""
+    overview = _two_floors(_device("hue_bridge", kind="hub", integration="hue"))
+    overview["devices"] += [
+        _device("lamp", integration="hue", hub="hue_bridge"),
+        _device("strip", integration="hue", hub="hue_bridge"),
+    ]
+    hallway = next(area for area in overview["areas"] if area["id"] == "hallway")
+    hallway["devices"] += ["lamp", "strip"]
+    words = [_hue("lamp", "reached"), _hue("strip", "issue")]
+    links = _links(
+        words if order == "reached first" else words[::-1],
+        _source(integration="hue", entry_id="hue-entry", title="Hue Bridge"),
+    )
+
+    found = answer(read(overview, links), floor="up")
+
+    (line,) = [line for line in found["lines"] if line["known_from"] == "through_hub"]
+    assert line["status"] == "issue"
+
+
+def test_the_whole_home_never_calls_a_line_to_a_hub_the_busiest() -> None:
+    """Test a hub behind a hub carries its devices, and is still no hop."""
+    overview = _home(
+        _device("lock_bridge", kind="hub", integration="nuki", hub="bridge"),
+        _device("lock", integration="nuki", hub="lock_bridge", domain="lock"),
+    )
+
+    found = answer(read(overview, _links([])))
+
+    hub_keys = {
+        line["key"] for line in found["lines"] if line["known_from"] == "through_hub"
+    }
+    assert found["busiest"] not in hub_keys
+
+
+def test_a_bluetooth_scanner_is_no_end_of_the_home() -> None:
+    """Test the node of a scanner the whole home draws is never `home`.
+
+    The adapter in the Home Assistant machine has no device: a node. It
+    hears the thermometer, it is no place a network ends.
+    """
+    overview = _home(
+        _device("thermometer", integration="switchbot", domain="sensor"),
+    )
+    links = _links([])
+    links["links"].append(
+        _link("thermometer", None, to_node="hci0")
+        | {
+            "protocol": "bluetooth",
+            "source": "bluetooth",
+            "entry_id": "bluetooth-entry",
+            "known_from": "hearing",
+            "to_home": True,
+        }
+    )
+
+    found = answer(read(overview, links))
+
+    (node,) = [node for node in found["nodes"] if node["protocol"] == "bluetooth"]
+    assert node["home"] is False
+
+
 def test_a_repeater_known_only_from_routes_has_no_line_to_its_hub() -> None:
     """Test a hop a route names wins over the hub, for a repeater too.
 
@@ -1732,6 +1796,35 @@ def test_a_repeater_known_only_from_routes_has_no_line_to_its_hub() -> None:
     assert len({line["key"] for line in found["lines"]}) == len(found["lines"])
 
 
+def test_a_weak_repeater_known_only_from_routes_is_counted_weak() -> None:
+    """Test the hop a route names from a repeater is its way in, weak too.
+
+    Drawn weak is counted weak: in its row, the weak list and its network.
+    """
+    overview = _home(
+        _device("stick", kind="hub", integration="zwave_js"),
+        _device("repeater", integration="zwave_js", hub="stick"),
+        _device("radiator", integration="zwave_js", hub="stick"),
+    )
+    links = _links([])
+    links["links"] += [
+        _link("radiator", "repeater") | _ZWAVE | {"route_for": "radiator"},
+        _link("repeater", "stick", strength="weak")
+        | _ZWAVE
+        | {"route_for": "radiator", "to_home": True},
+    ]
+    reading = read(overview, links)
+
+    found = answer(reading)
+
+    (line,) = _lines_of(found, "repeater")
+    assert line["strength"] == "weak"
+    assert reading.devices["repeater"]["strength"] == "weak"
+    (zwave,) = [net for net in found["networks"] if net["protocol"] == "zwave"]
+    assert zwave["weak"] == 1
+    assert _weak_agrees(reading) == []
+
+
 def test_a_room_draws_a_line_to_its_hub_elsewhere() -> None:
     """Test a hub line out of a room ends at the hub, in the room it is in."""
     found = answer(read(_home(), _hue_home("reached")), area="hallway")
@@ -1752,11 +1845,10 @@ def _weak_agrees(reading: Any) -> list[str]:
     at, and in the weak list. A device counted weak that has a line of its
     own, its own hop or one to its hub, has it drawn weak.
 
-    Four are weak with no line to draw it on. They are meant, not a gap to
-    fix:
+    Three are weak with no line to draw it on. They are meant, not a gap
+    to fix:
 
     - A device with no line at all.
-    - A device only on the routes of others, with no hub to draw a line to.
     - A hop of a node without a device: listed by the first device that
       leans on it (with `via`), and the whole home draws no node's hops.
     - A try on a network the device draws no line on: a try is never a
@@ -1767,10 +1859,10 @@ def _weak_agrees(reading: Any) -> list[str]:
     counted = {device for device, row in devices.items() if is_weak(row["strength"])}
     listed = {way["device"] for way in found["weak"] if way["via"] is None}
     starts = {
-        reading.drawn_of(link["from"])
-        for link in reading.links["links"]
-        if link["uses"] and link.get("route_for") in (None, link["from_node"])
-    } | {line["from"] for line in reading.hub_lines()}
+        line["from"]["id"]
+        for line in found["lines"]
+        if line["from"]["kind"] == "device"
+    }
     drawn_weak = {
         line["from"]["id"]
         for line in found["lines"]
