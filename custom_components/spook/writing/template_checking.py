@@ -819,6 +819,10 @@ def _rendered_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
     # another kind of key, in another loop: each use is kept apart, the
     # way the repairs read them one by one.
     uses: dict[int, list[tuple[bool, Mapping[str, Iterable[Any]]]]] = {}
+    # The same kind of key in the same loop gives the same: once. Looked up,
+    # not searched for, as an alias can be used many times. Every mapping
+    # seen is kept in `uses`, so its identity is not handed to another.
+    seen: set[tuple[int, bool, int]] = set()
     for (template, reference), (_same_template, values) in zip(
         templates_in_configuration(running),
         values_given_to_each_template(running),
@@ -826,13 +830,12 @@ def _rendered_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
     ):
         if not isinstance(template, _Written):
             continue
-        held = uses.setdefault(id(template.node), [])
-        # The same kind of key in the same loop gives the same: once.
-        if not any(
-            reference == known and values is known_values
-            for known, known_values in held
-        ):
-            held.append((reference, values))
+
+        use = (id(template.node), reference, id(values))
+        if use in seen:
+            continue
+        seen.add(use)
+        uses.setdefault(id(template.node), []).append((reference, values))
 
     kept: list[_Template] = []
     for template in [*found.templates, *found.keys]:
