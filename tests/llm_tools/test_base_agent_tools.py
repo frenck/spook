@@ -7,6 +7,7 @@ handed out follows, and so does what a conversation was handed before.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers import llm
@@ -19,7 +20,7 @@ from custom_components.spook.base.settings import (
     Settings,
     async_get_settings,
 )
-from custom_components.spook.const import LLM_API_ID
+from custom_components.spook.const import LLM_API_ID, SPOOK_ROOT
 from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.llm_tools.base import ToolGroup, ToolKind
 import pytest
@@ -354,3 +355,25 @@ def test_an_answer_says_which_tool_it_names_is_off(
             "Do not call it. If the person needs it, say it is switched off."
         ),
     }
+
+
+def test_every_tool_has_a_title_on_the_ai_agents_page(hass: HomeAssistant) -> None:
+    """Test every tool, and every group, has words on the AI agents page.
+
+    The page never shows the name of a tool: one without a title shows as
+    something else AI agents can do, which tells nobody what they switch.
+    A new tool gets its title in the English source with it.
+    """
+    strings = json.loads(
+        (SPOOK_ROOT / "translations" / "en.json").read_text(encoding="utf-8")
+    )["config_panel"]["agents_page"]
+    names = {
+        tool.name.removeprefix("spook__") for tool in hass.data[llm_tools.DATA_TOOLS]
+    }
+
+    assert names
+    assert sorted(names - strings["tools"].keys()) == []
+    assert all(strings["tools"].values())
+    for group in ToolGroup:
+        assert strings["groups"][group.value]["name"]
+        assert strings["groups"][group.value]["description"]

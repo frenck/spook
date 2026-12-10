@@ -13,6 +13,7 @@ import automationCondition from "virtual:spook-icon/automation-condition";
 import automationTrigger from "virtual:spook-icon/automation-trigger";
 import devicesAlert from "virtual:spook-icon/devices-alert";
 import energyMonitor from "virtual:spook-icon/energy-monitor";
+import forumStarFourPoints from "virtual:spook-icon/forum-star-four-points";
 import ghost from "virtual:spook-icon/ghost";
 import homeSolarPanel from "virtual:spook-icon/home-solar-panel";
 import icons from "virtual:spook-icon/icons";
@@ -67,6 +68,12 @@ export const XRAY_ICON = spookIcon("xray", xray);
 
 /** `spook:icons`: the Icons tab, every icon Home Assistant can draw. */
 export const ICONS_ICON = spookIcon("icons", icons);
+
+/** `spook:forum-star-four-points`: the AI agents page, what agents may do. */
+export const AGENTS_ICON = spookIcon(
+  "forum-star-four-points",
+  forumStarFourPoints,
+);
 
 /** `spook:thread`: the Thread network, in X-ray's Connections lens. */
 export const THREAD_ICON = spookIcon("thread", thread);

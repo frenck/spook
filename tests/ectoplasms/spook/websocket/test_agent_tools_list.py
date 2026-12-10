@@ -8,6 +8,7 @@ pinned here key for key.
 from __future__ import annotations
 
 import ast
+import re
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -272,3 +273,14 @@ def test_the_commands_load_without_the_base_of_the_tools(module: str) -> None:
 
     assert "llm_tools.api" in at_the_top
     assert "llm_tools.base" not in at_the_top
+
+
+def test_the_panel_knows_the_limit_of_the_instructions() -> None:
+    """Test the panel counts to the same limit Spook refuses over."""
+    update = (
+        SPOOK_ROOT.parents[1] / "frontend/shared/src/websocket/agent-tools-update.ts"
+    ).read_text(encoding="utf-8")
+
+    longest = re.search(r"AGENT_INSTRUCTIONS_LONGEST = (\d+);", update)
+    assert longest
+    assert int(longest.group(1)) == AGENT_INSTRUCTIONS_LONGEST
