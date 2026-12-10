@@ -249,6 +249,7 @@ const openAreas = (event: MouseEvent) => {
           class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
         >
           <XrayPicture
+            :lens="lens"
             ref="drawn"
             class="min-w-0 flex-1"
             :home="home"

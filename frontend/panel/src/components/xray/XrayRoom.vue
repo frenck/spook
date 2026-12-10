@@ -35,6 +35,7 @@ import XrayProblemsRoomSide from "./XrayProblemsRoomSide.vue";
 import XrayReadFailed from "./XrayReadFailed.vue";
 import XrayRoomPicture from "./XrayRoomPicture.vue";
 import XrayRoomSide from "./XrayRoomSide.vue";
+import type { XrayRoomFloor } from "./XrayRoomWhere.vue";
 
 const props = defineProps<{
   areaId: string;
@@ -115,7 +116,10 @@ const floorOf = (areaId: string | null) =>
     floor.areas.includes(areaId ?? ""),
   );
 
-const floor = computed(() => floorOf(props.areaId)?.name);
+const floor = computed((): XrayRoomFloor | undefined => {
+  const on = floorOf(props.areaId);
+  return on ? { id: on.id, name: on.name } : undefined;
+});
 
 const words = computed(() =>
   room.value && names.value
@@ -350,7 +354,7 @@ const openDevices = (event: MouseEvent) => {
         :room="room"
         :names="names"
         :area="area"
-        :floor="floor"
+        :floor="floor?.name"
         :open="open"
         :door-words="words"
         :door-icons="icons"
