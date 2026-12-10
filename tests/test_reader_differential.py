@@ -849,13 +849,14 @@ def test_every_dashboard_reader_is_asked(script: ModuleType) -> None:
         if function.__module__ == dashboard_extraction.__name__
         and not name.startswith("_")
     }
-    # A card type to look for, a text instead of a node, or the type the
-    # frontend makes of a badge.
+    # A card type to look for, a text instead of a node, the type the
+    # frontend makes of a badge, or what notes where the readers read.
     not_readers = {
         "badge_type",
         "cards_of_type",
         "javascript_number",
         "javascript_trim",
+        "noting_where_read",
     }
 
     assert public - not_readers == set(shape["dashboard_readers"]) - set(

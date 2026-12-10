@@ -109,6 +109,8 @@ OTHER_DASHBOARD_READERS = (
     "decluttering_cards_drawn_in",
     "extract_devices_the_browser_looks_up",
     "is_view_node",
+    "is_whole_dashboard",
+    "parts_read",
     "read_dashboard",
     "read_markdown_card",
     "read_markdown_templates",

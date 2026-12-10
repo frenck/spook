@@ -948,6 +948,28 @@ def views_and_strategy(config: Any) -> list[Any]:
     return parts
 
 
+def is_whole_dashboard(config: Any) -> bool:
+    """Return whether a configuration is a whole dashboard, not a view or a card.
+
+    A dashboard root has views or a strategy, and no `type`: a card with
+    options of those names is a card.
+    """
+    return (
+        isinstance(config, dict)
+        and "type" not in config
+        and ("views" in config or "strategy" in config)
+    )
+
+
+def parts_read(config: Any) -> list[Any]:
+    """Return the parts of a dashboard, a view or a card the repairs read.
+
+    Of a whole dashboard its views and its strategy (`views_and_strategy`).
+    A view or a card is read whole.
+    """
+    return views_and_strategy(config) if is_whole_dashboard(config) else [config]
+
+
 # Like `area_id`, a target: of a tap action, of the entities section strategy,
 # of a location condition. Only ever the ID, never anything a card captions.
 _FLOOR_ID_KEY = "floor_id"

@@ -33,6 +33,9 @@ from custom_components.spook.writing.template_checking import (
     Placed,
     async_check_text,
 )
+from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
+    async_unknown_dashboard_device_ids,
+)
 from tests.device_registry_helpers import OLD_DEVICE_ID, split_device
 
 if TYPE_CHECKING:
@@ -2612,6 +2615,22 @@ async def test_a_split_device_in_a_card_kept_at_the_root_is_not_marked(
     assert [(placed.key, placed.start) for placed in found] == [
         ("unknown_device", text.rindex(OLD_DEVICE_ID))
     ]
+
+    # In a view it is targeted by an action, which still finds the devices
+    # it was split into: the card at the root makes it no less so.
+    action = (
+        "views:\n"
+        "  - cards:\n"
+        "      - type: button\n"
+        "        tap_action:\n"
+        "          action: perform-action\n"
+        "          perform_action: light.turn_on\n"
+        "          target:\n"
+        f"            device_id: {OLD_DEVICE_ID}\n"
+    )
+    assert await _found(hass, root + action, "yaml", _DASHBOARD) == []
+    _found_in_yaml, config = template_checking.read_yaml(root + action)
+    assert not async_unknown_dashboard_device_ids(hass, config, {OLD_DEVICE_ID})
 
 
 async def test_a_dashboard_is_marked_for_what_its_draft_check_reports(

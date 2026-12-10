@@ -51,8 +51,9 @@ from ..dashboards.extraction import (
     extract_not_entity_ids_from_dashboard_node,
     extract_targeted_floors_from_dashboard_node,
     extract_targeted_labels_from_dashboard_node,
+    is_whole_dashboard,
     noting_where_read,
-    views_and_strategy,
+    parts_read,
 )
 from ..references.attribute_checking import async_unknown_attributes
 from ..references.entity_filtering import (
@@ -2055,18 +2056,10 @@ def _dashboard_parts(config: Any, *, with_strategy: bool) -> list[Any]:
     Of a whole dashboard its views, and the strategy that makes them, like
     the repairs: a card kept at the root for another card to fill in is
     only drawn where a view uses it, and read there. A view or a card is a
-    part of a view, and read whole. A dashboard root has no `type`, so a
-    card with options of those names is read whole too.
+    part of a view, and read whole. See `parts_read`.
     """
-    if (
-        not isinstance(config, dict)
-        or "type" in config
-        or ("views" not in config and "strategy" not in config)
-    ):
-        return [config]
-
-    if with_strategy:
-        return views_and_strategy(config)
+    if with_strategy or not is_whole_dashboard(config):
+        return parts_read(config)
 
     views = config.get("views")
     return list(views) if isinstance(views, list) else []
