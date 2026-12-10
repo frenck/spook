@@ -2363,6 +2363,9 @@ for (const shot of shots) {
     const { language, theme } = testInfo.project.metadata;
 
     if (shot.takesTurns) {
+      // Waiting for its turn is not the shot being slow: room for the
+      // others that take turns to go first.
+      testInfo.setTimeout(testInfo.timeout * 4);
       await takeTurn();
     }
     try {
