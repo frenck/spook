@@ -164,7 +164,7 @@ class SpookTool(AbstractSpookTool):
             impact = async_impact(hass, model, usages, device_id=found.device_id)
 
         if impact is None:
-            return error(f"X-ray does not know {reference!r} yet. Ask again.")
+            return error(f"I do not know {reference!r} yet. Ask again.")
 
         uses = place_rows(impact["uses"])
         data: dict[str, Any] = {

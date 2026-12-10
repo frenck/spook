@@ -1,8 +1,9 @@
-"""Tests for what X-ray's tools share: the floors of an energy answer.
+"""Tests for what X-ray's tools share: energy floors, and what they cannot tell.
 
 A floor is the sum of its rooms, never measured. The tools that give
 floors are tested with a real home in `test_xray_energy_tools.py` and
-`test_always_on.py`.
+`test_always_on.py`. What the tools say they could not read or do not
+know yet, they say as "I", the way Spook speaks.
 """
 
 from __future__ import annotations
@@ -10,17 +11,24 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
+from homeassistant.helpers import device_registry as dr
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.spook.templates.doubt import UNSURE_GOES_THROUGH_MANY
 from custom_components.spook.xray.model import ModelArea, ModelFloor
 from custom_components.spook.xray.tools import (
     ALWAYS_ON_FLOORS,
     KWH_FLOORS,
     WATTS_FLOORS,
+    async_find_device,
     energy_floors,
+    not_read_says,
 )
 
 if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
     from custom_components.spook.xray.model import Model
 
 HOME = 1000.0
@@ -232,3 +240,43 @@ def test_always_on_with_nothing_but_a_part_missing() -> None:
     assert by_name["Upstairs"]["part_missing"] is True
     assert by_name["Ground floor"]["watts"] == HALL_ALWAYS_ON
     assert by_name["Ground floor"]["part_missing"] is True
+
+
+def test_what_was_not_read_is_said_as_me() -> None:
+    """Test what was not read is said the way Spook speaks: as "I", never "X-ray"."""
+    not_read = {
+        "unsure": [
+            {
+                "name": "Every light",
+                "kind": "automation",
+                "unsure": [UNSURE_GOES_THROUGH_MANY],
+            }
+        ],
+        "dashboards_not_loaded": [],
+        "dashboards_drawn_by_home_assistant": [],
+        "disabled": {},
+    }
+
+    said = not_read_says(not_read)
+
+    assert said[1] == (
+        "Places I could not read all of, so they may use it too: Every light "
+        "(automation: goes through many entities at once)."
+    )
+    assert not any("X-ray" in sentence for sentence in said)
+
+
+async def test_a_device_not_in_the_model_yet_is_said_as_me(
+    hass: HomeAssistant,
+) -> None:
+    """Test a device the registry has and the model not yet is said as "I"."""
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", "new")}, name="New lamp"
+    )
+    model = cast("Model", SimpleNamespace(devices={}))
+
+    assert async_find_device(hass, model, "New lamp") == (
+        "I do not know the device 'New lamp' yet. Ask again."
+    )

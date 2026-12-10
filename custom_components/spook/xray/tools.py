@@ -297,7 +297,7 @@ def async_find_device(hass: HomeAssistant, model: Model, reference: str) -> Foun
 
     if found.kind == "device":
         if found.id not in model.devices:
-            return f"X-ray does not know the device {reference!r} yet. Ask again."
+            return f"I do not know the device {reference!r} yet. Ask again."
         return Found(found.id, device_row(model, found.id))
 
     entity = model.entities.get(found.id)
@@ -431,7 +431,7 @@ def not_read_says(
         )
         more = len(unsure) - _UNSURE_PLACES_NAMED
         said.append(
-            "Places X-ray could not read all of, so they may use it too: "
+            "Places I could not read all of, so they may use it too: "
             f"{named}" + (f"; and {more} more." if more > 0 else ".")
         )
     if not_read["dashboards_not_loaded"]:
