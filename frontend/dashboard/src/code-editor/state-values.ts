@@ -284,14 +284,23 @@ export interface Character {
   to: number;
 }
 
+// Where a token sits in the text, from its first character to past its
+// last: what is under the mouse.
+interface Placed {
+  from: number;
+  to: number;
+}
+
 export type Token =
-  | { kind: "name" | "symbol"; value: string }
-  | {
+  | ({ kind: "name" | "symbol"; value: string } & Placed)
+  | ({
       kind: "string";
       value: string;
       closed: boolean;
       opening: Character;
-    };
+      /** The quote that closes it, when it is closed. */
+      closing?: Character;
+    } & Placed);
 
 const SYMBOLS = new Set(["==", "!=", "<=", ">=", "{{", "}}", "{%", "%}"]);
 
@@ -335,6 +344,9 @@ export function jinjaCharacters(
 /** The tokens of a piece of Jinja: names, strings and symbols. */
 export function tokenize(characters: Character[]): Token[] {
   const tokens: Token[] = [];
+  // Where the token ends that ends before character `at`.
+  const endBefore = (at: number) =>
+    characters[Math.min(at, characters.length) - 1].to;
 
   for (let at = 0; at < characters.length;) {
     const { character } = characters[at];
@@ -347,11 +359,11 @@ export function tokenize(characters: Character[]): Token[] {
     if (character === "'" || character === '"') {
       const opening = characters[at];
       let value = "";
-      let closed = false;
+      let closing: Character | undefined;
       for (at++; at < characters.length; at++) {
         const inner = characters[at].character;
         if (inner === character) {
-          closed = true;
+          closing = characters[at];
           at++;
           break;
         }
@@ -362,11 +374,20 @@ export function tokenize(characters: Character[]): Token[] {
         }
         value += characters[at]?.character ?? "";
       }
-      tokens.push({ kind: "string", value, closed, opening });
+      tokens.push({
+        kind: "string",
+        value,
+        closed: closing !== undefined,
+        opening,
+        closing,
+        from: opening.from,
+        to: endBefore(at),
+      });
       continue;
     }
 
     if (/[A-Za-z_]/.test(character)) {
+      const from = characters[at].from;
       let value = "";
       for (
         ;
@@ -375,13 +396,18 @@ export function tokenize(characters: Character[]): Token[] {
       ) {
         value += characters[at].character;
       }
-      tokens.push({ kind: "name", value });
+      tokens.push({ kind: "name", value, from, to: endBefore(at) });
       continue;
     }
 
     const pair = character + (characters[at + 1]?.character ?? "");
     const symbol = SYMBOLS.has(pair) ? pair : character;
-    tokens.push({ kind: "symbol", value: symbol });
+    tokens.push({
+      kind: "symbol",
+      value: symbol,
+      from: characters[at].from,
+      to: endBefore(at + symbol.length),
+    });
     at += symbol.length;
 
     // The whitespace control of an opening, like `{{-`, is part of it.

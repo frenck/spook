@@ -2,7 +2,7 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * Eight things. `states.light.kitchen.state` flagged, with a button that
+ * Nine things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
  * Assistant: see `template-checks.ts`. A Format button on the toolbar of an
@@ -14,7 +14,9 @@
  * `action-help.ts`. And in a template, the values a state or an attribute
  * of an entity can have, where one is compared: see `state-values.ts`.
  * And a hover over `{{ ... }}` that shows what it renders right now: see
- * `template-hover.ts`.
+ * `template-hover.ts`. And Ctrl select (Cmd on macOS) on an entity or a
+ * script to open it, with a hover that says where X-ray finds an entity
+ * used: see `navigate.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -36,6 +38,7 @@ import {
 } from "@spook/shared/user-data";
 import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
+import { installNavigate } from "./navigate";
 import { keepProblemsButton } from "./problems-button";
 import { installStateValues } from "./state-values";
 import { installTemplateHover } from "./template-hover";
@@ -237,6 +240,13 @@ function enrichEditor(editor: CodeEditorElement): void {
     source: SOURCE,
   });
   installTemplateHover(editor, view, codemirror, {
+    on: () => switchedOn === true,
+    hass: getHass,
+    strings: () => loadStrings(getHass() ?? hass),
+    stringKey,
+    source: SOURCE,
+  });
+  installNavigate(editor, view, codemirror, {
     on: () => switchedOn === true,
     hass: getHass,
     strings: () => loadStrings(getHass() ?? hass),

@@ -8730,6 +8730,22 @@
         "context": "This renders only where it runs: {name} comes from there.",
         "error": "This does not render: {error}"
       },
+      "navigate": {
+        "open": "{key} select to open",
+        "used_by": "Used by {kinds}",
+        "found_nowhere": "Found nowhere by what I can read. That is not the same as unused.",
+        "maybe_more": "Places that work out what they use only when they run, which may include this one: {count}",
+        "show_in_xray": "Show in X-ray",
+        "kinds": {
+          "automation": "automations: {count}",
+          "script": "scripts: {count}",
+          "scene": "scenes: {count}",
+          "group": "groups: {count}",
+          "helper": "helpers: {count}",
+          "template": "templates: {count}",
+          "dashboard": "dashboards: {count}"
+        }
+      },
       "check": {
         "unknown_entity": "{entity_id} does not exist.",
         "unknown_entity_renamed": "{entity_id} does not exist. Did you mean {did_you_mean}?",
