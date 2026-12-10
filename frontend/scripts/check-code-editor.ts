@@ -71,26 +71,90 @@ const COLORS = "src/resources/theme/color/color.globals.ts";
 const SEMANTIC_COLORS = "src/resources/theme/color/semantic.globals.ts";
 const CORE_COLORS = "src/resources/theme/color/core.globals.ts";
 
-// Spook's table of the default theme's colours for the editor, read as
-// text: the canary runs in Node.js, without the bundle's imports.
+// Spook's tables of the editor's colours, read as text: the canary runs in
+// Node.js, without the bundle's imports.
 const SPOOK_THEME = new URL(
   "../dashboard/src/code-editor/theme.ts",
   import.meta.url,
 );
 
-/** The `"name": "value"` pairs of one look in Spook's table. */
-function spookDefaultTheme(mode: "light" | "dark"): Map<string, string> {
+// What Home Assistant lets the user pick in their profile, over the default
+// theme. Spook leaves those to the page, unless the picked theme sets them.
+const USER_COLORS = new Set([
+  "primary-color",
+  "rgb-primary-color",
+  "accent-color",
+  "rgb-accent-color",
+  "text-primary-color",
+]);
+
+/** The `"name": "value"` pairs of one of Spook's tables, by its name. */
+function spookTable(name: string): Map<string, string> {
   const source = readFileSync(SPOOK_THEME, "utf8");
   const block = new RegExp(
-    `^ {2}${mode}: \\{\\n([\\s\\S]*?)^ {2}\\},`,
+    `^const ${name}: EditorStyles = \\{\\n([\\s\\S]*?)^\\};`,
     "m",
-  ).exec(source.slice(source.indexOf("DEFAULT_THEME_STYLES")))?.[1];
-  expect(block, `no ${mode} look in the table of theme.ts`);
+  ).exec(source)?.[1];
+  expect(block, `no ${name} in theme.ts`);
   return new Map(
-    [...block.matchAll(/^ {4}"([\w-]+)": "([^"]+)",/gm)].map(
-      ([, name, value]) => [name, value],
+    [...block.matchAll(/^ {2}"([\w-]+)": "([^"]+)",/gm)].map(
+      ([, key, value]) => [key, value],
     ),
   );
+}
+
+/** The variables Spook starts from: `EDITOR_VARIABLES` of theme.ts. */
+function spookEditorVariables(): string[] {
+  const source = readFileSync(SPOOK_THEME, "utf8");
+  const list = /^const EDITOR_VARIABLES = \[([\s\S]*?)^\];/m.exec(source)?.[1];
+  expect(list, "no EDITOR_VARIABLES in theme.ts");
+  return [...list.matchAll(/"([\w-]+)"/g)].map(([, name]) => name);
+}
+
+/**
+ * The variables, and what their values lean on, as deep as it goes: what
+ * Spook sets on the editor, with the aliases as Home Assistant has them.
+ */
+function reachable(
+  variables: Map<string, string>,
+  start: string[],
+): Map<string, string> {
+  const found = new Map<string, string>();
+  const waiting = start.filter((name) => variables.has(name));
+  while (waiting.length) {
+    const name = waiting.pop()!;
+    if (found.has(name)) {
+      continue;
+    }
+    found.set(name, variables.get(name)!);
+    for (const [, referenced] of variables
+      .get(name)!
+      .matchAll(/var\(\s*--([\w-]+)/g)) {
+      if (variables.has(referenced)) {
+        waiting.push(referenced);
+      }
+    }
+  }
+  return found;
+}
+
+/** What differs between two tables, one line each. */
+function differences(
+  table: string,
+  spook: Map<string, string>,
+  homeAssistant: Map<string, string | undefined>,
+): string[] {
+  const names = new Set([...spook.keys(), ...homeAssistant.keys()]);
+  return [...names]
+    .filter(
+      (name) =>
+        spook.get(name)?.toLowerCase() !==
+        homeAssistant.get(name)?.toLowerCase(),
+    )
+    .map(
+      (name) =>
+        `${table} --${name}: Spook has ${spook.get(name)}, Home Assistant ${homeAssistant.get(name)}`,
+    );
 }
 
 /** The custom properties of a `css` block the frontend exports, by name. */
@@ -108,22 +172,6 @@ async function cssVariables(
       value.trim(),
     ]),
   );
-}
-
-/** A value with every `var()` filled in from the variables, as deep as it goes. */
-function resolve(value: string, variables: Map<string, string>): string {
-  const reference = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
-  const next = reference === undefined ? undefined : variables.get(reference);
-  return next === undefined ? value : resolve(next, variables);
-}
-
-/** `#rrggbb` as `r, g, b`, the way Home Assistant makes the `rgb-` twins. */
-function hexToRgb(hex: string): string | undefined {
-  const digits = /^#([\da-f]{6})$/i.exec(hex)?.[1];
-  return digits
-    ?.match(/../g)
-    ?.map((pair) => parseInt(pair, 16))
-    .join(", ");
 }
 
 /** The fallback a `var(--name, fallback)` of the editor's styles gives. */
@@ -463,64 +511,55 @@ const CHECKS: Check[] = [
       const sources = (
         await Promise.all([EDITOR, RESOURCES, STYLES].map(frontendFile))
       ).join("\n");
-      for (const mode of ["light", "dark"] as const) {
-        for (const name of spookDefaultTheme(mode).keys()) {
-          expect(
-            sources.includes(`var(--${name}`),
-            `the editor no longer reads --${name}`,
-          );
-        }
+      for (const name of spookEditorVariables()) {
+        expect(
+          sources.includes(`var(--${name}`),
+          `the editor no longer reads --${name}`,
+        );
       }
     },
   },
   {
-    what: "Spook's table of the default theme for the editor matches Home Assistant's, light and dark",
-    why: "With another mode or theme picked for the editor, Spook sets Home Assistant's default colours itself. A colour Home Assistant changed would make the editor look off.",
+    what: "Spook's tables of the default theme for the editor match Home Assistant's, light, dark and fallbacks",
+    why: "With another mode or theme picked for the editor, Spook sets Home Assistant's default colours itself, aliases and all. A colour or alias Home Assistant changed would make the editor look off, or ignore a theme.",
     async check() {
+      // What the stylesheet gives every page, and what `darkColorVariables`
+      // of `color/index.ts` lays over it for dark, in that order.
       const light = new Map([
         ...(await cssVariables(CORE_COLORS, "coreColorStyles")),
         ...(await cssVariables(SEMANTIC_COLORS, "semanticColorStyles")),
         ...(await cssVariables(COLORS, "colorStyles")),
       ]);
-      const darkOnly = new Map([
-        ...(await cssVariables(SEMANTIC_COLORS, "darkSemanticColorStyles")),
+      const darkRules = new Map([
         ...(await cssVariables(COLORS, "darkColorStyles")),
+        ...(await cssVariables(SEMANTIC_COLORS, "darkSemanticColorStyles")),
       ]);
-      const dark = new Map([...light, ...darkOnly]);
+      const start = spookEditorVariables().filter(
+        (name) => !USER_COLORS.has(name),
+      );
+
+      const expectedLight = reachable(light, start);
+      const expectedDark = new Map(
+        [...reachable(new Map([...light, ...darkRules]), start)].filter(
+          ([name]) => darkRules.has(name),
+        ),
+      );
       const resources = await frontendFile(RESOURCES);
+      const expectedFallbacks = new Map(
+        start
+          .filter((name) => !light.has(name))
+          .map((name) => [name, editorFallback(resources, name)]),
+      );
 
-      const wrong: string[] = [];
-      for (const [mode, variables] of [
-        ["light", light],
-        ["dark", dark],
-      ] as const) {
-        for (const [name, spook] of spookDefaultTheme(mode)) {
-          let expected: string | undefined;
-          if (
-            name.startsWith("rgb-") &&
-            mode === "dark" &&
-            !darkOnly.has(name) &&
-            darkOnly.has(name.slice("rgb-".length))
-          ) {
-            // Made of the dark colour by Home Assistant, the light one's
-            // twin no longer holds.
-            expected = hexToRgb(
-              resolve(darkOnly.get(name.slice("rgb-".length))!, dark),
-            );
-          } else if (variables.has(name)) {
-            expected = resolve(variables.get(name)!, variables);
-          } else {
-            // Not in the theme: what the editor falls back to.
-            expected = editorFallback(resources, name);
-          }
-
-          if (expected?.toLowerCase() !== spook.toLowerCase()) {
-            wrong.push(
-              `${mode} --${name}: Spook has ${spook}, Home Assistant ${expected}`,
-            );
-          }
-        }
-      }
+      const wrong = [
+        ...differences("light", spookTable("DEFAULT_LIGHT"), expectedLight),
+        ...differences("dark", spookTable("DEFAULT_DARK"), expectedDark),
+        ...differences(
+          "fallback",
+          spookTable("EDITOR_FALLBACKS"),
+          expectedFallbacks,
+        ),
+      ];
       expect(!wrong.length, wrong.join("\n   "));
     },
   },

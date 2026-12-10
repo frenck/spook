@@ -16,11 +16,13 @@ import { type CodeEditorMode, DEFAULT_THEME } from "@spook/shared/user-data";
 export type EditorStyles = Readonly<Record<string, string>>;
 
 /**
- * Every custom property the code editor reads a colour from. A theme can set
- * any of them; the ones it leaves out come from Home Assistant's default
- * theme below, or from the page.
+ * Every custom property the code editor reads a colour from. What Spook
+ * sets on the editor starts from these, and takes along what their values
+ * lean on: an alias like `primary-text-color: var(--ha-color-text-primary)`
+ * brings `ha-color-text-primary`, so a theme that sets only that one still
+ * colours the editor's text.
  */
-const EDITOR_VARIABLES = new Set([
+const EDITOR_VARIABLES = [
   "code-editor-background-color",
   "code-editor-gutter-color",
   "card-background-color",
@@ -52,77 +54,87 @@ const EDITOR_VARIABLES = new Set([
   "codemirror-string2",
   "codemirror-variable",
   "codemirror-variable-2",
-]);
+];
 
 /**
- * What Home Assistant's default theme gives the code editor, light and
- * dark: what differs between the two. The primary, accent and state colours
- * are the same in both, and the user picks the primary and accent in their
- * profile, so those stay the page's.
+ * Home Assistant's default theme, as its stylesheet has it on every page,
+ * light: only what the editor's variables reach, aliases kept as aliases.
+ * From the frontend's `src/resources/theme/color/`: `core.globals.ts`
+ * (`coreColorStyles`), `semantic.globals.ts` (`semanticColorStyles`) and
+ * `color.globals.ts` (`colorStyles`).
  *
- * From the frontend's `src/resources/theme/color/`: `color.globals.ts`
- * (`colorStyles` and `darkColorStyles`), with the light text colours
- * resolved through `semantic.globals.ts` and `core.globals.ts`. The light
- * theme sets no `--codemirror-*`: those are the fallbacks written in
- * `src/resources/codemirror.ts`. Neither sets the editor's background or
- * gutter: the editor falls back to the card and secondary background.
+ * Not the primary and accent colours: the user picks those in their
+ * profile, and Home Assistant lays them over the default theme. Those stay
+ * the page's, unless the picked theme sets them.
  */
-const DEFAULT_THEME_STYLES: Record<CodeEditorMode, EditorStyles> = {
-  light: {
-    "code-editor-background-color": "var(--card-background-color)",
-    "code-editor-gutter-color": "var(--secondary-background-color)",
-    "card-background-color": "#ffffff",
-    "primary-background-color": "#fafafa",
-    "secondary-background-color": "#e5e5e5",
-    // `--ha-color-text-primary`, `--ha-color-neutral-05`.
-    "primary-text-color": "#141414",
-    // `--ha-color-text-secondary`, `--ha-color-neutral-40`.
-    "secondary-text-color": "#5e5e5e",
-    "rgb-secondary-text-color": "114, 114, 114",
-    "divider-color": "rgba(0, 0, 0, 0.12)",
-    "scrollbar-thumb-color": "rgb(194, 194, 194)",
-    "codemirror-atom": "#F90",
-    "codemirror-comment": "#777",
-    "codemirror-def": "#8DA6CE",
-    "codemirror-keyword": "#6262FF",
-    "codemirror-meta": "var(--primary-text-color)",
-    "codemirror-number": "#ca7841",
-    "codemirror-operator": "#cda869",
-    "codemirror-property": "#905",
-    "codemirror-qualifier": "#690",
-    "codemirror-string": "#07a",
-    "codemirror-string2": "#07a",
-    "codemirror-variable": "#07a",
-    "codemirror-variable-2": "#690",
-  },
-  dark: {
-    "code-editor-background-color": "var(--card-background-color)",
-    "code-editor-gutter-color": "var(--secondary-background-color)",
-    "card-background-color": "#1c1c1c",
-    "primary-background-color": "#111111",
-    "secondary-background-color": "#282828",
-    "primary-text-color": "#e1e1e1",
-    "secondary-text-color": "#9b9b9b",
-    // Not in the theme: Home Assistant makes it of `--secondary-text-color`.
-    "rgb-secondary-text-color": "155, 155, 155",
-    "divider-color": "rgba(225, 225, 225, 0.12)",
-    "scrollbar-thumb-color": "rgb(110, 110, 110)",
-    "codemirror-atom": "#f78c6c",
-    "codemirror-comment": "#545454",
-    "codemirror-def": "#82aaff",
-    "codemirror-keyword": "#c792ea",
-    "codemirror-meta": "#ffcb6b",
-    "codemirror-number": "#ff5370",
-    "codemirror-operator": "#89ddff",
-    "codemirror-property": "#c792ea",
-    "codemirror-qualifier": "#decb6b",
-    "codemirror-string": "#c3e88d",
-    // The dark theme sets `--codemirror-string-2`, which the editor does not
-    // read: it shows its fallback.
-    "codemirror-string2": "#07a",
-    "codemirror-variable": "#f07178",
-    "codemirror-variable-2": "#eeffff",
-  },
+const DEFAULT_LIGHT: EditorStyles = {
+  "card-background-color": "#ffffff",
+  "divider-color": "rgba(0, 0, 0, 0.12)",
+  "error-color": "#db4437",
+  "ha-color-neutral-05": "#141414",
+  "ha-color-neutral-40": "#5e5e5e",
+  "ha-color-text-primary": "var(--ha-color-neutral-05)",
+  "ha-color-text-secondary": "var(--ha-color-neutral-40)",
+  "info-color": "#039be5",
+  "primary-background-color": "#fafafa",
+  "primary-text-color": "var(--ha-color-text-primary)",
+  "rgb-secondary-text-color": "114, 114, 114",
+  "scrollbar-thumb-color": "rgb(194, 194, 194)",
+  "secondary-background-color": "#e5e5e5",
+  "secondary-text-color": "var(--ha-color-text-secondary)",
+  "warning-color": "#ffa600",
+};
+
+/**
+ * What Home Assistant lays over its stylesheet for dark: its
+ * `darkColorVariables` (`color/index.ts`, made of `darkColorStyles` and
+ * `darkSemanticColorStyles`), as far as the editor's variables reach.
+ */
+const DEFAULT_DARK: EditorStyles = {
+  "card-background-color": "#1c1c1c",
+  "codemirror-atom": "#f78c6c",
+  "codemirror-comment": "#545454",
+  "codemirror-def": "#82aaff",
+  "codemirror-keyword": "#c792ea",
+  "codemirror-meta": "#ffcb6b",
+  "codemirror-number": "#ff5370",
+  "codemirror-operator": "#89ddff",
+  "codemirror-property": "#c792ea",
+  "codemirror-qualifier": "#decb6b",
+  "codemirror-string": "#c3e88d",
+  "codemirror-variable": "#f07178",
+  "codemirror-variable-2": "#eeffff",
+  "divider-color": "rgba(225, 225, 225, 0.12)",
+  "primary-background-color": "#111111",
+  "primary-text-color": "#e1e1e1",
+  "scrollbar-thumb-color": "rgb(110, 110, 110)",
+  "secondary-background-color": "#282828",
+  "secondary-text-color": "#9b9b9b",
+};
+
+/**
+ * What the editor falls back to where Home Assistant's theme sets nothing:
+ * the second argument of each `var()` in `src/resources/codemirror.ts`.
+ * Set too, so a page in the other mode, or with another theme, does not
+ * show through. The dark theme sets `--codemirror-string-2`, which the
+ * editor does not read: dark shows the fallback of `string2` as well.
+ */
+const EDITOR_FALLBACKS: EditorStyles = {
+  "code-editor-background-color": "var(--card-background-color)",
+  "code-editor-gutter-color": "var(--secondary-background-color)",
+  "codemirror-atom": "#F90",
+  "codemirror-comment": "#777",
+  "codemirror-def": "#8DA6CE",
+  "codemirror-keyword": "#6262FF",
+  "codemirror-meta": "var(--primary-text-color)",
+  "codemirror-number": "#ca7841",
+  "codemirror-operator": "#cda869",
+  "codemirror-property": "#905",
+  "codemirror-qualifier": "#690",
+  "codemirror-string": "#07a",
+  "codemirror-string2": "#07a",
+  "codemirror-variable": "#07a",
+  "codemirror-variable-2": "#690",
 };
 
 type Themes = HomeAssistant["themes"];
@@ -182,24 +194,24 @@ function findEditorStyles(
   const name = chosen ?? themes.theme ?? DEFAULT_THEME;
   const theme = installedTheme(themes, name);
   const dark = isDark(theme, mode ?? (themes.darkMode ? "dark" : "light"));
-  const base = DEFAULT_THEME_STYLES[dark ? "dark" : "light"];
-  if (!theme) {
-    return base;
-  }
 
-  // Like Home Assistant does on the page: the theme on top of its default,
-  // the look of the mode on top of the theme.
-  const variables = themeVariables(theme, dark);
-  const styles: Record<string, string> = { ...base };
-  for (const [variable, value] of Object.entries(variables)) {
-    if (EDITOR_VARIABLES.has(variable)) {
-      styles[variable] = value;
-    }
-  }
+  // The way `applyThemesOnElement` in the frontend's
+  // `src/common/dom/apply_themes_on_element.ts` builds what it sets: the
+  // dark defaults for dark, the theme's look on top, and an `rgb-` twin for
+  // every hex colour among those that has none of its own. Here on top of
+  // what the stylesheet gives every page, and what the editor falls back to.
+  const rules = {
+    ...(dark ? DEFAULT_DARK : {}),
+    ...(theme ? themeVariables(theme, dark) : {}),
+  };
+  const available = {
+    ...EDITOR_FALLBACKS,
+    ...DEFAULT_LIGHT,
+    ...rules,
+    ...rgbTwins(rules),
+  };
 
-  addRgbVariants(styles, variables);
-  addReferencedVariables(styles, variables);
-  return styles;
+  return reachable(available);
 }
 
 function installedTheme(
@@ -255,44 +267,45 @@ function themeVariables(
 }
 
 /**
- * The `rgb-` twins of hex colours, which Home Assistant makes for a theme
- * that has none of its own. The editor mixes those into its selections.
+ * The `rgb-` twins of hex colours, like `processTheme` in the frontend's
+ * `src/common/dom/apply_themes_on_element.ts` makes them: for every one,
+ * unless the colours already have that twin.
  */
-function addRgbVariants(
-  styles: Record<string, string>,
-  variables: Record<string, string>,
-): void {
-  for (const name of EDITOR_VARIABLES) {
-    if (!name.startsWith("rgb-") || name in variables) {
-      continue;
-    }
-
-    const rgb = hexToRgb(variables[name.slice("rgb-".length)]);
-    if (rgb) {
-      styles[name] = rgb;
+function rgbTwins(variables: Record<string, string>): Record<string, string> {
+  const twins: Record<string, string> = {};
+  for (const [name, value] of Object.entries(variables)) {
+    const rgb = hexToRgb(value);
+    if (rgb && !(`rgb-${name}` in variables)) {
+      twins[`rgb-${name}`] = rgb;
     }
   }
+  return twins;
 }
 
 /**
- * A theme's own variables that the editor's ones lean on, like
- * `primary-text-color: var(--my-text)`: the page does not have them when it
- * shows another theme. Followed as deep as they go.
+ * The editor's variables, and everything their values lean on, as deep as
+ * it goes: an alias set on the editor resolves on the editor, so what it
+ * points at has to be there too. The rest stays off the editor.
  */
-function addReferencedVariables(
-  styles: Record<string, string>,
-  variables: Record<string, string>,
-): void {
-  const waiting = Object.values(styles);
+function reachable(available: Record<string, string>): EditorStyles {
+  const styles: Record<string, string> = {};
+  const waiting = EDITOR_VARIABLES.filter((name) => name in available);
   while (waiting.length) {
-    const value = waiting.pop()!;
-    for (const [, name] of value.matchAll(/var\(\s*--([\w-]+)/g)) {
-      if (!(name in styles) && name in variables) {
-        styles[name] = variables[name];
-        waiting.push(variables[name]);
+    const name = waiting.pop()!;
+    if (name in styles) {
+      continue;
+    }
+
+    styles[name] = available[name];
+    for (const [, referenced] of available[name].matchAll(
+      /var\(\s*--([\w-]+)/g,
+    )) {
+      if (referenced in available) {
+        waiting.push(referenced);
       }
     }
   }
+  return styles;
 }
 
 function hexToRgb(value: string | undefined): string | undefined {

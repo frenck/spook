@@ -28,9 +28,26 @@ const themes = (overrides: Record<string, unknown> = {}) => ({
     },
     // Only dark.
     "dark only": { modes: { dark: { "card-background-color": "#101010" } } },
+    // Only one of Home Assistant's semantic colours, under the alias.
+    semantic: { "ha-color-text-primary": "#ff00ff" },
+    // A colour made of the `rgb-` twin of another, which Home Assistant
+    // makes for every hex colour.
+    twins: {
+      "primary-text-color": "#ffffff",
+      "codemirror-string": "rgb(var(--rgb-primary-text-color))",
+    },
   },
   ...overrides,
 });
+
+/**
+ * What a variable comes to on the editor: its `var()` filled in from what
+ * is set there, the way the browser resolves it on that element.
+ */
+const resolved = (styles: Record<string, string>, name: string): string =>
+  styles[name].replace(/var\(--([\w-]+)\)/g, (reference, inner: string) =>
+    inner in styles ? resolved(styles, inner) : reference,
+  );
 
 describe("the colours of the code editor", () => {
   it("leaves the editor to the page while nothing is picked", () => {
@@ -57,8 +74,12 @@ describe("the colours of the code editor", () => {
     )!;
 
     expect(styles["card-background-color"]).toBe("#ffffff");
-    expect(styles["primary-text-color"]).toBe("#141414");
+    expect(resolved(styles, "primary-text-color")).toBe("#141414");
+    expect(resolved(styles, "secondary-text-color")).toBe("#5e5e5e");
     expect(styles["codemirror-keyword"]).toBe("#6262FF");
+    // Home Assistant's stylesheet has its own, and a light default makes no
+    // twins: nothing is laid over the stylesheet.
+    expect(styles["rgb-secondary-text-color"]).toBe("114, 114, 114");
   });
 
   it("takes the look of a theme with both by the mode, or by the page", () => {
@@ -87,7 +108,10 @@ describe("the colours of the code editor", () => {
 
   it("keeps the one look of a theme, whatever the mode", () => {
     expect(
-      editorThemeStyles(themes(), "midnight", "dark")!["primary-text-color"],
+      resolved(
+        editorThemeStyles(themes(), "midnight", "dark")!,
+        "primary-text-color",
+      ),
     ).toBe("#141414");
     expect(
       editorThemeStyles(themes(), "dark only", "light")![
@@ -103,6 +127,7 @@ describe("the colours of the code editor", () => {
     expect(styles["nord-snow"]).toBe("var(--nord-white)");
     expect(styles["nord-white"]).toBe("#eceff4");
     expect(styles["unrelated-color"]).toBeUndefined();
+    expect(styles["rgb-unrelated-color"]).toBeUndefined();
   });
 
   it("goes by the page's theme with a mode, when the editor has none of its own", () => {
@@ -120,6 +145,26 @@ describe("the colours of the code editor", () => {
     expect(
       editorThemeStyles(themes(), "gone", "dark")!["card-background-color"],
     ).toBe("#1c1c1c");
+  });
+
+  it("keeps Home Assistant's aliases, so a theme that sets only a semantic colour colours the text", () => {
+    const styles = editorThemeStyles(themes(), "semantic", undefined)!;
+
+    expect(styles["primary-text-color"]).toBe("var(--ha-color-text-primary)");
+    expect(resolved(styles, "primary-text-color")).toBe("#ff00ff");
+  });
+
+  it("makes the dark twin of the secondary text, like Home Assistant does", () => {
+    const styles = editorThemeStyles(themes(), undefined, "dark")!;
+
+    expect(styles["rgb-secondary-text-color"]).toBe("155, 155, 155");
+  });
+
+  it("makes an rgb twin for every hex colour, and brings the ones the editor leans on", () => {
+    const styles = editorThemeStyles(themes(), "twins", undefined)!;
+
+    expect(styles["rgb-primary-text-color"]).toBe("255, 255, 255");
+    expect(resolved(styles, "codemirror-string")).toBe("rgb(255, 255, 255)");
   });
 
   it("answers the same question with the same object", () => {
