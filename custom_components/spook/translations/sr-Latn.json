@@ -8675,7 +8675,7 @@
                 },
                 "door": {
                     "part_of_many": "{count} uređaja odavde su deo uređaja {parent} tamo.",
-                    "same_thing_many": "count} uređaja odavde predstavljaju istu stvar kao {other} tamo.",
+                    "same_thing_many": "{count} uređaja odavde predstavljaju istu stvar kao {other} tamo.",
                     "here_through_many": "{count} uređaja odavde povezuje se preko {hub} tamo.",
                     "there_through_many": "{count} uređaja odatle povezuje se preko {hub} ovde.",
                     "here_through_one": "{device} odavde povezuje se preko {hub} tamo.",
