@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
+from homeassistant.core import callback
+
 from custom_components.spook.icons import checking as icon_checking
 from custom_components.spook.icons import local_icons
 from custom_components.spook.const import DOMAIN
@@ -871,7 +873,12 @@ async def test_a_change_is_announced(hass: HomeAssistant, tmp_path: Path) -> Non
 
     unload = await async_setup_local_icons(hass)
     heard: list[None] = []
-    stop = async_follow_local_icons(hass, lambda: heard.append(None))
+
+    @callback
+    def _hear() -> None:
+        heard.append(None)
+
+    stop = async_follow_local_icons(hass, _hear)
 
     reader = hass.data[local_icons.DATA_LOCAL_ICONS]
     await reader.async_read(hass)
