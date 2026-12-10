@@ -794,6 +794,22 @@ const CHECKS: Check[] = [
   },
 
   {
+    what: "The editor keeps CodeMirror's `history` of its own CodeMirror",
+    why: "Spook's Replace buttons put their text in with one change, so that one undo takes it back. Without the history, a replacement cannot be undone.",
+    async check() {
+      const source = await frontendFile(EDITOR);
+      expect(
+        /\bthis\._loadedCodeMirror\.history\(\)/.test(source),
+        "the editor no longer has `history()`",
+      );
+      expect(
+        /\.\.\.this\._loadedCodeMirror\.historyKeymap\b/.test(source),
+        "the keymap of the editor no longer has `historyKeymap`",
+      );
+    },
+  },
+
+  {
     what: "The editor shows the `info` of a completion when it is a function",
     why: "Spook's completions explain an action or a field in the info of the completion, made when it is shown.",
     async check() {

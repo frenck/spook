@@ -5,8 +5,10 @@
  * Ten things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
- * Assistant: see `template-checks.ts`. A Format button on the toolbar of an
- * editor that holds a template: see `format-button.ts`. And a Problems
+ * Assistant: see `template-checks.ts`, with a Replace button on the ones
+ * that come with a certain replacement: see `quick-fixes.ts`. A Format
+ * button on the toolbar of an editor that holds a template: see
+ * `format-button.ts`. And a Problems
  * button that opens the list of them all: see `problems-button.ts`. And
  * the colours of another theme, or of light or dark, when the user picked
  * those for the code editor: see `theme.ts`. And in YAML, the names of
@@ -42,6 +44,7 @@ import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
 import { installNavigate } from "./navigate";
 import { keepProblemsButton } from "./problems-button";
+import { type QuickFix, quickFix } from "./quick-fixes";
 import { installStateValues } from "./state-values";
 import { installTemplateHover } from "./template-hover";
 import { findStatesHints, knownDomains } from "./states-hints";
@@ -410,7 +413,7 @@ function installLinter(
         notLoaded = findings === NOT_LOADED;
         next = hintDiagnostics(text, hass, yaml, localize);
         if (findings !== NOT_LOADED) {
-          next.push(...checkDiagnostics(findings, text.length, localize));
+          next.push(...checkDiagnostics(findings, text, localize));
         }
       }
       // Typed on, or switched, while Home Assistant answered: the next
@@ -593,21 +596,62 @@ export function hintDiagnostics(
   );
 }
 
-/** What Spook's template repairs would say, as diagnostics. */
+/**
+ * What Spook's template repairs would say about the text, as diagnostics.
+ * One that comes with a certain replacement gets a button that puts it in:
+ * see `quick-fixes.ts`.
+ */
 export function checkDiagnostics(
   findings: Parameters<typeof checkMessages>[0],
-  length: number,
+  text: string,
   localize: LocalizeFunc,
 ): Diagnostic[] {
-  return checkMessages(findings, length, localize, stringKey).map(
-    ({ from, to, severity, message }) => ({
-      from,
-      to,
-      severity,
-      message,
-      source: SOURCE,
-    }),
+  return checkMessages(findings, text.length, localize, stringKey).map(
+    (finding) => {
+      const { from, to, severity, message } = finding;
+      const diagnostic: Diagnostic = {
+        from,
+        to,
+        severity,
+        message,
+        source: SOURCE,
+      };
+
+      const fix = quickFix(finding, text);
+      if (fix) {
+        diagnostic.actions = [replaceAction(fix, from, localize)];
+      }
+      return diagnostic;
+    },
   );
+}
+
+/**
+ * The button that puts a replacement in, as one change: one undo takes it
+ * back. The diagnostic moves with the text while it is shown, and the
+ * button is handed where it starts now: the wrong text sits as far into
+ * it as it did.
+ */
+function replaceAction(
+  fix: QuickFix,
+  diagnosticFrom: number,
+  localize: LocalizeFunc,
+): NonNullable<Diagnostic["actions"]>[number] {
+  const offset = fix.from - diagnosticFrom;
+
+  return {
+    name: localize(stringKey("quick_fix.replace"), { value: fix.replacement }),
+    apply: (view, actionFrom) => {
+      const from = actionFrom + offset;
+      const to = from + fix.written.length;
+
+      // Typed over since: what is there now is not Spook's to replace.
+      if (view.state.sliceDoc(from, to) !== fix.written) {
+        return;
+      }
+      view.dispatch({ changes: { from, to, insert: fix.replacement } });
+    },
+  };
 }
 
 function mapDiagnostics(diagnostics: Diagnostic[], changes: any): Diagnostic[] {

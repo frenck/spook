@@ -538,6 +538,68 @@ describe("Spook in the code editor", () => {
       });
     });
 
+    it("puts a Replace button on a finding with a certain replacement", async () => {
+      homeAssistant().callWS.mockResolvedValue({
+        findings: [
+          {
+            ...UNKNOWN,
+            key: "unknown_entity_renamed_to",
+            placeholders: {
+              entity_id: "light.kitchen",
+              renamed_to: "light.keuken",
+              renamed_on: "2026-12-01",
+            },
+          },
+        ],
+      });
+      const { enrich } = await loadEnrich();
+      const { editor, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+
+      const [, renamed] = sent[sent.length - 1];
+      const [replace] = renamed.actions!;
+      expect(replace.name).toBe(
+        `component.spook.config_panel.code_editor.quick_fix.replace ${JSON.stringify(
+          { value: "light.keuken" },
+        )}`,
+      );
+
+      // The text as it is when the button is pressed, in one change.
+      const pressOn = (text: string, from: number) => {
+        const dispatch = vi.fn();
+        const state = {
+          sliceDoc: (start: number, end: number) => text.slice(start, end),
+        };
+        replace.apply({ state, dispatch }, from, from + 13);
+        return dispatch;
+      };
+
+      expect(pressOn(TEXT, 10)).toHaveBeenCalledWith({
+        changes: { from: 10, to: 23, insert: "light.keuken" },
+      });
+      // Typed in front of it since: the finding moved along.
+      expect(pressOn(`  ${TEXT}`, 12)).toHaveBeenCalledWith({
+        changes: { from: 12, to: 25, insert: "light.keuken" },
+      });
+      // Typed over since: nothing is replaced.
+      expect(
+        pressOn("{{ states.light.kitchex.state }}", 10),
+      ).not.toHaveBeenCalled();
+    });
+
+    it("puts no button on a finding without a certain replacement", async () => {
+      homeAssistant().callWS.mockResolvedValue({ findings: [UNKNOWN] });
+      const { enrich } = await loadEnrich();
+      const { editor, sent } = fakeEditor();
+
+      enrich(editor);
+      await settle();
+
+      expect(sent[sent.length - 1][1].actions).toBeUndefined();
+    });
+
     it("drops an answer about text that changed since", async () => {
       let answer: (value: unknown) => void = () => {};
       homeAssistant().callWS.mockImplementation(

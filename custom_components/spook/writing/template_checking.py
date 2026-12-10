@@ -1228,6 +1228,8 @@ def _unknown_entity_key(described: Mapping[str, str]) -> str:
     """Return the string that says an entity does not exist, with what is known."""
     if "deleted_on" in described:
         return "unknown_entity_deleted"
+    if "renamed_to" in described:
+        return "unknown_entity_renamed_to"
     if "did_you_mean" in described:
         return "unknown_entity_renamed"
     return "unknown_entity"

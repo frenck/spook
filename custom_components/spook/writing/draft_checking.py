@@ -111,6 +111,7 @@ from ..references.entity_filtering import (
     async_template_floors_or_areas_not_found,
     async_template_labels_not_found,
 )
+from ..references.entity_renames import async_get_entity_renames
 from ..references.entity_suggestions import (
     async_is_said_to_be_no_entity_id,
     async_warm_rename_suggestions,
@@ -564,10 +565,13 @@ async def async_describe_unknown_entities(
     """Return the unknown entities with what Spook can say about each.
 
     The same caches the repairs describe them from: when one was deleted and
-    by what, or the entity it was most likely renamed to.
+    by what, what Spook saw it renamed to and when, or the entity it was
+    most likely meant to be. In that order, like the repairs: a rename
+    Spook saw beats any guess.
     """
     await async_warm_rename_suggestions(hass, entity_ids)
     deleted_by_entity_id = async_get_deleted_entities(hass)
+    renames = async_get_entity_renames(hass)
     suggestions = async_get_rename_suggestion_cache(hass)
 
     described: list[dict[str, str]] = []
@@ -576,6 +580,9 @@ async def async_describe_unknown_entities(
         if (deleted := deleted_by_entity_id.get(entity_id)) is not None:
             detail["deleted_on"] = deleted.modified_at.date().isoformat()
             detail["was_provided_by"] = deleted.platform
+        elif (rename := renames.async_renamed_to(entity_id)) is not None:
+            detail["renamed_to"] = rename.entity_id
+            detail["renamed_on"] = rename.renamed_at.date().isoformat()
         elif suggestion := suggestions.get(entity_id):
             detail["did_you_mean"] = suggestion
         described.append(detail)
