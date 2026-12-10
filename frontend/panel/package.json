@@ -16,7 +16,7 @@
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@iconify-json/mdi": "1.2.3",
-    "@nuxt/ui": "4.13.1",
+    "@nuxt/ui": "4.13.2",
     "@spook/shared": "1.0.0",
     "tailwindcss": "4.3.5",
     "vue": "3.5.47",

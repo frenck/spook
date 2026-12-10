@@ -21,7 +21,7 @@
     "@iconify-json/mdi": "1.2.3",
     "@nuxt/content": "3.17.0",
     "@nuxt/image": "2.2.1",
-    "@nuxt/ui": "4.13.1",
+    "@nuxt/ui": "4.13.2",
     "@nuxtjs/i18n": "10.8.0",
     "@nuxtjs/sitemap": "9.3.0",
     "@takumi-rs/core": "2.22.1",
