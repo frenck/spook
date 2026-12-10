@@ -207,6 +207,30 @@ describe("the What uses it page of one floor", () => {
     ]);
   });
 
+  it("says zero for a floor nothing uses, also one with the ID constructor", async () => {
+    const fake = house();
+    const home = fake.state.xray;
+    fake.state.xray = {
+      ...home,
+      floors: home.floors.map((floor) =>
+        floor.id === "down" ? { ...floor, id: "constructor" } : floor,
+      ),
+      areas: home.areas.map((area) =>
+        area.floor === "down" ? { ...area, floor: "constructor" } : area,
+      ),
+    };
+    fake.state.xrayUsageCounts = { ...fake.state.xrayUsageCounts, floors: {} };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/constructor?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+
+    expect(side(wrapper).find("[data-xray-uses-floor-places]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.floor.places {"count":0}>',
+    );
+  });
+
   it("says a place can use things on other floors, and what I could not read is the whole home's", async () => {
     const fake = house();
     fake.state.xrayUsageCounts.not_read.unsure = [

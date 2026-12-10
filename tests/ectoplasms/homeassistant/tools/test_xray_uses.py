@@ -166,6 +166,37 @@ async def test_an_area_by_alias(
     assert data["places"]["through"] == counted["through"]
 
 
+async def test_the_floor_is_found_after_the_reads(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    home: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a floor removed or renamed while the usages are read counts as it is now."""
+    floor_registry = fr.async_get(hass)
+    garage = floor_registry.async_create("Garage").floor_id
+    reader = async_get_xray_usage(hass)
+    read_usages = reader.async_usages
+
+    async def read_while_changing() -> Any:
+        usages = await read_usages()
+        if floor_registry.async_get_floor(garage) is not None:
+            floor_registry.async_delete(garage)
+            floor_registry.async_update(home["upstairs"], name="Boven")
+        return usages
+
+    monkeypatch.setattr(reader, "async_usages", read_while_changing)
+
+    result = await call(USES, hass_admin_user, floor="Garage")
+    assert result.error
+    assert result.data["error"].startswith("No floor is called Garage")
+
+    result = await call(USES, hass_admin_user, floor=home["upstairs"])
+    assert not result.error, result.data
+    assert result.data["place"]["name"] == "Boven"
+
+
 @pytest.mark.usefixtures("home")
 async def test_an_unknown_ambiguous_or_double_place_is_refused(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser

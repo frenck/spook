@@ -30,7 +30,7 @@ import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import type { DrawnArea, DrawnFloor, Home } from "../../xray";
 import { layoutLook } from "../../xray-look-layout";
-import { LOTS, readUses } from "../../xray-uses";
+import { countOf, LOTS, readUses } from "../../xray-uses";
 import { usesSizes } from "../../xray-uses-layout";
 import { roomSentence } from "../../xray-uses-words";
 import SpookGhost from "../SpookGhost.vue";
@@ -71,7 +71,7 @@ const onFloor = computed(() =>
 // up. A floor nothing uses has none.
 const floorCount = computed(() =>
   props.floor && counts.value
-    ? (counts.value.floors[props.floor.id] ?? {
+    ? (countOf(counts.value.floors, props.floor.id) ?? {
         direct: 0,
         through: 0,
         kinds: {},

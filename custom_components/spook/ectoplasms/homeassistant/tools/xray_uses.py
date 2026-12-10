@@ -181,14 +181,17 @@ class SpookTool(AbstractSpookTool):
         "name that is an alias of more than one is refused, with the ones it "
         "matches. `place` says what was asked. `places` counts the places "
         "that use something in it: `direct` name something in it, `through` "
-        "reach it only through an area, floor or label, `kinds` how many of "
-        "each kind; for the whole home, every place there is. A floor counts "
+        "reach it only through an area, floor or label (naming the floor or "
+        "area itself is through), `kinds` how many of each kind; for the "
+        "whole home, every place there is. An entity counts in the room it is "
+        "in itself, which can differ from its device's. A floor counts "
         "each place once, however many of its rooms it uses. A place "
         "counted on one floor can use things on another too, so the floors "
         "and rooms never add up to the home. Each thing is one physical "
         "device, its twins (the same device seen by another integration) "
         "with it, with its `area`, `places` (direct and through together) "
-        "and `kinds`. `things` lists the ones something uses, the most used "
+        "and `kinds`, counted over the whole home: so `places.total` is not "
+        "how many places use the things listed. `things` lists the ones something uses, the most used "
         "first; `things_total` counts every thing there, `used` the ones "
         "something uses. A floor holds the things in its rooms; a thing in "
         "no room is only in the whole home. `found_nowhere` lists the rest, "
@@ -232,14 +235,17 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Find the floor or area, and count what uses its things."""
-        place = _asked_place(hass, args.get("floor"), args.get("area"))
-        if isinstance(place, str):
-            return error(place)
-
         # The usages first: the model read after them is the one of now, and
         # nothing else is awaited before the answer.
         usages = await async_get_xray_usage(hass).async_usages()
         model = await async_get_xray(hass).async_index()
+
+        # Found after the reads, not before: a floor removed while they ran
+        # is gone, and a renamed one has its new name.
+        place = _asked_place(hass, args.get("floor"), args.get("area"))
+        if isinstance(place, str):
+            return error(place)
+
         counts = async_usage_counts(hass, model, usages)
 
         kind, place_id = place["kind"], place["id"]

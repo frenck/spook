@@ -28,9 +28,17 @@ export type XrayPlaceKind = (typeof XRAY_PLACE_KINDS)[number];
 export type XrayPlaceKinds = Partial<Record<XrayPlaceKind, number>>;
 
 export interface XrayUsageCount {
-  /** Places that name it, or for an area or floor something in it. */
+  /**
+   * For a thing: places that name it or one of its entities. For an area or
+   * floor: places that name something in it, an entity by the room it is in
+   * itself.
+   */
   direct: number;
-  /** Places that only reach it through an area, floor or label. */
+  /**
+   * Places that only reach it through an area, floor or label. A place that
+   * names the area or floor itself is through, unless it also names
+   * something in it.
+   */
   through: number;
   /** Direct and through together, by kind. */
   kinds: XrayPlaceKinds;

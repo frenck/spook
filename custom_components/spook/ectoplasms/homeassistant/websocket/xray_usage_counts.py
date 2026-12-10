@@ -38,7 +38,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         floor. Each has `direct`: places that name it, or for an area or
         floor something in it (an entity by the room it is in itself), and
         `through`: places that only reach it through an area, floor or
-        label. A floor counts each place once, however many of its rooms
+        label. Naming the area or floor itself is through, unless the same
+        place also names something in it. A floor counts each place once, however many of its rooms
         it uses: the rooms do not add up to it. One that nothing uses is
         left out. Each has `kinds`: how many of those places, direct and through
         together, are an `automation`, `script`, `scene`, `group`,
