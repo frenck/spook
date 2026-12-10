@@ -7,6 +7,10 @@
  * noted. After, when that element is gone, `nearest` says where the focus
  * goes. It gets the element that went, still whole: what it was part of
  * can be read from it.
+ *
+ * It hears only the component that calls it draw again, not a child that
+ * draws on its own: what it keeps the focus of belongs in that
+ * component's own template.
  */
 import { onBeforeUpdate, onUpdated, type Ref } from "vue";
 
