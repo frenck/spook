@@ -29,6 +29,9 @@ const REF = process.env.HOME_ASSISTANT_FRONTEND_REF || "dev";
 
 const CODEMIRROR_PACKAGES = [
   "@codemirror/autocomplete",
+  "@codemirror/lang-jinja",
+  "@codemirror/lang-yaml",
+  "@codemirror/language",
   "@codemirror/lint",
   "@codemirror/state",
   "@codemirror/view",
@@ -77,6 +80,23 @@ const SPOOK_THEME = new URL(
   "../dashboard/src/code-editor/theme.ts",
   import.meta.url,
 );
+
+// The nodes of the syntax tree Spook takes for plain YAML, read as text too.
+const SPOOK_ACTION_HELP = new URL(
+  "../dashboard/src/code-editor/action-help.ts",
+  import.meta.url,
+);
+
+/** `PLAIN_YAML_NODES` of action-help.ts. */
+function spookPlainYamlNodes(): Set<string> {
+  const source = readFileSync(SPOOK_ACTION_HELP, "utf8");
+  const list =
+    /^export const PLAIN_YAML_NODES = new Set\(\[([\s\S]*?)^\]\);/m.exec(
+      source,
+    )?.[1];
+  expect(list, "no PLAIN_YAML_NODES in action-help.ts");
+  return new Set([...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name));
+}
 
 // What Home Assistant lets the user pick in their profile, over the default
 // theme. Spook leaves those to the page, unless the picked theme sets them.
@@ -426,6 +446,23 @@ const CHECKS: Check[] = [
     },
   },
 
+  {
+    what: "The editor shows the `info` of a completion when it is a function",
+    why: "Spook's completions explain an action or a field in the info of the completion, made when it is shown.",
+    async check() {
+      // An arrow function in a field, not a method: up to its `};`.
+      const source = await frontendFile(EDITOR);
+      const start = source.indexOf("  private _getCompletionInfo = (");
+      expect(start !== -1, "no _getCompletionInfo");
+      const body = source.slice(start, source.indexOf("\n  };\n", start));
+      expect(
+        /typeof completion\.info === "function"/.test(body) &&
+          /completion\.info\(completion\)/.test(body),
+        "_getCompletionInfo no longer calls a function `info`",
+      );
+    },
+  },
+
   // What the editor loads: src/resources/codemirror.ts.
   {
     what: "`setDiagnostics` is exported, from `@codemirror/lint`",
@@ -463,6 +500,43 @@ const CHECKS: Check[] = [
       expect(
         names.includes("autocompletion"),
         "autocompletion is not exported",
+      );
+    },
+  },
+  {
+    what: "`hoverTooltip` is exported, from `@codemirror/view`",
+    why: "Spook's hover on actions and fields is a `hoverTooltip` of its own.",
+    async check() {
+      const names = reExports(
+        await frontendFile(RESOURCES),
+        "@codemirror/view",
+      );
+      expect(names.includes("hoverTooltip"), "hoverTooltip is not exported");
+    },
+  },
+  {
+    what: "`syntaxTree` is exported, from `@codemirror/language`",
+    why: "Spook asks the syntax tree whether a place is plain YAML before it offers anything there.",
+    async check() {
+      const names = reExports(
+        await frontendFile(RESOURCES),
+        "@codemirror/language",
+      );
+      expect(names.includes("syntaxTree"), "syntaxTree is not exported");
+    },
+  },
+  {
+    what: "The `yaml` mode is `jinja({ base: yaml() })`",
+    why: "Spook reads the syntax tree of that mix, by the names of its nodes. Another language, and those names mean nothing.",
+    async check() {
+      const source = await frontendFile(RESOURCES);
+      expect(
+        /const _yamlWithJinja = jinja\(\{ base: yaml\(\) \}\);/.test(source),
+        "no `jinja({ base: yaml() })`",
+      );
+      expect(
+        /^ {2}yaml: _yamlWithJinja,$/m.test(source),
+        "the yaml mode is no longer `_yamlWithJinja`",
       );
     },
   },
@@ -762,6 +836,100 @@ const CHECKS: Check[] = [
         completionStatus(type()) === "pending",
         "the pushed source is not asked",
       );
+    },
+  },
+  {
+    what: "The `override` array can be read off a state, through the facet `autocompletion()` provides",
+    why: "Spook pushes its completion source into the array Home Assistant handed `autocompletion`. The config facet is not exported: Spook finds it among the extensions of `autocompletion()`.",
+    async check() {
+      const { EditorState } = await pkg("@codemirror/state");
+      const { autocompletion } = await pkg("@codemirror/autocomplete");
+      const core: unknown[] = [];
+      const state = EditorState.create({
+        extensions: autocompletion({ override: core, maxRenderedOptions: 10 }),
+      });
+
+      // The way `completionSources` in action-help.ts finds it.
+      const config = [autocompletion({})]
+        .flat(Infinity)
+        .filter((extension: any) => extension?.facet)
+        .map((extension: any) => state.facet(extension.facet))
+        .find((value: any) => value && "activateOnTyping" in value);
+      expect(config, "no config facet with `activateOnTyping`");
+      expect(config.override === core, "the config holds a copy of `override`");
+    },
+  },
+  {
+    what: "Plain YAML in the syntax tree of `jinja({ base: yaml() })` has only the nodes Spook takes, and a string or a template has others",
+    why: "Spook offers actions and fields only where every node around the cursor is one of `PLAIN_YAML_NODES` in action-help.ts. A renamed node, and Spook offers nothing; a string read as plain, and Spook offers where it should not.",
+    async check() {
+      const { EditorState } = await pkg("@codemirror/state");
+      const { ensureSyntaxTree } = await pkg("@codemirror/language");
+      const { jinja } = await pkg("@codemirror/lang-jinja");
+      const { yaml } = await pkg("@codemirror/lang-yaml");
+      const plain = spookPlainYamlNodes();
+
+      const doc = [
+        "actions:",
+        "  - action: light.turn_on",
+        "    data:",
+        "      transition: 2",
+        "      flash: long",
+        "      message: 'text'",
+        "      title: \"{{ states('sun.sun') }}\"",
+        "    # a comment",
+        "  - action: light.turn_on",
+        "    data:",
+        "      transition: 30",
+        "      bri",
+      ].join("\n");
+      const state = EditorState.create({
+        doc,
+        extensions: jinja({ base: yaml() }),
+      });
+      const tree = ensureSyntaxTree(state, doc.length, 5000);
+      expect(tree, "no syntax tree");
+      // Spook refuses a place past `length`: the tree of a text still parsed.
+      expect(
+        tree.length === doc.length,
+        "the tree has no `length` of its text",
+      );
+
+      const names = (position: number, side: -1 | 1) => {
+        const found: string[] = [];
+        for (
+          let node = tree.resolveInner(position, side);
+          node;
+          node = node.parent
+        ) {
+          found.push(node.name);
+        }
+        return found;
+      };
+
+      // Typing an action, a field, and a value; hovering them.
+      for (const [text, side] of [
+        ["light.turn_on", -1],
+        ["light.turn_on", 1],
+        ["transition", 1],
+        ["long", -1],
+        // A key half typed, at the end.
+        ["bri", -1],
+      ] as const) {
+        const position = doc.indexOf(text) + (side === -1 ? text.length : 1);
+        const outside = names(position, side).filter(
+          (name) => !plain.has(name),
+        );
+        expect(!outside.length, `${text}: not plain by ${outside.join(", ")}`);
+      }
+
+      for (const text of ["text", "states", "a comment"]) {
+        const all = names(doc.indexOf(text) + 1, -1);
+        expect(
+          all.some((name) => !plain.has(name)),
+          `${text} reads as plain YAML: ${all.join(" < ")}`,
+        );
+      }
     },
   },
 ];

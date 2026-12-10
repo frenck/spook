@@ -8719,6 +8719,10 @@
       "problems": {
         "label": "👻 Show {count} found problems"
       },
+      "action_help": {
+        "required": "Required",
+        "example": "Example: {example}"
+      },
       "check": {
         "unknown_entity": "{entity_id} does not exist.",
         "unknown_entity_renamed": "{entity_id} does not exist. Did you mean {did_you_mean}?",
