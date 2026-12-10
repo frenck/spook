@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Beside the Energy lens, in words: what the home uses, how much of it the
- * meters place, where it comes from, and who uses the most. Then what is
+ * meters place, where it comes from, and what uses the most. Then what is
  * not on the energy dashboard. The numbers count what the energy settings
  * count, each meter once, so they say what the energy dashboard says.
  *

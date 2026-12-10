@@ -1,5 +1,5 @@
 /**
- * The pictures of Who uses it, Energy and Always on open readable: no text
+ * The pictures of What uses it, Energy and Always on open readable: no text
  * under 12 pixels at rest, where the picture rests at scale 1. jsdom draws
  * no CSS, so the sizes are read from the stylesheets as written.
  */

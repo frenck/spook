@@ -1,4 +1,4 @@
-"""Tests for X-ray's who uses what: every place read once, and turned around.
+"""Tests for X-ray's what uses what: every place read once, and turned around.
 
 A real home: real automations, one of them made from a blueprint, a script,
 a scene, a group, a template helper and dashboards Home Assistant stores.
@@ -112,7 +112,7 @@ def _row(
 
 
 async def _impact(hass: HomeAssistant, **thing: str) -> dict[str, Any]:
-    """Return who uses a device or entity, the way the command answers."""
+    """Return what uses a device or entity, the way the command answers."""
     model = await async_get_xray(hass).async_index()
     usages = await async_get_xray_usage(hass).async_usages()
     impact = async_impact(hass, model, usages, **thing)

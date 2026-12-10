@@ -1,5 +1,5 @@
 /**
- * How tall a tile of the Who uses it lens is: an icon per thing instead of
+ * How tall a tile of the What uses it lens is: an icon per thing instead of
  * a square, with room above each for the number of a thing used by a lot,
  * and the line at its foot as tall as the page measured it.
  *

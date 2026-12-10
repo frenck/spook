@@ -181,7 +181,7 @@ async def test_helper_usage_counts_past_an_unreadable_one(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
 ) -> None:
-    """Test the helper fix flow still counts who uses it.
+    """Test the helper fix flow still counts what uses it.
 
     It asked Home Assistant's `automations_with_entity`, which gives up on
     the first automation it cannot read, and the menu would not open.

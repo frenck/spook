@@ -1,5 +1,5 @@
 /**
- * The words and icons of one device under the Who uses it lens: a line per
+ * The words and icons of one device under the What uses it lens: a line per
  * place that says its kind and how it reaches the device, the groups, and
  * what the ghost says.
  *

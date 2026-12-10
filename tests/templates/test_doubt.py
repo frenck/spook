@@ -27,7 +27,7 @@ DOUBT_ONLY_WALK = "targets_are_references"
 # How every name of the doubt starts, wherever it is handed on from.
 DOUBT_NAMES = ("unsure_", "UNSURE_")
 
-# X-ray's modules: who uses what, its dashboards, what an automation
+# X-ray's modules: what uses what, its dashboards, what an automation
 # reaches, its tools, and the tool that tells an assistant where an
 # automation reaches.
 READ_BY = frozenset(

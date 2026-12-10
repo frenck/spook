@@ -1,4 +1,4 @@
-"""A home with every kind of place that uses its devices, for X-ray's who uses what.
+"""A home with every kind of place that uses its devices, for X-ray's what uses what.
 
 Real automations, one of them made from a blueprint, a script, a scene, a
 group, a template helper and dashboards Home Assistant stores. Shared by the

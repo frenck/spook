@@ -391,7 +391,7 @@ def _texts(value: Any) -> Iterator[str]:
 # One thing to ask, kept for the whole ask: one method is the point.
 # pylint: disable-next=too-few-public-methods
 class _Places:
-    """Who uses what, read at most once for one ask, and only when needed."""
+    """What uses what, read at most once for one ask, and only when needed."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Read nothing yet."""
@@ -616,7 +616,7 @@ async def async_problems(  # pylint: disable=too-many-locals
     on_battery = async_devices_on_battery(hass)
 
     # Every reason is read with the marks, before the repairs: reading those
-    # can wait on who uses what, and a battery can change meanwhile.
+    # can wait on what uses what, and a battery can change meanwhile.
     devices: dict[str, dict[str, Any]] = {}
     for area in _by_room(scope):
         for thing_id in in_area.get(area, ()):

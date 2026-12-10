@@ -54,13 +54,13 @@ const loose = computed(() =>
 
 const ghost = computed(() => ghostSentence(props.reading, props.hubName, t));
 
-/** A device under Who uses it, the view kept. */
+/** A device under What uses it, the view kept. */
 const toDevice = (id: string) => ({
   path: focusPath(id),
   query: { ...keptQuery(route.query), lens: "who_uses" },
 });
 
-/** A hub's own page under Who uses it: If it went away. */
+/** A hub's own page under What uses it: If it went away. */
 const toHub = (hub: PlaceHub) => ({
   path: focusPath(hub.id),
   query: { ...keptQuery(route.query), lens: "who_uses" },

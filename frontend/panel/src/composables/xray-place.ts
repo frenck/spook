@@ -3,7 +3,7 @@
  *
  * Asks `spook/xray/reach` for the place, and `spook/xray/overview` along
  * for the rooms, floors and hubs it has by ID only. Asks again on the same
- * ticks as the Who uses it lens, see `usesMatter`: what it touches, where
+ * ticks as the What uses it lens, see `usesMatter`: what it touches, where
  * those are and what they connect through all change with those.
  */
 import type { HomeAssistant } from "@spook/shared/hass";

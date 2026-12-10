@@ -2,7 +2,7 @@
 /**
  * On top of one thing: where it is, from the whole home down, and for a
  * device the lenses that have a page for one, the way a room offers its
- * own. Under Who uses it, Picture or List as well.
+ * own. Under What uses it, Picture or List as well.
  */
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import { computed } from "vue";

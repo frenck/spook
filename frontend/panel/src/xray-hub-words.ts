@@ -1,5 +1,5 @@
 /**
- * The words of a hub under the Who uses it lens: what leans on what is
+ * The words of a hub under the What uses it lens: what leans on what is
  * behind it, a line per place, and how much of the home that is.
  *
  * Never a forecast: no "would not start", no "would keep working". Only

@@ -1,4 +1,4 @@
-/** One automation or script under the Who uses it lens: what it reaches. */
+/** One automation or script under the What uses it lens: what it reaches. */
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayReach } from "@spook/shared/websocket/xray-reach";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
@@ -155,7 +155,7 @@ const leakingOut = (bar: Element): string[] => {
   return leaked;
 };
 
-describe("one automation or script under the Who uses it lens", () => {
+describe("one automation or script under the What uses it lens", () => {
   it("says what starts it, what it checks and how much it changes, by name", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
@@ -222,7 +222,7 @@ describe("one automation or script under the Who uses it lens", () => {
     );
   });
 
-  it("lists every room it comes to, and opens a device under Who uses it", async () => {
+  it("lists every room it comes to, and opens a device under What uses it", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
 
@@ -338,7 +338,7 @@ describe("one automation or script under the Who uses it lens", () => {
     );
   });
 
-  it("names each hub, and opens its own page under Who uses it", async () => {
+  it("names each hub, and opens its own page under What uses it", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
 

@@ -73,13 +73,13 @@ def _entity_id(hass: HomeAssistant, model: Model, reference: str) -> str | None:
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
-    """Show who uses one device or entity, and what breaks when it goes."""
+    """Show what uses one device or entity, and what breaks when it goes."""
 
     domain = DOMAIN
     name = "spook__xray_impact"
     group = ToolGroup.XRAY
     icon = "mdi:graph-outline"
-    title = "Who uses a device"
+    title = "What uses a device"
     description = (
         "Show which automations, scripts, scenes, groups, helpers, template "
         "helpers and dashboards use one device or entity, and what breaks if "
@@ -144,7 +144,7 @@ class SpookTool(AbstractSpookTool):
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
-        """Find the device or entity, and who uses it."""
+        """Find the device or entity, and what uses it."""
         limit: int = args["limit"]
         reference = args["thing"].strip()
         # The usages first: the model read after them is the one of now, and

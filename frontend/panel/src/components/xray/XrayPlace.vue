@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * One automation or script under the Who uses it lens: everything it
+ * One automation or script under the What uses it lens: everything it
  * touches, room by room in the house, what starts it, what it checks and
  * how much it changes, the hubs all of that leans on, and beside it in
  * words. Or the same as a list. See `xray-place.ts`.
  *
- * It only shows. The only ways out are the devices and hubs under Who uses
+ * It only shows. The only ways out are the devices and hubs under What uses
  * it, the scripts it calls, the place in Home Assistant, and its last run.
  *
  * Followed live, see `useXrayPlace`. Keyed by the place, so another one
@@ -206,7 +206,7 @@ const wholeHome = computed(() => ({
   query: keptQuery(route.query),
 }));
 
-/** A hub's own page under Who uses it: If it went away. */
+/** A hub's own page under What uses it: If it went away. */
 const toHub = (hub: PlaceHub) => ({
   path: focusPath(hub.id),
   query: { ...keptQuery(route.query), lens: "who_uses" },

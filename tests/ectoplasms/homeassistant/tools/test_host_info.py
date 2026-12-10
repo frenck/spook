@@ -281,7 +281,7 @@ async def test_no_temperatures_at_all(
 async def test_serial_ports(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
-    """Test the serial ports, their stable path first, and who uses them."""
+    """Test the serial ports, their stable path first, and what uses them."""
     zha = MockConfigEntry(
         domain="zha",
         title="Zigbee",

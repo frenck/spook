@@ -133,7 +133,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         changes the overview, not an area. What a device is doing, like
         being unavailable, is no change here: that is its state.
 
-        `usages` in `changed` says who uses what may have changed: an
+        `usages` in `changed` says what uses what may have changed: an
         automation, script, scene, group, helper or dashboard, or what an
         area, floor or label reaches. It names no areas: ask
         `spook/xray/impact`, `spook/xray/usage_counts` and

@@ -1,5 +1,5 @@
 /**
- * One automation or script under the Who uses it lens: everything it
+ * One automation or script under the What uses it lens: everything it
  * touches, room by room, and the hubs those lean on. By what Spook can
  * read, and nothing to act on: the page only shows.
  *

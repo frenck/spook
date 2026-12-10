@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The Who uses it lens as a list: per floor its rooms, each with what uses
+ * The What uses it lens as a list: per floor its rooms, each with what uses
  * something in it and how many of its things are found nowhere. For a
  * phone, a screen reader, or anyone who would rather read.
  *

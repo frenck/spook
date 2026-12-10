@@ -2,7 +2,7 @@
 
 The repairs, the checks and X-ray all lean on the readers in
 `template_reading.py`, and X-ray on its doubt in `template_doubt.py` too.
-The dashboards are read in `dashboard_extraction.py`, and X-ray's who uses
+The dashboards are read in `dashboard_extraction.py`, and X-ray's what uses
 what in `usage_finding.py` reads with all of them. A change meant for one
 of them can change what the others are told, and their own tests do not
 always notice. So this reads every template, configuration and dashboard
@@ -72,7 +72,7 @@ READING = (
 )
 
 # The modules read after `template_reading`: X-ray's doubt, the dashboards
-# and who uses what. A version without one of them has no such reader, and
+# and what uses what. A version without one of them has no such reader, and
 # says so.
 LATER_MODULES = (
     (
@@ -141,7 +141,7 @@ class _Dashboard:  # pylint: disable=too-few-public-methods
         self.config = config
 
 
-# The readers of who uses what that read without Home Assistant, and how
+# The readers of what uses what that read without Home Assistant, and how
 # each is asked: with the reader, what it reads and the kind it is asked
 # about.
 USAGE_READERS: dict[str, Callable[[Callable[..., Any], Any, str | None], Any]] = {

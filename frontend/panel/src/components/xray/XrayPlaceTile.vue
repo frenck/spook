@@ -5,7 +5,7 @@
  * that is, and what it does there in words. A room it does not come to is
  * only its name, faded.
  *
- * Each icon opens that device under Who uses it. The room itself is no
+ * Each icon opens that device under What uses it. The room itself is no
  * link: the icons in it are.
  */
 import { computed } from "vue";

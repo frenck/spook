@@ -110,10 +110,10 @@ export const NETWORK_SWITCH_ICON = spookIcon("network-switch", networkSwitch);
 /** `spook:devices-alert`: the Problems lens of X-ray. */
 export const DEVICES_ALERT_ICON = spookIcon("devices-alert", devicesAlert);
 
-/** `spook:uses`: the Who uses it lens of X-ray. */
+/** `spook:uses`: the What uses it lens of X-ray. */
 export const USES_ICON = spookIcon("uses", uses);
 
-/** `spook:automation-trigger`: what a device starts, on its Who uses it page. */
+/** `spook:automation-trigger`: what a device starts, on its What uses it page. */
 export const AUTOMATION_TRIGGER_ICON = spookIcon(
   "automation-trigger",
   automationTrigger,

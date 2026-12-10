@@ -1,5 +1,5 @@
 /**
- * `spook/xray/impact`: who uses one device, and what goes with it when it
+ * `spook/xray/impact`: what uses one device, and what goes with it when it
  * goes. Administrators only, like the rest of X-ray.
  *
  * A device is the physical thing: it and its twins. Ask again on a tick of

@@ -1595,7 +1595,7 @@ class Xray(KeptIndex[Model]):
 
     @callback
     def async_note_usages_changed(self) -> None:
-        """Tick in a moment: who uses what may have changed.
+        """Tick in a moment: what uses what may have changed.
 
         The model stays as it is. Which areas show it, nobody can tell
         without reading every place again, so the tick names none.

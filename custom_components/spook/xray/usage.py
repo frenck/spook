@@ -1,16 +1,16 @@
-"""Spook - Your homie. X-ray: who uses what, for every device at once.
+"""Spook - Your homie. X-ray: what uses what, for every device at once.
 
 The places of the house, read once: what every automation, script, scene,
 group, helper, template entity and dashboard names. Read by the readers
 behind `spook__find_usages` and the unknown-reference repairs, see
-`usage_finding.async_sources`, and turned around once, so asking who uses a
+`usage_finding.async_sources`, and turned around once, so asking what uses a
 device is a lookup, not another walk of the house.
 
 Kept, and checked at every ask rather than trusted to events: what each
 place is read from is taken again, which is cheap, and only a place no
 longer made of the very same objects is read again. A missed event can not
 leave a wrong answer behind. The events are only for the tick: a page that
-shows who uses a device hears a moment later that this may have changed.
+shows what uses a device hears a moment later that this may have changed.
 
 A place uses a device directly, by naming it or one of its entities, or
 through an area, floor or label the device is in. The two are kept apart:
@@ -301,7 +301,7 @@ class XrayUsage:
 
     @callback
     def async_start(self) -> None:
-        """Follow what may change who uses what, for the tick."""
+        """Follow what may change what uses what, for the tick."""
         bus = self.hass.bus
         self._unsubscribe = [
             bus.async_listen(EVENT_AUTOMATION_RELOADED, self._async_heard),
@@ -922,7 +922,7 @@ def _walk(model: Model, start: set[str], *, into_twins: bool) -> set[str]:
 
 @dataclass(frozen=True, slots=True)
 class NotRead:
-    """What an answer about who uses what did not read, and why."""
+    """What an answer about what uses what did not read, and why."""
 
     #: The dashboards that would not load.
     dashboards_not_loaded: tuple[str, ...]
@@ -1120,7 +1120,7 @@ def async_impact(
     device_id: str | None = None,
     entity_id: str | None = None,
 ) -> dict[str, Any] | None:
-    """Return who uses one device or entity, and what more goes when it goes.
+    """Return what uses one device or entity, and what more goes when it goes.
 
     A device is the physical thing: it and its twins, so a place that names
     the router's client of a plug uses the plug. `uses` holds the places

@@ -392,7 +392,7 @@ def place_rows(grouped: Mapping[str, list[dict[str, Any]]]) -> list[JsonObjectTy
     return [place_row(kind, row) for kind, rows in grouped.items() for row in rows]
 
 
-# What is never read for who uses what, like `spook__find_usages` does not.
+# What is never read for what uses what, like `spook__find_usages` does not.
 _ALWAYS_NOT_READ: Final = (
     "A device by its ID is only looked for in automations and scripts. "
     "Template entities from YAML are only read for the areas, floors and "
@@ -420,7 +420,7 @@ def not_read_says(
     """Return what was not read, the way a model reads it, so nothing passes for unused.
 
     With `unsure_places`, the places that may use more than they name: an
-    answer about who uses something leaves them out when they do not name it.
+    answer about what uses something leaves them out when they do not name it.
     """
     said = [_ALWAYS_NOT_READ]
     if unsure_places and (unsure := not_read["unsure"]):
