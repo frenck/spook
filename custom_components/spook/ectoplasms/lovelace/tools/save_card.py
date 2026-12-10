@@ -198,6 +198,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__save_card"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:card-outline"
     title = "Save a dashboard card"
     description = (
         "Add one card to a view of a dashboard made in the UI, or change one. "

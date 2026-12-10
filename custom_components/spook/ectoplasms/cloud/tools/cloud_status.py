@@ -219,6 +219,7 @@ class SpookTool(AbstractSpookTool):
     domain = CLOUD_DOMAIN
     name = "spook__cloud_status"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:cloud-check-outline"
     title = "Home Assistant Cloud status"
     description = (
         "The state of Home Assistant Cloud (Nabu Casa): signed in or not, "

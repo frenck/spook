@@ -23,6 +23,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_scheduled_script_runs"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:script-text-clock"
     title = "List scheduled script runs"
     description = (
         "List the script runs scheduled for later, first run first: the "

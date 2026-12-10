@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__suggest_helper"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:head-lightbulb-outline"
     title = "Suggest a helper"
     description = (
         "Find the helper that fits a need, from the helpers Home Assistant "

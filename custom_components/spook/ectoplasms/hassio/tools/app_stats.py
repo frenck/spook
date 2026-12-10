@@ -215,6 +215,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__app_stats"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:memory"
     title = "Show what apps use"
     description = (
         "What the running Home Assistant apps (formerly add-ons) use of the "

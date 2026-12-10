@@ -36,6 +36,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__update_user"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:account-cog-outline"
     title = "Update a user"
     description = (
         "Change a user by the user_id spook__list_users gives: their name, "

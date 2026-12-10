@@ -80,6 +80,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__move_view"
     group = ToolGroup.DASHBOARDS
+    icon = "spook:view-sections"
     title = "Move a dashboard view"
     description = (
         "Move one view of a dashboard made in the UI to another position among "

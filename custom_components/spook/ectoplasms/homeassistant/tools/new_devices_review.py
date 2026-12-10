@@ -322,6 +322,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__new_devices_review"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "spook:devices-plus"
     title = "Review new devices"
     description = (
         "What came into this house lately, and what is still to do for it. "

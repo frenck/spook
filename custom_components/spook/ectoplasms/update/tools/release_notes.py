@@ -54,6 +54,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__release_notes"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:newspaper-variant-outline"
     title = "Show the release notes of an update"
     description = (
         "Show the full release notes of one update, the ones the update "

@@ -53,6 +53,7 @@ class SpookTool(AbstractSpookTool):
     domain = CLOUD_DOMAIN
     name = "spook__cloud_entity_settings"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:cloud-outline"
     title = "Alexa and Google settings per entity"
     description = (
         "What Alexa and Google Assistant through Home Assistant Cloud do "

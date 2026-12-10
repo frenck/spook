@@ -62,6 +62,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__automation_reach"
     group = ToolGroup.XRAY
+    icon = "spook:automation-action"
     title = "What an automation touches"
     description = (
         "Show everything one automation or script touches. Use it when "

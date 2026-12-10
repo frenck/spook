@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__overview"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:clipboard-text-outline"
     title = "Spook's overview"
     description = (
         "A short summary of Spook's repair issues: how many are open and "

@@ -176,6 +176,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_ideas"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:lightbulb-group-outline"
     title = "List ideas for this house"
     description = (
         "Use it when someone asks what they could automate, what to do next "

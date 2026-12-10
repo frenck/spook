@@ -166,6 +166,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__setup_info"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:timer-sand"
     title = "Integration setup"
     description = (
         "Why a home starts slowly, or why an integration is not working. "

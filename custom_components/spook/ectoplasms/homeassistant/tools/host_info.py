@@ -86,6 +86,7 @@ class SpookTool(AbstractSpookTool):
 
     name = "spook__host_info"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:server"
     title = "Show the host"
     description = (
         "Show the machine Home Assistant runs on. Use it when someone asks "

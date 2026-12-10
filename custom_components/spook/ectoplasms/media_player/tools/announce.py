@@ -39,6 +39,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__announce"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:bullhorn-outline"
     title = "Make an announcement on speakers"
     description = (
         "Play a chime or a spoken message on media players at a volume of "

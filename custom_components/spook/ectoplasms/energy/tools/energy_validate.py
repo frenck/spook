@@ -82,6 +82,7 @@ class SpookTool(AbstractSpookTool):
     domain = ENERGY_DOMAIN
     name = "spook__energy_validate"
     group = ToolGroup.ENERGY
+    icon = "mdi:clipboard-check-outline"
     title = "Check the energy dashboard"
     description = (
         "Show what the energy dashboard of Home Assistant reports about its "

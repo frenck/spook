@@ -341,6 +341,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__app_set_options"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:tune"
     title = "Set the options of an app"
     description = (
         "Set options of one installed Home Assistant app (formerly add-on), "

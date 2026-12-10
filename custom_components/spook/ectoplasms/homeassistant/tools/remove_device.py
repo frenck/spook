@@ -63,6 +63,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__remove_device"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:devices-off"
     title = "Remove a device"
     description = (
         "Remove one device that its integration no longer needs, like a "

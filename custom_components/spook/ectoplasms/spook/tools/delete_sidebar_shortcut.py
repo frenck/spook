@@ -29,6 +29,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_sidebar_shortcut"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:bookmark-outline"
     title = "Delete a sidebar shortcut"
     description = (
         "Remove one of Spook's sidebar shortcuts, from everybody's sidebar. "

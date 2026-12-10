@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__helper_candidates"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:code-braces-box"
     title = "Find templates a helper does better"
     description = (
         "Find templates in automations, scripts and template entities that "

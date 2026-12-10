@@ -80,6 +80,7 @@ class SpookTool(AbstractSpookTool):
     domain = ENERGY_DOMAIN
     name = "spook__energy_gaps"
     group = ToolGroup.ENERGY
+    icon = "mdi:magnify-scan"
     title = "Find what is missing from the energy dashboard"
     description = (
         "Find what could be on the energy dashboard of Home Assistant and is "

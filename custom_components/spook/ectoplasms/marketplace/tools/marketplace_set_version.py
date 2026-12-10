@@ -33,6 +33,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
     domain = DOMAIN
     name = "spook__marketplace_set_version"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:source-branch"
     title = "Change a Marketplace version"
     description = (
         "Update something installed from Home Assistant's Marketplace to its "

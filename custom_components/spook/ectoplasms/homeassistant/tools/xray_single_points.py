@@ -38,6 +38,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_single_points"
     group = ToolGroup.XRAY
+    icon = "mdi:hub-outline"
     title = "What the home depends on most"
     description = (
         "Show the devices the most depends on. Use it when someone asks "

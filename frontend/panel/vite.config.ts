@@ -3,6 +3,10 @@ import ui from "@nuxt/ui/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import router from "vue-router/vite";
+import {
+  agentToolIcons,
+  agentToolIconsPlugin,
+} from "../scripts/agent-tool-icons.ts";
 import { compress } from "../scripts/compress.ts";
 import { spookIcon } from "../scripts/spook-icons.ts";
 import { AREA_ICONS } from "./src/area-icons.ts";
@@ -33,17 +37,25 @@ export default defineConfig({
     vue(),
     // `virtual:spook-icon/<name>`: one icon of Spook's own set.
     spookIcon(),
+    // `virtual:spook-agent-tool-icons`: the icons the tools for AI agents
+    // name in Python, which the scan below cannot see.
+    agentToolIconsPlugin(),
     ui({
       // The icons the panel uses go into the bundle. A Home Assistant can be
       // offline, so none of them are fetched from the Iconify API. The scan
       // finds the names in the code, `.ts` files too: out of the box it
       // reads templates only, and an icon named in code was left out, then
       // asked of the Iconify API, and drawn as nothing offline. The icons of
-      // areas X-ray draws come from the user, so they are listed.
+      // areas X-ray draws come from the user, so they are listed. So are the
+      // icons of the tools for AI agents, which come from Python: a name the
+      // set does not have fails the build.
       icon: {
         clientBundle: {
           scan: { globInclude: ["src/**/*.{vue,ts}"] },
-          icons: AREA_ICONS.map((name) => `mdi:${name}`),
+          icons: [
+            ...AREA_ICONS.map((name) => `mdi:${name}`),
+            ...agentToolIcons().mdi.map((name) => `mdi:${name}`),
+          ],
         },
       },
       // Dark or light is Home Assistant's call, not the browser's. The panel

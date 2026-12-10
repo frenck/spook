@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_between"
     group = ToolGroup.XRAY
+    icon = "mdi:transit-connection-variant"
     title = "How two devices hang together"
     description = (
         "Show how two devices hang together: the shortest chain of links "

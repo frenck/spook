@@ -51,6 +51,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__remove_config_entry"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "mdi:puzzle-remove-outline"
     title = "Remove an integration entry"
     description = (
         "Remove one config entry of an integration, like deleting it in "

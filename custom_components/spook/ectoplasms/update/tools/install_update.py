@@ -186,6 +186,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__install_update"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:update"
     title = "Install an update"
     description = (
         "Install one update, the way the Install button of the update dialog "

@@ -94,6 +94,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__dry_run"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:shoe-print"
     title = "Dry run an automation or script"
     description = (
         "Walk an automation or script, saved or a draft, the way a run would "

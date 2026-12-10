@@ -33,6 +33,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__timeline"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:timeline-clock-outline"
     title = "What happened"
     description = (
         "What happened between two moments, from Home Assistant's logbook: "

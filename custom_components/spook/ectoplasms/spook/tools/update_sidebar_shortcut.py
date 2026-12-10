@@ -39,6 +39,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__update_sidebar_shortcut"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:bookmark-outline"
     title = "Update a sidebar shortcut"
     description = (
         "Change one of Spook's sidebar shortcuts: its name, its icon, the page "

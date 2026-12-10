@@ -103,6 +103,7 @@ class SpookTool(AbstractSpookTool):
     domain = ZHA_DOMAIN
     name = "spook__zha_device"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:zigbee"
     title = "Zigbee device"
     description = (
         "One Zigbee device of ZHA in depth: its IEEE address, type, power "

@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_helpers"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:tools"
     title = "List helpers"
     description = (
         "List the helpers in this house, Home Assistant's and Spook's, with "

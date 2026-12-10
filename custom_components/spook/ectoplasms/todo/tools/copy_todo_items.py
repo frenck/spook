@@ -30,6 +30,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__copy_todo_items"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:clipboard-multiple-outline"
     title = "Copy or move to-do items to another list"
     description = (
         "Copy items of one to-do list to another, or with move true move "

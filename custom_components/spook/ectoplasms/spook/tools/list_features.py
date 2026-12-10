@@ -57,6 +57,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_features"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:waving"
     title = "List what Spook adds"
     description = (
         "List the triggers, conditions, actions and helpers Spook adds to Home "

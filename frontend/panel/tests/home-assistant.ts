@@ -252,6 +252,7 @@ const LIST_KEYS: Record<string, keyof SpookExclusionList> = {
 export const agentTool = (overrides: Partial<AgentTool> = {}): AgentTool => ({
   name: "spook__list_ghosts",
   group: "repairs_and_ideas",
+  icon: "spook:ghost",
   kind: "looks",
   on: true,
   handed_out: true,
@@ -261,18 +262,32 @@ export const agentTool = (overrides: Partial<AgentTool> = {}): AgentTool => ({
 /** What AI agents can do in a small home: three groups, every kind. */
 export const AGENT_TOOLS: AgentTool[] = [
   agentTool({ name: "spook__list_ghosts" }),
-  agentTool({ name: "spook__ignore_ghost", kind: "changes" }),
-  agentTool({ name: "spook__fix_ghost", kind: "removes" }),
-  agentTool({ name: "spook__xray_overview", group: "xray" }),
-  agentTool({ name: "spook__energy_report", group: "energy" }),
+  agentTool({
+    name: "spook__ignore_ghost",
+    icon: "spook:asleep",
+    kind: "changes",
+  }),
+  agentTool({ name: "spook__fix_ghost", icon: "spook:happy", kind: "removes" }),
+  agentTool({
+    name: "spook__xray_overview",
+    group: "xray",
+    icon: "spook:xray",
+  }),
+  agentTool({
+    name: "spook__energy_report",
+    group: "energy",
+    icon: "mdi:chart-bar",
+  }),
   agentTool({
     name: "spook__add_to_energy",
     group: "energy",
+    icon: "spook:card-energy-distribution",
     kind: "changes",
   }),
   agentTool({
     name: "spook__remove_energy_device",
     group: "energy",
+    icon: "spook:smart-plug",
     kind: "removes",
   }),
 ];

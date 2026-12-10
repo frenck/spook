@@ -76,6 +76,7 @@ class SpookTool(AbstractSpookTool):
     domain = "assist_pipeline"
     name = "spook__update_pipeline"
     group = ToolGroup.VOICE_AND_AI
+    icon = "spook:voice-pipeline"
     title = "Update a voice pipeline"
     description = (
         "Change an Assist voice pipeline: its name, language, conversation "

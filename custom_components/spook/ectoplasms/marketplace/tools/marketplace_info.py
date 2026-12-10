@@ -93,6 +93,7 @@ class SpookTool(AbstractSpookMarketplaceTool):
     domain = DOMAIN
     name = "spook__marketplace_info"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "spook:hacs"
     title = "Show a Marketplace repository"
     description = (
         "Show one repository of Home Assistant's Marketplace in full, as its "
