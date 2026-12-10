@@ -9,7 +9,7 @@
  * translations, Spook's text from Spook's, and the names of the home from
  * seed/names, all in the language of the run.
  */
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -46,6 +46,12 @@ interface Shot {
   // A theme to wear instead of Home Assistant's own, by its name in the
   // theme picker. In light and in dark, like every shot.
   theme?: string;
+  // The shot changes something in the home for its picture, or shows what
+  // such a shot changes. These take turns, light and dark included, so no
+  // picture catches the change of another one.
+  takesTurns?: boolean;
+  // What puts the home back after the picture, even when the shot failed.
+  restore?: (page: Page, language: string) => Promise<void>;
 }
 
 // How much of the page around a target stays in the picture, by default.
@@ -1545,6 +1551,50 @@ function spookPanel(page: Page) {
   return page.locator("ha-panel-custom iframe").contentFrame();
 }
 
+// Held by the shot whose turn it is, see `takesTurns`. A folder, as making
+// one either works or fails, also between the workers of Playwright.
+const TURN = join(here, ".state", "turn");
+
+async function takeTurn() {
+  for (;;) {
+    try {
+      mkdirSync(TURN);
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+}
+
+/** The AI agents page of Spook's panel, once it has the answer of Spook. */
+async function agentsPage(page: Page) {
+  const panel = spookPanel(page);
+  await panel.locator("[data-summary]").waitFor();
+  await panel.locator("[data-instructions]").waitFor();
+  // Every shot starts from a home where agents may do more than look.
+  await expect(panel.locator("[data-look-only]")).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+}
+
+/** Opens one group of the AI agents page, so its tools show. */
+async function openAgentGroup(page: Page, group: string) {
+  const section = spookPanel(page).locator(`[data-agent-group="${group}"]`);
+  await section.locator("[data-toggle]").click();
+  await section.locator("[data-tools]").waitFor();
+}
+
+/** The look only switch, until Spook says it is where it was asked. */
+async function switchLookOnly(page: Page, on: boolean) {
+  const lookOnly = spookPanel(page).locator("[data-look-only]");
+  if ((await lookOnly.getAttribute("aria-checked")) !== String(on)) {
+    await lookOnly.click();
+  }
+  await expect(lookOnly).toHaveAttribute("aria-checked", String(on));
+  await expect(lookOnly).toBeEnabled();
+}
+
 const shots: Shot[] = [
   ...actions,
   ...triggers,
@@ -1675,6 +1725,59 @@ const shots: Shot[] = [
     },
     target: (page) => spookPanel(page).locator("[data-browser-tab]"),
     padding: 0,
+  },
+  {
+    // AI agents in Spook's panel, as the page opens: every group closed.
+    name: "panel-agents",
+    path: "/spook/settings/agents",
+    takesTurns: true,
+    prepare: agentsPage,
+    // The page under the tabs, from its first line down to the
+    // instructions.
+    target: (page) => spookPanel(page).locator("main"),
+    padding: 0,
+    viewport: { width: 1000, height: 1700 },
+  },
+  {
+    // The same page on a phone.
+    name: "panel-agents-phone",
+    path: "/spook/settings/agents",
+    takesTurns: true,
+    prepare: agentsPage,
+    viewport: { width: 390, height: 844 },
+  },
+  {
+    // One group opened: what agents can do with energy, each with what it
+    // does to the home and a switch of its own.
+    name: "panel-agents-group",
+    path: "/spook/settings/agents",
+    takesTurns: true,
+    async prepare(page) {
+      await agentsPage(page);
+      await openAgentGroup(page, "energy");
+    },
+    target: (page) => spookPanel(page).locator('[data-agent-group="energy"]'),
+    padding: 16,
+    viewport: { width: 1000, height: 1700 },
+  },
+  {
+    // Agents may only look: what would change something stays, dimmed,
+    // with its own switch where it was.
+    name: "panel-agents-look-only",
+    path: "/spook/settings/agents",
+    takesTurns: true,
+    async prepare(page) {
+      await agentsPage(page);
+      await switchLookOnly(page, true);
+      await openAgentGroup(page, "energy");
+    },
+    restore: (page) => switchLookOnly(page, false),
+    target: (page) => [
+      spookPanel(page).locator("[data-summary]"),
+      spookPanel(page).locator('[data-agent-group="energy"]'),
+    ],
+    padding: 16,
+    viewport: { width: 1000, height: 1700 },
   },
   {
     // The devices Spook adds, as their pages show them.
@@ -2259,61 +2362,84 @@ for (const shot of shots) {
   test(shot.name, async ({ page }, testInfo) => {
     const { language, theme } = testInfo.project.metadata;
 
-    if (shot.viewport) {
-      await page.setViewportSize(shot.viewport);
+    if (shot.takesTurns) {
+      await takeTurn();
     }
-    const path = typeof shot.path === "function" ? shot.path() : shot.path;
-    await open(page, path, language);
-    if (shot.theme) {
-      // Home Assistant puts the theme on after the page is drawn.
-      await page.waitForFunction(
-        (name) =>
-          (document.querySelector("home-assistant") as any)?.hass?.themes
-            ?.theme === name,
-        shot.theme,
-      );
+    try {
+      await takePicture(shot, page, language, theme);
+    } finally {
+      try {
+        await shot.restore?.(page, language);
+      } finally {
+        if (shot.takesTurns) {
+          rmdirSync(TURN);
+        }
+      }
     }
-    await shot.prepare?.(page, language);
-
-    // No hover effect on whatever the mouse last touched, and a moment for
-    // ripples, toasts and lazy images to settle before the picture.
-    await page.mouse.move(0, 0);
-    await page.waitForTimeout(500);
-
-    const crop = shot.target
-      ? await around(
-          page,
-          shot.target(page, language),
-          shot.until?.(page),
-          shot.cutout ? 0 : (shot.padding ?? PADDING),
-        )
-      : undefined;
-    let picture = await page.screenshot({
-      clip: crop?.clip,
-      animations: "disabled",
-      caret: "hide",
-    });
-
-    if (shot.cutout && shot.target && crop) {
-      const element = [shot.target(page, language)].flat()[0];
-      const radius = await element.evaluate((node) =>
-        parseFloat(getComputedStyle(node).borderTopLeftRadius),
-      );
-      const { width = 0 } = await sharp(picture).metadata();
-      const scale = width / crop.clip.width;
-      picture = await cutOut(
-        picture,
-        (radius || 0) * scale,
-        crop.cut ? FADE * scale : 0,
-      );
-    }
-
-    // Lossless WebP: the same pixels as the PNG, at about a third of the
-    // size, and it keeps the transparency of a cut-out.
-    const folder = join(output, language, theme);
-    mkdirSync(folder, { recursive: true });
-    await sharp(picture)
-      .webp({ lossless: true, effort: 6 })
-      .toFile(join(folder, `${shot.name}.webp`));
   });
+}
+
+/** One shot, in one language and theme, written to its file. */
+async function takePicture(
+  shot: Shot,
+  page: Page,
+  language: string,
+  theme: string,
+) {
+  if (shot.viewport) {
+    await page.setViewportSize(shot.viewport);
+  }
+  const path = typeof shot.path === "function" ? shot.path() : shot.path;
+  await open(page, path, language);
+  if (shot.theme) {
+    // Home Assistant puts the theme on after the page is drawn.
+    await page.waitForFunction(
+      (name) =>
+        (document.querySelector("home-assistant") as any)?.hass?.themes
+          ?.theme === name,
+      shot.theme,
+    );
+  }
+  await shot.prepare?.(page, language);
+
+  // No hover effect on whatever the mouse last touched, and a moment for
+  // ripples, toasts and lazy images to settle before the picture.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+
+  const crop = shot.target
+    ? await around(
+        page,
+        shot.target(page, language),
+        shot.until?.(page),
+        shot.cutout ? 0 : (shot.padding ?? PADDING),
+      )
+    : undefined;
+  let picture = await page.screenshot({
+    clip: crop?.clip,
+    animations: "disabled",
+    caret: "hide",
+  });
+
+  if (shot.cutout && shot.target && crop) {
+    const element = [shot.target(page, language)].flat()[0];
+    const radius = await element.evaluate((node) =>
+      parseFloat(getComputedStyle(node).borderTopLeftRadius),
+    );
+    const { width = 0 } = await sharp(picture).metadata();
+    const scale = width / crop.clip.width;
+    picture = await cutOut(
+      picture,
+      (radius || 0) * scale,
+      crop.cut ? FADE * scale : 0,
+    );
+  }
+
+  // Lossless WebP: the same pixels as the PNG, at about a third of the
+  // size, and it keeps the transparency of a cut-out.
+  const folder = join(output, language, theme);
+  mkdirSync(folder, { recursive: true });
+  await sharp(picture)
+    .webp({ lossless: true, effort: 6 })
+    .toFile(join(folder, `${shot.name}.webp`));
 }

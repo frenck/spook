@@ -38,6 +38,14 @@ import type { IconifySet } from "@spook/shared/websocket/iconify-sets";
 import type { IconifyResults } from "@spook/shared/websocket/iconify-search";
 import type { IconifyIcon } from "@spook/shared/websocket/iconify-icon";
 import type { SpookRule } from "@spook/shared/websocket/rules-list";
+import type {
+  AgentTool,
+  AgentTools,
+} from "@spook/shared/websocket/agent-tools-list";
+import {
+  AGENT_INSTRUCTIONS_LONGEST,
+  type AgentToolsChanges,
+} from "@spook/shared/websocket/agent-tools-update";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
 import { onTestFinished, vi } from "vitest";
@@ -238,6 +246,47 @@ const LIST_KEYS: Record<string, keyof SpookExclusionList> = {
   dashboard_resource: "dashboard_resources",
   www_folder: "www_folders",
 };
+
+/** One thing an AI agent can do: on, and handed out, unless told otherwise. */
+export const agentTool = (overrides: Partial<AgentTool> = {}): AgentTool => ({
+  name: "spook__list_ghosts",
+  group: "repairs_and_ideas",
+  kind: "looks",
+  on: true,
+  handed_out: true,
+  ...overrides,
+});
+
+/** What AI agents can do in a small home: three groups, every kind. */
+export const AGENT_TOOLS: AgentTool[] = [
+  agentTool({ name: "spook__list_ghosts" }),
+  agentTool({ name: "spook__ignore_ghost", kind: "changes" }),
+  agentTool({ name: "spook__fix_ghost", kind: "removes" }),
+  agentTool({ name: "spook__xray_overview", group: "xray" }),
+  agentTool({ name: "spook__energy_report", group: "energy" }),
+  agentTool({
+    name: "spook__add_to_energy",
+    group: "energy",
+    kind: "changes",
+  }),
+  agentTool({
+    name: "spook__remove_energy_device",
+    group: "energy",
+    kind: "removes",
+  }),
+];
+
+/** What the backend says each tool is: handed out by its switches. */
+const handOut = (agentTools: AgentTools): AgentTools => ({
+  ...agentTools,
+  tools: agentTools.tools.map((tool) => ({
+    ...tool,
+    handed_out:
+      tool.on &&
+      !agentTools.groups_off.includes(tool.group) &&
+      !(agentTools.look_only && tool.kind !== "looks"),
+  })),
+});
 
 export const homeAssistant = (
   issues: RepairsIssue[] = [],
@@ -550,6 +599,19 @@ export const homeAssistant = (
     refuseUpload: undefined as number | undefined,
     /** Set to say why, in the answer of a refused upload, like Spook does. */
     refuseUploadMessage: undefined as string | undefined,
+    /** What AI agents may do in this home, through Spook. */
+    agentTools: handOut({
+      tools: AGENT_TOOLS.map((tool) => ({ ...tool })),
+      groups_off: [],
+      look_only: false,
+      instructions: "",
+    }) as AgentTools,
+    /** Set to make `spook/agent_tools/list` fail with this error. */
+    refuseAgentTools: undefined as
+      { code: string; message: string } | undefined,
+    /** Set to make `spook/agent_tools/update` fail with this error. */
+    refuseAgentToolsUpdate: undefined as
+      { code: string; message: string } | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
@@ -651,6 +713,46 @@ export const homeAssistant = (
           onSettings?.({ settings: { ...state.settings } });
         }
         return { settings: { ...state.settings } };
+      }
+      case "spook/agent_tools/list":
+        if (state.refuseAgentTools) {
+          throw state.refuseAgentTools;
+        }
+        return structuredClone(state.agentTools);
+      case "spook/agent_tools/update": {
+        if (state.refuseAgentToolsUpdate) {
+          throw state.refuseAgentToolsUpdate;
+        }
+        // Like the backend: what is left out stays, all or nothing.
+        const changes = message as AgentToolsChanges;
+        const instructions = changes.instructions?.trim() ?? "";
+        if ([...instructions].length > AGENT_INSTRUCTIONS_LONGEST) {
+          throw {
+            code: "invalid_format",
+            message: `Instructions are ${AGENT_INSTRUCTIONS_LONGEST} characters at most`,
+          };
+        }
+
+        const current = state.agentTools;
+        const groupsOff = new Set(current.groups_off);
+        for (const [group, on] of Object.entries(changes.groups ?? {})) {
+          if (on) {
+            groupsOff.delete(group);
+          } else {
+            groupsOff.add(group);
+          }
+        }
+        state.agentTools = handOut({
+          tools: current.tools.map((tool) => ({
+            ...tool,
+            on: changes.tools?.[tool.name] ?? tool.on,
+          })),
+          groups_off: [...groupsOff],
+          look_only: changes.look_only ?? current.look_only,
+          instructions:
+            "instructions" in changes ? instructions : current.instructions,
+        });
+        return structuredClone(state.agentTools);
       }
       case "spook/info":
         return { version: "4.0.0" };

@@ -67,7 +67,10 @@ const groups = [
   {
     key: "settings",
     icon: "i-mdi-cog-outline",
-    pages: [{ key: "settings", path: "/settings" }],
+    pages: [
+      { key: "settings", path: "/settings" },
+      { key: "agents", path: "/settings/agents" },
+    ],
   },
 ] as const;
 

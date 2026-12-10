@@ -11,6 +11,9 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AgentInstructions: typeof import('./src/components/AgentInstructions.vue')['default']
+    AgentToolGroup: typeof import('./src/components/AgentToolGroup.vue')['default']
+    AgentToolRow: typeof import('./src/components/AgentToolRow.vue')['default']
     BrowserSettings: typeof import('./src/components/BrowserSettings.vue')['default']
     CodeEditorSettings: typeof import('./src/components/CodeEditorSettings.vue')['default']
     ExclusionList: typeof import('./src/components/ExclusionList.vue')['default']
@@ -77,6 +80,7 @@ declare module 'vue' {
     USlider: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Slider.vue')['default']
     USwitch: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Switch.vue')['default']
     UTabs: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Tabs.vue')['default']
+    UTextarea: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Textarea.vue')['default']
     XrayAlwaysOn: typeof import('./src/components/xray/XrayAlwaysOn.vue')['default']
     XrayAlwaysOnDevices: typeof import('./src/components/xray/XrayAlwaysOnDevices.vue')['default']
     XrayAlwaysOnEmpty: typeof import('./src/components/xray/XrayAlwaysOnEmpty.vue')['default']
