@@ -209,6 +209,7 @@ describe("valuePlaceAt", () => {
       "{{ is_state('select.mode', 'Qui‸ mode') }}",
       "{{ is_state('select.mode', 'Qui‸, mode') }}",
       "{{ is_state('select.mode', 'a:‸ b') }}",
+      "{{ is_state('select.mode', 'Qui‸ }} mode') }}",
     ]) {
       expect(place(marked), marked).toBeUndefined();
     }

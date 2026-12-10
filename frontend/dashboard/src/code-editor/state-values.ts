@@ -673,16 +673,11 @@ function placeInBlock(
     return undefined;
   }
 
-  // A quote further on, before the template or the line ends, closes this
-  // string there: the cursor is inside the value, like `'Qui‸ mode'`.
+  // A quote further on the line may close this string there: the cursor
+  // could be inside the value, like `'Qui‸ mode'` or `'Qui‸ }} mode'`. A
+  // string may hold `}}`, so where the template ends tells nothing.
   const rest = after.split("\n", 1)[0];
-  const blockEnd = rest.search(/\}\}|%\}/);
-  const closing = rest.indexOf(quote);
-  if (
-    !after.startsWith(quote) &&
-    closing >= 0 &&
-    (blockEnd < 0 || closing < blockEnd)
-  ) {
+  if (!after.startsWith(quote) && rest.includes(quote)) {
     return undefined;
   }
 
