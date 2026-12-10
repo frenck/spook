@@ -8194,11 +8194,13 @@
                     "description": "Svetli ili tamni uređivač koda, bez obzira na to šta ostatak Home Assistant-a prikazuje. Tema sa samo jednim izgledom ga zadržava.",
                     "dark": "Tamni",
                     "name": "Režim uređivača",
-                    "light": "Svetla"
+                    "light": "Svetla",
+                    "same": "Isto kao Home Assistant"
                 },
                 "theme": {
                     "name": "Tema uređivača",
-                    "default": "Podrazumevano za Home Assistant"
+                    "default": "Podrazumevano za Home Assistant",
+                    "same": "Isto kao Home Assistant"
                 }
             }
         },
@@ -8986,7 +8988,8 @@
                 "oldest": {
                     "at_least": "Najstarije očitavanje: najmanje {when}, {network}",
                     "unknown": "Najstarije očitavanje: ne znam kada, {network}",
-                    "exact": "Najstarije očitavanje: {when}, {network}"
+                    "exact": "Najstarije očitavanje: {when}, {network}",
+                    "at_least_moment": "Najstarije očitavanje: malopre. {network}"
                 },
                 "room": {
                     "legend_other": "Druga prostorija",
@@ -10247,7 +10250,9 @@
                 "never_true": "Ovo nikada ne može da prođe: nikada se ne prikazuje kao true.",
                 "never_fires": "Ovo se nikada ne aktivira: nikada se ne menja iz false u true.",
                 "not_entity_id": "{value} nije ID entiteta, tako da ovo ne pronalazi ništa.",
-                "unknown_area_id": "Nijedna prostorija nema ID {value}."
+                "unknown_area_id": "Nijedna prostorija nema ID {value}.",
+                "unknown_floor_id": "Nijedan sprat nema ID {value}.",
+                "unknown_label_id": "Nijedna oznaka nema ID {value}."
             },
             "format": {
                 "label": "👻 Formatiraj šablon"
@@ -10369,10 +10374,70 @@
                 "compose_icon": "Kreiraj novu ikonu od postojeće",
                 "move_card": "Premesti karticu",
                 "move_view": "Premesti prikaz",
-                "shift_todo_due": "Pomeri rokove stavki sa liste obaveza"
+                "shift_todo_due": "Pomeri rokove stavki sa liste obaveza",
+                "thread_set_preferred_network": "Izaberi glavnu Thread mrežu",
+                "set_preferred_pipeline": "Izaberi glavnog glasovnog asistenta",
+                "matter_ping": "Pinguj Matter uređaje",
+                "zwave_ping": "Pinguj Z-Wave uređaje",
+                "announce": "Pusti obaveštenje na zvučnicima",
+                "add_to_energy": "Dodaj senzor na energetsku kontrolnu tablu",
+                "energy_setup": "Dodaj uređaje na energetsku kontrolnu tablu",
+                "order_floors": "Poređaj spratove po redosledu",
+                "order_areas": "Poređaj prostorije po redosledu",
+                "set_category": "Stavi stvari u kategoriju",
+                "get_dashboard": "Pročitaj prikaz ili karticu kontrolne table",
+                "esphome_logs": "Pročitaj dnevnike ESPHome uređaja",
+                "get_diagnostics": "Pročitaj dijagnostiku integracije",
+                "zwave_config_parameters": "Pročitaj podešavanja Z-Wave uređaja",
+                "release_notes": "Pročitaj napomene o izdanju",
+                "get_browser_tab": "Pročitaj naslov kartice pregledača",
+                "debug_read": "Pročitaj detaljne dnevnike",
+                "notes": "Pročitaj beleške o stvarima u kući",
+                "get_states": "Pročitaj šta stvari trenutno rade",
+                "zha_reconfigure": "Ponovo konfiguriši Zigbee uređaj",
+                "delete_card": "Ukloni karticu",
+                "delete_resource": "Ukloni datoteku prilagođene kartice",
+                "remove_device": "Ukloni uređaj koji više ne postoji",
+                "delete_helper": "Ukloni pomoćnika",
+                "remove_config_entry": "Ukloni integraciju",
+                "delete_note": "Ukloni belešku",
+                "delete_sidebar_shortcut": "Ukloni prečicu iz bočne trake",
+                "delete_view": "Ukloni prikaz",
+                "remove_config_subentry": "Ukloni deo integracije",
+                "update_config_entry": "Preimenuj integraciju ili izmeni njene opcije",
+                "rename_entities": "Preimenuj više stvari odjednom",
+                "energy_report": "Prikaži izveštaj o potrošnji energije za određeni period",
+                "new_devices_review": "Pregledaj uređaje koji su nedavno stigli",
+                "schedule_script_run": "Pokreni skriptu kasnije",
+                "save_blueprint": "Sačuvaj nacrt",
+                "next_steps": "Predloži šta sledeće uraditi u ovoj kući",
+                "app_search": "Pretraži prodavnicu aplikacija",
+                "marketplace_search": "Pretraži Marketplace",
+                "fire_event": "Pošalji događaj",
+                "house_layout": "Podesi spratove i prostorije",
+                "best_practices": "Podeli dobre navike za automatizacije i još mnogo toga",
+                "cloud_entity_settings": "Prikaži glasovna podešavanja u oblaku za uređaj",
+                "automation_reach": "Prikaži sve na šta automatizacija utiče",
+                "automation_runs": "Prikaži kako se automatizacija nedavno izvršavala",
+                "xray_connections": "Prikaži kako je svaki uređaj povezan",
+                "xray_path": "Prikaži kako je svaki uređaj povezan",
+                "xray_between": "Prikaži kako su dva uređaja povezana",
+                "xray_overview": "Prikaži kako su tvoji uređaji međusobno povezani",
+                "set_exposure": "Prikaži ili sakrij stvari za glasovne asistente",
+                "app_stats": "Prikaži koliko resursa uređaja koriste aplikacije",
+                "rename_impact": "Prikaži na šta bi preimenovanje uticalo",
+                "xray_impact": "Prikaži šta prestaje da radi ako uređaj otkaže",
+                "database_usage": "Prikaži šta popunjava bazu podataka",
+                "xray_neighbours": "Prikaži sa čim je jedan uređaj povezan",
+                "exposure_audit": "Prikaži čime glasovni asistenti mogu da upravljaju",
+                "pipeline_runs": "Prikaži šta su glasovni asistenti nedavno čuli",
+                "sign_out": "Odjavi sesiju",
+                "skip_update": "Preskoči ažuriranje",
+                "unignore_discovery": "Prestani da ignorišeš otkriveni uređaj"
             },
             "look_only": {
-                "description": "AI agenti i dalje mogu da odgovaraju na pitanja o tvom domu, ali ne mogu ništa da menjaju niti uklanjaju."
+                "description": "AI agenti i dalje mogu da odgovaraju na pitanja o tvom domu, ali ne mogu ništa da menjaju niti uklanjaju.",
+                "name": "Dozvoli AI agentima samo da gledaju, nikada da menjaju"
             },
             "groups": {
                 "apps_and_updates": {
@@ -10390,18 +10455,34 @@
                     "description": "Pretraži evidencije, sačuvanu istoriju i svoje Z-Wave, Zigbee, Matter i Thread mreže kada nešto nije u redu."
                 },
                 "energy": {
-                    "name": "Energija"
+                    "name": "Energija",
+                    "description": "Podesi energetsku kontrolnu tablu i prikaži izveštaj o potrošnji."
                 },
                 "repairs_and_ideas": {
-                    "description": "Pronađi šta treba popraviti ili počistiti i predloži sledeće korake."
+                    "description": "Pronađi šta treba popraviti ili počistiti i predloži sledeće korake.",
+                    "name": "Popravke i ideje"
                 },
                 "home_at_a_glance": {
                     "description": "Pogledaj po kući i objasni šta se dogodilo i zašto."
+                },
+                "organizing": {
+                    "name": "Organizovanje",
+                    "description": "Preimenuj stvari, razvrstaj ih po spratovima, prostorijama i kategorijama, vodi beleške."
+                },
+                "people_and_access": {
+                    "name": "Ljudi i pristup"
+                },
+                "xray": {
+                    "description": "Pogledaj kako su uređaji povezani, šta od čega zavisi i šta troši energiju."
+                },
+                "voice_and_ai": {
+                    "description": "Podesi glasovne asistente, AI agente i Home Assistant Cloud."
                 }
             },
             "kinds": {
                 "changes": "Može da menja stvari",
-                "removes": "Može da prebriše ili ukloni stvari"
+                "removes": "Može da prebriše ili ukloni stvari",
+                "looks": "Samo pregled"
             },
             "intro": "Izaberi šta AI agenti smeju da rade u tvom domu preko mene.",
             "instructions": {
@@ -10412,9 +10493,15 @@
             },
             "unknown_group": "Sve ostalo",
             "problems": {
-                "failed": "Nisam mogao da pitam Home Assistant šta AI agenti smeju da rade. Ponovo učitaj ovu stranicu da pokušaš ponovo."
+                "failed": "Nisam mogao da pitam Home Assistant šta AI agenti smeju da rade. Ponovo učitaj ovu stranicu da pokušaš ponovo.",
+                "not_loaded": "Spook trenutno nije učitan. Ponovo ću prikazati ovu stranicu čim se vrati."
             },
-            "refused": "Nisam mogao da potvrdim taj prekidač. Prekidači prikazuju trenutno stanje."
+            "refused": "Nisam mogao da potvrdim taj prekidač. Prekidači prikazuju trenutno stanje.",
+            "empty": "Ništa ne odgovara toj pretrazi.",
+            "group_count": "{on} od {total} uključeno",
+            "summary": "Uključeno je {on} od {total} stvari koje AI agenti mogu da rade",
+            "search": "Pretraži šta AI agenti mogu da rade",
+            "unknown_tool": "Još nešto što AI agenti mogu da rade"
         }
     }
 }
