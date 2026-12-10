@@ -2208,6 +2208,10 @@ class _PlacesRead:
 
     text: str
     mapped: dict[int, _Template] = field(default_factory=dict)
+    # Where each item of a value with commas is, by its text. Split once per
+    # value: a long list of unknown entities is looked up, not scanned again
+    # for each of them.
+    items: dict[int, dict[str, list[tuple[int, int]]]] = field(default_factory=dict)
 
     def of(self, reference: str, written: Iterable[str]) -> list[tuple[int, int]]:
         """Return each place a reference is written, of the strings it was read from.
@@ -2230,11 +2234,14 @@ class _PlacesRead:
                 places.add(template.place(0, len(reference)))
                 continue
 
-            items = [
-                template.place(start, end)
-                for start, end in _items(node.value)
-                if node.value[start:end] == reference
+            if (items := self.items.get(id(node))) is None:
+                items = self.items[id(node)] = {}
+                for start, end in _items(node.value):
+                    items.setdefault(node.value[start:end], []).append((start, end))
+
+            found = [
+                template.place(start, end) for start, end in items.get(reference, ())
             ]
-            places.update(items or [(template.start, template.end)])
+            places.update(found or [(template.start, template.end)])
 
         return sorted(places)
