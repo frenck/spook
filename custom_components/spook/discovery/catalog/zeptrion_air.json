@@ -45,6 +45,6 @@
     }
   ],
   "left_out": [
-    "dhcp: manifest.json:20-24 is a host name alone, zapp-*. A DHCP rule needs the maker's whole MAC block"
+    "dhcp: manifest.json:21-23 is a host name alone, zapp-*. A DHCP rule needs the maker's whole MAC block"
   ]
 }

@@ -24,6 +24,6 @@
     }
   ],
   "left_out": [
-    "manifest.json:21-24: _http._tcp with name violet* is the controller's default host name, a word any machine on the network can carry"
+    "manifest.json:27-30: _http._tcp with name violet* is the controller's default host name, a word any machine on the network can carry"
   ]
 }
