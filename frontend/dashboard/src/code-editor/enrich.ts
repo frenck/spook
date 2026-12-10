@@ -2,7 +2,7 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * Six things. `states.light.kitchen.state` flagged, with a button that
+ * Seven things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
  * Assistant: see `template-checks.ts`. A Format button on the toolbar of an
@@ -11,7 +11,8 @@
  * the colours of another theme, or of light or dark, when the user picked
  * those for the code editor: see `theme.ts`. And in YAML, the names of
  * actions, their fields and values, with a hover that explains them: see
- * `action-help.ts`.
+ * `action-help.ts`. And in a template, the values a state or an attribute
+ * of an entity can have, where one is compared: see `state-values.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -34,6 +35,7 @@ import {
 import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
 import { keepProblemsButton } from "./problems-button";
+import { installStateValues } from "./state-values";
 import { findStatesHints, knownDomains } from "./states-hints";
 import {
   askChecks,
@@ -224,6 +226,11 @@ function enrichEditor(editor: CodeEditorElement): void {
     hass: getHass,
     strings: () => loadStrings(getHass() ?? hass),
     stringKey,
+    source: SOURCE,
+  });
+  installStateValues(editor, view, codemirror, {
+    on: () => switchedOn === true,
+    hass: getHass,
     source: SOURCE,
   });
 }

@@ -308,6 +308,7 @@ class SpookTool(AbstractSpookTool):
     domain = THREAD_DOMAIN
     name = "spook__thread_network"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "spook:thread"
     title = "Thread network"
     description = (
         "How the Thread networks are doing. "

@@ -935,6 +935,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__adjust_statistic"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:chart-line-variant"
     title = "Adjust a statistic"
     description = (
         "Find and fix a jump in the long-term statistics of a meter, like an "

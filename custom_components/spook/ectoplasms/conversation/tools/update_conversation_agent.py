@@ -157,6 +157,7 @@ class SpookTool(AbstractSpookTool):
     domain = "conversation"
     name = "spook__update_conversation_agent"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:creation-outline"
     title = "Change how a conversation agent is set up"
     description = (
         "Change how an LLM conversation agent or AI Task of an AI integration "

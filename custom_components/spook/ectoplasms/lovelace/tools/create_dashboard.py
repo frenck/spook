@@ -52,6 +52,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__create_dashboard"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:view-dashboard-outline"
     title = "Create a dashboard"
     description = (
         "Create a new dashboard, like the dashboards page under Settings does, "

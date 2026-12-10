@@ -26,9 +26,11 @@ import type { DrawnArea, DrawnDevice, DrawnFloor, Home } from "./xray";
 import { deviceIcon } from "./xray-area-icons";
 
 /**
- * How a square is drawn in this lens. Never by colour alone: used by a lot
- * is filled, used by something is the plain square, found nowhere a quiet
- * dashed outline.
+ * How a square is drawn in this lens. Never by colour alone: used by
+ * something is tinted, used by a lot is filled and carries its number, and
+ * found nowhere is a quiet dashed outline. The big step is from used to
+ * found nowhere: in a home of 200 devices, a mark only for a lot left
+ * everything else looking the same.
  */
 export type UseMark = "lots" | "used" | "nowhere";
 

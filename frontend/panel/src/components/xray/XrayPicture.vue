@@ -25,7 +25,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { useRoute, type RouteLocationRaw } from "vue-router";
+import { useRoute } from "vue-router";
 import { useHass } from "../../hass";
 import {
   FIT_MARGIN,
@@ -39,7 +39,7 @@ import {
   type View,
 } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
-import { keptQuery } from "../../composables/xray-lens";
+import { floorTo, keptQuery, type XrayLens } from "../../composables/xray-lens";
 import {
   AIR_UNDER,
   nextSaid,
@@ -84,10 +84,10 @@ const props = defineProps<{
    */
   cornerFine?: boolean;
   /**
-   * Where the name of a floor leads, for a lens that has a page per floor.
-   * Without, the name is only a name.
+   * The lens this picture is drawn through: the name of a floor leads to
+   * its floor page, for a lens with one. Without, it is only a name.
    */
-  floorTo?: (floor: DrawnFloor) => RouteLocationRaw;
+  lens?: XrayLens;
   /**
    * One more line under the name of a floor, for a lens with something on
    * the floor itself, in none of its rooms. Its icon goes along.
@@ -122,6 +122,10 @@ const emit = defineEmits<{
 }>();
 const t = useStrings();
 const route = useRoute();
+
+/** Where the name of a floor leads: its floor page, for a lens with one. */
+const railTo = (floor: DrawnFloor) =>
+  props.lens ? floorTo(floor, props.lens, route.query) : undefined;
 const hass = useHass();
 
 const box = useTemplateRef<HTMLElement>("box");
@@ -693,8 +697,8 @@ const place = (box: {
 
         <template v-for="rail in layout.rails" :key="rail.floor.id">
           <RouterLink
-            v-if="floorTo"
-            :to="floorTo(rail.floor)"
+            v-if="railTo(rail.floor)"
+            :to="railTo(rail.floor)!"
             class="xray-rail absolute hover:underline"
             v-bind="railAt(rail)"
             :aria-label="

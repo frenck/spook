@@ -23,6 +23,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__list_zones"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:map-marker-radius-outline"
     title = "List zones"
     description = (
         "List the zones of Home Assistant, the home zone included: name, "

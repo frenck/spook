@@ -166,23 +166,26 @@ const nodeOf = (
 /**
  * The integration that knows the route, by the name Home Assistant gives
  * it: of a device on the route that came from it, else the title of its
- * network's entry.
+ * network's entry. Of a broker, the network's own name: its devices are of
+ * MQTT, while the route is what Zigbee2MQTT knows.
  */
 const integrationOf = (
   focus: XrayFocus,
   link: XrayRealLink,
 ): string | undefined => {
+  const network = focus.route_sources.find(
+    (source) => source.entry_id === link.entry_id,
+  );
+  if (link.source === "mqtt" && network) {
+    return network.title;
+  }
+
   const rows = [focus.device, ...Object.values(focus.others)];
   const row = rows.find((each) => each?.integration === link.source);
   if (row?.integration_name) {
     return row.integration_name;
   }
-  return (
-    focus.route_sources.find((source) => source.entry_id === link.entry_id)
-      ?.title ??
-    row?.integration ??
-    link.source
-  );
+  return network?.title ?? row?.integration ?? link.source;
 };
 
 /** What the page shows of the route of a focus. */

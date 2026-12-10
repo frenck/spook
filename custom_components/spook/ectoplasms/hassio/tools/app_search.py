@@ -146,6 +146,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__app_search"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:shopping-search"
     title = "Search the app store"
     description = (
         "Search the app store of Home Assistant for apps (formerly add-ons): "

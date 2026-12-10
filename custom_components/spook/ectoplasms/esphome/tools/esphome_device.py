@@ -149,6 +149,7 @@ class SpookTool(AbstractSpookTool):
     domain = ESPHOME_DOMAIN
     name = "spook__esphome_device"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:chip"
     title = "ESPHome device"
     description = (
         "One ESPHome device (an ESP32, ESP8266 or other ESPHome node) in "

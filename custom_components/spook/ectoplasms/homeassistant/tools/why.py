@@ -31,6 +31,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__why"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:head-question-outline"
     title = "Explain why something changed"
     description = (
         "Explain why an entity changed, like 'why did the hallway light turn "

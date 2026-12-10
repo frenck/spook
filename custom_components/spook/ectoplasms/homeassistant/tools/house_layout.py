@@ -369,6 +369,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__house_layout"
     group = ToolGroup.ORGANIZING
+    icon = "mdi:floor-plan"
     title = "Lay out the house"
     description = (
         "Set up the floors and areas of the house from one plan, in one go: "

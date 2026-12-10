@@ -63,6 +63,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__delete_view"
     group = ToolGroup.DASHBOARDS
+    icon = "spook:view-sections"
     title = "Delete a dashboard view"
     description = (
         "Take one view off a dashboard made in the UI, with all of its cards. "

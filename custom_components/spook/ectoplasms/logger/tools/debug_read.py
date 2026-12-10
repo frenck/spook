@@ -25,6 +25,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__debug_read"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:text-box-outline"
     title = "Read a debug session"
     description = (
         "Return the log lines spook__debug_start captured, oldest first: "

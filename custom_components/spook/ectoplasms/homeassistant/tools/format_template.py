@@ -28,6 +28,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = FORMAT_TEMPLATE
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:code-braces-format"
     title = "Format templates"
     description = (
         "Format Home Assistant templates (Jinja) in one consistent, human "

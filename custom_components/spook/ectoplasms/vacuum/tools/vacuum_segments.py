@@ -45,6 +45,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__vacuum_segments"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "spook:robot-vacuum-map"
     title = "List the rooms a vacuum can clean"
     description = (
         "List the segments of robot vacuums that clean by room: the rooms "

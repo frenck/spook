@@ -193,6 +193,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__device_automations"
     group = ToolGroup.AUTOMATIONS
+    icon = "spook:automation-trigger"
     title = "List what a device offers to automations"
     description = (
         "List the device triggers, conditions and actions Home Assistant "

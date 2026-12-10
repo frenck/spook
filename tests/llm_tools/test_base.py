@@ -307,6 +307,7 @@ class _ElsewhereTool(llm_tools.AbstractSpookTool):
     domain = "not_loaded_here"
     name = "spook__elsewhere"
     group = llm_tools.ToolGroup.TROUBLESHOOTING
+    icon = "mdi:help"
     description = "Stands in for a tool of an integration that is not set up."
     annotations = llm_tools.READ_ONLY
 

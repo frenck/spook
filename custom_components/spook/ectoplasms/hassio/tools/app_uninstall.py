@@ -356,6 +356,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__app_uninstall"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:package-variant-closed-remove"
     title = "Uninstall an app"
     description = (
         "Uninstall a Home Assistant app (formerly add-on), like its Uninstall "

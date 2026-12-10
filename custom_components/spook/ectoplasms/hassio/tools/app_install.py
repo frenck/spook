@@ -55,6 +55,7 @@ class SpookTool(AbstractSpookAppTool):
 
     name = "spook__app_install"
     group = ToolGroup.APPS_AND_UPDATES
+    icon = "mdi:package-variant-closed-plus"
     title = "Install an app"
     description = (
         "Install a Home Assistant app (formerly add-on) from the app store, by "

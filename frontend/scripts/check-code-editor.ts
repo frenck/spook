@@ -87,6 +87,44 @@ const SPOOK_ACTION_HELP = new URL(
   import.meta.url,
 );
 
+// The states Spook offers in a template, copied from Home Assistant's
+// frontend, read as text too.
+const SPOOK_STATE_VALUES = new URL(
+  "../dashboard/src/code-editor/state-values.ts",
+  import.meta.url,
+);
+const GET_STATES = "src/common/entity/get_states.ts";
+const JINJA_COMPLETIONS = "src/resources/jinja_ha_completions.ts";
+
+/**
+ * A table of strings, lists of them, or tables of those, written as an
+ * object literal after `const <name>` in TypeScript. Read as JSON, never
+ * run: it comes from GitHub.
+ */
+function objectLiteral(source: string, name: string): any {
+  const start = new RegExp(`const ${name}\\b[^=]*=\\s*\\{`).exec(source);
+  expect(start, `no ${name}`);
+
+  const open = start.index + start[0].length - 1;
+  let depth = 0;
+  let end = open;
+  for (; end < source.length; end++) {
+    if (source[end] === "{") {
+      depth++;
+    } else if (source[end] === "}" && --depth === 0) {
+      break;
+    }
+  }
+
+  const json = source
+    .slice(open, end + 1)
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/^(\s*)(\w+):/gm, '$1"$2":')
+    .replace(/([{,]\s*)(\w+):/g, '$1"$2":')
+    .replace(/,(\s*[}\]])/g, "$1");
+  return JSON.parse(json);
+}
+
 /** `PLAIN_YAML_NODES` of action-help.ts. */
 function spookPlainYamlNodes(): Set<string> {
   const source = readFileSync(SPOOK_ACTION_HELP, "utf8");
@@ -930,6 +968,85 @@ const CHECKS: Check[] = [
           `${text} reads as plain YAML: ${all.join(" < ")}`,
         );
       }
+    },
+  },
+
+  // The values of states in a template: src/common/entity/get_states.ts.
+  {
+    what: "Spook's states of a domain, and the attributes listing options, match Home Assistant's `get_states.ts`",
+    why: "Spook offers the values a state or an attribute can have from copies of the tables Home Assistant's state picker uses. A state Home Assistant added is missing in Spook; one it dropped, and Spook offers a value no entity has.",
+    async check() {
+      const source = await frontendFile(GET_STATES);
+      const spook = readFileSync(SPOOK_STATE_VALUES, "utf8");
+      const found: string[] = [];
+
+      // Spook leaves out a domain without states, like `radio_frequency`.
+      const states: Record<string, string[]> = Object.fromEntries(
+        Object.entries(
+          objectLiteral(source, "FIXED_DOMAIN_STATES") as Record<
+            string,
+            string[]
+          >,
+        ).filter(([, list]) => list.length),
+      );
+      const ours = objectLiteral(spook, "DOMAIN_STATES");
+      for (const domain of new Set([
+        ...Object.keys(states),
+        ...Object.keys(ours),
+      ])) {
+        const theirs = [...(states[domain] ?? [])].sort().join(", ");
+        const mine = [...(ours[domain] ?? [])].sort().join(", ");
+        if (theirs !== mine) {
+          found.push(`${domain}: Spook has ${mine}, Home Assistant ${theirs}`);
+        }
+      }
+
+      // In any order: each domain, and each of its attributes, as one line.
+      const lines = (table: Record<string, Record<string, string>>) =>
+        Object.entries(table)
+          .flatMap(([domain, attributes]) =>
+            Object.entries(attributes).map(
+              ([attribute, list]) => `${domain}.${attribute}: ${list}`,
+            ),
+          )
+          .sort()
+          .join("\n");
+      const options = lines(objectLiteral(source, "DOMAIN_OPTIONS_ATTRIBUTES"));
+      if (options !== lines(objectLiteral(spook, "OPTIONS_ATTRIBUTES"))) {
+        found.push(`options attributes: Home Assistant has\n${options}`);
+      }
+
+      // Spook takes the attributes that change while an entity runs only.
+      const attributes = objectLiteral(source, "FIXED_DOMAIN_ATTRIBUTE_STATES");
+      for (const [domain, lists] of Object.entries(
+        objectLiteral(spook, "DOMAIN_ATTRIBUTE_STATES") as Record<
+          string,
+          Record<string, string[]>
+        >,
+      )) {
+        for (const [attribute, list] of Object.entries(lists)) {
+          const theirs = attributes[domain]?.[attribute];
+          if (JSON.stringify(theirs) !== JSON.stringify(list)) {
+            found.push(
+              `${domain}.${attribute}: Spook has ${list.join(", ")}, Home Assistant ${theirs?.join(", ")}`,
+            );
+          }
+        }
+      }
+
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "Home Assistant does not complete the value of a state in a template itself",
+    why: "Spook offers the values in `is_state('x', '‸')` next to Home Assistant's completions. Once Home Assistant offers them too, every value shows twice: Spook's are to go.",
+    async check() {
+      const source = await frontendFile(JINJA_COMPLETIONS);
+      const placeholders = objectLiteral(source, "PLACEHOLDER_TYPES");
+      expect(
+        !Object.keys(placeholders).some((name) => /value|state/.test(name)),
+        `PLACEHOLDER_TYPES types a value: ${Object.keys(placeholders).join(", ")}`,
+      );
     },
   },
 ];

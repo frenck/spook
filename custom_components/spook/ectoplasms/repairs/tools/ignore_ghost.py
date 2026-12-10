@@ -19,6 +19,7 @@ class SpookTool(AbstractSpookIgnoreTool):
     domain = DOMAIN
     name = "spook__ignore_ghost"
     group = ToolGroup.REPAIRS_AND_IDEAS
+    icon = "spook:asleep"
     title = "Ignore a repair issue"
     description = (
         "Ignore one repair issue, the same as selecting ignore in the Repairs "

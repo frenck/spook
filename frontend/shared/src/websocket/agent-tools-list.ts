@@ -14,6 +14,8 @@ export interface AgentTool {
   name: string;
   /** The key of the group it is in, like `energy`. */
   group: string;
+  /** Its icon, like `mdi:backup-restore` or `spook:xray`. */
+  icon: string;
   kind: AgentToolKind;
   /** Its own switch. */
   on: boolean;

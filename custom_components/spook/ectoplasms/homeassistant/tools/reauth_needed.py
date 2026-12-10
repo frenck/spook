@@ -176,6 +176,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__reauth_needed"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:key-alert"
     title = "Integrations waiting to sign in"
     description = (
         "List the integrations that wait for the person: those asking to sign "

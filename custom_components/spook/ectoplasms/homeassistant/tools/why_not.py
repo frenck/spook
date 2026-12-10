@@ -26,6 +26,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__why_not"
     group = ToolGroup.HOME_AT_A_GLANCE
+    icon = "mdi:head-question-outline"
     title = "Explain why something did not happen"
     description = (
         "Deduce why an entity did not change in a time window, like 'why "

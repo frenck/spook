@@ -171,6 +171,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__move_card"
     group = ToolGroup.DASHBOARDS
+    icon = "mdi:card-outline"
     title = "Move a dashboard card"
     description = (
         "Move one card of a dashboard made in the UI to another place: another "

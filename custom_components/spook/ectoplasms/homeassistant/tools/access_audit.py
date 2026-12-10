@@ -461,6 +461,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__access_audit"
     group = ToolGroup.PEOPLE_AND_ACCESS
+    icon = "mdi:shield-search"
     title = "Who can get in"
     description = (
         "Check how this Home Assistant can be reached from outside, and by "

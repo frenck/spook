@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import { icons } from "@iconify-json/mdi";
+import {
+  flushPromises,
+  type DOMWrapper,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { groupTools, matchesSearch } from "../src/agent-tools";
 import { RETRY_AFTER } from "../src/composables/rules";
@@ -74,6 +79,23 @@ const switchOf = (wrapper: VueWrapper, name: string) =>
 
 const open = async (wrapper: VueWrapper, key: string) => {
   await group(wrapper, key).find("[data-toggle]").trigger("click");
+};
+
+/**
+ * Which icon an icon of the page is: `spook:<name>` for one of Spook's own
+ * set, which says so, `mdi:<name>` for the Material Design Icon it draws.
+ */
+const iconOf = (icon: DOMWrapper<Element>): string => {
+  const spook = icon.attributes("data-spook-icon");
+  if (spook) {
+    return `spook:${spook}`;
+  }
+
+  const drawn = icon.find("path").attributes("d");
+  const name = Object.keys(icons.icons).find((key) =>
+    icons.icons[key].body.includes(`d="${drawn}"`),
+  );
+  return `mdi:${name}`;
 };
 
 const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
@@ -163,6 +185,67 @@ describe("the AI agents page", () => {
     await open(wrapper, "energy");
     expect(group(wrapper, "energy").find("[data-agent-tool]").exists()).toBe(
       false,
+    );
+  });
+
+  it("gives every group and every row an icon, for the eye only", async () => {
+    const { hass } = inEnglish();
+    const { wrapper } = await mountPanel(hass, "/settings/agents");
+    await open(wrapper, "energy");
+
+    const groupIcons = wrapper.findAll("[data-group-icon]");
+    expect(groupIcons.map(iconOf)).toEqual([
+      "spook:ghost",
+      "spook:xray",
+      "mdi:lightning-bolt",
+    ]);
+    const rowIcons = group(wrapper, "energy").findAll("[data-tool-icon]");
+    expect(rowIcons.map(iconOf)).toEqual([
+      "mdi:chart-bar",
+      "spook:card-energy-distribution",
+      "spook:smart-plug",
+    ]);
+
+    // Nothing to read out, and nothing to stop at with the keyboard: the
+    // name of the group and the title of the tool say it all.
+    for (const icon of [...groupIcons, ...rowIcons]) {
+      expect(icon.attributes("aria-hidden")).toBe("true");
+      expect(icon.attributes("tabindex")).toBeUndefined();
+    }
+    expect(switchOf(wrapper, "energy_report").attributes("aria-label")).toBe(
+      "Report energy use over a period",
+    );
+  });
+
+  it("draws the icon for anything where it has no icon of its own", async () => {
+    const { hass, state } = inEnglish();
+    state.agentTools.tools.push(
+      agentTool({
+        name: "spook__xray_path",
+        group: "xray",
+        icon: "mdi:no-such-icon",
+      }),
+      agentTool({
+        name: "spook__xray_impact",
+        group: "xray",
+        icon: "spook:no-such-icon",
+      }),
+      agentTool({ name: "spook__xray_between", group: "xray", icon: "" }),
+      agentTool({ name: "spook__brand_new_thing", group: "kitchen" }),
+    );
+    const { wrapper } = await mountPanel(hass, "/settings/agents");
+    await open(wrapper, "xray");
+
+    for (const name of ["xray_path", "xray_impact", "xray_between"]) {
+      expect(iconOf(row(wrapper, name).find("[data-tool-icon]"))).toBe(
+        "mdi:star-four-points-outline",
+      );
+    }
+    expect(iconOf(row(wrapper, "xray_overview").find("[data-tool-icon]"))).toBe(
+      "spook:xray",
+    );
+    expect(iconOf(group(wrapper, "kitchen").find("[data-group-icon]"))).toBe(
+      "mdi:dots-horizontal-circle-outline",
     );
   });
 

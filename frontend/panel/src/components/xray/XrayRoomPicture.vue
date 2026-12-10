@@ -34,14 +34,15 @@ import XrayDeviceTile from "./XrayDeviceTile.vue";
 import XrayDoor from "./XrayDoor.vue";
 import XrayLenses from "./XrayLenses.vue";
 import XrayPictureFrame from "./XrayPictureFrame.vue";
-import XrayRoomWhere from "./XrayRoomWhere.vue";
+import XrayRoomWhere, { type XrayRoomFloor } from "./XrayRoomWhere.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   room: Room;
   layout: RoomLayout;
   names: RoomNames;
   area: { id: string; name: string; icon: string | null };
-  floor: string | undefined;
+  floor: XrayRoomFloor | undefined;
   /** What each door says, in the order of the room's doors. */
   doorWords: string[];
   /** Which way each door goes, in the same order. */
@@ -291,7 +292,7 @@ const place = (box: {
             data-xray-room-head
           >
             <span class="flex min-w-0 items-center gap-2">
-              <UIcon
+              <XrayIcon
                 :name="areaIcon(area.icon)"
                 class="size-4.5 shrink-0 text-(--xray-muted)"
               />
@@ -303,7 +304,7 @@ const place = (box: {
               class="min-w-0 text-[12px] font-medium break-words text-(--xray-dimmed)"
             >
               {{
-                [floor, t("xray.room.devices", { count: room.count })]
+                [floor?.name, t("xray.room.devices", { count: room.count })]
                   .filter(Boolean)
                   .join(" · ")
               }}
@@ -440,6 +441,7 @@ const place = (box: {
         <XrayRoomWhere
           :area="area"
           :floor="floor"
+          :lens="lens ?? 'rooms'"
           class="xray-float pointer-events-auto"
           @pointerdown.stop
           @wheel.stop

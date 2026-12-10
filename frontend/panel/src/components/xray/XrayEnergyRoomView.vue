@@ -18,12 +18,12 @@ import XrayEnergyRoomRows from "./XrayEnergyRoomRows.vue";
 import XrayEnergyRoomSide from "./XrayEnergyRoomSide.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayLenses from "./XrayLenses.vue";
-import XrayRoomWhere from "./XrayRoomWhere.vue";
+import XrayRoomWhere, { type XrayRoomFloor } from "./XrayRoomWhere.vue";
 
 const props = defineProps<{
   view: XrayAreaView & { area: NonNullable<XrayAreaView["area"]> };
   area: { id: string; name: string; icon: string | null };
-  floor: string | undefined;
+  floor: XrayRoomFloor | undefined;
   energy: XrayEnergy;
   when: EnergyWhen;
   states: Readonly<Record<string, HassEntity>>;
@@ -91,7 +91,12 @@ const layout = computed(() =>
       class="flex flex-col items-start gap-3 px-3 pt-4 lg:hidden"
       data-xray-energy-room-bar
     >
-      <XrayRoomWhere :area="area" :floor="floor" class="xray-float" />
+      <XrayRoomWhere
+        :area="area"
+        :floor="floor"
+        lens="energy"
+        class="xray-float"
+      />
       <XrayLenses lens="energy" room class="xray-float" />
       <XrayEnergyWhen :when="when" class="xray-float" />
     </div>
@@ -100,7 +105,7 @@ const layout = computed(() =>
       class="bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-default"
       :reading="reading"
       :area="area"
-      :floor="floor"
+      :floor="floor?.name"
       :area-name="areaName"
     >
       <XrayEnergyRoomRows

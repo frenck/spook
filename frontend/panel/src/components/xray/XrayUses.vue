@@ -242,28 +242,12 @@ const cornerLabel = computed(() =>
             <li class="flex items-center gap-2">
               <span
                 class="xray-uses-chip"
-                data-use="lots"
-                data-sample
-                aria-hidden="true"
-              />
-              <span>
-                <b class="font-semibold text-(--xray-text)">
-                  {{ t("xray.uses.legend.lots") }}
-                </b>
-                <span class="max-sm:hidden" data-xray-legend-text>{{
-                  ` ${t("xray.uses.legend.lots_text", { count: LOTS })}`
-                }}</span>
-              </span>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-uses-chip"
                 data-use="used"
                 data-sample
                 aria-hidden="true"
               />
               <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.uses.legend.used") }}
+                {{ t("xray.uses.legend.used_count", { count: reading.used }) }}
               </b>
             </li>
             <li class="flex items-center gap-2">
@@ -275,12 +259,28 @@ const cornerLabel = computed(() =>
               />
               <span>
                 <b class="font-semibold text-(--xray-text)">
-                  {{ t("xray.uses.legend.nowhere") }}
+                  {{
+                    t("xray.uses.legend.nowhere_count", {
+                      count: reading.nowhere.length,
+                    })
+                  }}
                 </b>
                 <span class="max-sm:hidden" data-xray-legend-text>{{
                   ` ${t("xray.uses.legend.nowhere_text")}`
                 }}</span>
               </span>
+            </li>
+            <!-- A rule, not a count: said as a sentence, never bold. -->
+            <li class="flex items-center gap-2" data-xray-legend-rule>
+              <span
+                class="xray-uses-chip"
+                data-use="lots"
+                data-sample
+                aria-hidden="true"
+              />
+              <span>{{
+                t("xray.uses.legend.lots_rule", { count: LOTS })
+              }}</span>
             </li>
           </ul>
         </div>

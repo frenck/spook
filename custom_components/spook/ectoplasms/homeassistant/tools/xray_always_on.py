@@ -175,6 +175,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__xray_always_on"
     group = ToolGroup.XRAY
+    icon = "spook:power-sleep-off"
     title = "What is always on"
     description = (
         "Show what is always on in the home: the standby use, base load, "

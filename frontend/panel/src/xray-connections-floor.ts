@@ -78,7 +78,8 @@ export interface FloorConnections {
   loose: Crossing | undefined;
   /**
    * No network here tells which way its messages go: nothing to count on
-   * a line. Like a floor of Zigbee2MQTT or Bluetooth alone.
+   * a line. Like a floor of Bluetooth alone, or of a Zigbee2MQTT nobody
+   * asked for its routes.
    */
   noTrunks: boolean;
   /** The busiest line: the most devices lean on it. */

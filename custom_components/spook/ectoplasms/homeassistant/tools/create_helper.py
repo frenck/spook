@@ -129,6 +129,7 @@ class SpookTool(AbstractSpookTool):
     domain = DOMAIN
     name = "spook__create_helper"
     group = ToolGroup.AUTOMATIONS
+    icon = "mdi:tools"
     title = "Create a helper"
     description = (
         "Make a helper, the way Settings > Devices & services > Helpers "

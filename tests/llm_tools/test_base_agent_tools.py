@@ -377,3 +377,42 @@ def test_every_tool_has_a_title_on_the_ai_agents_page(hass: HomeAssistant) -> No
     for group in ToolGroup:
         assert strings["groups"][group.value]["name"]
         assert strings["groups"][group.value]["description"]
+
+
+def _icon_names(prefix: str) -> frozenset[str]:
+    """Return every name an icon of the AI agents page can have, by its set.
+
+    Material Design Icons as `design/icons/` keeps them: every name and alias
+    of the version Home Assistant draws. Not the logos Home Assistant's
+    frontend adds under `mdi:`, like `mdi:matter`: the panel draws its icons
+    itself, and does not have those.
+    """
+    repository = SPOOK_ROOT.parents[1]
+    if prefix == "mdi":
+        names = repository / "design" / "icons" / "mdi" / "names.txt"
+        return frozenset(names.read_text(encoding="utf-8").split())
+
+    return frozenset(
+        name
+        for family in (SPOOK_ROOT / "icon_sets" / "spook").glob("*.json")
+        for name in json.loads(family.read_text(encoding="utf-8"))
+        if not name.startswith("_")
+    )
+
+
+def test_every_tool_has_an_icon_of_its_own(hass: HomeAssistant) -> None:
+    """Test every tool names an icon the AI agents page can draw.
+
+    On the tool itself, not on a base it shares: the panel reads the icons
+    from the tool modules when it builds, and only bundles what it finds
+    there. An icon that does not exist shows as the icon for any tool.
+    """
+    known = {prefix: _icon_names(prefix) for prefix in ("mdi", "spook")}
+    wrong = []
+    for tool in hass.data[llm_tools.DATA_TOOLS]:
+        prefix, _, name = vars(tool).get("icon", "").partition(":")
+        if name not in known.get(prefix, ()):
+            wrong.append(tool.name)
+
+    assert hass.data[llm_tools.DATA_TOOLS]
+    assert not wrong

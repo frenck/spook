@@ -150,6 +150,7 @@ class SpookTool(AbstractSpookTool):
     domain = MQTT_DOMAIN
     name = "spook__mqtt_listen"
     group = ToolGroup.TROUBLESHOOTING
+    icon = "mdi:access-point"
     title = "Listen to MQTT"
     description = (
         "Subscribe to one or more MQTT topic filters, like "

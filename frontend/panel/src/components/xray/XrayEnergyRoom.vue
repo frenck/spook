@@ -26,7 +26,7 @@ import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayLenses from "./XrayLenses.vue";
 import XrayProblem from "./XrayProblem.vue";
-import XrayRoomWhere from "./XrayRoomWhere.vue";
+import XrayRoomWhere, { type XrayRoomFloor } from "./XrayRoomWhere.vue";
 
 const props = defineProps<{ areaId: string }>();
 
@@ -60,12 +60,12 @@ const view = computed(() => {
   return current?.area ? { ...current, area: current.area } : undefined;
 });
 const area = computed(() => view.value?.area.area ?? undefined);
-const floor = computed(
-  () =>
-    view.value?.overview.floors.find((each) =>
-      each.areas.includes(props.areaId),
-    )?.name,
-);
+const floor = computed((): XrayRoomFloor | undefined => {
+  const on = view.value?.overview.floors.find((each) =>
+    each.areas.includes(props.areaId),
+  );
+  return on ? { id: on.id, name: on.name } : undefined;
+});
 
 const problem = computed(() => room.problem.value ?? energy.problem.value);
 const retrying = computed(() => room.retrying.value || energy.retrying.value);
@@ -136,7 +136,12 @@ const retry = () => {
       >
         <div class="flex flex-col items-start gap-3 px-3 pt-4 sm:px-8">
           <div class="flex flex-wrap items-start gap-3">
-            <XrayRoomWhere :area="area" :floor="floor" class="xray-float" />
+            <XrayRoomWhere
+              :area="area"
+              :floor="floor"
+              lens="energy"
+              class="xray-float"
+            />
             <XrayLenses lens="energy" room class="xray-float" />
           </div>
           <XrayEnergyWhen :when="when" class="xray-float" />

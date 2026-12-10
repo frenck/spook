@@ -34,7 +34,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         `networks`: one per Zigbee2MQTT bridge on the broker. `bridge` is
         the bridge's device, `entry_id` the broker's config entry, `topic`
-        Zigbee2MQTT's base topic, null when it cannot be told.
+        Zigbee2MQTT's base topic, null when it cannot be told. `devices`:
+        the devices on that bridge, so a page of one device finds its
+        network.
         `asking_since`: when the request that runs now was sent, null when
         none runs. `taken`: when the answer of the routes there are now
         came, null when there are none. Every table in it was read before.

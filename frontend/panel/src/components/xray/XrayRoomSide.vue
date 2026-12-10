@@ -12,6 +12,7 @@ import type { Room, RoomDevice } from "../../xray-area";
 import { focusPath } from "../../xray-focus";
 import { XRAY_ICON } from "../../spook-icons";
 import { batteryWords, type RoomNames } from "../../xray-area-words";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   room: Room;
@@ -368,7 +369,7 @@ const notes = computed((): { key: string; text: string }[] => {
             <span
               class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
             >
-              <UIcon :name="doorIcons[index] ?? ''" class="size-4" />
+              <XrayIcon :name="doorIcons[index] ?? ''" class="size-4" />
             </span>
             <span class="min-w-0 flex-1 text-[13px] leading-snug">
               <strong class="block font-semibold text-highlighted">

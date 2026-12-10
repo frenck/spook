@@ -31,13 +31,14 @@ import { amountOf, shareSentence } from "../../xray-energy-words";
 import XrayEnergyRoomTile from "./XrayEnergyRoomTile.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayLenses from "./XrayLenses.vue";
-import XrayRoomWhere from "./XrayRoomWhere.vue";
+import XrayRoomWhere, { type XrayRoomFloor } from "./XrayRoomWhere.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   reading: EnergyRoomReading;
   layout: RoomLayout<EnergyGroupKey>;
   area: { id: string; name: string; icon: string | null };
-  floor: string | undefined;
+  floor: XrayRoomFloor | undefined;
   areaName: AreaName;
   /** What the lens shows, when it is not what the reading is of. */
   shows?: EnergyShows;
@@ -235,7 +236,7 @@ const place = (box: {
             class="flex min-w-0 grow flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-semibold"
           >
             <span class="flex min-w-0 items-center gap-2">
-              <UIcon
+              <XrayIcon
                 :name="areaIcon(area.icon)"
                 class="size-4.5 shrink-0 text-(--xray-muted)"
               />
@@ -247,7 +248,7 @@ const place = (box: {
               class="min-w-0 text-[12px] font-medium break-words text-(--xray-dimmed)"
             >
               {{
-                [floor, t("xray.room.devices", { count: reading.count })]
+                [floor?.name, t("xray.room.devices", { count: reading.count })]
                   .filter(Boolean)
                   .join(" · ")
               }}
@@ -341,6 +342,7 @@ const place = (box: {
         <XrayRoomWhere
           :area="area"
           :floor="floor"
+          lens="energy"
           class="xray-float pointer-events-auto min-w-0"
           @pointerdown.stop
           @wheel.stop

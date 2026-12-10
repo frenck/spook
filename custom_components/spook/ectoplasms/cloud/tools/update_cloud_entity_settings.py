@@ -91,6 +91,7 @@ class SpookTool(AbstractSpookTool):
     domain = CLOUD_DOMAIN
     name = "spook__update_cloud_entity_settings"
     group = ToolGroup.VOICE_AND_AI
+    icon = "mdi:cloud-outline"
     title = "Change Google's PIN question per entity"
     description = (
         "Have Google Assistant through Home Assistant Cloud ask for the "
