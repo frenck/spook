@@ -17,6 +17,7 @@ import {
 import { kwhADayText, roomGhost, wattsOf } from "../../xray-always-on-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayAlwaysOnDevices from "./XrayAlwaysOnDevices.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   reading: AlwaysOnHome;
@@ -62,7 +63,10 @@ const ghost = computed(() =>
       <h2
         class="flex items-center gap-2 font-display text-2xl font-bold text-highlighted"
       >
-        <UIcon :name="areaIcon(area.icon)" class="size-6 shrink-0 text-muted" />
+        <XrayIcon
+          :name="areaIcon(area.icon)"
+          class="size-6 shrink-0 text-muted"
+        />
         {{ area.name }}
       </h2>
       <p class="text-[13.5px] text-muted">

@@ -18,13 +18,22 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
+from ..links.link import (
+    KNOWN_THROUGH_HUB,
+    STATUS_ISSUE,
+    STATUS_ONE_WAY,
+    STATUS_REACHED,
+    STATUS_UNREACHABLE,
+)
 from .reading import (
     Reading,
     first_protocol,
+    hub_line_key,
     is_protocol,
     is_weak,
     js_key,
     locale_key,
+    merged_line,
     node_key,
     older,
     oldest_dated,
@@ -61,21 +70,24 @@ class Lines:
     nodes: list[dict[str, Any]]
     # The devices here where a network reaches Home Assistant.
     home_ends: list[str]
-    # The drawn devices elsewhere at the far end of a line.
+    # The drawn devices elsewhere at the far end of a hop.
     reached: list[str]
+    # The hubs elsewhere a device here is registered behind, no hop to them.
+    reached_through_hub: list[str]
     busiest: dict[str, Any] | None
     # The links Home Assistant's devices use, of the networks X-ray draws.
     links: list[dict[str, Any]]
 
 
-def read_lines(  # noqa: C901
+def read_lines(  # noqa: C901, PLR0912
     reading: Reading, here: set[str], away: Away
 ) -> Lines:
     """Return the lines with an end on these devices.
 
     Every hop a route takes with an end here, once: many routes cross one
-    hop, and they all lean on it. `away` says where a drawn device that is
-    not one of these is.
+    hop, and they all lean on it. Then the lines to a hub of the whole
+    home with an end here. `away` says where a drawn device that is not one
+    of these is.
     """
     # pylint: disable=too-many-locals,too-many-branches
     drawn_of = reading.drawn_of
@@ -100,8 +112,9 @@ def read_lines(  # noqa: C901
     def is_away(end: dict[str, Any]) -> bool:
         return end["kind"] not in ("device", "node")
 
+    # Rated and dated like their device: a later Wi-Fi reading wins.
     links = [
-        link
+        reading.rated(link)
         for link in reading.links["links"]
         if link["uses"] and is_protocol(link["protocol"])
     ]
@@ -151,25 +164,21 @@ def read_lines(  # noqa: C901
             drawn = drawn_of(device_id)
             if drawn is not None:
                 leaning[drawn] = None
-        lines[key] = {
-            "key": key,
-            "protocol": protocol,
-            "from": source,
-            "to": to,
-            "strength": (
-                weaker(known["strength"], link["strength"])
-                if known
-                else link["strength"]
-            ),
-            "measured": (
-                older(known["measured"], link["measured"])
-                if known
-                else link["measured"]
-            ),
-            "probably": (known["probably"] if known else True)
-            and link["known_from"] == "hearing",
-            "behind": leaning,
-        }
+        lines[key] = merged_line(
+            known,
+            link,
+            {"key": key, "protocol": protocol, "from": source, "to": to},
+            leaning,
+            backbone=reading.is_backbone(link),
+        )
+
+    # A hub's far end is no way out the networks name: kept apart, so where
+    # the ways of a floor cross and what carries the most stay the hops'.
+    through_hub: dict[str, None] = {}
+    for line, far in _hub_lines_here(reading, here, away):
+        through_hub.update(dict.fromkeys(far))
+        known = lines.get(line["key"])
+        lines[line["key"]] = _merged_hub_line(known, line) if known else line
 
     drawn_lines = [{**line, "behind": list(line["behind"])} for line in lines.values()]
 
@@ -192,7 +201,11 @@ def read_lines(  # noqa: C901
 
     # The first of the busiest, in the order of the lines.
     busiest = max(
-        (line for line in routed if carries_others(line)),
+        (
+            line
+            for line in routed
+            if carries_others(line) and line["known_from"] != KNOWN_THROUGH_HUB
+        ),
         key=lambda line: (len(line["behind"]), out_of_here(line)),
         default=None,
     )
@@ -202,9 +215,87 @@ def read_lines(  # noqa: C901
         nodes=list(nodes.values()),
         home_ends=home_ends,
         reached=list(reached),
+        reached_through_hub=[device for device in through_hub if device not in reached],
         busiest=busiest,
         links=links,
     )
+
+
+_HUB_LINE_FIELDS = (
+    "protocol",
+    "strength",
+    "measured",
+    "probably",
+    "known_from",
+    "status",
+    "backbone",
+)
+
+
+# The network's word on a device, the most telling first: a line that
+# carries more than one device says the worst of them.
+_STATUS_ORDER = (STATUS_UNREACHABLE, STATUS_ISSUE, STATUS_ONE_WAY, STATUS_REACHED)
+
+
+def _worse_status(one: str | None, other: str | None) -> str | None:
+    """Return the worse of two words on a device, a word over none."""
+    said = [status for status in (one, other) if status is not None]
+    if not said:
+        return None
+    return min(
+        said,
+        # A word this Spook does not know yet ranks with reached.
+        key=lambda status: (
+            _STATUS_ORDER.index(status)
+            if status in _STATUS_ORDER
+            else _STATUS_ORDER.index(STATUS_REACHED)
+        ),
+    )
+
+
+def _merged_hub_line(known: dict[str, Any], line: dict[str, Any]) -> dict[str, Any]:
+    """Return two lines to a hub that a floor draws as one, as one line.
+
+    On a floor every device upstairs is `above`: two devices there behind
+    the same hub here are one line. Its devices are both's, it is as weak
+    as the weaker and as old as the older, and unreachable when either is.
+    """
+    return {
+        **known,
+        "strength": weaker(known["strength"], line["strength"]),
+        "measured": older(known["measured"], line["measured"]),
+        "status": _worse_status(known["status"], line["status"]),
+        "behind": {**known["behind"], **line["behind"]},
+    }
+
+
+def _hub_lines_here(
+    reading: Reading, here: set[str], away: Away
+) -> Iterator[tuple[dict[str, Any], list[str]]]:
+    """Yield the lines to a hub with an end on these devices, and their far ends.
+
+    Cut the way a hop is: an end that is not here is where `away` says.
+    """
+    for hub_line in reading.hub_lines():
+        ends = (hub_line["from"], hub_line["to"])
+        if not any(device_id in here for device_id in ends):
+            continue
+
+        source, to = (
+            {"kind": "device", "id": device_id}
+            if device_id in here
+            else away(device_id)
+            for device_id in ends
+        )
+        key = hub_line_key(hub_line["protocol"], _end_key(source), _end_key(to))
+        line = {
+            **{field: hub_line[field] for field in _HUB_LINE_FIELDS},
+            "key": key,
+            "from": source,
+            "to": to,
+            "behind": dict.fromkeys(hub_line["behind"]),
+        }
+        yield line, [device_id for device_id in ends if device_id not in here]
 
 
 def _cut_networks(
@@ -520,8 +611,8 @@ def read_room(reading: Reading, area: str) -> dict[str, Any] | None:
     )
 
     # Where a network reaches Home Assistant, of every device drawn: here,
-    # or at the far end of a line.
-    drawn = own | set(found.reached)
+    # or at the far end of a line, a line to a hub too.
+    drawn = own | set(found.reached) | set(found.reached_through_hub)
     home_ends = list(
         dict.fromkeys(
             end
@@ -539,9 +630,13 @@ def read_room(reading: Reading, area: str) -> dict[str, Any] | None:
     )
     # The devices elsewhere in the order of the home, as the picture has them.
     order = {device: index for index, device in enumerate(home.drawn())}
+    # A hub a device here is behind comes along too: the line to it names it.
     far = {
         device: reading.devices[device]
-        for device in sorted(found.reached, key=lambda device: order.get(device, -1))
+        for device in sorted(
+            (*found.reached, *found.reached_through_hub),
+            key=lambda device: order.get(device, -1),
+        )
         if device in reading.devices
     }
 

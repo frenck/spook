@@ -9,7 +9,6 @@ import {
 } from "../scripts/agent-tool-icons.ts";
 import { compress } from "../scripts/compress.ts";
 import { spookIcon } from "../scripts/spook-icons.ts";
-import { AREA_ICONS } from "./src/area-icons.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
@@ -45,17 +44,15 @@ export default defineConfig({
       // offline, so none of them are fetched from the Iconify API. The scan
       // finds the names in the code, `.ts` files too: out of the box it
       // reads templates only, and an icon named in code was left out, then
-      // asked of the Iconify API, and drawn as nothing offline. The icons of
-      // areas X-ray draws come from the user, so they are listed. So are the
-      // icons of the tools for AI agents, which come from Python: a name the
-      // set does not have fails the build.
+      // asked of the Iconify API, and drawn as nothing offline. The icons
+      // people pick themselves, like an area's, are no part of it: those
+      // come from Home Assistant (src/home-assistant-icons.ts). The icons of
+      // the tools for AI agents come from Python, so they are listed: a name
+      // the set does not have fails the build.
       icon: {
         clientBundle: {
           scan: { globInclude: ["src/**/*.{vue,ts}"] },
-          icons: [
-            ...AREA_ICONS.map((name) => `mdi:${name}`),
-            ...agentToolIcons().mdi.map((name) => `mdi:${name}`),
-          ],
+          icons: agentToolIcons().mdi.map((name) => `mdi:${name}`),
         },
       },
       // Dark or light is Home Assistant's call, not the browser's. The panel

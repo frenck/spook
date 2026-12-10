@@ -35,6 +35,7 @@ import XrayDoor from "./XrayDoor.vue";
 import XrayLenses from "./XrayLenses.vue";
 import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayRoomWhere, { type XrayRoomFloor } from "./XrayRoomWhere.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   room: Room;
@@ -291,7 +292,7 @@ const place = (box: {
             data-xray-room-head
           >
             <span class="flex min-w-0 items-center gap-2">
-              <UIcon
+              <XrayIcon
                 :name="areaIcon(area.icon)"
                 class="size-4.5 shrink-0 text-(--xray-muted)"
               />

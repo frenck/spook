@@ -56,6 +56,21 @@ export const passesOnRouter = (device: {
   passes_on_over: readonly string[];
 }): boolean => device.passes_on_over.some((each) => ROUTER_WAYS.has(each));
 
+/**
+ * The lines the picture draws: the whole home its backbone, a floor or room
+ * every hop that touches it. Not yet the lines to a hub, nor on the whole
+ * home a device's own hop: the backend says them, the picture comes next.
+ */
+const drawnLines = (
+  answer: XrayConnections,
+  scope: "home" | "floor",
+): XrayConnections => ({
+  ...answer,
+  lines: answer.lines.filter((line) =>
+    scope === "home" ? line.backbone : line.known_from !== "through_hub",
+  ),
+});
+
 const reader = (
   answer: XrayConnections,
   home: Home,
@@ -158,14 +173,20 @@ const connectionsOf = (read: Reader, here: Set<string>): Connections => {
 
 /** The whole home through the Connections lens. */
 export const connectionsFromAnswer = (
-  answer: XrayConnections,
+  everyLine: XrayConnections,
   home: Home,
   overview: XrayOverview,
 ): Connections => {
+  const answer = drawnLines(everyLine, "home");
   const read = reader(answer, home, overview);
+  const ends = new Set(
+    answer.lines.flatMap((line) =>
+      line.to.kind === "node" ? [line.to.key] : [],
+    ),
+  );
   return {
     ...connectionsOf(read, new Set(read.devices.keys())),
-    nodes: read.nodes,
+    nodes: read.nodes.filter((node) => ends.has(node.key)),
     // A line of the whole home starts at a device that passes others on.
     backbones: answer.lines.map((line) => ({
       key: line.key,
@@ -212,11 +233,12 @@ const lineOf = <Away>(
 
 /** One floor through the Connections lens; undefined for one not drawn. */
 export const floorFromAnswer = (
-  answer: XrayConnections,
+  everyLine: XrayConnections,
   home: Home,
   overview: XrayOverview,
   floorId: string,
 ): FloorConnections | undefined => {
+  const answer = drawnLines(everyLine, "floor");
   const floor = home.floors.find((each) => each.id === floorId);
   if (floor === undefined) {
     return undefined;
@@ -272,12 +294,13 @@ export const floorFromAnswer = (
 
 /** One room through the Connections lens; undefined for one not drawn. */
 export const roomFromAnswer = (
-  answer: XrayConnections,
+  everyLine: XrayConnections,
   home: Home,
   overview: XrayOverview,
   areaId: string,
   noRoomName: string,
 ): RoomConnections | undefined => {
+  const answer = drawnLines(everyLine, "floor");
   const placed: { area: DrawnArea; floor: DrawnFloor | undefined }[] = [
     ...home.floors.flatMap((floor) =>
       floor.areas.map((area) => ({ area, floor })),
@@ -441,7 +464,7 @@ export const onOrBehind = (
 ): number | undefined => {
   const behind = new Set<string>();
   let starts = false;
-  for (const line of answer.lines) {
+  for (const line of drawnLines(answer, "home").lines) {
     if (line.from.kind !== "device" || !ids.has(line.from.id)) {
       continue;
     }

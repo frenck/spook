@@ -7,6 +7,7 @@ import { computed } from "vue";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
 import { saidKey, type PlacedTile } from "../../xray";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   tile: PlacedTile;
@@ -81,7 +82,7 @@ const tone = computed(() =>
       class="flex h-5 min-w-0 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
       aria-hidden="true"
     >
-      <UIcon
+      <XrayIcon
         :name="areaIcon(area.icon)"
         class="size-4.5 shrink-0 text-(--xray-muted)"
       />

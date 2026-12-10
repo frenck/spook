@@ -8,6 +8,7 @@ import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import type { PlacedDoor } from "../../xray-area";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   door: PlacedDoor;
@@ -57,7 +58,7 @@ const ARROWS = {
       class="flex items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
       aria-hidden="true"
     >
-      <UIcon :name="icon" class="size-4 shrink-0 text-(--xray-muted)" />
+      <XrayIcon :name="icon" class="size-4 shrink-0 text-(--xray-muted)" />
       <span class="truncate">{{ name }}</span>
       <small
         v-if="floor"

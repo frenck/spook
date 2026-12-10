@@ -20,6 +20,7 @@ import {
   sensorsSentence,
   shareSentence,
 } from "../../xray-energy-words";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   tile: PlacedTile;
@@ -104,7 +105,7 @@ const label = computed(() => {
       aria-hidden="true"
     >
       <span class="flex max-w-full min-w-0 items-start gap-1.75">
-        <UIcon
+        <XrayIcon
           :name="areaIcon(area.icon)"
           class="mt-0.25 size-4.5 shrink-0 text-(--xray-muted)"
         />
