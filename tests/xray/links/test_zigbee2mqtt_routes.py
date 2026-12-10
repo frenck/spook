@@ -225,7 +225,9 @@ async def test_asks_once_with_routes_and_its_own_transaction(
         for call in mqtt_mock.async_publish.call_args_list
         if call.args[0] == REQUEST
     )
-    assert call.args[2] == 1
+    # Now or never: a request a broker queued, sent after a reconnect, is
+    # not what a person pressed for.
+    assert call.args[2] == 0
     assert call.args[3] is False
     assert _listening(hass)
     assert network == {
@@ -1222,3 +1224,24 @@ async def test_a_coordinator_is_of_its_own_bridge_whatever_maps_say(
     found = await async_read_links(hass)
     assert found is not None
     assert set(_by_ends(list(found.links))) == set(_by_ends(list(before.links)))
+
+
+async def test_link_quality_off_is_no_problem_with_a_map_without_links(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,
+    freezer: FrozenDateTimeFactory,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test a kept map that has no links still says what there is: nothing."""
+    zigbee2mqtt = Zigbee2Mqtt(hass)
+    bridge = await zigbee2mqtt.async_bridge()
+    await zigbee2mqtt.async_device(HALLWAY, "Hallway plug", link_quality=False)
+
+    await async_ask(hass, routes, bridge)
+    (asked,) = _asked(mqtt_mock)
+    await _answer(hass, freezer, NetworkMap(COORDINATOR).answer(asked["transaction"]))
+
+    found = await async_read_links(hass)
+    assert found is not None
+    assert [source.problem for source in found.sources] == [None]
+    assert not found.links

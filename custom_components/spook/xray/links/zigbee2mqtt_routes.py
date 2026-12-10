@@ -609,7 +609,10 @@ class XrayZigbee2MqttRoutes:
                 self.hass,
                 f"{topic}/bridge/request/networkmap",
                 json.dumps({"type": "raw", "routes": True, "transaction": transaction}),
-                qos=1,
+                # Now or never: one at QoS 1 the broker client queues while
+                # disconnected, and sends after a reconnect, long after the
+                # person was told it was not. A lost one, the deadline covers.
+                qos=0,
             )
         except HomeAssistantError as err:
             if self._asking.get(key) is asking:
@@ -796,6 +799,19 @@ class XrayZigbee2MqttRoutes:
                     changed()
             if shown:
                 self._async_tick()
+
+    @callback
+    def async_has_map(self, entry: ConfigEntry) -> bool:
+        """Return whether a network map of a broker is kept, links or not."""
+        registry = dr.async_get(self.hass)
+        bridges = bridges_of(
+            dr.async_entries_for_config_entry(registry, entry.entry_id)
+        )
+        return any(
+            key in self._maps
+            for key, bridge in self._bridge_keys().items()
+            if bridge.id in bridges
+        )
 
     @callback
     def async_links(self, entry: ConfigEntry) -> list[Link]:

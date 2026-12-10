@@ -59,7 +59,6 @@ from .link import (
     UNKNOWN,
     CouldNotReadError,
     Found,
-    Link,
     LinkReader,
     Measured,
     NothingHereError,
@@ -372,21 +371,17 @@ class Zigbee2MqttLinks(LinkReader):
         problem.
         """
         devices = self._devices()
-        links = self._routes()
+        routes = self.hass.data.get(DATA_XRAY_ZIGBEE2MQTT_ROUTES)
+        has_map = routes is not None and routes.async_has_map(self.entry)
         if (
-            not links
+            not has_map
             and devices
             and all(device.link_quality is None for device in devices)
         ):
             raise CouldNotReadError(PROBLEM_LINK_QUALITY_OFF)
 
+        links = routes.async_links(self.entry) if routes is not None else []
         return Found(links=tuple(links), signals=tuple(self._signals(devices)))
-
-    def _routes(self) -> list[Link]:
-        """Return the links of the network maps kept for this broker."""
-        if (routes := self.hass.data.get(DATA_XRAY_ZIGBEE2MQTT_ROUTES)) is None:
-            return []
-        return routes.async_links(self.entry)
 
     def _signals(self, devices: Iterable[_Device]) -> Iterable[Signal]:
         """Return the signal of each device whose link quality says one."""
