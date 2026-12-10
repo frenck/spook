@@ -1285,12 +1285,51 @@ describe("the frame of a room", () => {
     await flushPromises();
     expect(frame().attributes("data-floats")).toBeUndefined();
 
-    // Back at rest, it is measured at the new width, and fits.
+    // Back at rest, it is measured at the new width, and fits. Without a
+    // word from the frame's observer: a browser sends none for a frame
+    // that keeps its size.
     await canvas.trigger("keydown", { key: "0" });
     await flushPromises();
+    expect(frame().attributes("data-floats")).toBe("true");
+  });
+
+  it("measures a floating frame again once back at rest, also when it keeps its size", async () => {
+    desktop(5000);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element: Element) =>
+        ({
+          position: element.classList.contains("lg:absolute")
+            ? "absolute"
+            : "static",
+        }) as CSSStyleDeclaration,
+    );
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/hallway?lens=problems",
+    );
+    const frame = () => wrapper.find("[data-xray-room-frame]");
+    expect(frame().attributes("data-floats")).toBe("true");
+
+    // Panned, then narrower: the legend wraps and the floating frame grows
+    // too tall for the room. It stays put while the person pans.
+    const canvas = wrapper.find(".xray-canvas");
+    await canvas.trigger("keydown", { key: "ArrowUp" });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.matches("[data-xray-room-frame]") ? 4900 : 60;
+      },
+    );
     measureAgain();
     await flushPromises();
     expect(frame().attributes("data-floats")).toBe("true");
+
+    // Back at rest, Fit measures it, with no word from its observer, and
+    // the frame takes a row of its own.
+    await canvas.trigger("keydown", { key: "0" });
+    await flushPromises();
+    expect(frame().attributes("data-floats")).toBeUndefined();
   });
 
   it("keeps the legend and the controls on one row on a desktop", async () => {

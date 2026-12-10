@@ -10,6 +10,7 @@
 import {
   computed,
   onBeforeUnmount,
+  nextTick,
   onMounted,
   ref,
   useTemplateRef,
@@ -118,6 +119,29 @@ let frameObserver: ResizeObserver | undefined;
 // The width changed while the picture was panned: measure the frame again
 // once it is back at rest.
 let measureAtRest = false;
+
+/** How tall the frame is while it floats at rest; never while panned. */
+const readFloating = () => {
+  const frameElement = frame.value?.$el as HTMLElement | undefined;
+  if (
+    frameElement &&
+    !moved.value &&
+    getComputedStyle(frameElement).position === "absolute"
+  ) {
+    floatingHeight.value = frameElement.offsetHeight;
+  }
+};
+
+/**
+ * Lets the frame float once more and measures it right after it is drawn
+ * so. Not left to the frame's observer: a frame that floated already and
+ * keeps its size gets no word from it.
+ */
+const measureFloating = async () => {
+  floatingHeight.value = 0;
+  await nextTick();
+  readFloating();
+};
 onMounted(() => {
   if (typeof ResizeObserver === "undefined") {
     return;
@@ -140,7 +164,7 @@ onMounted(() => {
         if (moved.value) {
           measureAtRest = true;
         } else {
-          floatingHeight.value = 0;
+          void measureFloating();
         }
       }
       boxWidth.value = width;
@@ -155,14 +179,7 @@ onMounted(() => {
   }
   const frameElement = frame.value?.$el as HTMLElement | undefined;
   if (frameElement) {
-    frameObserver = new ResizeObserver(() => {
-      if (
-        !moved.value &&
-        getComputedStyle(frameElement).position === "absolute"
-      ) {
-        floatingHeight.value = frameElement.offsetHeight;
-      }
-    });
+    frameObserver = new ResizeObserver(readFloating);
     frameObserver.observe(frameElement);
   }
 });
@@ -214,7 +231,7 @@ const {
 watch(moved, (now) => {
   if (!now && measureAtRest) {
     measureAtRest = false;
-    floatingHeight.value = 0;
+    void measureFloating();
   }
 });
 
