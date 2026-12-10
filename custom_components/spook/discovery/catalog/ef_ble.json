@@ -6,21 +6,21 @@
   "name": "EcoFlow BLE",
   "device": "EcoFlow device",
   "reviewed": {
-    "ref": "v1.3.2",
-    "manifest_sha256": "e2ac1eefe05686f3ca71cf38adf1b0323a787ee8e1f37f16f0d4657c07162d9d",
-    "config_flow_sha256": "64409cfd74b160da4009b46acd0ee8b994b1de48b7c18abb0a1b7f59cc920675",
+    "ref": "v1.3.3",
+    "manifest_sha256": "02514b4e72d6b44c964edbd3fe87b177a0ac31f26c02669737960913bd95d868",
+    "config_flow_sha256": "2936b13592ac888dfa2e2a746b172c1559910c179f0a2083467477c322896fba",
     "other_files_sha256": {
       "eflib/__init__.py": "dce97bfb2c11886e185d8bbed612cc5841b62357a0c2512625b24b28a15584b6",
       "eflib/devicebase.py": "6b916d8f0d847f1ea2d56ff4837ed5ad129dc5583392197a9cbeeb57b00dc8f4",
       "eflib/devices/alternator_charger.py": "d57d2a1ee3cd63dda3b0dd8ad6694622615196db0e4ea9d139067b08adaa24ae",
-      "eflib/devices/delta2.py": "67d5006b9bf7dc9e73c95c37aa1cffb5508e3cbfb50f6609f3167a574ad676bb",
+      "eflib/devices/delta2.py": "9f2b26406987280231e76c75572996e419992b4237c7d0e40ad67e6f9a586222",
       "eflib/devices/delta2_black.py": "60fb021ef8fcbeded8ea62671268a3bf7644b1b0da63cedc5f2fabe83d903721",
       "eflib/devices/delta2_max.py": "7afd961e5584216a430e32e651e23b34f4830c3eda2e55fb3777966b028a1bec",
       "eflib/devices/delta3.py": "e7e1de01e3d459aa0ae542dd237fe1ce67177e369a20806962666036ed033e45",
       "eflib/devices/delta3_air.py": "e99110e25bc8b30a4b797eabde6cfd5e7985644799338a64e9855cdc87b535ce",
       "eflib/devices/delta3_classic.py": "23e9e628c32f08094f9046745e5b45be4941df5ceda6333487ac1547e5b6393a",
       "eflib/devices/delta3_max.py": "59bd4a512878688669292a873fa1ff9518489146afafae32a3e6edb87ee265a6",
-      "eflib/devices/delta3_plus.py": "e03aa3a1f68d3f1022020d8fbc7706e686e78863e334b8251cb10f5119abb7fa",
+      "eflib/devices/delta3_plus.py": "7281e43cfb335a8d0b7e355051744d15467dff5c33e1127d65297e8653ce4290",
       "eflib/devices/delta3_ultra_plus.py": "bdbd5cb730ff3a823b62e7bdea96276523857aa563bfe42563880ed259b22e23",
       "eflib/devices/delta_pro.py": "39a035e108ac6bd6b6fc0171209c5a87556c8834bc4f25f047b81c320e6bba92",
       "eflib/devices/delta_pro_3.py": "10110566df4fd6701d9acacb2fab1fc3bf3e6cb65c6156aa502f7ed01a10a70f",
@@ -39,7 +39,7 @@
       "eflib/devices/smart_generator.py": "0672529fabe014f1275e78a1c101f17af75d36862173075fb725f5377ec6e134",
       "eflib/devices/smart_generator_4k.py": "65aca9f340cf0fb6c56f50ffa06c6f101ee7dd2e034922358853790fc42e3e41",
       "eflib/devices/smart_meter.py": "d1ab3827e42792ffbcf8f84d2818b785bd0cf35687b72a192e239ebced112036",
-      "eflib/devices/stream_ac.py": "b1e25d50961f704da2576e710bb189e122cc0ef29a444cee752a937047624f22",
+      "eflib/devices/stream_ac.py": "92bcdcb6b94959054e56095cc27f2ed351ef41b70708a16b2839f39cceb91ec9",
       "eflib/devices/stream_ac_pro.py": "c441dc4a8dc524f93a968cf4788304f5ced861af31a0f6a514398fdff7fb04e3",
       "eflib/devices/stream_max.py": "98d02c5dbafb45c2a9c6418a4f83fce2da74d3b10dadb79cbd2d1ad11746cebf",
       "eflib/devices/stream_microinverter.py": "01afff1ddeb19099dad840ab8dc0b465e846bd166c6185f82b14554dc50be503",
@@ -49,9 +49,9 @@
       "eflib/devices/wave2.py": "605205eeddb32ba3a8e83f2eb04633813c189a7683ac4fe78fe82d9b13b3ace8",
       "eflib/devices/wave3.py": "a5176da772fccf616d4f21994b641989d97e87e38938374bb12e17d5097c9fd7"
     },
-    "date": "2026-12-01",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "config_flow.py:165-180 takes the address as the unique ID and turns away an advertisement without manufacturer data under EcoFlow's ID 0xB5B5 (eflib/__init__.py:19-27, 56-66, eflib/devicebase.py:69). Every other device that passed the manifest's matcher gets a card. Each rule here is a manifest matcher as it is: EcoFlow's manufacturer ID, its EF- name, and the start of the serial number in the manufacturer data"
+    "evidence": "config_flow.py:162-177 takes the address as the unique ID and turns away an advertisement without manufacturer data under EcoFlow's ID 0xB5B5 (eflib/__init__.py:19-27, 56-66, eflib/devicebase.py:69). Every other device that passed the manifest's matcher gets a card. Each rule here is a manifest matcher as it is: EcoFlow's manufacturer ID, its EF- name, and the start of the serial number in the manufacturer data"
   },
   "rules": [
     {
@@ -151,7 +151,7 @@
         "connectable": true
       },
       "class": "a",
-      "evidence": "manifest.json:54. The serial number in it, P351, is a device in eflib/devices/delta3_plus.py:19"
+      "evidence": "manifest.json:54. The serial number in it, P351, is a device in eflib/devices/delta3_plus.py:29"
     },
     {
       "protocol": "bluetooth",

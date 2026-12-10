@@ -6,10 +6,10 @@
   "name": "Furby Connect",
   "device": "Hasbro Furby Connect",
   "reviewed": {
-    "ref": "v0.1.12",
-    "manifest_sha256": "76c379ba58a3359b10b84addbee54003bebee909d70e002ea7a3b3ca9272b02d",
+    "ref": "v0.1.13",
+    "manifest_sha256": "d62c79b105b57aca81f0530ad357a292579855703a5ff5aa648e682943cfb3ab",
     "config_flow_sha256": "c3bf0331e83361220ab60a602bff2f165d0ab3265d0a8d19d6496aa190da77b0",
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "manifest.json:4-9 matches the whole name Furby, connectable. config_flow.py:37-45 takes every one by address and config_flow.py:47-61 shows the confirm form"
   },

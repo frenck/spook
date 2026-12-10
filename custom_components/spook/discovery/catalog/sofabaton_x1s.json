@@ -6,15 +6,15 @@
   "name": "Sofabaton X",
   "device": "Sofabaton X2 hub",
   "reviewed": {
-    "ref": "0.7.2",
-    "manifest_sha256": "eb2d79b6370892711b3ddc13c3e626005decc69211c02f151208b3351a7e450a",
-    "config_flow_sha256": "bd288640e5df2b97d1b2ed350e6f97d946d1735a244fd6361498ea021505a3b0",
+    "ref": "0.7.3",
+    "manifest_sha256": "b2f4cc284bfba6a9878b068ff72f1bba79172c1223b36133108d76a025c212c7",
+    "config_flow_sha256": "871104c8c4666b4dc0bcdd7d1593fa65e07f2b48c1911c186cf2638668db4149",
     "other_files_sha256": {
       "lib/hub_versions.py": "a59defd7c29ef8fb19009c85d2a3e80d94fe12f7f818c028c83c7d3902749e08"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "manifest.json:14-21 announces _x1hub._udp and _sofabaton_hub._udp. config_flow.py:75-98 turns away an announcement of another type, one its own proxy made (HA_PROXY 1, 84-85), and one whose HVER is not a hub it knows (lib/hub_versions.py:141-168, HVER 3 is the X2 at lib/hub_versions.py:17 and 32); config_flow.py:290-302 also turns away an X2 when somebody switched X2 discovery off, on by default (config_flow.py:132-140). sofabaton_hub claims _sofabaton_hub._udp for the same hub: the card offers both"
+    "evidence": "manifest.json:14-21 announces _x1hub._udp and _sofabaton_hub._udp. config_flow.py:127-150 turns away an announcement of another type, one its own proxy made (HA_PROXY 1, 136-137), and one whose HVER is not a hub it knows (lib/hub_versions.py:141-168, HVER 3 is the X2 at lib/hub_versions.py:17 and 32); config_flow.py:546-558 also turns away an X2 when somebody switched X2 discovery off, on by default (config_flow.py:222-230). config_flow.py:560-571 aborts when the announcement has no IPv4 address that is not link-local (config_flow.py:93-113). sofabaton_hub claims _sofabaton_hub._udp for the same hub: the card offers both"
   },
   "rules": [
     {
@@ -25,11 +25,17 @@
           "HVER": "3"
         }
       },
-      "class": "a",
-      "evidence": "config_flow.py:89-98 needs an HVER it knows; on this type only the X2 announces, HVER 3 (lib/hub_versions.py:7-12 and 17; upstream's tests/test_config_flow_discovery.py). Its own proxy announces on _x1hub._udp only (lib/hub_versions.py:117-122), so the HA_PROXY check upstream makes never meets this type"
+      "require": [
+        {
+          "check": "address",
+          "value": "ipv4"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:141-150 needs an HVER it knows; on this type only the X2 announces, HVER 3 (lib/hub_versions.py:7-12 and 17; upstream's tests/test_config_flow_discovery.py). Its own proxy announces on _x1hub._udp only (lib/hub_versions.py:117-122), so the HA_PROXY check upstream makes never meets this type. config_flow.py:560-571 aborts without an IPv4 address, so Spook asks for that too"
     }
   ],
   "left_out": [
-    "zeroconf _x1hub._udp: the integration's own proxy announces hubs again on that type with HA_PROXY 1, which upstream turns away (config_flow.py:84-85); Spook has no check that a property is missing, so a rule would be looser than upstream"
+    "zeroconf _x1hub._udp: the integration's own proxy announces hubs again on that type with HA_PROXY 1, which upstream turns away (config_flow.py:136-137); Spook has no check that a property is missing, so a rule would be looser than upstream"
   ]
 }

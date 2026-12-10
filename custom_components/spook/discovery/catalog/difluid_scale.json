@@ -6,12 +6,12 @@
   "name": "DiFluid Microbalance",
   "device": "DiFluid Microbalance coffee scale",
   "reviewed": {
-    "ref": "v1.0.0",
-    "manifest_sha256": "65db72b41da707e4cf480e48a5bfd78ded8350bf5dd2da399087f192791eb3ae",
-    "config_flow_sha256": "734fc35af5c9914d000a2b7284711e713bf3daba1a38d1a01f208fa0484dc462",
-    "date": "2026-12-02",
+    "ref": "v1.0.1",
+    "manifest_sha256": "baf4d79cd4a4178e6aa8858de64fe3c317af6d49506631f9fbb966f73d32a7e6",
+    "config_flow_sha256": "3b3adb451bcbb02f701aae856e2a38e5d6176a0847ff89f81a131fa854629328",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "manifest.json:12-15 matches a connectable name that starts with Microbalance. config_flow.py:21-24 and 40-50 turn away what has neither that name nor the 000000ee service, and config_flow.py:52-65 shows the confirm form"
+    "evidence": "manifest.json:12-15 matches a connectable name that starts with Microbalance. config_flow.py:21-24 and 52-62 turn away what has neither that name nor the 000000ee service, and config_flow.py:64-76 shows the confirm form"
   },
   "rules": [
     {

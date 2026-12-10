@@ -6,10 +6,10 @@
   "name": "Universal BF700 BLE Scale",
   "device": "Beurer, Sanitas or SilverCrest BF700 family scale",
   "reviewed": {
-    "ref": "v0.2.0",
-    "manifest_sha256": "1ec9507706d66b5bd9bfdd92664fe339c31047bfd2e2c637b9d948aedd1e8144",
+    "ref": "v0.2.2",
+    "manifest_sha256": "0729a6edb0b30a95aff78d27b317dfe64f877d2a0f9abc7376f384574ddd33bd",
     "config_flow_sha256": "4c2970f19900fb2f8798a65ea30eb426e19e565ae040ab94c81968085af7a23c",
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "manifest.json:4-73 matches seventeen names of the Beurer and Sanitas BF700 family of scales. config_flow.py:158-166 takes every one of them by address and shows the confirm form (168-179). The names follow openScale's BeurerSanitasHandler, which knows the same family by name; upstream's README says it has not seen the SBF70's advertised name itself, so a name no scale sends simply never fires"
   },

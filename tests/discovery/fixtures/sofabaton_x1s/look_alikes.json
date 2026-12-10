@@ -13,6 +13,21 @@
     }
   },
   {
+    "about": "An X2 hub that Home Assistant hands over with an IPv6 address, routable once a Thread border router advertises a prefix: upstream aborts (issue #334 upstream)",
+    "type": "_sofabaton_hub._udp.local.",
+    "name": "X2 HUB._sofabaton_hub._udp.local.",
+    "hostname": "x2-hub.local.",
+    "ip_address": "fd00::70",
+    "port": 8102,
+    "properties": {
+      "NAME": "X2 HUB",
+      "MAC": "FC:01:2C:39:D3:90",
+      "HVER": "3",
+      "AVER": "8"
+    },
+    "ip_addresses": ["fd00::70", "fe80::70"]
+  },
+  {
     "about": "A hub announced again by the integration's own proxy, which upstream turns away",
     "type": "_x1hub._udp.local.",
     "name": "Den._x1hub._udp.local.",

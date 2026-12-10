@@ -6,12 +6,12 @@
   "name": "Zeptrion Air",
   "device": "Feller zeptrion Air push button",
   "reviewed": {
-    "ref": "v2026.11.31",
-    "manifest_sha256": "8a592dda7d3f7218b3c01f7633b9e9da784f81027fd18018231baa94c58ecaa2",
-    "config_flow_sha256": "366e8fc287cd037aea18b1cc91ec8bda03994e7c8a7b0abf159ca310707868c1",
-    "date": "2026-12-02",
+    "ref": "v2026.12.4",
+    "manifest_sha256": "b677dcc93440376a63273bc6b5e7e815c683bde7d2991dca2080f90b984c054c",
+    "config_flow_sha256": "51a3d87b2c4f2da486c3a31d133c5b2c8c5026bb8bdb57a713cd22b846eb7993",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "manifest.json:32-38 has two rules: the service type _zapp._tcp alone, and _http._tcp named zapp-*. config_flow.py:120-127 aborts both unless the host name starts with zapp-, in any case, and then takes the device by the serial after that prefix"
+    "evidence": "manifest.json:35-41 has two rules: the service type _zapp._tcp alone, and _http._tcp named zapp-*. config_flow.py:129-136 aborts both unless the host name starts with zapp-, in any case, and then takes the device by the serial after that prefix"
   },
   "rules": [
     {
@@ -26,7 +26,7 @@
         }
       ],
       "class": "b",
-      "evidence": "config_flow.py:123-127: the host name, lowered, has to start with zapp-, whatever the service type. A service type of the zApp's own, the host name zapp-<serial> (upstream's tests/test_config_flow.py)"
+      "evidence": "config_flow.py:132-136: the host name, lowered, has to start with zapp-, whatever the service type. A service type of the zApp's own, the host name zapp-<serial> (upstream's tests/test_config_flow.py)"
     },
     {
       "protocol": "zeroconf",
@@ -41,10 +41,10 @@
         }
       ],
       "class": "b",
-      "evidence": "config_flow.py:123-127: the same host name check on the zApp's web server. A name that starts with zapp- on a host with another name is not a zApp to upstream"
+      "evidence": "config_flow.py:132-136: the same host name check on the zApp's web server. A name that starts with zapp- on a host with another name is not a zApp to upstream"
     }
   ],
   "left_out": [
-    "dhcp: manifest.json:20-24 is a host name alone, zapp-*. A DHCP rule needs the maker's whole MAC block"
+    "dhcp: manifest.json:21-23 is a host name alone, zapp-*. A DHCP rule needs the maker's whole MAC block"
   ]
 }

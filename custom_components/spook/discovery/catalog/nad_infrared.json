@@ -5,13 +5,13 @@
   "name": "NAD Infrared",
   "device": "NAD amplifier, CD or tape deck",
   "reviewed": {
-    "ref": "2026.12.0",
+    "ref": "2026.12.1",
     "manifest_sha256": "6ab3b3794baf03e3d0c037fd6ce458ffc5973190f6cbc6410d861517ae80ee1c",
     "config_flow_sha256": "44f18238d185926e3d8736fcfb65e52485e1a9c0706a24fe498d10203d38ae68",
     "other_files_sha256": {
       "media_player.py": "0bae90724e6accb5acf960cd593429ef5092d078b7dc6dfd946a0e23d3f5f255"
     },
-    "date": "2026-12-03",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "config_flow.py:29-39 sets up from the user step and aborts without an infrared emitter, then asks receiver, amplifier, CD player or cassette deck. media_player.py:6-8 send the codes of NADAmplifierCode, NADCDCode and NADTapeCode, NEC commands on address 0x7C87"
   },
@@ -29,7 +29,7 @@
         ]
       },
       "commands": 2,
-      "evidence": "NEC 0x7C87. Flipper-IRDB@d126fb1: 3 of 3 files nad. Rule A, 2 codes. infrared-protocols 10.8.0."
+      "evidence": "NEC 0x7C87. Flipper-IRDB@d126fb1: 3 of 3 files nad. Rule A, 2 codes. infrared-protocols 10.9.0."
     }
   ]
 }

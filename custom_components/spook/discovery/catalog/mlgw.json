@@ -6,12 +6,12 @@
   "name": "MasterLink Gateway",
   "device": "Bang & Olufsen MasterLink or BeoLink Gateway",
   "reviewed": {
-    "ref": "v2026.11.4",
-    "manifest_sha256": "7a6f24198d6c4077920c55ae25144f120d04acf8593b57c98d24a6bdfe46ea39",
-    "config_flow_sha256": "b3eedd85d81069058b06d2421e9d28e87c1e6c3737672a8e16b61c57c2f40323",
-    "date": "2026-12-02",
+    "ref": "v2026.12.5",
+    "manifest_sha256": "469057b6ef90ae6de7e3284efbe31b294df8bab8da7d01dc6937cae1c2438978",
+    "config_flow_sha256": "a7550816769b2f5e2ade0a1dffada1c24608b2df958cfb602908df37716c0b97",
+    "date": "2026-12-10",
     "by": "frenck",
-    "evidence": "manifest.json:27-32 has one rule, _http._tcp named *lgw*. config_flow.py:236-244 turns away every name that does not start with MLGW or BLGW, capitals and all. config_flow.py:246-257 then reads the gateway's serial over its XMPP port for the unique ID: the name already says it is a gateway, the probe only fetches the serial. config_flow.py:265-279 shows the card"
+    "evidence": "manifest.json:27-32 has one rule, _http._tcp named *lgw*. config_flow.py:226-234 turns away every name that does not start with MLGW or BLGW, capitals and all. config_flow.py:236-247 then reads the gateway's serial over its XMPP port for the unique ID: the name already says it is a gateway, the probe only fetches the serial. config_flow.py:255-269 shows the card"
   },
   "rules": [
     {
@@ -27,7 +27,7 @@
         }
       ],
       "class": "b",
-      "evidence": "manifest.json:27-32 with config_flow.py:240-244: the name has to start with MLGW, as written. Home Assistant matches the name in lower case, so Spook narrows *lgw* to mlgw* and adds the prefix exactly as upstream checks it"
+      "evidence": "manifest.json:27-32 with config_flow.py:230-234: the name has to start with MLGW, as written. Home Assistant matches the name in lower case, so Spook narrows *lgw* to mlgw* and adds the prefix exactly as upstream checks it"
     },
     {
       "protocol": "zeroconf",
@@ -42,7 +42,7 @@
         }
       ],
       "class": "b",
-      "evidence": "manifest.json:27-32 with config_flow.py:240-244: the other prefix upstream takes, BLGW for the BeoLink Gateway, as written"
+      "evidence": "manifest.json:27-32 with config_flow.py:230-234: the other prefix upstream takes, BLGW for the BeoLink Gateway, as written"
     }
   ]
 }

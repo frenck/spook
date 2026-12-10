@@ -9,5 +9,16 @@
       "986": "5d0000000110ab"
     },
     "service_uuids": []
+  },
+  {
+    "about": "A PTM 215B advertising without taking connections, the way these switches do",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "E2:15:00:01:02:04",
+    "connectable": false,
+    "manufacturer_data": {
+      "986": "5d0000000110ab"
+    },
+    "service_uuids": []
   }
 ]

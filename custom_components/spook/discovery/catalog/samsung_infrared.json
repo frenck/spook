@@ -5,13 +5,13 @@
   "name": "Samsung Infrared",
   "device": "Samsung TV",
   "reviewed": {
-    "ref": "2026.12.0",
+    "ref": "2026.12.1",
     "manifest_sha256": "92a76e6fa516e5951d6ec48bdfd15ca8a6e63cba55d3c32f900b91462e026007",
     "config_flow_sha256": "5fc171a98f3e7ea54929f4eb850c5bd3be84babb579f3797a57e479c91c69954",
     "other_files_sha256": {
       "media_player.py": "14ea3ece64335cd5230b4fb81b71015f74e59cbf43763fb47e6e131a9020ee4e"
     },
-    "date": "2026-12-03",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "config_flow.py:54-60 sets up from the user step and aborts without an infrared emitter, then asks TV or air conditioner. media_player.py:5 sends the codes of SamsungTVCode, which builds Samsung32 commands on address 0x07: the decoder hands over 0x07 for the 07 07 on the air"
   },
@@ -25,7 +25,7 @@
         "codes": ["samsung.tv.SamsungTVCode"]
       },
       "commands": 2,
-      "evidence": "Samsung32 0x0707. Flipper-IRDB@d126fb1: 62 of 69 files samsung, 6 universal remotes, 1 other (viore 1); SmartIR@3dca407: Samsung 5. Rule A, 2 codes. infrared-protocols 10.8.0."
+      "evidence": "Samsung32 0x0707. Flipper-IRDB@d126fb1: 62 of 69 files samsung, 6 universal remotes, 1 other (viore 1); SmartIR@3dca407: Samsung 5. Rule A, 2 codes. infrared-protocols 10.9.0."
     }
   ]
 }

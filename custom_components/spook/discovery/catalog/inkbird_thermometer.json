@@ -6,10 +6,10 @@
   "name": "Inkbird Thermometer",
   "device": "Inkbird INT-11I-B meat thermometer",
   "reviewed": {
-    "ref": "v0.5.0",
-    "manifest_sha256": "46738b4ffde8204114e1be97cb4f2cf405f3faea05e7f7958cdcf6cc6cfda0dc",
+    "ref": "v0.7.0",
+    "manifest_sha256": "9c4ad848687eb86c438b992960545acaea9c4ec7a36070c56aee1bbac2610a29",
     "config_flow_sha256": "707831418d2f58435f2c56dd3ef00b150f7a0d7862a0e9d8912d5dd569ba87c8",
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "manifest.json:8-11 matches a connectable name that starts with INT-11I-B. config_flow.py:26-31 and 52-59 turn away other names, and config_flow.py:64-77 shows the confirm form"
   },

@@ -6,10 +6,10 @@
   "name": "Homematic IP Local (HCU)",
   "device": "Homematic IP Home Control Unit (HCU1)",
   "reviewed": {
-    "ref": "2.8.1",
-    "manifest_sha256": "c621c5e750d73d9a3b188f6c0ba6b8c77db62c81e94701b10ca8647838f319a0",
+    "ref": "2.9.1",
+    "manifest_sha256": "be1675f6f48c1c35dc52103b1380e9df22dda28a3ae77fa0264945f29e05f7f2",
     "config_flow_sha256": "7c86abf4a8e077ffa80a558fac96c9f2c962f16ea9340f94afe1b696cffb2752",
-    "date": "2026-12-02",
+    "date": "2026-12-10",
     "by": "frenck",
     "evidence": "manifest.json:20 has one rule, _ssh._tcp named hcu1*. config_flow.py:205-216 aborts unless the HCU announced an IPv4 address. config_flow.py:241-254 takes the HCU by its host name and shows the card, nothing asked of the device first. Upstream's tests/test_rediscovery_and_stale_devices.py announces it as hcu1-0815 on _ssh._tcp, host name hcu1-0815.local."
   },
