@@ -49,6 +49,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from ...const import DOMAIN
 from .link import Measured
@@ -362,6 +363,59 @@ def _rows(
     return heard, routes
 
 
+class _Memory:
+    """The routes kept, by the coordinator, and where they are written down.
+
+    Kept over a reload of Spook: a reload inside the save delay that read
+    the disk again would lose the answer that came just before.
+    """
+
+    def __init__(self, store: Store[dict[str, Any]], maps: dict[str, _Map]) -> None:
+        """Hold what was loaded."""
+        self.store = store
+        self.maps = maps
+
+    @callback
+    def async_schedule_save(self) -> None:
+        """Write it down, soon."""
+        self.store.async_delay_save(self._to_keep, _SAVE_DELAY)
+
+    async def async_remove(self) -> None:
+        """Remove what is on disk, for Spook being removed."""
+        self.maps.clear()
+
+        # A write landing after the remove would put the file back.
+        await self.store.async_save(self._to_keep())
+        await self.store.async_remove()
+
+    @callback
+    def _to_keep(self) -> dict[str, Any]:
+        """Return what is kept over a restart: the rows of each answer."""
+        return {"maps": {key: found.kept for key, found in self.maps.items()}}
+
+
+DATA_XRAY_ZIGBEE2MQTT_ROUTES_MEMORY: HassKey[_Memory] = HassKey(
+    f"{DOMAIN}_xray_zigbee2mqtt_routes_memory"
+)
+
+
+async def _async_load_memory(hass: HomeAssistant) -> _Memory:
+    """Return the routes kept, loaded from disk once per run of Home Assistant."""
+    if (memory := hass.data.get(DATA_XRAY_ZIGBEE2MQTT_ROUTES_MEMORY)) is not None:
+        return memory
+
+    store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+    maps: dict[str, _Map] = {}
+    for key, kept in ((await store.async_load()) or {}).get("maps", {}).items():
+        try:
+            maps[key] = _map(kept)
+        except _UnreadableError, KeyError, TypeError, ValueError:
+            continue
+
+    memory = hass.data[DATA_XRAY_ZIGBEE2MQTT_ROUTES_MEMORY] = _Memory(store, maps)
+    return memory
+
+
 class XrayZigbee2MqttRoutes:
     """The routes of every Zigbee2MQTT on the broker, as last asked for.
 
@@ -370,28 +424,22 @@ class XrayZigbee2MqttRoutes:
     address, which stays when the bridge device is made again.
     """
 
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Get ready, without loading or asking anything yet."""
+    def __init__(self, hass: HomeAssistant, memory: _Memory) -> None:
+        """Get ready, without asking anything yet."""
         self.hass = hass
-        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._maps: dict[str, _Map] = {}
+        self._memory = memory
+        self._maps = memory.maps
         self._asking: dict[str, _Asking] = {}
         self._failures: dict[str, _Failure] = {}
         self._listeners: set[Callable[[], None]] = set()
         self._stop_registry: CALLBACK_TYPE | None = None
 
-    async def async_start(self) -> None:
-        """Load the routes kept, of the bridges there still are."""
+    @callback
+    def async_start(self) -> None:
+        """Forget the routes of bridges there are no more, and follow them."""
         bridges = self._bridge_keys()
-        for key, kept in (
-            ((await self._store.async_load()) or {}).get("maps", {}).items()
-        ):
-            if key not in bridges:
-                continue
-            try:
-                self._maps[key] = _map(kept)
-            except _UnreadableError, KeyError, TypeError, ValueError:
-                continue
+        for key in [key for key in self._maps if key not in bridges]:
+            del self._maps[key]
 
         self._stop_registry = self.hass.bus.async_listen(
             dr.EVENT_DEVICE_REGISTRY_UPDATED,
@@ -539,7 +587,9 @@ class XrayZigbee2MqttRoutes:
             )
         except HomeAssistantError as err:
             if self._asking.get(key) is asking:
+                # Somebody may have seen it run, while it was being sent.
                 self._async_stop_waiting(key)
+                self._async_tick()
             raise RefusedError(REFUSED_NOT_CONNECTED) from err
 
         if self._asking.get(key) is not asking:
@@ -644,7 +694,7 @@ class XrayZigbee2MqttRoutes:
         if found is not None:
             self._maps[key] = found
             self._failures.pop(key, None)
-            self._store.async_delay_save(self._to_keep, _SAVE_DELAY)
+            self._memory.async_schedule_save()
             for changed in list(self._listeners):
                 changed()
         elif failure is not None:
@@ -658,10 +708,6 @@ class XrayZigbee2MqttRoutes:
             return
         for stop in asking.stops:
             stop()
-
-    def _to_keep(self) -> dict[str, Any]:
-        """Return what is kept over a restart: the rows of each answer."""
-        return {"maps": {key: found.kept for key, found in self._maps.items()}}
 
     @callback
     def _async_tick(self) -> None:
@@ -677,12 +723,17 @@ class XrayZigbee2MqttRoutes:
             if domain != MQTT or not identifier.startswith(BRIDGE_PREFIX):
                 continue
             key = identifier.removeprefix(BRIDGE_PREFIX)
+            # A request that ran, or failed, is shown: say it is gone.
+            shown = key in self._asking or key in self._failures
             self._async_stop_waiting(key)
             self._failures.pop(key, None)
             if self._maps.pop(key, None) is not None:
-                self._store.async_delay_save(self._to_keep, _SAVE_DELAY)
+                shown = True
+                self._memory.async_schedule_save()
                 for changed in list(self._listeners):
                     changed()
+            if shown:
+                self._async_tick()
 
     @callback
     def async_links(self, entry: ConfigEntry) -> list[Link]:
@@ -769,8 +820,10 @@ def async_get_zigbee2mqtt_routes(hass: HomeAssistant) -> XrayZigbee2MqttRoutes |
 
 async def async_setup_zigbee2mqtt_routes(hass: HomeAssistant) -> CALLBACK_TYPE:
     """Load the routes kept, and return how to stop."""
-    routes = hass.data[DATA_XRAY_ZIGBEE2MQTT_ROUTES] = XrayZigbee2MqttRoutes(hass)
-    await routes.async_start()
+    routes = hass.data[DATA_XRAY_ZIGBEE2MQTT_ROUTES] = XrayZigbee2MqttRoutes(
+        hass, await _async_load_memory(hass)
+    )
+    routes.async_start()
 
     @callback
     def _async_stop() -> None:
@@ -779,3 +832,13 @@ async def async_setup_zigbee2mqtt_routes(hass: HomeAssistant) -> CALLBACK_TYPE:
             del hass.data[DATA_XRAY_ZIGBEE2MQTT_ROUTES]
 
     return _async_stop
+
+
+async def async_remove_xray_zigbee2mqtt_routes(hass: HomeAssistant) -> None:
+    """Remove the routes kept, for Spook being removed."""
+    if (memory := hass.data.pop(DATA_XRAY_ZIGBEE2MQTT_ROUTES_MEMORY, None)) is not None:
+        await memory.async_remove()
+        return
+
+    # Not loaded in this run, like Spook disabled before the restart.
+    await Store(hass, STORAGE_VERSION, STORAGE_KEY).async_remove()

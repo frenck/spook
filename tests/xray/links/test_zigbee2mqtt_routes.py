@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import async_fire_mqtt_message, async_fire_time_changed
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
@@ -46,7 +47,10 @@ from custom_components.spook.xray.links.zigbee2mqtt_routes import (
     STORAGE_KEY,
     RefusedError,
     XrayZigbee2MqttRoutes,
+    DATA_XRAY_ZIGBEE2MQTT_ROUTES_MEMORY,
     async_get_zigbee2mqtt_routes,
+    async_remove_xray_zigbee2mqtt_routes,
+    async_setup_zigbee2mqtt_routes,
 )
 from tests.xray.links.xray_zigbee2mqtt import (
     NetworkMap,
@@ -809,13 +813,17 @@ async def test_kept_over_a_restart(
     # Trimmed: no names or models of the devices.
     assert "Made up" not in json.dumps(kept)
 
-    again = XrayZigbee2MqttRoutes(hass)
-    await again.async_start()
+    # A restart: nothing held in memory, all read from disk again.
+    del hass.data[DATA_XRAY_ZIGBEE2MQTT_ROUTES_MEMORY]
+    stop_again = await async_setup_zigbee2mqtt_routes(hass)
+    again = async_get_zigbee2mqtt_routes(hass)
+    assert again is not None
+    assert again is not routes
     entry = hass.config_entries.async_entries("mqtt")[0]
     assert sorted(again.async_links(entry), key=str) == sorted(before.links, key=str)
     (network,) = again.async_networks()
     assert network["taken"] == ANSWERED.isoformat()
-    again.async_stop()
+    stop_again()
 
 
 async def test_a_removed_bridge_takes_its_routes_along(
@@ -862,3 +870,109 @@ async def test_unloading_stops_listening(
     freezer.tick(timedelta(hours=2))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
+
+
+async def test_kept_over_a_reload_before_it_was_written(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    mqtt_mock: MqttMockHAClient,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a reload of Spook inside the save delay keeps the routes."""
+    freezer.move_to(ASKED)
+    stop = await async_setup_xray_links(hass)
+    routes = async_get_zigbee2mqtt_routes(hass)
+    assert routes is not None
+    home = await Home(hass).async_set_up()
+    await routes.async_ask(home.bridge)
+    (asked,) = _asked(mqtt_mock)
+    await _answer(hass, freezer, _chain().answer(asked["transaction"]))
+    entry = hass.config_entries.async_entries("mqtt")[0]
+    before = routes.async_links(entry)
+    assert before
+
+    stop()
+    stop = await async_setup_xray_links(hass)
+    again = async_get_zigbee2mqtt_routes(hass)
+    assert again is not None
+    assert sorted(again.async_links(entry), key=str) == sorted(before, key=str)
+
+    freezer.tick(timedelta(seconds=11))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert COORDINATOR in hass_storage[STORAGE_KEY]["data"]["maps"]
+    stop()
+
+
+async def test_removing_spook_takes_the_routes_along(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    mqtt_mock: MqttMockHAClient,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test removing Spook removes what it kept, a write still waiting too."""
+    freezer.move_to(ASKED)
+    stop = await async_setup_xray_links(hass)
+    routes = async_get_zigbee2mqtt_routes(hass)
+    assert routes is not None
+    home = await Home(hass).async_set_up()
+    await routes.async_ask(home.bridge)
+    (asked,) = _asked(mqtt_mock)
+    await _answer(hass, freezer, _chain().answer(asked["transaction"]))
+    stop()
+
+    await async_remove_xray_zigbee2mqtt_routes(hass)
+    freezer.tick(timedelta(seconds=11))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert STORAGE_KEY not in hass_storage
+
+    # Not loaded in this run, like Spook disabled before the restart.
+    hass_storage[STORAGE_KEY] = {"version": 1, "key": STORAGE_KEY, "data": {}}
+    await async_remove_xray_zigbee2mqtt_routes(hass)
+    assert STORAGE_KEY not in hass_storage
+
+
+async def test_a_failed_send_ticks(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test a request that could not be sent says it runs no more."""
+    home = await Home(hass).async_set_up()
+    ticks: list[str] = []
+    stop = async_dispatcher_connect(
+        hass, SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED, lambda: ticks.append("tick")
+    )
+    mqtt_mock.async_publish.side_effect = HomeAssistantError("Broker went away")
+
+    with pytest.raises(RefusedError) as refused:
+        await routes.async_ask(home.bridge)
+    await hass.async_block_till_done()
+
+    assert refused.value.reason == REFUSED_NOT_CONNECTED
+    assert ticks == ["tick"]
+    assert not _listening(hass)
+    (network,) = routes.async_networks()
+    assert network["asking_since"] is None
+    stop()
+
+
+async def test_a_bridge_removed_while_asking_ticks(
+    hass: HomeAssistant,
+    routes: XrayZigbee2MqttRoutes,
+) -> None:
+    """Test a request of a bridge that is removed says it runs no more."""
+    home = await Home(hass).async_set_up()
+    await routes.async_ask(home.bridge)
+    ticks: list[str] = []
+    stop = async_dispatcher_connect(
+        hass, SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED, lambda: ticks.append("tick")
+    )
+
+    dr.async_get(hass).async_remove_device(home.bridge)
+    await hass.async_block_till_done()
+
+    assert ticks == ["tick"]
+    assert not _listening(hass)
+    stop()
