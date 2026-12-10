@@ -190,6 +190,24 @@ const mdiDrawing = async (name: string): Promise<IconDrawing | undefined> => {
 };
 
 /**
+ * What the sets answered this session, by icon: a drawing, or undefined for
+ * an icon its set does not have. A page that comes back draws its icons in
+ * the frame it shows in, not one later. A set that did not answer, like
+ * while Home Assistant restarts, leaves nothing here: the next time asks
+ * again.
+ */
+const answers = new Map<string, IconDrawing | undefined>();
+
+/**
+ * What its set answered for this icon earlier this session, without
+ * waiting: undefined when it was never asked, or did not answer.
+ */
+export const drawnBefore = (
+  icon: string,
+): { drawing: IconDrawing | undefined } | undefined =>
+  answers.has(icon) ? { drawing: answers.get(icon) } : undefined;
+
+/**
  * How to draw an icon, or undefined when its set does not have it, or does
  * not answer.
  */
@@ -202,11 +220,12 @@ export const drawIcon = async (
 
   const [prefix, name] = icon.split(":") as [string, string];
   try {
-    if (MDI_PREFIXES.includes(prefix)) {
-      return await mdiDrawing(name);
-    }
-    const drawing = await customIconSets()[prefix]!.getIcon(name);
-    return drawing?.path ? drawing : undefined;
+    const answer = MDI_PREFIXES.includes(prefix)
+      ? await mdiDrawing(name)
+      : await customIconSets()[prefix]!.getIcon(name);
+    const drawing = answer?.path ? answer : undefined;
+    answers.set(icon, drawing);
+    return drawing;
   } catch {
     return undefined;
   }

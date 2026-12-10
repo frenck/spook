@@ -12,6 +12,7 @@ import { keptQuery } from "../../composables/xray-lens";
 import type { PlacedTile } from "../../xray";
 import { TILE_ITEMS, type LookRoom } from "../../xray-problems";
 import XrayProblemsLine from "./XrayProblemsLine.vue";
+import XrayIcon from "./XrayIcon.vue";
 
 const props = defineProps<{
   tile: PlacedTile;
@@ -98,7 +99,7 @@ const label = computed(() =>
       class="flex min-h-5 items-start gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
       aria-hidden="true"
     >
-      <UIcon
+      <XrayIcon
         :name="areaIcon(area.icon)"
         class="mt-0.25 size-4.5 shrink-0 text-(--xray-muted)"
       />
