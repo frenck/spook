@@ -3596,7 +3596,7 @@
   "usb-radio-alert": "usb radio, usb stick, coordinator, alert",
   "usb-radio-arrow-up": "usb radio, usb stick, firmware, update",
   "usb-radio-off": "usb radio, usb stick, zigbee, z-wave, dongle, off",
-  "uses": "uses, used by, who uses it, where used, references, dependencies, automations, scripts, dashboards, x-ray",
+  "uses": "uses, used by, what uses it, who uses it, where used, references, dependencies, automations, scripts, dashboards, x-ray",
   "utility-pole": "utility pole, power pole, telegraph pole, overhead line, strommast, electricity, grid, power line",
   "utility-pole-transformer": "pole transformer, distribution transformer, grid, utility, transformer, power line, electricity",
   "utility-room": "utility room, plant room, technical room, meter cupboard, technische ruimte, technikraum, cog, area, room",

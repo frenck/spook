@@ -1,4 +1,4 @@
-/** One device under the Who uses it lens of X-ray. */
+/** One device under the What uses it lens of X-ray. */
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import type { XrayImpactPlace } from "@spook/shared/websocket/xray-impact";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
@@ -136,7 +136,7 @@ const asks = (
 
 const PAGE = "/xray/device/motion?view=list&lens=who_uses";
 
-describe("one device under the Who uses it lens", () => {
+describe("one device under the What uses it lens", () => {
   it("offers only the lenses with a page for a device", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(hass, PAGE);
@@ -163,7 +163,7 @@ describe("one device under the Who uses it lens", () => {
     expect(asks(callWS, "spook/xray/impact")).toBe(0);
   });
 
-  it("asks who uses the device, again on a tick that changes it", async () => {
+  it("asks what uses the device, again on a tick that changes it", async () => {
     const { hass, callWS, tickXray } = home();
     await mountPanel(hass, PAGE);
     expect(asks(callWS, "spook/xray/impact")).toBe(1);
@@ -472,7 +472,7 @@ describe("one device under the Who uses it lens", () => {
     expect(href).not.toContain("lens=");
   });
 
-  it("says when who uses it could not be read, and tries again", async () => {
+  it("says when what uses it could not be read, and tries again", async () => {
     const { hass, state, callWS } = home();
     state.refuseXrayImpact = { code: "unknown_error", message: "Boom" };
     const { wrapper } = await mountPanel(hass, PAGE);

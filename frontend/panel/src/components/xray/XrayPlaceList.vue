@@ -5,7 +5,7 @@
  * and what the house does not draw. Never cut short: the picture says a
  * few names, this has them all.
  *
- * Each device opens that device under Who uses it, the view kept.
+ * Each device opens that device under What uses it, the view kept.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed } from "vue";

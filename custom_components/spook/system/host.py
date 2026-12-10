@@ -369,7 +369,7 @@ async def _async_add_apps_that_may_use(
 
 
 def _used_by(consumers: list[SerialPortConsumer]) -> list[JsonObjectType]:
-    """Return who uses a serial port, the integrations and apps."""
+    """Return what uses a serial port, the integrations and apps."""
     return [
         {
             "kind": consumer.kind,

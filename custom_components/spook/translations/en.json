@@ -9204,7 +9204,7 @@
       "lenses": {
         "label": "What X-ray looks at",
         "rooms": "Rooms",
-        "who_uses": "Who uses it",
+        "who_uses": "What uses it",
         "problems": "Problems",
         "connections": "Connections",
         "energy": "Energy"
@@ -10310,14 +10310,14 @@
           "nowhere": "Found nowhere: {count}"
         },
         "legend": {
-          "label": "What the Who uses it lens shows",
+          "label": "What the marks of What uses it mean",
           "lots_rule": "A filled one is used in {count} places or more",
           "used_count": "Used by something: {count}",
           "nowhere_count": "Found nowhere: {count}",
           "nowhere_text": "by what I can read"
         },
         "side": {
-          "title": "Who uses what",
+          "title": "What uses your devices",
           "lead": "Devices: {devices}. Used by something I can read: {used}.",
           "say_most": "{device} is used the most.",
           "say_nothing": "I found nothing that uses your devices yet.",
@@ -10347,7 +10347,7 @@
           "drawn": "Dashboards Home Assistant draws by itself: {count}"
         },
         "list": {
-          "label": "Rooms, and who uses what in them",
+          "label": "Rooms, and what uses what in them",
           "thing": "{device}: {said}",
           "loose": "Not on a floor",
           "rooms": "Rooms"

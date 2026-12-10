@@ -230,7 +230,7 @@ async def _lamp_an_automation_names(hass: HomeAssistant) -> tuple[str, str, str]
 async def test_who_uses_one_thing(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
 ) -> None:
-    """Test who uses a device or an entity, the counts, and one that is not there."""
+    """Test what uses a device or an entity, the counts, and one that is not there."""
     await set_up_spook()
     kitchen_id, lamp_id, light = await _lamp_an_automation_names(hass)
     client = await hass_ws_client(hass)
@@ -383,7 +383,7 @@ async def test_a_changed_place_ticks_once_somebody_asked(
 ) -> None:
     """Test a helper that changes what it names ticks with `usages`.
 
-    Not before anybody asked who uses what: then nothing is read, and
+    Not before anybody asked what uses what: then nothing is read, and
     there is nothing to say changed.
     """
     await set_up_spook()

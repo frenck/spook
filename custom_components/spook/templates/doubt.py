@@ -1,6 +1,6 @@
 """Spook - Your homie. What reading a template cannot tell about what it names.
 
-The doubt X-ray has about who uses what: a template that works out what it
+The doubt X-ray has about what uses what: a template that works out what it
 names only when it runs, one that goes through many entities at once, one
 that could not be read. Read from the same readings as everything else
 (`templates/reading.py`), and from nothing else: the repairs read what a
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
 
 
 # Why part of what a configuration names cannot be told from reading it. For
-# whoever says who uses what: an answer that leaves these out claims more
+# whoever says what uses what: an answer that leaves these out claims more
 # than was read.
 #
 # A template that could not be read at all.

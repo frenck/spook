@@ -1,5 +1,5 @@
 /**
- * Which lens X-ray looks at the home through: Rooms, Who uses it, Problems,
+ * Which lens X-ray looks at the home through: Rooms, What uses it, Problems,
  * Connections or Energy. Each answers its own question about the same home.
  *
  * The address says which, so a link opens the lens it was made in, and

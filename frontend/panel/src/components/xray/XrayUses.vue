@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The Who uses it lens on the whole home: the same house as Rooms, a
+ * The What uses it lens on the whole home: the same house as Rooms, a
  * square per thing for how much it is used, and at the foot of each room
  * what uses something in it. Beside it, what is used the most, what is
  * found nowhere, and what I could not read. Or the same as a list.

@@ -6,7 +6,7 @@
  * Or the same home as a list, in words: floors, areas, devices. Which one
  * is in the address, so a link opens the view it was made in.
  *
- * Through a lens: Rooms, the home as it is, Who uses it, what uses each
+ * Through a lens: Rooms, the home as it is, What uses it, what uses each
  * thing, Problems, what wants a look, Connections, how each device reaches
  * Home Assistant, or Energy, what the home uses. The lens is in the address
  * too.

@@ -175,7 +175,7 @@ def test_place(case: dict[str, Any]) -> None:
 
 @_by_name("users")
 def test_devices_now(case: dict[str, Any]) -> None:
-    """Test who uses power right now, case by case, like the panel says it.
+    """Test what uses power right now, case by case, like the panel says it.
 
     Only what the energy settings count as a device's consumption.
     """

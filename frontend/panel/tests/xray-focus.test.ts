@@ -3440,7 +3440,7 @@ describe("the page of a device under Problems", () => {
     ).toContain(`/repairs/findings?repair=${REPAIR}`);
   });
 
-  it("keeps the repair it came from under Who uses too", async () => {
+  it("keeps the repair it came from under What uses too", async () => {
     const fake = withLook();
     const { wrapper } = await mountPanel(
       fake.hass,
@@ -3460,7 +3460,7 @@ describe("the page of a device under Problems", () => {
     ).toBe(true);
   });
 
-  it("keeps What is gone beside Who uses when its own read fails", async () => {
+  it("keeps What is gone beside What uses when its own read fails", async () => {
     const fake = withLook();
     fake.state.xrayProblems.repairs[REPAIR]!.gone = ["light.gone"];
     fake.state.xrayProblems.repairs[REPAIR]!.gone_kinds = {
@@ -3517,7 +3517,7 @@ describe("the page of a device under Problems", () => {
     ).toContain(`/repairs/findings?repair=${REPAIR}`);
   });
 
-  it("puts no empty side beside a failed Who uses without a repair", async () => {
+  it("puts no empty side beside a failed What uses without a repair", async () => {
     const fake = withLook();
     fake.state.refuseXrayImpact = { code: "unknown_error", message: "Nope" };
     const { wrapper } = await mountPanel(
@@ -3544,7 +3544,7 @@ describe("the page of a device under Problems", () => {
     expect(href).not.toContain("lens=");
   });
 
-  it("says when it could not read the repair it came from under Rooms and Who uses, and tries again", async () => {
+  it("says when it could not read the repair it came from under Rooms and What uses, and tries again", async () => {
     for (const lens of ["rooms", "who_uses"]) {
       const fake = withLook();
       fake.state.refuseXrayProblems = {

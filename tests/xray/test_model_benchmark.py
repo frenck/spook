@@ -283,7 +283,7 @@ _SCRIPTS = 40
 _DASHBOARDS = 10
 _CARDS = 40
 
-# Ceilings for who uses what, a few times what a laptop takes.
+# Ceilings for what uses what, a few times what a laptop takes.
 _USAGES_COLD_SECONDS = 5.0
 # Taken at every ask, so it has to be far under a millisecond.
 _FINGERPRINT_SECONDS = 0.001
@@ -396,7 +396,7 @@ async def _best(function: Callable[[], Awaitable[Any]], rounds: int) -> float:
 async def test_who_uses_what_in_a_large_home(  # pylint: disable=too-many-locals
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """Test who uses what in a large home is read, kept and asked within its ceilings."""
+    """Test what uses what in a large home is read, kept and asked within its ceilings."""
     # The tests run the event loop in debug mode, which looks up where
     # every task and callback came from. Each dashboard hands the loop a
     # turn, and in debug mode that turn costs many times what it costs in
@@ -455,7 +455,7 @@ async def test_who_uses_what_in_a_large_home(  # pylint: disable=too-many-locals
     assert counts < _COUNTS_SECONDS, report
 
 
-# Problems of the large home with 50 open repairs. Cold reads who uses
+# Problems of the large home with 50 open repairs. Cold reads what uses
 # what for the first time, for the repairs of automations without a room.
 _PROBLEMS_COLD_SECONDS = 5.0
 _PROBLEMS_WARM_SECONDS = 0.025

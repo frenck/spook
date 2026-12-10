@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Show who uses one thing in X-ray, and what more goes when it goes.
+    """Show what uses one thing in X-ray, and what more goes when it goes.
 
     For administrators only, like the overview.
     """
@@ -39,7 +39,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         connection: ActiveConnection,
         msg: dict[str, Any],
     ) -> None:
-        """Answer with who uses one device or entity.
+        """Answer with what uses one device or entity.
 
         Takes a `device_id` or an `entity_id`, one of the two, like
         `spook/xray/focus`. A device is the physical thing: `devices` is it

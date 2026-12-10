@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Beside the Who uses it lens, in words: how many things something uses,
+ * Beside the What uses it lens, in words: how many things something uses,
  * the places of the home by kind, the things used the most, and the ones
  * found nowhere. Then what I could not read, or am not sure of, see
  * `XrayUsesDoubts.vue`.

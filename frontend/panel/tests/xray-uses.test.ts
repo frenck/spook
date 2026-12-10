@@ -1,5 +1,5 @@
 /**
- * The Who uses it lens, read: plain functions of the home and the counts,
+ * The What uses it lens, read: plain functions of the home and the counts,
  * so the same home reads the same.
  */
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
