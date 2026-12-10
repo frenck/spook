@@ -76,8 +76,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "6ce808c39c225477",
-      "source": "b6bb2386c0221c07",
+      "hash": "3c25e53c0cc7023b",
+      "source": "81b4a3e39f88a21e",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -100,7 +100,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-10"
     },
     {
       "id": "spooks-label",
@@ -176,18 +176,22 @@
     },
     {
       "id": "getting-the-logs",
-      "hash": "615c87b7a7535f34",
-      "source": "512c49ca9d190337",
+      "hash": "2892e41afaafabe3",
+      "source": "0e797ab62c51c915",
       "glossary": {
         "Settings": "Configurações",
         "System": "Sistema",
         "Logs": "Logs",
         "Devices & services": "Dispositivos e serviços",
         "automation": "automação",
+        "custom integration": "integração personalizada",
         "debug logging": "log de depuração",
         "device": "dispositivo",
         "diagnostics": "diagnósticos",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
         "helper": "helper",
+        "integration": "integração",
         "logs": "logs",
         "repair": "reparo",
         "restart": "reiniciar",
@@ -195,7 +199,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     },
     {
       "id": "system-information",

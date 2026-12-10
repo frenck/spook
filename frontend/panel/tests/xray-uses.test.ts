@@ -373,6 +373,50 @@ describe("the words", () => {
     expect(ghostSentence(none, t)).toContain("xray.uses.side.say_nothing");
   });
 
+  it("speaks of the room's devices in a room, never of all of yours", () => {
+    const none = readUses(HOME, xrayOverview(), counts({ things: {} }));
+    const inRoom = ghostSentence(none, t, "room");
+    expect(inRoom).toContain("xray.uses.room.say_nothing");
+    expect(inRoom).not.toContain("xray.uses.side.say_nothing");
+
+    const all = readUses(
+      HOME,
+      xrayOverview(),
+      counts({
+        things: Object.fromEntries(
+          ["lamp", "fridge", "plug", "printer"].map((id) => [
+            id,
+            { direct: 1, through: 0, kinds: { automation: 1 } },
+          ]),
+        ),
+      }),
+    );
+    expect(ghostSentence(all, t, "room")).toContain("xray.uses.room.say_every");
+  });
+
+  it("speaks of the floor's devices on a floor, never of all of yours", () => {
+    const none = readUses(HOME, xrayOverview(), counts({ things: {} }));
+    const onFloor = ghostSentence(none, t, "floor");
+    expect(onFloor).toContain("xray.uses.floor.say_nothing");
+    expect(onFloor).not.toContain("xray.uses.side.say_nothing");
+
+    const all = readUses(
+      HOME,
+      xrayOverview(),
+      counts({
+        things: Object.fromEntries(
+          ["lamp", "fridge", "plug", "printer"].map((id) => [
+            id,
+            { direct: 1, through: 0, kinds: { automation: 1 } },
+          ]),
+        ),
+      }),
+    );
+    expect(ghostSentence(all, t, "floor")).toContain(
+      "xray.uses.floor.say_every",
+    );
+  });
+
   it("names three and says how many more", () => {
     expect(someNames(["A", "B"], "en", t)).toBe("A and B");
     expect(someNames(["A", "B", "C", "D", "E"], "en", t)).toBe(

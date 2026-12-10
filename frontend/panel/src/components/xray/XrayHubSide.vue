@@ -12,7 +12,8 @@ import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { navigateInHomeAssistant, useHass } from "../../hass";
-import { shareBand, type HubReading } from "../../xray-hub";
+import type { HubReading } from "../../xray-hub";
+import { hubGhostSentence } from "../../xray-hub-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayUsesDoubts from "./XrayUsesDoubts.vue";
 
@@ -26,13 +27,14 @@ const props = defineProps<{
   wayHome: RouteLocationRaw;
   /** Its page in Home Assistant, when there is one. */
   devicePage: string | null;
+  /** Picked in a room: it closes again, back to the room. */
+  closable?: boolean;
 }>();
+defineEmits<{ close: [] }>();
 const t = useStrings();
 const hass = useHass();
 
-const band = computed(() =>
-  shareBand(props.reading.behind, props.reading.home),
-);
+const ghost = computed(() => hubGhostSentence(props.reading, props.name, t));
 
 // Every hub and network, never folded into one row: a row that adds hubs
 // and networks up could not say which it is.
@@ -61,18 +63,29 @@ const openPage = (event: MouseEvent, path: string) => {
 
 <template>
   <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-hub-side>
-    <header>
-      <UBadge
-        v-if="network"
-        :label="network"
+    <header class="flex items-start gap-3">
+      <div class="min-w-0 flex-1">
+        <UBadge
+          v-if="network"
+          :label="network"
+          color="neutral"
+          variant="outline"
+          class="mb-2"
+        />
+        <h2 class="font-display text-2xl font-bold text-highlighted">
+          {{ name }}
+        </h2>
+        <p class="mt-1 text-sm text-muted">{{ where }}</p>
+      </div>
+      <UButton
+        v-if="closable"
+        icon="i-mdi-close"
         color="neutral"
-        variant="outline"
-        class="mb-2"
+        variant="ghost"
+        :aria-label="t('xray.room.side.close', { device: name })"
+        data-xray-hub-close
+        @click="$emit('close')"
       />
-      <h2 class="font-display text-2xl font-bold text-highlighted">
-        {{ name }}
-      </h2>
-      <p class="mt-1 text-sm text-muted">{{ where }}</p>
     </header>
     <slot name="head" />
 
@@ -82,8 +95,7 @@ const openPage = (event: MouseEvent, path: string) => {
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="happy" :size="58" />
       <p class="text-[13.5px] leading-snug text-default">
-        {{ t(`xray.uses.hub.say.${band}`, { device: name }) }}
-        {{ t("xray.uses.hub.places", { count: reading.places }) }}
+        {{ ghost }}
       </p>
     </div>
 

@@ -77,8 +77,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "8800620e48bb61ef",
-      "source": "b6bb2386c0221c07",
+      "hash": "0ac77d4e5a3fd183",
+      "source": "81b4a3e39f88a21e",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -102,7 +102,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-10"
     },
     {
       "id": "spooks-label",
@@ -177,26 +177,29 @@
     },
     {
       "id": "getting-the-logs",
-      "hash": "ae785e8e417a516e",
-      "source": "512c49ca9d190337",
+      "hash": "6f42b23c0f05c7c4",
+      "source": "0e797ab62c51c915",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
         "Logs": "日志",
         "Devices & services": "设备与服务",
         "automation": "自动化",
+        "custom integration": "自定义集成",
         "debug logging": "调试日志",
         "device": "设备",
         "diagnostics": "诊断信息",
+        "entity": "实体",
+        "entity ID": "实体标识符",
         "helper": "辅助元素",
+        "integration": "集成",
         "logs": "日志",
         "repair": "修复",
         "restart": "重启",
-        "state": "状态",
-        "list": "列表"
+        "state": "状态"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     },
     {
       "id": "system-information",

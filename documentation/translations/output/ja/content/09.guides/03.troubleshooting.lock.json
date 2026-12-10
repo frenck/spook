@@ -77,8 +77,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "bcacc7768c8d0a75",
-      "source": "b6bb2386c0221c07",
+      "hash": "eafb905179b72c37",
+      "source": "81b4a3e39f88a21e",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -103,7 +103,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-10"
     },
     {
       "id": "spooks-label",
@@ -178,26 +178,29 @@
     },
     {
       "id": "getting-the-logs",
-      "hash": "be1c7f07a4fce04e",
-      "source": "512c49ca9d190337",
+      "hash": "355a972143f76fe1",
+      "source": "0e797ab62c51c915",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
         "Logs": "ログ",
         "Devices & services": "デバイスとサービス",
         "automation": "オートメーション",
+        "custom integration": "カスタム統合",
         "debug logging": "デバッグログ",
         "device": "デバイス",
         "diagnostics": "診断",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "helper": "ヘルパー",
+        "integration": "統合",
         "logs": "ログ",
         "repair": "修復",
         "restart": "再起動",
-        "state": "状態",
-        "list": "リスト"
+        "state": "状態"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     },
     {
       "id": "system-information",

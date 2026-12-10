@@ -31,5 +31,11 @@ const lens = useXrayRoomLens();
     :area-id="areaId"
     lens="problems"
   />
+  <XrayRoom
+    v-else-if="lens === 'who_uses'"
+    :key="`who_uses:${areaId}`"
+    :area-id="areaId"
+    lens="who_uses"
+  />
   <XrayRoom v-else :key="areaId" :area-id="areaId" />
 </template>

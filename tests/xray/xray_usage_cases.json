@@ -1,0 +1,383 @@
+{
+  "overview": {
+    "floors": [
+      {
+        "id": "upstairs",
+        "name": "Upstairs",
+        "level": 1,
+        "icon": null,
+        "outside": false,
+        "areas": ["attic", "kitchen"]
+      },
+      {
+        "id": "basement",
+        "name": "Basement",
+        "level": -1,
+        "icon": null,
+        "outside": false,
+        "areas": ["cellar"]
+      }
+    ],
+    "areas": [
+      {
+        "id": "attic",
+        "name": "Attic",
+        "floor": "upstairs",
+        "icon": null,
+        "outside": false,
+        "outside_from": null,
+        "devices": ["Coordinator", "Router", "Sensor"]
+      },
+      {
+        "id": "kitchen",
+        "name": "Kitchen",
+        "floor": "upstairs",
+        "icon": null,
+        "outside": false,
+        "outside_from": null,
+        "devices": ["Lamp"]
+      },
+      {
+        "id": "shed",
+        "name": "Shed",
+        "floor": null,
+        "icon": null,
+        "outside": false,
+        "outside_from": null,
+        "devices": ["Client", "Plug"]
+      },
+      {
+        "id": "cellar",
+        "name": "Cellar",
+        "floor": "basement",
+        "icon": null,
+        "outside": false,
+        "outside_from": null,
+        "devices": ["Boiler"]
+      }
+    ],
+    "devices": [
+      {
+        "id": "Coordinator",
+        "name": "Coordinator",
+        "kind": "hub",
+        "domain": null,
+        "device_class": null,
+        "integration": "zha",
+        "integration_name": "Zigbee Home Automation",
+        "hub": null,
+        "part_of": null,
+        "same_as": [],
+        "twin_of": null,
+        "area_inherited": false,
+        "state": "ok",
+        "battery": null,
+        "battery_low": false
+      },
+      {
+        "id": "Router",
+        "name": "Router",
+        "kind": "hub",
+        "domain": null,
+        "device_class": null,
+        "integration": "zha",
+        "integration_name": "Zigbee Home Automation",
+        "hub": "Coordinator",
+        "part_of": null,
+        "same_as": [],
+        "twin_of": null,
+        "area_inherited": false,
+        "state": "ok",
+        "battery": null,
+        "battery_low": false
+      },
+      {
+        "id": "Sensor",
+        "name": "Sensor",
+        "kind": "device",
+        "domain": "binary_sensor",
+        "device_class": null,
+        "integration": "zha",
+        "integration_name": "Zigbee Home Automation",
+        "hub": "Router",
+        "part_of": null,
+        "same_as": [],
+        "twin_of": null,
+        "area_inherited": false,
+        "state": "ok",
+        "battery": null,
+        "battery_low": false
+      },
+      {
+        "id": "Lamp",
+        "name": "Lamp",
+        "kind": "device",
+        "domain": "light",
+        "device_class": null,
+        "integration": "zha",
+        "integration_name": "Zigbee Home Automation",
+        "hub": "Coordinator",
+        "part_of": null,
+        "same_as": [],
+        "twin_of": null,
+        "area_inherited": false,
+        "state": "ok",
+        "battery": null,
+        "battery_low": false
+      },
+      {
+        "id": "Plug",
+        "name": "Plug",
+        "kind": "device",
+        "domain": "switch",
+        "device_class": null,
+        "integration": "shelly",
+        "integration_name": "Shelly",
+        "hub": null,
+        "part_of": null,
+        "same_as": ["Client"],
+        "twin_of": null,
+        "area_inherited": false,
+        "state": "ok",
+        "battery": null,
+        "battery_low": false
+      },
+      {
+        "id": "Access Point",
+        "name": "Access Point",
+        "kind": "hub",
+        "domain": null,
+        "device_class": null,
+        "integration": "unifi",
+        "integration_name": "UniFi Network",
+        "hub": null,
+        "part_of": null,
+        "same_as": [],
+        "twin_of": null,
+        "area_inherited": false,
+        "state": "ok",
+        "battery": null,
+        "battery_low": false
+      },
+      {
+        "id": "Client",
+        "name": "Client",
+        "kind": "device",
+        "domain": "device_tracker",
+        "device_class": null,
+        "integration": "unifi",
+        "integration_name": "UniFi Network",
+        "hub": "Access Point",
+        "part_of": null,
+        "same_as": ["Plug"],
+        "twin_of": "Plug",
+        "area_inherited": true,
+        "state": "ok",
+        "battery": null,
+        "battery_low": false
+      },
+      {
+        "id": "Boiler",
+        "name": "Boiler",
+        "kind": "device",
+        "domain": null,
+        "device_class": null,
+        "integration": "shelly",
+        "integration_name": "Shelly",
+        "hub": null,
+        "part_of": null,
+        "same_as": [],
+        "twin_of": null,
+        "area_inherited": false,
+        "state": "ok",
+        "battery": null,
+        "battery_low": false
+      }
+    ],
+    "no_room": ["Access Point"],
+    "services": [],
+    "counts": {
+      "floors": 2,
+      "areas": 4,
+      "devices": 8,
+      "things": 7,
+      "entities": 18,
+      "hubs": 3,
+      "no_room": 1,
+      "services": 0,
+      "unavailable": 0,
+      "disabled": 0
+    }
+  },
+  "counts": {
+    "things": {
+      "Coordinator": {
+        "direct": 0,
+        "through": 2,
+        "kinds": {
+          "automation": 1,
+          "dashboard": 1
+        }
+      },
+      "Router": {
+        "direct": 0,
+        "through": 2,
+        "kinds": {
+          "automation": 1,
+          "dashboard": 1
+        }
+      },
+      "Sensor": {
+        "direct": 2,
+        "through": 2,
+        "kinds": {
+          "automation": 2,
+          "group": 1,
+          "dashboard": 1
+        }
+      },
+      "Lamp": {
+        "direct": 7,
+        "through": 4,
+        "kinds": {
+          "automation": 7,
+          "script": 1,
+          "scene": 1,
+          "template": 1,
+          "dashboard": 1
+        }
+      },
+      "Plug": {
+        "direct": 2,
+        "through": 0,
+        "kinds": {
+          "automation": 2
+        }
+      }
+    },
+    "areas": {
+      "attic": {
+        "direct": 2,
+        "through": 2,
+        "kinds": {
+          "automation": 2,
+          "group": 1,
+          "dashboard": 1
+        }
+      },
+      "kitchen": {
+        "direct": 7,
+        "through": 3,
+        "kinds": {
+          "automation": 6,
+          "script": 1,
+          "scene": 1,
+          "template": 1,
+          "dashboard": 1
+        }
+      },
+      "shed": {
+        "direct": 2,
+        "through": 0,
+        "kinds": {
+          "automation": 2
+        }
+      }
+    },
+    "floors": {
+      "upstairs": {
+        "direct": 9,
+        "through": 3,
+        "kinds": {
+          "automation": 7,
+          "script": 1,
+          "scene": 1,
+          "group": 1,
+          "template": 1,
+          "dashboard": 1
+        }
+      }
+    },
+    "places": 18,
+    "kinds": {
+      "automation": 12,
+      "script": 1,
+      "scene": 1,
+      "group": 1,
+      "template": 1,
+      "dashboard": 2
+    },
+    "not_read": {
+      "dashboards_not_loaded": [],
+      "dashboards_drawn_by_home_assistant": ["lovelace"],
+      "disabled": {
+        "automation": 0,
+        "script": 0
+      },
+      "unsure": [
+        {
+          "kind": "automation",
+          "id": "automation.every_light",
+          "name": "Every light",
+          "unsure": ["goes_through_many"]
+        },
+        {
+          "kind": "automation",
+          "id": "automation.some_room",
+          "name": "Some room",
+          "unsure": ["worked_out_when_it_runs"]
+        },
+        {
+          "kind": "dashboard",
+          "id": "dash-areas",
+          "name": "dash-areas",
+          "unsure": ["drawn_when_opened"]
+        }
+      ],
+      "devices_read_in": ["automation", "script"],
+      "yaml_template_entities_read_for": ["area", "floor", "label"]
+    }
+  },
+  "expected": {
+    "rooms": {
+      "attic": {
+        "used": 3,
+        "total": 3,
+        "nowhere": 0,
+        "places": 4
+      },
+      "kitchen": {
+        "used": 1,
+        "total": 1,
+        "nowhere": 0,
+        "places": 10
+      },
+      "shed": {
+        "used": 1,
+        "total": 1,
+        "nowhere": 0,
+        "places": 2
+      },
+      "cellar": {
+        "used": 0,
+        "total": 1,
+        "nowhere": 1,
+        "places": 0
+      }
+    },
+    "floors": {
+      "upstairs": {
+        "used": 4,
+        "total": 4,
+        "nowhere": 0,
+        "places": 12
+      },
+      "basement": {
+        "used": 0,
+        "total": 1,
+        "nowhere": 1,
+        "places": 0
+      }
+    }
+  }
+}

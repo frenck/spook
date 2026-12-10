@@ -109,16 +109,32 @@ export const thingTitle = (thing: UsedThing, t: Translate): string =>
         area: thing.area.name,
       });
 
-/** What the ghost says about the whole home. */
-export const ghostSentence = (reading: UsesHome, t: Translate): string => {
+/** Where the ghost speaks: the whole home, one floor or one room. */
+export type UsesScope = "home" | "floor" | "room";
+
+// The words of each scope: on a floor or in a room, "your devices" would
+// be more than the page shows.
+const SCOPE_KEYS: Record<UsesScope, string> = {
+  home: "xray.uses.side",
+  floor: "xray.uses.floor",
+  room: "xray.uses.room",
+};
+
+/** What the ghost says about the whole home, a floor or a room. */
+export const ghostSentence = (
+  reading: UsesHome,
+  t: Translate,
+  scope: UsesScope = "home",
+): string => {
   const said: string[] = [];
+  const own = SCOPE_KEYS[scope];
 
   const [most] = reading.most;
   if (most) {
     // What uses it is in the list right below: here only the name.
     said.push(t("xray.uses.side.say_most", { device: most.device.name }));
   } else {
-    said.push(t("xray.uses.side.say_nothing"));
+    said.push(t(`${own}.say_nothing`));
   }
 
   if (reading.nowhere.length === 1) {
@@ -128,7 +144,7 @@ export const ghostSentence = (reading: UsesHome, t: Translate): string => {
       t("xray.uses.side.say_nowhere_many", { count: reading.nowhere.length }),
     );
   } else if (most) {
-    said.push(t("xray.uses.side.say_every"));
+    said.push(t(`${own}.say_every`));
   }
 
   return said.join(" ");

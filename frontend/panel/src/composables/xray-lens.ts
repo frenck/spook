@@ -68,14 +68,14 @@ export const LENSES: readonly XrayLensItem[] = [
     place: false,
     floor: false,
   },
-  // A page for one floor, none for one room yet: inside a room the switch
-  // offers Rooms. The only lens with a page for one automation or script:
+  // A page for one floor and one room: inside a room each device carries
+  // its mark. The only lens with a page for one automation or script:
   // what it reaches.
   {
     lens: "who_uses",
     icon: USES_ICON,
     live: true,
-    room: false,
+    room: true,
     device: true,
     place: true,
     floor: true,

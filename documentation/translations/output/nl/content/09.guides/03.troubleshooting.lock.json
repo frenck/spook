@@ -76,8 +76,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "740681aa460f447f",
-      "source": "b6bb2386c0221c07",
+      "hash": "ec635919c2457e99",
+      "source": "81b4a3e39f88a21e",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -100,7 +100,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-10"
     },
     {
       "id": "spooks-label",
@@ -173,25 +173,29 @@
     },
     {
       "id": "getting-the-logs",
-      "hash": "e9c1493f03f036f3",
-      "source": "512c49ca9d190337",
+      "hash": "b36b3152f503f7b8",
+      "source": "0e797ab62c51c915",
       "glossary": {
         "Settings": "Instellingen",
         "System": "Systeem",
         "Logs": "Logboeken",
         "Devices & services": "Apparaten en diensten",
         "automation": "automatisering",
+        "custom integration": "aangepaste integratie",
         "debug logging": "debug-logging",
         "device": "apparaat",
         "diagnostics": "diagnostische gegevens",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "helper": "helper",
+        "integration": "integratie",
         "logs": "logboeken",
         "repair": "reparatie",
         "restart": "herstarten",
         "state": "status"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-10"
     },
     {
       "id": "system-information",

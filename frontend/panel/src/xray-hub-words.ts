@@ -7,7 +7,7 @@
  * Counts are "Label: count", the panel has no plural forms.
  */
 import type { Translate } from "./composables/strings";
-import type { HubRow } from "./xray-hub";
+import { shareBand, type HubReading, type HubRow } from "./xray-hub";
 import type { ImpactGroupKey } from "./xray-impact";
 
 /** At most this many names in a line, before "and others". */
@@ -121,3 +121,15 @@ export const hubRowSentence = (
 
   return sentences.join(" ");
 };
+
+/**
+ * The first words beside a hub: how much of the home talks through it, and
+ * how many places lean on it. Its side says them, and so does a room with
+ * the hub picked.
+ */
+export const hubGhostSentence = (
+  reading: HubReading,
+  name: string,
+  t: Translate,
+): string =>
+  `${t(`xray.uses.hub.say.${shareBand(reading.behind, reading.home)}`, { device: name })} ${t("xray.uses.hub.places", { count: reading.places })}`;

@@ -29,7 +29,8 @@ _KINDS: Final = {
     ),
     "unknown_entity": (
         "The entity does not exist. deleted_on and was_provided_by say when "
-        "it was deleted and by what, did_you_mean what it was likely renamed to."
+        "it was deleted and by what, renamed_to and renamed_on what Spook saw "
+        "it renamed to and when, did_you_mean what it was likely meant to be."
     ),
     "not_entity_id": "Looked up as an entity, but no entity ID at all.",
     "unknown_area": "No area has this ID, name or alias.",

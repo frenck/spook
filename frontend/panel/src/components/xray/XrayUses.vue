@@ -30,7 +30,7 @@ import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import type { DrawnArea, DrawnFloor, Home } from "../../xray";
 import { layoutLook } from "../../xray-look-layout";
-import { countOf, LOTS, readUses } from "../../xray-uses";
+import { countOf, readUses } from "../../xray-uses";
 import { usesSizes } from "../../xray-uses-layout";
 import { roomSentence } from "../../xray-uses-words";
 import SpookGhost from "../SpookGhost.vue";
@@ -40,6 +40,7 @@ import XrayPicture from "./XrayPicture.vue";
 import XrayPictureFrame from "./XrayPictureFrame.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayUsesChips from "./XrayUsesChips.vue";
+import XrayUsesLegend from "./XrayUsesLegend.vue";
 import XrayUsesList from "./XrayUsesList.vue";
 import XrayUsesSide from "./XrayUsesSide.vue";
 import XrayUsesTile from "./XrayUsesTile.vue";
@@ -286,54 +287,10 @@ const cornerLabel = computed(() =>
           >
             {{ t("xray.look.more_right", { count: picture?.rightCount ?? 0 }) }}
           </UButton>
-          <ul
-            class="xray-float flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs font-medium text-(--xray-muted)"
-            :aria-label="t('xray.uses.legend.label')"
-          >
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-uses-chip"
-                data-use="used"
-                data-sample
-                aria-hidden="true"
-              />
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.uses.legend.used_count", { count: reading.used }) }}
-              </b>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-uses-chip"
-                data-use="nowhere"
-                data-sample
-                aria-hidden="true"
-              />
-              <span>
-                <b class="font-semibold text-(--xray-text)">
-                  {{
-                    t("xray.uses.legend.nowhere_count", {
-                      count: reading.nowhere.length,
-                    })
-                  }}
-                </b>
-                <span class="max-sm:hidden" data-xray-legend-text>{{
-                  ` ${t("xray.uses.legend.nowhere_text")}`
-                }}</span>
-              </span>
-            </li>
-            <!-- A rule, not a count: said as a sentence, never bold. -->
-            <li class="flex items-center gap-2" data-xray-legend-rule>
-              <span
-                class="xray-uses-chip"
-                data-use="lots"
-                data-sample
-                aria-hidden="true"
-              />
-              <span>{{
-                t("xray.uses.legend.lots_rule", { count: LOTS })
-              }}</span>
-            </li>
-          </ul>
+          <XrayUsesLegend
+            :used="reading.used"
+            :nowhere="reading.nowhere.length"
+          />
         </div>
       </XrayPictureFrame>
     </div>

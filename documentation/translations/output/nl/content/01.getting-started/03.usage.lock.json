@@ -40,8 +40,8 @@
     },
     {
       "id": "actions",
-      "hash": "f5cab8dc0097d074",
-      "source": "1c2fad5c2d5bc56c",
+      "hash": "0563a54d5529c7f0",
+      "source": "514943eb6887ced0",
       "glossary": {
         "Settings": "Instellingen",
         "Automations & scenes": "Automatiseringen en scènes",
@@ -53,8 +53,8 @@
         "script": "script",
         "snooze": "snoozen"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-10"
     },
     {
       "id": "devices-entities",
