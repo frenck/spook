@@ -439,23 +439,33 @@ ota:
 
 
 def test_a_gpio_pin_is_no_secret() -> None:
-    """Where a device is wired stays, a PIN code in a key that says so does not."""
+    """Where a device is wired stays, a PIN code does not, whatever its key."""
     yaml = builder.without_secrets(
         """\
+substitutions:
+  uart_tx: "17"
+  door_pin: "1234"
+  gate_code: "9876"
 remote_transmitter:
   pin: GPIO3
 uart:
   tx_pin: ${uart_tx}
-  rx_pin: GPIO14
-keypad:
-  pin_key: "1234"
+  rx_pin: D4
+status_led:
+  pin:
+    number: P0.13
+lock:
+  pin: ${gate_code}
 """
     )
 
+    assert '  uart_tx: "17"' in yaml
     assert "  pin: GPIO3" in yaml
     assert "  tx_pin: ${uart_tx}" in yaml
-    assert "  rx_pin: GPIO14" in yaml
+    assert "  rx_pin: D4" in yaml
+    assert "    number: P0.13" in yaml
     assert "1234" not in yaml
+    assert "9876" not in yaml
 
 
 def test_a_file_too_large_is_not_handed_over(tmp_path: Path) -> None:

@@ -18,11 +18,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import callback
 
-from ...house.integration_diagnostics import (
-    SECRET_WORDS,
-    is_secret_key,
-    text_without_secrets,
-)
+from ...house.integration_diagnostics import is_secret_key, text_without_secrets
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -73,9 +69,13 @@ _BLOCK_SCALAR: Final = re.compile(r"[|>][-+0-9]*")
 # A substitution a value uses, `${name}` or `$name`.
 _SUBSTITUTION: Final = re.compile(r"\$\{?(\w+)\}?")
 
-# In ESPHome, a pin is a GPIO: `pin: GPIO4`, `tx_pin: 17`. Where a device
-# is wired is no secret, and often what is wrong with it.
-_GPIO_PIN: Final = re.compile(r"(?:[a-z0-9]+_)*pins?", re.IGNORECASE)
+# In ESPHome, a pin is mostly a GPIO: `pin: GPIO4`, `tx_pin: 17`, `D2`,
+# `P0.13`. Where a device is wired is no secret, and often what is wrong
+# with it. Judged by the value: `door_pin: "1234"` is a PIN code all the same.
+_GPIO: Final = re.compile(
+    r"""(["']?)(?:GPIO\d{1,2}|[DA]\d{1,2}|P\d\.\d{1,2}|\d{1,2})\1""",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,15 +145,6 @@ def configuration_folders(hass: HomeAssistant, addon_slug: str | None) -> list[P
     return folders
 
 
-def _is_secret_key(name: str) -> bool:
-    """Return whether a key of an ESPHome configuration holds a secret."""
-    if _GPIO_PIN.fullmatch(name) and not any(
-        word in name.casefold() for word in SECRET_WORDS
-    ):
-        return False
-    return is_secret_key(name)
-
-
 def _hidden_substitutions(lines: list[str]) -> set[str]:
     """Return the substitutions a secret is put in with, like `key: ${api_key}`.
 
@@ -163,7 +154,12 @@ def _hidden_substitutions(lines: list[str]) -> set[str]:
     hidden: set[str] = set()
     for line in lines:
         found = _KEY_LINE.fullmatch(line)
-        if found is not None and found["value"] and _is_secret_key(found["key"]):
+        if (
+            found is not None
+            and found["value"]
+            and is_secret_key(found["key"])
+            and not _GPIO.fullmatch(found["value"])
+        ):
             hidden.update(_SUBSTITUTION.findall(found["value"]))
     return hidden
 
@@ -185,7 +181,7 @@ def without_secrets(text: str) -> str:
     hidden = _hidden_substitutions(lines)
 
     def _is_secret(name: str) -> bool:
-        return _is_secret_key(name) or name in hidden
+        return is_secret_key(name) or name in hidden
 
     kept: list[str] = []
     # The column of a secret key whose value goes on below it, while in it.
@@ -202,8 +198,9 @@ def without_secrets(text: str) -> str:
             continue
 
         # The key is judged here, the rest of the line as any text: the
-        # check for text would take `pin:` for a PIN code.
-        if not _is_secret(found["key"]):
+        # check for text would take `pin: GPIO4` for a PIN code.
+        value = found["value"] or ""
+        if not _is_secret(found["key"]) or _GPIO.fullmatch(value):
             after_key = found.end("key") + 1
             kept.append(
                 line[:after_key] + text_without_secrets(line[after_key:], _is_secret)
@@ -212,7 +209,6 @@ def without_secrets(text: str) -> str:
 
         # Nothing on the line, like `encryption:` above its key, or what
         # only refers to where the secret is.
-        value = found["value"] or ""
         if (
             not value
             or _SECRET_REFERENCE.fullmatch(value)
