@@ -122,6 +122,7 @@ const layout = computed(() =>
         readable.value.width || FIRST_WIDTH,
         hasDevices,
         sayOf,
+        { outsideBeside: true, outsideCaptions: !props.floor },
       )
     : undefined,
 );

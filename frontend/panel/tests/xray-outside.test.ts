@@ -1,10 +1,11 @@
 /**
- * What is marked outside, in the picture of Rooms: beside the house in a
- * column when it fits, under it in rows when it does not, and never further
- * right than the frame. Each area drawn once, read in the order the eye
- * reads it.
+ * What is marked outside, in the picture of Rooms and the lenses that draw
+ * the same house: beside the house in a column when it fits, under it in
+ * rows when it does not, and never further right than the frame. Each area
+ * drawn once, read in the order the eye reads it.
  */
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type {
   XrayDevice,
   XrayOverview,
@@ -663,4 +664,128 @@ describe("what is outside, as a screen reader hears it", () => {
 
     expect(wrapper.find("[data-xray-outside-head]").exists()).toBe(false);
   });
+});
+
+type State = ReturnType<typeof homeAssistant>["state"];
+
+/**
+ * The whole home through a lens, at this address, on a pane this wide, and
+ * as high as a desktop's unless said.
+ */
+const lensAt = async (
+  overview: XrayOverview,
+  address: string,
+  width: number,
+  change: (state: State) => void = () => {},
+  height = 2000,
+) => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+    height,
+  );
+  const { hass, state } = homeAssistant();
+  state.xray = overview;
+  change(state);
+  const mounted = await mountPanel(hass, address);
+  await flushPromises();
+  return mounted;
+};
+
+type Mounted = Awaited<ReturnType<typeof lensAt>>["wrapper"];
+
+/** Something of each area drawn, by the area its tile leads to. */
+const byArea = (wrapper: Mounted, what: (tile: Element) => boolean) =>
+  Object.fromEntries(
+    wrapper
+      .findAll("[data-xray-world] [data-xray-area]")
+      .map((tile) => [
+        tile.attributes("href")!.split("?")[0]!.split("/").pop()!,
+        what(tile.element),
+      ]),
+  );
+
+/** Where each area is drawn: in the group of Outside, or else not. */
+const drawnOutside = (wrapper: Mounted) =>
+  byArea(wrapper, (tile) => tile.closest("[data-xray-outside]") !== null);
+
+/** Energy set up, with a meter on each of these devices, and nothing else. */
+const measures = (devices: string[]) => (state: State) => {
+  state.xrayEnergy = {
+    set_up: true,
+    sources: [
+      {
+        type: "grid",
+        name: null,
+        power: null,
+        power_flows: {},
+        energy: { from_grid: "sensor.grid_import" },
+        device: null,
+        area: null,
+      },
+    ],
+    meters: devices.map((id) => ({
+      energy: `sensor.${id}_energy`,
+      power: `sensor.${id}_power`,
+      name: null,
+      included_in: null,
+      energy_only: false,
+      minus_now: [],
+      device: id,
+      area: id.split("-")[0]!,
+    })),
+    sensors: [],
+    devices: Object.fromEntries(
+      devices.map((id) => [
+        id,
+        { its_power: [`sensor.${id}_power`], energy: [`sensor.${id}_energy`] },
+      ]),
+    ),
+  } satisfies XrayEnergy;
+  state.xrayAlwaysOn = { ...state.xrayAlwaysOn, set_up: true };
+};
+
+/**
+ * Something measures in the kitchen, on the terrace marked outside and in
+ * the shed on no floor. Nothing measures in the garden, nor anywhere else.
+ */
+const measuring = measures(["kitchen-0", "terrace-0", "shed-0"]);
+
+const LENSES = [
+  ["Problems", "/xray?view=picture&lens=problems"],
+  ["Energy, now", "/xray?view=picture&lens=energy"],
+  ["Energy, today", "/xray?view=picture&lens=energy&energy=today"],
+  ["Always on", "/xray?view=picture&lens=energy&energy=always_on"],
+  ["What uses it", "/xray?view=picture&lens=who_uses"],
+] as const;
+
+describe("what is marked outside, in the other lenses", () => {
+  it.each(LENSES)(
+    "stands apart from the house in %s, beside it or under it",
+    async (_, address) => {
+      for (const width of [1100, 358]) {
+        const { wrapper } = await lensAt(
+          terraceHome(),
+          address,
+          width,
+          measuring,
+        );
+
+        expect(wrapper.find("[data-xray-outside-head]").exists()).toBe(true);
+        expect(drawnOutside(wrapper), `${width} wide`).toEqual({
+          loft: false,
+          bedroom: false,
+          bathroom: false,
+          kitchen: false,
+          living: false,
+          hall: false,
+          toilet: false,
+          terrace: true,
+          garden: true,
+          // On no floor, not marked: under the house, as ever.
+          shed: false,
+        });
+        wrapper.unmount();
+      }
+    },
+  );
 });
