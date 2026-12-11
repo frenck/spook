@@ -149,11 +149,17 @@ def share_waiting(
 ) -> tuple[datetime | None, ...]:
     """Return when each finding of a share that does not count yet will.
 
-    `found` says when each unhealthy thing counts, or counted. The one
-    unhealthy thing of fewer than five never counts, so it never gets a
-    time, and it stays shown once its hours are up.
+    `found` says when each unhealthy thing counts, or counted. Of fewer
+    than five, the check fails once two have lasted, and then all of them
+    count at once: until the second one's hours are up, each waits for it.
+    The one unhealthy thing of fewer than five never counts, so it never
+    gets a time, and it stays shown once its hours are up.
     """
-    if total < SHARE_SMALLEST_DENOMINATOR and len(found) == 1:
-        return (None,)
+    if total < SHARE_SMALLEST_DENOMINATOR:
+        if len(found) == 1:
+            return (None,)
+        if len(found) > 1 and (fails_at := sorted(found)[1]) > now:
+            return (fails_at,) * len(found)
+        return ()
 
     return tuple(sorted(counts_at for counts_at in found if counts_at > now))

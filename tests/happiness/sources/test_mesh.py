@@ -297,6 +297,29 @@ async def test_one_offline_of_a_few_never_says_when_it_counts(
     assert reading.waiting == (None,)
 
 
+async def test_two_offline_of_a_few_count_when_the_second_does(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test two devices offline of fewer than five both wait for the second."""
+    zigbee = _Zigbee(hass)
+    zigbee.add("00:0d:6f:00:00:00:00:01").available = False
+    second = zigbee.add("00:0d:6f:00:00:00:00:02")
+    zigbee.add("00:0d:6f:00:00:00:00:03")
+    lasts = Lasts(hass)
+    _read(hass, lasts)
+
+    freezer.tick(timedelta(hours=12))
+    second.available = False
+    fails_at = dt_util.utcnow() + A_DAY
+    assert _read(hass, lasts).waiting == (fails_at, fails_at)
+
+    freezer.tick(timedelta(hours=12))
+    assert _read(hass, lasts).waiting == (fails_at, fails_at)
+
+    freezer.tick(timedelta(hours=12))
+    assert not _read(hass, lasts).waiting
+
+
 async def test_offline_counts_after_the_hours_somebody_set(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

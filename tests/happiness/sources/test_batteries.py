@@ -274,7 +274,7 @@ async def test_one_low_of_a_few_never_says_when_it_counts(
     """Test the one low battery of fewer than five is shown, without a time.
 
     Alone it never counts, so it never gets a time, and it stays shown
-    once its hours are up. A second one makes both count.
+    once its hours are up. A second one makes both count, once it lasted.
     """
     _batteries_at(hass, entry, "5", "80", "100")
     lasts = Lasts(hass)
@@ -287,7 +287,36 @@ async def test_one_low_of_a_few_never_says_when_it_counts(
     assert reading.waiting == (None,)
 
     _batteries_at(hass, entry, "5", "3", "100")
-    assert _read(hass, lasts).waiting == (dt_util.utcnow() + A_DAY,)
+    fails_at = dt_util.utcnow() + A_DAY
+    assert _read(hass, lasts).waiting == (fails_at, fails_at)
+
+
+async def test_two_low_of_a_few_count_when_the_second_does(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
+) -> None:
+    """Test two low batteries of fewer than five both wait for the second.
+
+    Of a few, the check fails once two have lasted, not one: the first
+    keeps waiting, shown, until the second's hours are up.
+    """
+    _batteries_at(hass, entry, "5", "80", "100")
+    lasts = Lasts(hass)
+    _read(hass, lasts)
+
+    freezer.tick(timedelta(hours=12))
+    _batteries_at(hass, entry, "5", "3", "100")
+    fails_at = dt_util.utcnow() + A_DAY
+    assert _read(hass, lasts).waiting == (fails_at, fails_at)
+
+    freezer.tick(timedelta(hours=12))
+    reading = _read(hass, lasts)
+    assert reading == PASSED
+    assert reading.waiting == (fails_at, fails_at)
+
+    freezer.tick(timedelta(hours=12))
+    reading = _read(hass, lasts)
+    assert reading == Reading(CheckState.FAILED)
+    assert not reading.waiting
 
 
 async def test_low_is_the_level_somebody_set(
