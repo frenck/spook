@@ -819,10 +819,24 @@ export interface HomeOptions {
    * column beside the house is measured against.
    */
   outsideUnder?: boolean;
+  /**
+   * How much of the picture shows across at rest, in its own units, from
+   * its left edge: Outside stands beside the house only when its column
+   * ends within it, never cut off at rest. Without it, any width.
+   */
+  restWidth?: number;
 }
 
 /** Between the house and what is outside under it. */
 const UNDER_GAP = 24;
+
+/**
+ * How wide Outside under the house is, from `x`: as wide as the house
+ * inside, `inner`, but never past what shows at rest. Its words wrap and
+ * its areas pack to that, never cut off at rest. A column wide at least.
+ */
+const underWidth = (inner: number, x: number, options: HomeOptions): number =>
+  Math.min(inner, Math.max(COLUMN_WIDTH, (options.restWidth ?? Infinity) - x));
 
 /** The house: a roof, storeys, the ground. For two floors or more. */
 const layoutHouse = (
@@ -954,21 +968,30 @@ const layoutHouse = (
         return undefined;
       }
 
+      // Past what shows at rest, the column is cut off: under the house.
+      const restWidth = options.restWidth ?? Infinity;
+      if (columnX + outside.head.width > restWidth) {
+        return undefined;
+      }
+
       groundTo = columnX + outside.head.width + 20;
     } else if (split.outside.length > 0) {
       // Under the house, in rows, before the areas on no floor.
+      const outsideWidth = underWidth(inner, x0 + 16, options);
       const under = outsideUnder(split.outside, {
         x: x0 + 16,
         top: ground + UNDER_GAP,
-        width: inner,
+        width: outsideWidth,
         captionHeight,
         placeRows: (part, _, at) =>
-          storey(tiles, part.areas, x0 + 16, at, rowWidth(part.areas), {
-            minHeight: 96,
-            outside: true,
-            sayOf,
-            sizes,
-          }),
+          storey(
+            tiles,
+            part.areas,
+            x0 + 16,
+            at,
+            Math.min(outsideWidth, rowWidth(part.areas)),
+            { minHeight: 96, outside: true, sayOf, sizes },
+          ),
       });
       outside = under.group;
       bottom = under.bottom;
@@ -1164,10 +1187,11 @@ const layoutRoof = (
   // it: a roof has no storeys tall enough to stand a column against, and
   // No room yet stands there already.
   if (split.outside.length > 0) {
+    const outsideWidth = underWidth(inner, x0 + 18, options);
     const under = outsideUnder(split.outside, {
       x: x0 + 18,
       top: end + UNDER_GAP,
-      width: inner,
+      width: outsideWidth,
       captionHeight,
       placeRows: (part, _, at) =>
         storey(
@@ -1175,7 +1199,7 @@ const layoutRoof = (
           part.areas,
           x0 + 18,
           at,
-          Math.min(inner, rowWidth(part.areas)),
+          Math.min(outsideWidth, rowWidth(part.areas)),
           { minHeight: 92, outside: true, sayOf, sizes },
         ),
     });

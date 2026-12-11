@@ -318,7 +318,7 @@ describe("one automation or script under the What uses it lens", () => {
     expect(frame.findAll("ul [data-xray-legend-text]")).toHaveLength(1);
   });
 
-  it("lays its frame out in rows on a phone, the zoom beside the legend", async () => {
+  it("lays its frame out in rows on a phone, More and the zoom along the bottom", async () => {
     // A phone's pane: the rooms do not fit across, More to the right shows.
     // More below is the same button, with the same classes.
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(358);
@@ -330,7 +330,7 @@ describe("one automation or script under the What uses it lens", () => {
 
     // Beside a column of its own, the zoom gave every part a row: the
     // frame took the picture's room. On a phone the frame wraps the parts
-    // itself: both More first, the hubs, then the legend and the zoom.
+    // itself: the hubs, then More, the legend where it fits, and the zoom.
     const frame = wrapper.find("[data-xray-place-frame]");
     expect(frame.classes()).toEqual(
       expect.arrayContaining(["max-sm:flex-wrap", "max-sm:gap-y-1"]),
@@ -344,15 +344,16 @@ describe("one automation or script under the What uses it lens", () => {
     );
     expect(more.length).toBeGreaterThan(0);
     for (const button of more) {
-      expect(orderOf(button.element)).toBe("max-sm:order-1");
+      expect(orderOf(button.element)).toBe("max-sm:order-3");
     }
-    expect(orderOf(leans.element)).toBe("max-sm:order-2");
+    expect(orderOf(leans.element)).toBe("max-sm:order-1");
     expect(leans.classes()).toContain("max-sm:basis-full");
-    expect(orderOf(frame.find("ul").element)).toBe("max-sm:order-3");
-    expect(frame.find("ul").classes()).toContain("max-sm:flex-1");
-    expect(orderOf(frame.find("[data-xray-frame-zoom]").element)).toBe(
-      "max-sm:order-4",
-    );
+    // Never squeezed to nothing beside the buttons: see the legend on a
+    // phone, below.
+    expect(frame.find("ul").classes()).not.toContain("max-sm:flex-1");
+    const zoom = frame.find("[data-xray-frame-zoom]");
+    expect(orderOf(zoom.element)).toBe("max-sm:order-4");
+    expect(zoom.classes()).toContain("max-sm:ml-auto");
     // In rows that narrow, a long hub name or legend item wraps its words,
     // instead of running into the zoom or past the edge of the screen.
     expect(leans.classes()).toContain("max-sm:whitespace-normal");
@@ -361,6 +362,96 @@ describe("one automation or script under the What uses it lens", () => {
     expect(leans.find("a").classes()).toEqual(
       expect.arrayContaining(["max-sm:max-w-full", "max-sm:wrap-anywhere"]),
     );
+  });
+
+  describe("the legend on a phone", () => {
+    /**
+     * A phone 390 wide, its pane 844 tall. Each part of the frame as wide
+     * as it is on one line: the legend `legend`, each More `more`, the zoom
+     * 104. The frame itself `frame` tall.
+     */
+    const phoneWith = (legend: number, more: number, frame = 60) => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        390,
+      );
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+        844,
+      );
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+        function (this: HTMLElement) {
+          if (this.matches("[data-xray-place-legend]")) {
+            return legend;
+          }
+          if (
+            this.matches(
+              "[data-xray-picture-more-below], [data-xray-picture-more-right]",
+            )
+          ) {
+            return more;
+          }
+          return this.matches("[data-xray-frame-zoom]") ? 104 : 0;
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+        function (this: HTMLElement) {
+          return this.matches("[data-xray-place-frame]") ? frame : 0;
+        },
+      );
+    };
+    const orderOf = (element: Element) =>
+      Number(
+        [...element.classList]
+          .find((name) => name.startsWith("max-sm:order-"))
+          ?.slice("max-sm:order-".length),
+      );
+
+    it("gives the legend a line of its own above the buttons when it does not fit beside them", async () => {
+      phoneWith(420, 130, 190);
+      const { hass } = home();
+      const { wrapper } = await mountPanel(hass, PICTURE);
+      await flushPromises();
+
+      const frame = wrapper.find("[data-xray-place-frame]");
+      const legend = frame.find("[data-xray-place-legend]");
+      // Across the frame, its words wrapped, never squeezed beside them.
+      expect(legend.classes()).toContain("max-sm:basis-full");
+      expect(legend.classes()).not.toContain("max-sm:flex-1");
+      expect(legend.classes()).toContain("max-sm:whitespace-normal");
+      const buttons = frame.findAll(
+        "[data-xray-picture-more-below], [data-xray-picture-more-right], [data-xray-frame-zoom]",
+      );
+      expect(buttons.length).toBeGreaterThan(1);
+      for (const button of buttons) {
+        expect(orderOf(legend.element)).toBeLessThan(orderOf(button.element));
+      }
+      // The frame is taller for it, and the picture ends above it: the
+      // legend lies on no room at rest.
+      const cut = wrapper.find("[data-xray-cut]").element as HTMLElement;
+      expect(Number.parseFloat(cut.style.height)).toBeLessThanOrEqual(
+        844 - 190,
+      );
+    });
+
+    it("lets the legend share the bottom row with the buttons when all of it fits", async () => {
+      phoneWith(110, 50);
+      const { hass } = home();
+      const { wrapper } = await mountPanel(hass, PICTURE);
+      await flushPromises();
+
+      const frame = wrapper.find("[data-xray-place-frame]");
+      const legend = frame.find("[data-xray-place-legend]");
+      expect(legend.classes()).not.toContain("max-sm:basis-full");
+      const more = frame.findAll(
+        "[data-xray-picture-more-below], [data-xray-picture-more-right]",
+      );
+      expect(more.length).toBeGreaterThan(0);
+      for (const button of more) {
+        expect(orderOf(legend.element)).toBe(orderOf(button.element));
+      }
+      expect(orderOf(legend.element)).toBeLessThan(
+        orderOf(frame.find("[data-xray-frame-zoom]").element),
+      );
+    });
   });
 
   it("names each hub, and opens its own page under What uses it", async () => {

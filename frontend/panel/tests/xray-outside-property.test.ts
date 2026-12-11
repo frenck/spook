@@ -13,6 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  COLUMN_WIDTH,
   readHome,
   layoutHome,
   minWidth,
@@ -521,6 +522,73 @@ describe.each(PLACE_LENSES)(
       expect(twoWideSeen).toBeGreaterThan(5);
       expect(underSeen).toBeGreaterThan(50);
       expect(roofSeen).toBeGreaterThan(50);
+    });
+
+    it("never stands Outside past what a pane shows at rest", () => {
+      const next = random(5101);
+      let besideSeen = 0;
+      let underSeen = 0;
+
+      for (let homeIndex = 0; homeIndex < 500; homeIndex++) {
+        const { floors, outsideFloors, rooms } = madeUpHome(next);
+        const sizes = lens.sizes(rooms);
+        const sayOf = lens.sayOf(rooms);
+        const home = readHome(overviewOf(floors, outsideFloors, rooms));
+
+        // The pane of a window 1920, 1440 and 1280 wide beside the side of
+        // the page, and of a phone, less a margin on either side.
+        for (const pane of [1324, 844, 684, 390]) {
+          const restWidth = pane - 2 * 24;
+          const where = `home ${homeIndex} in a pane ${pane} wide`;
+          const layout = layoutHome(home, sayOf, sizes, {
+            outsideBeside: true,
+            restWidth,
+          });
+
+          expect(
+            layout.tiles.map((tile) => tile.area.id).sort(),
+            where,
+          ).toEqual(rooms.map((room) => room.id).sort());
+          const boxes = boxesOf(layout);
+          boxes.forEach((one, index) => {
+            for (const other of boxes.slice(index + 1)) {
+              const apart =
+                one.x + one.width <= other.x + 0.5 ||
+                other.x + other.width <= one.x + 0.5 ||
+                one.y + one.height <= other.y + 0.5 ||
+                other.y + other.height <= one.y + 0.5;
+              expect(apart, `${one.what} on ${other.what}, ${where}`).toBe(
+                true,
+              );
+            }
+          });
+
+          if (!layout.outside) {
+            continue;
+          }
+          if (layout.outside.beside) {
+            besideSeen++;
+          } else {
+            underSeen++;
+          }
+          // Its words and its areas end where the pane does, at the least
+          // a column wide from where they start.
+          const outsideIds = new Set(
+            layout.outside.parts.flatMap((part) => part.areas),
+          );
+          for (const box of [
+            layout.outside.head,
+            ...layout.tiles.filter((tile) => outsideIds.has(tile.area.id)),
+          ]) {
+            expect(box.x + box.width, where).toBeLessThanOrEqual(
+              Math.max(restWidth, layout.outside.head.x + COLUMN_WIDTH),
+            );
+          }
+        }
+      }
+
+      expect(besideSeen).toBeGreaterThan(10);
+      expect(underSeen).toBeGreaterThan(50);
     });
   },
 );
