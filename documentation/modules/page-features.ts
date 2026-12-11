@@ -50,7 +50,12 @@ function textOf(node: Node): string {
  */
 export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
   const counts: Record<string, number> = {};
-  const repairs: { id: string; title: string; summary: string }[] = [];
+  const repairs: {
+    id: string;
+    title: string;
+    summary: string;
+    check: boolean;
+  }[] = [];
   let sections = 0;
   let checksHere = 0;
   let current: string | undefined;
@@ -71,13 +76,15 @@ export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
       counts[current] = (counts[current] ?? 0) + 1;
 
       if (current === "repairs") {
+        const check = checks.has(`${slug}#${props.id}`);
         repairs.push({
           id: props.id as string,
           title: textOf(node).trim(),
           summary: "",
+          check,
         });
 
-        if (checks.has(`${slug}#${props.id}`)) {
+        if (check) {
           checksHere += 1;
         }
       }
@@ -107,8 +114,9 @@ export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
  * section, also when there is nothing in it ("Spook does not provide any new
  * devices"). A section counts when it has at least one entry below it.
  *
- * Every repair is kept by name too, with its anchor and what it says is
- * wrong, for the page that lists all of them.
+ * Every repair is kept by name too, with its anchor, what it says is wrong,
+ * and whether it is the check the integration links to. The page that lists
+ * all of them shows only those, so a check is in there once.
  *
  * Alongside, each page gets how many entries it has per section, and how many
  * sections it has at all. On the reference pages every section is one

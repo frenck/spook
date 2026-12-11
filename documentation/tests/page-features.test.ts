@@ -44,6 +44,10 @@ test("a heading under Repairs is a check only where the integration links it", (
 
   assert.equal(features.counts.repairs, 2);
   assert.equal(features.checks, 1);
+  assert.deepEqual(
+    features.repairs.map((repair) => repair.check),
+    [true, false],
+  );
   assert.equal(
     features.repairs[0].summary,
     "An automation uses an entity that no longer exists.",
