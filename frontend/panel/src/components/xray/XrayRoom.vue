@@ -254,16 +254,15 @@ const openNetwork = computed(
       ?.integration_name ?? undefined,
 );
 /**
- * A picked hub places use itself: how many name a device behind it. One
- * found only that way says so on its own page already.
+ * Whether places use a picked hub itself and a device behind it: then its
+ * side says how many of those name a device behind it. One found only that
+ * way says so on its own page already.
  */
-const openBehind = computed(() => {
+const openOwnUse = computed(() => {
   const thing = open.value
     ? usesReading.value?.things.get(open.value.id)
     : undefined;
-  return thing && thing.places > 0 && thing.behind > 0
-    ? thing.behind
-    : undefined;
+  return thing !== undefined && thing.places > 0 && thing.behind > 0;
 });
 // How tall those words are, measured once drawn: one line and the way to
 // the side, until then.
@@ -494,7 +493,7 @@ const openDevices = (event: MouseEvent) => {
           :name="open.name"
           :where="where"
           :network="openNetwork"
-          :behind="openBehind"
+          :own-use="openOwnUse"
           :overview="view.overview"
           @close="close"
           @says="(words) => (pickedSays = words)"

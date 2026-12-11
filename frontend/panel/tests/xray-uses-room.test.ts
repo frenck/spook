@@ -580,9 +580,30 @@ describe("a device picked in the room", () => {
 
   it("says how many name a device behind a picked hub places use itself", async () => {
     const fake = house();
-    // The lamp is a hub as well: five automations name it, three name a
-    // device behind it.
+    // The lamp is a hub as well: five automations name it, and some name
+    // a device behind it.
+    const behindRow = (id: string, anotherNetwork = false) => ({
+      id,
+      name: id,
+      edit_url: null,
+      off: null,
+      blueprint: null,
+      device: true,
+      entities: [],
+      through: [],
+      unsure: [],
+      roles: [],
+      another_network: anotherNetwork,
+    });
     fake.state.xrayImpact.behind.devices = ["fridge"];
+    // The fridge only past a twin in another network: never counted.
+    fake.state.xrayImpact.behind.uses.automation = [
+      behindRow("morning"),
+      behindRow("night"),
+      behindRow("away", true),
+    ];
+    // The counts were asked a moment later: one more since. The line
+    // follows the answer its total above comes from, never contradicts it.
     fake.state.xrayUsageCounts = {
       ...fake.state.xrayUsageCounts,
       behind: { lamp: { places: 3, kinds: { automation: 3 } } },
@@ -598,7 +619,7 @@ describe("a device picked in the room", () => {
       side.find("[data-xray-uses-room-device-behind]").element,
     );
     expect(side.find("[data-xray-uses-room-device-behind]").text()).toBe(
-      '<component.spook.config_panel.xray.uses.room.device.behind_of {"count":3}>',
+      '<component.spook.config_panel.xray.uses.room.device.behind_of {"count":2}>',
     );
   });
 

@@ -35,8 +35,8 @@ const props = defineProps<{
   where: string;
   /** Its network, like Zigbee. */
   network?: string;
-  /** A hub with its own use: how many places name a device behind it. */
-  behind?: number;
+  /** A hub whose tile counts its own use, with places behind it too. */
+  ownUse?: boolean;
   overview: XrayOverview;
 }>();
 const emit = defineEmits<{
@@ -68,6 +68,18 @@ const says = computed(() => {
     : undefined;
 });
 watch(says, (words) => emit("says", words), { immediate: true });
+
+// Counted from the answer the total above comes from, so the two never
+// disagree while one of them is still being asked again.
+const behindOf = computed(() =>
+  props.ownUse && hub.value
+    ? new Set(
+        hub.value.groups.flatMap(({ rows }) =>
+          rows.map(({ kind, place }) => `${kind}:${place.id}`),
+        ),
+      ).size
+    : 0,
+);
 
 // The same device under Rooms, as the device page leads: only the lens
 // changes, so the repair the room was opened from stays.
@@ -101,9 +113,9 @@ const devicePage = computed(
       closable
       @close="emit('close')"
     >
-      <template v-if="behind" #after-say>
+      <template v-if="behindOf" #after-say>
         <p class="-mt-3 text-sm text-default" data-xray-uses-room-device-behind>
-          {{ t("xray.uses.room.device.behind_of", { count: behind }) }}
+          {{ t("xray.uses.room.device.behind_of", { count: behindOf }) }}
         </p>
       </template>
     </XrayHubSide>
