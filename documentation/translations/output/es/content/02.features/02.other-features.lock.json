@@ -399,8 +399,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "3848b0e34bbafcc7",
-      "source": "b7a45297f415bbfc",
+      "hash": "3c1cc00de7829693",
+      "source": "907677f039e54eb6",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -415,9 +415,11 @@
         "attribute": "atributo",
         "automation": "automatización",
         "automation editor": "editor de automatización",
+        "custom integration": "integración personalizada",
         "device": "dispositivo",
         "integration": "integración",
         "label": "etiqueta",
+        "logs": "registros",
         "state": "estado",
         "trigger": "disparador",
         "technical details": "detalles técnicos",
@@ -433,8 +435,8 @@
         "list of strings": "lista de cadenas",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "position-reached",

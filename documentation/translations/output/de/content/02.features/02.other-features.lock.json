@@ -296,8 +296,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "a94cae86b0d9e34c",
-      "source": "b7a45297f415bbfc",
+      "hash": "670d9209e66a23da",
+      "source": "907677f039e54eb6",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -312,14 +312,16 @@
         "attribute": "Attribut",
         "automation": "Automation",
         "automation editor": "Automations-Editor",
+        "custom integration": "benutzerdefinierte Integration",
         "device": "Gerät",
         "integration": "Integration",
         "label": "Label",
+        "logs": "Protokolle",
         "state": "Zustand",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "position-reached",

@@ -21,6 +21,7 @@ export const areaDevice = (
   integration_name: "Zigbee Home Automation",
   battery_low: false,
   area_inherited: false,
+  icon: null,
   twin_of: null,
   manufacturer: null,
   model: null,

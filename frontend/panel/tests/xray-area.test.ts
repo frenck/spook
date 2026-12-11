@@ -87,6 +87,7 @@ const livingRoom = (): XrayArea =>
             entity_id: "sensor.climate_temperature",
             name: "Climate sensor Temperature",
             domain: "sensor",
+            icon: null,
           },
         ],
       }),
@@ -643,6 +644,7 @@ describe("inside a room", () => {
         entity_id: "input_boolean.guests",
         name: "Guests",
         domain: "input_boolean",
+        icon: null,
       },
     ];
     const { hass } = withArea(answer);

@@ -56,7 +56,12 @@ const livingRoom = (): XrayArea =>
         domain: "media_player",
         same_as: ["tv-cast"],
         entities: [
-          { entity_id: "media_player.tv", name: "TV", domain: "media_player" },
+          {
+            entity_id: "media_player.tv",
+            name: "TV",
+            domain: "media_player",
+            icon: null,
+          },
         ],
       }),
       areaDevice("tv-cast", {
@@ -69,11 +74,17 @@ const livingRoom = (): XrayArea =>
         battery: 15,
         battery_low: true,
         entities: [
-          { entity_id: "media_player.tv", name: "TV", domain: "media_player" },
+          {
+            entity_id: "media_player.tv",
+            name: "TV",
+            domain: "media_player",
+            icon: null,
+          },
           {
             entity_id: "media_player.tv_cast",
             name: "TV cast",
             domain: "media_player",
+            icon: null,
           },
         ],
       }),
@@ -699,6 +710,7 @@ describe("the picture", () => {
         entity_id: "input_boolean.guests",
         name: "Guests",
         domain: "input_boolean",
+        icon: null,
       },
     ];
     const layout = layoutRoom(readRoom(answer, overview()), words);

@@ -112,6 +112,9 @@ _ENTITY_FIELDS: Final = frozenset(
         "disabled_by",
         "entity_category",
         "hidden_by",
+        # The icon somebody gave it, which a device takes from its main
+        # entities.
+        "icon",
         "original_device_class",
         # A battery of a phone charges itself, known by its integration.
         "platform",
@@ -258,6 +261,9 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
     #: For a sensor, what it senses, like motion: the device class most of
     #: its main entities of that domain have.
     device_class: str | None = None
+    #: The icon somebody gave its main entities of that domain in Home
+    #: Assistant, when they all have the same one.
+    icon: str | None = None
     #: The devices that connect through this one.
     behind: tuple[str, ...] = ()
     #: The child devices that are a part of this one.
@@ -412,6 +418,25 @@ def _main_class(domain: str | None, classes: Mapping[str, list[str]]) -> str | N
         return None
     counted = Counter(classes.get(domain, ()))
     return min(counted, key=lambda name: (-counted[name], name), default=None)
+
+
+def _person_icon(icon: str | None) -> str | None:
+    """Return the icon somebody gave a thing, None for none.
+
+    Whether its set can draw it is for the panel to say. Only nothing, or
+    only spaces, is no icon at all.
+    """
+    return icon if icon and icon.strip() else None
+
+
+def _main_icon(domain: str | None, icons: Mapping[str, set[str]]) -> str | None:
+    """Return the icon of a device: the one its main entities agree on.
+
+    Only those of the domain the device is count. Main entities with two
+    different icons are no answer: which one is meant is a guess.
+    """
+    found = icons.get(domain, set()) if domain is not None else set()
+    return next(iter(found)) if len(found) == 1 else None
 
 
 def _twin_leaders(
@@ -570,6 +595,7 @@ def async_read_model(  # pylint: disable=too-many-locals
     main_classes: dict[str, dict[str, list[str]]] = defaultdict(
         lambda: defaultdict(list)
     )
+    main_icons: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     main_entities: dict[str, int] = defaultdict(int)
     loose: dict[str, list[str]] = defaultdict(list)
     for entry in er.async_get(hass).entities.values():
@@ -591,6 +617,8 @@ def async_read_model(  # pylint: disable=too-many-locals
                 main_domains[device.id].add(entry.domain)
                 if device_class := entry.device_class or entry.original_device_class:
                     main_classes[device.id][entry.domain].append(device_class)
+                if icon := _person_icon(entry.icon):
+                    main_icons[device.id][entry.domain].add(icon)
                 main_entities[device.id] += 1
         if area_id is not None and (device is None or device.area_id != area_id):
             loose[area_id].append(entry.entity_id)
@@ -603,6 +631,7 @@ def async_read_model(  # pylint: disable=too-many-locals
             entity_ids=tuple(sorted(of_device.get(device_id, ()))),
             domain=(domain := _main_domain(main_domains.get(device_id, ()))),
             device_class=_main_class(domain, main_classes.get(device_id, {})),
+            icon=_main_icon(domain, main_icons.get(device_id, {})),
             twin_of=leader if (leader := leaders.get(device_id)) != device_id else None,
         )
 
@@ -710,6 +739,7 @@ def _async_device_row(
         "kind": device.kind,
         "domain": device.domain,
         "device_class": device.device_class,
+        "icon": device.icon,
         "integration": device.integration,
         "integration_name": device.integration_name,
         "hub": device.hub_id,
@@ -813,10 +843,13 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
 def _async_entity_row(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
     """Return an entity the way an area shows it, with its name as it is now."""
     state = hass.states.get(entity_id)
+    entry = er.async_get(hass).async_get(entity_id)
     return {
         "entity_id": entity_id,
         "name": state.name if state is not None else entity_id,
         "domain": entity_id.partition(".")[0],
+        # The one somebody gave it, never the one of its integration.
+        "icon": _person_icon(entry.icon) if entry is not None else None,
     }
 
 
