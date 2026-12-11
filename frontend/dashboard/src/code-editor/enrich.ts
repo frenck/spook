@@ -25,8 +25,9 @@
  * And a small preview before an icon or a colour: see `previews.ts`.
  * And in the YAML mode of the automation editor, a flash on the lines of
  * a trigger that fires, and a check or a cross in the gutter on the
- * first line of a condition: see `live-triggers.ts`. That one in a
- * read-only editor too.
+ * first line of a condition: see `live-triggers.ts`. The flash in a
+ * read-only editor too; the marks only where the lint column gives them
+ * room, which a read-only editor does not have.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is

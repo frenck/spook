@@ -130,6 +130,28 @@ describe("listPlaces", () => {
     ]);
   });
 
+  it("places nothing beside a key at the top it cannot read as a name", () => {
+    const keys = ["triggers", "trigger"];
+    // An explicit key is a list js-yaml reads too: which one Home
+    // Assistant keeps, the text does not say.
+    const explicit = [
+      "trigger:",
+      "  - trigger: event",
+      "    event_type: a",
+      "? triggers",
+      ": - trigger: event",
+      "    event_type: b",
+    ].join("\n");
+    expect(listPlaces(explicit, keys)).toBeUndefined();
+    expect(
+      listPlaces("<<: *base\ntriggers:\n  - a: 1", ["triggers"]),
+    ).toBeUndefined();
+    // A quoted key is still a name.
+    expect(placed('"alias": x\ntriggers:\n  - a: 1', ["triggers"])).toEqual([
+      "  - a: 1",
+    ]);
+  });
+
   it("places nothing it is not certain of", () => {
     // None, twice, or both keys.
     expect(listPlaces("alias: x", ["triggers"])).toBeUndefined();
@@ -212,6 +234,73 @@ describe("liveItems", () => {
       "condition",
       "condition",
     ]);
+  });
+
+  it("never subscribes to a webhook trigger, nor a merged list with one", () => {
+    const text = [
+      "triggers:",
+      "  - trigger: webhook",
+      "    webhook_id: a",
+      "  - triggers:",
+      "      - platform: webhook",
+      "        webhook_id: b",
+      "  - trigger: state",
+    ].join("\n");
+    const draft = {
+      triggers: [
+        { trigger: "webhook", webhook_id: "a" },
+        { triggers: [{ platform: "webhook", webhook_id: "b" }] },
+        { trigger: "state" },
+      ],
+    };
+    expect(described(text, draft)).toEqual([
+      'trigger {"trigger":"state"} - trigger: state',
+    ]);
+  });
+
+  it("counts every trigger of a merged list toward the first ones", () => {
+    const text = `triggers:\n  - triggers: []\n${"  - trigger: homeassistant\n".repeat(10)}`;
+    const merged = (count: number) => ({
+      triggers: Array.from({ length: count }, () => ({ trigger: "event" })),
+    });
+    const flat = Array.from({ length: 10 }, () => ({
+      trigger: "homeassistant",
+    }));
+
+    // 15 of the merged list, then 5 more.
+    expect(liveItems(text, { triggers: [merged(15), ...flat] })).toHaveLength(
+      6,
+    );
+    // One more than fits: nothing from there on.
+    expect(
+      liveItems(text, { triggers: [merged(MAX_LIVE + 1), ...flat] }),
+    ).toEqual([]);
+  });
+
+  it("subscribes to nothing of a list with an item an alias makes huge", () => {
+    // `&a [..]`, then `&b [*a, *a]` and so on: a few lines, written out
+    // twice as big at every step.
+    let shared: unknown = { event_type: "x" };
+    for (let level = 0; level < 16; level++) {
+      shared = { left: shared, right: shared };
+    }
+    const huge = { trigger: "event", event_data: shared };
+    const draft = { ...DRAFT, triggers: [DRAFT.triggers[0], huge] };
+    expect(liveItems(AUTOMATION, draft).map(({ kind }) => kind)).toEqual([
+      "condition",
+      "condition",
+    ]);
+
+    // Shared, but small: fine.
+    let small: unknown = { event_type: "x" };
+    for (let level = 0; level < 4; level++) {
+      small = { left: small, right: small };
+    }
+    const fine = {
+      ...DRAFT,
+      triggers: [DRAFT.triggers[0], { ...huge, event_data: small }],
+    };
+    expect(liveItems(AUTOMATION, fine)).toHaveLength(4);
   });
 
   it("subscribes to the first ones only", () => {
@@ -318,6 +407,8 @@ describe("installLiveTriggers", () => {
   let subscriptions: Subscription[];
   let validated: unknown[];
   let hass: any;
+  let strings: () => Promise<(key: string) => string>;
+  let onReady: (() => void)[];
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -327,6 +418,8 @@ describe("installLiveTriggers", () => {
     gutter.room = true;
     subscriptions = [];
     validated = [];
+    strings = async () => (key: string) => key.split(".").pop()!;
+    onReady = [];
     hass = {
       user: { is_admin: true },
       callWS: async (message: any) => {
@@ -334,6 +427,14 @@ describe("installLiveTriggers", () => {
         return { triggers: { valid: message.triggers.trigger !== "broken" } };
       },
       connection: {
+        addEventListener: (type: string, callback: () => void) => {
+          if (type === "ready") {
+            onReady.push(callback);
+          }
+        },
+        removeEventListener: (_type: string, callback: () => void) => {
+          onReady = onReady.filter((listener) => listener !== callback);
+        },
         subscribeMessage: async (send: any, message: any) => {
           if (message.trigger?.trigger === "refused") {
             throw { code: "invalid_format" };
@@ -367,7 +468,7 @@ describe("installLiveTriggers", () => {
       {
         on: () => switchedOn.on,
         hass: () => hass,
-        strings: async () => (key: string) => key.split(".").pop()!,
+        strings: () => strings(),
         stringKey: (key) => `component.spook.config_panel.code_editor.${key}`,
       },
     )!;
@@ -421,6 +522,65 @@ describe("installLiveTriggers", () => {
     expect(validated).toHaveLength(2);
     expect(live()).toEqual([]);
     expect(drawn).toEqual([]);
+  });
+
+  it("validates a trigger again once the connection is back, when it went before core answered", async () => {
+    const { callWS } = hass;
+    let lost = true;
+    hass.callWS = async (message: any) => {
+      if (lost && message.triggers.trigger === "time_pattern") {
+        throw { type: "result", success: false, error: { code: 3 } };
+      }
+      return callWS(message);
+    };
+    const text = "triggers:\n  - trigger: time_pattern\n  - trigger: broken\n";
+    install(text, {
+      triggers: [{ trigger: "time_pattern" }, { trigger: "broken" }],
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live()).toEqual([]);
+    expect(onReady).toHaveLength(1);
+
+    // Back: the one the connection cut off is tried again, the invalid
+    // one is left alone, and nothing waits for the next time.
+    lost = false;
+    onReady[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validated).toEqual([
+      { trigger: "broken" },
+      { trigger: "time_pattern" },
+    ]);
+    expect(live()).toEqual([
+      { type: "subscribe_trigger", trigger: { trigger: "time_pattern" } },
+    ]);
+    expect(onReady).toEqual([]);
+  });
+
+  it("names a mark in English when Home Assistant's strings do not come", async () => {
+    strings = () => Promise.reject(new Error("offline"));
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    subscriptions
+      .find(({ message }) => message.type === "subscribe_condition")!
+      .send({ result: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lastMarks()).toEqual([
+      `pass(Passes right now)@${AUTOMATION.indexOf("  - condition: state")}`,
+    ]);
+
+    // Strings without these: the same.
+    strings = async () => () => "";
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    const conditions = subscriptions.filter(
+      ({ message }) => message.type === "subscribe_condition",
+    );
+    // The first condition of the second editor.
+    conditions[conditions.length - 2].send({ result: false });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lastMarks()).toEqual([
+      `fail(Does not pass right now)@${AUTOMATION.indexOf("  - condition: state")}`,
+    ]);
   });
 
   it("flashes the lines of a trigger that fires, and fades it out", async () => {

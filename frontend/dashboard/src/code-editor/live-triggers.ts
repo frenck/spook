@@ -54,7 +54,22 @@ const RESUBSCRIBE_DELAY_IN_MS = 1000;
 const FLASH_IN_MS = 1500;
 
 // Subscriptions a list at most: a huge automation stays cheap for core.
+// For the triggers, what core attaches counts: every trigger of a merged
+// list (`- triggers: [...]`) on its own.
 export const MAX_LIVE = 20;
+
+// The values one trigger or condition holds at most, counted as written
+// out. An alias repeats what it points to wherever it is used: a few lines
+// of YAML can hold millions of values (or itself, without end). Such a
+// list is not sure, and gets nothing.
+const MAX_VALUES = 2000;
+
+// What Spook says of a condition when Home Assistant's strings do not
+// come: a mark with no name is no mark for a screen reader.
+const FALLBACK_LABELS = {
+  passes: "Passes right now",
+  fails: "Does not pass right now",
+};
 
 const TRIGGER_KEYS = ["triggers", "trigger"] as const;
 const CONDITION_KEYS = ["conditions", "condition"] as const;
@@ -137,6 +152,8 @@ export interface LiveItem {
   kind: "trigger" | "condition";
   config: unknown;
   place: ItemPlace;
+  /** The config as JSON, as it goes over the wire. */
+  json: string;
 }
 
 export interface LiveTriggersOptions {
@@ -163,11 +180,16 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 // A line that starts or ends a document: the text is no one automation.
 const DOCUMENT_MARKER = /^(?:---|\.\.\.)(?:[ \t]|$)/m;
 
+// A key at the top of an automation, like `triggers` or `max_exceeded`.
+const TOP_KEY = /^[a-z_][a-z0-9_]*$/i;
+
 /**
  * Where each item of the list under one of `keys` is, a key at the top of
  * the text. Undefined when the text has none of them, or when it is not
  * certain: the key twice, or two of them, a value on its line (a flow list,
- * an anchor, a tag), anything but items of one block list below it.
+ * an anchor, a tag), anything but items of one block list below it. Or a
+ * key at the top Spook cannot read as a name, like an explicit one
+ * (`? triggers`) or a merge (`<<: *base`): it can be one of `keys` too.
  */
 export function listPlaces(
   text: string,
@@ -178,6 +200,16 @@ export function listPlaces(
   }
 
   const lines = readLines(text);
+  const unread = lines.some(
+    (line) =>
+      line?.indent === 0 &&
+      line.dash < 0 &&
+      (line.key === undefined || !TOP_KEY.test(line.key)),
+  );
+  if (unread) {
+    return undefined;
+  }
+
   const holders = [...lines.keys()].filter((number) => {
     const line = lines[number];
     return (
@@ -284,29 +316,92 @@ export function liveItems(text: string, draft: unknown): LiveItem[] {
       continue;
     }
 
-    // A list with an item that does not go over the wire (like one that
-    // holds itself through a YAML alias) is not sure: none of it goes.
     const listed: LiveItem[] = [];
-    for (const [index, item] of configs.slice(0, MAX_LIVE).entries()) {
+    let budget = MAX_LIVE;
+    let sure = true;
+    for (const [index, item] of configs.entries()) {
       const config = kind === "trigger" ? item : asCondition(item);
-      if (isObject(config)) {
-        listed.push({ kind, config, place: places[index] });
+      if (!isObject(config)) {
+        continue;
       }
+
+      const attached = kind === "trigger" ? attachedTriggers(config) : [config];
+      if (attached.length > budget) {
+        break;
+      }
+
+      // An item that does not go over the wire, or not in a sane size,
+      // makes the list not sure: none of it goes.
+      const json = asJson(config);
+      if (json === undefined) {
+        sure = false;
+        break;
+      }
+      if (attached.some(isWebhook)) {
+        continue;
+      }
+
+      budget -= attached.length;
+      listed.push({ kind, config, place: places[index], json });
     }
-    if (listed.every(({ config }) => serializes(config))) {
+    if (sure) {
       items.push(...listed);
     }
   }
   return items;
 }
 
-/** Whether a config turns into JSON: a cyclic one does not. */
-function serializes(config: unknown): boolean {
+/**
+ * The triggers core attaches for an item of the list: the item, or each
+ * trigger of a merged list, an item with `triggers` and nothing else.
+ */
+function attachedTriggers(item: Record<string, unknown>): unknown[] {
+  const keys = Object.keys(item);
+  if (keys.length !== 1 || keys[0] !== "triggers") {
+    return [item];
+  }
+  return Array.isArray(item.triggers) ? item.triggers : [item.triggers];
+}
+
+/**
+ * A webhook trigger is never subscribed to, unlike in Home Assistant's
+ * editor. Core registers a webhook once, with the methods and the
+ * `local_only` of the first trigger that attaches, and every next one only
+ * joins it (`webhook/trigger.py`). A draft that attaches first, like while
+ * the saved automation is off or reloads, would decide how the saved
+ * automation's webhook answers.
+ */
+function isWebhook(trigger: unknown): boolean {
+  return (
+    isObject(trigger) &&
+    (trigger.trigger === "webhook" || trigger.platform === "webhook")
+  );
+}
+
+/**
+ * A config as JSON. Undefined when it holds more than `MAX_VALUES` values
+ * written out, itself included: counted before JSON writes it out.
+ */
+function asJson(config: unknown): string | undefined {
+  let values = 1;
+  const pending: unknown[] = [config];
+  while (pending.length) {
+    const value = pending.pop();
+    if (typeof value !== "object" || value === null) {
+      continue;
+    }
+    for (const inner of Object.values(value)) {
+      if (++values > MAX_VALUES) {
+        return undefined;
+      }
+      pending.push(inner);
+    }
+  }
+
   try {
-    JSON.stringify(config);
-    return true;
+    return JSON.stringify(config);
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -432,14 +527,29 @@ function stopLive(live: Live): void {
 }
 
 /**
+ * Whether a command failed because the connection went, the way
+ * `home-assistant-js-websocket` says so (`isConnectionLost`): its code
+ * `ERR_CONNECTION_LOST`, bare or as the error of a result.
+ */
+function connectionLost(error: unknown): boolean {
+  const CONNECTION_LOST = 3;
+  return (
+    error === CONNECTION_LOST ||
+    (isObject(error) &&
+      isObject(error.error) &&
+      error.error.code === CONNECTION_LOST)
+  );
+}
+
+/**
  * One key a trigger or a condition of the draft, so an unchanged one keeps
  * its subscription when the text around it changes. Two the same get a
  * count behind it.
  */
 function keysOf(items: LiveItem[]): string[] {
   const seen = new Map<string, number>();
-  return items.map(({ kind, config }) => {
-    const key = `${kind}\u0000${JSON.stringify(config)}`;
+  return items.map(({ kind, json }) => {
+    const key = `${kind}\u0000${json}`;
     const count = (seen.get(key) ?? 0) + 1;
     seen.set(key, count);
     return `${key}\u0000${count}`;
@@ -532,11 +642,12 @@ export function installLiveTriggers(
       }
 
       if (column && live.passes !== undefined) {
-        const label = localize?.(
-          options.stringKey(live.passes ? "live.passes" : "live.fails"),
-        );
+        const which = live.passes ? "passes" : "fails";
+        const label =
+          localize?.(options.stringKey(`live.${which}`)) ||
+          FALLBACK_LABELS[which];
         marks.push(
-          (conditionMark(column.kit, live.passes, label ?? "") as any).range(
+          (conditionMark(column.kit, live.passes, label) as any).range(
             doc.lineAt(from).from,
           ),
         );
@@ -617,6 +728,25 @@ export function installLiveTriggers(
     }
   };
 
+  let waitingForReady = false;
+  const retryWhenReady = (hass: HomeAssistant) => {
+    if (waitingForReady) {
+      return;
+    }
+
+    waitingForReady = true;
+    const { connection } = hass;
+    const ready = () => {
+      connection.removeEventListener("ready", ready);
+      waitingForReady = false;
+      if (!destroyed) {
+        clearTimeout(timer);
+        timer = setTimeout(sync, 0);
+      }
+    };
+    connection.addEventListener("ready", ready);
+  };
+
   const stopAll = () => {
     for (const live of lives.values()) {
       stopLive(live);
@@ -658,9 +788,15 @@ export function installLiveTriggers(
 
       const live: Live = { kind: item.kind, place: item.place, stopped: false };
       lives.set(key, live);
-      subscribe(hass!, live, item.config).catch(() => {
-        // An invalid trigger or condition, or a connection that went:
-        // nothing to show for it.
+      subscribe(hass!, live, item.config).catch((error) => {
+        // A trigger or a condition core refused: nothing to show for it.
+        // A connection that went before core said whether a trigger is
+        // valid: tried again once it is back. A subscription itself the
+        // connection subscribes to anew on its own.
+        if (connectionLost(error) && lives.get(key) === live) {
+          lives.delete(key);
+          retryWhenReady(hass!);
+        }
       });
     }
 
