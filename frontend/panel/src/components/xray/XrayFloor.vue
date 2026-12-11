@@ -763,12 +763,12 @@ watch(
 );
 
 /**
- * Whether the zoom docks: judged on the floor or room at rest, in the box
- * as it is with the zoom floating. Never on where a person panned or zoomed
- * it, so the zoom stays put while they do, and never on the box the docked
- * zoom leaves: there its corner is free, and it would float again.
+ * Whether the zoom would dock now: judged on the floor or room at rest, in
+ * the box as it is with the zoom floating. Never on where a person panned
+ * or zoomed it, and never on the box the docked zoom leaves: there its
+ * corner is free, and it would float again.
  */
-const zoomDocked = computed(() =>
+const zoomDocksAtRest = computed(() =>
   zoomSize.value.width === 0
     ? false
     : zoomDocks(
@@ -779,6 +779,22 @@ const zoomDocked = computed(() =>
         { height: frameHeight.value, floating: floatingFrame.value },
         { ...zoomSize.value, margin: ZOOM_MARGIN },
       ),
+);
+
+/**
+ * Whether the zoom docks. Panned, it stays where it was, also when the
+ * window is resized meanwhile: the frame is measured again, and the zoom
+ * judged again, once the picture is back at rest.
+ */
+const zoomDocked = ref(false);
+watch(
+  [zoomDocksAtRest, moved],
+  ([docks, panned]) => {
+    if (!panned) {
+      zoomDocked.value = docks;
+    }
+  },
+  { immediate: true },
 );
 
 /** Moves the picture just far enough to show the next card whole. */

@@ -1196,6 +1196,33 @@ describe("the zoom of a floor", () => {
     expect(frame().attributes("data-zoom-docked")).toBe("true");
   });
 
+  it("keeps the zoom where it is while panned, also when the window is resized", async () => {
+    desktop(400, 200);
+    const { wrapper, frame } = await mounted();
+    expect(frame().attributes("data-zoom-docked")).toBe("true");
+
+    const canvas = wrapper.find("[data-xray-world]").element.parentElement!;
+    canvas.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+    );
+    await flushPromises();
+
+    // Wider and taller while panned: at rest the hallway would end far
+    // above the corner. The zoom waits until the picture is back.
+    Object.assign(sizes, { width: 1400, box: 5000, frame: 58 });
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-zoom-docked")).toBe("true");
+
+    // Back at rest, it is judged again, on the zoom floating.
+    await frame().find("[data-xray-frame-fit]").trigger("click");
+    await flushPromises();
+    Object.assign(sizes, { frame: 44 });
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-zoom-docked")).toBeUndefined();
+  });
+
   it("judges the zoom again at another width", async () => {
     desktop(400, 200);
     const { frame } = await mounted();
