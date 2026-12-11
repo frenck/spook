@@ -23,6 +23,7 @@ from .readings import COUNTING_STATES, CheckState, Reading
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+    from datetime import datetime
 
 # A lens with fewer points than this counts in proportion, so one small
 # check failing in a nearly empty lens cannot take a sixth of the home.
@@ -77,6 +78,10 @@ class CheckResult:
     # small check in a full lens moves the sum less than one shown point, and
     # one under another check's cap moves nothing until that one passes.
     gain: int | None = None
+
+    # When each finding that does not count yet will, earliest first, None
+    # for one that never does on its own. Shown, never summed.
+    waiting: tuple[datetime | None, ...] = ()
 
     @property
     def key(self) -> str:
@@ -257,6 +262,7 @@ def _check_result(check: Check, reading: Reading) -> CheckResult:
         state=reading.state,
         findings_ignored=reading.findings_ignored,
         credit=credit,
+        waiting=reading.waiting,
     )
 
 
