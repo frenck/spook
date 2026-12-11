@@ -420,7 +420,7 @@ def _main_class(domain: str | None, classes: Mapping[str, list[str]]) -> str | N
     return min(counted, key=lambda name: (-counted[name], name), default=None)
 
 
-def _person_icon(icon: str | None) -> str | None:
+def person_icon(icon: str | None) -> str | None:
     """Return the icon somebody gave a thing, None for none.
 
     Whether its set can draw it is for the panel to say. Only nothing, or
@@ -617,7 +617,7 @@ def async_read_model(  # pylint: disable=too-many-locals
                 main_domains[device.id].add(entry.domain)
                 if device_class := entry.device_class or entry.original_device_class:
                     main_classes[device.id][entry.domain].append(device_class)
-                if icon := _person_icon(entry.icon):
+                if icon := person_icon(entry.icon):
                     main_icons[device.id][entry.domain].add(icon)
                 main_entities[device.id] += 1
         if area_id is not None and (device is None or device.area_id != area_id):
@@ -849,7 +849,7 @@ def _async_entity_row(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
         "name": state.name if state is not None else entity_id,
         "domain": entity_id.partition(".")[0],
         # The one somebody gave it, never the one of its integration.
-        "icon": _person_icon(entry.icon) if entry is not None else None,
+        "icon": person_icon(entry.icon) if entry is not None else None,
     }
 
 

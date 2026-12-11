@@ -49,9 +49,15 @@ def _how(way_in: str) -> str:
 
 
 def _entity_row(model: Model, row: dict[str, Any]) -> dict[str, Any]:
-    """Return an entity it touches, with the room it is in by name."""
+    """Return an entity it touches, with the room it is in by name.
+
+    Without its icon: that is for the panel to draw, an agent draws nothing.
+    """
     area = model.areas.get(row["area"]) if row["area"] else None
-    return {**row, "area": area.name if area is not None else None}
+    return {
+        **{key: value for key, value in row.items() if key != "icon"},
+        "area": area.name if area is not None else None,
+    }
 
 
 # A tool does one thing, so it has one method to show.

@@ -23,6 +23,14 @@ import type {
   XrayReachCall,
   XrayReachRole,
 } from "@spook/shared/websocket/xray-reach";
+import type { Icon } from "./spook-icons";
+import { entityIconOf } from "./xray-area-icons";
+
+/**
+ * A thing, of no kind X-ray has an icon for: a helper, or one that is gone.
+ * Not the icon of a device: it has none.
+ */
+const THING_ICON = "i-mdi-shape-outline";
 
 /** The roles, in the order the page says them. */
 export const PLACE_ROLES: readonly XrayReachRole[] = [
@@ -47,6 +55,11 @@ export interface PlaceLooseEntity {
   roles: XrayReachRole[];
   /** Whether it is there at all. */
   known: boolean;
+  /**
+   * The icon somebody gave it, else its domain's, else a shape. One that
+   * is gone is a shape whatever it had.
+   */
+  icon: Icon;
 }
 
 /** What it touches in one room. */
@@ -175,6 +188,12 @@ export const readPlace = (
       entityId: entity.entity_id,
       roles: PLACE_ROLES.filter((role) => entity.roles.includes(role)),
       known: entity.known,
+      icon: entity.known
+        ? entityIconOf(
+            { domain: entity.entity_id.split(".", 1)[0]!, icon: entity.icon },
+            THING_ICON,
+          )
+        : THING_ICON,
     }));
 
   const everyDevice = [...touched, ...outside];

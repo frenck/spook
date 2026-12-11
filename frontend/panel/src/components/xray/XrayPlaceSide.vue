@@ -184,7 +184,7 @@ const openPage = (event: MouseEvent, path: string) => {
         :data-xray-place-entity="entity.entityId"
       >
         <UIcon
-          name="i-mdi-shape-outline"
+          :name="entity.icon"
           class="mt-0.5 size-4 shrink-0 text-muted"
           aria-hidden="true"
         />

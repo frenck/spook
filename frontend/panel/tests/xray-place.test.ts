@@ -9,6 +9,7 @@ import type {
 import type { XrayReach } from "@spook/shared/websocket/xray-reach";
 import { describe, expect, it } from "vitest";
 import type { Translate } from "../src/composables/strings";
+import { entityIcon, entityIconOf } from "../src/xray-area-icons";
 import {
   isPlaceId,
   placePath,
@@ -151,6 +152,7 @@ const reach = (overrides: Partial<XrayReach> = {}): XrayReach => ({
       device: null,
       area: null,
       known: true,
+      icon: null,
       roles: ["checks"],
     },
     {
@@ -158,6 +160,7 @@ const reach = (overrides: Partial<XrayReach> = {}): XrayReach => ({
       device: null,
       area: null,
       known: false,
+      icon: null,
       roles: ["does"],
     },
   ],
@@ -213,9 +216,51 @@ describe("one automation or script, read", () => {
 
     expect(reading.outside.map((row) => row.device.id)).toEqual(["weather"]);
     expect(reading.loose).toEqual([
-      { entityId: "input_boolean.guests", roles: ["checks"], known: true },
-      { entityId: "light.gone", roles: ["does"], known: false },
+      {
+        entityId: "input_boolean.guests",
+        roles: ["checks"],
+        known: true,
+        // A helper: no icon of its domain here, and no device's either.
+        icon: "i-mdi-shape-outline",
+      },
+      {
+        entityId: "light.gone",
+        roles: ["does"],
+        known: false,
+        icon: "i-mdi-shape-outline",
+      },
     ]);
+  });
+
+  it("draws the icon somebody gave an entity without a device, else its domain's", () => {
+    const given = reach();
+    given.entities = [
+      ...given.entities.map((entity) => ({
+        ...entity,
+        icon: "mdi:account-group",
+      })),
+      {
+        entity_id: "light.porch",
+        device: null,
+        area: null,
+        known: true,
+        icon: null,
+        roles: ["does"],
+      },
+    ];
+
+    const reading = readPlace(given, overview(), entityName);
+
+    expect(reading.loose.map((entity) => entity.icon)).toEqual([
+      entityIconOf(
+        { domain: "input_boolean", icon: "mdi:account-group" },
+        "i-mdi-shape-outline",
+      ),
+      // One that is gone is no kind of thing, whatever it had.
+      "i-mdi-shape-outline",
+      entityIcon("light"),
+    ]);
+    expect(typeof reading.loose[0]!.icon).toBe("object");
   });
 
   it("tells a device reached only through a room from one named", () => {
