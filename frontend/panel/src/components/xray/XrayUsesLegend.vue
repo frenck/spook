@@ -8,7 +8,8 @@
  * stronger edges; on the home and a floor like the chips.
  *
  * Found nowhere is said with what it is about: what I can read. A fact,
- * never a warning.
+ * never a warning. The hubs found only through what is behind them have
+ * a sample of their own, only when there are any.
  */
 import { useStrings } from "../../composables/strings";
 import { LOTS } from "../../xray-uses";
@@ -18,6 +19,8 @@ defineProps<{
   used: number;
   /** How many things on the page are found nowhere. */
   nowhere: number;
+  /** Of those, the hubs found through what is behind them. */
+  behind?: number;
   /** In a room: samples like its tiles. */
   room?: boolean;
 }>();
@@ -58,6 +61,18 @@ const t = useStrings();
           ` ${t("xray.uses.legend.nowhere_text")}`
         }}</span>
       </span>
+    </li>
+    <li v-if="behind" class="flex items-center gap-2" data-xray-legend-behind>
+      <span
+        class="xray-uses-chip"
+        data-use="behind"
+        data-sample
+        :data-room="room || undefined"
+        aria-hidden="true"
+      />
+      <b class="font-semibold text-(--xray-text)">
+        {{ t("xray.uses.legend.behind_count", { count: behind }) }}
+      </b>
     </li>
     <!-- A rule, not a count: said as a sentence, never bold. -->
     <li class="flex items-center gap-2" data-xray-legend-rule>

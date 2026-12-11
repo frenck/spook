@@ -36,4 +36,17 @@ describe("the marks of What uses it", () => {
     expect(nowhere).toMatch(/border-style:\s*dashed/u);
     expect(nowhere).not.toMatch(/--xray-fill|warning|error|orange|red/u);
   });
+
+  it("sets a hub found through what is behind it apart by shape, not by colour alone", () => {
+    const behind = ruleOf("behind");
+    const nowhere = ruleOf("nowhere");
+
+    // Found nowhere still: the dashes stay, no fill, no warm colour.
+    expect(behind).toMatch(/background:\s*transparent/u);
+    expect(behind).toMatch(/border-style:\s*dashed/u);
+    expect(behind).not.toMatch(/warning|error|orange|red/u);
+    // A solid edge along the bottom: a shape found nowhere has not.
+    expect(behind).toMatch(/box-shadow:\s*inset 0 -[\d.]+px 0/u);
+    expect(nowhere).not.toMatch(/box-shadow/u);
+  });
 });

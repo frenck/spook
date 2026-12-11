@@ -98,6 +98,8 @@ const openPage = (event: MouseEvent, path: string) => {
         {{ ghost }}
       </p>
     </div>
+    <!-- What the page it is on adds to that total; nothing when unused. -->
+    <slot name="after-say" />
 
     <section data-xray-hub-quiet>
       <h3

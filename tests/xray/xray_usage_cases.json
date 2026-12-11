@@ -53,7 +53,7 @@
         "icon": null,
         "outside": false,
         "outside_from": null,
-        "devices": ["Boiler"]
+        "devices": ["Access Point", "Boiler"]
       }
     ],
     "devices": [
@@ -194,7 +194,7 @@
         "battery_low": false
       }
     ],
-    "no_room": ["Access Point"],
+    "no_room": [],
     "services": [],
     "counts": {
       "floors": 2,
@@ -203,7 +203,7 @@
       "things": 7,
       "entities": 18,
       "hubs": 3,
-      "no_room": 1,
+      "no_room": 0,
       "services": 0,
       "unavailable": 0,
       "disabled": 0
@@ -370,25 +370,29 @@
         "used": 3,
         "total": 3,
         "nowhere": 0,
-        "places": 4
+        "places": 4,
+        "behind": 0
       },
       "kitchen": {
         "used": 1,
         "total": 1,
         "nowhere": 0,
-        "places": 10
+        "places": 10,
+        "behind": 0
       },
       "shed": {
         "used": 1,
         "total": 1,
         "nowhere": 0,
-        "places": 2
+        "places": 2,
+        "behind": 0
       },
       "cellar": {
         "used": 0,
-        "total": 1,
-        "nowhere": 1,
-        "places": 0
+        "total": 2,
+        "nowhere": 2,
+        "places": 0,
+        "behind": 1
       }
     },
     "floors": {
@@ -396,13 +400,15 @@
         "used": 4,
         "total": 4,
         "nowhere": 0,
-        "places": 12
+        "places": 12,
+        "behind": 0
       },
       "basement": {
         "used": 0,
-        "total": 1,
-        "nowhere": 1,
-        "places": 0
+        "total": 2,
+        "nowhere": 2,
+        "places": 0,
+        "behind": 1
       }
     }
   }

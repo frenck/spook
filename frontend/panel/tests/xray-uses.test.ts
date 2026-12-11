@@ -14,6 +14,7 @@ import {
   placeName,
   roomSentence,
   someNames,
+  thingSentence,
 } from "../src/xray-uses-words";
 import { xrayOverview } from "./home-assistant";
 
@@ -190,6 +191,59 @@ describe("readUses", () => {
     expect(useMarkOf(LOTS)).toBe("lots");
   });
 
+  it("marks a hub found only through what is behind it, and only that one", () => {
+    expect(useMarkOf(0, 3)).toBe("behind");
+    // Its own use is the stronger fact.
+    expect(useMarkOf(1, 3)).toBe("used");
+    expect(useMarkOf(LOTS, 3)).toBe("lots");
+    expect(useMarkOf(0, 0)).toBe("nowhere");
+  });
+
+  it("keeps a hub found through what is behind it among found nowhere", () => {
+    const reading = readUses(
+      HOME,
+      xrayOverview(),
+      counts({
+        behind: {
+          plug: { places: 2, kinds: { automation: 2 } },
+          printer: { places: 1, kinds: { dashboard: 1 } },
+          // A hub with its own use: no other mark, the count still read.
+          lamp: { places: 3, kinds: { automation: 3 } },
+        },
+      }),
+    );
+
+    expect(reading.marks.get("plug")).toBe("behind");
+    // In No room yet as well.
+    expect(reading.marks.get("printer")).toBe("behind");
+    expect(reading.marks.get("lamp")).toBe("lots");
+    expect(reading.things.get("lamp")!.behind).toBe(3);
+    expect(reading.things.get("fridge")!.behind).toBe(0);
+
+    // The counts stay what the tool says: found nowhere, of those hubs.
+    expect(reading.nowhere.map((thing) => thing.device.id)).toEqual([
+      "plug",
+      "printer",
+    ]);
+    expect(reading.behind).toBe(2);
+    expect(reading.rooms.get("kitchen")).toMatchObject({
+      nowhere: 1,
+      behind: 1,
+    });
+    expect(reading.rooms.get(null)).toMatchObject({ nowhere: 1, behind: 1 });
+    expect(reading.floors[0]).toMatchObject({ nowhere: 1, behind: 1 });
+  });
+
+  it("reads a count by its own key only, like countOf", () => {
+    const reading = readUses(
+      HOME,
+      xrayOverview(),
+      counts({ behind: Object.create({ plug: { places: 9, kinds: {} } }) }),
+    );
+
+    expect(reading.marks.get("plug")).toBe("nowhere");
+  });
+
   it("counts the things found nowhere: those without a count", () => {
     const reading = readUses(HOME, xrayOverview(), counts());
 
@@ -250,6 +304,7 @@ describe("readUses", () => {
       places: 0,
       used: 2,
       nowhere: 1,
+      behind: 0,
     });
   });
 
@@ -267,6 +322,7 @@ describe("readUses", () => {
       places: 0,
       used: 1,
       nowhere: 0,
+      behind: 0,
     });
     expect(roomSentence(reading.rooms.get(null)!, "en", t)).toBe(
       'xray.uses.tile.used_devices {"count":1}',
@@ -332,7 +388,7 @@ describe("the words", () => {
   it("leads a room with what uses something in it, then what is found nowhere", () => {
     expect(
       roomSentence(
-        { kinds: { automation: 2 }, places: 2, used: 1, nowhere: 3 },
+        { kinds: { automation: 2 }, places: 2, used: 1, nowhere: 3, behind: 0 },
         "en",
         t,
       ),
@@ -340,8 +396,36 @@ describe("the words", () => {
       'xray.uses.tile.used_by {"kinds":"xray.uses.kinds.automation {\\"count\\":2}"} · xray.uses.tile.nowhere {"count":3}',
     );
     expect(
-      roomSentence({ kinds: {}, places: 0, used: 0, nowhere: 0 }, "en", t),
+      roomSentence(
+        { kinds: {}, places: 0, used: 0, nowhere: 0, behind: 0 },
+        "en",
+        t,
+      ),
     ).toBe("xray.uses.tile.nothing");
+  });
+
+  it("says how many places name a device behind a hub, apart", () => {
+    const reading = readUses(
+      HOME,
+      xrayOverview(),
+      counts({
+        behind: {
+          plug: { places: 2, kinds: { automation: 2 } },
+          lamp: { places: 3, kinds: { automation: 3 } },
+        },
+      }),
+    );
+
+    expect(thingSentence(reading.things.get("plug")!, "en", t)).toBe(
+      'xray.uses.side.behind_short {"count":2}',
+    );
+    expect(thingSentence(reading.things.get("lamp")!, "en", t)).toBe(
+      'xray.uses.side.used_by {"kinds":"xray.uses.kinds.automation {\\"count\\":4}, xray.uses.kinds.dashboard {\\"count\\":1}"} xray.uses.room.device.behind_also {"count":3}',
+    );
+    // Nothing extra without `behind`.
+    expect(thingSentence(reading.things.get("printer")!, "en", t)).toBe(
+      "xray.uses.side.nowhere_short",
+    );
   });
 
   it("names a place with its kind", () => {
