@@ -21,8 +21,8 @@
     },
     {
       "id": "intro",
-      "hash": "583e728a752d8326",
-      "source": "e2090cac79f73910",
+      "hash": "e22b56f291406259",
+      "source": "4e2b7be9b76951dd",
       "glossary": {
         "Settings": "设置",
         "Dashboards": "仪表盘",
@@ -36,11 +36,10 @@
         "entity ID": "实体标识符",
         "repair": "修复",
         "script": "脚本",
-        "tools": "工具",
-        "list": "列表"
+        "tools": "工具"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",
@@ -160,8 +159,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "16819f2d67a1b986",
-      "source": "1a77ae5d9bbb5d53",
+      "hash": "f015ca0602737dba",
+      "source": "40a12531207a20a7",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "从能源配置中移除这些",
         "Let me do it myself": "让我自己来",
@@ -181,8 +180,8 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "unknown-solar-forecasts",

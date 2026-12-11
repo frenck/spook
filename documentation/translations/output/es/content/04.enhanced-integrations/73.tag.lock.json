@@ -17,8 +17,8 @@
     },
     {
       "id": "intro",
-      "hash": "3e1dbc88d597384e",
-      "source": "94ae0983dce092c4",
+      "hash": "e051b1b692b2f87c",
+      "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "Configuración",
         "action": "acción",
@@ -28,8 +28,8 @@
         "script": "script",
         "tools": "herramientas"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

@@ -72,7 +72,7 @@ const parts = computed(() => [
   },
   {
     title: t("hub.assistants"),
-    to: "/assistants",
+    to: "/ai-agents",
     icon: "i-mdi-robot-happy-outline",
     count: t("hub.assistantsCount"),
     description: t("hub.assistantsText"),

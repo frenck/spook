@@ -42,16 +42,16 @@ more:
     - title: Instellen
       description: De gespreksagent of de MCP-server, stap voor stap.
       icon: i-mdi-robot-outline
-      to: /assistants#using-them
+      to: /ai-agents#using-them
     - title: De tools
       description: Elke tool die Spook je agent geeft, en wat hij doet.
       icon: i-mdi-toolbox-outline
-      to: /assistants#the-tools
+      to: /ai-agents#the-tools
     - title: Ook een agent-skill
-      description: Elke actie, trigger, voorwaarde en reparatie die Spook heeft, voor een agent die van buitenaf werkt.
+      description: Elke actie, trigger, voorwaarde, helper en reparatie die Spook heeft, voor een agent die van buitenaf werkt.
       icon: i-mdi-school-outline
-      to: /assistants#an-agent-skill-too
+      to: /ai-agents#an-agent-skill-too
     - title: Tools van Spook niet geselecteerd
       description: Wat de reparatie betekent, en hoe je het rechtzet.
       icon: i-mdi-wrench-outline
-      to: /assistants#spooks-tools-not-selected
+      to: /ai-agents#spooks-tools-not-selected

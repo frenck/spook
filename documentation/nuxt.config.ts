@@ -9,6 +9,22 @@ import {
 } from "./shared/utils/languages";
 import { SITE_URL } from "./shared/utils/site";
 
+// Pages that moved, from where they were to where they are, in every
+// language. A link from Spook itself, like the one in a repair, stays in
+// installed versions forever.
+const MOVED_PAGES: Record<string, string> = {
+  "/assistants": "/ai-agents",
+};
+const MOVED_PAGE_REDIRECTS = Object.fromEntries(
+  Object.entries(MOVED_PAGES).flatMap(([from, to]) => [
+    [from, { redirect: to }],
+    ...TRANSLATED_LANGUAGES.map(({ code }) => [
+      `/${code}${from}`,
+      { redirect: `/${code}${to}` },
+    ]),
+  ]),
+);
+
 // The oldest Home Assistant Spook runs on, from what HACS is told. Said in
 // `llms.txt`, so assistants don't send people with an older one to install.
 const MINIMUM_HOME_ASSISTANT = JSON.parse(
@@ -147,6 +163,7 @@ export default defineNuxtConfig({
     "/ai": { redirect: "/tour/assistants" },
     "/tour/themes": { redirect: "/themes" },
     "/tour/icons": { redirect: "/icons" },
+    ...MOVED_PAGE_REDIRECTS,
   },
 
   // Listed per area, the same way as the site. Naming the sections also keeps
@@ -329,6 +346,7 @@ export default defineNuxtConfig({
         "/ai",
         "/tour/themes",
         "/tour/icons",
+        ...Object.keys(MOVED_PAGE_REDIRECTS),
         "/blog/feed.xml",
         "/blog/atom.xml",
       ],
