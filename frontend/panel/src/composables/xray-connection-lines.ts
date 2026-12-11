@@ -239,6 +239,11 @@ export const useConnectionLines = <Line extends LineLook>(
   };
 
   const onLineKeydown = (event: KeyboardEvent, key: string) => {
+    // Alt, Control and Command with a key are the browser's, like Back on
+    // Alt and Left: as in the List and the picture's own keys.
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     const at = walked.value.findIndex((each) => each.line.key === key);
     const last = walked.value.length - 1;
     const to: Record<string, () => number> = {
